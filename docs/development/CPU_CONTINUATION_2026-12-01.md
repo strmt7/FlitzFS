@@ -2338,6 +2338,12 @@ creation, cross-group relocation and the unchanged publication cuts.
 Retain the existing production format; next compare larger histories,
 make the geometry API explicit and obtain actual provider evidence.
 [Shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json)
+The follow-up five-cohort lineage matrix includes the pinned expanded
+Go tree, earlier retained and retired revisions, and four later
+reopen cycles. All 48 pairs retain exact selected/held bytes, and
+the 24 compact pairs retain the same 128 KiB saving at every later
+checkpoint. The exact current-format Windows lane passed 294 tests.
+[Lineage receipt](../evidence/cloud-small-dense-lineages-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

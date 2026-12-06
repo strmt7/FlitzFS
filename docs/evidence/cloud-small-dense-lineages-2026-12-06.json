@@ -1,0 +1,2590 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T07:11:08.680157+00:00",
+  "base_commit": "22aa102045be9860920fae5d721c06ca1078d668",
+  "base_tree": "26c962f8ebd106e77eb338e1d4cf3d649db71816",
+  "shadow_source_receipt": "docs/evidence/cloud-small-dense-first-group-2026-12-06.json",
+  "shadow_base": "42c0e291e48b76a5c18028fb8d769ca09b177cd3",
+  "current_binary_sha256": "7d216a386203d598d2490b001a274e4f6782768f15c33862a58eee4abeebaa37",
+  "shadow_binary_sha256": "14c4ba29f199e12068da07e90dfbded468d411f7ac2560a34adcf51a05790a99",
+  "method": {
+    "schedule": "Identical edited target, previous revision retained or removed after selected reader is held, four reopen cycles with 0,1,8,0 edits, exact selected and retained bytes and first/warm handle ranges. No new default.",
+    "arms": "All five cohorts independent and grouped-deferred-cold; expanded Go also grouped and independent-deferred-cold at both modeled failure units.",
+    "source": "All four ordered fixture digests match frozen manifests; expanded Go rebuilt from exact pinned publisher source."
+  },
+  "corpora": {
+    "go-expanded": {
+      "fixture": {
+        "corpus": "go",
+        "layout": "revisions-expanded",
+        "bytes": 1764251,
+        "sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+        "files": 26,
+        "directories": 32,
+        "logical_bytes": 1763237,
+        "rebuild_log_sha256": "209f36089c675939b50d9a512f468a34cc341e859c2d76735f7221e7c188a6bc"
+      },
+      "target": "current/go/parser/parser.go",
+      "older_prefix": "prior/",
+      "comparisons": [
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "6439bd1b8755fdb896e77997c82b134655e4385e11dca5d20c01ceda17f23c6f",
+          "shadow_log_sha256": "c154b8037adcd83a3d658eaed9af01a2adbfc168eb78c33ba332f3b7cddc4341",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "a3a1c4e6b3ea2c0bc7cf2c59221ef05a14d9746fe2cc0bef950162c47c9bedc3",
+          "shadow_image_blake3": "f7f2ef7f454902cc03f7d8aa636867f387fb2be6d9ac7a6395fd06586e05a617",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1843200,
+                "selected_mapped": 1900544,
+                "image_controls": 131072,
+                "data_objects": 824936,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 854766,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 59940,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 3211264,
+                "selected_bytes": 2686976,
+                "selected_mapped": 2686976,
+                "image_controls": 131072,
+                "data_objects": 830244,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 860074,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 835756,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 3080192,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 2424832,
+              "shadow_file_bytes": 2293760
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 2555904,
+              "shadow_file_bytes": 2424832
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 3211264,
+              "shadow_file_bytes": 3080192
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 3211264,
+              "shadow_file_bytes": 3080192
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 75392,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped",
+          "current_log_sha256": "bd1180b1c32e7f5b59ad6c234479adb020e8ef2d64d885eae1e8117c7d6eb579",
+          "shadow_log_sha256": "2d0386748d4e3f0e42ab114764d6fdfce222716a05a38bef66ac25d92a6da55c",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "4f6060bc35864ec47c980662d02869b0837eb4fa045e57a52e0b67ed3cc6e46f",
+          "shadow_image_blake3": "1f25461e28f34470fb2b0f7978a1b63c118a5be152718a37cabba4ce394999da",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2097152,
+                "selected_bytes": 1523712,
+                "selected_mapped": 1572864,
+                "image_controls": 131072,
+                "data_objects": 658857,
+                "name_index_objects": 1005,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 694873,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52046,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1966080,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2883584,
+                "selected_bytes": 2359296,
+                "selected_mapped": 2359296,
+                "image_controls": 131072,
+                "data_objects": 680087,
+                "name_index_objects": 999,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 716097,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 796030,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2752512,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 2097152,
+              "shadow_file_bytes": 1966080
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 2228224,
+              "shadow_file_bytes": 2097152
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 2883584,
+              "shadow_file_bytes": 2752512
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 2883584,
+              "shadow_file_bytes": 2752512
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 81840,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent-deferred-cold",
+          "current_log_sha256": "35534bced489339c8601d0bad15d4078e2c7b1ea32a28c03a6fd7bead2ccf4af",
+          "shadow_log_sha256": "8dbc7853eb0d5db1c4437ec033966e8f59b0cff21d023f8e4b508009af7cc0b3",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "cb4973c0d586f50291d633b712bd62b911e7d02c131f16213032a85a0aed5de7",
+          "shadow_image_blake3": "79c377547ec13982ac2c6df4f45b6032a438127ffb2fca8cff64bc209a09d9d5",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1843200,
+                "selected_mapped": 1900544,
+                "image_controls": 131072,
+                "data_objects": 824936,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 854766,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 59940,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2621440,
+                "selected_bytes": 2097152,
+                "selected_mapped": 2097152,
+                "image_controls": 147456,
+                "data_objects": 830244,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 37724,
+                "stripe_overhead": 262144,
+                "selected_history_alignment": 789754,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2490368,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1835008,
+              "shadow_file_bytes": 1703936
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1966080,
+              "shadow_file_bytes": 1835008
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 2621440,
+              "shadow_file_bytes": 2490368
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 2621440,
+              "shadow_file_bytes": 2490368
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 78368,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "43f95d51c678ade20e4e70676dfe948e10f149dd00303c27e739607c31eb3d33",
+          "shadow_log_sha256": "d03067a88b845a4d9afbafe4430d90c3f277a19fe72ede1cd738bb2e1f581129",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "f609e8b918ca20e650454c045ab9eeb3aafad565d4b2c7a74988243e4d99e6df",
+          "shadow_image_blake3": "aa4f11d56b77108d822476cd20177db83872a6921d9d686d68a1e9761fc3ad7d",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2097152,
+                "selected_bytes": 1523712,
+                "selected_mapped": 1572864,
+                "image_controls": 131072,
+                "data_objects": 658857,
+                "name_index_objects": 1005,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 694873,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52046,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1966080,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2490368,
+                "selected_bytes": 1904640,
+                "selected_mapped": 1966080,
+                "image_controls": 147456,
+                "data_objects": 680087,
+                "name_index_objects": 999,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 37736,
+                "stripe_overhead": 221184,
+                "selected_history_alignment": 843607,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2359296,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1638400,
+              "shadow_file_bytes": 1507328
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1769472,
+              "shadow_file_bytes": 1638400
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 2490368,
+              "shadow_file_bytes": 2359296
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 2490368,
+              "shadow_file_bytes": 2359296
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 84816,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "964a823bea306c2b152fffd1fa269608f7fa1b2892726c9c5a5b62cbaccb5134",
+          "shadow_log_sha256": "964a823bea306c2b152fffd1fa269608f7fa1b2892726c9c5a5b62cbaccb5134",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "b8b154f4f29b8c40af9f2f8e33263f631d147f41b53eca819d29e9e79fa7572a",
+          "shadow_image_blake3": "b8b154f4f29b8c40af9f2f8e33263f631d147f41b53eca819d29e9e79fa7572a",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped",
+          "current_log_sha256": "a8840c68e5ef3ed040b022e1b03d0483a1421f3407536787c6172fdaa1463b62",
+          "shadow_log_sha256": "a8840c68e5ef3ed040b022e1b03d0483a1421f3407536787c6172fdaa1463b62",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "b8b154f4f29b8c40af9f2f8e33263f631d147f41b53eca819d29e9e79fa7572a",
+          "shadow_image_blake3": "b8b154f4f29b8c40af9f2f8e33263f631d147f41b53eca819d29e9e79fa7572a",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent-deferred-cold",
+          "current_log_sha256": "c9e773b1e9a16793a2406d0a3532e4284b7faf1f8a66e82842e668958683e8bd",
+          "shadow_log_sha256": "c9e773b1e9a16793a2406d0a3532e4284b7faf1f8a66e82842e668958683e8bd",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "d9529e36588c2f4ce40204f2813b7ed8e8d66f50c8bb73f96734c2178b05174d",
+          "shadow_image_blake3": "d9529e36588c2f4ce40204f2813b7ed8e8d66f50c8bb73f96734c2178b05174d",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "9aa1ab085288c584a059214edc7dcb579bcd41d37de8d7aa41e08702d963c91b",
+          "shadow_log_sha256": "9aa1ab085288c584a059214edc7dcb579bcd41d37de8d7aa41e08702d963c91b",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "d9529e36588c2f4ce40204f2813b7ed8e8d66f50c8bb73f96734c2178b05174d",
+          "shadow_image_blake3": "d9529e36588c2f4ce40204f2813b7ed8e8d66f50c8bb73f96734c2178b05174d",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "c7fd58b1ec0ab206fcff7ca14283736eee660e9f2f88bd71ee9343aa3f134f5d",
+          "shadow_log_sha256": "b1cd0da0e9434eb6582a606d21f34cd0f9f83bec6a52791bc5b4e84d54ea334b",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "58d6187dcca598da4d34aeba07f612fe66e810031ba68bf779ba474d8d0caef4",
+          "shadow_image_blake3": "dd27ddc0808e83f2d896dda03e828fa39bbe0209d0424fa9d71cdeb171975b85",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1843200,
+                "selected_mapped": 1900544,
+                "image_controls": 131072,
+                "data_objects": 824936,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 854766,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 59940,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2818048,
+                "selected_bytes": 2293760,
+                "selected_mapped": 2293760,
+                "image_controls": 131072,
+                "data_objects": 641821,
+                "name_index_objects": 704,
+                "inode_and_root_objects": 2710,
+                "paged_index": 12288,
+                "record_headers": 9728,
+                "mirrored_copies": 667251,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 828186,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2686976,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 2031616,
+              "shadow_file_bytes": 1900544
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 2162688,
+              "shadow_file_bytes": 2031616
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 2818048,
+              "shadow_file_bytes": 2686976
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 2818048,
+              "shadow_file_bytes": 2686976
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 85808,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped",
+          "current_log_sha256": "d91413486c32496b153dcf6131cfa881846802eb3123c4704ae1103d07ae5980",
+          "shadow_log_sha256": "d566f28b9a552823f631b1c59d1cc29fe7d687d8f4fa9f17d9dd0ac1e177efc8",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "071be68ab76f247c912b351ce43b12e51b22608d485c8b552230bb2a8a81e6db",
+          "shadow_image_blake3": "2d9752b3fee0f97733f01196e6c5c3f1b835a3332c6e2bd35b4972b6393eca5c",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2097152,
+                "selected_bytes": 1523712,
+                "selected_mapped": 1572864,
+                "image_controls": 131072,
+                "data_objects": 658857,
+                "name_index_objects": 1005,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 694873,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52046,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1966080,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2818048,
+                "selected_bytes": 2293760,
+                "selected_mapped": 2293760,
+                "image_controls": 131072,
+                "data_objects": 659008,
+                "name_index_objects": 794,
+                "inode_and_root_objects": 2722,
+                "paged_index": 12288,
+                "record_headers": 11520,
+                "mirrored_copies": 686332,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 790024,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2686976,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 2031616,
+              "shadow_file_bytes": 1900544
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 2162688,
+              "shadow_file_bytes": 2031616
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 2818048,
+              "shadow_file_bytes": 2686976
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 2818048,
+              "shadow_file_bytes": 2686976
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 92752,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent-deferred-cold",
+          "current_log_sha256": "afb08d9e80d4a7f154381a5791ae54080563a9881ca461d32b60dcbc067c2c94",
+          "shadow_log_sha256": "0af8cc6a02fc869f2bd8562f4ae3b89576265516cd7bafdbab30851b8d2485c9",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "478aac1e140277f78fc44b231c32f79683137dfe376ce3d252774dd0941d0801",
+          "shadow_image_blake3": "c63fc476bf3b71a9c18c4a0f7f465935c96e6b9bf79e780b3e8090ed6c3433c4",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1843200,
+                "selected_mapped": 1900544,
+                "image_controls": 131072,
+                "data_objects": 824936,
+                "name_index_objects": 847,
+                "inode_and_root_objects": 3383,
+                "paged_index": 12288,
+                "record_headers": 13312,
+                "mirrored_copies": 854766,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 59940,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1839104,
+                "selected_mapped": 1900544,
+                "image_controls": 147456,
+                "data_objects": 641821,
+                "name_index_objects": 704,
+                "inode_and_root_objects": 2710,
+                "paged_index": 12288,
+                "record_headers": 9728,
+                "mirrored_copies": 37724,
+                "stripe_overhead": 212992,
+                "selected_history_alignment": 835121,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1572864,
+              "shadow_file_bytes": 1441792
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1703936,
+              "shadow_file_bytes": 1572864
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 2424832,
+              "shadow_file_bytes": 2293760
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 2424832,
+              "shadow_file_bytes": 2293760
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 88784,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "7367bd868ea30f567966d9a528a76cae060c7ed6ab7f73b88f7afefd6e39d39a",
+          "shadow_log_sha256": "2cd04cdcf09d209900ffd43eb0c87121d2b30d11108f6cb2b3067235235c7cb4",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "0916fcb6290d77d8d48876e4d382dd21681bb168a51d4a413389241709a72fa3",
+          "shadow_image_blake3": "f445bb238cc8f98ad8c2741e20cb07d5fd3ecbd264ccaab000cb9b19f6c554ab",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 2097152,
+                "selected_bytes": 1523712,
+                "selected_mapped": 1572864,
+                "image_controls": 131072,
+                "data_objects": 658857,
+                "name_index_objects": 1005,
+                "inode_and_root_objects": 3395,
+                "paged_index": 16384,
+                "record_headers": 15232,
+                "mirrored_copies": 694873,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52046,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1966080,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2424832,
+                "selected_bytes": 1839104,
+                "selected_mapped": 1900544,
+                "image_controls": 147456,
+                "data_objects": 659008,
+                "name_index_objects": 794,
+                "inode_and_root_objects": 2722,
+                "paged_index": 12288,
+                "record_headers": 11520,
+                "mirrored_copies": 37736,
+                "stripe_overhead": 212992,
+                "selected_history_alignment": 816028,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2293760,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1572864,
+              "shadow_file_bytes": 1441792
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1703936,
+              "shadow_file_bytes": 1572864
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 2424832,
+              "shadow_file_bytes": 2293760
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 2424832,
+              "shadow_file_bytes": 2293760
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 95728,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "8f6a04ad80b052925ee3b1c0871bce8e8c78d2d21de771092fc4b4d6d2ce2300",
+          "shadow_log_sha256": "8f6a04ad80b052925ee3b1c0871bce8e8c78d2d21de771092fc4b4d6d2ce2300",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "9973088a38a51277e450e3b9c7f62914f80b6642957f0e5fbe0d043719e66c73",
+          "shadow_image_blake3": "9973088a38a51277e450e3b9c7f62914f80b6642957f0e5fbe0d043719e66c73",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped",
+          "current_log_sha256": "74f3df765cf9c97ca93e59bce086a81d65c0751d4a01bee64fdae641ba4c3d99",
+          "shadow_log_sha256": "74f3df765cf9c97ca93e59bce086a81d65c0751d4a01bee64fdae641ba4c3d99",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "9973088a38a51277e450e3b9c7f62914f80b6642957f0e5fbe0d043719e66c73",
+          "shadow_image_blake3": "9973088a38a51277e450e3b9c7f62914f80b6642957f0e5fbe0d043719e66c73",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent-deferred-cold",
+          "current_log_sha256": "c87ba53285ebca3bc3679169d7690966dd04a100eee954779b406a172e04ef76",
+          "shadow_log_sha256": "c87ba53285ebca3bc3679169d7690966dd04a100eee954779b406a172e04ef76",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "1f5f0272037caca43343a4f293733d5107d300923509743c8e8842ac280b9cf3",
+          "shadow_image_blake3": "1f5f0272037caca43343a4f293733d5107d300923509743c8e8842ac280b9cf3",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "29362a13d44f791dc4e23c690324f091362b5bd44c4a13f6ed8d6568e796700e",
+          "shadow_log_sha256": "29362a13d44f791dc4e23c690324f091362b5bd44c4a13f6ed8d6568e796700e",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "1f5f0272037caca43343a4f293733d5107d300923509743c8e8842ac280b9cf3",
+          "shadow_image_blake3": "1f5f0272037caca43343a4f293733d5107d300923509743c8e8842ac280b9cf3",
+          "full_trace_exact": true
+        }
+      ]
+    },
+    "cmake": {
+      "fixture": {
+        "corpus": "cmake",
+        "layout": "revisions-ordered",
+        "bytes": 1030830,
+        "sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+        "files": 22,
+        "directories": 7,
+        "logical_bytes": 1029792
+      },
+      "target": "current/Modules/FindPython/Support.cmake",
+      "older_prefix": "prior/",
+      "comparisons": [
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "aff3e1ba53197acd68b5f332721b88a123fd38fba877c82cec5f62da067e3577",
+          "shadow_log_sha256": "51585af251f82cf89a2e4234c1241f1a5e48147d0655c805a9e967c2eb5a3b25",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "73e5075c718b936c6f1ef46a14e4153d786a1cd20e086f0710ec2a81a8250e17",
+          "shadow_image_blake3": "840b539649a5aa7c7570085628cb1170f2e32325ae89083a4d39aea138cfe67e",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1179648,
+                "selected_bytes": 630784,
+                "selected_mapped": 655360,
+                "image_controls": 131072,
+                "data_objects": 225756,
+                "name_index_objects": 610,
+                "inode_and_root_objects": 2052,
+                "paged_index": 12288,
+                "record_headers": 8064,
+                "mirrored_copies": 248770,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 26748,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1048576,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1179648,
+                "selected_bytes": 638976,
+                "selected_mapped": 655360,
+                "image_controls": 131072,
+                "data_objects": 228744,
+                "name_index_objects": 610,
+                "inode_and_root_objects": 2052,
+                "paged_index": 12288,
+                "record_headers": 8064,
+                "mirrored_copies": 251758,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 20772,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1048576,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 1179648,
+              "shadow_file_bytes": 1048576
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1310720,
+              "shadow_file_bytes": 1179648
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1179648,
+              "shadow_file_bytes": 1048576
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1179648,
+              "shadow_file_bytes": 1048576
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 68448,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "1cdc973073060e9e7f2561ff656df5adb384978d887ad78a32298ef924e9ae3a",
+          "shadow_log_sha256": "35af6fa524f72d23fe06f12a70ce8cb2838135a2bd80c38f93a540365b213a12",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "80a0b5cfe1d8688bc00fdcdc1ff9fe8ebb921a9db27fde533fd88c45b8ff31f5",
+          "shadow_image_blake3": "a57dfd50a5042c73935f8f5f840cbf4f19562f5e4c2da583f9bcd93665e90a3b",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1048576,
+                "selected_bytes": 466944,
+                "selected_mapped": 524288,
+                "image_controls": 131072,
+                "data_objects": 141519,
+                "name_index_objects": 816,
+                "inode_and_root_objects": 2069,
+                "paged_index": 12288,
+                "record_headers": 9600,
+                "mirrored_copies": 166292,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 60632,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 917504,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1048576,
+                "selected_bytes": 499712,
+                "selected_mapped": 524288,
+                "image_controls": 131072,
+                "data_objects": 159296,
+                "name_index_objects": 805,
+                "inode_and_root_objects": 2069,
+                "paged_index": 12288,
+                "record_headers": 9600,
+                "mirrored_copies": 184058,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 25100,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 917504,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 78368,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "f010acd750d2e9800bb8aff4dcef3cbcb0bd6a23a7741c42fa3955074dd49c69",
+          "shadow_log_sha256": "f010acd750d2e9800bb8aff4dcef3cbcb0bd6a23a7741c42fa3955074dd49c69",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "7c903da939d18725cf44fcd159f0eee1490d6efa891d37f2b634176d6c229c61",
+          "shadow_image_blake3": "7c903da939d18725cf44fcd159f0eee1490d6efa891d37f2b634176d6c229c61",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "6adfee67018ed64528bff50e3ca5756b86bb4b783c607f952131b26644c385d4",
+          "shadow_log_sha256": "6adfee67018ed64528bff50e3ca5756b86bb4b783c607f952131b26644c385d4",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "f0ba377974c6b970d60486dd15262e64f871ee6a6a8c19c647829cb4c8fc41c1",
+          "shadow_image_blake3": "f0ba377974c6b970d60486dd15262e64f871ee6a6a8c19c647829cb4c8fc41c1",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "35a229a101eba147c2a12589bdaeeedb93fdcf0a0e723b8c6d8c43c67e70b2af",
+          "shadow_log_sha256": "99770f2ec0c84025572a6912dd2d6b97d92836654fb6244b0aa831aa54e2fbd7",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "b97390e559a3d2270200aa562596a68779ee8c77491bf580014cca934e45d6af",
+          "shadow_image_blake3": "ab13233c75d7b64ec8e2e1417854a885e5a32b1ca946f50ed8e1350157824143",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1179648,
+                "selected_bytes": 630784,
+                "selected_mapped": 655360,
+                "image_controls": 131072,
+                "data_objects": 225756,
+                "name_index_objects": 610,
+                "inode_and_root_objects": 2052,
+                "paged_index": 12288,
+                "record_headers": 8064,
+                "mirrored_copies": 248770,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 26748,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1048576,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 983040,
+                "selected_bytes": 434176,
+                "selected_mapped": 458752,
+                "image_controls": 131072,
+                "data_objects": 137235,
+                "name_index_objects": 471,
+                "inode_and_root_objects": 1324,
+                "paged_index": 4096,
+                "record_headers": 4992,
+                "mirrored_copies": 148118,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 31444,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 851968,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 76880,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "ce2069ae3119adf7003cca6e981ab7029c6d28c39e26745ecf43a60f58929f21",
+          "shadow_log_sha256": "a2f5dffd7bf4e1add6bc27f3c2d014e5dbe72e88c5cb8577f6da6abc88e754e3",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "5acd33e771e32c399e21312173ae15e0816226d3f5628434540311b236163046",
+          "shadow_image_blake3": "eb62dca8d9a49b6664e69f3ca35bcfb8e13c051d6e9f5ea7f80743ca4d6f09d0",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1048576,
+                "selected_bytes": 466944,
+                "selected_mapped": 524288,
+                "image_controls": 131072,
+                "data_objects": 141519,
+                "name_index_objects": 816,
+                "inode_and_root_objects": 2069,
+                "paged_index": 12288,
+                "record_headers": 9600,
+                "mirrored_copies": 166292,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 60632,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 917504,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 917504,
+                "selected_bytes": 385024,
+                "selected_mapped": 393216,
+                "image_controls": 147456,
+                "data_objects": 141070,
+                "name_index_objects": 569,
+                "inode_and_root_objects": 1342,
+                "paged_index": 4096,
+                "record_headers": 6272,
+                "mirrored_copies": 0,
+                "stripe_overhead": 81920,
+                "selected_history_alignment": 10491,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 786432,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 89280,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "2a8f7786312db8c17530acbb6d6e606a99fa7de0e4a8b14a994e8caf2d78a15f",
+          "shadow_log_sha256": "2a8f7786312db8c17530acbb6d6e606a99fa7de0e4a8b14a994e8caf2d78a15f",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "3636d855c8cbc2872e88ab3ef3967f3c40185ce8ef5bb7a8cffcc0bdd4cd2c55",
+          "shadow_image_blake3": "3636d855c8cbc2872e88ab3ef3967f3c40185ce8ef5bb7a8cffcc0bdd4cd2c55",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "31d234041e4d71bd98e00cdd009dda763cc16b248118d2c98831712a7abc3f01",
+          "shadow_log_sha256": "31d234041e4d71bd98e00cdd009dda763cc16b248118d2c98831712a7abc3f01",
+          "edited_file_blake3": "73aee505f230ef0a212cbd7e7a98812bea440eae7110e5a720145da783aa164f",
+          "current_image_blake3": "b463e81e1046dfe620492520cf3440b480972624e48764bb3a31aef290b81514",
+          "shadow_image_blake3": "b463e81e1046dfe620492520cf3440b480972624e48764bb3a31aef290b81514",
+          "full_trace_exact": true
+        }
+      ]
+    },
+    "go": {
+      "fixture": {
+        "corpus": "go",
+        "layout": "revisions-ordered",
+        "bytes": 376760,
+        "sha256": "c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b",
+        "files": 10,
+        "directories": 13,
+        "logical_bytes": 376424
+      },
+      "target": "current/go/parser/parser.go",
+      "older_prefix": "prior/",
+      "comparisons": [
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "b9ccd8dcbae26b1316306f9826760f4fdf4fdded0295050b6845e57a7a45e084",
+          "shadow_log_sha256": "8a778bbc89ed0cc899f0f01988ace01a4ac14918f332954d756266c09806a778",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "4c2552d3513d4d4a9c7704598973dfc34350f637ea7801c04e3b7d21d16e7485",
+          "shadow_image_blake3": "5b656be81abbf33f51900d93618b42fc3dfd894f6b26b3497f58e30dbd4fe6e4",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 983040,
+                "selected_bytes": 442368,
+                "selected_mapped": 458752,
+                "image_controls": 131072,
+                "data_objects": 142504,
+                "name_index_objects": 396,
+                "inode_and_root_objects": 1418,
+                "paged_index": 4096,
+                "record_headers": 4992,
+                "mirrored_copies": 153406,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 20868,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 851968,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 983040,
+                "selected_bytes": 450560,
+                "selected_mapped": 458752,
+                "image_controls": 131072,
+                "data_objects": 144884,
+                "name_index_objects": 396,
+                "inode_and_root_objects": 1418,
+                "paged_index": 4096,
+                "record_headers": 4992,
+                "mirrored_copies": 155786,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 16108,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 851968,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 62992,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "551aa0aea21199231b9cf3836775f7c1dd3eced77371f943c5a11f7cacda25a3",
+          "shadow_log_sha256": "171bb531bff5574992358d6ce41649d73a17ea002ec83a7903d6dde74d82181c",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "d99b984fd10d823bf19032477af0b5fec14aba5cfe881559ff9c19200b268c0c",
+          "shadow_image_blake3": "b09eeacdeee64f0ee2595af205e37740ba78c7fe32113193deb2e01972489ad8",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 917504,
+                "selected_bytes": 352256,
+                "selected_mapped": 393216,
+                "image_controls": 131072,
+                "data_objects": 98495,
+                "name_index_objects": 456,
+                "inode_and_root_objects": 1430,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 110109,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 41926,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 786432,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 983040,
+                "selected_bytes": 401408,
+                "selected_mapped": 458752,
+                "image_controls": 131072,
+                "data_objects": 119822,
+                "name_index_objects": 453,
+                "inode_and_root_objects": 1430,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 131433,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 64814,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 851968,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 67456,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "6a4321e856df8750714f168eeef0090b848e5680f2d190b056b27faeb534f569",
+          "shadow_log_sha256": "6a4321e856df8750714f168eeef0090b848e5680f2d190b056b27faeb534f569",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "f0ff990d74719838ff2ce1156ffddc98fb38bc070fcd575ed808527008a92bc4",
+          "shadow_image_blake3": "f0ff990d74719838ff2ce1156ffddc98fb38bc070fcd575ed808527008a92bc4",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "8045c1462f9a21cd083a4f18900781067b2c9f581868e4da6e9433f89a60d8f4",
+          "shadow_log_sha256": "8045c1462f9a21cd083a4f18900781067b2c9f581868e4da6e9433f89a60d8f4",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "70923d0ed3f11b9bc2b1e24e10b026f1cd68bbe9528c50fcb539e91dcca3d0cf",
+          "shadow_image_blake3": "70923d0ed3f11b9bc2b1e24e10b026f1cd68bbe9528c50fcb539e91dcca3d0cf",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "a115b03041a04334510a9df05e98f699272095df32ae2a235b716a03820201fc",
+          "shadow_log_sha256": "dbd2d8af18ff0ec64afcb752966ecb59a1b2bd38c0cb3fe8dfdf1ecef2fb2717",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "9207257c63a2eb445eb7a421ddea387c8a110e8573d42de6c2b17772ca7207a5",
+          "shadow_image_blake3": "78205b9c2fc15e2c3b9b50b08246d8586a42adc463232046c1f41323ee7fa389",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 983040,
+                "selected_bytes": 442368,
+                "selected_mapped": 458752,
+                "image_controls": 131072,
+                "data_objects": 142504,
+                "name_index_objects": 396,
+                "inode_and_root_objects": 1418,
+                "paged_index": 4096,
+                "record_headers": 4992,
+                "mirrored_copies": 153406,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 20868,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 851968,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 917504,
+                "selected_bytes": 352256,
+                "selected_mapped": 393216,
+                "image_controls": 131072,
+                "data_objects": 97820,
+                "name_index_objects": 364,
+                "inode_and_root_objects": 1163,
+                "paged_index": 4096,
+                "record_headers": 3840,
+                "mirrored_copies": 107283,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 47578,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 786432,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 983040,
+              "shadow_file_bytes": 851968
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 64480,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "bfdd7bdc9fabea6ebf4f7782ccefe58b784ea152cba8bdd1c4f9704232d1d884",
+          "shadow_log_sha256": "a6998b4c79028f4252bfe9e214b846d19828a103c939e6f3510e66913cb0729c",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "73afdb43e6544562496ec5081196773e3901e95c5bfbf6c2884b138caa1b3a7c",
+          "shadow_image_blake3": "a45b4c899f50a6c1896c731fc6ddbb044a0313d16ba6373d0ea21b3003338b45",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 917504,
+                "selected_bytes": 352256,
+                "selected_mapped": 393216,
+                "image_controls": 131072,
+                "data_objects": 98495,
+                "name_index_objects": 456,
+                "inode_and_root_objects": 1430,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 110109,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 41926,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 786432,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 917504,
+                "selected_bytes": 352256,
+                "selected_mapped": 393216,
+                "image_controls": 131072,
+                "data_objects": 99726,
+                "name_index_objects": 366,
+                "inode_and_root_objects": 1175,
+                "paged_index": 4096,
+                "record_headers": 4224,
+                "mirrored_copies": 109587,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 42970,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 786432,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 917504,
+              "shadow_file_bytes": 786432
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 69936,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "352c7832d42d04945faa8c1b6f0b40aed9cae51dd6c07b39553bb0978cf7fa1e",
+          "shadow_log_sha256": "352c7832d42d04945faa8c1b6f0b40aed9cae51dd6c07b39553bb0978cf7fa1e",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "899498c484ffb01fc668bb9a5c36ac78cefb176380f819e6aa40a1783b387bdb",
+          "shadow_image_blake3": "899498c484ffb01fc668bb9a5c36ac78cefb176380f819e6aa40a1783b387bdb",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "4cfec708eb1de6fe0591539dea7c400b7e463f38b11fcae7fc0abcc9f74de157",
+          "shadow_log_sha256": "4cfec708eb1de6fe0591539dea7c400b7e463f38b11fcae7fc0abcc9f74de157",
+          "edited_file_blake3": "78c853bbe8fd7ff835188baddcc191cc17f545f6216093eaad291a84fb0570ec",
+          "current_image_blake3": "843bdbf3747453f10f6c22b79e31124c677b616018c48b13a69688b1b4b452e1",
+          "shadow_image_blake3": "843bdbf3747453f10f6c22b79e31124c677b616018c48b13a69688b1b4b452e1",
+          "full_trace_exact": true
+        }
+      ]
+    },
+    "postgresql": {
+      "fixture": {
+        "corpus": "postgresql",
+        "layout": "revisions-ordered",
+        "bytes": 1322159,
+        "sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+        "files": 11,
+        "directories": 4,
+        "logical_bytes": 1321798
+      },
+      "target": "postgres/v18.7/heapam.c",
+      "older_prefix": "postgres/v18.6/",
+      "comparisons": [
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "a9bb65f327118a2638ac82ee4db2c26fb5d975dcc8f812d919dcc5cd3ee3ab62",
+          "shadow_log_sha256": "1d2c7ee687485359aea1801b3fe109c0cc5b6906bfce864dabe762f492175073",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "75228af5c33e01ff14342e09eb7a97eb466065d734dd97a9be8e06943ee79686",
+          "shadow_image_blake3": "1fa9d3c7678400c91a151908e1d2480ceb68f93de884b7f9dbb692ad89e9c367",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1507328,
+                "selected_bytes": 983040,
+                "selected_mapped": 983040,
+                "image_controls": 131072,
+                "data_objects": 414316,
+                "name_index_objects": 435,
+                "inode_and_root_objects": 1001,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 425480,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 1008,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1376256,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 2490368,
+                "selected_bytes": 1966080,
+                "selected_mapped": 1966080,
+                "image_controls": 131072,
+                "data_objects": 422665,
+                "name_index_objects": 435,
+                "inode_and_root_objects": 1001,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 433829,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 967350,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 2359296,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 1572864,
+              "shadow_file_bytes": 1441792
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1703936,
+              "shadow_file_bytes": 1572864
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 2490368,
+              "shadow_file_bytes": 2359296
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 2490368,
+              "shadow_file_bytes": 2359296
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 61504,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "41f0d9b53d602d04741ca3d48f94d5d69f00827e7fc58a286f585cecd68ad259",
+          "shadow_log_sha256": "9d3fb5624af9ee25d6a43bf7bc9faf508b3e987feb8853f88bb36ba52cb173b8",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "4c1a402687f325c3afe05937aae222fdfa01a8cfa801f2f0ce90ea7c180135e6",
+          "shadow_image_blake3": "85becfa15df7481c1d68a450809b67639f18786bdb03c8374b513181eeb74cc5",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1179648,
+                "selected_bytes": 606208,
+                "selected_mapped": 655360,
+                "image_controls": 131072,
+                "data_objects": 223814,
+                "name_index_objects": 563,
+                "inode_and_root_objects": 1011,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 236012,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52264,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1048576,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1114112,
+                "selected_bytes": 536576,
+                "selected_mapped": 589824,
+                "image_controls": 147456,
+                "data_objects": 260552,
+                "name_index_objects": 550,
+                "inode_and_root_objects": 1011,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 0,
+                "stripe_overhead": 114688,
+                "selected_history_alignment": 54943,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 983040,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 73904,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "410e3a09d2b73df85f9c5617259e9c1231180b890c4908a1df4fc0f7d7debd22",
+          "shadow_log_sha256": "410e3a09d2b73df85f9c5617259e9c1231180b890c4908a1df4fc0f7d7debd22",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "8b03f41d35b814d024319dcc9f42cb815f41393766d6e8156176204a1051df76",
+          "shadow_image_blake3": "8b03f41d35b814d024319dcc9f42cb815f41393766d6e8156176204a1051df76",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "93ce29e196d9df8586e887fc39d7ddcd6b3f2586ed7ae4528f60eab872bedf41",
+          "shadow_log_sha256": "93ce29e196d9df8586e887fc39d7ddcd6b3f2586ed7ae4528f60eab872bedf41",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "88eb278b749a0e34c2689d311c89f0079c2af29bb3be36a9ac2ab9e9e72c7328",
+          "shadow_image_blake3": "88eb278b749a0e34c2689d311c89f0079c2af29bb3be36a9ac2ab9e9e72c7328",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "a80176fee818a94c18e454431af4e12b11c50d6fb8347d828fb582c9e0a9e9ad",
+          "shadow_log_sha256": "65bd5ee97ecbb16f17496de4bc31736a8937218a371ecf177900175c4d4ebd64",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "465e266a5ce333f11b13dcb4077a73c73f5fbd359985c906409f6efce4c49eb3",
+          "shadow_image_blake3": "78d1f4e6838a6d81b87013e632377fed6232c73a80aafb9ab904d694bea258c4",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1507328,
+                "selected_bytes": 983040,
+                "selected_mapped": 983040,
+                "image_controls": 131072,
+                "data_objects": 414316,
+                "name_index_objects": 435,
+                "inode_and_root_objects": 1001,
+                "paged_index": 4096,
+                "record_headers": 5632,
+                "mirrored_copies": 425480,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 1008,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1376256,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1310720,
+                "selected_bytes": 770048,
+                "selected_mapped": 786432,
+                "image_controls": 131072,
+                "data_objects": 307952,
+                "name_index_objects": 365,
+                "inode_and_root_objects": 816,
+                "paged_index": 4096,
+                "record_headers": 4352,
+                "mirrored_copies": 317581,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 20198,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1179648,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 1310720,
+              "shadow_file_bytes": 1179648
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1441792,
+              "shadow_file_bytes": 1310720
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1310720,
+              "shadow_file_bytes": 1179648
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1310720,
+              "shadow_file_bytes": 1179648
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 65472,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "fe7942fd6e520ee70622e515db615dd389bd52bb1f91b49f6cf0d0a81f268576",
+          "shadow_log_sha256": "5f37d6792bba13ebc12de3e6cb2d198be8926cfb2d14c6823a447d7f9d6998c6",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "f6263f77ac8095d99560d53146123be6a3c533a8b55149062c83390d6c957ead",
+          "shadow_image_blake3": "b9916984b6d0cc75702c7e4aef7976f4776e7fe170296c9b80e4b4a1759a1d7c",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1179648,
+                "selected_bytes": 606208,
+                "selected_mapped": 655360,
+                "image_controls": 131072,
+                "data_objects": 223814,
+                "name_index_objects": 563,
+                "inode_and_root_objects": 1011,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 236012,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 52264,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1048576,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1114112,
+                "selected_bytes": 532480,
+                "selected_mapped": 589824,
+                "image_controls": 147456,
+                "data_objects": 258955,
+                "name_index_objects": 456,
+                "inode_and_root_objects": 826,
+                "paged_index": 4096,
+                "record_headers": 5248,
+                "mirrored_copies": 0,
+                "stripe_overhead": 114688,
+                "selected_history_alignment": 58099,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 983040,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 2,
+              "sealed": 1,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 3,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 4,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 75392,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "4092f37a45f7472ce15d9f1623913ea296e157c8f0a7452e31801cb4094a6f3a",
+          "shadow_log_sha256": "4092f37a45f7472ce15d9f1623913ea296e157c8f0a7452e31801cb4094a6f3a",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "2f493db7ee7a5e0e3db0077875b864d53943fbf9d29745a0b9edbd1def6c39cb",
+          "shadow_image_blake3": "2f493db7ee7a5e0e3db0077875b864d53943fbf9d29745a0b9edbd1def6c39cb",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "29d2ffe44e17bfeedd719bf92320406d6e042225eae13579d0d11aeb13a9efb8",
+          "shadow_log_sha256": "29d2ffe44e17bfeedd719bf92320406d6e042225eae13579d0d11aeb13a9efb8",
+          "edited_file_blake3": "6f89c7beda6f558e2ef978f10bcf3d180ab16822b5173cd170627d5d1ae1ca5e",
+          "current_image_blake3": "7b05cb85d8d710832f71ce20e9e245f3e3a3c4b83b18d757cdae0b31ff1fb47b",
+          "shadow_image_blake3": "7b05cb85d8d710832f71ce20e9e245f3e3a3c4b83b18d757cdae0b31ff1fb47b",
+          "full_trace_exact": true
+        }
+      ]
+    },
+    "sqlite": {
+      "fixture": {
+        "corpus": "sqlite",
+        "layout": "revisions-ordered",
+        "bytes": 1270596,
+        "sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+        "files": 12,
+        "directories": 8,
+        "logical_bytes": 1270179
+      },
+      "target": "sqlite/v3.54.1/src/pager.c",
+      "older_prefix": "sqlite/v3.54.0/",
+      "comparisons": [
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "85f819039c82763550b48802ce58513abcd465c03f346483ed4b10594a2dee4a",
+          "shadow_log_sha256": "3a4bee2b0eff2f4be2056816d279c8af0720e8de59a49e731230cf240b4d5c03",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "2c4a8fe514ff8dffa25fc72193ea9a42cea0da0e5ca3d1cda0f8222ea70c1d13",
+          "shadow_image_blake3": "e72f02c7f92b434cd181807f70921dacbd3c0826b2d6c2f24bd63178b5a55d89",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1507328,
+                "selected_bytes": 925696,
+                "selected_mapped": 983040,
+                "image_controls": 131072,
+                "data_objects": 381340,
+                "name_index_objects": 501,
+                "inode_and_root_objects": 1286,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 393751,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 64466,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1376256,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1507328,
+                "selected_bytes": 925696,
+                "selected_mapped": 983040,
+                "image_controls": 131072,
+                "data_objects": 384109,
+                "name_index_objects": 501,
+                "inode_and_root_objects": 1286,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 396520,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 58928,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1376256,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 1507328,
+              "shadow_file_bytes": 1376256
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1638400,
+              "shadow_file_bytes": 1507328
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1507328,
+              "shadow_file_bytes": 1376256
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1507328,
+              "shadow_file_bytes": 1376256
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 64480,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "c2d38c182756f7ce50d8dfdfa2639b220da9b2e08eaa8257d5ca4dde4d1843de",
+          "shadow_log_sha256": "14828f4d3739c4dc5e3b1f6c2c3240cc26e52fe0763f1eff18b594f36a92be66",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "0b5d8611ab36bb5b6298e1c18f38603166e951864aa157436f397d567dc4d53c",
+          "shadow_image_blake3": "2d8178827ff5541d66d07a0069a384e1834c88283d9b9d8f813e2d17008d24f1",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1114112,
+                "selected_bytes": 589824,
+                "selected_mapped": 589824,
+                "image_controls": 131072,
+                "data_objects": 206966,
+                "name_index_objects": 639,
+                "inode_and_root_objects": 1298,
+                "paged_index": 12288,
+                "record_headers": 7680,
+                "mirrored_copies": 228871,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 1010,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 983040,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1245184,
+                "selected_bytes": 671744,
+                "selected_mapped": 720896,
+                "image_controls": 131072,
+                "data_objects": 245902,
+                "name_index_objects": 628,
+                "inode_and_root_objects": 1298,
+                "paged_index": 12288,
+                "record_headers": 7680,
+                "mirrored_copies": 267796,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 54232,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1114112,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 74400,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "d6b5d5fcd0d4ac0374f92372b7c8809020e5027ad09fde0aef0132b375b9ae32",
+          "shadow_log_sha256": "d6b5d5fcd0d4ac0374f92372b7c8809020e5027ad09fde0aef0132b375b9ae32",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "99ea8560cf1589e954c21a103a1ae519eb8c142db4a9658a950a59ba790cbfe4",
+          "shadow_image_blake3": "99ea8560cf1589e954c21a103a1ae519eb8c142db4a9658a950a59ba790cbfe4",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retained",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "96d181a7d38b8eaacf4ad95617fd903661e006db0da80e8c542aec8ee713c522",
+          "shadow_log_sha256": "96d181a7d38b8eaacf4ad95617fd903661e006db0da80e8c542aec8ee713c522",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "99ea8560cf1589e954c21a103a1ae519eb8c142db4a9658a950a59ba790cbfe4",
+          "shadow_image_blake3": "99ea8560cf1589e954c21a103a1ae519eb8c142db4a9658a950a59ba790cbfe4",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "independent",
+          "current_log_sha256": "b39edb3fd2346e3dacb5597b38df0343d115b1d1de28b8220e380221ef2fd8b5",
+          "shadow_log_sha256": "b43c708f82b690730997d4e3d1e4563faa783bc3dd5bf27d9ffac2cdaca745f0",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "ef869b52daa246eaaf10844f467b125a94e78d88ad425b848dfd1a12a0286f1f",
+          "shadow_image_blake3": "a69ac821c6de20ca5535a407fb1c3862fcedb41c7028bd2c6f22841da178bf38",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1507328,
+                "selected_bytes": 925696,
+                "selected_mapped": 983040,
+                "image_controls": 131072,
+                "data_objects": 381340,
+                "name_index_objects": 501,
+                "inode_and_root_objects": 1286,
+                "paged_index": 4096,
+                "record_headers": 6528,
+                "mirrored_copies": 393751,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 64466,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1376256,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1245184,
+                "selected_bytes": 663552,
+                "selected_mapped": 720896,
+                "image_controls": 131072,
+                "data_objects": 251934,
+                "name_index_objects": 430,
+                "inode_and_root_objects": 1102,
+                "paged_index": 4096,
+                "record_headers": 4992,
+                "mirrored_copies": 262554,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 64716,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 1114112,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1376256,
+              "shadow_file_bytes": 1245184
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1245184,
+              "shadow_file_bytes": 1114112
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 65968,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 4096,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "d1367a6df8847ce546045494b7ac9b57d7e31da8b0d31b34c56214ddd80caeaf",
+          "shadow_log_sha256": "9562b9db5375d9613bd5506e83788b89638098a405864e1f75ddf33f799907f8",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "65c65718c5609a8500b5d483fcd60a353c100bb2804d0bd77cdb7836ba6a4bf2",
+          "shadow_image_blake3": "676d81ea82d65e343d0f0a3f321e9ba67fa770cc9b277f7886d054f4a3b4b966",
+          "footprints": {
+            "initial_selected_footprint": {
+              "current": {
+                "file_bytes": 1114112,
+                "selected_bytes": 589824,
+                "selected_mapped": 589824,
+                "image_controls": 131072,
+                "data_objects": 206966,
+                "name_index_objects": 639,
+                "inode_and_root_objects": 1298,
+                "paged_index": 12288,
+                "record_headers": 7680,
+                "mirrored_copies": 228871,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 1010,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 983040,
+              "shadow_allocator_controls": 131072
+            },
+            "selected_footprint": {
+              "current": {
+                "file_bytes": 1114112,
+                "selected_bytes": 573440,
+                "selected_mapped": 589824,
+                "image_controls": 131072,
+                "data_objects": 208529,
+                "name_index_objects": 496,
+                "inode_and_root_objects": 1112,
+                "paged_index": 4096,
+                "record_headers": 5888,
+                "mirrored_copies": 220121,
+                "stripe_overhead": 0,
+                "selected_history_alignment": 18510,
+                "volume_head": 131072,
+                "advice": 131072,
+                "other_mapped": 0,
+                "allocator_controls": 262144,
+                "reusable": 0,
+                "retired_tail": 0
+              },
+              "shadow_file_bytes": 983040,
+              "shadow_allocator_controls": 131072
+            }
+          },
+          "cycles": [
+            {
+              "cycle": 1,
+              "sealed": 1,
+              "current_file_bytes": 1048576,
+              "shadow_file_bytes": 917504
+            },
+            {
+              "cycle": 2,
+              "sealed": 0,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 3,
+              "sealed": 0,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            },
+            {
+              "cycle": 4,
+              "sealed": 0,
+              "current_file_bytes": 1114112,
+              "shadow_file_bytes": 983040
+            }
+          ],
+          "lifetime_delta": {
+            "read_bytes": 77376,
+            "written_bytes": 496,
+            "fences": 0
+          }
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "independent",
+          "current_log_sha256": "8b2116edf58c8bf5ac92f5aad600cdcb081dc5ecda4c27372cc72d00707241e5",
+          "shadow_log_sha256": "8b2116edf58c8bf5ac92f5aad600cdcb081dc5ecda4c27372cc72d00707241e5",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "238e271125a47ddb7e22a65824a7ca644f435d7c1a33e99ffe05e6bca1bcd55c",
+          "shadow_image_blake3": "238e271125a47ddb7e22a65824a7ca644f435d7c1a33e99ffe05e6bca1bcd55c",
+          "full_trace_exact": true
+        },
+        {
+          "history": "retired",
+          "unit": 65536,
+          "arm": "grouped-deferred-cold",
+          "current_log_sha256": "479ea8723b7fa4fb16f2eb2e310383cda30cfe95863403d1c8d8cfe223d35ebb",
+          "shadow_log_sha256": "479ea8723b7fa4fb16f2eb2e310383cda30cfe95863403d1c8d8cfe223d35ebb",
+          "edited_file_blake3": "fe5fd6c1cff596b68f0fb6578d4d86736b97d49205f447159e86c60da8d5283e",
+          "current_image_blake3": "9464b7ba64e8e5499dee62239be9f5ecf445615b37aa27cedd5d38ae66c347a6",
+          "shadow_image_blake3": "9464b7ba64e8e5499dee62239be9f5ecf445615b37aa27cedd5d38ae66c347a6",
+          "full_trace_exact": true
+        }
+      ]
+    }
+  },
+  "results": {
+    "pairs": 48,
+    "exact_reopened_profiles": 96,
+    "four_kib_exact_initial_and_final_131072_byte_saving": 24,
+    "four_kib_exact_per_cycle_131072_byte_saving": 96,
+    "sixty_four_kib_full_transcripts_exact": 24,
+    "full_lifetime_delta_per_4k_profile": {
+      "read_bytes": {
+        "minimum": 61504,
+        "maximum": 95728,
+        "aggregate": 1819824
+      },
+      "written_bytes": {
+        "minimum": 496,
+        "maximum": 496,
+        "aggregate": 11904
+      },
+      "fences": {
+        "minimum": 0,
+        "maximum": 0,
+        "aggregate": 0
+      }
+    }
+  },
+  "production_hosted_placement": {
+    "commit": "42c0e291e48b76a5c18028fb8d769ca09b177cd3",
+    "tree": "9c96b8c4769a203a063b5705253a1ec39cc10e48",
+    "run_id": 47619737668,
+    "job_id": 145987877600,
+    "artifact_id": 15974794412,
+    "archive_sha256": "8e2580512b4bb51f0bac2ca9d1e1464dd876dee50abc32c0f490f1ff687f9b60",
+    "test_log_sha256": "74879005f709cfaf29de64180839bef631264516c823e6037e27c08a0f63c454",
+    "job_conclusion": "success",
+    "passed_tests": 294,
+    "specific_counts": [
+      "PASS: 166700 dense ownership checks",
+      "PASS: 106194 dense publication recovery checks",
+      "PASS: 400 dense tail checks",
+      "PASS: 4366 dense cross-group checks"
+    ],
+    "scope": "Current-format native AMD64 Windows CPU tests. The shadow was not run in this hosted lane."
+  },
+  "scope": "Isolated RAM-provider research comparison plus an exact separately qualified production source hosted receipt. No new format, defaults, mounted guest installation or release action.",
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5700,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

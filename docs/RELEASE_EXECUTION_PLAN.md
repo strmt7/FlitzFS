@@ -1215,6 +1215,12 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    recovery checks. Keep this patch outside the writer until the
    explicit format, larger lifetime, native host and physical gates.
    [Shadow receipt](evidence/cloud-small-dense-first-group-2026-12-06.json)
+   The five named longer-history controls retain the same saving
+   across four later checkpoint reopens in all 24 compact pairs.
+   Current-format hosted native placement passed all 294 tests.
+   Retain the separate shadow native/physical and multi-group
+   lifetime requirements.
+   [Lineage and native placement receipt](evidence/cloud-small-dense-lineages-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

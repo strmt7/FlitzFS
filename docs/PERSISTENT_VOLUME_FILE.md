@@ -185,6 +185,7 @@ refactor: the same 4,091-slot geometry and serialized fields are used.
 The candidate compact first-group geometry remains a separate research
 proposal, not a supported writer mode.
 [Placement review](evidence/cloud-dense-allocation-placement-2026-12-06.json) ·
+[Native 294-test placement qualification](evidence/cloud-small-dense-lineages-2026-12-06.json) ·
 [Small dense control plan](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
 
 | Record | Fields in order |

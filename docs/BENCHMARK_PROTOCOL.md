@@ -4832,6 +4832,19 @@ unit, explicit format and supported-host gates; this shadow does not
 change the production writer.
 [Exact shadow receipt](evidence/cloud-small-dense-first-group-2026-12-06.json)
 
+For the longer history, rebuild Go's `revisions-expanded` layout and
+use the four original ordered fixtures. Pass the pinned edited file,
+unit, arm, empty or earlier-revision retirement prefix, edit sequence
+`0,1,8,0`, four cycles and `first-warm`. The source receipt records the
+exact target and prefix for every family. Compare independent and
+grouped-deferred-cold in all five families, also grouped and
+independent-deferred-cold for expanded Go. All 48 pairs verify the
+earlier held and current selected bytes. Each compact arm retains
+128 KiB at the initial, four later and final selected checkpoints;
+all 24 wider-unit transcripts match. Keep the longer-life read/write
+deltas separate from complete size.
+[Lineage receipt](evidence/cloud-small-dense-lineages-2026-12-06.json)
+
 
 ## Measurements and anti-bias rules
 

@@ -141,6 +141,22 @@ installed Windows provider.
 [Source-bound shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json) ·
 [Reproducible isolated patch](../evidence/cloud-small-dense-first-group-shadow.patch)
 
+The longer-history comparison adds all four ordered named trees and
+the exact expanded Go tree (1,763,237 logical bytes). It holds the
+earlier selected reader through an edit and then retains or retires
+the prior revision set. Four later reopen cycles use 0, 1, 8 and 0
+edits with independent handle-range checks. All 48 pairs verified
+selected and retained data. In the 24 compact pairs the initial and
+final footprints differ only by the same two allocator slots, and
+all 96 later checkpoint sizes keep that saving with identical seal
+state. All 24 legacy 64 KiB full transcripts match. The initially
+extended anchors cost 61,504–95,728 read bytes and 496 written bytes
+over these longer 4 KiB lifetimes, with no fence difference. This is
+a quantified remaining optimization opportunity. The separate
+current-format production placement hosted lane passed all 294
+native Windows tests; that is not a hosted shadow execution.
+[Longer lineage and native placement receipt](../evidence/cloud-small-dense-lineages-2026-12-06.json)
+
 ## Implementation order and refusal criteria
 
 1. Keep actual eager, deferred-before-settlement and deferred-after-settlement
@@ -168,7 +184,8 @@ installed Windows provider.
    relocation across groups and tail retirement. Recheck all existing
    allocation and selected-image contracts rather than only the new size.
    The first boundary, fragmentation, peer-loss and move controls pass;
-   keep larger lifetime/held-reader cases open.
+   the five named lineage fixtures also pass. Keep substantially larger
+   multi-group native lifetime cases open.
 4. Compare current and candidate at every modeled initialization and
    steady-state publication boundary, including the existing relocation
    intent and directory/anchor generation changes. Enumerate independent
