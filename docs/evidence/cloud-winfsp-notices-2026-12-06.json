@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T06:15:06.078507+00:00",
+  "base_commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+  "base_tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5",
+  "candidate_source_tree": "2160d520d647fc1f76c376de6eca3c701386a82e",
+  "candidate_blobs": {
+    ".github/workflows/volume-app.yml": "977ff26cac747786260a1d2f8a4502729ea331d5",
+    "CMakeLists.txt": "c2eb0102f0609212924478d13d607ffeeb524eb9",
+    "src/windows/volume_app.cpp": "cd8aa81f6fa56222503eee88d4d45dfa3091e463",
+    "src/windows/volume_app_credits.hpp": "fa52f72134fdad54b3342c9ecbc9c36c1dac60fb",
+    "tests/windows_volume_app_tests.cpp": "79b63296cb6d531145577fba819933ca0cea7658",
+    "tools/ci/build_windows_native.ps1": "400092a733de458380f2413966f01671a5895466",
+    "tools/ci/check_explorer_app.py": "ec384529f01c1a6761cad12f562b0b5d2077bcca",
+    "tools/ci/check_volume_app.py": "9a0ade3cd036a7e248a3375d64e3fddae4dd9029",
+    "tools/ci/stage_volume_app.py": "4a1f5bc50350c0383cfd0e3725bc7280dfceb2ae",
+    "tools/ci/test_stage_volume_app.py": "0fa24245180ace0973273211d496c21ae79eea9f",
+    "tools/ci/volume_app_notices.py": "0d2536732f5d1a4778da93373c2c6e1cc08d88d7"
+  },
+  "publisher_license": {
+    "source": "https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/License.txt",
+    "source_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+    "git_blob": "372164f96a3c976286f082eb4cece6c2287c60a5",
+    "bytes": 36658,
+    "sha256": "68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879",
+    "same_as_vendored": true,
+    "condition": "The GPLv3 special exception describes linking and eligible distribution of unmodified binary installers subject to conditions including attribution and link in UI and user-facing documentation. No conclusion about detached DLL redistribution or legal approval."
+  },
+  "win32_menu_contract": {
+    "repository": "MicrosoftDocs/sdk-api",
+    "commit": "656e9656bfaef34dd29cd7ee9e1146aec17e924c",
+    "source_files": {
+      "destroymenu.md": "5715d17a01ff697084c5fd2b8dabaa3283b8ab5b7222aeeea7b561106edc0a2c",
+      "setmenu.md": "a76f7f062f5c5fceaa44f1071087d1e68d670e605dd345efcfd03c109bfe2973",
+      "appendmenuw.md": "4b15a79555d6dd422cc9fe1af2354facc2d49945db00322c6d701d0b7da4fdae"
+    },
+    "method": "Attached menu owned by the window; DestroyMenu recursively owns submenus; explicit user-selected source link."
+  },
+  "local_notice_comparison": {
+    "source_commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+    "existing_cpu_equal": true,
+    "cpu": [
+      {
+        "file": "FlitzFS-LICENSE.txt",
+        "bytes": 34523,
+        "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "9340058d684446b522114b3ff133350e9b8a3b3c"
+      },
+      {
+        "file": "BLAKE3-LICENSE-Apache2.txt",
+        "bytes": 11361,
+        "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-LLVM.txt",
+        "bytes": 12267,
+        "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-CC0.txt",
+        "bytes": 7048,
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "Unicode-LICENSE.txt",
+        "bytes": 1995,
+        "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+        "source_repository": "unicode.org",
+        "source_revision": "18.0.0"
+      },
+      {
+        "file": "Zstandard-LICENSE.txt",
+        "bytes": 1549,
+        "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+        "source_repository": "meta/zstd",
+        "source_revision": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      {
+        "file": "LZ4-LICENSE.txt",
+        "bytes": 646,
+        "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+        "source_repository": "lz4/lz4",
+        "source_revision": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      },
+      {
+        "file": "SOURCE.txt",
+        "bytes": 514,
+        "sha256": "8a953bdecc39cf8ccdd2faa9b869a306a9c5839c3ff8ac1457b4f0e77433495d",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "9340058d684446b522114b3ff133350e9b8a3b3c"
+      }
+    ],
+    "explorer": [
+      {
+        "file": "FlitzFS-LICENSE.txt",
+        "bytes": 34523,
+        "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "9340058d684446b522114b3ff133350e9b8a3b3c"
+      },
+      {
+        "file": "BLAKE3-LICENSE-Apache2.txt",
+        "bytes": 11361,
+        "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-LLVM.txt",
+        "bytes": 12267,
+        "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-CC0.txt",
+        "bytes": 7048,
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "Unicode-LICENSE.txt",
+        "bytes": 1995,
+        "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+        "source_repository": "unicode.org",
+        "source_revision": "18.0.0"
+      },
+      {
+        "file": "Zstandard-LICENSE.txt",
+        "bytes": 1549,
+        "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+        "source_repository": "meta/zstd",
+        "source_revision": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      {
+        "file": "LZ4-LICENSE.txt",
+        "bytes": 646,
+        "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+        "source_repository": "lz4/lz4",
+        "source_revision": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      },
+      {
+        "file": "WinFsp-LICENSE.txt",
+        "bytes": 36658,
+        "sha256": "68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879",
+        "source_repository": "winfsp/winfsp",
+        "source_revision": "ada6de157df4fa99f5a866b6ac7af66918d6d838"
+      },
+      {
+        "file": "SOURCE.txt",
+        "bytes": 811,
+        "sha256": "3397e63924c90e57b31e08a50844fabd0c06c04a4b6a9009429123eadab077d4",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "9340058d684446b522114b3ff133350e9b8a3b3c"
+      }
+    ]
+  },
+  "local_qualification": {
+    "portable_tests": [
+      {
+        "python": "3.9.25",
+        "passed": 7,
+        "log_sha256": "a0fe5bbf6e3a9701698077a0567debc62e51ce5a8bfa4cb5aa1c5d74f7ea08bb"
+      },
+      {
+        "python": "3.12.14",
+        "passed": 7,
+        "log_sha256": "647bb015099043d053d00ebde873473719d981dae16e6933d6297c67f8db5237"
+      }
+    ],
+    "amd64_windows_source_syntax": [
+      {
+        "source": "CPU app",
+        "passed": true,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "source": "driver-free CPU harness",
+        "passed": true,
+        "log_sha256": "267030b52422a9a74d4f9449a434ca0396b119a9c5ddc2cdd92cf65357d1233c"
+      },
+      {
+        "source": "Explorer app",
+        "passed": true,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "native_menu_and_package_pending": true
+  },
+  "source_review": {
+    "files": 609,
+    "lines": 187120,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Development CPU-only package notice and attribution; no installer, actual redistribution approval, driver setup or release.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5640,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

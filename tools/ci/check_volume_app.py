@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 from check_portable_cpu import WINDOWS_OS_IMPORTS, number, pe_import_names, require
+from volume_app_notices import capture_notices
 
 def audit_volume_binary(data, role):
     require(sys.platform == "win32", "Volume application audit requires Windows")
@@ -39,48 +40,12 @@ def copy_notices(destination, source_commit):
     require(destination.resolve().parent == temporary and destination.name.startswith(prefix) and
             len(suffix) == 32 and all(c in "0123456789abcdef" for c in suffix),
             "Notices require a fresh owned hosted directory")
-    blake3 = root / "third_party/blake3"
-    provenance = json.loads((blake3 / "provenance.json").read_text(encoding="utf-8"))
-    blake3_source = (provenance["repository"].removeprefix("https://github.com/"), provenance["commit"])
-    inputs = (
-        ("FlitzFS-LICENSE.txt", root / "LICENSE", "strmt7/FlitzFS", source_commit),
-        ("BLAKE3-LICENSE-Apache2.txt", blake3 / "LICENSE_A2", *blake3_source),
-        ("BLAKE3-LICENSE-LLVM.txt", blake3 / "LICENSE_A2LLVM", *blake3_source),
-        ("BLAKE3-LICENSE-CC0.txt", blake3 / "LICENSE_CC0", *blake3_source),
-        ("Unicode-LICENSE.txt", root / "third_party/unicode-license.txt", "unicode.org", "18.0.0"),
-        ("Zstandard-LICENSE.txt", root / ".ci-deps/zstd/LICENSE", "meta/zstd", "916e8e70b33317d469a41ee837e47317807815c8"),
-        ("LZ4-LICENSE.txt", root / ".ci-deps/lz4/LICENSE", "lz4/lz4", "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"),
-    )
-    captures = []
-    for name, path, repository, revision in inputs:
-        require(path.is_file() and not path.is_symlink(), "Missing/linked dependency notice")
-        with path.open("rb") as stream:
-            data = stream.read(65537)
-        require(0 < len(data) <= 65536, "Dependency notice byte cap")
-        captures.append((name, data, repository, revision))
+    payloads, records = capture_notices(root, source_commit)
     # mkdir and every child open reject existing outputs at the OS operation.
     destination.mkdir()
-    records = []
-    for name, data, repository, revision in captures:
+    for name, data in payloads.items():
         with (destination / name).open("xb") as stream:
             stream.write(data)
-        records.append(dict(file=name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
-                            source_repository=repository, source_revision=revision))
-    notice = (
-        "EXPERIMENTAL DEVELOPMENT ARTIFACT; NOT A RELEASE\n"
-        "FlitzFS corresponding source: https://github.com/strmt7/FlitzFS/tree/" + source_commit + "\n"
-        "Build: tools/ci/build_windows_native.ps1 -PortableCpu -VolumeApp\n"
-        "The workflow and tools verify dependency pins; dependency notices are preserved beside this file.\n"
-        "BLAKE3 source identity and licenses: third_party/blake3/provenance.json in the corresponding source.\n"
-        "No installer, driver, HIP distribution or production filesystem qualification is included.\n"
-    )
-    source_bytes = notice.encode("utf-8")
-    require(len(source_bytes) <= 4096, "Source reference cap")
-    with (destination / "SOURCE.txt").open("xb") as stream:
-        stream.write(source_bytes)
-    records.append(dict(file="SOURCE.txt", bytes=len(source_bytes),
-                        sha256=hashlib.sha256(source_bytes).hexdigest(),
-                        source_repository="strmt7/FlitzFS", source_revision=source_commit))
     return records
 
 def main():

@@ -1035,6 +1035,12 @@ counts and complete read, write and image bytes for the mounted trace.
   bundle. Distinct installed upgrade, rollback and removal remain
   separate gates; this is not an installer.
   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+  The hosted CPU Explorer profile now stages all nine notice/source files
+  as manifest-bound components, with exact pinned WinFsp license bytes and
+  in-app and documentation attribution. The actual native receipt and
+  final licensing/redistribution review remain open; these are development
+  artifacts, not approved installer or standalone DLL distributions.
+  [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json)
 - Freeze compatible CPU-reader goldens for every supported volume format.
   The proposed support contract is current software reading at least three
   preceding release lines once those releases exist. Document the precise

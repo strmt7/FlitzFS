@@ -14,6 +14,7 @@ import tempfile
 from bind_installed_amd_package import bounded_file, unique_object
 from check_portable_cpu import audit_windows_cpu, check_native_salvage_prefix, check_native_volume_recovery, require
 from stage_volume_app import APP, RECOVERY, WINFSP, checkout_binding, digest, inspect_binary
+from volume_app_notices import EXPLORER_NOTICE_NAMES, capture_notices
 
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -57,6 +58,16 @@ def check_build_inputs(record, sdk_payloads):
         ], f"Configured WinFsp input differs from the SDK payload: {role}")
 
 
+def explorer_component_paths(manifest):
+    """Return the closed component order for the optional notice-bearing CPU profile."""
+    paths = (APP, WINFSP, RECOVERY)
+    if "notices" in manifest:
+        require([row["file"] for row in manifest["notices"]] == list(EXPLORER_NOTICE_NAMES),
+                "Unexpected Explorer notice inventory")
+        paths += tuple("notices/" + name for name in EXPLORER_NOTICE_NAMES)
+    return paths
+
+
 def capture_explorer_bundle(bundle, source):
     """Read one complete CPU Explorer bundle and reconcile its manifest and components."""
     bundle = owned_directory(bundle)
@@ -69,13 +80,27 @@ def capture_explorer_bundle(bundle, source):
             and manifest["approved_amd_manifest_sha256"] is None,
             "Expected CPU-only Explorer stage with a private WinFsp runtime and recovery executable")
     require(manifest.get("source") == source, "Explorer bundle differs from the checkout revision")
-    require({path.name for path in bundle.iterdir()} == {APP, WINFSP, RECOVERY, "bundle.json"},
+    paths = explorer_component_paths(manifest)
+    top = {APP, WINFSP, RECOVERY, "bundle.json"}
+    if "notices" in manifest:
+        top.add("notices")
+        directory = owned_directory(bundle / "notices")
+        require({path.name for path in directory.iterdir()} == set(EXPLORER_NOTICE_NAMES),
+                "Unexpected files in the Explorer notices")
+    require({path.name for path in bundle.iterdir()} == top,
             "Unexpected files in the Explorer bundle")
     maximum = {APP: 32 * 1024**2, WINFSP: 8 * 1024**2, RECOVERY: 32 * 1024**2}
-    payloads = {name: bounded_file(bundle / name, limit) for name, limit in maximum.items()}
+    payloads = {name: bounded_file(bundle / name, maximum.get(name, 65536)) for name in paths}
     require(manifest["files"] == [
         dict(path=name, bytes=len(data), sha256=digest(data)) for name, data in payloads.items()
     ], "Explorer bundle bytes differ from the manifest")
+    if "notices" in manifest:
+        for record in manifest["notices"]:
+            data = payloads["notices/" + record["file"]]
+            require(record.keys() == {"file", "bytes", "sha256", "source_repository", "source_revision"}
+                    and record["bytes"] == len(data) and record["sha256"] == digest(data)
+                    and record["source_repository"] and record["source_revision"],
+                    f"Explorer notice differs from the manifest: {record['file']}")
     require(inspect_binary(payloads[APP], [WINFSP]) == manifest["application_os_imports"]
             and inspect_binary(payloads[WINFSP], []) == manifest["winfsp_os_imports"],
             "Helper or WinFsp imports differ from the bundle manifest")
@@ -84,11 +109,17 @@ def capture_explorer_bundle(bundle, source):
     return manifest_data, manifest, payloads
 
 
-def capture_stage(build, provenance, source):
+def capture_stage(build, provenance, source, *, require_notices=False):
     """Bind the complete staged bundle to its actual configured build and SDK."""
     staged = list(build.glob("flitzfs-volume-*"))
     require(len(staged) == 1, "Expected one freshly staged Explorer bundle")
     manifest_data, manifest, payloads = capture_explorer_bundle(staged[0], source)
+    require(not require_notices or "notices" in manifest, "Source-bound Explorer qualification requires notices")
+    if "notices" in manifest:
+        notices, records = capture_notices(TOOLS.parent, source["commit"], explorer=True)
+        require(manifest["notices"] == records
+                and all(payloads["notices/" + name] == data for name, data in notices.items()),
+                "Staged Explorer notices differ from the selected source")
     for name in (APP, RECOVERY):
         require(payloads[name] == bounded_file(build / "Release" / name, 32 * 1024**2),
                 f"Staged {name} differs from the selected build")
@@ -109,9 +140,12 @@ def capture_stage(build, provenance, source):
 def materialize_explorer_bundle(owned, leaf, manifest, payloads, source):
     """Create a fresh side-by-side copy, publishing its manifest last and rechecking all bytes."""
     require(Path(leaf).name == leaf and leaf not in ("", ".", ".."), "Expected an owned package leaf")
-    require(tuple(payloads) == (APP, WINFSP, RECOVERY), "Expected captured CPU Explorer component inventory")
+    paths = explorer_component_paths(json.loads(manifest, object_pairs_hook=unique_object))
+    require(tuple(payloads) == paths, "Expected captured CPU Explorer component inventory")
     destination = owned_directory(owned) / leaf
     destination.mkdir()
+    if len(paths) > 3:
+        (destination / "notices").mkdir()
     for name, data in payloads.items():
         write_new(destination / name, data)
     write_new(destination / "bundle.json", manifest)
@@ -131,6 +165,8 @@ def retire_explorer_bundle(owned, leaf, manifest, payloads, source):
     (destination / "bundle.json").unlink()
     for name in components:
         (destination / name).unlink()
+    if len(components) > 3:
+        (destination / "notices").rmdir()
     destination.rmdir()
 
 
@@ -231,7 +267,7 @@ def main():
     source = checkout_binding(TOOLS.parent, source_commit)
     build = owned_directory(args.build_dir.absolute()).resolve(strict=True)
     sdk_provenance = bounded_file(Path(os.environ["FLITZFS_WINFSP_PROVENANCE"]), 64 * 1024)
-    manifest, payloads = capture_stage(build, sdk_provenance, source)
+    manifest, payloads = capture_stage(build, sdk_provenance, source, require_notices=True)
     harness = build / "Release" / ATTACHMENTS
     harness_digest = digest(bounded_file(harness, 32 * 1024**2))
 
@@ -240,6 +276,10 @@ def main():
     evidence = owned / "evidence"
     evidence.mkdir()
     write_new(evidence / "bundle.json", manifest)
+    notice_dir = evidence / "notices"
+    notice_dir.mkdir()
+    for name in EXPLORER_NOTICE_NAMES:
+        write_new(notice_dir / name, payloads["notices/" + name])
     cases = [
         run_case(evidence, "memory attachment", owned, harness, [], 0, "attachment_lifecycle "),
         run_case(evidence, "file attachment backed by memory", owned, harness,

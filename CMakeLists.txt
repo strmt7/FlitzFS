@@ -1544,9 +1544,13 @@ if(FLITZFS_BUILD_VOLUME_APP)
   endif()
   if(FLITZFS_PORTABLE_CPU)
     set(FLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT "" CACHE STRING "Exact Git source commit for bundle qualification")
+    option(FLITZFS_VOLUME_BUNDLE_NOTICES "Include source-bound CPU dependency notices in the development bundle" OFF)
     find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
       set(flitzfs_volume_bundle_args)
+      if(FLITZFS_VOLUME_BUNDLE_NOTICES)
+        list(APPEND flitzfs_volume_bundle_args --include-notices)
+      endif()
       if(FLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT)
         list(APPEND flitzfs_volume_bundle_args --source-root "${CMAKE_CURRENT_SOURCE_DIR}"
           --source-commit "${FLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT}"

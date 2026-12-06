@@ -70,3 +70,7 @@ Use [GitHub Issues](https://github.com/strmt7/FlitzFS/issues) with:
 Remove personal data and credentials from reports. Developers should follow
 the [developer guide](../development/README.md) for controlled reproduction;
 do not improvise driver or volume changes to investigate a failure.
+
+## Third-party attribution
+
+The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).

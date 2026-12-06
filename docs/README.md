@@ -31,3 +31,7 @@ implemented behavior.
 [Documentation conventions](development/documentation.md) define where guidance,
 specifications, plans and evidence belong. Existing technical document paths
 remain valid.
+
+## Third-party attribution
+
+The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).

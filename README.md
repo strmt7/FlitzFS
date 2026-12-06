@@ -94,3 +94,6 @@ contributor and AI-agent instructions.
 
 FlitzFS is licensed under [AGPL-3.0](LICENSE). Dependencies retain their own
 licenses and notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
+
+The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).
+[WinFsp 2.2 license](third_party/winfsp-license.txt).

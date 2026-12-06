@@ -35,3 +35,7 @@ path. Quote the path if it contains spaces.
 
 For implementation and qualification details, see the
 [application contract](../WINDOWS_VOLUME_APP.md).
+
+## Third-party attribution
+
+The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).

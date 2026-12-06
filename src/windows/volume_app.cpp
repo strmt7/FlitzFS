@@ -2,6 +2,7 @@
 #include "volume_app_file_list.hpp"
 #include "volume_app_tray.hpp"
 #ifdef FLITZFS_BUILD_EXPLORER_APP
+#include "volume_app_credits.hpp"
 #include "volume_app_winfsp.hpp"
 #endif
 #include <shellapi.h>
@@ -131,6 +132,13 @@ struct App {
   ~App(){remove_tray();}
   void initialize(HWND h) {
     window=h;
+#ifdef FLITZFS_BUILD_EXPLORER_APP
+    const auto credits=detail::make_winfsp_credits_menu();
+    if(!SetMenu(window,credits)) {
+      DestroyMenu(credits);
+      throw std::runtime_error("WinFsp credits menu attachment failed");
+    }
+#endif
     heading=control(L"STATIC",L"FlitzFS  /  Volume manager",SS_LEFT,120);
     summary=control(L"STATIC",L"Experimental  |  CPU engine  |  Not mounted",SS_LEFT,121);
     buttons[0]=control(L"BUTTON",L"Create memory volume",WS_TABSTOP,create_id);
@@ -247,6 +255,13 @@ struct App {
   }
   void command(int id) {
     if(!controller)return;
+#ifdef FLITZFS_BUILD_EXPLORER_APP
+    if(id==detail::kWinFspRepositoryCommand) {
+      if(reinterpret_cast<INT_PTR>(ShellExecuteW(window,L"open",detail::kWinFspRepository,nullptr,nullptr,SW_SHOWNORMAL))<=32)
+        SetWindowTextW(status,L"The WinFsp repository could not be opened.");
+      return;
+    }
+#endif
     if(id==show_id){ShowWindow(window,SW_RESTORE);SetForegroundWindow(window);return;}
     if(id==explorer_id) {
       const auto v=controller->view();

@@ -11,6 +11,7 @@ import tempfile
 
 from bind_installed_amd_package import bind, bounded_file
 from check_portable_cpu import WINDOWS_OS_IMPORTS, audit_windows_cpu, number, pe_import_names, require
+from volume_app_notices import capture_notices
 
 
 APP = "flitzfs_volume_app.exe"
@@ -77,7 +78,7 @@ def build_binding(configuration, generator, compiler_version, inputs):
 
 
 def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None, *,
-          recovery=None, source_root=None, source_commit=None, build=None):
+          recovery=None, source_root=None, source_commit=None, build=None, include_notices=False):
     require(os.name == "nt", "Native Windows bundle required")
     require((winfsp is None) == (winfsp_sha256 is None), "WinFsp DLL and build digest must be supplied together")
     require((amd_package is None) == (amd_sha256 is None), "AMD package and approved digest must be supplied together")
@@ -85,6 +86,10 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
     require((source_root is None) == (source_commit is None), "Source root and commit must be supplied together")
     source = checkout_binding(source_root, source_commit) if source_root is not None else None
     require(build is None or source is not None, "Build inputs require a source binding")
+    notice_payloads, notice_records = {}, []
+    if include_notices:
+        require(source is not None and amd_package is None, "Notices require a source-bound CPU bundle")
+        notice_payloads, notice_records = capture_notices(source_root, source_commit, explorer=winfsp is not None)
 
     application = bounded_file(app, 32 * 1024**2)
     expected_delayed = [WINFSP] if winfsp else []
@@ -128,6 +133,8 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
         stage_file(WINFSP, sdk)
     if recovery_bytes is not None:
         stage_file(RECOVERY, recovery_bytes)
+    for name, data in notice_payloads.items():
+        stage_file("notices/" + name, data)
     if amd_package:
         inventory = {item["path"]: item for item in json.loads(amd_manifest)["files"]}
         inventory[AMD_MANIFEST] = {"bytes": len(amd_manifest), "sha256": amd_sha256}
@@ -156,6 +163,8 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
         manifest["source"] = source
     if build is not None:
         manifest["build"] = build
+    if include_notices:
+        manifest["notices"] = notice_records
     with (root / "bundle.json").open("x", encoding="utf-8", newline="\n") as report:
         json.dump(manifest, report, indent=2)
         report.write("\n")
@@ -173,6 +182,7 @@ def main():
     parser.add_argument("--amd-manifest-sha256")
     parser.add_argument("--source-root", type=Path)
     parser.add_argument("--source-commit")
+    parser.add_argument("--include-notices", action="store_true")
     parser.add_argument("--configuration")
     parser.add_argument("--generator")
     parser.add_argument("--compiler-version")
@@ -181,7 +191,8 @@ def main():
     output = stage(args.app, args.parent, args.winfsp, args.winfsp_sha256,
                    args.amd_package, args.amd_manifest_sha256, recovery=args.recovery,
                    source_root=args.source_root, source_commit=args.source_commit,
-                   build=build_binding(args.configuration, args.generator, args.compiler_version, args.build_input))
+                   build=build_binding(args.configuration, args.generator, args.compiler_version, args.build_input),
+                   include_notices=args.include_notices)
     print(f"Volume helper bundle: {output}")
 
 

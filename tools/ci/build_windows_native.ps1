@@ -70,6 +70,7 @@ if ($BuildAttachmentProbe) { $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFL
 if ($ExplorerApp) {
     $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON', '-DFLITZFS_EXPLORER_FILE_BACKING=ON')
     $rootOptions += "-DFLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT=$taskSourceCommit"
+    $rootOptions += '-DFLITZFS_VOLUME_BUNDLE_NOTICES=ON'
 }
 $hipRouteProbe = if (-not $PortableCpu -and -not $BuildMountProbe -and -not $BuildWriteProbe) { 'ON' } else { 'OFF' }
 $rootOptions += "-DFLITZFS_BUILD_HIP_ROUTE_PROBE=$hipRouteProbe"

@@ -38,6 +38,14 @@ generator, compiler version and hashes of the CMake executable, compiler,
 linker, codec archives and headers, and WinFsp import library and headers.
 It checks those input bytes again before creating the bundle. The Explorer
 check matches the three WinFsp build inputs to the pinned SDK payloads.
+The hosted CPU Explorer profile also enables
+`FLITZFS_VOLUME_BUNDLE_NOTICES=ON`: the exact eight dependency/project
+license files and corresponding-source reference are gathered before
+staging. The nine files live in `notices/` and their source identities,
+lengths and digests are recorded in the manifest. Relocation and retirement
+check the notices against the frozen source inputs and complete package
+inventory. This option requires a source-bound CPU build with the pinned
+static dependencies available.
 [Bundle staging](../tools/ci/stage_volume_app.py) ·
 [Explorer qualification](../tools/ci/check_explorer_app.py) ·
 [CMake linker selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_LANG_COMPILER_LINKER.html)
@@ -50,9 +58,17 @@ goes through the volume controller and requires a matching registered
 WinFsp driver.
 
 The staged development bundle supplies the required user-mode helper
-dependency privately. Signed deployment, dependency notices, kernel
-compatibility and transactional upgrade qualification remain release
-work.
+dependency privately. The Explorer application includes a Credits menu
+showing [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).
+Its source link opens only on explicit user selection. The
+[pinned WinFsp 2.2 license](../third_party/winfsp-license.txt) contains a
+GPLv3 special exception describing linking and distribution of unmodified
+binary installers for eligible FLOSS applications, subject to stated
+conditions. This source and attribution work does not establish permission
+to redistribute the detached DLL. Final licensing/redistribution review,
+signed deployment, kernel compatibility and transactional upgrade
+qualification remain release work.
+[Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json)
 
 The driver-free qualification also exercises explicitly selected
 same-source package copies side by side. It writes each component

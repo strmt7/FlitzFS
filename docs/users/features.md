@@ -40,3 +40,7 @@ No comparative speed or compression-superiority claim is established.
 
 See [readiness and validation](../validation/README.md) for the current limits
 and supporting evidence.
+
+## Third-party attribution
+
+The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).

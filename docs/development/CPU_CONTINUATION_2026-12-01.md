@@ -2151,6 +2151,14 @@ Before enabling automatic retirement, implement these steps.
    loader execution is pending; distinct installed upgrades, signed
    delivery and owner-device removal remain open.
    [Package lifecycle](../evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+   The source-bound CPU Explorer profile now includes nine exact notice
+   and source files. The pinned publisher WinFsp license is byte-exact,
+   the existing CPU app notices remain identical, and the Credits menu
+   provides the exact attribution and an explicit source link. Seven
+   portable tests pass on Python 3.9 and 3.12; native menu and package
+   receipts remain pending. Do not infer permission to distribute a
+   detached DLL from the installer exception.
+   [Notice qualification](../evidence/cloud-winfsp-notices-2026-12-06.json)
 3. Bind signing, exact install, update and removal inputs to the owner
    candidate. S1 and S10 require complete source, materials, image formats,
    dependencies, signatures, support tuples and clean and offline

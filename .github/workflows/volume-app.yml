@@ -11,6 +11,7 @@ on:
       - 'tools/ci/build_windows_native.ps1'
       - 'tools/ci/prepare_hosted_tools.py'
       - 'tools/ci/check_volume_app.py'
+      - 'tools/ci/volume_app_notices.py'
       - 'tools/ci/check_ntfs_population.py'
       - 'tools/ci/test_check_ntfs_population.py'
       - 'tools/dev/build_frozen_corpus.py'
@@ -227,6 +228,7 @@ jobs:
             ${{ runner.temp }}/local-run-*/result.json
             ${{ runner.temp }}/local-run-*/output.log
             ${{ runner.temp }}/flitzfs-explorer-*/evidence/*.json
+            ${{ runner.temp }}/flitzfs-explorer-*/evidence/notices/*
             ${{ runner.temp }}/flitzfs-explorer-*/evidence/local-run-*/result.json
             ${{ runner.temp }}/flitzfs-explorer-*/evidence/local-run-*/output.log
           if-no-files-found: warn

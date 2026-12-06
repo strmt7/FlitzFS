@@ -13,6 +13,7 @@ from unittest.mock import patch
 import stage_volume_app as bundle
 import check_explorer_app as explorer
 from check_explorer_app import BUILD_INPUTS, SDK_BUILD_INPUTS, TOOLS, capture_stage
+from volume_app_notices import CPU_NOTICE_NAMES, EXPLORER_NOTICE_NAMES, WINFSP_LICENSE_SHA256, capture_notices
 
 
 def pe_fixture(subsystem, *, machine=0x8664, dependency=b"KERNEL32.dll", winfsp=False):
@@ -161,6 +162,8 @@ class RecoveryStageTests(unittest.TestCase):
                           payloads=sdk_payloads)
         provenance_bytes = json.dumps(provenance).encode()
         manifest, payloads = capture_stage(self.root, provenance_bytes, source)
+        with self.assertRaisesRegex(RuntimeError, "requires notices"):
+            capture_stage(self.root, provenance_bytes, source, require_notices=True)
         self.assertEqual(payloads[bundle.RECOVERY], self.recovery.read_bytes())
         manifest_path = output / "bundle.json"
         parsed = json.loads(manifest)
@@ -234,6 +237,54 @@ class RecoveryStageTests(unittest.TestCase):
         self.assertEqual([case["case"] for case in lifecycle["cases"]],
                          ["side-by-side replacement", "previous package reselection"])
         self.assertTrue(lifecycle["partial_refused"] and lifecycle["replacement_retired"] and lifecycle["prior_preserved"])
+
+    def test_notice_bearing_bundle_preserves_exact_inventory(self):
+        root, _ = self.checkout()
+        for name in ("LICENSE", "third_party/blake3/provenance.json", "third_party/blake3/LICENSE_A2",
+                     "third_party/blake3/LICENSE_A2LLVM", "third_party/blake3/LICENSE_CC0",
+                     "third_party/unicode-license.txt", "third_party/winfsp-license.txt", "tools/winfsp-sdk-lock.json"):
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            explorer.write_new(target, (TOOLS.parent / name).read_bytes())
+        for name in (".ci-deps/zstd/LICENSE", ".ci-deps/lz4/LICENSE"):
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            explorer.write_new(target, b"fixture dependency notice\n")
+        git = ["git", "-C", str(root)]
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "-c", "user.name=FlitzFS fixture", "-c", "user.email=fixture@example.invalid",
+                        "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={root / 'absent hooks'}",
+                        "commit", "--quiet", "-m", "Bind notice fixtures"], check=True)
+        commit, tree = subprocess.check_output([*git, "rev-parse", "HEAD", "HEAD^{tree}"], text=True).splitlines()
+        source = dict(commit=commit, tree=tree)
+        cpu, _ = capture_notices(root, commit)
+        self.assertEqual(tuple(cpu), CPU_NOTICE_NAMES)
+        self.assertEqual(len(cpu["SOURCE.txt"].splitlines()), 6)
+        notices, records = capture_notices(root, commit, explorer=True)
+        self.assertEqual(tuple(notices), EXPLORER_NOTICE_NAMES)
+        self.assertEqual(bundle.digest(notices["WinFsp-LICENSE.txt"]), WINFSP_LICENSE_SHA256)
+        self.assertIn(b"standalone DLL redistribution and installer approval remain open", notices["SOURCE.txt"])
+        self.app.write_bytes(pe_fixture(2, winfsp=True))
+        sdk = self.build / bundle.WINFSP
+        sdk.write_bytes(pe_fixture(2))
+        staged = bundle.stage(self.app, self.root, sdk, bundle.digest(sdk.read_bytes()), recovery=self.recovery,
+                              source_root=root, source_commit=commit, include_notices=True)
+        manifest, parsed, payloads = explorer.capture_explorer_bundle(staged, source)
+        self.assertEqual(parsed["notices"], records)
+        self.assertEqual({name: payloads["notices/" + name] for name in notices}, notices)
+        destination = explorer.materialize_explorer_bundle(self.root, "Notice copy", manifest, payloads, source)
+        extra = destination / "notices" / "unrelated.txt"
+        explorer.write_new(extra, b"retain this file")
+        with self.assertRaisesRegex(RuntimeError, "Unexpected files in the Explorer notices"):
+            explorer.retire_explorer_bundle(self.root, destination.name, manifest, payloads, source)
+        self.assertEqual(extra.read_bytes(), b"retain this file")
+        extra.unlink()
+        explorer.retire_explorer_bundle(self.root, destination.name, manifest, payloads, source)
+        self.assertFalse(destination.exists())
+        self.assertEqual(explorer.capture_explorer_bundle(staged, source)[0::2], (manifest, payloads))
+        (root / "third_party/winfsp-license.txt").write_bytes(b"changed license bytes")
+        with self.assertRaisesRegex(RuntimeError, "pinned publisher bytes"):
+            capture_notices(root, commit, explorer=True)
 
 
 if __name__ == "__main__":

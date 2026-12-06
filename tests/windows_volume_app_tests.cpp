@@ -1,6 +1,7 @@
 #include "volume_controller.hpp"
 #include "volume_app_file_list.hpp"
 #include "volume_app_tray.hpp"
+#include "volume_app_credits.hpp"
 #include "bounded_process.hpp"
 #include "memory_volume_factory.hpp"
 #include "windows_app_budget.hpp"
@@ -155,6 +156,27 @@ using namespace flitzfs;
 namespace {
 unsigned checks=0;
 void require(bool value,const char* why){++checks;if(!value)throw std::runtime_error(why);}
+void winfsp_credits_menu_tests() {
+  struct Menu {
+    HMENU handle;
+    ~Menu(){if(handle)DestroyMenu(handle);}
+  } menu{detail::make_winfsp_credits_menu()};
+  require(GetMenuItemCount(menu.handle)==1,"WinFsp credits menu count differs");
+  const auto credits=GetSubMenu(menu.handle,0);
+  require(credits && GetMenuItemCount(credits)==2,"WinFsp credits entries differ");
+  const auto label=[&](UINT position) {
+    std::array<wchar_t,256> text{};
+    const auto count=GetMenuStringW(credits,position,text.data(),static_cast<int>(text.size()),MF_BYPOSITION);
+    require(count>0 && static_cast<std::size_t>(count)<text.size(),"WinFsp credits label unavailable");
+    return std::wstring(text.data(),static_cast<std::size_t>(count));
+  };
+  require(label(0)==L"WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos" &&
+      label(1)==L"https://github.com/winfsp/winfsp","WinFsp credits text differs");
+  require((GetMenuState(credits,0,MF_BYPOSITION)&MF_GRAYED)!=0 &&
+      !(GetMenuState(credits,1,MF_BYPOSITION)&(MF_GRAYED|MF_DISABLED)) &&
+      GetMenuItemID(credits,1)==detail::kWinFspRepositoryCommand,"WinFsp repository menu action differs");
+}
+
 void tray_registration_tests() {
   detail::TrayRegistration tray;
   unsigned adds=0,versions=0,deletes=0;
@@ -2763,6 +2785,7 @@ int wmain(int argc,wchar_t** argv) {
     app_fixture::Budget budget(!mounted);
     if(argc==2 && std::wstring_view(argv[1])==L"--model") {
       tray_registration_tests();
+      winfsp_credits_menu_tests();
       file_list_binding_tests();
       native_initialization();
       for(unsigned cycle=0;cycle<3;++cycle)model_tests();

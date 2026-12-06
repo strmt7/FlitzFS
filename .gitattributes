@@ -1,0 +1,2 @@
+# Keep the pinned WinFsp publisher license byte-exact across checkouts.
+third_party/winfsp-license.txt -text

@@ -2258,6 +2258,24 @@ for the full product criteria.
 | [Reusable Explorer capture and owned lifecycle](../../tools/ci/check_explorer_app.py) | `c51e48822d48af29e0fe96587f216d3049329fba` | 1–276 | Share exact bundle readback before and after relocation. Publish the manifest last; model partial refusal, explicit side-by-side reselection, process retirement and owned exact-copy removal. No system installation or driver action. |
 | [Package lifecycle controls](../../tools/ci/test_stage_volume_app.py) | `715cae7d4bb5f660c88cdcc2a9ae51ad1b384c3b` | 1–240 | Existing-path refusal, interrupted copy without manifest, foreign-file refusal, exact previous/source copies and modeled loader selection. |
 
+### December 6 source-bound Explorer notices
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [.github/workflows/volume-app.yml](../../.github/workflows/volume-app.yml) | `977ff26cac747786260a1d2f8a4502729ea331d5` | 1–235 | Include the shared source collector as a workflow input and retain the exact staged notice artifacts. |
+| [CMakeLists.txt](../../CMakeLists.txt) | `c2eb0102f0609212924478d13d607ffeeb524eb9` | 1–1635 | Pass an explicit notice staging switch with the existing private source-bound CPU target. |
+| [src/windows/volume_app.cpp](../../src/windows/volume_app.cpp) | `cd8aa81f6fa56222503eee88d4d45dfa3091e463` | 1–445 | Attach Credits only to the Explorer UI; open the exact link only on selection, with window-owned menu lifetime. |
+| [src/windows/volume_app_credits.hpp](../../src/windows/volume_app_credits.hpp) | `fa52f72134fdad54b3342c9ecbc9c36c1dac60fb` | 1–29 | Create and transfer the owner menu with exact notice and source link; destroy partial native menus on failure. |
+| [tests/windows_volume_app_tests.cpp](../../tests/windows_volume_app_tests.cpp) | `79b63296cb6d531145577fba819933ca0cea7658` | 1–2817 | Inspect actual menu labels, state and command in the driver-free CPU model. |
+| [tools/ci/build_windows_native.ps1](../../tools/ci/build_windows_native.ps1) | `400092a733de458380f2413966f01671a5895466` | 1–103 | Enable notice capture only for the existing hosted Explorer profile. |
+| [tools/ci/check_explorer_app.py](../../tools/ci/check_explorer_app.py) | `ec384529f01c1a6761cad12f562b0b5d2077bcca` | 1–316 | Reconcile notice names, bytes and source records before native selection; preserve exact relocation and owned retirement. |
+| [tools/ci/check_volume_app.py](../../tools/ci/check_volume_app.py) | `9a0ade3cd036a7e248a3375d64e3fddae4dd9029` | 1–76 | Reuse source capture while retaining the exact prior CPU notice output and exclusive file creation. |
+| [tools/ci/stage_volume_app.py](../../tools/ci/stage_volume_app.py) | `4a1f5bc50350c0383cfd0e3725bc7280dfceb2ae` | 1–200 | Gather notices before staging, require source binding and CPU profile, then include them in the complete manifest. |
+| [tools/ci/test_stage_volume_app.py](../../tools/ci/test_stage_volume_app.py) | `0fa24245180ace0973273211d496c21ae79eea9f` | 1–291 | Verify license bytes, closed notice inventory, exact copy and retirement, and reject drift or foreign files. |
+| [tools/ci/volume_app_notices.py](../../tools/ci/volume_app_notices.py) | `0d2536732f5d1a4778da93373c2c6e1cc08d88d7` | 1–77 | Share ordered bounded notice capture, pin WinFsp source and license bytes, and preserve old CPU output. |
+
+The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for-byte; [publisher and qualification receipt](../evidence/cloud-winfsp-notices-2026-12-06.json). The actual native package and menu and final distribution review remain open.
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
