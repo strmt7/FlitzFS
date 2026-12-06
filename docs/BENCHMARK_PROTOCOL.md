@@ -2293,6 +2293,30 @@ provider bytes and fences and preparation CPU. One complete holdout
 regression and 71% extra CPU reject the controller mechanism; do not
 interpret net wins as a globally nonexpanding policy.
 
+### Actual settled prefix recoding
+
+Use the same eight earlier named trees and both geometries, plus
+independent four-release CMake and three-release zlib records.
+The diagnostic uses an isolated private workspace transaction
+and final compact copy with the same target identity on separate
+backing, never the selected source. Each changed anchor-copy member
+gets only a strictly shorter and lower stored-price existing prefix
+frame; independently verify coordinate, base/revision/digests, and
+CPU decode. Check every unrelated record and revision, minimal
+root capability, complete price and retained/selected readers.
+
+```sh
+python3 tools/dev/build_group_section_corpus.py HOLDOUT_DIR --cohort settled-prefix
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-group-settled-prefix HOLDOUT_DIR/family-major.flstree 4096
+python3 tools/dev/evaluate_group_settled_prefix.py PRIOR_LOG_DIRECTORY HOLDOUT_LOG_DIRECTORY
+```
+
+Repeat both orders at each width. Match whole and eight 128-byte
+ranges per changed member under direct and batch snapshot APIs;
+report provider bytes/calls and process CPU separately. This
+[Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) verifies exact actual private
+size, not an installed rewrite or a general latency claim.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

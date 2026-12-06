@@ -1271,6 +1271,45 @@ nonexpanding transaction is not globally nonexpanding when later
 selection depends on its publication. Next hold the settled layout,
 base, members and object identities fixed and independently price
 the prefix alternative in the existing cold/compaction architecture.
+
+The settled-prefix diagnostic changes only actual anchor-copy
+member frames on a separate RAM workspace, then compacts to the
+same target identity as the baseline on distinct backing. It
+independently verifies every unchanged object and revision, selected
+member proof (base ID/generation, base and decoded digest, native
+coordinate, exact CPU decode), minimal existing capability 8 where
+needed, all file bytes and complete selected price. It reproduces
+82 prior wins in 89 trials and 122,880 complete fine-unit bytes.
+The independent four CMake / three zlib release cohort adds 32
+publisher files, 3,554,481 logical bytes, two orders and both
+mirror widths. Two additional wins in six trials add 8,192 complete
+bytes. Across all 20 profiles: 168 shared bases / 457 members,
+17 packed bases / 56 untouched members; 95 trials, 84 wins, 70,100
+stored / 131,072 complete fine-unit bytes. Six complete wins, 14
+ties; no complete regression. Direct and batch changed-member
+whole/short reads retain exact bytes with lower provider-byte counts;
+CPU is mixed, e.g. prior direct short ranges +12.2%, batch short
+-3.1%. The private transaction itself writes 638,976 bytes and
+36 fences, so it is a diagnostic, not a proposed installed path.
+
+The existing cold rebuild deliberately verifies exact source object
+bodies, lengths and generations, and the indexed recovery handoff
+compares the root and unchanged object bytes. Do not relax either
+byte-preserving verifier. First compare exact foreground + outer
+cold competitions on the settled copies, including root rebound
+price, complete image price and funding. If still useful, design a
+separate typed proof for only existing anchor-to-prefix recoding
+inside one private output stream: independently source-bind each
+member, exact native coordinate, base object/revision and dual
+digests, retain source revision where verified semantics allow,
+account for changed logical encoded lengths and minimal capability;
+verify every alternate target and reject unrelated changes. Keep
+ordinary exact checkpoint, folded, recovery and installed handoff
+contracts unchanged unless individually qualified. No generic
+mutation callback or second installed append. Strict complete
+allocation improvement, bounded resources, stale/fault recovery
+and owner compatibility remain necessary before promotion.
+[Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
 [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
 [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)

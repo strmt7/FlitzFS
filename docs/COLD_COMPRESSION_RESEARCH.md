@@ -45,6 +45,15 @@ fine-unit bytes. The actual ordinary CPU prefix pass then saves
 holdout grows 8,192 bytes and CPU rises 71%. Reject the controller
 change: local group savings change later discovery. Instead isolate
 existing prefix methods on the immutable, already-settled layout.
+The [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) confirms all
+82 earlier wins on actual private compact copies, and a separate
+32-file CMake/zlib publisher cohort adds two member wins. Across
+20 paired profiles, 131,072 complete 4 KiB bytes are saved, with
+14 ties and no regression; coarse ties. Matched changed-member
+requests read fewer bytes, but direct retrieval CPU can rise.
+Do not add a second installed append/rewrite. Next compare the
+exact competing inner and outer cold prices and design an explicit
+semantic recoding proof within one existing private rewrite.
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 

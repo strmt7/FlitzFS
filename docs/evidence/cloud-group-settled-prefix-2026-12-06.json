@@ -1,0 +1,2698 @@
+{
+  "schema": 1,
+  "parent": "d9d24543e7217b29d8f1cae7adb88fdc91207860",
+  "source_tree": "46247e725cc4c9103d2bb2effb9bf9e7b5f602be",
+  "production_source_changed": false,
+  "protocol": {
+    "text": "# Fixed-membership prefix recoding after settlement\nPrior ordinary controller candidate exact but changed later discovery: 5 wins/10 ties/1 loss; +71% CPU. Test the alternative isolated after ordinary group settlement, not as a production or default change. Freeze same 16 named profiles, prior actual independent/grouped sizes and group inventory, both widths and orders. Only existing anchor-copy members are eligible (all 82 previous same-base inner gains); compare a single prefix-Zstd frame with strict incumbent inner length and actual foreground stored-payload limit. Independently verify old/new decoded member, exact header, base object/generation and digests; no other member, base, packed slice, index or file metadata change. Build isolated compact copy and private RAM workspace; apply only checked member replacements and minimum existing root capability (8 if needed). This intentionally uses a private ordinary transaction then compact into the same identity as baseline on distinct backing. It does not qualify a product rebuild/recovery or allow source mutation. Verify both complete sources and target, all path/content and inventory, unchanged record bytes/generations, changed member references/digests and expected revision, exact root equivalence except capability. Model exact complete allocation including any capability cost, compare final actual physical end. Record CPU, candidate count, provider writes, expected versus actual selected bytes; omit production integration if complete regression, no useful savings or material adverse cost. Coarse ties are not promotion; future owner qualification required. Existing byte-preserving rebuild verifier deliberately refuses changed object bodies/root; any future production integration must explicitly review separate semantic recoding authority rather than broadly relax handoff equivalence.\n",
+    "sha256": "d3a46f27cf71b8b5731aadb958a40c3d989d15236e9f6e7f4be27796b3f43788"
+  },
+  "prior_inventory_and_complete_prices": "cloud-group-outer-price-2026-12-06.json",
+  "rejected_controller": "cloud-ordinary-prefix-stage-shadow-2026-12-06.json",
+  "holdout_fixture": {
+    "records": [
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.29.9",
+        "commit": "b47368e425b8137fb63c459c98403d245f522411",
+        "path": "Source/cmComputeLinkInformation.cxx",
+        "name": "CMake/v3.29.9/Source/cmComputeLinkInformation.cxx",
+        "bytes": 97579,
+        "git_blob": "c985767e7296c35a948829b8176fe8d41ce07916",
+        "sha256": "cba6c4cc47a61e7ac35d1f90dc8276b494504d57ffb13913093cd050f035beb4"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.29.9",
+        "commit": "b47368e425b8137fb63c459c98403d245f522411",
+        "path": "Source/cmGeneratorTarget.cxx",
+        "name": "CMake/v3.29.9/Source/cmGeneratorTarget.cxx",
+        "bytes": 328646,
+        "git_blob": "0fe19de314993f0581e82b3327524d7ed9516792",
+        "sha256": "c5730541fb97f71b49d564fb01bbb6ab3de569a3d884f245358caa8ca2cf7fe3"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.29.9",
+        "commit": "b47368e425b8137fb63c459c98403d245f522411",
+        "path": "Source/cmLocalGenerator.cxx",
+        "name": "CMake/v3.29.9/Source/cmLocalGenerator.cxx",
+        "bytes": 178206,
+        "git_blob": "d38ed5058ad447e8f346c55b2ff374a0ec50e1b8",
+        "sha256": "cd555121e6c4dc09bee8f821bb73794b0ae5370d2f5b1d76e95b6fa76057cc20"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.29.9",
+        "commit": "b47368e425b8137fb63c459c98403d245f522411",
+        "path": "Source/cmMakefile.cxx",
+        "name": "CMake/v3.29.9/Source/cmMakefile.cxx",
+        "bytes": 155489,
+        "git_blob": "509f28b9d79712028dc3a918dc16321aaeedfa67",
+        "sha256": "14cb10a32f7d459a9f20d2de53a0a7033771f12791bc1c6960f9d8a7c2149559"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.29.9",
+        "commit": "b47368e425b8137fb63c459c98403d245f522411",
+        "path": "Source/cmNinjaTargetGenerator.cxx",
+        "name": "CMake/v3.29.9/Source/cmNinjaTargetGenerator.cxx",
+        "bytes": 97077,
+        "git_blob": "e2642b295b0e54f7ffcd1d919adf405a2376bb81",
+        "sha256": "7d5c2075d6db9787a6de03009406d338e5ed9516a21e8f4ebd6f2fe22ed22874"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.30.9",
+        "commit": "50aa13cc5a0e635817119f37e2b1e36169983a55",
+        "path": "Source/cmComputeLinkInformation.cxx",
+        "name": "CMake/v3.30.9/Source/cmComputeLinkInformation.cxx",
+        "bytes": 97577,
+        "git_blob": "b631610e9793cf8abf03e1f7764ecf61c1c95267",
+        "sha256": "8c8b4039d37429e9e56c4516e49ce08d4a9c7859e7c265ed22f44878020d2361"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.30.9",
+        "commit": "50aa13cc5a0e635817119f37e2b1e36169983a55",
+        "path": "Source/cmGeneratorTarget.cxx",
+        "name": "CMake/v3.30.9/Source/cmGeneratorTarget.cxx",
+        "bytes": 183849,
+        "git_blob": "1c7dc0bfbd2e96a6f1539621f4b999ecb420f87e",
+        "sha256": "5d9d60c1801e1cdfba34c8c84a581858932eeb9be26a89b6ce1297228bb43781"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.30.9",
+        "commit": "50aa13cc5a0e635817119f37e2b1e36169983a55",
+        "path": "Source/cmLocalGenerator.cxx",
+        "name": "CMake/v3.30.9/Source/cmLocalGenerator.cxx",
+        "bytes": 178730,
+        "git_blob": "94e62ff8b973763f24812ba436762e99c963fb59",
+        "sha256": "df695bd3174fe3e6a57ab9a1e4cbd7ebd5bd8043c0262510c1e7ff1bce982d89"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.30.9",
+        "commit": "50aa13cc5a0e635817119f37e2b1e36169983a55",
+        "path": "Source/cmMakefile.cxx",
+        "name": "CMake/v3.30.9/Source/cmMakefile.cxx",
+        "bytes": 155520,
+        "git_blob": "ba9fab5acc77e2ce1832a38a28179bcda971756e",
+        "sha256": "b2440e7c6879582ac43fff74a35a4d9ce11438a8f7c3b8ca8cfcfa0c0ecd6493"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.30.9",
+        "commit": "50aa13cc5a0e635817119f37e2b1e36169983a55",
+        "path": "Source/cmNinjaTargetGenerator.cxx",
+        "name": "CMake/v3.30.9/Source/cmNinjaTargetGenerator.cxx",
+        "bytes": 95846,
+        "git_blob": "a10635a1008c4cb2bb412bd6ffc67e38acfa9858",
+        "sha256": "234ed20d7612a9dcd46a1370f52797a23cf4fc0478043a86d5153acc04ff2568"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.31.12",
+        "commit": "6acf7153156bb45038be62e79a32ed5a6ea2d00e",
+        "path": "Source/cmComputeLinkInformation.cxx",
+        "name": "CMake/v3.31.12/Source/cmComputeLinkInformation.cxx",
+        "bytes": 98139,
+        "git_blob": "c2c210ba2a7c8f21daeb512c2366277ebba83bcc",
+        "sha256": "02da12cf7130b4a10aed8c493c5ca2ac93dc8d9c897a01faaa3c60589bf8a17b"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.31.12",
+        "commit": "6acf7153156bb45038be62e79a32ed5a6ea2d00e",
+        "path": "Source/cmGeneratorTarget.cxx",
+        "name": "CMake/v3.31.12/Source/cmGeneratorTarget.cxx",
+        "bytes": 201238,
+        "git_blob": "39f0b46d60bfaf0a37236cf1e6841faff2f2307a",
+        "sha256": "5bc74c5e8a74f65e7ab0af54996d7e87998cfa58b65b85531348cf76f281ab02"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.31.12",
+        "commit": "6acf7153156bb45038be62e79a32ed5a6ea2d00e",
+        "path": "Source/cmLocalGenerator.cxx",
+        "name": "CMake/v3.31.12/Source/cmLocalGenerator.cxx",
+        "bytes": 179528,
+        "git_blob": "f72e4b42e65ea1e96d87e2d2e0f5bb564240933d",
+        "sha256": "8ca9b3da2c6cd004006bdd9d605b078ea788c6a79cc8e26993b477cd90335bbf"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.31.12",
+        "commit": "6acf7153156bb45038be62e79a32ed5a6ea2d00e",
+        "path": "Source/cmMakefile.cxx",
+        "name": "CMake/v3.31.12/Source/cmMakefile.cxx",
+        "bytes": 155206,
+        "git_blob": "98da10dc8180b178e5a064727714f5b11545f2b3",
+        "sha256": "48539588f468a05a373141f0d691583c9128317ef39ded776813a0ae1b5a9165"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v3.31.12",
+        "commit": "6acf7153156bb45038be62e79a32ed5a6ea2d00e",
+        "path": "Source/cmNinjaTargetGenerator.cxx",
+        "name": "CMake/v3.31.12/Source/cmNinjaTargetGenerator.cxx",
+        "bytes": 96366,
+        "git_blob": "720020dcdc5d875483dd367791a7a462fe11a92f",
+        "sha256": "554f38a0997b055b6bad6c5596d5e6ed23abfe3c605c256f41c491bf68b30574"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v4.0.3",
+        "commit": "79e82f371ca8f00696fb0b838521cb0f72bb7786",
+        "path": "Source/cmComputeLinkInformation.cxx",
+        "name": "CMake/v4.0.3/Source/cmComputeLinkInformation.cxx",
+        "bytes": 86561,
+        "git_blob": "612555f9d985d60aa555edb30c1dc7917b6ab345",
+        "sha256": "3fb91beab2a1c1e9e46c0f02ec00c70a54c8e743657bc973a8fc15edf7e29f27"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v4.0.3",
+        "commit": "79e82f371ca8f00696fb0b838521cb0f72bb7786",
+        "path": "Source/cmGeneratorTarget.cxx",
+        "name": "CMake/v4.0.3/Source/cmGeneratorTarget.cxx",
+        "bytes": 200419,
+        "git_blob": "99ee0ec16cd6e88508c40b0aaa677ccd1d632fba",
+        "sha256": "c45c7838a45cc860a590372449c8b0f08debc23c1c296b5b5fc8f8262d86ca41"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v4.0.3",
+        "commit": "79e82f371ca8f00696fb0b838521cb0f72bb7786",
+        "path": "Source/cmLocalGenerator.cxx",
+        "name": "CMake/v4.0.3/Source/cmLocalGenerator.cxx",
+        "bytes": 182103,
+        "git_blob": "f05de3a31b03dba080da982815b27cf948d67022",
+        "sha256": "47915209ec57a9da00fef2a355ddfb69e76f348f56488068dc14131415042d3b"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v4.0.3",
+        "commit": "79e82f371ca8f00696fb0b838521cb0f72bb7786",
+        "path": "Source/cmMakefile.cxx",
+        "name": "CMake/v4.0.3/Source/cmMakefile.cxx",
+        "bytes": 131730,
+        "git_blob": "beca10d0e06ebbe44723db17f1a6119295dee600",
+        "sha256": "6d96226c7af24182efcf16e9acb9405eb0951bc4955399e07b2acac0b46fca68"
+      },
+      {
+        "publisher": "Kitware/CMake",
+        "tag": "v4.0.3",
+        "commit": "79e82f371ca8f00696fb0b838521cb0f72bb7786",
+        "path": "Source/cmNinjaTargetGenerator.cxx",
+        "name": "CMake/v4.0.3/Source/cmNinjaTargetGenerator.cxx",
+        "bytes": 96784,
+        "git_blob": "8d936525b00e18f0dc56dd2b3408dd0e3455e33a",
+        "sha256": "94ce6089d22f40bc5472d981990f239910da6ad5faff39416441e7c394d423e9"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.2.13",
+        "commit": "04f42ceca40f73e2978b50e93806c2a18c1281fc",
+        "path": "deflate.c",
+        "name": "zlib/v1.2.13/deflate.c",
+        "bytes": 82274,
+        "git_blob": "4a689db3598915db37d7439ae3dfd3bb54bf1962",
+        "sha256": "4470e36709ce7d6067fa3e8f60bb7f693b055bee42a0d6655ed71faa2db87fde"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.2.13",
+        "commit": "04f42ceca40f73e2978b50e93806c2a18c1281fc",
+        "path": "inflate.c",
+        "name": "zlib/v1.2.13/inflate.c",
+        "bytes": 56089,
+        "git_blob": "8acbef44e993baba65b500ca71b93c949b7c7f41",
+        "sha256": "f1679575fef1717d908dd09d7bfe8fff89c21941cadd7c255a2ccccfba3a287e"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.2.13",
+        "commit": "04f42ceca40f73e2978b50e93806c2a18c1281fc",
+        "path": "trees.c",
+        "name": "zlib/v1.2.13/trees.c",
+        "bytes": 42974,
+        "git_blob": "5f305c47221e9090a9683bf4d77a0c8bf74c7481",
+        "sha256": "b338f1ec9038bd77efc09c8fdb99ef27b5db5b3da9baa301e544adc8e3b6a662"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.2.13",
+        "commit": "04f42ceca40f73e2978b50e93806c2a18c1281fc",
+        "path": "zutil.h",
+        "name": "zlib/v1.2.13/zutil.h",
+        "bytes": 7297,
+        "git_blob": "0bc7f4ecd1c0e53b147dd3f2f231d119adfbb17c",
+        "sha256": "cf94d865e3a9162c0571cba7f74c8f01efbdca26b981d6cc9c545d4c3991e3c2"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3",
+        "commit": "09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851",
+        "path": "deflate.c",
+        "name": "zlib/v1.3/deflate.c",
+        "bytes": 80985,
+        "git_blob": "bd011751920a87a6d94694751f1c36f3f48f86f2",
+        "sha256": "45a600ccf05e0fc45398295daae9852a355f6f738723df8c1b0702a429f9915b"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3",
+        "commit": "09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851",
+        "path": "inflate.c",
+        "name": "zlib/v1.3/inflate.c",
+        "bytes": 55519,
+        "git_blob": "b0757a9b249e120ebbbafe4046d1ceca6342d03f",
+        "sha256": "3752b0215abc56fbb7630a9dfc63b801ac41e49b3e97acbf94ef9bec33534b2d"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3",
+        "commit": "09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851",
+        "path": "trees.c",
+        "name": "zlib/v1.3/trees.c",
+        "bytes": 40639,
+        "git_blob": "8dbdc40bacce1d101285b5944bf06e2647537f68",
+        "sha256": "27f69f26e124549b3c0bd6d56d86614cac71113a79c3c06716390e12d235ad96"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3",
+        "commit": "09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851",
+        "path": "zutil.h",
+        "name": "zlib/v1.3/zutil.h",
+        "bytes": 7247,
+        "git_blob": "902a304cc2d913d5548e0489c0c451790208c96f",
+        "sha256": "4944ba7e9a7387ca28092a17afcc5ed9921e253bbd4d898a3f2bc9792e453a61"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3.1",
+        "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "path": "deflate.c",
+        "name": "zlib/v1.3.1/deflate.c",
+        "bytes": 81731,
+        "git_blob": "012ea8148e8d21cf515a9ff47d4af719d049b276",
+        "sha256": "3b956337350f94c34987750f785587ef33d9c89ceaebb7c2afb189c956360cbe"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3.1",
+        "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "path": "inflate.c",
+        "name": "zlib/v1.3.1/inflate.c",
+        "bytes": 55519,
+        "git_blob": "94ecff015a9be7d28d19ba7b2547e2563a1680c5",
+        "sha256": "34c998ce0037c0537c04b03b276f680b945f9b2c9d1e01b287605bd6879f7fd2"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3.1",
+        "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "path": "trees.c",
+        "name": "zlib/v1.3.1/trees.c",
+        "bytes": 40937,
+        "git_blob": "6a523ef34e3cf29f5dd01b787660ab48bd6f697d",
+        "sha256": "f63c68c16c05fcd196050529d1a0e7657960e4136b9987d90a6ac3e58a964b0f"
+      },
+      {
+        "publisher": "madler/zlib",
+        "tag": "v1.3.1",
+        "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+        "path": "zutil.h",
+        "name": "zlib/v1.3.1/zutil.h",
+        "bytes": 6677,
+        "git_blob": "48dd7febae65eeeaad7794f0a9317bcd054c107f",
+        "sha256": "dddb2dc7a1dc339ecf2c8e089b366f08bb731c0839c7110240d17ce731bb4fea"
+      }
+    ],
+    "fixtures": {
+      "version-major": {
+        "bytes": 3555841,
+        "sha256": "ef64b9a5f2b49a3ba880e6aa4cfd1dbb80b901b6ec100b3270ccb2db227f5e88"
+      },
+      "family-major": {
+        "bytes": 3555841,
+        "sha256": "146ee54a01bbcc0e16cfd1854b7879207024161c25079a2905c9236414f2bb3e"
+      }
+    }
+  },
+  "aggregate": {
+    "profiles": 20,
+    "shared_bases": 168,
+    "members": 457,
+    "packed_bases": 17,
+    "packed_members": 56,
+    "trials": 95,
+    "wins": 84,
+    "stored_bytes_saved": 70100,
+    "complete_bytes_saved": 131072,
+    "complete_wins": 6,
+    "complete_ties": 14,
+    "private_writes": 638976,
+    "private_fences": 36
+  },
+  "report": {
+    "prior": {
+      "totals": {
+        "4096": {
+          "bases": 125,
+          "packed": 13,
+          "members": 297,
+          "packed_members": 44,
+          "trials": 89,
+          "wins": 82,
+          "stored_saved": 66925,
+          "baseline": 21676032,
+          "actual": 21553152,
+          "private_writes": 589824,
+          "private_fences": 32
+        },
+        "65536": {
+          "bases": 4,
+          "packed": 0,
+          "members": 14,
+          "packed_members": 0,
+          "trials": 0,
+          "wins": 0,
+          "stored_saved": 0,
+          "baseline": 27525120,
+          "actual": 27525120,
+          "private_writes": 0,
+          "private_fences": 0
+        }
+      },
+      "reads_total": {
+        "4096/baseline/direct/whole": {
+          "requests": 82,
+          "read_bytes": 4050064,
+          "read_calls": 1587,
+          "ticks": 18042
+        },
+        "4096/recoded/direct/whole": {
+          "requests": 82,
+          "read_bytes": 3983139,
+          "read_calls": 1555,
+          "ticks": 19572
+        },
+        "4096/baseline/batch/whole": {
+          "requests": 82,
+          "read_bytes": 1699046,
+          "read_calls": 829,
+          "ticks": 15549
+        },
+        "4096/recoded/batch/whole": {
+          "requests": 82,
+          "read_bytes": 1632121,
+          "read_calls": 780,
+          "ticks": 17395
+        },
+        "4096/baseline/direct/short": {
+          "requests": 656,
+          "read_bytes": 32400512,
+          "read_calls": 12696,
+          "ticks": 130233
+        },
+        "4096/recoded/direct/short": {
+          "requests": 656,
+          "read_bytes": 31865112,
+          "read_calls": 12440,
+          "ticks": 146113
+        },
+        "4096/baseline/batch/short": {
+          "requests": 656,
+          "read_bytes": 1804802,
+          "read_calls": 1501,
+          "ticks": 26243
+        },
+        "4096/recoded/batch/short": {
+          "requests": 656,
+          "read_bytes": 1737877,
+          "read_calls": 1354,
+          "ticks": 25433
+        }
+      },
+      "reports": [
+        {
+          "name": "family-major-4096.log",
+          "sha256": "7b44585ec21dfee64ba965bed4433ae565726259ed2150f2a2353b6db4d60ede",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1687552,
+                "predicted": 1687552,
+                "actual": 1687552,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 23709,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 16,
+                "packed": 4,
+                "members": 52,
+                "packed_members": 13,
+                "trials": 9,
+                "wins": 8,
+                "stored_saved": 13261,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 802816,
+                "predicted": 778240,
+                "actual": 778240,
+                "private_writes": 98304,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 8,
+                  "read_bytes": 399200,
+                  "read_calls": 160,
+                  "ticks": 1723,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 8,
+                  "read_bytes": 385939,
+                  "read_calls": 158,
+                  "ticks": 1881,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 8,
+                  "read_bytes": 184704,
+                  "read_calls": 88,
+                  "ticks": 1659,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 8,
+                  "read_bytes": 171443,
+                  "read_calls": 83,
+                  "ticks": 1864,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 64,
+                  "read_bytes": 3193600,
+                  "read_calls": 1280,
+                  "ticks": 13657,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 64,
+                  "read_bytes": 3087512,
+                  "read_calls": 1264,
+                  "ticks": 15373,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 64,
+                  "read_bytes": 195057,
+                  "read_calls": 144,
+                  "ticks": 2409,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 64,
+                  "read_bytes": 181796,
+                  "read_calls": 139,
+                  "ticks": 2711,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 66017,
+                "total_ticks": 288921,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "family-major-65536.log",
+          "sha256": "aae686881606fb905dc9db115d976e8239d227f8b4484f17a959214a5556784f",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1966080,
+                "predicted": 1966080,
+                "actual": 1966080,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 22837,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 4,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 1835008,
+                "predicted": 1835008,
+                "actual": 1835008,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 200,
+                "total_ticks": 26389,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-16384-interleave-4096.log",
+          "sha256": "d09de479b28f817c5c9cbaa8b34b4dd6109f3073c6d464b98793689e487eabce",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 4218880,
+                "predicted": 4218880,
+                "actual": 4218880,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 38533,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 13,
+                "packed": 0,
+                "members": 26,
+                "packed_members": 0,
+                "trials": 11,
+                "wins": 9,
+                "stored_saved": 1421,
+                "capability_before": 4,
+                "capability_after": 8,
+                "baseline": 3842048,
+                "predicted": 3842048,
+                "actual": 3842048,
+                "private_writes": 49152,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 453996,
+                  "read_calls": 169,
+                  "ticks": 1960,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 452575,
+                  "read_calls": 178,
+                  "ticks": 2076,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 204618,
+                  "read_calls": 88,
+                  "ticks": 1396,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 203197,
+                  "read_calls": 90,
+                  "ticks": 1725,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 3631968,
+                  "read_calls": 1352,
+                  "ticks": 14203,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 3620600,
+                  "read_calls": 1424,
+                  "ticks": 18112,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 215937,
+                  "read_calls": 158,
+                  "ticks": 2356,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 214516,
+                  "read_calls": 153,
+                  "ticks": 2592,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 50289,
+                "total_ticks": 345044,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-16384-interleave-65536.log",
+          "sha256": "1c8eaad094ee8dadb3492cab866894ab3f285665ebbb0267360ae53b734de067",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 4456448,
+                "predicted": 4456448,
+                "actual": 4456448,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 39975,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 4456448,
+                "predicted": 4456448,
+                "actual": 4456448,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 38849,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "sha256": "b7a4f86a5b01601217211361bb7d563f5cd487bbd51f7254fbd29c8cbd93b075",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 5791744,
+                "predicted": 5791744,
+                "actual": 5791744,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 47891,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 13,
+                "packed": 0,
+                "members": 26,
+                "packed_members": 0,
+                "trials": 11,
+                "wins": 9,
+                "stored_saved": 1418,
+                "capability_before": 4,
+                "capability_after": 8,
+                "baseline": 5414912,
+                "predicted": 5414912,
+                "actual": 5414912,
+                "private_writes": 40960,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 445763,
+                  "read_calls": 169,
+                  "ticks": 1930,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 444345,
+                  "read_calls": 173,
+                  "ticks": 1860,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 196419,
+                  "read_calls": 88,
+                  "ticks": 1873,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 9,
+                  "read_bytes": 195001,
+                  "read_calls": 85,
+                  "ticks": 1612,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 3566104,
+                  "read_calls": 1352,
+                  "ticks": 13424,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 3554760,
+                  "read_calls": 1384,
+                  "ticks": 15627,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 207738,
+                  "read_calls": 151,
+                  "ticks": 2179,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 72,
+                  "read_bytes": 206320,
+                  "read_calls": 148,
+                  "ticks": 2438,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 50431,
+                "total_ticks": 367684,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "sha256": "60fba48799bf694e58ec062b11ec8a7ab634edf8e93aeed1af8b64f2dbc91764",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 6029312,
+                "predicted": 6029312,
+                "actual": 6029312,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 43406,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 6029312,
+                "predicted": 6029312,
+                "actual": 6029312,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 42239,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "sha256": "789053b22a31f7d38906bdd3fb0b7f9e9b50be14296eca33c9052c50d85642af",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 4800512,
+                "predicted": 4800512,
+                "actual": 4800512,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 36155,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 2,
+                "members": 32,
+                "packed_members": 4,
+                "trials": 14,
+                "wins": 14,
+                "stored_saved": 16457,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 4464640,
+                "predicted": 4431872,
+                "actual": 4431872,
+                "private_writes": 114688,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 690089,
+                  "read_calls": 274,
+                  "ticks": 3656,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 673632,
+                  "read_calls": 263,
+                  "ticks": 3582,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 288465,
+                  "read_calls": 146,
+                  "ticks": 2518,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 272008,
+                  "read_calls": 135,
+                  "ticks": 3032,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 5520712,
+                  "read_calls": 2192,
+                  "ticks": 23004,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 5389056,
+                  "read_calls": 2104,
+                  "ticks": 24377,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 306483,
+                  "read_calls": 279,
+                  "ticks": 4197,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 290026,
+                  "read_calls": 233,
+                  "ticks": 4804,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 95500,
+                "total_ticks": 419193,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "sha256": "391504294d64b6645426eacb0c6104e8cd2d06c4cfa43a8163213ff1d171178d",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 5111808,
+                "predicted": 5111808,
+                "actual": 5111808,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 36155,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 3,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 4980736,
+                "predicted": 4980736,
+                "actual": 4980736,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 111,
+                "total_ticks": 34837,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-8192-interleave-4096.log",
+          "sha256": "211bfe4b4bc29a163563ede0b7e576a0aaf7e9161c252001c54b5bcc861ea1ee",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2179072,
+                "predicted": 2179072,
+                "actual": 2179072,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 34055,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 2,
+                "members": 32,
+                "packed_members": 4,
+                "trials": 14,
+                "wins": 14,
+                "stored_saved": 16457,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 1843200,
+                "predicted": 1810432,
+                "actual": 1810432,
+                "private_writes": 114688,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 690089,
+                  "read_calls": 274,
+                  "ticks": 2966,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 673632,
+                  "read_calls": 263,
+                  "ticks": 3844,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 288465,
+                  "read_calls": 146,
+                  "ticks": 2938,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 14,
+                  "read_bytes": 272008,
+                  "read_calls": 135,
+                  "ticks": 3263,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 5520712,
+                  "read_calls": 2192,
+                  "ticks": 23502,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 5389056,
+                  "read_calls": 2104,
+                  "ticks": 25790,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 306483,
+                  "read_calls": 279,
+                  "ticks": 6484,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 112,
+                  "read_bytes": 290026,
+                  "read_calls": 233,
+                  "ticks": 4768,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 91457,
+                "total_ticks": 382622,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-8192-interleave-65536.log",
+          "sha256": "d2d57a84be1bd6658a15695a5b7dba4895cd3a6e8c7c1109e62a7238622960ff",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2490368,
+                "predicted": 2490368,
+                "actual": 2490368,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 34031,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 3,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 2359296,
+                "predicted": 2359296,
+                "actual": 2359296,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 111,
+                "total_ticks": 30905,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-16384-named-last-4096.log",
+          "sha256": "b65bc4cb322fdc22ae4c6fd55a10cf1b89c2f49d48d5787fae224a116713393d",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 3276800,
+                "predicted": 3276800,
+                "actual": 3276800,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 40657,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 20,
+                "packed": 0,
+                "members": 40,
+                "packed_members": 0,
+                "trials": 12,
+                "wins": 12,
+                "stored_saved": 2995,
+                "capability_before": 4,
+                "capability_after": 8,
+                "baseline": 2793472,
+                "predicted": 2785280,
+                "actual": 2785280,
+                "private_writes": 49152,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 12,
+                  "read_bytes": 557054,
+                  "read_calls": 213,
+                  "ticks": 2411,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 12,
+                  "read_bytes": 554059,
+                  "read_calls": 207,
+                  "ticks": 2429,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 12,
+                  "read_bytes": 195008,
+                  "read_calls": 105,
+                  "ticks": 1942,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 12,
+                  "read_bytes": 192013,
+                  "read_calls": 99,
+                  "ticks": 2200,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 96,
+                  "read_bytes": 4456432,
+                  "read_calls": 1704,
+                  "ticks": 16232,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 96,
+                  "read_bytes": 4432472,
+                  "read_calls": 1656,
+                  "ticks": 19072,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 96,
+                  "read_bytes": 210968,
+                  "read_calls": 189,
+                  "ticks": 4091,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 96,
+                  "read_bytes": 207973,
+                  "read_calls": 183,
+                  "ticks": 3504,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 69984,
+                "total_ticks": 436539,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-16384-named-last-65536.log",
+          "sha256": "38fd1183a6981ac1c2e223e10aca5f868d4a1d838033d1680e448099a16e374f",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 3538944,
+                "predicted": 3538944,
+                "actual": 3538944,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 39574,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 3538944,
+                "predicted": 3538944,
+                "actual": 3538944,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 37085,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-8192-named-first-4096.log",
+          "sha256": "c04c3d34f369fcaf2bf8d08e16299abeae6e82571665bab6a064018e8792e618",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2228224,
+                "predicted": 2228224,
+                "actual": 2228224,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 3,
+                "total_ticks": 37528,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 18,
+                "packed": 2,
+                "members": 36,
+                "packed_members": 13,
+                "trials": 10,
+                "wins": 10,
+                "stored_saved": 2982,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 1728512,
+                "predicted": 1728512,
+                "actual": 1728512,
+                "private_writes": 40960,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 10,
+                  "read_bytes": 480504,
+                  "read_calls": 202,
+                  "ticks": 1885,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 10,
+                  "read_bytes": 477522,
+                  "read_calls": 191,
+                  "ticks": 2078,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 10,
+                  "read_bytes": 179591,
+                  "read_calls": 96,
+                  "ticks": 1768,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 10,
+                  "read_bytes": 176609,
+                  "read_calls": 85,
+                  "ticks": 2308,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 80,
+                  "read_bytes": 3844032,
+                  "read_calls": 1616,
+                  "ticks": 14318,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 80,
+                  "read_bytes": 3820176,
+                  "read_calls": 1528,
+                  "ticks": 15836,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 80,
+                  "read_bytes": 192737,
+                  "read_calls": 187,
+                  "ticks": 2299,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 80,
+                  "read_bytes": 189755,
+                  "read_calls": 155,
+                  "ticks": 2584,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 55753,
+                "total_ticks": 327766,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-8192-named-first-65536.log",
+          "sha256": "ecd2da0c38078d75d0493f0cf580ad9e19719a250c5551c3ad043f9081c02bef",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2490368,
+                "predicted": 2490368,
+                "actual": 2490368,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 36779,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2490368,
+                "predicted": 2490368,
+                "actual": 2490368,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 35765,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-4096.log",
+          "sha256": "0f24532bc686a6e33951267af78326c5a38e8005973358e3297f0a271e84d582",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1687552,
+                "predicted": 1687552,
+                "actual": 1687552,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 26096,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 3,
+                "members": 53,
+                "packed_members": 10,
+                "trials": 8,
+                "wins": 6,
+                "stored_saved": 11934,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 786432,
+                "predicted": 761856,
+                "actual": 761856,
+                "private_writes": 81920,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 6,
+                  "read_bytes": 333369,
+                  "read_calls": 126,
+                  "ticks": 1511,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 6,
+                  "read_bytes": 321435,
+                  "read_calls": 122,
+                  "ticks": 1822,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 6,
+                  "read_bytes": 161776,
+                  "read_calls": 72,
+                  "ticks": 1455,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 6,
+                  "read_bytes": 149842,
+                  "read_calls": 68,
+                  "ticks": 1391,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 48,
+                  "read_bytes": 2666952,
+                  "read_calls": 1008,
+                  "ticks": 11893,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 48,
+                  "read_bytes": 2571480,
+                  "read_calls": 976,
+                  "ticks": 11926,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 48,
+                  "read_bytes": 169399,
+                  "read_calls": 114,
+                  "ticks": 2228,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 48,
+                  "read_bytes": 157465,
+                  "read_calls": 110,
+                  "ticks": 2032,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 61130,
+                "total_ticks": 271838,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-65536.log",
+          "sha256": "c12c40a24eff3d905114e54a78e36ea7cfd9c058f62f1da156ec7fb87e84053a",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1966080,
+                "predicted": 1966080,
+                "actual": 1966080,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 25238,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 4,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 1835008,
+                "predicted": 1835008,
+                "actual": 1835008,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 114,
+                "total_ticks": 24615,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "holdout": {
+      "totals": {
+        "4096": {
+          "bases": 33,
+          "packed": 4,
+          "members": 122,
+          "packed_members": 12,
+          "trials": 4,
+          "wins": 2,
+          "stored_saved": 3175,
+          "baseline": 1622016,
+          "actual": 1613824,
+          "private_writes": 49152,
+          "private_fences": 4
+        },
+        "65536": {
+          "bases": 6,
+          "packed": 0,
+          "members": 24,
+          "packed_members": 0,
+          "trials": 2,
+          "wins": 0,
+          "stored_saved": 0,
+          "baseline": 3670016,
+          "actual": 3670016,
+          "private_writes": 0,
+          "private_fences": 0
+        }
+      },
+      "reads_total": {
+        "4096/baseline/direct/whole": {
+          "requests": 2,
+          "read_bytes": 102350,
+          "read_calls": 38,
+          "ticks": 566
+        },
+        "4096/recoded/direct/whole": {
+          "requests": 2,
+          "read_bytes": 99175,
+          "read_calls": 39,
+          "ticks": 568
+        },
+        "4096/baseline/batch/whole": {
+          "requests": 2,
+          "read_bytes": 76799,
+          "read_calls": 30,
+          "ticks": 423
+        },
+        "4096/recoded/batch/whole": {
+          "requests": 2,
+          "read_bytes": 73624,
+          "read_calls": 31,
+          "ticks": 443
+        },
+        "4096/baseline/direct/short": {
+          "requests": 16,
+          "read_bytes": 818800,
+          "read_calls": 304,
+          "ticks": 3484
+        },
+        "4096/recoded/direct/short": {
+          "requests": 16,
+          "read_bytes": 793400,
+          "read_calls": 312,
+          "ticks": 3590
+        },
+        "4096/baseline/batch/short": {
+          "requests": 16,
+          "read_bytes": 79466,
+          "read_calls": 44,
+          "ticks": 604
+        },
+        "4096/recoded/batch/short": {
+          "requests": 16,
+          "read_bytes": 76291,
+          "read_calls": 45,
+          "ticks": 624
+        }
+      },
+      "reports": [
+        {
+          "name": "family-major-4096.log",
+          "sha256": "32d12602c60ab64f53862c62514fb7816cc0345cc4063cc7543252bcef397e45",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1884160,
+                "predicted": 1884160,
+                "actual": 1884160,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 24113,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 16,
+                "packed": 2,
+                "members": 61,
+                "packed_members": 6,
+                "trials": 1,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 802816,
+                "predicted": 802816,
+                "actual": 802816,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 11374,
+                "total_ticks": 42364,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "family-major-65536.log",
+          "sha256": "17da25eb78fc0633b7123d5bd42dcf35be76f1ee1ff7057f3a4f7631982ea65d",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2228224,
+                "predicted": 2228224,
+                "actual": 2228224,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 22415,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 3,
+                "packed": 0,
+                "members": 12,
+                "packed_members": 0,
+                "trials": 1,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 1835008,
+                "predicted": 1835008,
+                "actual": 1835008,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 7677,
+                "total_ticks": 31914,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-4096.log",
+          "sha256": "a8f6a1ae48789c5ab03efe56257dc23dceb9b03038eb16ce046461401e2c3e09",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 1884160,
+                "predicted": 1884160,
+                "actual": 1884160,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 16,
+                "total_ticks": 23602,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 17,
+                "packed": 2,
+                "members": 61,
+                "packed_members": 6,
+                "trials": 3,
+                "wins": 2,
+                "stored_saved": 3175,
+                "capability_before": 9,
+                "capability_after": 9,
+                "baseline": 819200,
+                "predicted": 811008,
+                "actual": 811008,
+                "private_writes": 49152,
+                "private_fences": 4,
+                "exact": 1
+              },
+              "reads": [
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 2,
+                  "read_bytes": 102350,
+                  "read_calls": 38,
+                  "ticks": 566,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "whole",
+                  "requests": 2,
+                  "read_bytes": 99175,
+                  "read_calls": 39,
+                  "ticks": 568,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 2,
+                  "read_bytes": 76799,
+                  "read_calls": 30,
+                  "ticks": 423,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "whole",
+                  "requests": 2,
+                  "read_bytes": 73624,
+                  "read_calls": 31,
+                  "ticks": 443,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 16,
+                  "read_bytes": 818800,
+                  "read_calls": 304,
+                  "ticks": 3484,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "direct",
+                  "trace": "short",
+                  "requests": 16,
+                  "read_bytes": 793400,
+                  "read_calls": 312,
+                  "ticks": 3590,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "baseline",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 16,
+                  "read_bytes": 79466,
+                  "read_calls": 44,
+                  "ticks": 604,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                },
+                {
+                  "arm": "recoded",
+                  "mode": "batch",
+                  "trace": "short",
+                  "requests": 16,
+                  "read_bytes": 76291,
+                  "read_calls": 45,
+                  "ticks": 624,
+                  "ticks_per_second": 1000000,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "trial_ticks": 23704,
+                "total_ticks": 213438,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-65536.log",
+          "sha256": "86a47437c8ec1d7d80619fe49dc8933824c824c3da835a0e55595c830f7dadf2",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 2,
+                "capability_after": 2,
+                "baseline": 2228224,
+                "predicted": 2228224,
+                "actual": 2228224,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 2,
+                "total_ticks": 23485,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 3,
+                "packed": 0,
+                "members": 12,
+                "packed_members": 0,
+                "trials": 1,
+                "wins": 0,
+                "stored_saved": 0,
+                "capability_before": 8,
+                "capability_after": 8,
+                "baseline": 1835008,
+                "predicted": 1835008,
+                "actual": 1835008,
+                "private_writes": 0,
+                "private_fences": 0,
+                "exact": 1
+              },
+              "reads": [],
+              "timing": {
+                "trial_ticks": 7514,
+                "total_ticks": 33256,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qualification": {
+    "profile_repetition": "20 initial actual size/inventory receipts reproduced with paired read instrumentation, excluding CPU timing",
+    "scope": "test-only isolated RAM workspace transaction and distinct compact target; unchanged selected and pre-group readers; no mounted publication or authority change",
+    "source_review": {
+      "files": 594,
+      "lines": 184499,
+      "unreviewed_files": 0
+    },
+    "test_selection": [
+      "bounded_numeric_scale_seed",
+      "bounded_numeric_scale_history",
+      "bounded_numeric_history_pressure",
+      "bounded_numeric_deferred_scale",
+      "bounded_numeric_compatible_group",
+      "bounded_numeric_scale_layout",
+      "bounded_numeric_scale_layout_unrelated",
+      "bounded_numeric_scale_read_trace",
+      "bounded_numeric_scale_read_trace_unrelated",
+      "bounded_numeric_metadata_mixed",
+      "bounded_numeric_transform_shadow",
+      "bounded_numeric_cold_allocation",
+      "bounded_numeric_cold_byte_sampling",
+      "bounded_numeric_fine_deferred_scale",
+      "bounded_numeric_dual_price_retry",
+      "bounded_numeric_unqualified_deferred_geometry",
+      "bounded_numeric_fine_deferred_pressure",
+      "bounded_numeric_deferred_history_pressure",
+      "bounded_native_indexed_cold_copy",
+      "bounded_native_cold_relocation",
+      "bounded_native_cold_coverage",
+      "bounded_native_screened_cold"
+    ],
+    "ctest": {
+      "codecs": {
+        "name": "test-codecs.log",
+        "sha256": "e83127434e6c05f132b4722f4907f76560d1ec97e77288dbcec4e4573674abd9",
+        "passed": 22,
+        "skipped": 0
+      },
+      "raw": {
+        "name": "test-raw.log",
+        "sha256": "9bc36fab6e16ce607cb848785ff19367912d06e80e59895b573aceae12dab3c8",
+        "passed": 6,
+        "skipped": 16
+      },
+      "sanitizers": {
+        "name": "test-sanitizers.log",
+        "sha256": "f843827cf37eee02cad6e1883cd5b105ed45a961ea31ff6d8f985d982739eb4b",
+        "passed": 22,
+        "skipped": 0
+      }
+    },
+    "sanitizer_actual_profiles": [
+      {
+        "name": "family-major-4096.log",
+        "sha256": "2b7f6b5035ce46fb52e454d08b42d8faad293df37eb2df444431b878aacc7a24"
+      },
+      {
+        "name": "holdout-28672-named-first-4096.log",
+        "sha256": "15143cf04dcf6f22037ed8ce6db63c095b0eccd497af0322b1ff412335801ada"
+      },
+      {
+        "name": "holdout-version-major-4096.log",
+        "sha256": "014081d6276718d7ee716bdd2abd635b5ea083fd6b37949acfaca3cb864a15e9"
+      },
+      {
+        "name": "holdout-version-major-65536.log",
+        "sha256": "503082745164ad640e26330d66ba7b2aab05ac0054bda5eee534925deab824d7"
+      },
+      {
+        "name": "third-8192-interleave-4096.log",
+        "sha256": "c8808882d142d012069c2710a1ec907434e5cef8b3c6feb275822b940bc92abf"
+      },
+      {
+        "name": "training-16384-named-last-4096.log",
+        "sha256": "55596f41ac404f5fa6c214713ed097f37be52bd7df70787e2f002115e32b17f3"
+      }
+    ],
+    "sanitizer_exact_excluding_cpu": 6,
+    "raw_diagnostic": {
+      "name": "raw-diagnostic.log",
+      "sha256": "d935aaa65212b4a8ae98eeaaac6eb51b510cb596d06115c172fabe0e40e289a1"
+    },
+    "windows_cross_syntax": {
+      "name": "windows-syntax.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "python_unit_tests": 4,
+    "publisher_fixture_reconstruction": 4,
+    "documentation_audit": {
+      "markdown_files": 184,
+      "local_references": 5507,
+      "missing_paths": 0,
+      "unmatched_anchors": 0
+    }
+  },
+  "next": "Price the competing inner/outer cold alternative on the settled layout; retain ordinary exact byte-preserving verification, and only design a separate typed semantic proof if material complete gains persist.",
+  "owner_device_or_gpu_qualification": false,
+  "release": false,
+  "hosted_predecessors": {
+    "5c682cb723c334102658a4181ddaf4541610cb48": [
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47600403703,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 47600403720,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Isolated semantic source routing",
+        "id": 47600403679,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 47600403709,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 47600403674,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47600403694,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47600403667,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "d9d24543e7217b29d8f1cae7adb88fdc91207860": [
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47600933917,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47600933244,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47600932953,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "6f8e165d7781bdeca535b35bba4672cb6bbfa6d6": {
+      "completed_success": 6,
+      "cancelled": 1,
+      "cancelled_scope": "Safe CPU and native callback checks; successor 5c682cb completed success"
+    }
+  }
+}

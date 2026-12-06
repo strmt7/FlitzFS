@@ -885,7 +885,13 @@ adds no complete saving; all 82 existing inner-method control gains
 are anchor-to-prefix-Zstd. The actual ordinary CPU prefix variant
 produces a complete holdout regression despite net savings, and
 71% extra preparation CPU. Reject it; investigate fixed-membership
-recoding after discovery instead.
+recoding after discovery instead. Actual private compact-copy
+experiments on 20 profiles now confirm 84 prefix-method wins
+without changing group membership, 131,072 complete fine-unit
+bytes saved (six wins, 14 ties). Matched read-back is exact;
+provider read bytes decrease and CPU varies. Continue with outer
+cold competition, not a relaxed handoff verifier.
+[Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) ·
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json) ·
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json) ·
 [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json) ·

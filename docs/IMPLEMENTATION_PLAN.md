@@ -439,7 +439,17 @@ or the size comparison establishes its opportunity.
   with one 8,192-byte holdout regression and 71% extra CPU. Reject
   the controller variant despite five profile wins. Next isolate
   same-base, same-member recoding after settled discovery, with exact
-  complete allocation and no change to candidate ordering.
+  complete allocation and no change to candidate ordering. This
+  actual private-copy experiment recovers all 82 original prefix
+  gains and two additional independent CMake/zlib holdout members,
+  70,100 stored / 131,072 complete fine-unit bytes across 20
+  profiles (six wins, 14 ties). 95 anchor-only trials; no coarse
+  size win. Preserve root capability, exact unchanged records, base
+  revision and full selected/retained readers; matched direct and
+  batch reads measure lower bytes and mixed CPU. Next evaluate
+  competition with outer cold encoding before designing an explicit
+  typed semantic recoding proof inside a single private rebuild.
+  [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json)
   [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
   [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
   [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json)

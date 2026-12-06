@@ -1,4 +1,4 @@
-"""Rebuild the frozen four-release collective-compression source fixture."""
+"""Rebuild exact multi-release collective-compression source fixtures."""
 import argparse
 import hashlib
 import json
@@ -9,6 +9,11 @@ from build_frozen_corpus import ROOT, append_record, publisher_bytes, require
 
 PUBLISHERS = {"meta/zstd", "lz4/lz4"}
 LIMIT = 4*1024*1024
+COHORTS = {
+    "section": ("cloud-group-section-placement-2026-12-06.json", "multiversion_fixture", PUBLISHERS, 30),
+    "settled-prefix": ("cloud-group-settled-prefix-2026-12-06.json", "holdout_fixture",
+                       {"Kitware/CMake", "madler/zlib"}, 32),
+}
 
 
 def encode_order(records, payloads, order):
@@ -21,17 +26,17 @@ def encode_order(records, payloads, order):
     return bytes(result)
 
 
-def rebuild(manifest, fetch=publisher_bytes):
+def rebuild(manifest, fetch=publisher_bytes, *, publishers=PUBLISHERS, count=30):
     """Verify every publisher blob and both complete frozen fixture digests."""
     records = manifest["records"]
-    require(len(records)==30 and len({r["name"] for r in records})==30, "frozen source inventory differs")
+    require(len(records)==count and len({r["name"] for r in records})==count, "frozen source inventory differs")
     payloads = {}
     for record in records:
         publisher, commit, path = (record[k] for k in ("publisher", "commit", "path"))
-        require(publisher in PUBLISHERS and record["name"]==f"{publisher.split('/')[-1]}/{record['tag']}/{path}" and
+        require(publisher in publishers and record["name"]==f"{publisher.split('/')[-1]}/{record['tag']}/{path}" and
                 0<record["bytes"]<=1024*1024, "invalid frozen source identity")
         url = f"https://github.com/{publisher}/blob/{commit}/{path}"
-        payload = fetch(dict(record,url=url),PUBLISHERS,record["bytes"])
+        payload = fetch(dict(record,url=url),publishers,record["bytes"])
         require(len(payload)==record["bytes"] and hashlib.sha256(payload).hexdigest()==record["sha256"],
                 "frozen publisher bytes differ")
         payloads[record["name"]] = payload
@@ -48,10 +53,12 @@ def rebuild(manifest, fetch=publisher_bytes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cohort", choices=COHORTS, default="section")
     args = parser.parse_args()
-    evidence = json.loads((ROOT/"docs/evidence/cloud-group-section-placement-2026-12-06.json").read_text())
+    receipt, section, publishers, count = COHORTS[args.cohort]
+    evidence = json.loads((ROOT/"docs/evidence"/receipt).read_text())
     args.output.mkdir(parents=True,exist_ok=True)
-    for order,payload in rebuild(evidence["multiversion_fixture"]).items():
+    for order,payload in rebuild(evidence[section], publishers=publishers, count=count).items():
         with (args.output/(order+".flstree")).open("xb") as f:f.write(payload)
 
 

@@ -2143,6 +2143,16 @@ for the full product criteria.
 | [Exact prior selected inventory and price closure](../../tools/dev/evaluate_group_outer_price.py) | `481fccb186e30549d158b67270b6641704f46c20` | 1–87 | Binds base/member count and complete selected image, actual/inner/outer cost, extra larger-frame logical work and separate timing. |
 | [Outer-price negative controls](../../tools/dev/test_evaluate_group_outer_price.py) | `2e9eafd6944fbb961d4ed63f5bb35ec9c93549a5` | 1–21 | Exact inner-control minimum and larger-frame requirement, invalid method/price and changed group identity refusal. |
 
+### December 6 fixed-membership prefix recoding diagnostic
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Actual private selected member recoding](../../tests/native_group_settled_prefix_fixture.hpp) | `488ca3f5b3e1cf323c0607ec4959b6233717cde9` | 1–197 | Only selected anchor-copy members, exact independent base/member/source proofs, strict inner and foreground price, actual private checkpoint/rebuild, same final identity, all unrelated object bytes/revisions and native root checked; matched direct/batch reads; no installed authority. |
+| [Settled prefix diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `e2f73862a27cb1233fce998e1fb5f12d0f9e4b7a` | 1–558 | Explicit named test route, raw refusal and unchanged existing diagnostics. |
+| [Frozen multi-release publisher fixture builder](../../tools/dev/build_group_section_corpus.py) | `b1cca15a1f8b634680627e252f90d8c27e2f0d89` | 1–66 | Cohort-specific publisher allowlist and exact count, commit-pinned Git blob and SHA-256, unchanged original default and both fixture orders. |
+| [Actual price and paired read evaluator](../../tools/dev/evaluate_group_settled_prefix.py) | `117ccff466b6c16d04a044291f9c9a366affe625` | 1–91 | Prior complete prices and selected inventories, exact capability and private write closure, paired provider and timing receipts; new holdout exact nonexpansion. |
+| [Negative receipt controls](../../tools/dev/test_evaluate_group_settled_prefix.py) | `135aa2dac48fee033b2a6546c8c587948bb7e6cd` | 1–28 | Regression, capability/count/inventory mismatch and incomplete read pairs refused. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

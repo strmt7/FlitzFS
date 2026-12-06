@@ -1568,6 +1568,18 @@ Before enabling automatic retirement, implement these steps.
     bytes. Reject production integration; exact patch retained.
     Next isolate existing prefix recoding on the already-settled
     immutable same-base membership rather than perturb discovery.
+    Actual isolated compact copies reproduce 82 gains and add two
+    in a separate 32-file four-CMake/three-zlib release cohort:
+    95 trials, 84 prefix members, 70,100 stored / 131,072 complete
+    fine-unit bytes, six wins and 14 ties over 20 profiles. Source,
+    all unchanged object bytes/revisions, root capability, exact
+    changed-member bindings and retained readers checked. Direct
+    and batch changed-member reads lower provider bytes; CPU mixed.
+    No production integration or default change. Next compare
+    full outer cold competition; preserve strict byte-preserving
+    handoff/recovery, add only separately typed semantic proof if
+    actual one-stream integration is justified.
+    [Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
     [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
     [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
     [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
