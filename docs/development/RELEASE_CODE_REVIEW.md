@@ -2242,6 +2242,15 @@ for the full product criteria.
 | [Flat session control](../../tests/test_native_session.cpp) | `5d05c10976ef6fa669d88f49a063da4370fc1322` | 1–473 | Preserve the single flat entry, inode and EOF in the same visitor used by the callback. |
 | [Bounded query test registration](../../CMakeLists.txt) | `0d236c90e79fc10490b7408141dba422f9db64a9` | 1–1631 | Register one deterministic CPU matrix with finite timeout. |
 
+### December 6 named NTFS reference
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Named native client and NTFS arms](../../tests/windows_volume_app_tests.cpp) | `2314ba6640f03f18f445b73d7a4e75af7330df3b` | 1–2794 | Share exclusive named creation, flush and exact readback with the mounted fixture; retain its separate mutation phase; reuse the existing NTFS mode and allocation checks, bounded named inputs and ordinary indexed names. |
+| [Independent named accounting runner](../../tools/ci/check_ntfs_population.py) | `1e3fcf8f071552f544c345d559ad26cc293e1e49` | 1–334 | Bind exact frozen fixture bytes and source records, independently verify every output SHA and directory, reuse per-file mode/length/accounting reconciliation and preserve seeded transcript behavior. |
+| [Portable named receipt controls](../../tools/ci/test_check_ntfs_population.py) | `e7529d371c9bf71e169190a0c15994f221c30b59` | 1–153 | Exercise correct named pair, changed fixture, native summary, inventory and exact readback; exclusive initial output and explicit owned cleanup. |
+| [Four named native qualification arms](../../.github/workflows/volume-app.yml) | `76f1b0c0506b10b71f95e2c55516668cfca2bcc3` | 1–233 | Reconstruct each pinned source fixture and run both native NTFS modes in the existing driver-free application lane, with exact per-file receipts. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

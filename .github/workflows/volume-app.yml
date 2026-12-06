@@ -13,6 +13,11 @@ on:
       - 'tools/ci/check_volume_app.py'
       - 'tools/ci/check_ntfs_population.py'
       - 'tools/ci/test_check_ntfs_population.py'
+      - 'tools/dev/build_frozen_corpus.py'
+      - 'docs/evidence/cloud-cmake-held-out-packing-2026-12-04.json'
+      - 'docs/evidence/cloud-go-held-out-packing-2026-12-04.json'
+      - 'docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json'
+      - 'docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json'
       - 'tools/ci/check_explorer_app.py'
       - 'tools/ci/check_portable_cpu.py'
       - 'tools/ci/prepare_winfsp_sdk.ps1'
@@ -115,6 +120,16 @@ jobs:
           if ($LASTEXITCODE) { throw 'Population receipt controls failed' }
           python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe
           if ($LASTEXITCODE) { throw 'Native NTFS population witness failed' }
+      - name: Qualify frozen named corpora on both native NTFS modes
+        shell: pwsh
+        run: |
+          foreach ($corpus in @('cmake', 'go', 'postgresql', 'sqlite')) {
+            $fixture = Join-Path $env:RUNNER_TEMP ("flitzfs-named-$corpus-" + [guid]::NewGuid().ToString('N') + '.flstree')
+            python -B tools/dev/build_frozen_corpus.py $corpus revisions-ordered $fixture
+            if ($LASTEXITCODE) { throw "Frozen $corpus corpus could not be reconstructed" }
+            python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe --named-corpus $corpus --named-fixture $fixture
+            if ($LASTEXITCODE) { throw "Native NTFS $corpus named witness failed" }
+          }
       - name: Exercise native GUI file workflow and verified process retirement
         shell: pwsh
         run: |

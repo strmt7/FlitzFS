@@ -1161,6 +1161,14 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    complete-volume storage claim.
    [Population pair qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
    [Native hosted pair](evidence/hosted-ntfs-population-witness-2026-12-06.json)
+   The named-file copy and readback adapter now accepts the exact
+   pinned CMake, Go, PostgreSQL and SQLite revision fixtures. All
+   four sources were reconstructed and independently decoded; the
+   native hosted lane will verify both compression modes and each
+   file/directory inventory and amount. Retain these correctness
+   witnesses, then repeat the same named cohorts on matched
+   supported-client targets with complete volume and protection costs.
+   [Named NTFS witness](evidence/cloud-named-ntfs-reference-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

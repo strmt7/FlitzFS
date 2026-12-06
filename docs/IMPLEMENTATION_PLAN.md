@@ -3108,7 +3108,12 @@ exact readback and resource/process containment. **Planning effort:** 3–6 pers
    mounted population prefix and
    independently verify the later lifecycle. Extend the same adapters to
    representative corpora and matched repeated real-host trials.
+   The named adapter now reconstructs four pinned revision fixtures
+   and independently binds each NTFS file amount to exact source and
+   output bytes. Native hosted qualification is pending; this is not
+   yet a real-host compression or occupancy result.
    [Common population witness](BENCHMARK_PROTOCOL.md#common-native-ntfs-population-witness)
+   · [Frozen named witness](BENCHMARK_PROTOCOL.md#frozen-named-ntfs-accounting-witness)
 6. Use an in-memory WinFsp reference where useful to separate bridge overhead
    from FlitzFS costs. Keep real filesystem, image-size and archive/codec-only
    comparisons in explicitly different result panels.

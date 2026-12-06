@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T05:55:51+00:00",
+  "base_commit": "a944d030b5c6ad92de2ed1a6c65d55a0c1778dcf",
+  "base_tree": "11066cbd9c6f856a3b41df55624974e4cb9beb57",
+  "candidate_source_tree": "ae0595a26780eb5ebf509c1ce082ab41ddbd82c2",
+  "candidate_blobs": {
+    ".github/workflows/volume-app.yml": "76f1b0c0506b10b71f95e2c55516668cfca2bcc3",
+    "tests/windows_volume_app_tests.cpp": "2314ba6640f03f18f445b73d7a4e75af7330df3b",
+    "tools/ci/check_ntfs_population.py": "1e3fcf8f071552f544c345d559ad26cc293e1e49",
+    "tools/ci/test_check_ntfs_population.py": "e7529d371c9bf71e169190a0c15994f221c30b59"
+  },
+  "method": {
+    "source": "Existing frozen publisher records and source recipes reconstructed with the unchanged exact builder.",
+    "builder_git_blob": "73e011b05134b05bb50c94a9abce3fc019da2f2f",
+    "layout": "revisions-ordered",
+    "local_fixtures": [
+      {
+        "corpus": "cmake",
+        "fixture_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+        "files": 22,
+        "directories": 7,
+        "logical_bytes": 1029792,
+        "fixture_bytes": 1030830,
+        "manifest": "docs/evidence/cloud-cmake-held-out-packing-2026-12-04.json",
+        "manifest_git_blob": "bab0521597015a949724b1d10abd17fe0eacbf47",
+        "rebuild_log_sha256": "d8748e413a905ddf0469895eba469060fcad396b8a1f2bd241545839ab836cfc"
+      },
+      {
+        "corpus": "go",
+        "fixture_sha256": "c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b",
+        "files": 10,
+        "directories": 13,
+        "logical_bytes": 376424,
+        "fixture_bytes": 376760,
+        "manifest": "docs/evidence/cloud-go-held-out-packing-2026-12-04.json",
+        "manifest_git_blob": "3d07fa060a05f84b786e9623b129c32c0b23e841",
+        "rebuild_log_sha256": "5065b91bc70a7b69cfffa32950b6a69528e342e10890ba7a7c5ac73828c97986"
+      },
+      {
+        "corpus": "postgresql",
+        "fixture_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+        "files": 11,
+        "directories": 4,
+        "logical_bytes": 1321798,
+        "fixture_bytes": 1322159,
+        "manifest": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
+        "manifest_git_blob": "8a7a3f511d77ab2a6640d8adc004366420b83424",
+        "rebuild_log_sha256": "051abd968cb2801569f74bfc8041de291599ab73035437d835ed52bf4e148361"
+      },
+      {
+        "corpus": "sqlite",
+        "fixture_sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+        "files": 12,
+        "directories": 8,
+        "logical_bytes": 1270179,
+        "fixture_bytes": 1270596,
+        "manifest": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
+        "manifest_git_blob": "0e8cdf9c07bf632481ebcfbf4f0881f6c319359f",
+        "rebuild_log_sha256": "7bbd43f31a58e619422f7e6236e8b2d188bc51c2377b8dd53803e7e834180193"
+      }
+    ],
+    "totals": {
+      "files": 55,
+      "directories": 32,
+      "logical_bytes": 3998193
+    },
+    "native": "Exclusive sibling NTFS directories, common named copy/flush/readback, verified inherited format and attributes, EOF, standard allocation and GetCompressedFileSizeW for every final file. Independent Python verifies all file hashes and directory inventory.",
+    "source_fixture_preserved": true,
+    "not_executed": "Native NTFS and mounted lifecycle on Linux."
+  },
+  "qualification": {
+    "fixture_rebuilds_exact": 4,
+    "portable_tests": [
+      {
+        "python": "3.9.25",
+        "passed": 7,
+        "log_sha256": "85918c8ec873b8b38d5050337ec896b00155b4db7a01326ac0dfc41388f40cf4"
+      },
+      {
+        "python": "3.12.14",
+        "passed": 7,
+        "log_sha256": "c829d34a52c655affb6dc2f862c47b76517df2f7baf9510033319cc337236391"
+      }
+    ],
+    "windows_driver_free_syntax": {
+      "result": "passed",
+      "warnings_match_parent": 4,
+      "candidate_log_sha256": "29df0e938413a1fff6600464c616af8e2807b81849beee2856949421a7814b05",
+      "parent_log_sha256": "3bab20ef98c9f734d8d0089ad8c94fd1254eba7e21e25da9a8783ba3e61f6492"
+    },
+    "windows_mounted_cross_syntax": {
+      "result": "identical pre-existing compiler-library limitation in unchanged excluded header; native MSVC pending",
+      "candidate_log_sha256": "1682842c36af3d7117e8d8faf8d9120084a049792164a8defd5943a39d28e40d",
+      "parent_log_sha256": "1afa076de7a3dab3b9df2665eda8570d0e8e6036330ce4906bd742329c3c7f29"
+    },
+    "workflow_yaml": "parsed; driver-free application lane will run all four named fixtures and the unchanged seeded witness"
+  },
+  "source_review": {
+    "files": 607,
+    "lines": 186787,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Correctness and per-file accounting preparation. Native Windows hosted execution pending. No installed mount, device performance, comparative compression ranking or volume occupancy claim.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5615,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

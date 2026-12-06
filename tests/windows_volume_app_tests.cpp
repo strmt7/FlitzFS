@@ -4,13 +4,14 @@
 #include "bounded_process.hpp"
 #include "memory_volume_factory.hpp"
 #include "windows_app_budget.hpp"
+#include "native_corpus_fixture.hpp"
+#include "../src/indexed_names.hpp"
 #ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
 #include "volume_app_winfsp.hpp"
 #include "volume_directory_pin.hpp"
 #include "winfsp_controller.hpp"
 #include "winfsp_memory_volume.hpp"
 #include "winfsp_native.hpp"
-#include "native_corpus_fixture.hpp"
 #include "../src/native_indexed_volume.hpp"
 #endif
 #include "flitzfs/native_volume_file.hpp"
@@ -822,6 +823,45 @@ struct MountedTrialFile {
   MountedTrialFile& operator=(const MountedTrialFile&)=delete;
 };
 
+std::filesystem::path named_corpus_path(const std::filesystem::path& root,std::string_view path) {
+  auto relative=std::filesystem::path(std::u8string(path.begin(),path.end()));
+  relative.make_preferred();
+  return root/relative;
+}
+
+// Shared named-file population and exact readback for mounted or ordinary paths.
+void write_named_corpus(const std::filesystem::path& root,const native_fixture::NamedCorpusFixture& corpus) {
+  for(const auto& directory:corpus.directories())
+    require(CreateDirectoryW(named_corpus_path(root,directory).c_str(),nullptr),"Named directory creation failed");
+  for(const auto& file:corpus.files()) {
+    MountedTrialFile out(named_corpus_path(root,file.path),GENERIC_WRITE,CREATE_NEW);
+    const auto bytes=corpus.read(file);
+    DWORD written=0;
+    require(WriteFile(out.file,bytes.data(),static_cast<DWORD>(bytes.size()),&written,nullptr) &&
+        written==bytes.size() && FlushFileBuffers(out.file),"Named file write or flush failed");
+  }
+}
+
+void verify_named_corpus(const std::filesystem::path& root,const native_fixture::NamedCorpusFixture& corpus,
+    std::string_view replaced={},std::string_view replacement={}) {
+  std::set<std::filesystem::path> expected;
+  for(const auto& file:corpus.files()) {
+    const auto name=named_corpus_path(root,file.path==replaced?replacement:std::string_view(file.path));
+    expected.insert(name.lexically_relative(root));
+    MountedTrialFile in(name,GENERIC_READ,OPEN_EXISTING);
+    LARGE_INTEGER size;
+    std::vector<std::byte> actual(static_cast<std::size_t>(file.bytes));
+    DWORD transferred=0;
+    require(GetFileSizeEx(in.file,&size) && size.QuadPart==static_cast<LONGLONG>(file.bytes) &&
+        ReadFile(in.file,actual.data(),static_cast<DWORD>(actual.size()),&transferred,nullptr) &&
+        transferred==actual.size() && actual==corpus.read(file),"Named file differs");
+  }
+  for(const auto& entry:std::filesystem::recursive_directory_iterator(root))
+    if(entry.is_regular_file())require(expected.erase(entry.path().lexically_relative(root))==1,
+        "Named enumeration returned an unexpected file");
+  require(expected.empty(),"Named enumeration omitted files");
+}
+
 #ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
 constexpr auto named_mount_leaf=L"named-inline-fixture";
 constexpr std::string_view named_rename="inline-rename-proof";
@@ -834,28 +874,14 @@ const native_fixture::NamedCorpusFixture::File& named_edit_file(const native_fix
   return *selected;
 }
 
-std::filesystem::path mounted_corpus_path(const std::filesystem::path& root,std::string_view path) {
-  auto relative=std::filesystem::u8path(path);
-  relative.make_preferred();
-  return root/relative;
-}
-
 void named_mounted_client(const std::filesystem::path& fixture,bool reopened) {
   const auto root=std::filesystem::path(disposable_mount_parent())/named_mount_leaf;
   const native_fixture::NamedCorpusFixture corpus(fixture);
   const auto& edited=named_edit_file(corpus);
-  const auto original=mounted_corpus_path(root,edited.path);
-  const auto renamed=mounted_corpus_path(root,named_rename);
+  const auto original=named_corpus_path(root,edited.path);
+  const auto renamed=named_corpus_path(root,named_rename);
   if(!reopened) {
-    for(const auto& directory:corpus.directories())
-      require(CreateDirectoryW(mounted_corpus_path(root,directory).c_str(),nullptr),"Named directory creation failed");
-    for(const auto& file:corpus.files()) {
-      MountedTrialFile out(mounted_corpus_path(root,file.path),GENERIC_WRITE,CREATE_NEW);
-      const auto bytes=corpus.read(file);
-      DWORD written=0;
-      require(WriteFile(out.file,bytes.data(),static_cast<DWORD>(bytes.size()),&written,nullptr) &&
-          written==bytes.size() && FlushFileBuffers(out.file),"Named file write or flush failed");
-    }
+    write_named_corpus(root,corpus);
     {
       MountedTrialFile out(original,GENERIC_READ|GENERIC_WRITE,OPEN_EXISTING);
       LARGE_INTEGER end;
@@ -880,22 +906,7 @@ void named_mounted_client(const std::filesystem::path& fixture,bool reopened) {
   }
   require(GetFileAttributesW(original.c_str())==INVALID_FILE_ATTRIBUTES &&
       GetLastError()==ERROR_FILE_NOT_FOUND,"Named inline rename retained its original path");
-  std::set<std::filesystem::path> expected;
-  for(const auto& file:corpus.files()) {
-    const auto name=file.path==edited.path?renamed:mounted_corpus_path(root,file.path);
-    expected.insert(name.lexically_relative(root));
-    MountedTrialFile in(name,GENERIC_READ,OPEN_EXISTING);
-    LARGE_INTEGER size;
-    std::vector<std::byte> actual(static_cast<std::size_t>(file.bytes));
-    DWORD transferred=0;
-    require(GetFileSizeEx(in.file,&size) && size.QuadPart==static_cast<LONGLONG>(file.bytes) &&
-        ReadFile(in.file,actual.data(),static_cast<DWORD>(actual.size()),&transferred,nullptr) &&
-        transferred==actual.size() && actual==corpus.read(file),"Named mounted file differs");
-  }
-  for(const auto& entry:std::filesystem::recursive_directory_iterator(root))
-    if(entry.is_regular_file())require(expected.erase(entry.path().lexically_relative(root))==1,
-        "Named mounted enumeration returned an unexpected file");
-  require(expected.empty(),"Named mounted enumeration omitted files");
+  verify_named_corpus(root,corpus,edited.path,named_rename);
 }
 
 void named_mounted_inline(const std::filesystem::path& fixture,const app_fixture::Budget& budget) {
@@ -1254,8 +1265,7 @@ PopulationCompression population_compression(const std::filesystem::path& path,b
 }
 
 // Create only the named arm in an exclusively owned empty trial directory.
-// The same client code and transcript as the mounted fixture run unchanged.
-void ntfs_population_arm(const std::filesystem::path& root,const wchar_t* leaf,const char* label,USHORT format) {
+std::filesystem::path create_ntfs_arm(const std::filesystem::path& root,const wchar_t* leaf,USHORT format) {
   const auto arm=root/leaf;
   require(CreateDirectoryW(arm.c_str(),nullptr),"NTFS population trial directory already exists or could not be created");
   {
@@ -1266,6 +1276,30 @@ void ntfs_population_arm(const std::filesystem::path& root,const wchar_t* leaf,c
         "NTFS population directory compression configuration failed");
   }
   (void)population_compression(arm,true,format);
+  return arm;
+}
+
+bool ntfs_receipt_path(std::string_view name) {
+  return !name.empty() && std::ranges::all_of(name,[](char c) {
+    return (c>='A' && c<='Z') || (c>='a' && c<='z') || (c>='0' && c<='9') ||
+        c=='_' || c=='.' || c=='-' || c=='/';
+  });
+}
+
+void write_ntfs_allocation_row(HANDLE receipt,std::string_view name,const PopulationCompression& file) {
+  // Frozen named fixtures use ordinary ASCII relative paths.
+  require(ntfs_receipt_path(name),"NTFS allocation receipt path differs from the named fixture profile");
+  const auto line="{\"path\":\""+std::string(name)+"\",\"attributes\":"+std::to_string(file.attributes)+
+      ",\"format\":"+std::to_string(file.format)+",\"logical\":"+std::to_string(file.logical)+
+      ",\"allocation\":"+std::to_string(file.allocation)+",\"stored\":"+std::to_string(file.stored)+"}\n";
+  DWORD written=0;
+  require(WriteFile(receipt,line.data(),static_cast<DWORD>(line.size()),&written,nullptr) &&
+      written==line.size(),"NTFS allocation receipt write failed");
+}
+
+// The same client code and transcript as the mounted fixture run unchanged.
+void ntfs_population_arm(const std::filesystem::path& root,const wchar_t* leaf,const char* label,USHORT format) {
+  const auto arm=create_ntfs_arm(root,leaf,format);
   MountedClientTrace trace(root/(std::wstring(leaf)+L"-client.jsonl"));
   trace.start_cycle(1);
   const auto directory=(arm/mounted_trace_directory).wstring();
@@ -1275,26 +1309,19 @@ void ntfs_population_arm(const std::filesystem::path& root,const wchar_t* leaf,c
   (void)population_compression(arm,true,format);
   const auto directory_state=population_compression(directory,true,format);
   MountedTrialFile receipt(root/(std::wstring(leaf)+L"-allocation.jsonl"),GENERIC_WRITE,CREATE_NEW);
-  const auto row=[&](std::string_view name,const PopulationCompression& file) {
-    const auto line="{\"path\":\""+std::string(name)+"\",\"attributes\":"+std::to_string(file.attributes)+
-        ",\"format\":"+std::to_string(file.format)+",\"logical\":"+std::to_string(file.logical)+
-        ",\"allocation\":"+std::to_string(file.allocation)+",\"stored\":"+std::to_string(file.stored)+"}\n";
-    DWORD written=0;
-    require(WriteFile(receipt.file,line.data(),static_cast<DWORD>(line.size()),&written,nullptr) &&
-        written==line.size(),"NTFS population allocation receipt write failed");
-  };
-  row("Population",directory_state);
+  write_ntfs_allocation_row(receipt.file,"Population",directory_state);
   for(std::size_t i=0;i<mounted_trace_files;++i) {
     const auto file_state=population_compression(mounted_trace_path(directory,i,true),false,format);
     require(file_state.logical==mounted_trace_size(i,true),"NTFS population allocation observation changed EOF");
-    row("Population/"+mounted_trace_name(i,true),file_state);
+    write_ntfs_allocation_row(receipt.file,"Population/"+mounted_trace_name(i,true),file_state);
   }
   require(FlushFileBuffers(receipt.file),"NTFS population allocation receipt flush failed");
   std::cout<<"ntfs_population_reference mode="<<label<<" files="<<mounted_trace_files
       <<" records="<<trace.records()<<" blake3="<<hex_mounted_digest(digest)<<'\n';
 }
 
-void ntfs_population_pair() {
+template<class Arm>
+void ntfs_reference_pair(Arm run) {
   const auto root=std::filesystem::current_path();
   require(std::filesystem::is_empty(root),"NTFS population requires a new empty trial directory");
   MountedTrialFile directory(root,GENERIC_READ,OPEN_EXISTING,FILE_SHARE_READ|FILE_SHARE_WRITE,FILE_FLAG_BACKUP_SEMANTICS);
@@ -1317,8 +1344,42 @@ void ntfs_population_pair() {
       "NTFS population allocation geometry unavailable");
   std::cout<<"ntfs_population_reference volume_serial="<<serial<<" allocation_unit="
       <<static_cast<std::uint64_t>(sectors)*sector_bytes<<" native_compression=1\n";
-  ntfs_population_arm(root,L"plain","plain",COMPRESSION_FORMAT_NONE);
-  ntfs_population_arm(root,L"compressed","compressed",COMPRESSION_FORMAT_LZNT1);
+  run(root,L"plain","plain",COMPRESSION_FORMAT_NONE);
+  run(root,L"compressed","compressed",COMPRESSION_FORMAT_LZNT1);
+}
+
+void ntfs_population_pair() {ntfs_reference_pair(ntfs_population_arm);}
+
+// Copy the complete frozen namespace and verify every file independently of
+// its compression mode. This measures file accounting, not volume occupancy.
+void ntfs_named_pair(const std::filesystem::path& fixture) {
+  const native_fixture::NamedCorpusFixture corpus(fixture);
+  require(corpus.files().size()<=32 && corpus.logical_bytes()<=2ULL*1024*1024,
+      "Named NTFS fixture exceeds its budget");
+  std::set<std::string> keys;
+  const auto validate=[&](std::string_view path) {
+    require(ntfs_receipt_path(path) && keys.insert(detail::indexed_path_name(path).key).second,
+        "Named NTFS fixture path differs from its receipt profile");
+  };
+  for(const auto& directory:corpus.directories())validate(directory);
+  for(const auto& file:corpus.files())validate(file.path);
+  ntfs_reference_pair([&](const std::filesystem::path& root,const wchar_t* leaf,const char* label,USHORT format) {
+    const auto arm=create_ntfs_arm(root,leaf,format);
+    write_named_corpus(arm,corpus);
+    verify_named_corpus(arm,corpus);
+    (void)population_compression(arm,true,format);
+    MountedTrialFile receipt(root/(std::wstring(leaf)+L"-allocation.jsonl"),GENERIC_WRITE,CREATE_NEW);
+    for(const auto& directory:corpus.directories())
+      write_ntfs_allocation_row(receipt.file,directory,population_compression(named_corpus_path(arm,directory),true,format));
+    for(const auto& file:corpus.files()) {
+      const auto state=population_compression(named_corpus_path(arm,file.path),false,format);
+      require(state.logical==file.bytes,"Named NTFS allocation observation changed EOF");
+      write_ntfs_allocation_row(receipt.file,file.path,state);
+    }
+    require(FlushFileBuffers(receipt.file),"Named NTFS allocation receipt flush failed");
+    std::cout<<"ntfs_named_reference mode="<<label<<" files="<<corpus.files().size()
+        <<" directories="<<corpus.directories().size()<<" logical_bytes="<<corpus.logical_bytes()<<'\n';
+  });
 }
 
 const std::wstring mounted_moved_directory=L"Archives-"+std::wstring(178,L'y');
@@ -2666,6 +2727,10 @@ int wmain(int argc,wchar_t** argv) {
     const auto mode=argc>1?std::wstring_view(argv[1]):std::wstring_view{};
     if(argc==2 && mode==L"--population-ntfs-pair-sandbox") {
       ntfs_population_pair();
+      return 0;
+    }
+    if(argc==3 && mode==L"--named-ntfs-pair-sandbox") {
+      ntfs_named_pair(argv[2]);
       return 0;
     }
 #ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION

@@ -2,10 +2,14 @@
 """Exercise the independent matched-population receipt checks without Windows."""
 import hashlib
 import json
+from pathlib import Path
+import struct
+import tempfile
 import unittest
 
-from check_ntfs_population import (FILES, POPULATION_BLAKE3, operation_plan, verify_mounted_prefix,
-                                  verify_native_summary, verify_pair, verify_transcript)
+from check_ntfs_population import (FILES, POPULATION_BLAKE3, named_fixture, operation_plan,
+                                  verify_mounted_prefix, verify_named_pair, verify_native_summary,
+                                  verify_pair, verify_transcript)
 
 
 def encode(rows):
@@ -90,6 +94,59 @@ class PopulationReceiptTests(unittest.TestCase):
         self.assertEqual(verify_native_summary(log, 4109)["allocation_unit"], 4096)
         with self.assertRaisesRegex(ValueError, "frozen witness"):
             verify_native_summary(log.replace(POPULATION_BLAKE3, "a" * 64), 4109)
+
+    def test_named_pair(self):
+        payloads = {"prior/Modules/a.cmake": b"old\n", "current/Modules/a.cmake": b"new\n"}
+        data = b"FLSTREE1" + struct.pack("<I", len(payloads))
+        records = {}
+        for name, payload in payloads.items():
+            path = name.encode("ascii")
+            data += struct.pack("<II", len(path), len(payload)) + path + payload
+            records[name] = dict(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+        manifest = dict(schema=1, records=records, fixtures={"ordered": dict(
+            files=list(payloads), fixture_bytes=len(data), fixture_sha256=hashlib.sha256(data).hexdigest())})
+        final, directories = named_fixture(data, manifest, "ordered")
+        with self.assertRaisesRegex(ValueError, "differs from its manifest"):
+            named_fixture(data[:-1], manifest, "ordered")
+        work = Path(tempfile.mkdtemp(prefix="flitzfs-named-receipt-"))
+        artifacts = {}
+        log = ""
+        for arm in ("plain", "compressed"):
+            mode = 0x800 if arm == "compressed" else 0
+            root = work / arm
+            root.mkdir()
+            for directory in directories:
+                (root / directory).mkdir()
+            for name, payload in payloads.items():
+                with (root / name).open("xb") as output:
+                    output.write(payload)
+            rows = [dict(path=path, attributes=0x10 | mode, format=2 if mode else 0,
+                         logical=0, allocation=0, stored=0) for path in directories]
+            rows.extend(dict(path=path, attributes=0x20 | mode, format=2 if mode else 0,
+                             logical=count, allocation=4096, stored=count) for path, (count, _) in final.items())
+            artifacts[f"{arm}-allocation.jsonl"] = encode(rows)
+            log += f"ntfs_named_reference mode={arm} files=2 directories=4 logical_bytes=8\n"
+        pair = verify_named_pair(work, artifacts, final, directories, log)
+        self.assertEqual((pair["files"], pair["directories"], pair["plain"]["logical_bytes"]), (2, 4, 8))
+        with self.assertRaisesRegex(ValueError, "summaries differ"):
+            verify_named_pair(work, artifacts, final, directories, log.replace("logical_bytes=8", "logical_bytes=9"))
+        extra = work / "plain" / "unexpected-directory"
+        extra.mkdir()
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            verify_named_pair(work, artifacts, final, directories, log)
+        extra.rmdir()
+        (work / "compressed" / "prior/Modules/a.cmake").write_bytes(b"bad\n")
+        with self.assertRaisesRegex(ValueError, "readback differs"):
+            verify_named_pair(work, artifacts, final, directories, log)
+
+        for arm in ("plain", "compressed"):
+            root = work / arm
+            for name in payloads:
+                (root / name).unlink()
+            for directory in reversed(directories):
+                (root / directory).rmdir()
+            root.rmdir()
+        work.rmdir()
 
 
 if __name__ == "__main__":

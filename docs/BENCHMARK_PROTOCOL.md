@@ -4690,6 +4690,34 @@ correctness control, not a ranking.
 [Local qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
 [Verified hosted receipt](evidence/hosted-ntfs-population-witness-2026-12-06.json)
 
+### Frozen named NTFS accounting witness
+
+The same driver-free runner accepts the existing checksum-pinned
+`FLSTREE1` CMake, Go, PostgreSQL and SQLite corpora. The native
+client shares the named-file creation, explicit flush, exact readback
+and enumeration used by the mounted named fixture. The portable
+runner independently checks every source manifest record and final
+file SHA-256, including the full directory inventory, before joining
+the queried compression mode, logical length and separate allocation
+amounts. The copy-only workload does not include the earlier inline
+rename/resize mutation or imply a mounted lifecycle result.
+
+```powershell
+$fixture = Join-Path $env:RUNNER_TEMP ('flitzfs-named-' + [guid]::NewGuid().ToString('N') + '.flstree')
+python -B tools/dev/build_frozen_corpus.py cmake revisions-ordered $fixture
+python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe --named-corpus cmake --named-fixture $fixture
+```
+
+The four frozen revision fixtures currently contain 55 files, 32
+directories and 3,998,193 logical bytes. All four were reconstructed
+and independently decoded against their exact publisher receipts in
+the cloud. The native hosted lane now runs both NTFS modes for each;
+retain the source fixture and output identities. Match those same
+fixtures on the real host, and charge complete protected FlitzFS
+images separately from per-file NTFS amounts. No guest result is a
+real-host compression or latency ranking.
+[Local named witness](evidence/cloud-named-ntfs-reference-2026-12-06.json)
+
 ## Measurements and anti-bias rules
 
 1. Pin source, binary/tool/runtime hashes, parameters, seeds, corpus, Windows

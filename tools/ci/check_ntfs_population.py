@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify the mounted client's population workload on disposable NTFS paths."""
+"""Qualify common client population and frozen named corpora on disposable NTFS paths."""
 
 import argparse
 import hashlib
@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -111,10 +112,10 @@ def verify_transcript(data):
     return final, len(rows)
 
 
-def verify_allocation(data, final, compressed):
+def verify_allocation(data, final, compressed, directories=("Population",)):
     """Reconcile each NTFS mode, logical length, allocation and reported stored bytes."""
     rows = json_rows(data)
-    paths = ["Population", *final]
+    paths = [*directories, *final]
     require(len(rows) == len(paths), "Incomplete population allocation inventory")
     total = dict(files=0, logical_bytes=0, standard_allocation_bytes=0, compressed_file_size_bytes=0)
     for row, path in zip(rows, paths):
@@ -122,7 +123,7 @@ def verify_allocation(data, final, compressed):
                 and row["path"] == path, "Population allocation path differs")
         require(all(type(row[k]) is int and 0 <= row[k] <= 2**63 - 1 for k in row if k != "path"),
                 f"Invalid population allocation fields: {path}")
-        directory = path == "Population"
+        directory = path in directories
         require(row["format"] == (2 if compressed else 0)
                 and bool(row["attributes"] & 0x800) == compressed
                 and bool(row["attributes"] & 0x10) == directory,
@@ -148,11 +149,82 @@ def verify_pair(plain_trace, compressed_trace, plain_allocation, compressed_allo
                 compressed=verify_allocation(compressed_allocation, final, True))
 
 
+def named_fixture(data, manifest, layout):
+    """Decode the exact frozen publisher manifest, independently of the native client."""
+    require(manifest["schema"] == 1 and layout in manifest["fixtures"], "Unknown named fixture layout")
+    selected = manifest["fixtures"][layout]
+    require(len(data) == selected["fixture_bytes"] and sha(data) == selected["fixture_sha256"],
+            "Frozen named fixture differs from its manifest")
+    names = selected["files"]
+    require(12 <= len(data) <= LIMIT and data[:8] == b"FLSTREE1"
+            and struct.unpack_from("<I", data, 8)[0] == len(names) and 0 < len(names) <= 32,
+            "Unexpected named fixture header")
+    at, final, directories = 12, {}, set()
+    for name in names:
+        require(at + 8 <= len(data), "Truncated named fixture record")
+        name_bytes, payload_bytes = struct.unpack_from("<II", data, at)
+        at += 8
+        end = at + name_bytes + payload_bytes
+        require(0 < payload_bytes <= 1024 * 1024 and end <= len(data) and data[at:at + name_bytes] == name.encode("ascii")
+                and re.fullmatch(r"[A-Za-z0-9_./-]+", name) and name not in final,
+                "Named fixture record path differs")
+        payload = data[at + name_bytes:end]
+        record = manifest["records"][name]
+        digest = sha(payload)
+        require(len(payload) == record["bytes"] and digest == record["sha256"],
+                "Named fixture payload differs from publisher receipt")
+        final[name] = (len(payload), digest)
+        parts = name.split("/")
+        directories.update("/".join(parts[:i]) for i in range(1, len(parts)))
+        at = end
+    require(at == len(data), "Trailing bytes in named fixture")
+    return final, tuple(sorted(directories))
+
+
+def verify_named_readback(root, final, directories):
+    """Independently reconcile names, directory inventory, lengths and SHA-256."""
+    found_files, found_dirs = set(), set()
+    for path in root.rglob("*"):
+        name = path.relative_to(root).as_posix()
+        if path.is_dir():
+            found_dirs.add(name)
+        elif path.is_file():
+            require(name in final, f"Unexpected named file: {name}")
+            count, digest = final[name]
+            data = read_bounded(path, count, allow_empty=True)
+            require(len(data) == count and sha(data) == digest, f"Named file readback differs: {name}")
+            found_files.add(name)
+        else:
+            raise ValueError(f"Unexpected named entry: {name}")
+    require(found_files == final.keys() and found_dirs == set(directories),
+            "Named file or directory inventory differs")
+
+
+def verify_named_pair(work, artifacts, final, directories, log):
+    """Join per-file NTFS accounting to exact independent named readback."""
+    totals = {}
+    for arm in ("plain", "compressed"):
+        verify_named_readback(work / arm, final, directories)
+        totals[arm] = verify_allocation(artifacts[f"{arm}-allocation.jsonl"], final, arm == "compressed", directories)
+    matches = re.findall(r"^ntfs_named_reference mode=(plain|compressed) files=(\d+) directories=(\d+) "
+                         r"logical_bytes=(\d+)\s*$", log, re.MULTILINE)
+    require(matches == [(arm, str(len(final)), str(len(directories)), str(sum(v[0] for v in final.values())))
+                        for arm in ("plain", "compressed")], "Native named summaries differ")
+    return dict(files=len(final), directories=len(directories), **totals)
+
+
 def verify_mounted_prefix(population, mounted):
     """Match the first populated cycle's exact common operations, not its later lifecycle."""
     _, operations = verify_transcript(population)
     require(mounted.startswith(population), "Mounted population prefix differs from NTFS")
     return dict(operations=operations, transcript_sha256=sha(population))
+
+
+def verify_native_volume(log):
+    volume = re.findall(r"^ntfs_population_reference volume_serial=(\d+) allocation_unit=(\d+) native_compression=1\s*$",
+                        log, re.MULTILINE)
+    require(len(volume) == 1 and int(volume[0][1]) > 0, "Missing native NTFS volume observation")
+    return dict(volume_serial=int(volume[0][0]), allocation_unit=int(volume[0][1]))
 
 
 def verify_native_summary(log, operations):
@@ -161,11 +233,7 @@ def verify_native_summary(log, operations):
                          r"blake3=([0-9a-f]{64})\s*$", log, re.MULTILINE)
     require(matches == [(arm, str(FILES), str(operations), POPULATION_BLAKE3)
                         for arm in ("plain", "compressed")], "Native population summaries differ from the frozen witness")
-    volume = re.findall(r"^ntfs_population_reference volume_serial=(\d+) allocation_unit=(\d+) native_compression=1\s*$",
-                        log, re.MULTILINE)
-    require(len(volume) == 1 and int(volume[0][1]) > 0, "Missing native NTFS volume observation")
-    return dict(volume_serial=int(volume[0][0]), allocation_unit=int(volume[0][1]),
-                final_blake3=POPULATION_BLAKE3)
+    return dict(**verify_native_volume(log), final_blake3=POPULATION_BLAKE3)
 
 
 def main():
@@ -173,6 +241,9 @@ def main():
     parser.add_argument("--harness", type=Path, required=True)
     parser.add_argument("--mounted-transcript", type=Path,
                         help="Optional full mounted client transcript to compare its population prefix")
+    parser.add_argument("--named-corpus", choices=("cmake", "go", "postgresql", "sqlite"))
+    parser.add_argument("--named-fixture", type=Path)
+    parser.add_argument("--named-layout", default="revisions-ordered")
     args = parser.parse_args()
     require(os.name == "nt", "Native NTFS population qualification requires Windows")
     harness = args.harness.resolve(strict=True)
@@ -180,6 +251,16 @@ def main():
         ["git", "-C", str(ROOT), "rev-parse", "HEAD", "HEAD^{tree}"], text=True).splitlines()
     require(commit == os.environ.get("GITHUB_SHA", commit), "Population harness source differs from the selected commit")
     subprocess.run(["git", "-C", str(ROOT), "diff", "--quiet", "HEAD", "--"], check=True)
+    require(bool(args.named_corpus) == bool(args.named_fixture)
+            and not (args.named_corpus and args.mounted_transcript), "Select either the population or a frozen named fixture")
+    named = None
+    if args.named_corpus:
+        sys.path.insert(0, str(ROOT / "tools/dev"))
+        from build_frozen_corpus import manifest_for
+        args.named_fixture = args.named_fixture.resolve(strict=True)
+        fixture_data = read_bounded(args.named_fixture)
+        manifest, _ = manifest_for(args.named_corpus)
+        named = named_fixture(fixture_data, manifest, args.named_layout)
     temporary = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     root = Path(tempfile.mkdtemp(prefix="flitzfs-ntfs-population-", dir=temporary))
     print(f"Population fixture: {root}", flush=True)
@@ -188,7 +269,8 @@ def main():
     evidence.mkdir()
     command = [sys.executable, "-B", str(ROOT / "tools/dev/windows_run.py"),
                "--output-root", str(evidence), "--timeout", "120", "--processes", "1",
-               "--", str(harness), "--population-ntfs-pair-sandbox"]
+               "--", str(harness)]
+    command.extend(["--named-ntfs-pair-sandbox", str(args.named_fixture)] if named else ["--population-ntfs-pair-sandbox"])
     result = subprocess.run(command, cwd=work, capture_output=True, text=True, encoding="utf-8", timeout=135)
     print(result.stdout.strip(), flush=True)
     if result.stderr:
@@ -216,6 +298,10 @@ def main():
                    harness_sha256=sha(read_bounded(harness, 32 * 1024**2)),
                    process_receipt=f"{run.name}/result.json",
                    scope="driver-free NTFS correctness and per-file accounting; not a latency or volume-occupancy comparison")
+    if named:
+        require(read_bounded(args.named_fixture) == fixture_data, "Named source fixture changed during trial")
+        receipt["named_fixture"] = dict(corpus=args.named_corpus, layout=args.named_layout,
+                                        bytes=len(fixture_data), sha256=sha(fixture_data))
     unavailable = re.findall(r"^ntfs_population_reference unavailable=1 ntfs=([01]) native_compression=([01])\s*$",
                              log, re.MULTILINE)
     if unavailable:
@@ -223,6 +309,13 @@ def main():
         require(not artifacts and not any(work.iterdir()), "Unsupported comparator left a partially executed trial")
         receipt.update(status="unavailable", ntfs=unavailable[0][0] == "1",
                        native_compression=unavailable[0][1] == "1")
+    elif named:
+        require(set(artifacts) == {"plain-allocation.jsonl", "compressed-allocation.jsonl"}, "Named NTFS receipt set differs")
+        final, directories = named
+        pair = verify_named_pair(work, artifacts, final, directories, log)
+        receipt.update(verify_native_volume(log), status="matched", pair=pair)
+        receipt["named_files"] = [{"path": path, "bytes": count, "sha256": digest}
+                                  for path, (count, digest) in final.items()]
     else:
         pair = verify_pair(artifacts["plain-client.jsonl"], artifacts["compressed-client.jsonl"],
                            artifacts["plain-allocation.jsonl"], artifacts["compressed-allocation.jsonl"])
@@ -231,7 +324,7 @@ def main():
             mounted = read_bounded(args.mounted_transcript)
             receipt["mounted_prefix"] = verify_mounted_prefix(artifacts["plain-client.jsonl"], mounted)
             receipt["mounted_transcript_sha256"] = sha(mounted)
-    with (evidence / "ntfs-population.json").open("x", encoding="utf-8") as output:
+    with (evidence / ("ntfs-named.json" if named else "ntfs-population.json")).open("x", encoding="utf-8") as output:
         json.dump(receipt, output, indent=2)
         output.write("\n")
     print(json.dumps(receipt, sort_keys=True), flush=True)

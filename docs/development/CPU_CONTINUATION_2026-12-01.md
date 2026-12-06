@@ -2267,6 +2267,17 @@ performance.
 [Common NTFS witness](../evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
 [Native hosted pair](../evidence/hosted-ntfs-population-witness-2026-12-06.json)
 
+The next E12 witness reuses named Win32 copy/flush/readback for the
+frozen CMake, Go, PostgreSQL and SQLite revision corpora. The exact
+local rebuild matched all four manifests (55 files, 32 directories,
+3,998,193 logical bytes). The portable comparator checks the complete
+native output inventory and each file digest independently, then
+joins separate allocation totals for plain and compressed NTFS.
+Native hosted execution is pending. Keep this named copy-only
+accounting separate from the seeded mutation trace, mounted recovery
+and installed real-host compression measurements.
+[Named NTFS witness](../evidence/cloud-named-ntfs-reference-2026-12-06.json)
+
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache
    policy, concurrency and resource bounds. Verify exact readback after

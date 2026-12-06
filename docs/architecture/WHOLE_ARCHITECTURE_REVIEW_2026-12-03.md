@@ -129,6 +129,15 @@ comparative and durability campaigns remain open.
 [Common population receipt](../evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
 [Native hosted pair](../evidence/hosted-ntfs-population-witness-2026-12-06.json)
 
+Use the shared named-file population and readback adapter on the
+same pinned revision cohorts used by the CPU protected-image
+studies. The four exact local fixture rebuilds bind source paths,
+logical bytes and digests; the NTFS verifier joins per-file native
+compression accounting only after independent full readback.
+Keep copy-only correctness separate from the seeded mutation trace
+and from equivalent-protection or physical-occupancy comparisons.
+[Named NTFS witness](../evidence/cloud-named-ntfs-reference-2026-12-06.json)
+
 Keep codec capability separate from format activation in the historical
 adapter. The 96-case raw/Zstandard/LZ4 replay now verifies the same
 selected filesystem and an external cross-extent payload across
