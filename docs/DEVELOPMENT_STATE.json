@@ -48,6 +48,7 @@
   "cloud_durability_research_retention": "docs/evidence/cloud-durability-research-retention-2026-12-03.json",
   "cloud_cpu_pipeline_witnesses": "docs/evidence/cloud-cpu-pipeline-witnesses-2026-12-03.json",
   "cloud_dec03_main_cpu": "docs/evidence/cloud-dec03-main-cpu-2026-12-03.json",
+  "cloud_semantic_supervision": "docs/evidence/cloud-semantic-supervision-2026-12-06.json",
   "cloud_semantic_worker_budget": "docs/evidence/cloud-semantic-worker-budget-2026-12-03.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_indexed_ancestor_inodes": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
@@ -200,11 +201,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "9fb6be7e9866688955eecb7811e9af491f450047",
-    "published_tree": "092978cbffb57d99b027cd59fc0a9b4edca3714e",
+    "published_through": "cd4635531426e08651b696332ee4da96fa9fd07a",
+    "published_tree": "c27c82b14d46613131c49ecd3484e215b42cb584",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "cd4635531426e08651b696332ee4da96fa9fd07a": "docs/evidence/cloud-cold-winning-recipe-2026-12-06.json",
       "9fb6be7e9866688955eecb7811e9af491f450047": "docs/evidence/cloud-cold-success-capacity-2026-12-06.json",
       "8ae9357b0e706bc3722c3676aa31ecde9b933538": "docs/evidence/cloud-cold-no-gain-reuse-2026-12-06.json",
       "2577cdd6086b8a9bfe1d18f786f9e71c3ac14a2d": "docs/evidence/cloud-cold-protected-byte-sampling-2026-12-05.json",

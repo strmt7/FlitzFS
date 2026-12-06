@@ -58,13 +58,27 @@ also has an explicit deadline. A fresh output below RUNNER_TEMP is required with
 traversal/link/special entries. Model data totals at most 256 MiB/24 files.
 Failures preserve native diagnostics and stop dependent routing.
 
-A partial index with successful chunks can retry once when the same
-service reports new task-limit refusals in `pids.events`. The recovery
-keeps the first attempt's command receipt, daemon log tail and refusal
-counts. It confirms daemon retirement before reopening the same private
-index under the existing limits. Queries start after the index reports
-zero errors and a positive chunk count. A failed retry keeps its own
-diagnostic and produces no routing receipt.
+December 6: two hosted attempts exhausted the 256-task cap (40 and
+56 refusals), with 3 GiB peak and no OOM kill. The latter returned zero
+chunks; the retained daemon traceback reached the sentence-transformer
+embedding runner's thread executor. The candidate uses CocoIndex Code's
+existing externally supervised daemon mode instead of allowing CLI
+commands to spawn an uncontrolled replacement. Launch the single private
+owned child, set PyTorch intra-op and inter-op CPU threads to one before
+provider/model work, and verify its actual getter values, CPU-only wheel,
+affinity and PID against both the child process and private provider PID
+file. The official provider's own daemon and search code remain unchanged.
+Confirm CLI retirement and reap the owned child; never request another
+PID's stop. On unconfirmed retirement, clean up only the owned child
+and fail the routing receipt. No task, memory, CPU or time cap is raised.
+
+A partial/empty index or nonzero index command may retry once only when
+the same service reports newly increased task-limit refusals in
+`pids.events`. Keep the original command and daemon log tail. Restart
+only after the owned child has retired; queries still require zero
+errors and positive chunks. A failed retry emits no routing receipt.
+Local controlled process tests pass; actual hosted provider qualification
+is pending. [Supervised daemon evidence](evidence/cloud-semantic-supervision-2026-12-06.json)
 [Task-pressure recovery evidence](evidence/cloud-semantic-task-retry-2026-12-04.json)
 
 No wheel, model, venv or index database is published. Only bounded native

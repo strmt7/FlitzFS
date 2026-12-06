@@ -34,6 +34,29 @@ WHEEL_SHA=PROVIDER_LOCK["wheel"]["sha256"]
 WHEEL_BYTES=PROVIDER_LOCK["wheel"]["bytes"]
 MODEL="Snowflake/snowflake-arctic-embed-xs"
 MAX_PROVIDER_CPUS=2
+# The official provider supports an externally supervised daemon. Set the
+# documented Torch intra/inter-op limits before any provider/model work.
+DAEMON_BOOTSTRAP = r"""
+import json,os,sys,torch
+from pathlib import Path
+torch.set_num_threads(1)
+torch.set_num_interop_threads(1)
+receipt=dict(pid=os.getpid(),threads=torch.get_num_threads(),interop_threads=torch.get_num_interop_threads(),
+    affinity=sorted(os.sched_getaffinity(0)),torch=torch.__version__,
+    cpu_only=torch.version.cuda is None and getattr(torch.version,'hip',None) is None)
+if receipt['threads'] != 1 or receipt['interop_threads'] != 1 or not receipt['cpu_only']:
+    raise RuntimeError('semantic daemon CPU thread admission differs')
+path=Path(sys.argv[1]);temporary=path.with_suffix('.tmp')
+with temporary.open('x',encoding='utf-8') as output:
+    json.dump(receipt,output)
+os.replace(temporary,path)
+from cocoindex_code.daemon import run_daemon
+run_daemon()
+"""
+
+class SemanticCommandFailure(RuntimeError):
+    """A completed nonzero subprocess, with its native receipt already retained."""
+
 QUERIES=(
     "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
     "transactional object store record integrity replicated checkpoints and durable publication",
@@ -178,6 +201,7 @@ class Provider:
         self.root=root;self.repo=repo;self.cpu_count=provider_cpus
         self.downloads=[];self.commands=[];self.package_bytes=0
         self.expanded_bytes=0;self.wheel_entries=0;self.log_number=0
+        self.daemon_process=None;self.daemon_sequence=0;self.daemon_receipts=[]
         self.end=time.monotonic()+1150
         for leaf in ("home","temp","cache","packages","model","mirror","config","runtime"):
             (root/leaf).mkdir()
@@ -187,6 +211,7 @@ class Provider:
         self.env.update(HOME=str(root/"home"),TMPDIR=str(root/"temp"),XDG_CACHE_HOME=str(root/"cache"),
             HF_HOME=str(root/"cache/huggingface"),COCOINDEX_CODE_DIR=str(root/"config"),
             COCOINDEX_CODE_RUNTIME_DIR=str(root/"runtime"),COCOINDEX_DISABLE_USAGE_TRACKING="1",
+            COCOINDEX_CODE_DAEMON_SUPERVISED="1",
             HF_HUB_DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",LITELLM_TELEMETRY="False",
             TOKENIZERS_PARALLELISM="false",OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads,
             OPENBLAS_NUM_THREADS=threads,NUMEXPR_NUM_THREADS=threads,TOKIO_WORKER_THREADS=threads,
@@ -226,7 +251,7 @@ class Provider:
         if timeout is not None:
             raise timeout
         if returncode:
-            raise RuntimeError("isolated command failed; native log retained: "+path.name)
+            raise SemanticCommandFailure("isolated command failed; native log retained: "+path.name)
         return data
     def pip(self,arguments,seconds=360):
         return self.run([self.python,"-m","pip","--isolated","--disable-pip-version-check","--no-cache-dir",*arguments],seconds)
@@ -494,13 +519,70 @@ class Provider:
         except OSError as error:
             print(f"semantic daemon diagnostic unavailable: {error}",file=sys.stderr,flush=True)
 
-    def stop_daemon(self):
-        """Confirm retirement of the private daemon through its CLI."""
+    def start_daemon(self):
+        """Start one owned CPU provider and require its exact thread/PID receipt."""
+        require(self.daemon_process is None and time.monotonic()<self.end,"semantic daemon already active or deadline")
+        require(self.env.get("COCOINDEX_CODE_DAEMON_SUPERVISED")=="1","semantic daemon supervision not admitted")
+        pid_path=self.root/"runtime/daemon.pid"
+        require(not pid_path.exists(),"stale semantic daemon PID file")
+        self.daemon_sequence+=1
+        startup=self.root/("daemon-startup-"+str(self.daemon_sequence)+".json")
+        require(not startup.exists(),"semantic daemon startup receipt already exists")
+        with (self.root/"runtime/daemon.log").open("ab") as diagnostic:
+            self.daemon_process=subprocess.Popen([str(self.python),"-c",DAEMON_BOOTSTRAP,str(startup)],
+                cwd=self.root/"mirror",env=self.env,stdin=subprocess.DEVNULL,
+                stdout=diagnostic,stderr=subprocess.STDOUT)
+        deadline=min(self.end,time.monotonic()+45)
+        while True:
+            require(self.daemon_process.poll() is None,"semantic daemon exited before CPU admission")
+            try:observed_pid=pid_path.read_text(encoding="ascii").strip()
+            except FileNotFoundError:observed_pid=""
+            if observed_pid:
+                require(observed_pid==str(self.daemon_process.pid),"owned semantic daemon startup PID differs")
+                if startup.exists():break
+            require(time.monotonic()<deadline,"semantic daemon startup deadline")
+            time.sleep(0.05)
+        receipt=read_json(startup)
+        require(receipt["pid"]==self.daemon_process.pid and receipt["threads"]==receipt["interop_threads"]==1 and
+            receipt["cpu_only"] is True and receipt["affinity"]==sorted(os.sched_getaffinity(0)),
+            "semantic daemon CPU startup receipt differs")
+        self.daemon_receipts.append(dict(startup=startup.name,sha256=digest(startup.read_bytes()),pid=receipt["pid"]))
+
+    def request_daemon_stop(self):
+        """Confirm retirement through the official private daemon CLI."""
         stopped=self.run([self.ccc,"daemon","stop"],30,self.root/"mirror").strip()
         require(stopped in (b"Daemon stopped.",b"Daemon is not running."),"semantic daemon retirement unconfirmed")
 
+    def stop_daemon(self):
+        """Retire/reap only the owned child; no new daemon until it exits."""
+        process=self.daemon_process
+        if process is None:return
+        receipt=dict(pid=process.pid,cli_confirmed=False,forced=False)
+        try:
+            if process.poll() is None:
+                pid_path=self.root/"runtime/daemon.pid"
+                try:observed_pid=pid_path.read_text(encoding="ascii").strip()
+                except FileNotFoundError:observed_pid=""
+                if observed_pid==str(process.pid):
+                    self.request_daemon_stop()
+                    receipt["cli_confirmed"]=True
+                else:require(process.poll() is not None,"owned semantic daemon PID differs")
+            require(process.wait(timeout=10)==0,"semantic daemon did not exit cleanly")
+        finally:
+            if process.poll() is None:
+                receipt["forced"]=True
+                process.terminate()
+                try:process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill();process.wait(timeout=5)
+            receipt["returncode"]=process.poll()
+            self.daemon_process=None
+            retirement=self.root/("daemon-retirement-"+str(self.daemon_sequence)+".json")
+            save(retirement,receipt)
+            self.daemon_receipts.append(dict(retirement=retirement.name,sha256=digest(retirement.read_bytes()),**receipt))
+
     def index_sources(self,group):
-        """Build a complete private index with one retry for confirmed task pressure."""
+        """Build a complete private index with one owned retry on confirmed task pressure."""
         def attempt():
             indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
             print(indexed[-2200:],flush=True)
@@ -509,15 +591,20 @@ class Provider:
             return (int(errors.group(1)) if errors else None,int(chunks.group(1)) if chunks else 0)
 
         before=task_refusals(group)
-        errors,chunks=attempt()
-        if errors and chunks:
+        initial_failure=None
+        try:errors,chunks=attempt()
+        except SemanticCommandFailure as error:
+            initial_failure=error;errors=None;chunks=0
+        if initial_failure is not None or errors:
             after=task_refusals(group)
             if before is not None and after is not None and after>before:
                 self.retain_daemon_tail("daemon-index-retry-tail.log")
                 save(self.root/"index-retry-trigger.json",dict(task_refusals_before=before,task_refusals_after=after,
-                    partial_errors=errors,partial_chunks=chunks))
+                    partial_errors=errors,partial_chunks=chunks,command_failed=initial_failure is not None))
                 self.stop_daemon()
+                self.start_daemon()
                 errors,chunks=attempt()
+            elif initial_failure is not None:raise initial_failure
         require(errors==0 and chunks>0,"index did not report successful chunks")
 
     def route(self,revision,query_group="filesystem",*,group=None):
@@ -548,6 +635,7 @@ class Provider:
         by_path={entry["path"]:entry for entry in entries};receipts=[]
         completed=False
         try:
+            self.start_daemon()
             self.index_sources(group)
             for index,query in enumerate(queries):
                 raw=self.run([self.ccc,"search","--limit","5","--json",query],120,self.root/"mirror",json_output=True)
@@ -594,7 +682,7 @@ class Provider:
         save(self.root/"routing-receipt.json",dict(experimental=True,commit=self.commit,
             repository=self.repository,workflow_commit=self.workflow_commit,source_sha256=binding,source_files=len(entries),config_sha256=config_digest,
             provider_version=VERSION,model_revision=revision,query_group=query_group,actual_searches=len(receipts),cpu_only=True,
-            shared_mcp_modified=False,commands=self.commands))
+            shared_mcp_modified=False,commands=self.commands,daemon_supervision=self.daemon_receipts))
 def main():
     group,limits=cgroup()
     parser=argparse.ArgumentParser();parser.add_argument("--output",required=True,type=Path)

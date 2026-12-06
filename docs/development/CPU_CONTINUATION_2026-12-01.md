@@ -1533,12 +1533,15 @@ Before enabling automatic retirement, implement these steps.
     The separate hosted semantic provider used all 256 permitted
     tasks on two attempts (40/56 task refusals, 3 GiB peak,
     no OOM kill); all thirteen safe CPU/native jobs succeeded.
-    Next qualify a private explicitly supervised official daemon
-    with documented intra/inter-op CPU thread settings before
-    model work, exact startup/reap receipts and the same source
-    inventory and search validation. Do not raise host caps or
-    silently accept a partial index. If still refused, qualify
-    bounded incremental source admission independently.
+    The locally qualified candidate launches the official private
+    supervised daemon, sets and validates PyTorch intra/inter-op
+    thread counts of one before model work, binds the owned process
+    and provider PID file, and confirms/reaps that child before a
+    bounded confirmed-pressure retry. Keep exact source and native
+    search checks; no cap change. Thirty-eight controlled unit tests
+    pass, but actual hosted provider qualification remains pending.
+    If still refused, compare bounded incremental source admission.
+    [Supervised daemon evidence](../evidence/cloud-semantic-supervision-2026-12-06.json)
     [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
     [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
     [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)

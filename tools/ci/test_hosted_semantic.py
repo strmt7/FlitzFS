@@ -18,6 +18,118 @@ import warnings
 import zipfile
 import hosted_semantic as subject
 
+class DaemonSupervision(unittest.TestCase):
+    def fixture(self,root,wrong_threads=False):
+        provider=object.__new__(subject.Provider)
+        provider.root=root;provider.end=time.monotonic()+20
+        provider.daemon_process=None;provider.daemon_sequence=0;provider.daemon_receipts=[]
+        provider.python=Path(sys.executable);provider.ccc=root/"ccc"
+        for leaf in ("mirror","runtime","fake"):(root/leaf).mkdir()
+        fake=root/"fake";package=fake/"cocoindex_code";package.mkdir()
+        (package/"__init__.py").write_text("")
+        (fake/"torch.py").write_text("""from types import SimpleNamespace
+version=SimpleNamespace(cuda=None,hip=None)
+__version__='fixture'
+threads=interop=0
+def set_num_threads(value):
+ global threads
+ threads=value
+def set_num_interop_threads(value):
+ global interop
+ interop=value
+def get_num_threads():return threads
+def get_num_interop_threads():return interop
+""" + ("\ndef get_num_threads():return 2\n" if wrong_threads else ""))
+        (package/"daemon.py").write_text("""import os,time
+from pathlib import Path
+def run_daemon():
+ import torch
+ assert torch.get_num_threads()==torch.get_num_interop_threads()==1
+ pid=Path(os.environ['COCOINDEX_CODE_RUNTIME_DIR'])/'daemon.pid'
+ pid.write_text(str(os.getpid()))
+ while not Path(os.environ['FAKE_STOP']).exists():time.sleep(0.02)
+ pid.unlink()
+""")
+        provider.env=dict(os.environ,PYTHONPATH=str(fake),FAKE_STOP=str(root/"stop"),PYTHONDONTWRITEBYTECODE="1",
+            COCOINDEX_CODE_DAEMON_SUPERVISED="1",COCOINDEX_CODE_RUNTIME_DIR=str(root/"runtime"))
+        return provider
+
+    def test_owned_cpu_startup_and_confirmed_handoff(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);provider=self.fixture(root)
+            provider.start_daemon();process=provider.daemon_process
+            startup=json.loads((root/"daemon-startup-1.json").read_bytes())
+            self.assertEqual(startup["pid"],process.pid)
+            self.assertEqual((startup["threads"],startup["interop_threads"]),(1,1))
+            self.assertEqual(startup["affinity"],sorted(os.sched_getaffinity(0)))
+            def stop(*args):
+                (root/"stop").touch();return b"Daemon stopped.\n"
+            provider.run=stop
+            provider.stop_daemon()
+            self.assertIsNone(provider.daemon_process);self.assertEqual(process.poll(),0)
+            retirement=json.loads((root/"daemon-retirement-1.json").read_bytes())
+            self.assertTrue(retirement["cli_confirmed"]);self.assertFalse(retirement["forced"])
+            self.assertEqual(len(provider.daemon_receipts),2)
+            # A second owned start follows only a confirmed reaped child.
+            (root/"stop").unlink()
+            provider.start_daemon();second=provider.daemon_process
+            provider.stop_daemon()
+            self.assertEqual(second.poll(),0);self.assertEqual(len(provider.daemon_receipts),4)
+            self.assertTrue((root/"daemon-startup-2.json").is_file())
+            self.assertTrue((root/"daemon-retirement-2.json").is_file())
+
+    def test_unconfirmed_stop_reaps_only_owned_child(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);provider=self.fixture(root)
+            provider.start_daemon();process=provider.daemon_process
+            provider.run=lambda *args:b"Unconfirmed\n"
+            with self.assertRaisesRegex(RuntimeError,"retirement unconfirmed"):provider.stop_daemon()
+            self.assertIsNotNone(process.poll());self.assertIsNone(provider.daemon_process)
+            retirement=json.loads((root/"daemon-retirement-1.json").read_bytes())
+            self.assertTrue(retirement["forced"]);self.assertFalse(retirement["cli_confirmed"])
+
+    def test_mismatched_pid_never_requests_other_daemon_stop(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);provider=self.fixture(root)
+            provider.start_daemon();process=provider.daemon_process
+            (root/"runtime/daemon.pid").write_text(str(process.pid+1))
+            provider.run=lambda *args:self.fail("unowned daemon stop requested")
+            with self.assertRaisesRegex(RuntimeError,"owned semantic daemon PID differs"):provider.stop_daemon()
+            self.assertIsNotNone(process.poll());self.assertIsNone(provider.daemon_process)
+
+    def test_startup_refuses_wrong_actual_threads(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);provider=self.fixture(root,wrong_threads=True)
+            with self.assertRaisesRegex(RuntimeError,"exited before CPU admission"):provider.start_daemon()
+            self.assertFalse((root/"daemon-startup-1.json").exists())
+            with self.assertRaisesRegex(RuntimeError,"did not exit cleanly"):provider.stop_daemon()
+            self.assertIsNone(provider.daemon_process)
+
+    def test_zero_chunk_and_nonzero_command_retry_only_on_confirmed_pressure(self):
+        complete=b"Indexing: 31 files listed | error: 0\nIndex stats:\n  Chunks: 200\n"
+        for nonzero in (False,True):
+            for increased in (False,True):
+                with self.subTest(nonzero=nonzero,increased=increased),tempfile.TemporaryDirectory() as raw:
+                    root=Path(raw);provider=object.__new__(subject.Provider)
+                    provider.root=root;provider.ccc=root/"ccc";calls=[]
+                    (root/"runtime").mkdir();(root/"runtime/daemon.log").write_text("thread refusal")
+                    provider.stop_daemon=lambda:calls.append("stop")
+                    provider.start_daemon=lambda:calls.append("start")
+                    def run(*args):
+                        calls.append("index")
+                        if calls.count("index")>1:return complete
+                        if nonzero:raise subject.SemanticCommandFailure("index failed")
+                        return b"Indexing: 31 files listed | error: 31\nIndex stats:\n  Chunks: 0\n"
+                    provider.run=run
+                    with patch.object(subject,"task_refusals",side_effect=[3,10 if increased else 3,10 if increased else 3]):
+                        with redirect_stdout(io.StringIO()):
+                            if increased:provider.index_sources(root)
+                            else:
+                                with self.assertRaises(RuntimeError):provider.index_sources(root)
+                    self.assertEqual(calls,["index","stop","start","index"] if increased else ["index"])
+                    self.assertEqual((root/"index-retry-trigger.json").exists(),increased)
+
+
 class QueryGroups(unittest.TestCase):
     def test_closed_groups_preserve_default_and_bound_maintenance_queries(self):
         self.assertEqual(set(subject.QUERY_GROUPS),{"filesystem","filesystem-smoke","maintenance","hipcomp",
@@ -101,6 +213,9 @@ print(json.dumps([selected, json.loads(observed)]))
         provider=object.__new__(subject.Provider)
         provider.root=root;provider.repo=root/"source";provider.repo.mkdir()
         provider.repository="strmt7/FlitzFS";provider.ccc=root/"ccc"
+        provider.start_daemon=lambda:None
+        provider.stop_daemon=provider.request_daemon_stop
+        provider.daemon_receipts=[]
         for leaf in ("config","mirror","runtime"):(root/leaf).mkdir()
         (provider.repo/"source.cpp").write_bytes(source)
         provider.inventory=lambda paths=None:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
@@ -219,7 +334,7 @@ print(json.dumps([selected, json.loads(observed)]))
                 if before is not None and after>before:
                     trigger=json.loads((root/"index-retry-trigger.json").read_bytes())
                     self.assertEqual(trigger,dict(task_refusals_before=before,task_refusals_after=after,
-                        partial_errors=2,partial_chunks=2130))
+                        partial_errors=2,partial_chunks=2130,command_failed=False))
                     self.assertEqual((root/"daemon-index-retry-tail.log").read_bytes(),
                         b"first attempt could not start a thread\n")
                 else:

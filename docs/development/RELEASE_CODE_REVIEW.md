@@ -2116,6 +2116,13 @@ for the full product criteria.
 | [Recipe evidence evaluator](../../tools/dev/evaluate_cold_recipe.py) | `8b5974db1cff1bbc58f470d15e6b1d4a571bcec9` | 1–162 | Exact frozen source/sample/preset receipt, bound and stage hash, independent winner counts, unchanged selected/provider/funding outcome, separate timing. |
 | [Recipe evidence negative controls](../../tools/dev/test_evaluate_cold_recipe.py) | `ebd38321fb5b9581a2efd2b932861a863ce39b99` | 1–33 | Ready/declined field closure and exact frozen large/small winning counts. |
 
+### December 6 isolated semantic daemon supervision
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Private official supervised daemon](../../tools/ci/hosted_semantic.py) | `3985c14d51f28e192fa1a789ca1048cde3d4b0f5` | 1–715 | Explicit documented Torch intra/inter-op CPU setters before provider/model work; actual affinity/PID receipt, private PID ownership, confirmed CLI stop and owned child reap; one confirmed task-pressure retry even for zero chunks/nonzero command. No cap change or incomplete source route promotion. |
+| [Supervision and retry controls](../../tools/ci/test_hosted_semantic.py) | `096e24652cf58165e5a8badf6b4a142e8e2ba301` | 1–600 | Synthetic inert provider/CPU module and actual owned child lifecycle; exact restart, wrong thread and mismatched PID refusal, forced owned cleanup, zero-chunk/nonzero command retry only on increased task counter; existing source-binding and hostile-wheel checks. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

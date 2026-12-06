@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "parent": "cd4635531426e08651b696332ee4da96fa9fd07a",
+  "source_tree": "7369532ce84863b1b858e377b8ebaca14a82a241",
+  "protocol": {
+    "text": "# Bounded supervised semantic provider experiment\nPrior capacity commit 9fb6be7 had six of seven workflows and all 13 safe CPU/native jobs successful. Two independent semantic-only attempts failed at task cap256; cgroup refusals40/56, memory.peak 3GiB, memory max events351/389, no OOM kills. First `ccc index` returned nonzero, second returned zero but error31/chunks0. Daemon tail binds failure to CPU sentence-transformer embed runner's thread executor. Do not raise task/memory/CPU quotas or count partial/empty index successful.\nOfficial CocoIndex Code 0.2.44 pinned wheel and CocoIndex native1.0.26 pinned wheel provide external supervisor env COCOINDEX_CODE_DAEMON_SUPERVISED=1; hidden official run-daemon calls daemon.run_daemon, client waits rather than spawning. Official PyTorch2.15 docs require set_num_threads before eager/JIT/autograd and set_num_interop_threads once before inter-op work. Candidate explicitly launches private owned daemon via venv Python, sets both intra/inter-op CPU counts to1 before provider driver/model work, verifies actual getters and CPU affinity/CPU-only wheel, logs bounded startup receipt (PID exact) and reaps owned process at confirmed stop; no upstream/provider source modifications, no global settings, no cap increases. Keep existing exact mirror inventory and candidate line/digest search verification. Bounded one retry after confirmed increased task refusals; include zero-chunk and nonzero index command failure, never retry unrelated error or timed-out command by assumption; require clean retirement before new child. Preserve both failures. If actual provider still refuses, consider separate deterministic incremental source admission; no reduction of source scope. Local fake controlled process tests validate startup and cleanup only; actual hosted CPU lane remains required. No GPU/release claim.\n",
+    "sha256": "e6adfd5ed19c31536000f012ab0528148f27dd97a6f8724fa6f4dc44e66633df"
+  },
+  "prior_capacity_hosted": {
+    "commit": "9fb6be7e9866688955eecb7811e9af491f450047",
+    "semantic_run": 47591703700,
+    "failures": [
+      {
+        "job": 145899354462,
+        "artifact": 15963141726,
+        "artifact_sha256": "ae58df54674ab67f6df702ebda06a90d024ecb56d4b4108be497854c027d2aa0",
+        "reason": "Indexing failed: can't start new thread",
+        "pids_peak": 256,
+        "pids_refusals": 40,
+        "memory_peak": 3221225472,
+        "memory_max_events": 351,
+        "oom_kills": 0
+      },
+      {
+        "job": 145902405785,
+        "artifact": 15962763816,
+        "artifact_sha256": "172401369d94a86493f83442ff6e84c1cb7280358e10ed0ec4fdbbf500543a27",
+        "reason": "31 file errors, zero chunks; daemon captured can't start new thread",
+        "pids_peak": 256,
+        "pids_refusals": 56,
+        "memory_peak": 3221225472,
+        "memory_max_events": 389,
+        "oom_kills": 0
+      }
+    ],
+    "other_workflows_passed": 6,
+    "safe_jobs_passed": 13
+  },
+  "primary_sources": [
+    {
+      "url": "https://github.com/cocoindex-io/cocoindex-code/releases/download/v0.2.44/cocoindex_code-0.2.44-py3-none-any.whl",
+      "sha256": "b7968c34b3153a6c282989875ed1e1e8fd0dbcfb6a11938ccfdc497e7295c654",
+      "source_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+      "reviewed": "client.py externally supervised mode waits for daemon, CLI run-daemon calls daemon.run_daemon, _daemon_paths.py private runtime PID path, daemon.py actual owned PID and clean stop."
+    },
+    {
+      "url": "https://pypi.org/project/cocoindex/1.0.26/",
+      "wheel_sha256": "551d06cd47493c6e14b780cdc2e523d1d51e5e7089a6a68f4f18d543633d34af",
+      "reviewed": "ops/sentence_transformers.py CPU model uses generic runner; runner.py executes in dedicated executor, matching retained failure traceback."
+    },
+    {
+      "url": "https://docs.pytorch.org/docs/2.15/generated/torch.set_num_threads.html",
+      "body_sha256": "681ad98f5bf79e860788e7d092db57b1a27795a1b9cacec93fdace54341693e7",
+      "reviewed": "CPU intra-op thread limit before eager/JIT/autograd execution."
+    },
+    {
+      "url": "https://docs.pytorch.org/docs/2.15/generated/torch.set_num_interop_threads.html",
+      "body_sha256": "8f207a6e8b4e3947e3fcfc06b3bb8d9ae6ce5aab40aaf750befe24d9d94ec708",
+      "reviewed": "Set once before inter-op parallel work."
+    }
+  ],
+  "candidate": {
+    "private_daemon_supervised": true,
+    "torch_intraop_threads": 1,
+    "torch_interop_threads": 1,
+    "existing_affinity_and_process_caps_unchanged": true,
+    "pid_receipt": true,
+    "provider_pid_file_match": true,
+    "only_owned_child_termination": true,
+    "confirmed_clean_reap_before_retry": true,
+    "retry_on_new_task_refusals_only": true,
+    "zero_chunk_and_nonzero_index_retry": true,
+    "positive_chunks_and_zero_errors_required": true,
+    "complete_source_inventory_and_search_validation_unchanged": true,
+    "provider_wheel_unmodified": true
+  },
+  "validation": {
+    "local_unit_tests": 38,
+    "log_sha256": "f3ca226b7fab44b112eeaf60ea8a5be7c726ad126121b5071b149ead085a2808",
+    "synthetic_process_controls": [
+      "exact CPU thread getters and owned PID/affinity",
+      "confirmed stop and second owned start",
+      "unconfirmed stop terminates only owned child",
+      "mismatched PID never requests unrelated stop",
+      "wrong actual thread count refuses startup",
+      "zero-chunk/nonzero command retries only on confirmed new task refusals"
+    ],
+    "actual_torch_or_provider_execution": false,
+    "actual_hosted_qualification_pending": true
+  },
+  "source_review": {
+    "tracked_files": 584,
+    "lines": 183588,
+    "missing_reviewed_blobs": 0
+  },
+  "owner_device_or_gpu_qualification": false,
+  "release": false,
+  "documentation_audit": {
+    "markdown_files": 184,
+    "local_references": 5464,
+    "missing_paths": 0,
+    "unmatched_anchors": 0
+  }
+}
