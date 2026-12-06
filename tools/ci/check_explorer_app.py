@@ -109,14 +109,14 @@ def capture_explorer_bundle(bundle, source):
     return manifest_data, manifest, payloads
 
 
-def capture_stage(build, provenance, source, *, require_notices=False):
-    """Bind the complete staged bundle to its actual configured build and SDK."""
+def capture_stage(build, provenance, source, *, require_notices=False, source_root=TOOLS.parent):
+    """Bind a complete stage to its configured build, SDK and selected source root."""
     staged = list(build.glob("flitzfs-volume-*"))
     require(len(staged) == 1, "Expected one freshly staged Explorer bundle")
     manifest_data, manifest, payloads = capture_explorer_bundle(staged[0], source)
     require(not require_notices or "notices" in manifest, "Source-bound Explorer qualification requires notices")
     if "notices" in manifest:
-        notices, records = capture_notices(TOOLS.parent, source["commit"], explorer=True)
+        notices, records = capture_notices(source_root, source["commit"], explorer=True)
         require(manifest["notices"] == records
                 and all(payloads["notices/" + name] == data for name, data in notices.items()),
                 "Staged Explorer notices differ from the selected source")
@@ -125,7 +125,7 @@ def capture_stage(build, provenance, source, *, require_notices=False):
                 f"Staged {name} differs from the selected build")
 
     sdk_record = json.loads(provenance, object_pairs_hook=unique_object)
-    lock = json.loads(bounded_file(TOOLS / "winfsp-sdk-lock.json", 16 * 1024))
+    lock = json.loads(bounded_file(source_root / "tools" / "winfsp-sdk-lock.json", 16 * 1024))
     require(sdk_record["commit"] == source["commit"] and sdk_record["profile"] == "Stable"
             and sdk_record["dependency"] == lock and sdk_record["msi_bytes"] == lock["bytes"]
             and all(sdk_record[key] is False for key in ("driver_evidence", "driver_installed", "driver_loaded")),
@@ -198,12 +198,11 @@ def run_case(evidence, label, directory, executable, arguments, expected, marker
                 receipt=f"{run.name}/result.json")
 
 
-def check_bundled_recovery(owned, evidence, staged, generator):
-    """Run the exact packaged recovery executable in a private directory by itself."""
+def check_bundled_recovery(owned, evidence, recovery_bytes, generator):
+    """Run captured recovery executable bytes in a private directory by itself."""
     recovery_dir = owned / "Standalone recovery"
     recovery_dir.mkdir()
     recovery = recovery_dir / RECOVERY
-    recovery_bytes = bounded_file(staged, 32 * 1024**2)
     write_new(recovery, recovery_bytes)
     require(bounded_file(recovery, 32 * 1024**2) == recovery_bytes and list(recovery_dir.iterdir()) == [recovery],
             "Recovery-only relocation differs from the bundled bytes")
@@ -303,7 +302,7 @@ def main():
                               ["--check-installation"], 5))
 
     lifecycle = check_package_lifecycle(owned, evidence, matching, manifest, payloads, source)
-    recovery = check_bundled_recovery(owned, evidence, matching / RECOVERY, build / "Release" / RECOVERY_FIXTURES)
+    recovery = check_bundled_recovery(owned, evidence, payloads[RECOVERY], build / "Release" / RECOVERY_FIXTURES)
     receipt = dict(source_commit=source_commit, source_tree=source["tree"],
                    profile="Explorer helper, callbacks, directory retirement and CPU recovery",
                    bundle_sha256=digest(manifest), sdk_provenance_sha256=digest(sdk_provenance),

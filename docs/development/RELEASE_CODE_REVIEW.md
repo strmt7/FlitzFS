@@ -2302,6 +2302,18 @@ The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for
 
 [Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json)
 
+### December 6 distinct-source CPU package lineage
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Historical package workflow](../../.github/workflows/explorer-package-lineage.yml) | `01f844318eec204edb0844bdac56a438e9e1118b` | 1–109 | Separate exact historical/current checkouts, codec pins and independently sourced SDKs; sequential supervised native builds and evidence only. No driver changes or release. |
+| [Package build orchestrator](../../tools/ci/build_explorer_lineage.ps1) | `f8a7fdd58aa648ac9b3e39b6225750d5517b7411` | 1–56 | Scope source/SDK environment to each build, verify pins, freshness and bounded native process result; restore previous environment. |
+| [Shared Explorer qualification](../../tools/ci/check_explorer_app.py) | `fbf3af78c40bd68cc62bb867878ebc35a05fb330` | 1–315 | Resolve notices and SDK lock against the selected source; reuse captured recovery bytes for exact standalone relocation. |
+| [Distinct-source lineage qualification](../../tools/ci/check_explorer_package_lineage.py) | `106795eab611127d826cdf273b584925c7238af8` | 1–164 | Bind both independent sources and build inputs, select exact distinct helpers, preserve historical/partial/user data, verify cross-source recovery binary and fixture identities. |
+| [Portable stage tests](../../tools/ci/test_stage_volume_app.py) | `052d2a71c9365a5f77fb31185e72cb5471e04193` | 1–383 | Two real fixture checkouts, source-specific notices, distinct PE models, SDK parity, modeled five selections and bidirectional recovery call binding. Actual native qualification pending. |
+
+[Package-lineage qualification](../evidence/cloud-explorer-package-lineage-2026-12-06.json)
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

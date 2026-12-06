@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T07:56:43.473899+00:00",
+  "base_commit": "f5530aab299807cfd78d43722823e5c7b184dbca",
+  "base_tree": "3c439f0810aafa319ddfeaf0ac13f8fff9b22fa5",
+  "candidate_source_tree": "90323330c580edcc0bc5ed873addcce3ccc6288b",
+  "candidate_blobs": {
+    ".github/workflows/explorer-package-lineage.yml": "01f844318eec204edb0844bdac56a438e9e1118b",
+    "tools/ci/build_explorer_lineage.ps1": "f8a7fdd58aa648ac9b3e39b6225750d5517b7411",
+    "tools/ci/check_explorer_app.py": "fbf3af78c40bd68cc62bb867878ebc35a05fb330",
+    "tools/ci/check_explorer_package_lineage.py": "106795eab611127d826cdf273b584925c7238af8",
+    "tools/ci/test_stage_volume_app.py": "052d2a71c9365a5f77fb31185e72cb5471e04193"
+  },
+  "historical": {
+    "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+    "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5",
+    "profile": "source-bound historical development bundle with CPU recovery, predating notice inventory"
+  },
+  "method": {
+    "build": "Separate exact source checkouts, native Release builds with separately prepared source-bound SDK receipts, same locked Zstandard/LZ4 and WinFsp inputs.",
+    "selection": "Require distinct source commits, trees and helper bytes, identical SDK inventory, historical pre-notice and current notice-bearing profiles. Reopen each selected bundle before five explicit loader launches, then owned retirement and retained data check.",
+    "recovery": "Each source's fixture generator drives the other source's standalone packaged recovery CLI; bind runtime, manifest and generator bytes, exact extracted outputs and source preservation.",
+    "artifact": "Only reports and current notice text; no private DLL or executables."
+  },
+  "local_qualification": {
+    "portable_tests": [
+      {
+        "python": "3.9.25",
+        "passed": 8,
+        "log_sha256": "9877b1d2857ed7f96637399cca76cb3d2d27200349080d1db9aa6c47d29527a6"
+      },
+      {
+        "python": "3.12.14",
+        "passed": 8,
+        "log_sha256": "a2f28a7780582eac4ec7b409b7cc00cc20154ffbdace27b99ac7c9f9989e4ebd"
+      }
+    ],
+    "workflow_yaml_parsed": true,
+    "workflow_historical_pin_matches_python": true,
+    "historical_tree_verified": true,
+    "sdk_lock_bytes_equal": true,
+    "historical_recovery_contract_script_identical": true,
+    "modeled_selection_sequence": [
+      "historical",
+      "current",
+      "historical rollback",
+      "current reselection",
+      "historical after current retirement"
+    ],
+    "modeled_cross_source_direction_count": 2,
+    "modeled_lineage_input_refusals": 5,
+    "hosted_native_status": "pending exact-source Windows build and actual loader/recovery execution"
+  },
+  "source_review": {
+    "files": 613,
+    "lines": 187728,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "CPU development package qualification only. No installation, installed update, driver changes, owner data changes, redistribution or production release.",
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5731,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

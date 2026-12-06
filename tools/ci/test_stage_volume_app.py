@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the Windows stage and build binding with bounded PE fixtures."""
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import struct
@@ -12,6 +13,7 @@ from unittest.mock import patch
 
 import stage_volume_app as bundle
 import check_explorer_app as explorer
+import check_explorer_package_lineage as lineage
 from check_explorer_app import BUILD_INPUTS, SDK_BUILD_INPUTS, TOOLS, capture_stage
 from volume_app_notices import CPU_NOTICE_NAMES, EXPLORER_NOTICE_NAMES, WINFSP_LICENSE_SHA256, capture_notices
 
@@ -55,8 +57,8 @@ class RecoveryStageTests(unittest.TestCase):
         windows.start()
         self.addCleanup(windows.stop)
 
-    def checkout(self):
-        root = self.root / "source checkout"
+    def checkout(self, name="source checkout"):
+        root = self.root / name
         root.mkdir()
 
         def git(*arguments):
@@ -238,7 +240,7 @@ class RecoveryStageTests(unittest.TestCase):
                          ["side-by-side replacement", "previous package reselection"])
         self.assertTrue(lifecycle["partial_refused"] and lifecycle["replacement_retired"] and lifecycle["prior_preserved"])
 
-    def test_notice_bearing_bundle_preserves_exact_inventory(self):
+    def notice_checkout(self):
         root, _ = self.checkout()
         for name in ("LICENSE", "third_party/blake3/provenance.json", "third_party/blake3/LICENSE_A2",
                      "third_party/blake3/LICENSE_A2LLVM", "third_party/blake3/LICENSE_CC0",
@@ -256,7 +258,11 @@ class RecoveryStageTests(unittest.TestCase):
                         "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={root / 'absent hooks'}",
                         "commit", "--quiet", "-m", "Bind notice fixtures"], check=True)
         commit, tree = subprocess.check_output([*git, "rev-parse", "HEAD", "HEAD^{tree}"], text=True).splitlines()
-        source = dict(commit=commit, tree=tree)
+        return root, dict(commit=commit, tree=tree)
+
+    def test_notice_bearing_bundle_preserves_exact_inventory(self):
+        root, source = self.notice_checkout()
+        commit = source["commit"]
         cpu, _ = capture_notices(root, commit)
         self.assertEqual(tuple(cpu), CPU_NOTICE_NAMES)
         self.assertEqual(len(cpu["SOURCE.txt"].splitlines()), 6)
@@ -285,6 +291,92 @@ class RecoveryStageTests(unittest.TestCase):
         (root / "third_party/winfsp-license.txt").write_bytes(b"changed license bytes")
         with self.assertRaisesRegex(RuntimeError, "pinned publisher bytes"):
             capture_notices(root, commit, explorer=True)
+
+
+    def test_distinct_source_package_lineage(self):
+        old_root, old_source = self.checkout("historical checkout")
+        new_root, new_source = self.notice_checkout()
+        # Use an explicit historical source lock rather than reading the current
+        # tools directory. Its SDK material is otherwise identical.
+        (old_root / "tools").mkdir()
+        (old_root / "tools" / "winfsp-sdk-lock.json").write_bytes((TOOLS / "winfsp-sdk-lock.json").read_bytes())
+        runtime = pe_fixture(2)
+        inputs = list(self.build_inputs())
+        binding = bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618", inputs)
+        lock = json.loads((TOOLS / "winfsp-sdk-lock.json").read_bytes())
+        sdk_payloads = [dict(path=f"bin/{bundle.WINFSP}", bytes=len(runtime), sha256=bundle.digest(runtime))]
+        sdk_payloads.extend(dict(path=SDK_BUILD_INPUTS[role], bytes=path.stat().st_size, sha256=sha256)
+                            for role, path, sha256 in inputs if role in SDK_BUILD_INPUTS)
+        packages = []
+        for root, source, notices in ((old_root, old_source, False), (new_root, new_source, True)):
+            build = root / "build-explorer"
+            release = build / "Release"
+            release.mkdir(parents=True)
+            (release / bundle.APP).write_bytes(pe_fixture(2, winfsp=True) + source["commit"].encode())
+            (release / bundle.RECOVERY).write_bytes(pe_fixture(3) + source["tree"].encode())
+            sdk = release / bundle.WINFSP
+            sdk.write_bytes(runtime)
+            generator = release / explorer.RECOVERY_FIXTURES
+            generator.write_bytes(b"fixture generator " + source["commit"].encode())
+            bundle.stage(release / bundle.APP, build, sdk, bundle.digest(runtime),
+                         recovery=release / bundle.RECOVERY, source_root=root, source_commit=source["commit"],
+                         build=binding, include_notices=notices)
+            provenance = root / "sdk-provenance.json"
+            provenance.write_text(json.dumps(dict(commit=source["commit"], profile="Stable", dependency=lock,
+                                                  msi_bytes=lock["bytes"], driver_evidence=False,
+                                                  driver_installed=False, driver_loaded=False,
+                                                  payloads=sdk_payloads)), encoding="utf-8")
+            packages.append(lineage.capture_package(root, source["commit"], provenance, require_notices=notices))
+
+        prior, current = packages
+        self.assertEqual(prior.source, old_source)
+        self.assertEqual(current.source, new_source)
+        lineage.check_lineage_inputs(prior, current)
+        for invalid, diagnostic in (
+            (prior, "distinct source commits and trees"),
+            (replace(current, payloads=dict(current.payloads, **{bundle.APP: prior.payloads[bundle.APP]})),
+             "distinct helper bytes"),
+            (replace(current, payloads=dict(current.payloads, **{bundle.WINFSP: b"other SDK runtime"})),
+             "same WinFsp runtime"),
+            (replace(current, provenance=json.dumps(dict(json.loads(current.provenance), payloads=[])).encode()),
+             "identical SDK material inputs"),
+            (replace(current, manifest=json.dumps({}).encode()), "historical and current notice profiles"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                with self.assertRaisesRegex(RuntimeError, diagnostic):
+                    lineage.check_lineage_inputs(prior, invalid)
+
+        owned = self.root / "Owned version trial"
+        owned.mkdir()
+        evidence = owned / "evidence"
+        evidence.mkdir()
+        selected = []
+        def launch(directory, label, working, executable, arguments, expected):
+            self.assertEqual((directory, working, arguments, expected),
+                             (evidence, owned, ["--check-installation"], 0))
+            selected.append(executable.read_bytes())
+            return dict(case=label, exit_code=expected, tree_retired=True, receipt="fixture/result.json")
+
+        with patch.object(lineage, "run_case", side_effect=launch):
+            lifecycle = lineage.check_selection(owned, evidence, prior, current)
+        self.assertEqual(selected, [prior.payloads[bundle.APP], current.payloads[bundle.APP],
+                                    prior.payloads[bundle.APP], current.payloads[bundle.APP], prior.payloads[bundle.APP]])
+        self.assertEqual([case["source_commit"] for case in lifecycle["cases"]],
+                         [old_source["commit"], new_source["commit"], old_source["commit"],
+                          new_source["commit"], old_source["commit"]])
+        self.assertTrue(lifecycle["partial_refused"] and lifecycle["current_retired"] and lifecycle["historical_preserved"])
+        self.assertFalse((owned / lifecycle["current"]).exists())
+        self.assertEqual(explorer.capture_explorer_bundle(owned / lifecycle["historical"], old_source)[0::2],
+                         (prior.manifest, prior.payloads))
+
+        for writer, reader, label in ((prior, current, "Forward"), (current, prior, "Backward")):
+            def recovery(work, actual_evidence, recovery_bytes, generator):
+                self.assertEqual((actual_evidence, generator), (evidence, writer.generator))
+                self.assertEqual(recovery_bytes, reader.payloads[bundle.RECOVERY])
+                return dict(binary_sha256=bundle.digest(recovery_bytes), fixture_generator_sha256=writer.generator_sha256)
+            with patch.object(lineage, "check_bundled_recovery", side_effect=recovery):
+                report = lineage.check_cross_recovery(owned, evidence, label, writer, reader)
+            self.assertEqual((report["writer"], report["reader"]), (writer.source, reader.source))
 
 
 if __name__ == "__main__":

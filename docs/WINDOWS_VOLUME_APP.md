@@ -97,6 +97,22 @@ All 48 recorded attachment, recovery and package process trees retired
 with zero residual children. Neither a distinct installed upgrade nor
 an uninstaller was exercised.
 [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
+
+The dedicated historical CPU package-lineage workflow now independently
+builds the exact `9340058` source and the current source with pinned CPU
+codecs and the same WinFsp SDK inputs. It requires different helper bytes,
+reselects both complete version directories, retires the current fixture
+and selects the retained historical version again. Both directions of
+native CPU recovery use the other version's fixture generator, without
+WinFsp dependencies in the relocated recovery directory. Only qualification
+receipts and current notice text are retained. The eight portable stage tests
+pass on Python 3.9 and 3.12; actual native lineage qualification is pending.
+The historical bundle predates the current notice inventory and is not
+approved for redistribution. Installed upgrade, rollback and removal
+remain separate release gates.
+[Package-lineage qualification](evidence/cloud-explorer-package-lineage-2026-12-06.json) ·
+[Hosted workflow](../.github/workflows/explorer-package-lineage.yml)
+
 [MSVC runtime selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_MSVC_RUNTIME_LIBRARY.html) ·
 [WinFsp stable SDK](https://github.com/winfsp/winfsp/releases/tag/v2.2) ·
 [Relocated bundle evidence](evidence/windows-private-volume-bundle-2026-11-26.json)

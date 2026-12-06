@@ -2155,6 +2155,16 @@ Before enabling automatic retirement, implement these steps.
    delivery and owner-device removal remain open.
    [Package lifecycle](../evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
    [Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
+   The distinct historical/current lineage independently builds both
+   exact source trees with identical locked CPU codec/SDK inputs.
+   Five selected loader launches recheck the precise package bytes;
+   the final historical selection follows current-copy retirement.
+   The two cross-source CPU recovery arms use independent fixture
+   generators and recovery CLI bytes. The eight model tests pass on
+   Python 3.9 and 3.12. Hosted actual loader/recovery evidence is pending;
+   no historical binaries are distributed, and no installed upgrade,
+   rollback or removal gate is closed.
+   [Distinct-source package lineage](../evidence/cloud-explorer-package-lineage-2026-12-06.json)
    The source-bound CPU Explorer profile now includes nine exact notice
    and source files. The pinned publisher WinFsp license is byte-exact,
    the existing CPU app notices remain identical, and the Credits menu

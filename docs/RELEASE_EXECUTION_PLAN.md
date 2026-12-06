@@ -1038,8 +1038,13 @@ counts and complete read, write and image bytes for the mounted trace.
   manifest-last relocation, incomplete-copy refusal and same-source
   side-by-side reselection/retirement while preserving unrelated data.
   The exact hosted loader receipt verifies both selections and 48 retired
-  command trees. Distinct installed upgrade, rollback and removal remain
+  command trees. A dedicated historical/current CPU package lane now
+  builds distinct exact source versions, requires different helper bytes,
+  exercises five explicit selections and both directions of packaged
+  CPU recovery. Local orchestration passed; exact native results remain
+  pending. Distinct installed upgrade, rollback and removal remain
   separate gates; this is not an installer.
+  [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
   [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
   The hosted CPU Explorer profile now stages all nine notice/source files

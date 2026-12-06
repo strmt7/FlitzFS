@@ -2986,9 +2986,13 @@ source-pinned tools, helper/tray and module verification.
    incomplete copy and explicit previous-copy reselection. Its
    disposable retirement rechecks every component before deleting only
    known files; unrelated data and partial copies remain. Both native
-   loader arms passed, along with all 48 process retirements. Next use
-   frozen distinct supported versions for the
-   actual installed update and rollback.
+   loader arms passed, along with all 48 process retirements. A separately
+   built historical/current CPU package lineage now covers five explicit
+   selections, partial refusal, disposable retirement and bidirectional
+   packaged recovery. Portable orchestration passed; native hosted
+   qualification is pending. It is not an upgrade installer. Next bind
+   supported signed versions and verify actual installed update/rollback.
+   [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
    [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
    [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 9. Produce a component manifest/SBOM, licenses/notices, exact source/build binding,
