@@ -424,6 +424,15 @@ or the size comparison establishes its opportunity.
   22.44% small; paired published repetitions improve 6.05% in
   aggregate (18 of 27 faster, one profile slower). This is cloud
   process CPU, not installed speed. Preserve ordinary fallback.
+  The actual section-base shadow rejects shared-only filler removal
+  and either zero-padding placement: zero added wins in 129 bases /
+  311 independently decoded members, including actual four-release
+  groups of up to six. The strongest existing base/method portfolio
+  saves 90,112 complete 4 KiB mirrored bytes beyond the group-only
+  cold baseline; coarse ties. Next isolate foreground outer stored
+  price versus inner-frame length, then actual funded publication,
+  read and resource checks. No new format/default from this shadow.
+  [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json)
   [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json)
   [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)
   [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)

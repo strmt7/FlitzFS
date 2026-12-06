@@ -1,0 +1,2072 @@
+{
+  "schema": 1,
+  "parent": "d8256aca9790cc6d9631911195bbef83e16925d5",
+  "source_tree": "138896ea5ffa1e20f86cd78240c911e0076b904e",
+  "production_source_changed": false,
+  "protocol": {
+    "text": "# Actual shared-base section selection and placement shadow\nThe existing native synthetic base uses content-defined sections (96\u2013512 byte, gear hash, shared reward=(member multiplicity\u22121)\u00d7section bytes), greedily fills one 64KiB base including unique zero-reward sections, then restores first-seen order. Hypothesis: unique filler can raise protected base cost and reduce useful prefix recency. Compare exact existing base plus full supported native member portfolio, exact current section heuristic in selected member-object order, and two shared-only variants: identical rank/order, zero padding at end or beginning. No new decoder or persisted codec. Both variants keep membership and base identity shape, all existing independently referenced group members must encode and independently decode exactly. Reject variant if any member not representable within the current native 64KiB boundary. Reconstruct actual grouped selected images in the ordinary named selection lifecycle, compact and verify every file, identify only FLTXPD01 members with actual base objects (exclude any packed-slice references); check actual base generation, member digest and exact independent decode. Use prior exact selected stored payload plus supported cold trial as current representation; for each candidate base price existing supported aligned/anchor-copy, XOR/sparse XOR, modular delta and raw prefix Zstd methods using same native limits, independent readback, outer foreground encode and supported cold trial. Same-base re-encoding control and current synthetic section heuristic receive the same portfolio. Price every base/member protected record, unchanged other namespace/root/backreference records, full rebuilt_size on actual 4KiB/64KiB mirrored layout. Only per-group strictly smaller candidate charges retained; compare full allocation size vs strongest existing control, not just compressed payload. No product writes; metadata/root rebind and publication/funding still require qualification. Freeze 6 named mixed datasets spanning original training, independent holdout and third Zstd/LZ4 source cohort, both geometries: training-8192-named-first, training-16384-named-last, holdout-16384-interleave, holdout-28672-named-first, third-8192-interleave, third-28672-interleave. Both selected arms, no new tuning before results. If material gains absent reject variant; if present hold out additional profiles separately before actual stage integration. Report CPU time, exact group count and complete protected bytes, not installed/commercial superiority.\n\nIndependent larger-family check frozen after the first pair-dominated cohort: four official Zstandard releases v1.5.5, v1.5.6, v1.5.7, v1.6.0, the same six library paths defined in the prior two-version publisher fixture; six previously pinned LZ4 source files as unrelated cross-family controls. Fetch exact version commit/tree/blob identities from publisher, byte verify, inert data only. Build two fixture orderings (version-major and path-family-major) with identical record inventory, both mirrored geometries. Use the exact same section variants and outer portfolio, no tuning. Report actual multi-member groups and separate results; do not reinterpret the earlier pair-dominated negative result.\n",
+    "sha256": "9d8855d6c55478ff3f17983be38bc3de1675d947a7fffb657b38f053aa74a006"
+  },
+  "scope": {
+    "profiles": 16,
+    "selected_arms": 32,
+    "shared_bases": 129,
+    "members": 311,
+    "excluded_packed_bases": 13,
+    "excluded_packed_members": 44,
+    "max_group_members": 6
+  },
+  "multiversion_fixture": {
+    "records": [
+      {
+        "name": "zstd/v1.5.7/lib/compress/zstd_compress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/compress/zstd_compress.c",
+        "git_blob": "d928b1d3ee33a5cb968ffd3a730f5080ea647a8a",
+        "bytes": 345541,
+        "sha256": "10c315ae609d49b2fc431521aa95908086e69fd917991c5ed9a875af3d1208e8",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/compress/zstd_compress.c"
+      },
+      {
+        "name": "zstd/v1.5.7/lib/compress/zstd_opt.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/compress/zstd_opt.c",
+        "git_blob": "3d7171b755bde44cf324fb31d4a791e8554f268a",
+        "bytes": 72006,
+        "sha256": "625936ee3fb02d789abb894c1fbc2918ee47582434094c963b630da13532c876",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/compress/zstd_opt.c"
+      },
+      {
+        "name": "zstd/v1.5.7/lib/compress/zstd_lazy.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/compress/zstd_lazy.c",
+        "git_blob": "272ebe0ece7d9ceecaaa22a7ce0f067aa483c99b",
+        "bytes": 102821,
+        "sha256": "dd6ccf357165dc8cb574ea56a34ff1db57b7b31728b32103d0c6b72319fd45b1",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/compress/zstd_lazy.c"
+      },
+      {
+        "name": "zstd/v1.5.7/lib/decompress/zstd_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/decompress/zstd_decompress.c",
+        "git_blob": "9eb98327ef3b3d177c2137be5d3d10a372bc10d9",
+        "bytes": 102400,
+        "sha256": "029580818b7e9cd38d9d07c63516b00ceaa943ffcfbd099fc5ccbe3628fa362f",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/decompress/zstd_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.7/lib/common/fse_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/common/fse_decompress.c",
+        "git_blob": "c8f1bb0cf23363354af1cf3b33bb46e1993cbe0a",
+        "bytes": 12478,
+        "sha256": "84eba7030a036b36363a5108e760428ce549f1a833bec6464dc755f6ed51a6fb",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/common/fse_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.7/lib/common/entropy_common.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.7",
+        "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+        "path": "lib/common/entropy_common.c",
+        "git_blob": "e2173afb0a8b0c8c070033ac404f830157c27c6a",
+        "bytes": 13308,
+        "sha256": "7dfce29c6bc807645b1f0c373dad94bbb49603b175a84e72d1739bf9df65feb8",
+        "url": "https://raw.githubusercontent.com/meta/zstd/f8745da6ff1ad1e7bab384bd1f9d742439278e99/lib/common/entropy_common.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/compress/zstd_compress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/compress/zstd_compress.c",
+        "git_blob": "b62e3e0d4c3f00ca7ddb7aeff526acabb45cb868",
+        "bytes": 370532,
+        "sha256": "2631112b3d7ae2112af9342f649a25b8ece326967ac26c1290bb74fb6474a413",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/compress/zstd_compress.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/compress/zstd_opt.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/compress/zstd_opt.c",
+        "git_blob": "ef88a1419c977c6e1fb1035dfead86b19e6e0e8d",
+        "bytes": 71827,
+        "sha256": "9ec48a7a04d478db10fad2f7abd2ce9c5af299e92f82f5d9e27db2810ba0309a",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/compress/zstd_opt.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/compress/zstd_lazy.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/compress/zstd_lazy.c",
+        "git_blob": "03c9992d0dbaee5d845aa2ef4d3e92bfb6064a4b",
+        "bytes": 104438,
+        "sha256": "4ba1d6e84eeee14324e48c25517e4ff442176e0e95fe553cc3aa0012472f2e9a",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/compress/zstd_lazy.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/decompress/zstd_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/decompress/zstd_decompress.c",
+        "git_blob": "79293857f115b6e9388a0b0853161f2b10b74fd5",
+        "bytes": 108862,
+        "sha256": "8d3072cf468d418526dec2c4f7628100f6b92cf1ad01d3cb0971de588dc28889",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/decompress/zstd_decompress.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/common/fse_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/common/fse_decompress.c",
+        "git_blob": "521f758a594d5a0aa38ae32de063bcfae8f34a69",
+        "bytes": 12564,
+        "sha256": "3adf254e218a70440e154cc175e27916baa360e3f034f47cbc59f04a905ed2d6",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/common/fse_decompress.c"
+      },
+      {
+        "name": "zstd/v1.6.0/lib/common/entropy_common.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "path": "lib/common/entropy_common.c",
+        "git_blob": "f03a3fabbcc3f0fa9c2c524d85ccd3f8ecacd1d7",
+        "bytes": 13440,
+        "sha256": "602ae4bcfc9c7504cd65c33ae97856a9b47a59c60360a2e60fcf68cc67d9e69c",
+        "url": "https://raw.githubusercontent.com/meta/zstd/916e8e70b33317d469a41ee837e47317807815c8/lib/common/entropy_common.c"
+      },
+      {
+        "name": "lz4/v1.10.0/lib/lz4.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.10.0",
+        "commit": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+        "path": "lib/lz4.c",
+        "git_blob": "a2f7abee19fb9a5c768f2a6c266acf5b571f0855",
+        "bytes": 118145,
+        "sha256": "9396f7de527bc8435de9c7569fb7998e56545a84b4f3c2d808c0235c01774539",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/ebb370ca83af193212df4dcbadcc5d87bc0de2f0/lib/lz4.c"
+      },
+      {
+        "name": "lz4/v1.10.0/lib/lz4hc.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.10.0",
+        "commit": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+        "path": "lib/lz4hc.c",
+        "git_blob": "4d8c36a6978fcae09e4c4a936572b4b271513466",
+        "bytes": 93376,
+        "sha256": "126cafafdb91767e6e55238298a910903851b35b2cee27ce80ae2280469ee232",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/ebb370ca83af193212df4dcbadcc5d87bc0de2f0/lib/lz4hc.c"
+      },
+      {
+        "name": "lz4/v1.10.0/lib/lz4frame.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.10.0",
+        "commit": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+        "path": "lib/lz4frame.c",
+        "git_blob": "f89c05579951884cddaba4325b48636478986366",
+        "bytes": 91373,
+        "sha256": "44f421bea199c7f11da263c717f063228cd2c8c05a8384d327b49cc81ccfbac4",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/ebb370ca83af193212df4dcbadcc5d87bc0de2f0/lib/lz4frame.c"
+      },
+      {
+        "name": "lz4/v1.11.1/lib/lz4.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.11.1",
+        "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+        "path": "lib/lz4.c",
+        "git_blob": "2ab4a114f14143f901899c4bcd8aa18ee9ee866a",
+        "bytes": 126490,
+        "sha256": "2e58f124f1032f15aecc99772b7de624c4289245729fa5403506f00b06a54937",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/aa4647fad575d01a874aaaadcdbe8e6a40e072f5/lib/lz4.c"
+      },
+      {
+        "name": "lz4/v1.11.1/lib/lz4hc.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.11.1",
+        "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+        "path": "lib/lz4hc.c",
+        "git_blob": "b394c3961d35d80a8e89a4b0838ff8eea42adfe6",
+        "bytes": 97227,
+        "sha256": "44344dc172a6b8f6e4b915d0e792f32911b966d1df1d39731674327ffaec40f3",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/aa4647fad575d01a874aaaadcdbe8e6a40e072f5/lib/lz4hc.c"
+      },
+      {
+        "name": "lz4/v1.11.1/lib/lz4frame.c",
+        "publisher": "lz4/lz4",
+        "tag": "v1.11.1",
+        "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+        "path": "lib/lz4frame.c",
+        "git_blob": "7fa886382183462080b1ba5b72905852f591b1d7",
+        "bytes": 159157,
+        "sha256": "33cfe96e2b373ef1d0e73a4d87ec9ef14937432ba0340eab4f8a464c74f44bdc",
+        "url": "https://raw.githubusercontent.com/lz4/lz4/aa4647fad575d01a874aaaadcdbe8e6a40e072f5/lib/lz4frame.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/compress/zstd_compress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/compress/zstd_compress.c",
+        "git_blob": "d6133e70b44177473832b26149b0bffcb59f4fb5",
+        "bytes": 312776,
+        "sha256": "298f4c03c87dc1c8443dc1d3ec24668d3834d8146c9c366bfb442836489245fe",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/compress/zstd_compress.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/compress/zstd_opt.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/compress/zstd_opt.c",
+        "git_blob": "f02a760946eeac6b3800f5bcb4cf0613d6e49238",
+        "bytes": 67459,
+        "sha256": "fabd179d004d3b99808a56d78acd6d772ee4759cbf945fb4a16164f10fd6620b",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/compress/zstd_opt.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/compress/zstd_lazy.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/compress/zstd_lazy.c",
+        "git_blob": "5ba88e8678fe36f96b55de8e7bba2c7292fccbfa",
+        "bytes": 101952,
+        "sha256": "70f13cfaa7d6567c984ba03b610df20c261e96a147f496611b5ab22db508abad",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/compress/zstd_lazy.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/decompress/zstd_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/decompress/zstd_decompress.c",
+        "git_blob": "7bc2713429da93635291397891a970b019fcfd3c",
+        "bytes": 99701,
+        "sha256": "0645e788c5d1aa5f125e4c6993e0d8ca2f4cf276bdf9715f73873b975198c164",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/decompress/zstd_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/common/fse_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/common/fse_decompress.c",
+        "git_blob": "1e1c9f92d6b817cbeee05aa1f5ca0902ad76c0b8",
+        "bytes": 12152,
+        "sha256": "ca2a15f45fe0e87008775bbad1e787fea4f347740393eddf44ccd6070dce12b9",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/common/fse_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.5/lib/common/entropy_common.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.5",
+        "commit": "63779c798237346c2b245c546c40b72a5a5913fe",
+        "path": "lib/common/entropy_common.c",
+        "git_blob": "e2173afb0a8b0c8c070033ac404f830157c27c6a",
+        "bytes": 13308,
+        "sha256": "7dfce29c6bc807645b1f0c373dad94bbb49603b175a84e72d1739bf9df65feb8",
+        "url": "https://raw.githubusercontent.com/meta/zstd/63779c798237346c2b245c546c40b72a5a5913fe/lib/common/entropy_common.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/compress/zstd_compress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/compress/zstd_compress.c",
+        "git_blob": "9284e2a480aeadebbd9ca322c3eeb4e4dc844b32",
+        "bytes": 316523,
+        "sha256": "ca09a08cf57d8422c0fd0722328844cf3a8ece039bed7acc74788cffe5513bab",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/compress/zstd_compress.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/compress/zstd_opt.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/compress/zstd_opt.c",
+        "git_blob": "e63073e5a4f3e4a3a8c7a85b84a1b809e0ebd335",
+        "bytes": 71896,
+        "sha256": "df173fc9ea42299af1d06bf0916b3ed79a3ef8726eed7b3b34abb9c190c679aa",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/compress/zstd_opt.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/compress/zstd_lazy.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/compress/zstd_lazy.c",
+        "git_blob": "67dd55fdb8060394698e2576e90154c328364e2a",
+        "bytes": 103138,
+        "sha256": "21b0540035c276a6b15f01e0c92835947c5a6163dae92cce55d11145e5ba201f",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/compress/zstd_lazy.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/decompress/zstd_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/decompress/zstd_decompress.c",
+        "git_blob": "2f03cf7b0c77b0fcc449e226ab68d0580e6c2cc4",
+        "bytes": 102233,
+        "sha256": "78ea73622a5fee550ac7ffcafa32408122728a9be2c94cab35093a5558ce8e16",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/decompress/zstd_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/common/fse_decompress.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/common/fse_decompress.c",
+        "git_blob": "0dcc4640d09216146eb8d9f99644c720c5f77a22",
+        "bytes": 12383,
+        "sha256": "5859436a8649a3ff7b28978d6d76d06c5879d68c861797f5cc07c4689287f52d",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/common/fse_decompress.c"
+      },
+      {
+        "name": "zstd/v1.5.6/lib/common/entropy_common.c",
+        "publisher": "meta/zstd",
+        "tag": "v1.5.6",
+        "commit": "794ea1b0afca0f020f4e57b6732332231fb23c70",
+        "path": "lib/common/entropy_common.c",
+        "git_blob": "e2173afb0a8b0c8c070033ac404f830157c27c6a",
+        "bytes": 13308,
+        "sha256": "7dfce29c6bc807645b1f0c373dad94bbb49603b175a84e72d1739bf9df65feb8",
+        "url": "https://raw.githubusercontent.com/meta/zstd/794ea1b0afca0f020f4e57b6732332231fb23c70/lib/common/entropy_common.c"
+      }
+    ],
+    "fixtures": {
+      "version-major": {
+        "sha256": "d1ac1555f8027350b78b42bb35691946b4cb0d50f84740cf03ba89b9f5a294c5",
+        "bytes": 3244138,
+        "logical": 3242814,
+        "records": 30
+      },
+      "family-major": {
+        "sha256": "16a362d856c742a18382657324ab9210b410584672ae824a7cd03d0ed2c4077a",
+        "bytes": 3244138,
+        "logical": 3242814,
+        "records": 30
+      }
+    }
+  },
+  "multiversion_rebuilt_byte_exact": true,
+  "group_columns": [
+    "base",
+    "members",
+    "shared_bytes",
+    "original",
+    "same",
+    "heuristic",
+    "tail",
+    "head",
+    "control",
+    "best",
+    "original_base",
+    "control_base",
+    "best_base",
+    "exact"
+  ],
+  "report": {
+    "mixed": {
+      "totals": {
+        "4096": {
+          "groups": 94,
+          "packed": 6,
+          "members": 192,
+          "control_gains": 65,
+          "tail_wins": 0,
+          "head_wins": 0,
+          "any_wins": 0,
+          "original_charge": 1305795,
+          "control_charge": 1270861,
+          "tail_charge": 1270861,
+          "head_charge": 1270861,
+          "best_charge": 1270861,
+          "original_end": 19718144,
+          "control_end": 19660800,
+          "tail_end": 19660800,
+          "head_end": 19660800,
+          "best_end": 19660800,
+          "selected_end": 20086784,
+          "packed_members": 21
+        },
+        "65536": {
+          "groups": 2,
+          "packed": 0,
+          "members": 6,
+          "control_gains": 0,
+          "tail_wins": 0,
+          "head_wins": 0,
+          "any_wins": 0,
+          "original_charge": 55158,
+          "control_charge": 55158,
+          "tail_charge": 55158,
+          "head_charge": 55158,
+          "best_charge": 55158,
+          "original_end": 23855104,
+          "control_end": 23855104,
+          "tail_end": 23855104,
+          "head_end": 23855104,
+          "best_end": 23855104,
+          "selected_end": 23855104,
+          "packed_members": 0
+        }
+      },
+      "member_count_histogram": {
+        "2": 90,
+        "3": 6
+      },
+      "reports": [
+        {
+          "name": "holdout-16384-interleave-4096.log",
+          "sha256": "9ed0594133ece43b59f59e288c4b5ae309873c31ab805d88ea33fc351f88a36c",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 4218880,
+                "control_end": 4218880,
+                "tail_end": 4218880,
+                "head_end": 4218880,
+                "best_end": 4218880,
+                "selected_end": 4218880,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 13,
+                "packed": 0,
+                "members": 26,
+                "control_gains": 8,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 178819,
+                "control_charge": 177525,
+                "tail_charge": 177525,
+                "head_charge": 177525,
+                "best_charge": 177525,
+                "original_end": 3792896,
+                "control_end": 3792896,
+                "tail_end": 3792896,
+                "head_end": 3792896,
+                "best_end": 3792896,
+                "selected_end": 3842048,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 4248236,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694066,2,62860,18978,18799,18799,19673,19633,18799,18799,18368,18368,18368,1],
+                [2305843009213694067,2,64257,17936,17844,17909,18237,18231,17844,17844,17480,17480,17480,1],
+                [2305843009213694068,2,64069,17708,17618,17618,18078,18081,17618,17618,17160,17160,17160,1],
+                [2305843009213694069,2,61862,16836,16721,16801,18073,18050,16721,16721,16355,16355,16355,1],
+                [2305843009213694070,2,59064,17225,17043,17043,18379,18364,17043,17043,16566,16566,16566,1],
+                [2305843009213694071,2,62447,16837,16837,16975,16975,16989,16837,16837,16663,16663,16663,1],
+                [2305843009213694072,2,43391,15269,15051,15112,16103,16085,15051,15051,14399,14399,14399,1],
+                [2305843009213694073,2,34130,9571,9571,9571,9571,9674,9571,9571,9397,9397,9397,1],
+                [2305843009213694074,2,23030,10059,9842,9938,11519,11415,9842,9842,9382,9382,9382,1],
+                [2305843009213694075,2,26042,8871,8871,8953,9325,9316,8871,8871,8625,8625,8625,1],
+                [2305843009213694076,2,21040,9290,9089,9128,10588,10520,9089,9089,8619,8619,8619,1],
+                [2305843009213694077,2,7224,3536,3536,3611,4382,4310,3536,3536,3303,3303,3303,1],
+                [2305843009213694078,2,58397,16703,16703,16703,19720,19706,16703,16703,15850,15850,15850,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "c001328a7e4a3d452899cb1201a2a103bfc4fb1d5953bdaf54cf4d3c05abd437"
+        },
+        {
+          "name": "holdout-16384-interleave-65536.log",
+          "sha256": "92d677261624a5de2730895debfa264ceda6d08723e429ff2585ba6f42df326f",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 4456448,
+                "control_end": 4456448,
+                "tail_end": 4456448,
+                "head_end": 4456448,
+                "best_end": 4456448,
+                "selected_end": 4456448,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 4456448,
+                "control_end": 4456448,
+                "tail_end": 4456448,
+                "head_end": 4456448,
+                "best_end": 4456448,
+                "selected_end": 4456448,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            }
+          ],
+          "standalone_sha256": "3c75bc67cc301f8d524f9249d31fb929f40d4893ae8efb76ac11f379b87c2cfd"
+        },
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "sha256": "7d1f59dd3fbfa9a2e29a6e2e990eff07af1908c15267db37c579e8c84edae6da",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 5791744,
+                "control_end": 5791744,
+                "tail_end": 5791744,
+                "head_end": 5791744,
+                "best_end": 5791744,
+                "selected_end": 5791744,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 13,
+                "packed": 0,
+                "members": 26,
+                "control_gains": 8,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 178817,
+                "control_charge": 177525,
+                "tail_charge": 177525,
+                "head_charge": 177525,
+                "best_charge": 177525,
+                "original_end": 5365760,
+                "control_end": 5365760,
+                "tail_end": 5365760,
+                "head_end": 5365760,
+                "best_end": 5365760,
+                "selected_end": 5414912,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 4851127,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694066,2,62860,18978,18799,18799,19673,19633,18799,18799,18368,18368,18368,1],
+                [2305843009213694067,2,64257,17936,17844,17909,18237,18231,17844,17844,17480,17480,17480,1],
+                [2305843009213694068,2,64069,17705,17618,17618,18078,18081,17618,17618,17160,17160,17160,1],
+                [2305843009213694069,2,61862,16837,16721,16801,18073,18050,16721,16721,16355,16355,16355,1],
+                [2305843009213694070,2,59064,17226,17043,17043,18379,18364,17043,17043,16566,16566,16566,1],
+                [2305843009213694071,2,58397,16703,16703,16703,19719,19705,16703,16703,15850,15850,15850,1],
+                [2305843009213694072,2,62447,16837,16837,16975,16975,16989,16837,16837,16663,16663,16663,1],
+                [2305843009213694073,2,43391,15269,15051,15112,16103,16085,15051,15051,14399,14399,14399,1],
+                [2305843009213694074,2,34130,9571,9571,9571,9571,9674,9571,9571,9397,9397,9397,1],
+                [2305843009213694075,2,23030,10059,9842,9938,11519,11415,9842,9842,9382,9382,9382,1],
+                [2305843009213694076,2,26042,8871,8871,8953,9325,9316,8871,8871,8625,8625,8625,1],
+                [2305843009213694077,2,21040,9289,9089,9128,10588,10520,9089,9089,8619,8619,8619,1],
+                [2305843009213694078,2,7224,3536,3536,3610,4380,4308,3536,3536,3303,3303,3303,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "0677a39c5994f6877fd3b69a0e4e6629a2c8887abdfc075369f078363c23e6a0"
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "sha256": "2687300b91833e7ab044437d3cdb2a1e750fa4e8c9f147c53adf4338f87d1155",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 6029312,
+                "control_end": 6029312,
+                "tail_end": 6029312,
+                "head_end": 6029312,
+                "best_end": 6029312,
+                "selected_end": 6029312,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 6029312,
+                "control_end": 6029312,
+                "tail_end": 6029312,
+                "head_end": 6029312,
+                "best_end": 6029312,
+                "selected_end": 6029312,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            }
+          ],
+          "standalone_sha256": "e97235cec564e8c63fc3cf0e3da2eee67c8f23cd7b68ff8816d235a5187a4f31"
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "sha256": "6910bdf6f7f21a91b22d79f208d7a65c844fc816e30a567c3861b478f685d992",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 4800512,
+                "control_end": 4800512,
+                "tail_end": 4800512,
+                "head_end": 4800512,
+                "best_end": 4800512,
+                "selected_end": 4800512,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 15,
+                "packed": 2,
+                "members": 32,
+                "control_gains": 14,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 248049,
+                "control_charge": 234615,
+                "tail_charge": 234615,
+                "head_charge": 234615,
+                "best_charge": 234615,
+                "original_end": 4399104,
+                "control_end": 4374528,
+                "tail_end": 4374528,
+                "head_end": 4374528,
+                "best_end": 4374528,
+                "selected_end": 4464640,
+                "packed_members": 4,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 10010978,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694058,3,62161,27579,27579,27579,28190,28158,27579,27579,12935,12935,12935,1],
+                [2305843009213694059,2,32963,20655,19051,19051,24427,24241,19051,19051,15557,15557,15557,1],
+                [2305843009213694060,2,61302,14907,14725,14725,15584,15575,14725,14725,14127,14127,14127,1],
+                [2305843009213694061,2,55867,15585,15248,15248,17046,17009,15248,15248,14086,14086,14086,1],
+                [2305843009213694062,2,44009,16401,15673,15673,19502,19422,15673,15673,13987,13987,13987,1],
+                [2305843009213694063,2,52936,16095,15380,15471,17182,17160,15380,15380,13744,13744,13744,1],
+                [2305843009213694064,2,46974,15587,14837,14837,17515,17444,14837,14837,13169,13169,13169,1],
+                [2305843009213694065,2,49764,13517,13231,13231,16869,16805,13231,13231,12291,12291,12291,1],
+                [2305843009213694066,3,16476,36014,33925,33925,42556,42007,33925,33925,14580,14580,14580,1],
+                [2305843009213694067,2,19515,21396,19454,19525,26076,25792,19454,19454,13974,13974,13974,1],
+                [2305843009213694068,2,13519,17830,15904,15852,21882,21566,15852,15852,10637,12561,12561,1],
+                [2305843009213694069,2,3350,12061,10637,10273,13768,13560,10273,10273,6359,9944,9944,1],
+                [2305843009213694070,2,20616,10642,9973,9886,13555,13350,9886,9886,7888,9494,9494,1],
+                [2305843009213694071,2,33953,5920,5678,5703,6501,6480,5678,5678,5126,5126,5126,1],
+                [2305843009213694072,2,11933,3860,3823,3887,4004,4010,3823,3823,3540,3540,3540,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "82a015c5dbb5f37d27107ea918efd88bc013bb13c4a4566e783f19d288efa626"
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "sha256": "9c6bb8c58fe7906ce84e8f302bc3dbdb13b3d90867867799cf5f34e28ff4456a",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 5111808,
+                "control_end": 5111808,
+                "tail_end": 5111808,
+                "head_end": 5111808,
+                "best_end": 5111808,
+                "selected_end": 5111808,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 1,
+                "packed": 0,
+                "members": 3,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 27579,
+                "control_charge": 27579,
+                "tail_charge": 27579,
+                "head_charge": 27579,
+                "best_charge": 27579,
+                "original_end": 4980736,
+                "control_end": 4980736,
+                "tail_end": 4980736,
+                "head_end": 4980736,
+                "best_end": 4980736,
+                "selected_end": 4980736,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1237258,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694058,3,62161,27579,27579,27579,28190,28158,27579,27579,12935,12935,12935,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "c27a275014e0a10f11c5b51fffb12c3e3243e134074d51981836d1959ac203c5"
+        },
+        {
+          "name": "third-8192-interleave-4096.log",
+          "sha256": "72cdcdd5557a6c1e60b62ca3ae9064d32aac0b0d1260f619953ef1b3e46090ae",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 2179072,
+                "control_end": 2179072,
+                "tail_end": 2179072,
+                "head_end": 2179072,
+                "best_end": 2179072,
+                "selected_end": 2179072,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 15,
+                "packed": 2,
+                "members": 32,
+                "control_gains": 14,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 248049,
+                "control_charge": 234615,
+                "tail_charge": 234615,
+                "head_charge": 234615,
+                "best_charge": 234615,
+                "original_end": 1777664,
+                "control_end": 1753088,
+                "tail_end": 1753088,
+                "head_end": 1753088,
+                "best_end": 1753088,
+                "selected_end": 1843200,
+                "packed_members": 4,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 8178391,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694058,3,62161,27579,27579,27579,28190,28158,27579,27579,12935,12935,12935,1],
+                [2305843009213694059,2,32963,20655,19051,19051,24427,24241,19051,19051,15557,15557,15557,1],
+                [2305843009213694060,2,61302,14907,14725,14725,15584,15575,14725,14725,14127,14127,14127,1],
+                [2305843009213694061,2,55867,15585,15248,15248,17046,17009,15248,15248,14086,14086,14086,1],
+                [2305843009213694062,2,44009,16401,15673,15673,19502,19422,15673,15673,13987,13987,13987,1],
+                [2305843009213694063,2,52936,16095,15380,15471,17182,17160,15380,15380,13744,13744,13744,1],
+                [2305843009213694064,2,46974,15587,14837,14837,17515,17444,14837,14837,13169,13169,13169,1],
+                [2305843009213694065,2,49764,13517,13231,13231,16869,16805,13231,13231,12291,12291,12291,1],
+                [2305843009213694066,3,16476,36014,33925,33925,42556,42007,33925,33925,14580,14580,14580,1],
+                [2305843009213694067,2,19515,21396,19454,19525,26076,25792,19454,19454,13974,13974,13974,1],
+                [2305843009213694068,2,13519,17830,15904,15852,21882,21566,15852,15852,10637,12561,12561,1],
+                [2305843009213694069,2,3350,12061,10637,10273,13768,13560,10273,10273,6359,9944,9944,1],
+                [2305843009213694070,2,20616,10642,9973,9886,13555,13350,9886,9886,7888,9494,9494,1],
+                [2305843009213694071,2,33953,5920,5678,5703,6501,6480,5678,5678,5126,5126,5126,1],
+                [2305843009213694072,2,11933,3860,3823,3887,4004,4010,3823,3823,3540,3540,3540,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "bfb8fc2bd657e82557384ac20d857b976f1b28c7a92d4394f0d7fa7d5bab46b2"
+        },
+        {
+          "name": "third-8192-interleave-65536.log",
+          "sha256": "d903a960e0eaa4054a0e0df25a325b7a01707ae9fc9a9543eb6ecdf2da1ff256",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 2490368,
+                "control_end": 2490368,
+                "tail_end": 2490368,
+                "head_end": 2490368,
+                "best_end": 2490368,
+                "selected_end": 2490368,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 1,
+                "packed": 0,
+                "members": 3,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 27579,
+                "control_charge": 27579,
+                "tail_charge": 27579,
+                "head_charge": 27579,
+                "best_charge": 27579,
+                "original_end": 2359296,
+                "control_end": 2359296,
+                "tail_end": 2359296,
+                "head_end": 2359296,
+                "best_end": 2359296,
+                "selected_end": 2359296,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 889649,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694058,3,62161,27579,27579,27579,28190,28158,27579,27579,12935,12935,12935,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "6ff9dc3304ac4aa55fb779987db1407181fc3b17c632f0d06a1097a0ec784804"
+        },
+        {
+          "name": "training-16384-named-last-4096.log",
+          "sha256": "a55a6a6d27ffd7799306a62909dc42c2a001d028f08a7672de526d8eb276638c",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 3276800,
+                "control_end": 3276800,
+                "tail_end": 3276800,
+                "head_end": 3276800,
+                "best_end": 3276800,
+                "selected_end": 3276800,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 20,
+                "packed": 0,
+                "members": 40,
+                "control_gains": 11,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 229351,
+                "control_charge": 226607,
+                "tail_charge": 226607,
+                "head_charge": 226607,
+                "best_charge": 226607,
+                "original_end": 2719744,
+                "control_end": 2719744,
+                "tail_end": 2719744,
+                "head_end": 2719744,
+                "best_end": 2719744,
+                "selected_end": 2793472,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 7510474,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694063,2,65527,18427,18427,18538,18538,18524,18427,18427,18247,18247,18247,1],
+                [2305843009213694064,2,65521,18248,18248,18356,18356,18366,18248,18248,18072,18072,18072,1],
+                [2305843009213694065,2,65536,18399,18399,18399,18399,18399,18399,18399,18225,18225,18225,1],
+                [2305843009213694066,2,65532,17324,17324,17422,17422,17427,17324,17324,17144,17144,17144,1],
+                [2305843009213694067,2,63295,16166,16153,16233,16812,16802,16153,16153,15885,15885,15885,1],
+                [2305843009213694068,2,51384,13944,13429,13467,15489,15451,13429,13429,12199,12199,12199,1],
+                [2305843009213694069,2,42869,11820,11820,11820,11820,11929,11820,11820,11640,11640,11640,1],
+                [2305843009213694070,2,63224,17706,17522,17522,18125,18117,17522,17522,17112,17112,17112,1],
+                [2305843009213694071,2,64316,16157,16120,16240,16557,16553,16120,16120,15814,15814,15814,1],
+                [2305843009213694072,2,51922,12962,12945,13031,13508,13502,12945,12945,12660,12660,12660,1],
+                [2305843009213694073,2,44540,11587,11335,11352,12637,12618,11335,11335,10605,10605,10605,1],
+                [2305843009213694074,2,52945,10348,9911,10012,11832,11804,9911,9911,9213,9213,9213,1],
+                [2305843009213694075,2,51449,9292,8753,9041,10615,10561,8753,8753,7819,7819,7819,1],
+                [2305843009213694076,2,30373,6801,6801,6801,6801,6900,6801,6801,6627,6627,6627,1],
+                [2305843009213694077,2,60321,6823,6475,6475,7012,7002,6475,6475,5741,5741,5741,1],
+                [2305843009213694078,2,24079,6360,6360,6482,6482,6510,6360,6360,6186,6186,6186,1],
+                [2305843009213694079,2,19885,5786,5392,5394,6797,6732,5392,5392,4624,4624,4624,1],
+                [2305843009213694080,2,13950,4560,4560,4560,4560,4658,4560,4560,4386,4386,4386,1],
+                [2305843009213694081,2,8367,3352,3344,3457,3666,3649,3344,3344,3080,3080,3080,1],
+                [2305843009213694082,2,6359,3289,3289,3367,4182,4149,3289,3289,3029,3029,3029,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "ca5e1f9eb69f3edd25d98043c4df440837107e4917a9f73c60f83631e8cf3204"
+        },
+        {
+          "name": "training-16384-named-last-65536.log",
+          "sha256": "ebcdc54251db267cfe6498eacc631f9edf171b40706406d57456483839c65ef3",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 3538944,
+                "control_end": 3538944,
+                "tail_end": 3538944,
+                "head_end": 3538944,
+                "best_end": 3538944,
+                "selected_end": 3538944,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 3538944,
+                "control_end": 3538944,
+                "tail_end": 3538944,
+                "head_end": 3538944,
+                "best_end": 3538944,
+                "selected_end": 3538944,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            }
+          ],
+          "standalone_sha256": "4657986ec2c2616884c63365d434da64ce0ee022355df14d3dce1222ad5a6887"
+        },
+        {
+          "name": "training-8192-named-first-4096.log",
+          "sha256": "0a166832f0749bc99e182f5615c74616bf19dd00a992effff2312703ed469a03",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 2228224,
+                "control_end": 2228224,
+                "tail_end": 2228224,
+                "head_end": 2228224,
+                "best_end": 2228224,
+                "selected_end": 2228224,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 18,
+                "packed": 2,
+                "members": 36,
+                "control_gains": 10,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 222710,
+                "control_charge": 219974,
+                "tail_charge": 219974,
+                "head_charge": 219974,
+                "best_charge": 219974,
+                "original_end": 1662976,
+                "control_end": 1654784,
+                "tail_end": 1654784,
+                "head_end": 1654784,
+                "best_end": 1654784,
+                "selected_end": 1728512,
+                "packed_members": 13,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 7230711,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694063,2,65527,18427,18427,18538,18538,18524,18427,18427,18247,18247,18247,1],
+                [2305843009213694064,2,65521,18248,18248,18356,18356,18366,18248,18248,18072,18072,18072,1],
+                [2305843009213694065,2,65536,18399,18399,18399,18399,18399,18399,18399,18225,18225,18225,1],
+                [2305843009213694066,2,65532,17324,17324,17422,17422,17427,17324,17324,17144,17144,17144,1],
+                [2305843009213694067,2,63295,16166,16153,16233,16812,16802,16153,16153,15885,15885,15885,1],
+                [2305843009213694068,2,51384,13944,13429,13467,15489,15451,13429,13429,12199,12199,12199,1],
+                [2305843009213694069,2,42869,11820,11820,11820,11820,11929,11820,11820,11640,11640,11640,1],
+                [2305843009213694070,2,63224,17706,17522,17522,18125,18117,17522,17522,17112,17112,17112,1],
+                [2305843009213694071,2,64316,16157,16120,16240,16557,16553,16120,16120,15814,15814,15814,1],
+                [2305843009213694072,2,51922,12962,12945,13031,13508,13502,12945,12945,12660,12660,12660,1],
+                [2305843009213694073,2,44540,11587,11335,11352,12637,12618,11335,11335,10605,10605,10605,1],
+                [2305843009213694074,2,52945,10348,9911,10012,11832,11804,9911,9911,9213,9213,9213,1],
+                [2305843009213694075,2,51449,9292,8753,9041,10615,10561,8753,8753,7819,7819,7819,1],
+                [2305843009213694076,2,30373,6801,6801,6801,6801,6900,6801,6801,6627,6627,6627,1],
+                [2305843009213694077,2,60321,6823,6475,6475,7012,7002,6475,6475,5741,5741,5741,1],
+                [2305843009213694078,2,24079,6360,6360,6484,6484,6510,6360,6360,6186,6186,6186,1],
+                [2305843009213694079,2,19885,5786,5392,5394,6797,6732,5392,5392,4624,4624,4624,1],
+                [2305843009213694080,2,13950,4560,4560,4560,4560,4658,4560,4560,4386,4386,4386,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "9a0c1f3dbe32b4605e5d18ce5c5827314d31bdb5754f5b21d0f0a554c8109f6d"
+        },
+        {
+          "name": "training-8192-named-first-65536.log",
+          "sha256": "865316d9d6d65f4fdc90170b1edf45364bcc627ca1799e54b221f815471f5d56",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 2490368,
+                "control_end": 2490368,
+                "tail_end": 2490368,
+                "head_end": 2490368,
+                "best_end": 2490368,
+                "selected_end": 2490368,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 2490368,
+                "control_end": 2490368,
+                "tail_end": 2490368,
+                "head_end": 2490368,
+                "best_end": 2490368,
+                "selected_end": 2490368,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            }
+          ],
+          "standalone_sha256": "59223b117fd9ed9d998d17348f58fb837334d53a2f54adce3499f4e45e998fe1"
+        }
+      ]
+    },
+    "multiversion": {
+      "totals": {
+        "4096": {
+          "groups": 31,
+          "packed": 7,
+          "members": 105,
+          "control_gains": 15,
+          "tail_wins": 0,
+          "head_wins": 0,
+          "any_wins": 0,
+          "original_charge": 573964,
+          "control_charge": 553970,
+          "tail_charge": 553970,
+          "head_charge": 553970,
+          "best_charge": 553970,
+          "original_end": 1441792,
+          "control_end": 1409024,
+          "tail_end": 1409024,
+          "head_end": 1409024,
+          "best_end": 1409024,
+          "selected_end": 1589248,
+          "packed_members": 23
+        },
+        "65536": {
+          "groups": 2,
+          "packed": 0,
+          "members": 8,
+          "control_gains": 0,
+          "tail_wins": 0,
+          "head_wins": 0,
+          "any_wins": 0,
+          "original_charge": 41552,
+          "control_charge": 41552,
+          "tail_charge": 41552,
+          "head_charge": 41552,
+          "best_charge": 41552,
+          "original_end": 3670016,
+          "control_end": 3670016,
+          "tail_end": 3670016,
+          "head_end": 3670016,
+          "best_end": 3670016,
+          "selected_end": 3670016,
+          "packed_members": 0
+        }
+      },
+      "member_count_histogram": {
+        "4": 19,
+        "5": 1,
+        "2": 10,
+        "3": 2,
+        "6": 1
+      },
+      "reports": [
+        {
+          "name": "family-major-4096.log",
+          "sha256": "501d33c63185cd4167d006149d860ac34ce64e7f45ab886555e9af7fa0ddad13",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 1687552,
+                "control_end": 1687552,
+                "tail_end": 1687552,
+                "head_end": 1687552,
+                "best_end": 1687552,
+                "selected_end": 1687552,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 16,
+                "packed": 4,
+                "members": 52,
+                "control_gains": 8,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 290295,
+                "control_charge": 279755,
+                "tail_charge": 279755,
+                "head_charge": 279755,
+                "best_charge": 279755,
+                "original_end": 729088,
+                "control_end": 712704,
+                "tail_end": 712704,
+                "head_end": 712704,
+                "best_end": 712704,
+                "selected_end": 802816,
+                "packed_members": 13,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 15058218,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694020,4,65523,20776,20776,23087,23087,23090,20776,20776,13873,13873,13873,1],
+                [2305843009213694021,4,65503,18412,18412,23662,23662,23677,18412,18412,13950,13950,13950,1],
+                [2305843009213694022,4,65468,15381,15381,17558,17558,17519,15381,15381,12911,12911,12911,1],
+                [2305843009213694023,4,65464,20633,20633,21902,21886,21897,20633,20633,12396,12396,12396,1],
+                [2305843009213694024,5,65446,31707,31707,33336,33339,33343,31707,31707,11050,11050,11050,1],
+                [2305843009213694025,4,65452,16230,16230,24228,24235,24247,16230,16230,12368,12368,12368,1],
+                [2305843009213694026,4,65527,17562,17562,22252,22252,22246,17562,17562,14163,14163,14163,1],
+                [2305843009213694027,2,32963,20654,19050,19050,24426,24239,19050,19050,15557,15557,15557,1],
+                [2305843009213694028,4,65514,18478,18059,19518,19518,19525,18059,18059,13686,13686,13686,1],
+                [2305843009213694029,4,49250,6917,6917,6917,7109,7112,6917,6917,5599,5599,5599,1],
+                [2305843009213694030,3,16476,36010,33924,33924,42556,42007,33924,33924,14580,14580,14580,1],
+                [2305843009213694031,2,19515,21394,19453,19523,26076,25792,19453,19453,13974,13974,13974,1],
+                [2305843009213694032,2,28497,8787,8362,8362,9611,9553,8362,8362,7364,7364,7364,1],
+                [2305843009213694033,2,13519,17829,15903,15852,21882,21566,15852,15852,10637,12561,12561,1],
+                [2305843009213694036,2,2443,8881,7820,7551,11125,10883,7551,7551,4926,7202,7202,1],
+                [2305843009213694039,2,20616,10644,9972,9886,13555,13350,9886,9886,7888,9494,9494,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "4c1a0ee5bca9f604ccdc72050c544d0e3e5ed40aaf614086ad2be91599b1a810"
+        },
+        {
+          "name": "family-major-65536.log",
+          "sha256": "884c1a88d4c20eb01a262fd9cbd0824958245aed8b8342b5289b1fe7b45bb4b0",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 1966080,
+                "control_end": 1966080,
+                "tail_end": 1966080,
+                "head_end": 1966080,
+                "best_end": 1966080,
+                "selected_end": 1966080,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 1,
+                "packed": 0,
+                "members": 4,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 20776,
+                "control_charge": 20776,
+                "tail_charge": 20776,
+                "head_charge": 20776,
+                "best_charge": 20776,
+                "original_end": 1835008,
+                "control_end": 1835008,
+                "tail_end": 1835008,
+                "head_end": 1835008,
+                "best_end": 1835008,
+                "selected_end": 1835008,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1189239,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694020,4,65523,20776,20776,23087,23087,23090,20776,20776,13873,13873,13873,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "9ae8b070da53e4671cc299f518098884e0ca1832da6c568da87da06b8630f279"
+        },
+        {
+          "name": "version-major-4096.log",
+          "sha256": "3ef7004ff520e327a3f376047f6d91bb9994d6fbaa668858a955851e75c7ce26",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 1687552,
+                "control_end": 1687552,
+                "tail_end": 1687552,
+                "head_end": 1687552,
+                "best_end": 1687552,
+                "selected_end": 1687552,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 2,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "groups": 15,
+                "packed": 3,
+                "members": 53,
+                "control_gains": 7,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 283669,
+                "control_charge": 274215,
+                "tail_charge": 274215,
+                "head_charge": 274215,
+                "best_charge": 274215,
+                "original_end": 712704,
+                "control_end": 696320,
+                "tail_end": 696320,
+                "head_end": 696320,
+                "best_end": 696320,
+                "selected_end": 786432,
+                "packed_members": 10,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 14214784,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694020,4,65523,20776,20776,23087,23087,23090,20776,20776,13873,13873,13873,1],
+                [2305843009213694021,4,65503,18412,18412,23662,23662,23677,18412,18412,13950,13950,13950,1],
+                [2305843009213694022,4,65468,15381,15381,17558,17558,17519,15381,15381,12911,12911,12911,1],
+                [2305843009213694023,4,65464,20633,20633,21902,21886,21897,20633,20633,12396,12396,12396,1],
+                [2305843009213694024,6,65482,33760,33760,35543,35541,35553,33760,33760,11050,11050,11050,1],
+                [2305843009213694025,4,65452,16230,16230,24228,24235,24247,16230,16230,12368,12368,12368,1],
+                [2305843009213694026,4,65514,18059,18059,19518,19518,19525,18059,18059,13686,13686,13686,1],
+                [2305843009213694027,2,32963,20654,19050,19050,24426,24239,19050,19050,15557,15557,15557,1],
+                [2305843009213694028,4,65527,17985,17562,22252,22252,22246,17562,17562,14163,14163,14163,1],
+                [2305843009213694029,4,36972,10748,10744,10655,11746,11696,10655,10655,8110,9583,9583,1],
+                [2305843009213694030,4,49250,6917,6917,6917,7109,7112,6917,6917,5599,5599,5599,1],
+                [2305843009213694031,3,16476,36011,33924,33924,42556,42007,33924,33924,14580,14580,14580,1],
+                [2305843009213694032,2,19515,21394,19453,19523,26076,25792,19453,19453,13974,13974,13974,1],
+                [2305843009213694033,2,13519,17828,15903,15852,21882,21566,15852,15852,10637,12561,12561,1],
+                [2305843009213694036,2,2443,8881,7820,7551,11125,10883,7551,7551,4926,7202,7202,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "3fbbee9af587d15ce790e899bb076d7d8f1aeb3f8660c7da05537192e31fa20d"
+        },
+        {
+          "name": "version-major-65536.log",
+          "sha256": "9d4c88b18d966e8e0afad2bb038a8e35323f9a5145d46cea2ce28356fdad9ebb",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "groups": 0,
+                "packed": 0,
+                "members": 0,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 0,
+                "control_charge": 0,
+                "tail_charge": 0,
+                "head_charge": 0,
+                "best_charge": 0,
+                "original_end": 1966080,
+                "control_end": 1966080,
+                "tail_end": 1966080,
+                "head_end": 1966080,
+                "best_end": 1966080,
+                "selected_end": 1966080,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": []
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "groups": 1,
+                "packed": 0,
+                "members": 4,
+                "control_gains": 0,
+                "tail_wins": 0,
+                "head_wins": 0,
+                "any_wins": 0,
+                "original_charge": 20776,
+                "control_charge": 20776,
+                "tail_charge": 20776,
+                "head_charge": 20776,
+                "best_charge": 20776,
+                "original_end": 1835008,
+                "control_end": 1835008,
+                "tail_end": 1835008,
+                "head_end": 1835008,
+                "best_end": 1835008,
+                "selected_end": 1835008,
+                "packed_members": 0,
+                "exact": 1
+              },
+              "timing": {
+                "ticks": 1109623,
+                "ticks_per_second": 1000000
+              },
+              "group_rows": [
+                [2305843009213694020,4,65523,20776,20776,23087,23087,23090,20776,20776,13873,13873,13873,1]
+              ]
+            }
+          ],
+          "standalone_sha256": "3894f25e16f2257ee8a8e71d0dbd881f5a17613b055342189c8b114710ecdf77"
+        }
+      ]
+    }
+  },
+  "totals": {
+    "shared_only_tail_wins": 0,
+    "shared_only_head_wins": 0,
+    "strongest_existing_control_gains": 80,
+    "actual_same_base_portfolio_gains": 80,
+    "heuristic_additional_gains_over_same_base": 12,
+    "stored_payload_bytes_saved": 54928,
+    "complete_mirrored_bytes_saved_4096": 90112,
+    "complete_mirrored_bytes_saved_65536": 0
+  },
+  "disposition": "Reject shared-only base or padding placement in these cohorts. Stronger existing same-base/section portfolio advantage motivates a separate exact foreground outer-price member-election trial, not a product rewrite or new format.",
+  "exact_integrated_release": {
+    "profiles": 16,
+    "deterministic_lines_exact_except_added_selected_inventory_fields": true,
+    "standalone_executable_sha256": "43246969710b304262eff50d603fb59f78ae4b71b29dd4e7d9f801b4db418882",
+    "integrated_executable_sha256": "6c797e9c41c40bef813b1d101a473bdf39e70b1b81b55439e04ef571444f41d8"
+  },
+  "validation": {
+    "codecs": {
+      "selected_count": 22,
+      "log_sha256": "4342df0a4784097b2f2c4655c76a27767bedb20ea890edf9f15cee6caf52fa71",
+      "skipped": []
+    },
+    "raw": {
+      "selected_count": 22,
+      "log_sha256": "4680e1aa596e3b41fbf69732f6f046abb366204219d3b72d798ea63170987292",
+      "skipped": [
+        "bounded_numeric_scale_seed",
+        "bounded_numeric_scale_history",
+        "bounded_numeric_deferred_scale",
+        "bounded_numeric_compatible_group",
+        "bounded_numeric_scale_layout",
+        "bounded_numeric_scale_layout_unrelated",
+        "bounded_numeric_scale_read_trace",
+        "bounded_numeric_scale_read_trace_unrelated",
+        "bounded_numeric_metadata_mixed",
+        "bounded_numeric_transform_shadow",
+        "bounded_numeric_cold_allocation",
+        "bounded_numeric_cold_byte_sampling",
+        "bounded_numeric_fine_deferred_scale",
+        "bounded_numeric_dual_price_retry",
+        "bounded_numeric_unqualified_deferred_geometry",
+        "bounded_native_indexed_cold_copy"
+      ],
+      "diagnostic": "numeric_scale skipped=zstd_unavailable"
+    },
+    "sanitizers": {
+      "selected_count": 22,
+      "log_sha256": "ade686afe343574ad8cc81793b2e8ad7bdf7293d49a7f0eb882de717457d49e1",
+      "skipped": []
+    },
+    "sanitizer_section_profiles": [
+      {
+        "name": "holdout-16384-interleave-4096.log",
+        "sha256": "495338cb7898d162e2becdc4b68f6e84f992966a69a234bcbf95d0f0c6d211a6"
+      },
+      {
+        "name": "holdout-16384-interleave-65536.log",
+        "sha256": "ab18fd5e8a33c4a7e2007127482af39dabdee73ac2e7513298ac867dcab90872"
+      },
+      {
+        "name": "training-8192-named-first-4096.log",
+        "sha256": "3c70c47ee4be1245e5e15b8b79d2b9d187e8f1e18066859838869f1b44ab748d"
+      },
+      {
+        "name": "training-8192-named-first-65536.log",
+        "sha256": "3d7b1fb45ce7ca6ac0bd49cc67d3879d981d5e872dd85c5f4f5c4ac3fcc33064"
+      },
+      {
+        "name": "version-major-4096.log",
+        "sha256": "3731ffb8d6eb5049b2cdfaae9683cceabdc2f1bf4e902f6262cce78b96dbbfee"
+      },
+      {
+        "name": "version-major-65536.log",
+        "sha256": "9e54d89c2afe1003a50b33234899d5a916a34d15539ceeb34bccc9d7ebd8a2ba"
+      }
+    ],
+    "windows_cross_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "python_unit_tests": 2
+  },
+  "owner_device_or_gpu_qualification": false,
+  "release": false,
+  "source_review": {
+    "tracked_files": 588,
+    "lines": 183972,
+    "missing_reviewed_blobs": 0
+  },
+  "documentation_audit": {
+    "markdown_files": 184,
+    "local_references": 5476,
+    "missing_paths": 0,
+    "unmatched_anchors": 0
+  },
+  "hosted_parents": [
+    {
+      "commit": "cd4635531426e08651b696332ee4da96fa9fd07a",
+      "runs": [
+        {
+          "id": 47596957493,
+          "name": "Compact root-3 Windows process-interruption recovery",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957445,
+          "name": "Bounded locked-RAM host-probe qualification",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957522,
+          "name": "Native Windows metadata process-interruption recovery",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957517,
+          "name": "Native store process-interruption recovery",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957472,
+          "name": "Windows runtime digest and same-source RAM comparison",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957501,
+          "name": "Experimental Windows volume application qualification",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957486,
+          "name": "Pinned compression-mechanism reference checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957497,
+          "name": "Relocated self-contained CPU qualification",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957731,
+          "name": "Commit-bound source evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957533,
+          "name": "Isolated semantic source routing",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 47596957474,
+          "name": "Native compressed-store RAM comparison",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47596957532,
+          "name": "Safe CPU and native callback checks",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "safe_jobs": [
+        {
+          "id": 145916075568,
+          "name": "windows-native",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145916075837,
+          "name": "sanitizers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145916075842,
+          "name": "cpu (ubuntu-24.04, OFF)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145916075895,
+          "name": "cpu (ubuntu-24.04, ON)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145916076114,
+          "name": "cpu (windows-2025-vs2026, OFF)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145921467001,
+          "name": "windows-mount",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "native_artifact": {
+        "id": 15965937394,
+        "sha256": "3df0dd0a053054949ea886d5c11f4a645ef337ed7e74361849a0d2bf7f9b12e0",
+        "lasttest_raw_sha256": "1438515bba14d6898a47c108794b974c1b5b3d5c9a552047081ec9be36496643",
+        "ctest_entries": 294,
+        "exact_small_control_lines": 5,
+        "exact_large_control_lines": 3
+      }
+    },
+    {
+      "commit": "d8256aca9790cc6d9631911195bbef83e16925d5",
+      "runs": [
+        {
+          "id": 47597364512,
+          "name": "Commit-bound source evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47597364430,
+          "name": "Official dependency release inventory",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47597364448,
+          "name": "Isolated semantic source routing",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47597364445,
+          "name": "Pinned compression-mechanism reference checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 47597364576,
+          "name": "Safe CPU and native callback checks",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "safe_jobs": [
+        {
+          "id": 145917396503,
+          "name": "windows-native",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145917396766,
+          "name": "cpu (ubuntu-24.04, ON)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145917396791,
+          "name": "sanitizers",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145917396798,
+          "name": "cpu (windows-2025-vs2026, OFF)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145917396822,
+          "name": "cpu (ubuntu-24.04, OFF)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145921441686,
+          "name": "windows-mount",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145922925367,
+          "name": "windows-write-mount (ram-handoff)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925369,
+          "name": "windows-write-mount (restart)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925374,
+          "name": "windows-write-mount (delete)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925378,
+          "name": "windows-write-mount (basic)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925380,
+          "name": "windows-write-mount (crash)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925395,
+          "name": "windows-write-mount (crash-restart)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 145922925412,
+          "name": "windows-write-mount (mutations)",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "semantic_confirmation": "docs/evidence/cloud-semantic-supervision-2026-12-06.json"
+    }
+  ]
+}

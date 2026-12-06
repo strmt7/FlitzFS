@@ -1539,9 +1539,25 @@ Before enabling automatic retirement, implement these steps.
     and provider PID file, and confirms/reaps that child before a
     bounded confirmed-pressure retry. Keep exact source and native
     search checks; no cap change. Thirty-eight controlled unit tests
-    pass, but actual hosted provider qualification remains pending.
-    If still refused, compare bounded incremental source admission.
+    pass; the exact hosted source indexed 31 files/2,378 chunks,
+    verified eight searches and 40 source ranges, and reaped the
+    owned daemon cleanly. Task peak 212/256, zero refusals; memory
+    still reaches 3 GiB with no OOM kill. Qualify broader inventories
+    separately; compare bounded incremental admission if refused.
     [Supervised daemon evidence](../evidence/cloud-semantic-supervision-2026-12-06.json)
+    Actual synthetic section-base shadow: six mixed datasets and
+    both geometries, 96 bases/198 members; independent four-release
+    Zstd plus LZ4 corpus, 30 exact publisher files/3,242,814 bytes,
+    two ingest orders, 33 bases/113 members. Neither shared-only
+    padding placement wins against the stronger existing control
+    in any of 129 groups (sizes up to six). Do not adopt. The same
+    existing base/section portfolio improves 80 groups, 54,928
+    stored and 90,112 complete 4 KiB mirrored bytes beyond the
+    group-only cold baseline; coarse ties. Next qualify exact
+    foreground outer stored member-method election against the
+    current inner-length policy, actual funded group publication
+    and access/resource tradeoffs. No new codec or membership.
+    [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
     [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
     [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
     [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)

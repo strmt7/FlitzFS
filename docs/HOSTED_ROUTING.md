@@ -77,8 +77,14 @@ the same service reports newly increased task-limit refusals in
 `pids.events`. Keep the original command and daemon log tail. Restart
 only after the owned child has retired; queries still require zero
 errors and positive chunks. A failed retry emits no routing receipt.
-Local controlled process tests pass; actual hosted provider qualification
-is pending. [Supervised daemon evidence](evidence/cloud-semantic-supervision-2026-12-06.json)
+All 38 local controlled tests pass. The changed-source hosted run
+indexed all 31 files into 2,378 chunks in 302.359 seconds and completed
+eight searches with 40 independently rechecked ranges. The same owned
+daemon reported one intra-op and one inter-op Torch thread, exited
+cleanly, and used 212 of 256 tasks with zero refusals. Memory still
+reached the 3 GiB cap (530 max events, no OOM kill); continue monitoring
+without raising the limits. This qualifies the scoped hosted smoke route,
+not all full-corpus or installed behavior. [Supervised daemon evidence](evidence/cloud-semantic-supervision-2026-12-06.json)
 [Task-pressure recovery evidence](evidence/cloud-semantic-task-retry-2026-12-04.json)
 
 No wheel, model, venv or index database is published. Only bounded native

@@ -2235,6 +2235,29 @@ unpaired comparison separately. The [exact winning recipe study](evidence/cloud-
 records the shadow, actual stages, independent refusal controls and
 version-specific replay, not an installed GPU or device claim.
 
+### Compare actual synthetic shared-base section placement
+
+Use the six frozen mixed datasets from the winning-recipe study and
+rebuild the independent four-version publisher source cohort:
+
+```sh
+python3 tools/dev/build_group_section_corpus.py MULTIVERSION_DIR
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-group-section-placement MULTIVERSION_DIR/family-major.flstree 4096
+python3 tools/dev/evaluate_group_section_placement.py MIXED_LOG_DIRECTORY MULTIVERSION_LOG_DIRECTORY
+```
+
+Each profile reconstructs both ordinary closed selected arms, compacts
+and verifies the actual files, and checks each shared-base member and
+stored digest. Packed-slice groups remain unchanged. The shadow price
+includes the existing selected group-only outer cold baseline, actual
+base and current synthetic section control, then shared-only zero-tail
+and zero-head variants with the same complete supported member and
+outer codec portfolio. Each candidate must independently decode every
+member. Compare complete mirrored allocation, not just payload. Collect
+both 4 KiB/64 KiB geometries and both multi-version ingestion orders;
+validate group counts against the previous mixed selected inventory.
+[Exact section placement evidence](evidence/cloud-group-section-placement-2026-12-06.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

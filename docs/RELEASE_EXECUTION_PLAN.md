@@ -47,6 +47,7 @@ experiments changes the mounted compression default.
 [Actual funded cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json) ·
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
+[Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json) ·
 [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·

@@ -31,6 +31,15 @@ for actual stage qualification rather than assuming a universal
 speedup. The [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 records the detailed tradeoffs and qualification gates.
 
+The [shared-base section placement shadow](evidence/cloud-group-section-placement-2026-12-06.json) compares
+actual grouped files, including four Zstandard releases and unrelated
+LZ4 source families. Removing unique filler or moving zero padding
+produces no added complete-size win against the strongest existing
+base/method control. Keep the current synthetic base. The observed
+90,112-byte fine-unit control advantage motivates exact foreground
+outer stored-price election of existing member methods rather than a
+new decoder or an unpriced dictionary dependency.
+
 ## Optimization priority
 
 The owner's priority is minimum TOTAL stored bytes. Latency may increase and

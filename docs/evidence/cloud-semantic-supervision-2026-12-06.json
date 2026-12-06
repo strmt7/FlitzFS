@@ -86,7 +86,7 @@
       "zero-chunk/nonzero command retries only on confirmed new task refusals"
     ],
     "actual_torch_or_provider_execution": false,
-    "actual_hosted_qualification_pending": true
+    "actual_hosted_qualification_pending": false
   },
   "source_review": {
     "tracked_files": 584,
@@ -100,5 +100,64 @@
     "local_references": 5464,
     "missing_paths": 0,
     "unmatched_anchors": 0
+  },
+  "hosted_confirmation": {
+    "commit": "d8256aca9790cc6d9631911195bbef83e16925d5",
+    "run_id": 47597364448,
+    "job_id": 145917396218,
+    "artifact_id": 15966195934,
+    "artifact_sha256": "9e7a8e9a42712d482aba87914be7334219e0d20ea2f08c83e0cca8206c1e0d89",
+    "routing_receipt_sha256": "e43507640db489681cebadb9d4ad49fa63df2d009c5f19e3b22e76bc32029365",
+    "source_files": 31,
+    "source_sha256": "5398a46d24747c0439a8835ef10ee243d8f47d8eb4c008bf2da150e3a7e7384f",
+    "index_chunks": 2378,
+    "index_seconds": 302.359,
+    "index_log_sha256": "e197aa1816e156a3f023fb2da268ceda3a4a50fc4249080c7659c16ab90fda43",
+    "actual_searches": 8,
+    "independently_rechecked_source_ranges": 40,
+    "all_inventory_blobs_exact": true,
+    "startup": {
+      "pid": 2678,
+      "threads": 1,
+      "interop_threads": 1,
+      "affinity": [
+        0,
+        1
+      ],
+      "torch": "2.15.0+cpu",
+      "cpu_only": true
+    },
+    "startup_sha256": "e31a0bf2b01e556a4d5094c97091b5c9627c39e5387f715e2bcec6cdd5605aa7",
+    "retirement": {
+      "cli_confirmed": true,
+      "forced": false,
+      "pid": 2678,
+      "returncode": 0
+    },
+    "retirement_sha256": "6d807c18779dbfc278813590494f8af085544fd59c3a0c6745603e48eaf3451d",
+    "resource_use": {
+      "memory.events": "low 0\nhigh 0\nmax 530\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 0",
+      "pids.peak": "212"
+    },
+    "task_refusals": 0,
+    "task_peak": 212,
+    "memory_peak": 3221225472,
+    "memory_max_events": 530,
+    "oom_kills": 0,
+    "retry_needed": false
+  },
+  "intervening_recipe_commit_failure": {
+    "commit": "cd4635531426e08651b696332ee4da96fa9fd07a",
+    "run_id": 47596957533,
+    "job_id": 145916075616,
+    "artifact_id": 15964949288,
+    "artifact_sha256": "08ec6db6e04688cc213819fcf561a29840974d97ce19a0c97cffc43f151a8bd2",
+    "diagnostic": "Connection to daemon lost; daemon tail libgomp Thread creation failed: Resource temporarily unavailable",
+    "pids_peak": 256,
+    "pids_refusals": 12,
+    "memory_peak": 3179028480,
+    "oom_kills": 0
   }
 }

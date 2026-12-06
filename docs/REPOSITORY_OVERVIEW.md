@@ -876,6 +876,13 @@ with exact single-preset replays; every prior selected/funding/
 provider receipt remains unchanged. Paired cloud stage CPU improves
 6.05% in aggregate across 27 published repetitions; individual
 profiles can be slower, and no installed latency claim is made.
+The shared-only synthetic-base removal and padding alternatives yield
+zero added wins across 129 actual shared bases and 311 independently
+verified members, including a new four-release publisher corpus.
+The strongest existing method control saves 90,112 complete fine-unit
+bytes in the shadow, motivating a stored-aware method study, not a new
+persisted representation.
+[Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json) ·
 [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·

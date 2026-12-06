@@ -2123,6 +2123,16 @@ for the full product criteria.
 | [Private official supervised daemon](../../tools/ci/hosted_semantic.py) | `3985c14d51f28e192fa1a789ca1048cde3d4b0f5` | 1–715 | Explicit documented Torch intra/inter-op CPU setters before provider/model work; actual affinity/PID receipt, private PID ownership, confirmed CLI stop and owned child reap; one confirmed task-pressure retry even for zero chunks/nonzero command. No cap change or incomplete source route promotion. |
 | [Supervision and retry controls](../../tools/ci/test_hosted_semantic.py) | `096e24652cf58165e5a8badf6b4a142e8e2ba301` | 1–600 | Synthetic inert provider/CPU module and actual owned child lifecycle; exact restart, wrong thread and mismatched PID refusal, forced owned cleanup, zero-chunk/nonzero command retry only on increased task counter; existing source-binding and hostile-wheel checks. |
 
+### December 6 collective section-base placement shadow
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Actual selected synthetic base alternatives](../../tests/native_group_section_placement_fixture.hpp) | `025b9f4e3d6b9bb9f2923a86961fb0d364ceafb7` | 1–181 | Independent current section reproduction, shared-only placements, actual base/member inventory and digest, complete supported member/outer codec comparison, whole mirrored price and retained readback; no production write. |
+| [Section placement diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `933a25942a8cf9419d28dc2c0d734300edeb46a3` | 1–550 | Explicit named test route, unchanged original diagnostics and raw refusal. |
+| [Four-release frozen source builder](../../tools/dev/build_group_section_corpus.py) | `f94b5d5a2853bd41a843301d483557bd4976905f` | 1–59 | Reuses exact publisher blob and named fixture framing, allowed source inventory, complete SHA-256 of both ingest orders. |
+| [Group and complete allocation receipt evaluator](../../tools/dev/evaluate_group_section_placement.py) | `e128f3ba6f7fefdd5d9fe89229dfb771374a7d9c` | 1–95 | Exact prior mixed selected inventory, unique ordered groups, every per-base choice and aggregate cost, complete nonexpanding image and separate timing. |
+| [Group cost and source reconstruction controls](../../tools/dev/test_evaluate_group_section_placement.py) | `d0dc677fed4ac52c9f0eb0ea85d1a120445e63de` | 1–45 | Exact strongest control and variant minima, invalid/changed inventory or price refusal, deterministic alternate order and drift rejection. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

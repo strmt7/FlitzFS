@@ -1224,6 +1224,33 @@ in aggregate. Report both timing results, not universal or
 installed latency improvement.
 Keep the no-payload design; do not add a larger payload cache
 without separate resource and measured benefit justification.
+A separate collective-compression shadow revisits the synthetic
+section base rather than adding another codec. The current gear
+sections rank shared bytes and admit unique filler if room remains.
+Compare shared-only sections with zero padding at the end or beginning
+against the actual base and current synthetic heuristic, all priced
+with the same supported member-method and outer cold codec portfolio.
+Across 12 frozen mixed fixture/geometry profiles we inspect 96 actual
+shared bases and 198 members; neither shared-only variant beats the
+strongest existing control. An independent real four-release Zstandard
+source inventory plus LZ4 controls (30 files, 3,242,814 logical bytes,
+two ingestion orders and both geometries) adds 33 bases/113 members,
+including groups of up to six. Again zero added wins. All 129 bases
+and 311 members independently decode exactly; packed-slice groups
+remain unchanged. Reject the unique-filler removal/padding proposal,
+not the existing synthetic representation.
+
+The stronger existing same-base/section method control does improve
+80 groups, saving 54,928 stored payload bytes and 90,112 complete
+mirrored bytes at 4 KiB beyond the group-only cold baseline, with no
+coarse complete-size improvement. This is an allocation shadow, not
+an implemented native rewrite. Next isolate ordinary foreground group
+method election by exact outer stored price versus inner-frame length,
+then measure actual funded group publication and read costs on the
+same and held-out multi-version groups. Do not introduce a new inner
+format, alter membership or claim benefit until the complete price and
+independent source/target verification agree.
+[Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
 [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
 [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
