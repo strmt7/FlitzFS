@@ -4885,6 +4885,21 @@ trades an additional 1 MiB savings for increased work. No
 experimental format or automatic root policy is promoted.
 [Combined geometry receipt](evidence/cloud-small-dense-combined-2026-12-06.json)
 
+For the native cross-group lifetime, apply the
+[separate fixture instrumentation](evidence/cloud-small-dense-multi-group-fixture.patch) to an independent
+current test-source copy (not the already patched compact test
+source). Compile the same multicase fixture object and link against
+current, combined selector and combined root cores. Pass failure
+unit, legacy/compact geometry, and zero for adaptive discovery
+or the fixed overwrite count. The matched counts are 63 at
+4 KiB and 61 at 64 KiB. The fixed fixture moves the selected
+native payload out of the second group, preserves the held readers,
+shortens the tail, verifies the persisted geometry and two
+independent reopens, and measures complete actual provider bytes
+including one subsequent write. All raw and codec fixed transcripts
+match; the wider-unit controls are identical across variants.
+[Multi-group receipt](evidence/cloud-small-dense-multi-group-2026-12-06.json)
+
 
 ## Measurements and anti-bias rules
 

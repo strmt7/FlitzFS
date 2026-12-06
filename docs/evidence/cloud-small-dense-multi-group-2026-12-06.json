@@ -1,0 +1,1059 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T07:46:30.150806+00:00",
+  "base_commit": "05cbbb3cd140510dc63893376a913e1e0bb6e57c",
+  "base_tree": "1aa1978234fbdfb9a72b9595dafd8d2a452915f4",
+  "combined_core_receipt": "docs/evidence/cloud-small-dense-combined-2026-12-06.json",
+  "fixture_patch": {
+    "path": "docs/evidence/cloud-small-dense-multi-group-fixture.patch",
+    "sha256": "2809da448a48562804bfaebd4ba34a0ce9c9ec35c31d2e4a7f3918c384300418",
+    "apply_option": "--unidiff-zero",
+    "reconstructed_sources_exact": true,
+    "source_note": "Apply to a separate exact current test-source copy, not the already patched combined test file. Compile the same instrumented fixture object and link against each core."
+  },
+  "fixture_sources": {
+    "test_native_volume_file.cpp": "b607ae06488893383f57dc4def84a7a4b6ef939c7fbaa2e1d075c92fcdb678bc",
+    "multi_group_lineage.cpp": "39ae228d5ba7cdec4c89ef97b44fc35b1dabe9fb990424189f2502facea91acf"
+  },
+  "binaries": {
+    "current": "bb12c92d40ec7256f593c296db5ba906f9426b56cd324ac3cd4cd4f791816216",
+    "selector": "1659f7fdfa0bdd74b243669fcfeeeea633e32cee2d68950f5e444d30181ce41f",
+    "roots": "7ef4f7772a689348c2df455080a6aac8501a620e4f2c7c57214d50b72d42172e",
+    "current-raw": "0865b1136a9025bb91bf5ceee6507ef2ea15e13638edcb9606177fc2037f5e1f",
+    "selector-raw": "67ed6416c9054bc6034b88b4d91b980427ef3a79af3a9ce36a560b538f42ce19",
+    "roots-raw": "6d3bd33f58a8c3282bb4b062a19b33c021c4d0c02a908912144a532dfe45cce9"
+  },
+  "method": {
+    "provider": "Existing DenseStrideRam, modeled ordinary 4/64 KiB failure units; virtual payload 2 MiB, witness 1000 bytes, physical/virtual capacity 384 MiB; incremental writes count actual input length.",
+    "adaptive": "Discover the first second-group ingress for each persisted geometry. The different counts are not a matched workload.",
+    "fixed": "Use the maximum observed count per unit, 63 at 4 KiB and 61 at 64 KiB, in all three variants. Identical deterministic edit sequence, then held old reader during publication, retire source, held current reader during cross-group relocation and tail shortening, independent reopen, one subsequent acknowledged edit and independent reopen.",
+    "scope": "Test-volume bytes stay in modeled RAM. The combined core remains an isolated shadow."
+  },
+  "cases": [
+    {
+      "variant": "current",
+      "unit": 4096,
+      "schedule": "adaptive",
+      "log_sha256": "da2f55d04ed893fcaeb3c320a44c543f5b93dec76ffe23fc6c4cff3bbdef38bd",
+      "checks": 219,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 270925824,
+          "read_bytes": 408813959,
+          "read_calls": 117082,
+          "written_bytes": 525303935,
+          "write_calls": 74204,
+          "flushes": 352,
+          "operations": 74556
+        },
+        "cross_before_tail": {
+          "file_bytes": 275316736,
+          "read_bytes": 435057295,
+          "read_calls": 123947,
+          "written_bytes": 533961231,
+          "write_calls": 75412,
+          "flushes": 365,
+          "operations": 75777
+        },
+        "cross_after_tail": {
+          "file_bytes": 4915200,
+          "read_bytes": 455620946,
+          "read_calls": 125129,
+          "written_bytes": 538355599,
+          "write_calls": 75430,
+          "flushes": 449,
+          "operations": 75945
+        },
+        "cross_independent": {
+          "file_bytes": 4915200,
+          "read_bytes": 10883419,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5111808,
+          "read_bytes": 465603392,
+          "read_calls": 127532,
+          "written_bytes": 538699312,
+          "write_calls": 75472,
+          "flushes": 458,
+          "operations": 75996
+        },
+        "cross_final_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883451,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 0,
+          "fixed_overwrites": 0,
+          "group_end": 268369920,
+          "ingress": 270925824,
+          "overwritten": 63,
+          "peak_eof": 275316736,
+          "before_eof": 275316736,
+          "after_eof": 4915200,
+          "before_owned": 4653056,
+          "after_owned": 4653056,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "current",
+      "unit": 4096,
+      "schedule": "fixed",
+      "log_sha256": "32be9d92799afe1918b4b4422827f268ff8750682a05bd9115f609fdda27eab0",
+      "checks": 219,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 270925824,
+          "read_bytes": 408813959,
+          "read_calls": 117082,
+          "written_bytes": 525303935,
+          "write_calls": 74204,
+          "flushes": 352,
+          "operations": 74556
+        },
+        "cross_before_tail": {
+          "file_bytes": 275316736,
+          "read_bytes": 435057295,
+          "read_calls": 123947,
+          "written_bytes": 533961231,
+          "write_calls": 75412,
+          "flushes": 365,
+          "operations": 75777
+        },
+        "cross_after_tail": {
+          "file_bytes": 4915200,
+          "read_bytes": 455620946,
+          "read_calls": 125129,
+          "written_bytes": 538355599,
+          "write_calls": 75430,
+          "flushes": 449,
+          "operations": 75945
+        },
+        "cross_independent": {
+          "file_bytes": 4915200,
+          "read_bytes": 10883419,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5111808,
+          "read_bytes": 465603392,
+          "read_calls": 127532,
+          "written_bytes": 538699312,
+          "write_calls": 75472,
+          "flushes": 458,
+          "operations": 75996
+        },
+        "cross_final_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883451,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 0,
+          "fixed_overwrites": 63,
+          "group_end": 268369920,
+          "ingress": 270925824,
+          "overwritten": 63,
+          "peak_eof": 275316736,
+          "before_eof": 275316736,
+          "after_eof": 4915200,
+          "before_owned": 4653056,
+          "after_owned": 4653056,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "32be9d92799afe1918b4b4422827f268ff8750682a05bd9115f609fdda27eab0",
+      "raw_codec_transcript_exact": true
+    },
+    {
+      "variant": "current",
+      "unit": 65536,
+      "schedule": "adaptive",
+      "log_sha256": "b738a7d21196b61f13b91946d398444cfdaf05b49927cb879a62c4a20fe6b481",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 0,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "current",
+      "unit": 65536,
+      "schedule": "fixed",
+      "log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 61,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "raw_codec_transcript_exact": true
+    },
+    {
+      "variant": "selector",
+      "unit": 4096,
+      "schedule": "adaptive",
+      "log_sha256": "6161908c28896a2adb4e953f3b58ab95533212153d97ff71ca1aa6214ab372bb",
+      "checks": 207,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 253820928,
+          "read_bytes": 383062367,
+          "read_calls": 109742,
+          "written_bytes": 492313967,
+          "write_calls": 69572,
+          "flushes": 332,
+          "operations": 69904
+        },
+        "cross_before_tail": {
+          "file_bytes": 258211840,
+          "read_bytes": 408691367,
+          "read_calls": 116607,
+          "written_bytes": 500848447,
+          "write_calls": 70780,
+          "flushes": 345,
+          "operations": 71125
+        },
+        "cross_after_tail": {
+          "file_bytes": 4718592,
+          "read_bytes": 420824522,
+          "read_calls": 117757,
+          "written_bytes": 505242879,
+          "write_calls": 70798,
+          "flushes": 425,
+          "operations": 71285
+        },
+        "cross_independent": {
+          "file_bytes": 4718592,
+          "read_bytes": 10637691,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 4915200,
+          "read_bytes": 430192760,
+          "read_calls": 120160,
+          "written_bytes": 505586624,
+          "write_calls": 70840,
+          "flushes": 434,
+          "operations": 71336
+        },
+        "cross_final_independent": {
+          "file_bytes": 4915200,
+          "read_bytes": 10637723,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 1,
+          "fixed_overwrites": 0,
+          "group_end": 251461632,
+          "ingress": 253820928,
+          "overwritten": 59,
+          "peak_eof": 258211840,
+          "before_eof": 258211840,
+          "after_eof": 4718592,
+          "before_owned": 4587520,
+          "after_owned": 4587520,
+          "steps": 64,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "selector",
+      "unit": 4096,
+      "schedule": "fixed",
+      "log_sha256": "40d4d6dd1a512c11cc248100e77485425d7189b5aeef21004bf1e714b263be59",
+      "checks": 219,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 270729216,
+          "read_bytes": 408692807,
+          "read_calls": 117082,
+          "written_bytes": 525121343,
+          "write_calls": 74204,
+          "flushes": 352,
+          "operations": 74556
+        },
+        "cross_before_tail": {
+          "file_bytes": 275120128,
+          "read_bytes": 434321807,
+          "read_calls": 123947,
+          "written_bytes": 533655823,
+          "write_calls": 75412,
+          "flushes": 365,
+          "operations": 75777
+        },
+        "cross_after_tail": {
+          "file_bytes": 4718592,
+          "read_bytes": 446529842,
+          "read_calls": 125129,
+          "written_bytes": 538050255,
+          "write_calls": 75430,
+          "flushes": 449,
+          "operations": 75945
+        },
+        "cross_independent": {
+          "file_bytes": 4718592,
+          "read_bytes": 10637691,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 4915200,
+          "read_bytes": 455898080,
+          "read_calls": 127532,
+          "written_bytes": 538394000,
+          "write_calls": 75472,
+          "flushes": 458,
+          "operations": 75996
+        },
+        "cross_final_independent": {
+          "file_bytes": 4915200,
+          "read_bytes": 10637723,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 1,
+          "fixed_overwrites": 63,
+          "group_end": 251461632,
+          "ingress": 270729216,
+          "overwritten": 63,
+          "peak_eof": 275120128,
+          "before_eof": 275120128,
+          "after_eof": 4718592,
+          "before_owned": 4587520,
+          "after_owned": 4587520,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "40d4d6dd1a512c11cc248100e77485425d7189b5aeef21004bf1e714b263be59",
+      "raw_codec_transcript_exact": true
+    },
+    {
+      "variant": "selector",
+      "unit": 65536,
+      "schedule": "adaptive",
+      "log_sha256": "b738a7d21196b61f13b91946d398444cfdaf05b49927cb879a62c4a20fe6b481",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 0,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "selector",
+      "unit": 65536,
+      "schedule": "fixed",
+      "log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 61,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "raw_codec_transcript_exact": true
+    },
+    {
+      "variant": "roots",
+      "unit": 4096,
+      "schedule": "adaptive",
+      "log_sha256": "53c751563db9c3df9ea36952f25b759534afe8ad98c4093c38eda1cb7c5b1cdc",
+      "checks": 207,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 253689856,
+          "read_bytes": 383061919,
+          "read_calls": 109738,
+          "written_bytes": 492084055,
+          "write_calls": 69540,
+          "flushes": 330,
+          "operations": 69870
+        },
+        "cross_before_tail": {
+          "file_bytes": 257949696,
+          "read_bytes": 408690919,
+          "read_calls": 116603,
+          "written_bytes": 500322007,
+          "write_calls": 70718,
+          "flushes": 343,
+          "operations": 71061
+        },
+        "cross_after_tail": {
+          "file_bytes": 4587520,
+          "read_bytes": 420561930,
+          "read_calls": 117753,
+          "written_bytes": 504585367,
+          "write_calls": 70736,
+          "flushes": 423,
+          "operations": 71221
+        },
+        "cross_independent": {
+          "file_bytes": 4587520,
+          "read_bytes": 10637691,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 4784128,
+          "read_bytes": 429930168,
+          "read_calls": 120156,
+          "written_bytes": 504929112,
+          "write_calls": 70778,
+          "flushes": 432,
+          "operations": 71272
+        },
+        "cross_final_independent": {
+          "file_bytes": 4784128,
+          "read_bytes": 10637723,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 1,
+          "fixed_overwrites": 0,
+          "group_end": 251461632,
+          "ingress": 253689856,
+          "overwritten": 59,
+          "peak_eof": 257949696,
+          "before_eof": 257949696,
+          "after_eof": 4587520,
+          "before_owned": 4456448,
+          "after_owned": 4456448,
+          "steps": 64,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "roots",
+      "unit": 4096,
+      "schedule": "fixed",
+      "log_sha256": "0af071e6a843b3c86b4d2514f0e5661a766536807c46fe28ee5fef6fc8758c4c",
+      "checks": 219,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 270598144,
+          "read_bytes": 408692359,
+          "read_calls": 117078,
+          "written_bytes": 524873160,
+          "write_calls": 74172,
+          "flushes": 350,
+          "operations": 74522
+        },
+        "cross_before_tail": {
+          "file_bytes": 274857984,
+          "read_bytes": 434321359,
+          "read_calls": 123943,
+          "written_bytes": 533111112,
+          "write_calls": 75350,
+          "flushes": 363,
+          "operations": 75713
+        },
+        "cross_after_tail": {
+          "file_bytes": 4587520,
+          "read_bytes": 446267250,
+          "read_calls": 125125,
+          "written_bytes": 537374472,
+          "write_calls": 75368,
+          "flushes": 447,
+          "operations": 75881
+        },
+        "cross_independent": {
+          "file_bytes": 4587520,
+          "read_bytes": 10637691,
+          "read_calls": 2812,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 4784128,
+          "read_bytes": 455635488,
+          "read_calls": 127528,
+          "written_bytes": 537718217,
+          "write_calls": 75410,
+          "flushes": 456,
+          "operations": 75932
+        },
+        "cross_final_independent": {
+          "file_bytes": 4784128,
+          "read_bytes": 10637723,
+          "read_calls": 2822,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 4096,
+          "compact": 1,
+          "fixed_overwrites": 63,
+          "group_end": 251461632,
+          "ingress": 270598144,
+          "overwritten": 63,
+          "peak_eof": 274857984,
+          "before_eof": 274857984,
+          "after_eof": 4587520,
+          "before_owned": 4456448,
+          "after_owned": 4456448,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "0af071e6a843b3c86b4d2514f0e5661a766536807c46fe28ee5fef6fc8758c4c",
+      "raw_codec_transcript_exact": true
+    },
+    {
+      "variant": "roots",
+      "unit": 65536,
+      "schedule": "adaptive",
+      "log_sha256": "b738a7d21196b61f13b91946d398444cfdaf05b49927cb879a62c4a20fe6b481",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 0,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      }
+    },
+    {
+      "variant": "roots",
+      "unit": 65536,
+      "schedule": "fixed",
+      "log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "checks": 279,
+      "rows": {
+        "cross_ingress": {
+          "file_bytes": 269615104,
+          "read_bytes": 396187475,
+          "read_calls": 24439,
+          "written_bytes": 520075360,
+          "write_calls": 14004,
+          "flushes": 348,
+          "operations": 14352
+        },
+        "cross_before_tail": {
+          "file_bytes": 274202624,
+          "read_bytes": 430772571,
+          "read_calls": 25841,
+          "written_bytes": 529402848,
+          "write_calls": 14432,
+          "flushes": 485,
+          "operations": 14917
+        },
+        "cross_after_tail": {
+          "file_bytes": 5111808,
+          "read_bytes": 451729438,
+          "read_calls": 26542,
+          "written_bytes": 533993824,
+          "write_calls": 14450,
+          "flushes": 569,
+          "operations": 15085
+        },
+        "cross_independent": {
+          "file_bytes": 5111808,
+          "read_bytes": 10883419,
+          "read_calls": 407,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_total": {
+          "file_bytes": 5373952,
+          "read_bytes": 461711980,
+          "read_calls": 26976,
+          "written_bytes": 534394338,
+          "write_calls": 14490,
+          "flushes": 578,
+          "operations": 15134
+        },
+        "cross_final_independent": {
+          "file_bytes": 5373952,
+          "read_bytes": 10883547,
+          "read_calls": 417,
+          "written_bytes": 0,
+          "write_calls": 0,
+          "flushes": 0,
+          "operations": 0
+        },
+        "cross_result": {
+          "failure_unit": 65536,
+          "compact": 0,
+          "fixed_overwrites": 61,
+          "group_end": 268369920,
+          "ingress": 269615104,
+          "overwritten": 61,
+          "peak_eof": 274202624,
+          "before_eof": 274202624,
+          "after_eof": 5111808,
+          "before_owned": 4849664,
+          "after_owned": 4849664,
+          "steps": 68,
+          "independent_reopen": 1,
+          "continued_write": 1,
+          "held_reader": 1,
+          "upgraded_anchors": 2
+        }
+      },
+      "raw_log_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+      "raw_codec_transcript_exact": true
+    }
+  ],
+  "summary": {
+    "adaptive_executions": 6,
+    "fixed_raw_and_codec_executions": 12,
+    "all_legacy_64k_transcripts_exact": true,
+    "fixed_4k": {
+      "selector": {
+        "peak_bytes_delta": -196608,
+        "settled_bytes_delta": -196608,
+        "provider_total_delta": {
+          "read_bytes": -9705312,
+          "written_bytes": -305312,
+          "flushes": 0,
+          "operations": 0
+        },
+        "independent_final_read_delta": -245728
+      },
+      "roots": {
+        "peak_bytes_delta": -458752,
+        "settled_bytes_delta": -327680,
+        "provider_total_delta": {
+          "read_bytes": -9967904,
+          "written_bytes": -981095,
+          "flushes": -2,
+          "operations": -64
+        },
+        "independent_final_read_delta": -245728
+      }
+    }
+  },
+  "windows_source_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)\nTarget: x86_64-w64-windows-gnu",
+    "passed": true,
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "scope": "Modeled native multi-group lifecycle and comparative I/O counters, not live device performance or physical durability; no production format or mounted driver change.",
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5720,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

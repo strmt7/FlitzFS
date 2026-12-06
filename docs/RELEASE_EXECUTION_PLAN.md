@@ -1234,6 +1234,14 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    Preserve the separate version-5 geometry, broader multi-group
    native and installed/physical gates.
    [Combined geometry receipt](evidence/cloud-small-dense-combined-2026-12-06.json)
+   The matched native multi-group lifetime now crosses >250 MiB
+   occupied history, preserves held readers, relocates the selected
+   image and retires its tail with exact independent readback.
+   The compact selector and root variants retain their complete
+   settled size savings and lower provider work. Wider-unit and
+   raw/codec transcripts match. Keep the explicit geometry API,
+   further provider and rollout gates.
+   [Multi-group receipt](evidence/cloud-small-dense-multi-group-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

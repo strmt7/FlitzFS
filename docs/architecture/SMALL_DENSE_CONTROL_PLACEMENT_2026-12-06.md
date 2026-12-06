@@ -270,6 +270,40 @@ remain unchanged.
 [Exact combined receipt](../evidence/cloud-small-dense-combined-2026-12-06.json) ·
 [Delta after both earlier isolated patches](../evidence/cloud-small-dense-combined-shadow.patch)
 
+## Native multi-group lifetime
+
+An additional 2 MiB raw native-file lineage grows beyond the actual
+first allocator group in current and both combined geometries. The
+adaptive discovery control needs 63 overwrites at current 4 KiB,
+59 in both compact 4 KiB variants, and 61 at 64 KiB. Do not
+compare those unequal histories as performance. The matched matrix
+uses 63 and 61 overwrites respectively in all three variants, with
+the same acknowledged bytes and witness. A held selected reader
+survives publication; a separate held current reader verifies data
+while the predecessor allocation is retired, the second-group
+payload moves, and the ordinary backing tail is shortened.
+The independent CPU reader then verifies selection, a subsequent
+write and a second reopen.
+
+| Matched 4 KiB history | Current | Combined selector | Combined roots |
+|---|---:|---:|---:|
+| Peak occupied bytes | 275,316,736 | 275,120,128 | 274,857,984 |
+| After tail retirement | 4,915,200 | 4,718,592 | 4,587,520 |
+| Complete provider reads | 465,603,392 | 455,898,080 | 455,635,488 |
+| Complete provider writes | 538,699,312 | 538,394,000 | 537,718,217 |
+| Flushes | 458 | 458 | 456 |
+
+All three use 68 matched retirement steps. Both compact variants
+retain their exact persisted outer version across relocation and
+extended anchors, and both save 245,728 independently reopened
+read bytes after the subsequent write. All fixed raw and pinned
+codec transcripts match within each arm; all wider-unit full
+transcripts match across arms. The six adaptive and twelve fixed
+executions are modeled, not physical durability or live performance.
+
+[Exact multi-group receipt](../evidence/cloud-small-dense-multi-group-2026-12-06.json) ·
+[Independent fixture patch](../evidence/cloud-small-dense-multi-group-fixture.patch)
+
 ## Implementation order and refusal criteria
 
 1. Keep actual eager, deferred-before-settlement and deferred-after-settlement
@@ -297,8 +331,9 @@ remain unchanged.
    relocation across groups and tail retirement. Recheck all existing
    allocation and selected-image contracts rather than only the new size.
    The first boundary, fragmentation, peer-loss and move controls pass;
-   the five named lineage fixtures also pass. Keep substantially larger
-   multi-group native lifetime cases open.
+   the five named lineage fixtures and the >250 MiB matched native
+   multi-group history also pass. Keep broader capacity/geometry
+   and actual provider cases open.
 4. Compare current and candidate at every modeled initialization and
    steady-state publication boundary, including the existing relocation
    intent and directory/anchor generation changes. Enumerate independent

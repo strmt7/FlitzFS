@@ -1,0 +1,121 @@
+--- a/tests/test_native_volume_file.cpp
++++ b/tests/test_native_volume_file.cpp
+@@ -1447,0 +1448 @@
++  std::uint64_t written_bytes=0,write_calls=0;
+@@ -1486,0 +1488 @@
++    written_bytes+=input.size();++write_calls;
+--- /dev/null
++++ b/tests/multi_group_lineage.cpp
+@@ -0,0 +1,112 @@
++#include <charconv>
++// Independent modeled native lineage using the unchanged source fixture
++// providers and lifecycle helpers. The companion fixture adds I/O counters.
++#define main existing_fixture_main
++#include "test_native_volume_file.cpp"
++#undef main
++
++namespace {
++struct CrossSchedule {
++  std::uint32_t failure_unit;
++  bool compact;
++  unsigned fixed_overwrites;
++  std::uint64_t group_end() const noexcept {
++    return (compact?2+3835ULL:4+4091ULL)*kStoreCommitUnit;
++  }
++};
++void report_provider(std::string_view phase,const DenseStrideRam& backing) {
++  std::cout<<phase<<" file_bytes="<<backing.extent()<<" read_bytes="<<backing.read_bytes
++      <<" read_calls="<<backing.read_calls<<" written_bytes="<<backing.written_bytes
++      <<" write_calls="<<backing.write_calls<<" flushes="<<backing.flushes<<" operations="<<backing.calls<<'\n';
++}
++void run_cross(CrossSchedule schedule) {
++  constexpr auto limit=cross_fixture_limits.maximum_physical_bytes;
++  auto backing=std::make_shared<DenseStrideRam>(limit);
++  backing->failure_unit=schedule.failure_unit;
++  NativeCrossFixture result;
++  auto& [expected,before,after,peak,overwrites,steps]=result;
++  const auto group_end=schedule.group_end(),second_payload=group_end+2*kStoreCommitUnit;
++  std::uint64_t ingress=0;
++  {
++    auto session=NativeVolumeFile::create_dense(backing,limit,id(61),id(62),cross_fixture_limits,raw);
++    expected=data(cross_fixture_payload_bytes,16043);
++    put(session,"payload",expected);put(session,"witness",witness_bytes);
++    auto size=session.dense_file_space().value().file_end;
++    while(schedule.fixed_overwrites?overwrites<schedule.fixed_overwrites:size<=second_payload) {
++      require(++overwrites<100,"bounded cross-group history exceeded its schedule");
++      for(std::size_t at=0;at<expected.size();at+=kNativeExtentBytes)expected[at]^=std::byte{1};
++      update(session,expected);
++      size=session.dense_file_space().value().file_end;
++    }
++    require(size>second_payload,"matched native history did not enter the second group");
++    ingress=size;
++    report_provider("cross_ingress",*backing);
++    require(session.persistent_reclamation_pending(),"matched native history did not admit replacement");
++    {
++      const auto held=session.snapshot();
++      require(stage_compaction(session)==Reclaim::ready &&
++          session.advance_persistent_reclamation({})==Reclaim::published,"matched image switch failed across groups");
++      require(session.advance_persistent_reclamation({})==Reclaim::pinned &&
++          held.read("payload",0,cross_fixture_payload_bytes)==expected,"matched image lost its held old reader");
++    }
++    peak=session.dense_file_space().value().file_end;
++    require(peak>ingress,"matched replacement did not extend the history");
++    for(unsigned i=0;session.persistent_reclamation_pending();++i) {
++      require(i<limit/kStoreMaxTransactionBytes && session.advance_persistent_reclamation({})==Reclaim::retiring,
++          "matched native source retirement did not settle");
++    }
++    before=session.dense_file_space().value();
++    require(before.allocated_file_bytes && before.file_end>second_payload &&
++        before.interior_reusable_bytes>group_end/2,"matched rotation did not release prior reusable holes");
++    report_provider("cross_before_tail",*backing);
++    const auto held=session.snapshot();
++    while(session.persistent_reclamation_pending(true)) {
++      const auto progress=session.advance_persistent_reclamation({},true);
++      if(progress==Reclaim::idle)break;
++      require(progress==Reclaim::retiring && ++steps<2*limit/kStoreMaxTransactionBytes,
++          "matched cross-group maintenance exceeded its bound");
++      require(held.read("witness",0,1000)==witness_bytes,"matched held witness changed during relocation");
++    }
++    after=session.dense_file_space().value();
++    require(after.file_end<group_end && after.owned_payload_bytes==before.owned_payload_bytes &&
++        after.allocated_file_bytes && *after.allocated_file_bytes<*before.allocated_file_bytes &&
++        held.read("payload",0,cross_fixture_payload_bytes)==expected,
++        "matched native tail did not retain live allocation and data");
++    report_provider("cross_after_tail",*backing);
++  }
++  const auto expected_version=static_cast<std::byte>(schedule.compact?5:2);
++  std::byte a{},b{};
++  backing->read_exact(8,{&a,1});backing->read_exact(kStoreCommitUnit+8,{&b,1});
++  require(a==expected_version && b==a,"matched native relocation did not retain the expected persisted geometry");
++  auto first=backing->replay();
++  verify_cross_fixture(NativeVolumeFile::inspect(first,id(61)),expected);
++  require(!first->calls,"matched independent reopen wrote");
++  report_provider("cross_independent",*first);
++  {
++    auto writer=NativeVolumeFile::resume(backing,id(61),raw);
++    append_cross_fixture_edit(writer,expected);
++  }
++  auto final=backing->replay();verify_cross_fixture(NativeVolumeFile::inspect(final,id(61)),expected);
++  require(!final->calls,"matched final independent reopen wrote");
++  report_provider("cross_total",*backing);report_provider("cross_final_independent",*final);
++  std::cout<<"cross_result failure_unit="<<schedule.failure_unit<<" compact="<<schedule.compact
++      <<" fixed_overwrites="<<schedule.fixed_overwrites<<" group_end="<<group_end
++      <<" ingress="<<ingress<<" overwritten="<<overwrites<<" peak_eof="<<peak
++      <<" before_eof="<<before.file_end<<" after_eof="<<after.file_end
++      <<" before_owned="<<before.owned_payload_bytes<<" after_owned="<<after.owned_payload_bytes
++      <<" steps="<<steps<<" independent_reopen=1 continued_write=1 held_reader=1 upgraded_anchors=2\n";
++}
++}
++int main(int argc,char** argv) {
++  try {
++    require(argc==4,"expected failure unit, layout and fixed overwrite count");
++    const std::string_view unit=argv[1],layout=argv[2],count=argv[3];
++    require(unit=="4096" || unit=="65536","unsupported modeled failure unit");
++    require(layout=="legacy" || layout=="compact","unsupported modeled layout");
++    require(layout=="legacy" || unit=="4096","compact model requires 4 KiB");
++    unsigned fixed=0;const auto [end,err]=std::from_chars(count.data(),count.data()+count.size(),fixed);
++    require(err==std::errc{} && end==count.data()+count.size() && fixed<100,"invalid bounded history count");
++    run_cross({unit=="4096"?4096U:65536U,layout=="compact",fixed});
++    std::cout<<"PASS matched multi-group "<<checks<<" checks\n";return 0;
++  }catch(const std::exception& e){std::cerr<<"after "<<checks<<" checks: "<<e.what()<<'\n';return 1;}
++}

@@ -2359,6 +2359,12 @@ production and reduces provider reads/writes. Compact inner roots
 can further reduce extent, but retained reopens and lifecycle
 work differ; keep the choice explicit.
 [Combined geometry receipt](../evidence/cloud-small-dense-combined-2026-12-06.json)
+The >250 MiB native-image history now has equal 63/61-overwrite
+controls across all three layouts. It retains held readers through
+selection and relocation, retires the second-group tail, and resumes
+a subsequent exact write. The fixed raw and codec transcripts
+match, with the same control-allocation savings at 4 KiB.
+[Multi-group receipt](../evidence/cloud-small-dense-multi-group-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache
