@@ -37,7 +37,12 @@ the first parent (or true root); a shallow checkout missing its parent
 refuses instead of reporting all existing receipts as additions. The
 [actual navigation measurements](../evidence/cloud-bounded-evidence-navigation-2026-12-06.json)
 show the bounded output on six recent large receipts; the full data remains
-available for deliberate source review.
+available for deliberate source review. The navigator keeps the CMake
+developer-tool Python 3.9 minimum: the 3.9.25, 3.12.14 and 3.13.5
+interpreters reproduce the same exact commit views and unit tests. Use
+a supported current Python for normal development; the 3.9 interpreter
+was isolated for compatibility qualification.
+[Compatibility evidence](../evidence/cloud-context-python-compatibility-2026-12-06.json)
 
 For a scoped semantic search, pass `--limit 2` to
 `tools/dev/semantic_search.py`. The runner keeps source and match receipts in

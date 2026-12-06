@@ -2194,6 +2194,12 @@ for the full product criteria.
 | [Exact baseline and candidate evaluator](../../tools/dev/evaluate_cold_output_buffers.py) | `e0fa2b6844f9d762b4229b3b0f037ff357ec1b9b` | 1–108 | Prior complete price and source inventory, ordered exact record digest, actual capacity bounds, separate timing/aggregate receipts. |
 | [Buffer receipt negative controls](../../tools/dev/test_evaluate_cold_output_buffers.py) | `f0dbcd3bb5a7d6f7be5965eba04a0236f33c1d98` | 1–25 | Refuse changed recipe, capacity/growth, or unsupported codec receipt. |
 
+### December 6 developer navigator minimum-Python compatibility
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Deferred annotations for the bounded exact resolver](../../tools/dev/repo_evidence.py) | `0fd24303acf0348e83fb6fe12db056b75ad98978` | 1–183 | Preserve the declared developer Python 3.9 minimum without eager union evaluation; exact actual 3.9.25, 3.12.14 and 3.13.5 unit/commit-view results; no runtime codec change. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

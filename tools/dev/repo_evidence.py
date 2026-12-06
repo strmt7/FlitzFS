@@ -1,5 +1,7 @@
 """Route exact repository receipts and expose bounded JSON Pointer views."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 import json
 from pathlib import PurePosixPath
@@ -91,6 +93,7 @@ def unique_object(pairs):
 
 
 def reject_constant(value):
+    """Refuse non-JSON numeric constants rather than normalize them."""
     raise ValueError(f"Invalid JSON constant: {value}")
 
 

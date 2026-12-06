@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "parent": "511fdba1178844999d024416e24d9719d4742b9f",
+  "source_tree": "5f3e68b763b0c9bfb83d254a37847f91d9167705",
+  "production_runtime_changed": false,
+  "reason": "Developer tools have a CMake-discovered Python 3.9 minimum; postpone evaluation of str | None annotations.",
+  "runtimes": [
+    {
+      "version": "3.9.25",
+      "unit_tests": 15,
+      "test_log_sha256": "dc93e1ad8c71598c3eb66567fa8d82decd8763a2bb977499ab18ee5efdb2ed29"
+    },
+    {
+      "version": "3.12.14",
+      "unit_tests": 15,
+      "test_log_sha256": "c39c88100a3b6b5a07400fd4f9264af9dcb67d8bf0752a29fda6fee19edc8cbc"
+    },
+    {
+      "version": "3.13.5",
+      "unit_tests": 15,
+      "test_log_sha256": "cd718e54215dc9ad2963fc6b559a6eb5465f636d4af07d7f27ce78b7fb57e926"
+    }
+  ],
+  "python39_private_runtime": {
+    "tool": "uv 0.13.9",
+    "managed_build": "cpython-3.9.25-linux-x86_64-gnu",
+    "scope": "owned scratch install only, no system interpreter or product dependency change",
+    "interpreter_sha256": "84c920f304e265c53096e42d83309c6f7b829988f937a7dd15c24eebcb63f59a",
+    "install_log_sha256": "d1df12624acaedc24f0c0ab3eb4fdb0efb436a49e34e0f7c76a2ee23d2f854ed"
+  },
+  "actual_exact_commit_views": {
+    "commit": "511fdba1178844999d024416e24d9719d4742b9f",
+    "index_pointer": "/aggregate",
+    "value_pointer": "/aggregate/candidate/growths",
+    "value": 6289,
+    "index_sha256": "f83f0b65dbd40e236adad73695347477721c3082cf0ba249d6fe547187df6357",
+    "value_sha256": "81c1741546ccb3eb0b36e316da619fe26a2e81780aaf639bc8d884c54cb89e2e",
+    "all_three_interpreters_exact": true
+  },
+  "mapped_receipts_strict_python39": 496,
+  "source_review": {
+    "files": 605,
+    "lines": 185636,
+    "unreviewed_files": 0
+  },
+  "hosted_runtime_predecessor": [
+    {
+      "name": "Native compressed-store RAM comparison",
+      "id": 47609079637,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Pinned compression-mechanism reference checks",
+      "id": 47609079662,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Isolated semantic source routing",
+      "id": 47609079660,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Windows runtime digest and same-source RAM comparison",
+      "id": 47609079712,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Experimental Windows volume application qualification",
+      "id": 47609079681,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Native store process-interruption recovery",
+      "id": 47609079635,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Bounded locked-RAM host-probe qualification",
+      "id": 47609079587,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Compact root-3 Windows process-interruption recovery",
+      "id": 47609079619,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Relocated self-contained CPU qualification",
+      "id": 47609079624,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Safe CPU and native callback checks",
+      "id": 47609079642,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Native Windows metadata process-interruption recovery",
+      "id": 47609079656,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Commit-bound source evidence",
+      "id": 47609079713,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "release_gate_status": "All twelve stable owner gates remain open; no owner device or GPU qualification in this continuation.",
+  "owner_device_or_gpu_qualification": false,
+  "release": false,
+  "documentation_audit": {
+    "markdown_files": 184,
+    "local_references": 5555,
+    "missing_paths": 0,
+    "unmatched_anchors": 0
+  }
+}
