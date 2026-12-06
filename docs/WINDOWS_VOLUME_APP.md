@@ -81,6 +81,12 @@ Unrelated data and the partial copy remain unchanged. This is a
 development package-lifecycle control, not an installed upgrade or
 uninstaller.
 [Package-lifecycle qualification](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+The exact hosted `9340058` Explorer CPU job passed the two selected-package
+loader cases, the partial-copy refusal and owned retirement controls.
+All 48 recorded attachment, recovery and package process trees retired
+with zero residual children. Neither a distinct installed upgrade nor
+an uninstaller was exercised.
+[Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 [MSVC runtime selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_MSVC_RUNTIME_LIBRARY.html) ·
 [WinFsp stable SDK](https://github.com/winfsp/winfsp/releases/tag/v2.2) ·
 [Relocated bundle evidence](evidence/windows-private-volume-bundle-2026-11-26.json)

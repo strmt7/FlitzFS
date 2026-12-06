@@ -320,6 +320,12 @@ The fixture requires non-increase for each of its 144 individual
 directories and exact first-page reads on early stop. Recheck
 installed WinFsp buffer behavior and timing separately.
 [Callback query scope](evidence/cloud-directory-query-scope-2026-12-06.json)
+The exact hosted `a944d03` native lane passed 294 tests. The
+385-entry complete wide query read 359,899 rather than 689,995 provider
+bytes (47.84% lower); narrow traversal, short output and the smaller
+39-entry query were unchanged. No writes were observed. This is a native
+callback counter, not installed filesystem latency.
+[Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
 [Indexed namespace contract](INODE_RECORD_NAMESPACE.md) ·
 [On-disk store contract](OBJECT_STORE_FORMAT.md) ·
@@ -1031,10 +1037,11 @@ counts and complete read, write and image bytes for the mounted trace.
   The development CPU Explorer package lifecycle now checks
   manifest-last relocation, incomplete-copy refusal and same-source
   side-by-side reselection/retirement while preserving unrelated data.
-  Keep the actual native loader receipt and the independent previous
-  bundle. Distinct installed upgrade, rollback and removal remain
+  The exact hosted loader receipt verifies both selections and 48 retired
+  command trees. Distinct installed upgrade, rollback and removal remain
   separate gates; this is not an installer.
-  [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+  [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
+  [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
   The hosted CPU Explorer profile now stages all nine notice/source files
   as manifest-bound components, with exact pinned WinFsp license bytes and
   in-app and documentation attribution. The actual native receipt and
@@ -1177,11 +1184,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    The named-file copy and readback adapter now accepts the exact
    pinned CMake, Go, PostgreSQL and SQLite revision fixtures. All
    four sources were reconstructed and independently decoded; the
-   native hosted lane will verify both compression modes and each
-   file/directory inventory and amount. Retain these correctness
+   exact hosted lane verified both compression modes and each
+   file/directory inventory and amount, all four named pairs and the
+   seeded pair. Retain these correctness
    witnesses, then repeat the same named cohorts on matched
    supported-client targets with complete volume and protection costs.
-   [Named NTFS witness](evidence/cloud-named-ntfs-reference-2026-12-06.json)
+   [Named NTFS witness](evidence/cloud-named-ntfs-reference-2026-12-06.json) ·
+   [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

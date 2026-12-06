@@ -2420,6 +2420,12 @@ while that call runs. A first completed page keeps no retained
 scratch object. Compare provider calls and bytes, not installed
 latency or a claimed allocator peak.
 [Callback query scope](evidence/cloud-directory-query-scope-2026-12-06.json)
+The exact hosted `a944d03` native lane passed 294 tests. The
+385-entry complete wide query read 359,899 rather than 689,995 provider
+bytes (47.84% lower); narrow traversal, short output and the smaller
+39-entry query were unchanged. No writes were observed. This is a native
+callback counter, not installed filesystem latency.
+[Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
 ### Attribute identical-base representation differences
 
@@ -4717,6 +4723,24 @@ fixtures on the real host, and charge complete protected FlitzFS
 images separately from per-file NTFS amounts. No guest result is a
 real-host compression or latency ranking.
 [Local named witness](evidence/cloud-named-ntfs-reference-2026-12-06.json)
+The exact hosted `c1dce4c` driver-free guest passed all four named pairs
+and the seeded 4,109-operation pair. Both modes retained the exact
+55-file/32-directory named inventories; all downloaded allocation rows
+match the independently reconstructed fixture hashes and lengths. The
+guest reported 4 KiB NTFS allocation units. These are per-file values,
+not physical-volume occupancy or comparative throughput.
+
+| Frozen revision cohort | Logical bytes | Plain allocation | Native-compressed allocation |
+|---|---:|---:|---:|
+| CMake | 1,029,792 | 1,073,152 | 503,808 |
+| Go | 376,424 | 397,312 | 258,048 |
+| PostgreSQL | 1,321,798 | 1,347,584 | 823,296 |
+| SQLite | 1,270,179 | 1,306,624 | 733,184 |
+
+The independently reconciled per-file standard-allocation sum includes
+the file rounding reported by NTFS; it excludes filesystem metadata and
+protection costs.
+[Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
 ## Measurements and anti-bias rules
 

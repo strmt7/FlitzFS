@@ -293,6 +293,9 @@ execution and mounted client behavior in the Windows hardware run.
    retain exact flat and first-page behavior. Scope these counters
    to RAM rather than installed callback timing.
    [Callback query scope](../evidence/cloud-directory-query-scope-2026-12-06.json)
+   The exact hosted native callback arm passed 294 tests; wide 385-entry
+   provider bytes dropped 47.84%, with narrow and short controls equal.
+   [Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
    Pair adjacent data reads within the protected stripe audit while preserving
    per-unit verification and recovery. The matched sealed reopen uses about
    15% fewer backing calls at the same byte count and retains the full audit
@@ -2147,10 +2150,11 @@ Before enabling automatic retirement, implement these steps.
    same-source copy and retires only an exact unchanged disposable
    replacement. A foreign file in the replacement refuses retirement;
    the prior package, partial output and separate data fixture remain.
-   The six portable tests pass on Python 3.9 and 3.12. Native hosted
-   loader execution is pending; distinct installed upgrades, signed
+   The six portable tests pass on Python 3.9 and 3.12. Both exact native
+   loader cases passed; all 48 command trees retired. Distinct installed upgrades, signed
    delivery and owner-device removal remain open.
-   [Package lifecycle](../evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+   [Package lifecycle](../evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
+   [Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
    The source-bound CPU Explorer profile now includes nine exact notice
    and source files. The pinned publisher WinFsp license is byte-exact,
    the existing CPU app notices remain identical, and the Credits menu
@@ -2291,10 +2295,13 @@ local rebuild matched all four manifests (55 files, 32 directories,
 3,998,193 logical bytes). The portable comparator checks the complete
 native output inventory and each file digest independently, then
 joins separate allocation totals for plain and compressed NTFS.
-Native hosted execution is pending. Keep this named copy-only
+The exact native hosted run matched all four named pairs and the
+seeded pair, with all raw allocation rows independently reconciled.
+Keep this named copy-only
 accounting separate from the seeded mutation trace, mounted recovery
 and installed real-host compression measurements.
-[Named NTFS witness](../evidence/cloud-named-ntfs-reference-2026-12-06.json)
+[Named NTFS witness](../evidence/cloud-named-ntfs-reference-2026-12-06.json) ·
+[Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

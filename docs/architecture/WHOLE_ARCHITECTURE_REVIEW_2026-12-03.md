@@ -232,6 +232,12 @@ backing bytes and 2,397 calls in total; page-size 1 and 17 controls
 also improve. The earlier public-scratch pilot produced the same
 counter rows, but the visitor better expresses the lifetime.
 [Callback query scope](../evidence/cloud-directory-query-scope-2026-12-06.json)
+The exact hosted `a944d03` native lane passed 294 tests. The
+385-entry complete wide query read 359,899 rather than 689,995 provider
+bytes (47.84% lower); narrow traversal, short output and the smaller
+39-entry query were unchanged. No writes were observed. This is a native
+callback counter, not installed filesystem latency.
+[Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
 ### 3. Group by similarity and expected time together
 

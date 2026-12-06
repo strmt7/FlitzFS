@@ -2985,10 +2985,12 @@ source-pinned tools, helper/tray and module verification.
    side-by-side relocation, manifest-last completion, refusal of an
    incomplete copy and explicit previous-copy reselection. Its
    disposable retirement rechecks every component before deleting only
-   known files; unrelated data and partial copies remain. Repeat on the
-   native lane, then use frozen distinct supported versions for the
+   known files; unrelated data and partial copies remain. Both native
+   loader arms passed, along with all 48 process retirements. Next use
+   frozen distinct supported versions for the
    actual installed update and rollback.
-   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
+   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
+   [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 9. Produce a component manifest/SBOM, licenses/notices, exact source/build binding,
    trusted update metadata and anti-rollback/compatibility checks appropriate to
    the supported update policy. Distinguish a local digest from vendor provenance.
