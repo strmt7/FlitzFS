@@ -137,6 +137,10 @@ decoded page size is 8,216 bytes. An empty page is removed.
 Each directory page and bounded inode range batch can reuse the last
 checked packed inode page while reading its selected checkpoint. The
 cache belongs to the call and its existing snapshot and backing pin.
+A whole directory listing retains that same single checked packed inode
+page across its internal bounded name pages, appending verified entries
+directly to the final result. Each separate public page call has its own
+query and cache; no namespace-wide or persistent cache is introduced.
 Directory enumeration still checks each child's parent and name. An inode
 range batch accepts up to 1,024 requests and 4 MiB of requested data.
 `NativeFilesystemSnapshot::read_inode_ranges` returns results in request

@@ -353,7 +353,8 @@ class IndexedVolumeView final {
     std::size_t prefix_units,depth;
   };
   ListingDirectory listing_directory(std::uint64_t directory) const;
-  IndexedDirectoryPage list_page(const ListingDirectory&,std::string_view after,std::size_t maximum) const;
+  std::optional<std::string> append_list_page(const ListingDirectory&,std::string_view after,
+      std::size_t maximum,InodePageCache&,std::vector<NativeFileInfo>& output) const;
   IndexedInodeInput referenced_inode(std::uint64_t id,InodeReference=InodeReference::live,
       InodePageCache* pages=nullptr) const;
   std::uint64_t verify_namespace(const IndexedInodeInput&,std::size_t path_units,unsigned components,

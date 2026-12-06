@@ -2947,7 +2947,10 @@ std::optional<NativeDirectoryRecordPage> IndexedVolumeView::directory_records(st
 }
 IndexedDirectoryPage IndexedVolumeView::list(std::uint64_t directory,std::string_view after,std::size_t maximum) const {
   const auto query=store_.scoped_query();
-  return list_page(listing_directory(directory),after,maximum);
+  IndexedDirectoryPage result;
+  InodePageCache pages;
+  result.after=append_list_page(listing_directory(directory),after,maximum,pages,result.entries);
+  return result;
 }
 IndexedVolumeView::ListingDirectory IndexedVolumeView::listing_directory(std::uint64_t directory) const {
   const auto parent=inode(directory);
@@ -2958,40 +2961,39 @@ IndexedVolumeView::ListingDirectory IndexedVolumeView::listing_directory(std::ui
   const auto depth=static_cast<std::size_t>(std::count(prefix.begin(),prefix.end(),'/'));
   return {directory,parent.lifetime,std::move(prefix),units,depth};
 }
-IndexedDirectoryPage IndexedVolumeView::list_page(const ListingDirectory& directory,std::string_view after,
-    std::size_t maximum) const {
+// Append one checked name page to the caller's output. The continuation is
+// exclusive; the caller owns the single decoded inode-page cache for its query.
+std::optional<std::string> IndexedVolumeView::append_list_page(const ListingDirectory& directory,
+    std::string_view after,std::size_t maximum,InodePageCache& pages,std::vector<NativeFileInfo>& output) const {
   bool more=false;
-  const auto records=index_.list(directory.inode,after,maximum,&more);
+  auto records=index_.list(directory.inode,after,maximum,&more);
   if(!records.empty() && directory.lifetime!=IndexedLifetime::linked)
     fail(Code::corrupt,"indexed deleted directory retains visible entries");
   if(!records.empty() && directory.depth>=kIndexedPathDepth)
     fail(Code::corrupt,"indexed directory exceeds native path depth");
-  IndexedDirectoryPage result;
-  result.entries.reserve(records.size());
   const auto limit=root_.name_profile?kIndexedPathUnits:240;
-  InodePageCache pages;
+  if(output.empty())output.reserve(records.size());
   for(const auto& record:records) {
     const auto child=referenced_inode(record.value,InodeReference::live,&pages);
     if(child.parent!=directory.inode || name_key(child.name)!=record.key.name ||
         directory.prefix_units+indexed_utf16_length(child.name)>limit)
       fail(Code::corrupt,"indexed directory entry differs from inode");
-    result.entries.push_back(file_info(child,directory.prefix+child.name));
+    output.push_back(file_info(child,directory.prefix+child.name));
   }
-  if(more)result.after=records.back().key.name;
-  return result;
+  if(more)return std::move(records.back().key.name);
+  return {};
 }
 std::vector<NativeFileInfo> IndexedVolumeView::list_all(std::uint64_t directory) const {
-  // All pages use the same immutable directory binding. Each public page call
-  // still verifies its own ancestry, and each child is checked below that binding.
+  // All pages use the same immutable directory binding and single decoded
+  // inode-page cache. Append directly without intermediate result vectors.
+  // Each public page call still verifies its own ancestry and child bindings.
   const auto query=store_.scoped_query();
   const auto parent=listing_directory(directory);
   std::vector<NativeFileInfo> entries;
+  InodePageCache pages;
   std::optional<std::string> after;
   do {
-    auto page=list_page(parent,after?std::string_view(*after):std::string_view{},128);
-    entries.insert(entries.end(),std::make_move_iterator(page.entries.begin()),
-        std::make_move_iterator(page.entries.end()));
-    after=std::move(page.after);
+    after=append_list_page(parent,after?std::string_view(*after):std::string_view{},128,pages,entries);
   }while(after);
   return entries;
 }

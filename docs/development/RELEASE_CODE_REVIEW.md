@@ -2200,6 +2200,15 @@ for the full product criteria.
 |---|---|---|---|
 | [Deferred annotations for the bounded exact resolver](../../tools/dev/repo_evidence.py) | `0fd24303acf0348e83fb6fe12db056b75ad98978` | 1–183 | Preserve the declared developer Python 3.9 minimum without eager union evaluation; exact actual 3.9.25, 3.12.14 and 3.13.5 unit/commit-view results; no runtime codec change. |
 
+### December 6 whole indexed listing page reuse
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Whole and bounded directory reads](../../src/native_indexed_volume.cpp) | `9464bfe483df17e459790147b4f10f24b9121399` | 1–3905 | One shared append helper retains original keyset pagination, directory ancestry, child identity/name/path checks and query-scoped single inode page; whole output avoids intermediate vectors. |
+| [Private indexed view interface](../../src/native_indexed_volume.hpp) | `667158cf31f3137dc3d55332b7e2625c86f5fa01` | 1–399 | Caller-owned checked inode-page scratch/output and exclusive continuation; no public or persisted ABI change. |
+| [Listing boundary and layout matrix](../../tests/test_native_indexed_volume.cpp) | `94b7902a2edf9b180d5cc8c65264ff1b21b2ed76` | 1–4004 | Six exact RAM profiles over adjacent directory sizes, shuffled/ordered and standalone/packed layouts, all public fields, writer inspection and retained rename; original deep listing control unchanged. |
+| [Register bounded directory matrix](../../CMakeLists.txt) | `39985b43e1314fb227041b8cad635cf091a3fb01` | 1–1629 | Adds one CPU-only test to the existing indexed target with finite timeout. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

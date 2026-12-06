@@ -271,6 +271,17 @@ execution and mounted client behavior in the Windows hardware run.
    1,182 and bytes from 713,520 to 507,104. Every row matched public pages,
    including the original spelling in the snapshot held across an ancestor move.
    [Full listing evidence](../evidence/cloud-full-directory-listing-2026-12-03.json)
+   December 6: keep the existing keyset traversal. A two-variant
+   cursor replacement retains exact listing results but increases
+   packed read traffic; reject it. Append checked name pages directly
+   to the whole-list output and retain the existing single decoded
+   inode-page cache across internal pages. Six matched 1,354-entry
+   matrices cover empty/1/63/64/65/129/1,025/7-entry neighboring
+   directories, both failure units and shuffled/ordered layouts.
+   Ordered packed whole reads fall by 12 calls and 8,847 bytes per
+   geometry, all other provider receipts and every public page exact.
+   No new cache budget or persisted representation.
+   [Whole-listing page reuse](../evidence/cloud-indexed-listing-reuse-2026-12-06.json)
    Pair adjacent data reads within the protected stripe audit while preserving
    per-unit verification and recovery. The matched sealed reopen uses about
    15% fewer backing calls at the same byte count and retains the full audit

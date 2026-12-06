@@ -1284,6 +1284,14 @@ The Btrfs developer documentation provides a current reference for grouping
 metadata by stable inode IDs and indexing directory entries separately.
 [Serializer evidence](evidence/native-inode-serialization-2026-11-17.json), [Btrfs trees](https://btrfs.readthedocs.io/en/latest/dev/dev-btrees.html)
 
+For whole listings, preserve the checked single inode-page cache across
+internal bounded name pages and append directly to the final output.
+The six matched December 6 matrices preserve every public paginated
+result and retained directory move; ordered packed reads fall by
+12 calls and 8,847 bytes at both units, others tie. Do not replace the
+keyset traversal with the rejected cursor variants.
+[Whole-listing page reuse](evidence/cloud-indexed-listing-reuse-2026-12-06.json)
+
 The object-backed [ordered name index](NATIVE_PAGED_BACKEND.md#ordered-name-pages-for-the-scalable-namespace)
 implements checked name lookup, keyset enumeration and atomic edits for E01.
 The Windows fixture exercised 1,511 name bindings, and 63 interrupted renames

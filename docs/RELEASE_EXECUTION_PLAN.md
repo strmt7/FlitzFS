@@ -300,6 +300,16 @@ memory-backed retirement trial retained a reader across
 the selector switch and checked the changed directory pairs before reuse,
 including when a foreground write requested the range. Qualify provider
 fences and bind a durable summary before testing faster admission.
+The December 6 whole-listing refactor retains the existing checked
+keyset order, one query-scoped last inode page and direct output
+append. The six matched RAM matrices preserve every public page
+and retained ancestor-move result; ordered packed full listings
+read 586,038 rather than 594,885 bytes at each tested failure unit.
+Shuffled and standalone controls tie; two cursor alternatives were
+rejected because packed backing reads grew. This is whole-list API
+work, not an installed WinFsp latency claim.
+[Whole-listing page reuse](evidence/cloud-indexed-listing-reuse-2026-12-06.json)
+
 [Indexed namespace contract](INODE_RECORD_NAMESPACE.md) ·
 [On-disk store contract](OBJECT_STORE_FORMAT.md) ·
 [Cloud ownership comparison](evidence/cloud-indexed-ownership-2026-11-30.json) ·

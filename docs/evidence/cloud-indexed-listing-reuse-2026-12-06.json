@@ -1,0 +1,466 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T04:53:03+00:00",
+  "base_commit": "4fcc5c226c984dcbf729ab134c0c5d3e43427883",
+  "base_tree": "49cf937f382708b12b7a858a2c12e764afdfc0b8",
+  "candidate_source_tree": "b394296c3558fd57608ee074e0230d13deff6024",
+  "candidate_blobs": {
+    "CMakeLists.txt": "39985b43e1314fb227041b8cad635cf091a3fb01",
+    "src/native_indexed_volume.cpp": "9464bfe483df17e459790147b4f10f24b9121399",
+    "src/native_indexed_volume.hpp": "667158cf31f3137dc3d55332b7e2625c86f5fa01",
+    "tests/test_native_indexed_volume.cpp": "94b7902a2edf9b180d5cc8c65264ff1b21b2ed76"
+  },
+  "method": {
+    "medium": "RAM, 4 KiB and 64 KiB failure units",
+    "directory_sizes": [
+      0,
+      1,
+      63,
+      64,
+      65,
+      129,
+      1025,
+      7
+    ],
+    "public_page_size": 17,
+    "internal_page_size": 128,
+    "mode": "standalone shuffled, packed shuffled, packed ordered",
+    "random_seed": 7181,
+    "checks": "All seven public fields, ordered names, writer inspection, retained reader versus moved directory, verify_all before and after.",
+    "candidate": "Reuse the existing single decoded inode page over one immutable list_all query. Append directly to final vector. Preserve the original keyset traversal and public page behavior."
+  },
+  "baseline": {
+    "test_only_tree": "8b246b50a9e94d51890c3522832cbab310b2c92d",
+    "patch": "docs/evidence/cloud-indexed-listing-reuse-baseline-2026-12-06.patch",
+    "patch_sha256": "e90ec0210b22a0f6224a88f9336fa4cca5e8a2c7eca93d3e2cba7e7a6a0a182d",
+    "confirmed_reapplied": true,
+    "matrix": [
+      {
+        "unit": 4096,
+        "packed": 0,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 5219,
+        "full_bytes": 15544210,
+        "paged_calls": 6466,
+        "paged_bytes": 18614304,
+        "writer_calls": 5259,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 4096,
+        "packed": 1,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 3942,
+        "full_bytes": 6889633,
+        "paged_calls": 5343,
+        "paged_bytes": 10133357,
+        "writer_calls": 3960,
+        "writer_bytes": 6870593,
+        "exact": 1
+      },
+      {
+        "unit": 4096,
+        "packed": 1,
+        "shuffled": 0,
+        "entries": 1354,
+        "full_calls": 567,
+        "full_bytes": 594885,
+        "paged_calls": 1934,
+        "paged_bytes": 3863212,
+        "writer_calls": 591,
+        "writer_bytes": 600421,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 0,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 5123,
+        "full_bytes": 15544210,
+        "paged_calls": 6250,
+        "paged_bytes": 18614304,
+        "writer_calls": 5163,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 1,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 3601,
+        "full_bytes": 6889633,
+        "paged_calls": 4822,
+        "paged_bytes": 10133357,
+        "writer_calls": 3619,
+        "writer_bytes": 6870593,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 1,
+        "shuffled": 0,
+        "entries": 1354,
+        "full_calls": 518,
+        "full_bytes": 594885,
+        "paged_calls": 1852,
+        "paged_bytes": 3863212,
+        "writer_calls": 542,
+        "writer_bytes": 600421,
+        "exact": 1
+      }
+    ],
+    "matrix_log_sha256": "e40b44b22f977119d5ffe002ab5a2ca9e8b8cf53fd022c7170a913aede87c22c"
+  },
+  "candidate": {
+    "matrix": [
+      {
+        "unit": 4096,
+        "packed": 0,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 5219,
+        "full_bytes": 15544210,
+        "paged_calls": 6466,
+        "paged_bytes": 18614304,
+        "writer_calls": 5259,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 4096,
+        "packed": 1,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 3942,
+        "full_bytes": 6889633,
+        "paged_calls": 5343,
+        "paged_bytes": 10133357,
+        "writer_calls": 3960,
+        "writer_bytes": 6870593,
+        "exact": 1
+      },
+      {
+        "unit": 4096,
+        "packed": 1,
+        "shuffled": 0,
+        "entries": 1354,
+        "full_calls": 555,
+        "full_bytes": 586038,
+        "paged_calls": 1934,
+        "paged_bytes": 3863212,
+        "writer_calls": 579,
+        "writer_bytes": 591574,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 0,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 5123,
+        "full_bytes": 15544210,
+        "paged_calls": 6250,
+        "paged_bytes": 18614304,
+        "writer_calls": 5163,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 1,
+        "shuffled": 1,
+        "entries": 1354,
+        "full_calls": 3601,
+        "full_bytes": 6889633,
+        "paged_calls": 4822,
+        "paged_bytes": 10133357,
+        "writer_calls": 3619,
+        "writer_bytes": 6870593,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 1,
+        "shuffled": 0,
+        "entries": 1354,
+        "full_calls": 506,
+        "full_bytes": 586038,
+        "paged_calls": 1852,
+        "paged_bytes": 3863212,
+        "writer_calls": 530,
+        "writer_bytes": 591574,
+        "exact": 1
+      }
+    ],
+    "matrix_log_sha256": "d9acfbaa42736b0a43f625bacb2afc501fd0d06521fed8eef1dbecf95aa762a1",
+    "ordered_packed_each_geometry": {
+      "full_read_calls_saved": 12,
+      "full_read_bytes_saved": 8847,
+      "writer_read_calls_saved": 12,
+      "writer_read_bytes_saved": 8847
+    },
+    "unchanged_shuffled_profiles": 4,
+    "unchanged_public_page_profiles": 6
+  },
+  "depth_12_control": {
+    "record": {
+      "files": 1024,
+      "depth": 12,
+      "full_read_calls": 1182,
+      "paged_read_calls": 1350,
+      "full_read_bytes": 507104,
+      "paged_read_bytes": 713520
+    },
+    "baseline_log_sha256": "a8b87945e7517baabcf50a86ab7cb526e6e766dfdc26f17dac1acd893108fb28",
+    "candidate_log_sha256": "a8b87945e7517baabcf50a86ab7cb526e6e766dfdc26f17dac1acd893108fb28"
+  },
+  "rejected_cursor_trials": {
+    "initial_matrix_test_tree": "b428aa21793ca81ad5fb01e6c2e9fe5df7971d6c",
+    "initial_matrix": [
+      {
+        "unit": 4096,
+        "packed": 0,
+        "entries": 1354,
+        "full_calls": 5219,
+        "full_bytes": 15544210,
+        "paged_calls": 6466,
+        "paged_bytes": 18614304,
+        "writer_calls": 5259,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 4096,
+        "packed": 1,
+        "entries": 1354,
+        "full_calls": 3942,
+        "full_bytes": 6889633,
+        "paged_calls": 5343,
+        "paged_bytes": 10133357,
+        "writer_calls": 3960,
+        "writer_bytes": 6870593,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 0,
+        "entries": 1354,
+        "full_calls": 5123,
+        "full_bytes": 15544210,
+        "paged_calls": 6250,
+        "paged_bytes": 18614304,
+        "writer_calls": 5163,
+        "writer_bytes": 15615282,
+        "exact": 1
+      },
+      {
+        "unit": 65536,
+        "packed": 1,
+        "entries": 1354,
+        "full_calls": 3601,
+        "full_bytes": 6889633,
+        "paged_calls": 4822,
+        "paged_bytes": 10133357,
+        "writer_calls": 3619,
+        "writer_bytes": 6870593,
+        "exact": 1
+      }
+    ],
+    "initial_matrix_log_sha256": "6bd0b80933d9ec52c83bf9d15148ba4165c6e58ee62431c6a9128fdb378c5840",
+    "variants": [
+      {
+        "name": "short_first_batch_then_cursor",
+        "matrix": [
+          {
+            "unit": 4096,
+            "packed": 0,
+            "entries": 1354,
+            "full_calls": 5198,
+            "full_bytes": 15468586,
+            "paged_calls": 6466,
+            "paged_bytes": 18614304,
+            "writer_calls": 5238,
+            "writer_bytes": 15539658,
+            "exact": 1
+          },
+          {
+            "unit": 4096,
+            "packed": 1,
+            "entries": 1354,
+            "full_calls": 3959,
+            "full_bytes": 6969762,
+            "paged_calls": 5343,
+            "paged_bytes": 10133357,
+            "writer_calls": 3977,
+            "writer_bytes": 6950722,
+            "exact": 1
+          },
+          {
+            "unit": 65536,
+            "packed": 0,
+            "entries": 1354,
+            "full_calls": 5102,
+            "full_bytes": 15468586,
+            "paged_calls": 6250,
+            "paged_bytes": 18614304,
+            "writer_calls": 5142,
+            "writer_bytes": 15539658,
+            "exact": 1
+          },
+          {
+            "unit": 65536,
+            "packed": 1,
+            "entries": 1354,
+            "full_calls": 3618,
+            "full_bytes": 6969762,
+            "paged_calls": 4822,
+            "paged_bytes": 10133357,
+            "writer_calls": 3636,
+            "writer_bytes": 6950722,
+            "exact": 1
+          }
+        ],
+        "matrix_log_sha256": "f9404dd25e7f9b74f3b0818ca864e577c39761b2bacaab1f71073298723020bf",
+        "deep_control": {
+          "files": 1024,
+          "depth": 12,
+          "full_read_calls": 1182,
+          "paged_read_calls": 1350,
+          "full_read_bytes": 514168,
+          "paged_read_bytes": 713520
+        },
+        "deep_control_log_sha256": "11d6d6e689e3b60c5ad8072deed307a59a34349e8ad3765643b6a4592e3bb170"
+      },
+      {
+        "name": "direct_cursor",
+        "matrix": [
+          {
+            "unit": 4096,
+            "packed": 0,
+            "entries": 1354,
+            "full_calls": 5210,
+            "full_bytes": 15517738,
+            "paged_calls": 6466,
+            "paged_bytes": 18614304,
+            "writer_calls": 5250,
+            "writer_bytes": 15588810,
+            "exact": 1
+          },
+          {
+            "unit": 4096,
+            "packed": 1,
+            "entries": 1354,
+            "full_calls": 3965,
+            "full_bytes": 6994338,
+            "paged_calls": 5343,
+            "paged_bytes": 10133357,
+            "writer_calls": 3983,
+            "writer_bytes": 6975298,
+            "exact": 1
+          },
+          {
+            "unit": 65536,
+            "packed": 0,
+            "entries": 1354,
+            "full_calls": 5114,
+            "full_bytes": 15517738,
+            "paged_calls": 6250,
+            "paged_bytes": 18614304,
+            "writer_calls": 5154,
+            "writer_bytes": 15588810,
+            "exact": 1
+          },
+          {
+            "unit": 65536,
+            "packed": 1,
+            "entries": 1354,
+            "full_calls": 3624,
+            "full_bytes": 6994338,
+            "paged_calls": 4822,
+            "paged_bytes": 10133357,
+            "writer_calls": 3642,
+            "writer_bytes": 6975298,
+            "exact": 1
+          }
+        ],
+        "matrix_log_sha256": "a32803ff21914dc4ed5db564ec41d0d94925b3258e2fec3abf7fe905ae6debb6",
+        "deep_control": {
+          "files": 1024,
+          "depth": 12,
+          "full_read_calls": 1182,
+          "paged_read_calls": 1350,
+          "full_read_bytes": 514168,
+          "paged_read_bytes": 713520
+        },
+        "deep_control_log_sha256": "11d6d6e689e3b60c5ad8072deed307a59a34349e8ad3765643b6a4592e3bb170"
+      }
+    ],
+    "decision": "Reject both: shuffled packed full listings and the deep ordered control read more bytes, despite exact results. Name-index source unchanged."
+  },
+  "qualification": {
+    "codecs": {
+      "tests_passed": [
+        "bounded_native_name_index",
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants"
+      ],
+      "ctest_log_sha256": "7e2ddaa98f4a52beeb824eafbb069a6d8e82cd978e8a40c955ce0e27fc57deee",
+      "matrix_log_sha256": "d9acfbaa42736b0a43f625bacb2afc501fd0d06521fed8eef1dbecf95aa762a1",
+      "exact_records": 6
+    },
+    "raw": {
+      "tests_passed": [
+        "bounded_native_name_index",
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants"
+      ],
+      "ctest_log_sha256": "e2d532b32ade4933b7b35be70a2b941473d876a90b7b4d871f1438aa589f1b0a",
+      "matrix_log_sha256": "d9acfbaa42736b0a43f625bacb2afc501fd0d06521fed8eef1dbecf95aa762a1",
+      "exact_records": 6
+    },
+    "sanitizers": {
+      "tests_passed": [
+        "bounded_native_name_index",
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants"
+      ],
+      "ctest_log_sha256": "def6a1a9467a2da7db4913d862d96036b79810bc9a3461e3872fd493f2b1fe9c",
+      "matrix_log_sha256": "d9acfbaa42736b0a43f625bacb2afc501fd0d06521fed8eef1dbecf95aa762a1",
+      "exact_records": 6
+    }
+  },
+  "windows_syntax": {
+    "result": "passed",
+    "translation_units": {
+      "native_indexed_volume.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_native_indexed_volume.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "source_review": {
+    "files": 605,
+    "lines": 185723,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Provider counts in deterministic RAM fixtures, not installed latency. Intermediate output vector removal is a source-level change, not a measured allocation result. No new cache budget, public interface or persisted layout.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5564,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

@@ -178,6 +178,17 @@ the initial selector, open and root reads separately when pricing the full
 startup decision. The published writable path still uses the complete audit.
 [Ownership budget controls](../evidence/cloud-indexed-ownership-read-budget-2026-12-04.json)
 
+The whole-listing CPU path illustrates why a structurally simpler tree
+cursor is not necessarily cheaper on this provider. Both tested direct
+cursor variants returned exact entries but increased packed shuffled
+read bytes; do not replace keyset pagination. The narrower existing
+single inode-page reuse across internal pages removes the intermediate
+result vector while retaining the same checked snapshot, name traversal
+and public page checks. Six matched 1,354-entry matrices give ordered
+packed reductions of 12 reads and 8,847 bytes per geometry and no
+change to other provider counts. No new cache or format authority.
+[Whole-listing page reuse](../evidence/cloud-indexed-listing-reuse-2026-12-06.json)
+
 ### 3. Group by similarity and expected time together
 
 Test whether extents that are likely to remain live together make better

@@ -2380,6 +2380,25 @@ output capacity separate from Zstandard allocator peaks or transient
 allocator overhead. Report process CPU separately; no universal
 latency claim from allocation counters.
 
+### Whole indexed directory listing reuse
+
+Compare the exact full listing with public keyset pages and writer
+inspection on standalone and packed inodes, both RAM failure units.
+The named test creates eight adjacent directories, including the
+64-name boundary and a 1,025-name directory, with deterministic
+shuffled and ordered input, varied child types and logical lengths.
+Require each entry and retained ancestor move to match.
+
+```sh
+build-cloud-codecs/flitzfs_native_indexed_volume_tests --full-listing-matrix
+```
+
+The earlier depth-12 1,024-name control remains available with
+`--full-directory-listing`. Record provider calls/bytes separately
+from timing; the [Whole-listing page reuse](evidence/cloud-indexed-listing-reuse-2026-12-06.json) preserves
+rejected cursor variants and the exact baseline test-only patch.
+No installed latency or new cache allocation claim.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

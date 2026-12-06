@@ -1363,6 +1363,80 @@ void indexed_full_directory_listing() {
   refuses(NativeFsErrorCode::not_directory,[&]{(void)pinned.list_inode(all.front().inode);});
 }
 
+// Exercise the short first-batch boundary and a wide directory whose
+// neighboring parents share name pages. Compare all fields with public pages.
+void indexed_full_listing_matrix(std::uint32_t unit,NativeIndexedDataLayout layout,bool shuffled=true) {
+  auto medium=empty();medium->failure_unit=unit;
+  auto writer=NativeFilesystemWriter::initialize_indexed(
+      PagedObjectStoreWriter::create_mirrored(medium,identity(),limits,raw),layout);
+  constexpr std::array sizes{0U,1U,63U,64U,65U,129U,1025U,7U};
+  std::vector<std::pair<std::string,unsigned>> records;
+  for(unsigned d=0;d<sizes.size();++d) {
+    const auto parent="Dir"+std::to_string(d);
+    file_apply(writer,file_create(parent,true));
+    for(unsigned i=0;i<sizes[d];++i)records.emplace_back(parent+"/"+file(i),i);
+  }
+  std::mt19937 random(7181);
+  if(shuffled)std::shuffle(records.begin(),records.end(),random);
+  for(std::size_t first=0;first<records.size();first+=32) {
+    std::vector<NativeFileMutation> creates;
+    for(std::size_t i=first;i<(std::min)(first+32,records.size());++i) {
+      const auto& [path,index]=records[i];
+      creates.push_back(file_create(path,index%13==0));
+      if(index%13!=0 && index%7==0)creates.push_back(file_write(path,0,payload(index)));
+    }
+    writer.apply(creates);
+  }
+  const auto same=[](const NativeFileInfo& a,const NativeFileInfo& b) {
+    return a.inode==b.inode && a.parent==b.parent && a.logical_bytes==b.logical_bytes &&
+        a.created_sequence==b.created_sequence && a.modified_sequence==b.modified_sequence &&
+        a.directory==b.directory && a.path==b.path;
+  };
+  const auto pinned=writer.snapshot();
+  pinned.verify_all();
+  std::uint64_t full_calls=0,full_bytes=0,paged_calls=0,paged_bytes=0,writer_calls=0,writer_bytes=0;
+  for(unsigned d=0;d<sizes.size();++d) {
+    const auto parent="Dir"+std::to_string(d);
+    const auto id=pinned.stat(parent).inode;
+    auto calls=medium->read_calls,bytes=medium->read_bytes;
+    const auto all=pinned.list_inode(id);
+    full_calls+=medium->read_calls-calls;full_bytes+=medium->read_bytes-bytes;
+    require(all.size()==sizes[d],"whole directory traversal changed cardinality");
+    calls=medium->read_calls;bytes=medium->read_bytes;
+    std::optional<NativeDirectoryCursor> cursor;std::size_t next=0;
+    do {
+      const auto page=pinned.list_inode_page(id,cursor.value_or(NativeDirectoryCursor{}),17);
+      for(const auto& row:page.entries) {
+        require(next<all.size() && same(row,all[next]) &&
+            row.path==parent+"/"+file(static_cast<unsigned>(next)),
+            "full directory traversal differs from keyset pages");
+        ++next;
+      }
+      cursor=page.next;
+    }while(cursor);
+    require(next==all.size(),"whole directory traversal ended early");
+    paged_calls+=medium->read_calls-calls;paged_bytes+=medium->read_bytes-bytes;
+    calls=medium->read_calls;bytes=medium->read_bytes;
+    const auto current=writer.inspect_directory(id);
+    writer_calls+=medium->read_calls-calls;writer_bytes+=medium->read_bytes-bytes;
+    require(std::ranges::equal(all,current,same),"writer and snapshot whole directory traversal differ");
+  }
+  const auto wide=pinned.stat("Dir6").inode;
+  writer.apply(std::array{file_rename("Dir6","Renamed"),file_create("Dir6",true)});
+  const auto renamed=writer.snapshot();
+  const auto old=pinned.list_inode(wide),current=renamed.list_inode(wide);
+  require(old.size()==current.size() && renamed.list("Dir6").empty(),
+      "directory move changed whole directory traversal membership");
+  for(std::size_t i=0;i<old.size();++i)
+    require(old[i].inode==current[i].inode && current[i].path=="Renamed"+old[i].path.substr(4),
+        "whole directory traversal lost the retained namespace spelling");
+  renamed.verify_all();
+  std::cout<<"indexed_listing_matrix unit="<<unit<<" packed="<<(layout==NativeIndexedDataLayout::packed_small_file_inodes)
+      <<" shuffled="<<shuffled<<" entries="<<records.size()<<" full_calls="<<full_calls<<" full_bytes="<<full_bytes
+      <<" paged_calls="<<paged_calls<<" paged_bytes="<<paged_bytes<<" writer_calls="<<writer_calls
+      <<" writer_bytes="<<writer_bytes<<" exact=1\n";
+}
+
 void indexed_directory_moves() {
   using Error=NativeFsErrorCode;
   constexpr unsigned files=384,batch=32;
@@ -3892,6 +3966,14 @@ int main(int argc,char** argv) {
     if(argc==2 && std::string_view(argv[1])=="--ownership-shadow") {
       indexed_ownership_shadow();
       indexed_ownership_recovery();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--full-listing-matrix") {
+      for(auto unit:{4096U,65536U}) {
+        for(auto layout:{NativeIndexedDataLayout::extents,NativeIndexedDataLayout::packed_small_file_inodes})
+          indexed_full_listing_matrix(unit,layout);
+        indexed_full_listing_matrix(unit,NativeIndexedDataLayout::packed_small_file_inodes,false);
+      }
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--full-directory-listing") {
