@@ -2209,6 +2209,15 @@ for the full product criteria.
 | [Listing boundary and layout matrix](../../tests/test_native_indexed_volume.cpp) | `94b7902a2edf9b180d5cc8c65264ff1b21b2ed76` | 1–4004 | Six exact RAM profiles over adjacent directory sizes, shuffled/ordered and standalone/packed layouts, all public fields, writer inspection and retained rename; original deep listing control unchanged. |
 | [Register bounded directory matrix](../../CMakeLists.txt) | `39985b43e1314fb227041b8cad635cf091a3fb01` | 1–1629 | Adds one CPU-only test to the existing indexed target with finite timeout. |
 
+### December 6 common NTFS population witness
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Shared native population client](../../tests/windows_volume_app_tests.cpp) | `1c017885fc0cf29722459649e2d1e551322acf34` | 1–2729 | Keep the original mounted population generator and exact byte oracle; new driver-free mode creates exclusively owned NTFS sibling directories, queries compression/length/allocation and emits the same client transcript. No changes to product callbacks. |
+| [Matched receipt runner](../../tools/ci/check_ntfs_population.py) | `f9a5b302d15d14cdfba6b4b3d6d9b266ac0120cd` | 1–241 | Source and executable identity, bounded supervised execution, exact operation sequence, matched digest, per-file allocation joins, explicit unavailability and optional mounted prefix. |
+| [Portable comparator controls](../../tools/ci/test_check_ntfs_population.py) | `ea25396b28529a1b562c802fa496a4273691ab45` | 1–96 | Exact pair and negative controls for operation order, content, mode, lengths, inventory, mounted prefix and frozen population summary. |
+| [Driver-free application qualification](../../.github/workflows/volume-app.yml) | `3d7ee870cf2da1a95e98cc45201891c540153e82` | 1–218 | Runs the common witness in the existing portable Windows application job and retains its process and per-file receipts independently of GUI outcomes. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

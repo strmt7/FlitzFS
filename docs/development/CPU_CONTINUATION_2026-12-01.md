@@ -2221,6 +2221,18 @@ Before enabling automatic retirement, implement these steps.
 
 ### E12 · Matched comparative measurements
 
+The common Win32 population witness now has an explicit driver-free NTFS
+pair runner in the existing Windows application qualification. Both arms
+use the existing 1,024-file population client, not a new workload. The
+portable verifier fixes the 4,109-operation sequence, checks the earlier
+independent population digest, reconciles each final file's queried
+compression mode and length, and can match the first population cycle of
+a complete mounted transcript. Local syntax and receipt controls precede
+the native hosted run. Retain unavailability when the runner lacks native
+NTFS compression, and do not interpret the per-file sums as protected
+volume occupancy or real-host performance.
+[Common NTFS witness](../evidence/cloud-ntfs-population-witness-2026-12-06.json)
+
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache
    policy, concurrency and resource bounds. Verify exact readback after

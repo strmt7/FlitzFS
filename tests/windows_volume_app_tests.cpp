@@ -17,6 +17,7 @@
 #include "flitzfs/read_only_file.hpp"
 #include "../src/record_digest.hpp"
 #include <windows.h>
+#include <winioctl.h>
 #include <bcrypt.h>
 #include <pdh.h>
 #include <algorithm>
@@ -805,8 +806,9 @@ std::wstring disposable_mount_parent() {
 
 struct MountedTrialFile {
   HANDLE file;
-  MountedTrialFile(const std::filesystem::path& name,DWORD access,DWORD disposition,DWORD share=FILE_SHARE_READ):
-      file(CreateFileW(name.c_str(),access,share,nullptr,disposition,FILE_ATTRIBUTE_NORMAL,nullptr)) {
+  MountedTrialFile(const std::filesystem::path& name,DWORD access,DWORD disposition,DWORD share=FILE_SHARE_READ,
+      DWORD flags=FILE_ATTRIBUTE_NORMAL):
+      file(CreateFileW(name.c_str(),access,share,nullptr,disposition,flags,nullptr)) {
     if(file==INVALID_HANDLE_VALUE)
       throw std::runtime_error("Mounted test file open failed with Windows status "+std::to_string(GetLastError()));
   }
@@ -1181,7 +1183,7 @@ void write_mounted_trace(const std::wstring& directory,MountedClientTrace* trace
       <<" overwrite=1 mapped_extents=2 retained_identity=1\n";
 }
 
-void verify_mounted_population(const std::wstring& directory,const char* phase,MountedClientTrace* trace=nullptr) {
+detail::Digest verify_mounted_population(const std::wstring& directory,const char* phase,MountedClientTrace* trace=nullptr) {
   std::set<std::wstring> remaining;
   for(std::size_t i=0;i<mounted_trace_files;++i) {
     const auto name=mounted_trace_name(i,true);
@@ -1215,6 +1217,108 @@ void verify_mounted_population(const std::wstring& directory,const char* phase,M
     return bytes;
   });
   print_mounted_trace_digest(phase,digest);
+  return digest;
+}
+
+// Observe compression through the ordinary NTFS file/directory control, not
+// CompactOS. FILE_STANDARD_INFO and GetCompressedFileSizeW describe different
+// storage quantities; neither is an enclosing-volume occupancy measurement.
+struct PopulationCompression {
+  DWORD attributes;
+  USHORT format;
+  std::uint64_t logical,allocation,stored;
+};
+
+PopulationCompression population_compression(const std::filesystem::path& path,bool directory,USHORT expected) {
+  MountedTrialFile file(path,GENERIC_READ,OPEN_EXISTING,FILE_SHARE_READ,
+      directory?FILE_FLAG_BACKUP_SEMANTICS:FILE_ATTRIBUTE_NORMAL);
+  BY_HANDLE_FILE_INFORMATION info{};
+  USHORT format=0;DWORD bytes=0;
+  require(GetFileInformationByHandle(file.file,&info) &&
+      DeviceIoControl(file.file,FSCTL_GET_COMPRESSION,nullptr,0,&format,sizeof(format),&bytes,nullptr) &&
+      bytes==sizeof(format) && format==expected &&
+      bool(info.dwFileAttributes&FILE_ATTRIBUTE_COMPRESSED)==(expected==COMPRESSION_FORMAT_LZNT1),
+      "NTFS population compression format or attribute differs");
+  require(bool(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==directory,"NTFS population node type differs");
+  if(directory)return {info.dwFileAttributes,format,0,0,0};
+  FILE_STANDARD_INFO size{};
+  require(GetFileInformationByHandleEx(file.file,FileStandardInfo,&size,sizeof(size)) &&
+      size.EndOfFile.QuadPart>=0 && size.AllocationSize.QuadPart>=0,
+      "NTFS population file lengths unavailable");
+  DWORD high=0;
+  SetLastError(ERROR_SUCCESS);
+  const auto low=GetCompressedFileSizeW(path.c_str(),&high);
+  require(low!=INVALID_FILE_SIZE || GetLastError()==ERROR_SUCCESS,"NTFS population storage size unavailable");
+  return {info.dwFileAttributes,format,static_cast<std::uint64_t>(size.EndOfFile.QuadPart),
+      static_cast<std::uint64_t>(size.AllocationSize.QuadPart),(static_cast<std::uint64_t>(high)<<32)|low};
+}
+
+// Create only the named arm in an exclusively owned empty trial directory.
+// The same client code and transcript as the mounted fixture run unchanged.
+void ntfs_population_arm(const std::filesystem::path& root,const wchar_t* leaf,const char* label,USHORT format) {
+  const auto arm=root/leaf;
+  require(CreateDirectoryW(arm.c_str(),nullptr),"NTFS population trial directory already exists or could not be created");
+  {
+    MountedTrialFile file(arm,GENERIC_READ|GENERIC_WRITE,OPEN_EXISTING,FILE_SHARE_READ,FILE_FLAG_BACKUP_SEMANTICS);
+    USHORT requested=format==COMPRESSION_FORMAT_LZNT1?COMPRESSION_FORMAT_DEFAULT:COMPRESSION_FORMAT_NONE;
+    DWORD bytes=0;
+    require(DeviceIoControl(file.file,FSCTL_SET_COMPRESSION,&requested,sizeof(requested),nullptr,0,&bytes,nullptr),
+        "NTFS population directory compression configuration failed");
+  }
+  (void)population_compression(arm,true,format);
+  MountedClientTrace trace(root/(std::wstring(leaf)+L"-client.jsonl"));
+  trace.start_cycle(1);
+  const auto directory=(arm/mounted_trace_directory).wstring();
+  write_mounted_trace(directory,&trace);
+  const auto digest=verify_mounted_population(directory,label,&trace);
+  trace.checkpoint();
+  (void)population_compression(arm,true,format);
+  const auto directory_state=population_compression(directory,true,format);
+  MountedTrialFile receipt(root/(std::wstring(leaf)+L"-allocation.jsonl"),GENERIC_WRITE,CREATE_NEW);
+  const auto row=[&](std::string_view name,const PopulationCompression& file) {
+    const auto line="{\"path\":\""+std::string(name)+"\",\"attributes\":"+std::to_string(file.attributes)+
+        ",\"format\":"+std::to_string(file.format)+",\"logical\":"+std::to_string(file.logical)+
+        ",\"allocation\":"+std::to_string(file.allocation)+",\"stored\":"+std::to_string(file.stored)+"}\n";
+    DWORD written=0;
+    require(WriteFile(receipt.file,line.data(),static_cast<DWORD>(line.size()),&written,nullptr) &&
+        written==line.size(),"NTFS population allocation receipt write failed");
+  };
+  row("Population",directory_state);
+  for(std::size_t i=0;i<mounted_trace_files;++i) {
+    const auto file_state=population_compression(mounted_trace_path(directory,i,true),false,format);
+    require(file_state.logical==mounted_trace_size(i,true),"NTFS population allocation observation changed EOF");
+    row("Population/"+mounted_trace_name(i,true),file_state);
+  }
+  require(FlushFileBuffers(receipt.file),"NTFS population allocation receipt flush failed");
+  std::cout<<"ntfs_population_reference mode="<<label<<" files="<<mounted_trace_files
+      <<" records="<<trace.records()<<" blake3="<<hex_mounted_digest(digest)<<'\n';
+}
+
+void ntfs_population_pair() {
+  const auto root=std::filesystem::current_path();
+  require(std::filesystem::is_empty(root),"NTFS population requires a new empty trial directory");
+  MountedTrialFile directory(root,GENERIC_READ,OPEN_EXISTING,FILE_SHARE_READ|FILE_SHARE_WRITE,FILE_FLAG_BACKUP_SEMANTICS);
+  DWORD flags=0,serial=0;
+  wchar_t filesystem[32]{};
+  require(GetVolumeInformationByHandleW(directory.file,nullptr,0,&serial,nullptr,&flags,filesystem,32),
+      "NTFS population volume type unavailable");
+  const bool ntfs=std::wstring_view(filesystem)==L"NTFS",compression=bool(flags&FILE_FILE_COMPRESSION);
+  if(!ntfs || !compression) {
+    std::cout<<"ntfs_population_reference unavailable=1 ntfs="<<ntfs<<" native_compression="<<compression<<'\n';
+    return;
+  }
+  ULARGE_INTEGER available{};
+  require(GetDiskFreeSpaceExW(root.c_str(),&available,nullptr,nullptr) && available.QuadPart>=64ULL*1024*1024,
+      "NTFS population trial requires 64 MiB of available space");
+  wchar_t volume[MAX_PATH]{};
+  DWORD sectors=0,sector_bytes=0,free_clusters=0,total_clusters=0;
+  require(GetVolumePathNameW(root.c_str(),volume,MAX_PATH) &&
+      GetDiskFreeSpaceW(volume,&sectors,&sector_bytes,&free_clusters,&total_clusters) && sectors && sector_bytes,
+      "NTFS population allocation geometry unavailable");
+  std::cout<<"ntfs_population_reference volume_serial="<<serial<<" allocation_unit="
+      <<static_cast<std::uint64_t>(sectors)*sector_bytes<<" native_compression=1\n";
+  ntfs_population_arm(root,L"plain","plain",COMPRESSION_FORMAT_NONE);
+  ntfs_population_arm(root,L"compressed","compressed",COMPRESSION_FORMAT_LZNT1);
 }
 
 const std::wstring mounted_moved_directory=L"Archives-"+std::wstring(178,L'y');
@@ -2560,6 +2664,10 @@ void mounted_packed_file_gui_tests(const std::filesystem::path& app,const app_fi
 int wmain(int argc,wchar_t** argv) {
   try {
     const auto mode=argc>1?std::wstring_view(argv[1]):std::wstring_view{};
+    if(argc==2 && mode==L"--population-ntfs-pair-sandbox") {
+      ntfs_population_pair();
+      return 0;
+    }
 #ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
     if(argc==4 && mode==L"--named-inline-client-sandbox") {
       const std::wstring_view phase=argv[3];

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T05:05:49+00:00",
+  "base_commit": "bc05308cf192b0930bc93a5400936be1dba036ac",
+  "base_tree": "9dff046de1cffeaca88dfb1a23596a353e750482",
+  "candidate_source_tree": "82bb87c2450921dd5cbcc0ce71abbab63aa6b838",
+  "candidate_blobs": {
+    ".github/workflows/volume-app.yml": "3d7ee870cf2da1a95e98cc45201891c540153e82",
+    "tests/windows_volume_app_tests.cpp": "1c017885fc0cf29722459649e2d1e551322acf34",
+    "tools/ci/check_ntfs_population.py": "f9a5b302d15d14cdfba6b4b3d6d9b266ac0120cd",
+    "tools/ci/test_check_ntfs_population.py": "ea25396b28529a1b562c802fa496a4273691ab45"
+  },
+  "scope": "E12 correctness and per-file native accounting only. Native Windows hosted execution pending. No installed-client latency, complete volume occupancy, representative compression ratio, GPU or release qualification claim.",
+  "workload": {
+    "files": 1024,
+    "operations": 4109,
+    "seed": "0x19e5ce9b",
+    "historical_source_blob": "9882eb2a6cd652f08d9b1791777b2ad7c8d2a3ab",
+    "generator_and_independent_oracle_identical_lines": 45,
+    "historical_receipt": "docs/evidence/windows-populated-client-trace-2026-11-24.json",
+    "frozen_population_blake3": "24b7b9b2afa3ee9c8043d757ccb4229c4321e8af5352b9800d6a599b8b70faa4",
+    "operations_include": [
+      "create",
+      "write and file flush",
+      "sharing conflict",
+      "overwrite",
+      "cross-extent mapped flush",
+      "replace rename with retained identity",
+      "ordered exact namespace and payload readback"
+    ]
+  },
+  "reference_contract": {
+    "fresh_owned_sibling_directories": true,
+    "minimum_available_bytes": 67108864,
+    "volume": "NTFS with FILE_FILE_COMPRESSION",
+    "plain_format": 0,
+    "compressed_set_format": "COMPRESSION_FORMAT_DEFAULT",
+    "compressed_query_format": 2,
+    "verify_directory_and_each_final_file": true,
+    "per_file_fields": [
+      "path",
+      "attributes",
+      "format",
+      "logical",
+      "allocation",
+      "stored"
+    ],
+    "explicit_unavailable_without_work": true,
+    "match_mounted_prefix_optional": true,
+    "source_identities_and_process_retirement_required": true
+  },
+  "local_qualification": {
+    "driver_free_cross_syntax": {
+      "compiler": "LLVM MinGW Clang 23.1.7",
+      "result": "passed",
+      "warnings_match_parent": 4,
+      "candidate_log_sha256": "ab784b4b9f49c48be5d91e0fed7206a5b025385d607a91f582832340305863a1",
+      "parent_log_sha256": "07289f42af774879c5ac11af025ea53c84cf8b36fb0fb6a6ea9d489a548f3152"
+    },
+    "mounted_cross_syntax": {
+      "result": "same four pre-existing errors in baseline and candidate (three external SDK documentation diagnostics and compiler library limitation in an excluded GPU header); native MSVC qualification pending",
+      "candidate_log_sha256": "032443e75edfb73c4ea8553244daa48c7e91747d94bcf9ca0e6c645ec06f70e0",
+      "parent_log_sha256": "cbfacd5329ae9df24e6f2b41de5c7fc521210855bc616d25505e9e1fd3f93c41"
+    },
+    "receipt_tests": [
+      {
+        "python": "3.9.25",
+        "passed": 6,
+        "log_sha256": "2e87300160d0304061d75a7eba96e6ee4895c5f54599d1d95721195bbaf1f70d"
+      },
+      {
+        "python": "3.12.14",
+        "passed": 6,
+        "log_sha256": "5a62743a0cdaa8ead78fc82cd2b226e82d0916dd19029902b79d68e9bfcdeb60"
+      }
+    ],
+    "workflow_yaml": "parsed; witness and independent evidence upload in existing driver-free application job"
+  },
+  "primary_api_references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_get_compression",
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getcompressedfilesizew",
+    "https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-flushviewoffile"
+  ],
+  "source_review": {
+    "files": 607,
+    "lines": 186185,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "next": "Read the exact commit's native hosted evidence; retain unavailability or failure rather than infer success from local syntax. Then pair the same population prefix against installed mounted traces and expand to representative corpus and alternating real-host trials.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5573,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

@@ -1126,6 +1126,14 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    [Microsoft native compression API](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression) ·
    [Microsoft query API](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_get_compression) ·
    [Microsoft compact command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/compact)
+   The common population witness now executes the existing mounted
+   1,024-file client on ordinary NTFS sibling directories in the driver-free
+   application lane. Require its two transcripts and 4,109 operations to
+   match the frozen independent population digest; keep the full per-file
+   allocation inventory. Check the native result before running the same
+   witness on the supported client. This is correctness, with no timing
+   or complete-volume storage claim.
+   [Population pair qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

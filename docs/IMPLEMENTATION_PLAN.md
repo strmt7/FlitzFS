@@ -3086,6 +3086,12 @@ exact readback and resource/process containment. **Planning effort:** 3–6 pers
    defaults and with supported compression. Include supported ReFS and other
    filesystem controls on qualified comparable backings. Preserve the operating
    system, volume, capacity, corpus and workload configuration in each receipt.
+   The shared populated client now has a driver-free NTFS pair runner and
+   portable receipt comparison for its 4,109 common operations. Verify the
+   native result, then compare the exact mounted population prefix and
+   independently verify the later lifecycle. Extend the same adapters to
+   representative corpora and matched repeated real-host trials.
+   [Common population witness](BENCHMARK_PROTOCOL.md#common-native-ntfs-population-witness)
 6. Use an in-memory WinFsp reference where useful to separate bridge overhead
    from FlitzFS costs. Keep real filesystem, image-size and archive/codec-only
    comparisons in explicitly different result panels.

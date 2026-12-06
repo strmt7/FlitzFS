@@ -4632,6 +4632,35 @@ fixture. Real-host timing and comparisons use the same external workload
 semantics under matched cache, backing and resource conditions.
 [Windows mapped flush contract](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-flushviewoffile)
 
+### Common native NTFS population witness
+
+The driver-free application qualification runs the exact same population
+client, with 1,024 files and 4,109 ordered operations, on two new sibling
+directories on the same NTFS volume. It explicitly sets NONE versus DEFAULT
+on those directories, checks the inherited LZNT1 state (and NONE for plain)
+and flushes before reading every final file. A missing native compression
+capability reports unavailable without creating either arm. The verifier
+requires identical client transcripts and the frozen independent November 24
+population digest. It joins each file's queried compression format,
+attribute, EOF, standard allocation and `GetCompressedFileSizeW` result to
+its final read witness. Standard allocation and reported stored bytes
+are separate per-file sums, not complete enclosing-volume occupancy.
+
+```powershell
+python -B tools/ci/test_check_ntfs_population.py
+python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe
+```
+
+Set `RUNNER_TEMP` to an admitted disposable test parent. The runner
+creates a private child, supervises the exact executable, retains its
+process and per-file receipts and never removes trial files. Supply
+`--mounted-transcript <client-trace.jsonl>` to match the first 4,109
+operations of a populated mounted trace byte for byte. Verify the full
+mounted lifecycle separately. This fixture qualifies operation order
+and accounting; its seeded corpus is not a representative compression
+cohort. No elapsed time or installed performance claim is produced.
+[Local qualification and pending native result](evidence/cloud-ntfs-population-witness-2026-12-06.json)
+
 ## Measurements and anti-bias rules
 
 1. Pin source, binary/tool/runtime hashes, parameters, seeds, corpus, Windows

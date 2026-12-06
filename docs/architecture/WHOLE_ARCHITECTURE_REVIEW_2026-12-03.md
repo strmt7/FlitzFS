@@ -116,6 +116,17 @@ that boundary.
 [Interruption evidence runner](../../tools/ci/probe_store_interruptions.py) ·
 [External Win32 client probe](../../tests/winfsp_write_probe.cpp)
 
+The December 6 witness work makes the population portion of the Win32
+adapter reusable on both plain and natively compressed NTFS. It keeps the
+same native client functions, freezes their operation plan and previous
+independent digest, and records native compression/EOF/allocation per
+final file. The portable comparator can join the native pair to the
+exact mounted population prefix while keeping the later interruption
+and retirement cycles separate. Native hosted execution is the next
+qualification boundary; the real-host comparative and durability
+campaigns remain open.
+[Common population receipt](../evidence/cloud-ntfs-population-witness-2026-12-06.json)
+
 ### 2. Scope the reopen proof before designing a faster attach
 
 The installed path checks the selector, namespace and backing across startup
