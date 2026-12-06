@@ -2993,6 +2993,10 @@ source-pinned tools, helper/tray and module verification.
    qualification is pending. It is not an upgrade installer. Next bind
    supported signed versions and verify actual installed update/rollback.
    [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
+   Exact Linux static CPU builds of the historical and current versions
+   passed both cross-source and same-source controls: 200 recovery and
+   336 full portable commands with identical native fixture receipts.
+   [Linux recovery lineage](evidence/cloud-historical-cpu-package-recovery-2026-12-06.json)
    [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
    [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 9. Produce a component manifest/SBOM, licenses/notices, exact source/build binding,

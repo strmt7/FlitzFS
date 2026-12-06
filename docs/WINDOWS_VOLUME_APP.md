@@ -117,6 +117,15 @@ remain separate release gates.
 [Package-lineage qualification](evidence/cloud-explorer-package-lineage-2026-12-06.json) ·
 [Hosted workflow](../.github/workflows/explorer-package-lineage.yml)
 
+Independently built static Linux CPU recovery executables from `9340058`
+and `dfe0cbc` passed the two cross-source and two same-source reference
+arms. All 200 direct recovery commands had identical output hashes at
+each matching operation. All 336 full portable commands also passed,
+including exact sparse data, selected ranges, partial output, independent
+readback and source preservation. This establishes the tested CPU data
+compatibility, not the Windows helper loader or installer.
+[Exact Linux lineage](evidence/cloud-historical-cpu-package-recovery-2026-12-06.json)
+
 [MSVC runtime selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_MSVC_RUNTIME_LIBRARY.html) ·
 [WinFsp stable SDK](https://github.com/winfsp/winfsp/releases/tag/v2.2) ·
 [Relocated bundle evidence](evidence/windows-private-volume-bundle-2026-11-26.json)

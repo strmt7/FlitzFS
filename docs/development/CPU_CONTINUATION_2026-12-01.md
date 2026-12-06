@@ -2165,6 +2165,13 @@ Before enabling automatic retirement, implement these steps.
    no historical binaries are distributed, and no installed upgrade,
    rollback or removal gate is closed.
    [Distinct-source package lineage](../evidence/cloud-explorer-package-lineage-2026-12-06.json)
+   The independent Linux static CPU builds now pass both cross-source
+   directions and both same-source controls: 200 direct recovery commands
+   match output hashes and 336 full portable commands pass. Exact sparse
+   and selected-range recovery, partial output and source bytes match
+   across all four arms. Windows loader and installed package remain
+   distinct gates.
+   [Linux recovery lineage](../evidence/cloud-historical-cpu-package-recovery-2026-12-06.json)
    The source-bound CPU Explorer profile now includes nine exact notice
    and source files. The pinned publisher WinFsp license is byte-exact,
    the existing CPU app notices remain identical, and the Credits menu

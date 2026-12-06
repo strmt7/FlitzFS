@@ -1045,6 +1045,10 @@ counts and complete read, write and image bytes for the mounted trace.
   pending. Distinct installed upgrade, rollback and removal remain
   separate gates; this is not an installer.
   [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
+  Four independently built Linux CPU producer/reader arms passed 200
+  direct native recovery commands and 336 full portable commands with
+  matching output and fixture receipts.
+  [Linux recovery lineage](evidence/cloud-historical-cpu-package-recovery-2026-12-06.json)
   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json) ·
   [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
   The hosted CPU Explorer profile now stages all nine notice/source files

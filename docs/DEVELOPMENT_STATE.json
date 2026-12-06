@@ -159,6 +159,7 @@
   "hosted_historical_codec_compatibility": "docs/evidence/hosted-historical-codec-compatibility-2026-12-06.json",
   "cloud_directory_query_scope": "docs/evidence/cloud-directory-query-scope-2026-12-06.json",
   "cloud_named_ntfs_reference": "docs/evidence/cloud-named-ntfs-reference-2026-12-06.json",
+  "cloud_historical_cpu_package_recovery": "docs/evidence/cloud-historical-cpu-package-recovery-2026-12-06.json",
   "hosted_explorer_lineage_sdk_transport": "docs/evidence/hosted-explorer-lineage-sdk-transport-2026-12-06.json",
   "cloud_explorer_package_lineage": "docs/evidence/cloud-explorer-package-lineage-2026-12-06.json",
   "cloud_explorer_package_lifecycle": "docs/evidence/cloud-explorer-package-lifecycle-2026-12-06.json",

@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T08:04:11.017279+00:00",
+  "base_commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+  "base_tree": "1dad35116c592e1f03e0e0317bb14f46bfae0d57",
+  "environment": {
+    "platform": "Linux x86_64",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "fixture_backing": "new private tmpfs directories",
+    "build_profile": "Release FLITZFS_PORTABLE_CPU=ON, FLITZFS_BUILD_TESTS=ON, pinned Zstandard and LZ4 required",
+    "build_parallelism": 2,
+    "command_timeout_seconds": 10
+  },
+  "codecs": {
+    "zstd": {
+      "source_commit": "916e8e70b33317d469a41ee837e47317807815c8",
+      "library_sha256": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93"
+    },
+    "lz4": {
+      "source_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+      "library_sha256": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb"
+    }
+  },
+  "sources": {
+    "historical": {
+      "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+      "cli_sha256": "8c3a00e7c94815cc1aacf514a6411a8a46f7082123de88d973648d68ed94c77f",
+      "generator_sha256": "a10d08c14f706056e1d046b3757e7dc0e6c867f33e390330897d5dcf22f1953e",
+      "cli_loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5"
+    },
+    "current": {
+      "commit": "dfe0cbc58b2e180c44f3f960936f9cc818f8160c",
+      "cli_sha256": "4f54b4ec845a14792c2acf77f1272b687abf756a4dfa0591d16cca1a5037b54a",
+      "generator_sha256": "a346e7fa2fa438115d4a19e88d9bba735e1394365d3eaff7b74039e127101a62",
+      "cli_loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "tree": "1a066ad0e179eb4a86bd2a7190eb5d3b9bc1de3c"
+    }
+  },
+  "arms": [
+    {
+      "writer": "historical",
+      "reader": "historical",
+      "direct_commands": 50,
+      "command_transcript_sha256": "9268d7456b9c75d2756c010f2fd37eefb2ba5f0f1b79266837b562de5499c5a6",
+      "portable_commands": 84,
+      "portable_receipt_sha256": "f6fd27caafc2c6382e9ba627f69072cbb2fe9ec3492d58d0816a4e2f19157a6f",
+      "fixture_bytes_excluding_binary": 6319581,
+      "path_is_empty_directory": true,
+      "ram_output_leaves": true,
+      "development_environment_inherited": false
+    },
+    {
+      "writer": "historical",
+      "reader": "current",
+      "direct_commands": 50,
+      "command_transcript_sha256": "9268d7456b9c75d2756c010f2fd37eefb2ba5f0f1b79266837b562de5499c5a6",
+      "portable_commands": 84,
+      "portable_receipt_sha256": "9dbfe00fa8fa3fb6cfe54ed592b8d0f0407f91f84d44a0e4733e6691a1e4bcf9",
+      "fixture_bytes_excluding_binary": 6319581,
+      "path_is_empty_directory": true,
+      "ram_output_leaves": true,
+      "development_environment_inherited": false
+    },
+    {
+      "writer": "current",
+      "reader": "historical",
+      "direct_commands": 50,
+      "command_transcript_sha256": "9268d7456b9c75d2756c010f2fd37eefb2ba5f0f1b79266837b562de5499c5a6",
+      "portable_commands": 84,
+      "portable_receipt_sha256": "f2f315b76ca2190e35a27becd3b09a3e5784be1ee7cd6fbcb819d92c92649ae9",
+      "fixture_bytes_excluding_binary": 6319581,
+      "path_is_empty_directory": true,
+      "ram_output_leaves": true,
+      "development_environment_inherited": false
+    },
+    {
+      "writer": "current",
+      "reader": "current",
+      "direct_commands": 50,
+      "command_transcript_sha256": "9268d7456b9c75d2756c010f2fd37eefb2ba5f0f1b79266837b562de5499c5a6",
+      "portable_commands": 84,
+      "portable_receipt_sha256": "5f9d9f76611ffc1e24c9a3918df5b91bf482a1afd4978b749a1edcc9aaa75f77",
+      "fixture_bytes_excluding_binary": 6319581,
+      "path_is_empty_directory": true,
+      "ram_output_leaves": true,
+      "development_environment_inherited": false
+    }
+  ],
+  "totals": {
+    "direct_recovery_commands": 200,
+    "full_portable_commands": 336,
+    "distinct_source_directions": 2,
+    "matched_same_source_controls": 2,
+    "all_direct_command_transcripts_equal": true,
+    "all_native_fixture_receipts_equal": true
+  },
+  "shared_fixture_receipts": [
+    {
+      "layout": "linear",
+      "volume_bytes": 499712,
+      "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+      "extracted_bytes": 141402,
+      "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+      "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+      "selected_range": {
+        "offset": 131052,
+        "bytes": 64,
+        "sha256": "cab3a2c6f43c271113a9b0abda6e7c77f8521b4cd48c50db68d9a607b8780d47"
+      },
+      "failed_listing": {
+        "retained_bytes": 8
+      },
+      "failed_extraction": {
+        "retained_bytes": 65536,
+        "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+      },
+      "failed_salvage": {
+        "retained_bytes": 65536,
+        "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+      },
+      "degraded_selector_reported": true
+    },
+    {
+      "layout": "dense",
+      "volume_bytes": 786432,
+      "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+      "extracted_bytes": 141402,
+      "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+      "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+      "selected_range": {
+        "offset": 131052,
+        "bytes": 64,
+        "sha256": "cab3a2c6f43c271113a9b0abda6e7c77f8521b4cd48c50db68d9a607b8780d47"
+      },
+      "failed_listing": {
+        "retained_bytes": 8
+      },
+      "failed_extraction": {
+        "retained_bytes": 65536,
+        "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+      },
+      "failed_salvage": {
+        "retained_bytes": 65536,
+        "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+      },
+      "packed_allocation_recovery_reported": true
+    }
+  ],
+  "shared_damaged_chunk_prefixes": [
+    {
+      "first_unreadable_extent": 0,
+      "retained_bytes": 0,
+      "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+    },
+    {
+      "first_unreadable_extent": 3,
+      "retained_bytes": 196608,
+      "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+      "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a",
+      "recovered_suffix": {
+        "offset": 262151,
+        "bytes": 666,
+        "sha256": "ebb69dcda41acd9f30d4df8ba247bb95c1c6bb88783e7d835b66a582424d9e60"
+      },
+      "unaligned_prefix": {
+        "offset": 65517,
+        "bytes": 131091,
+        "sha256": "a275d8491a22b7886aec527133bc93f2972e2f31da36e239b2dfec9358670f21"
+      },
+      "unaligned_output_failure": {
+        "offset": 65517,
+        "bytes": 65536,
+        "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+      }
+    },
+    {
+      "first_unreadable_extent": 4,
+      "retained_bytes": 262144,
+      "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+      "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+    }
+  ],
+  "reproduction": {
+    "build": "Export each exact source commit independently and build flitzfs and flitzfs_native_volume_file_tests with the declared pinned static codec inputs.",
+    "portable": "RUNNER_TEMP=/dev/shm GITHUB_SHA=<reader source commit> python -B tools/ci/check_portable_cpu.py <reader build>/flitzfs --codecs native --native-fixture-generator <writer build>/flitzfs_native_volume_file_tests",
+    "direct": "Run the same check_native_volume_recovery and check_native_salvage_prefix routines with a fresh relocated reader CLI and the writer native fixture generator; record stdout and stderr SHA-256 for each of 50 bounded commands."
+  },
+  "scope": "Actual independent Linux CPU recovery and portable relocation across two historical/current sources. The exact Windows helper loader lineage and installed Windows update/rollback/removal remain separate. No GPU, installer, distribution or release."
+}
