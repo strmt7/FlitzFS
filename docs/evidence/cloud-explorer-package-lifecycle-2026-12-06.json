@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T06:03:59+00:00",
+  "base_commit": "c1dce4cfcc7a0a923e93b32eff931736a76d2ff4",
+  "base_tree": "0ded5f5717ce40a20aac7c8fdab0d0c3b40a99b6",
+  "candidate_source_tree": "9beb0f240fbcf5c1c3c4ca7848452c01993435e5",
+  "candidate_blobs": {
+    "tools/ci/check_explorer_app.py": "c51e48822d48af29e0fe96587f216d3049329fba",
+    "tools/ci/test_stage_volume_app.py": "715cae7d4bb5f660c88cdcc2a9ae51ad1b384c3b"
+  },
+  "method": {
+    "bundle": "CPU Explorer helper, WinFsp user-mode runtime, independent recovery executable and exact source-bound manifest.",
+    "materialization": "Exclusive fresh package leaf, component bytes first, completeness manifest last, independently re-read complete inventory, source and imports.",
+    "selection": "Explicit separate same-source package paths, native loader check on replacement and previous copy in existing supervised Windows lane.",
+    "retirement": "Recheck exact disposable replacement, remove its manifest first, unlink only the three known components, remove the empty leaf. Preserve the previous and source package, incomplete copy and separate user data.",
+    "partial_copy": "Portable one-shot copy interruption before second component, retain the partial output; native fixture also verifies a manifestless copy cannot be selected.",
+    "foreign_file": "Portable retirement refuses an unexpected file before removing any selected package member."
+  },
+  "local_qualification": {
+    "portable_tests": [
+      {
+        "python": "3.9.25",
+        "passed": 6,
+        "log_sha256": "103f40f8a5d60264d84878d02ad691abd0ac36fdc7e54823a2c99ef0e7d185e6"
+      },
+      {
+        "python": "3.12.14",
+        "passed": 6,
+        "log_sha256": "82d7dc3ea333c250623c25b5b3232c4007e8ce2eeae65f656ee2a93746e44fba"
+      }
+    ],
+    "modeled_orchestration": true,
+    "native_loader_cases_pending": 2
+  },
+  "source_review": {
+    "files": 607,
+    "lines": 186902,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Development-only same-source side-by-side package lifecycle. No installer, driver setup, real version upgrade, owner filesystem changes or release qualification.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5621,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

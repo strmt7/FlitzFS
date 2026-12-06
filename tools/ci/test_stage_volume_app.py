@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import stage_volume_app as bundle
+import check_explorer_app as explorer
 from check_explorer_app import BUILD_INPUTS, SDK_BUILD_INPUTS, TOOLS, capture_stage
 
 
@@ -184,6 +185,55 @@ class RecoveryStageTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "differs from the selected build"):
             capture_stage(self.root, provenance_bytes, source)
         self.assertEqual((output / bundle.RECOVERY).read_bytes(), payloads[bundle.RECOVERY])
+
+    def test_side_by_side_package_lifecycle(self):
+        root, source = self.checkout()
+        self.app.write_bytes(pe_fixture(2, winfsp=True))
+        sdk = self.build / bundle.WINFSP
+        sdk.write_bytes(pe_fixture(2))
+        staged = bundle.stage(self.app, self.root, sdk, bundle.digest(sdk.read_bytes()), recovery=self.recovery,
+                              source_root=root, source_commit=source["commit"])
+        manifest, _, payloads = explorer.capture_explorer_bundle(staged, source)
+        owned = self.root / "Owned package trials"
+        owned.mkdir()
+        prior = explorer.materialize_explorer_bundle(owned, "Prior", manifest, payloads, source)
+        replacement = explorer.materialize_explorer_bundle(owned, "Replacement", manifest, payloads, source)
+        with self.assertRaises(FileExistsError):
+            explorer.materialize_explorer_bundle(owned, prior.name, manifest, payloads, source)
+
+        write = explorer.write_new
+        def interrupted(path, data):
+            if path.name == bundle.WINFSP:
+                raise OSError("fixture copy interrupted")
+            write(path, data)
+        with patch.object(explorer, "write_new", side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, "copy interrupted"):
+                explorer.materialize_explorer_bundle(owned, "Partial", manifest, payloads, source)
+        partial = owned / "Partial"
+        self.assertEqual({path.name for path in partial.iterdir()}, {bundle.APP})
+        with self.assertRaises(FileNotFoundError):
+            explorer.capture_explorer_bundle(partial, source)
+
+        extra = replacement / "unrelated-volume.flfs"
+        write(extra, b"retained owner data")
+        with self.assertRaisesRegex(RuntimeError, "Unexpected files"):
+            explorer.retire_explorer_bundle(owned, replacement.name, manifest, payloads, source)
+        self.assertEqual(extra.read_bytes(), b"retained owner data")
+        self.assertEqual((replacement / "bundle.json").read_bytes(), manifest)
+        extra.unlink()
+        explorer.retire_explorer_bundle(owned, replacement.name, manifest, payloads, source)
+        self.assertFalse(replacement.exists())
+        self.assertEqual(explorer.capture_explorer_bundle(prior, source)[0::2], (manifest, payloads))
+        self.assertEqual(explorer.capture_explorer_bundle(staged, source)[0::2], (manifest, payloads))
+        self.assertEqual((partial / bundle.APP).read_bytes(), payloads[bundle.APP])
+        evidence = owned / "evidence"
+        evidence.mkdir()
+        with patch.object(explorer, "run_case", side_effect=lambda _, label, *args: {"case": label}) as launch:
+            lifecycle = explorer.check_package_lifecycle(owned, evidence, prior, manifest, payloads, source)
+        self.assertEqual(launch.call_count, 2)
+        self.assertEqual([case["case"] for case in lifecycle["cases"]],
+                         ["side-by-side replacement", "previous package reselection"])
+        self.assertTrue(lifecycle["partial_refused"] and lifecycle["replacement_retired"] and lifecycle["prior_preserved"])
 
 
 if __name__ == "__main__":

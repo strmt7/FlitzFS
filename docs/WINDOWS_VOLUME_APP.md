@@ -53,6 +53,18 @@ The staged development bundle supplies the required user-mode helper
 dependency privately. Signed deployment, dependency notices, kernel
 compatibility and transactional upgrade qualification remain release
 work.
+
+The driver-free qualification also exercises explicitly selected
+same-source package copies side by side. It writes each component
+exclusively, publishes the completeness manifest last and reopens every
+byte before launch. A partial copy without that manifest is refused;
+the previous complete copy remains available. The test reselects the
+previous copy and retires only the independently rechecked disposable
+replacement, removing its manifest before its known components.
+Unrelated data and the partial copy remain unchanged. This is a
+development package-lifecycle control, not an installed upgrade or
+uninstaller.
+[Package-lifecycle qualification](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
 [MSVC runtime selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_MSVC_RUNTIME_LIBRARY.html) ·
 [WinFsp stable SDK](https://github.com/winfsp/winfsp/releases/tag/v2.2) ·
 [Relocated bundle evidence](evidence/windows-private-volume-bundle-2026-11-26.json)

@@ -57,10 +57,9 @@ def check_build_inputs(record, sdk_payloads):
         ], f"Configured WinFsp input differs from the SDK payload: {role}")
 
 
-def capture_stage(build, provenance, source):
-    staged = list(build.glob("flitzfs-volume-*"))
-    require(len(staged) == 1, "Expected one freshly staged Explorer bundle")
-    bundle = owned_directory(staged[0])
+def capture_explorer_bundle(bundle, source):
+    """Read one complete CPU Explorer bundle and reconcile its manifest and components."""
+    bundle = owned_directory(bundle)
     manifest_data = bounded_file(bundle / "bundle.json", 64 * 1024)
     manifest = json.loads(manifest_data, object_pairs_hook=unique_object)
     require(manifest["schema"] == 1 and manifest["development_artifact"] is True
@@ -77,14 +76,22 @@ def capture_stage(build, provenance, source):
     require(manifest["files"] == [
         dict(path=name, bytes=len(data), sha256=digest(data)) for name, data in payloads.items()
     ], "Explorer bundle bytes differ from the manifest")
-    for name in (APP, RECOVERY):
-        require(payloads[name] == bounded_file(build / "Release" / name, maximum[name]),
-                f"Staged {name} differs from the selected build")
     require(inspect_binary(payloads[APP], [WINFSP]) == manifest["application_os_imports"]
             and inspect_binary(payloads[WINFSP], []) == manifest["winfsp_os_imports"],
             "Helper or WinFsp imports differ from the bundle manifest")
     require(audit_windows_cpu(payloads[RECOVERY])["os_imports"] == manifest["recovery_os_imports"],
             "Staged recovery imports differ from the bundle manifest")
+    return manifest_data, manifest, payloads
+
+
+def capture_stage(build, provenance, source):
+    """Bind the complete staged bundle to its actual configured build and SDK."""
+    staged = list(build.glob("flitzfs-volume-*"))
+    require(len(staged) == 1, "Expected one freshly staged Explorer bundle")
+    manifest_data, manifest, payloads = capture_explorer_bundle(staged[0], source)
+    for name in (APP, RECOVERY):
+        require(payloads[name] == bounded_file(build / "Release" / name, 32 * 1024**2),
+                f"Staged {name} differs from the selected build")
 
     sdk_record = json.loads(provenance, object_pairs_hook=unique_object)
     lock = json.loads(bounded_file(TOOLS / "winfsp-sdk-lock.json", 16 * 1024))
@@ -97,6 +104,34 @@ def capture_stage(build, provenance, source):
     ], "Staged WinFsp runtime differs from the pinned SDK payload")
     check_build_inputs(manifest["build"], sdk_record["payloads"])
     return manifest_data, payloads
+
+
+def materialize_explorer_bundle(owned, leaf, manifest, payloads, source):
+    """Create a fresh side-by-side copy, publishing its manifest last and rechecking all bytes."""
+    require(Path(leaf).name == leaf and leaf not in ("", ".", ".."), "Expected an owned package leaf")
+    require(tuple(payloads) == (APP, WINFSP, RECOVERY), "Expected captured CPU Explorer component inventory")
+    destination = owned_directory(owned) / leaf
+    destination.mkdir()
+    for name, data in payloads.items():
+        write_new(destination / name, data)
+    write_new(destination / "bundle.json", manifest)
+    observed, _, components = capture_explorer_bundle(destination, source)
+    require(observed == manifest and components == payloads, "Relocated bundle differs from its source")
+    return destination
+
+
+def retire_explorer_bundle(owned, leaf, manifest, payloads, source):
+    """Remove only an independently rechecked, disposable package copy owned by this fixture."""
+    require(Path(leaf).name == leaf and leaf not in ("", ".", ".."), "Expected an owned package leaf")
+    destination = owned_directory(owned) / leaf
+    observed, _, components = capture_explorer_bundle(destination, source)
+    require(observed == manifest and components == payloads, "Package copy changed before retirement")
+    # Remove the completeness marker first. Never recurse into a directory or
+    # delete an unrecognized child; an interrupted retirement stays incomplete.
+    (destination / "bundle.json").unlink()
+    for name in components:
+        (destination / name).unlink()
+    destination.rmdir()
 
 
 def run_case(evidence, label, directory, executable, arguments, expected, marker=None):
@@ -154,6 +189,39 @@ def check_bundled_recovery(owned, evidence, staged, generator):
                 damaged_chunk_prefixes=check_native_salvage_prefix(work, call), cases=cases)
 
 
+def check_package_lifecycle(owned, evidence, prior, manifest, payloads, source):
+    """Exercise explicit side-by-side selection, partial refusal and owned retirement, not installation."""
+    unrelated = owned / "User data"
+    unrelated.mkdir()
+    sentinel = unrelated / "unrelated-volume.flfs"
+    retained = b"independent user-data fixture\n"
+    write_new(sentinel, retained)
+    incomplete = owned / "Incomplete replacement"
+    incomplete.mkdir()
+    write_new(incomplete / APP, payloads[APP])
+    try:
+        capture_explorer_bundle(incomplete, source)
+    except FileNotFoundError:
+        require(not (incomplete / "bundle.json").exists() and list(incomplete.iterdir()) == [incomplete / APP],
+                "Incomplete package ownership changed")
+    else:
+        raise RuntimeError("Incomplete package was accepted for selection")
+
+    replacement = materialize_explorer_bundle(owned, "Replacement Explorer helper", manifest, payloads, source)
+    cases = [run_case(evidence, "side-by-side replacement", owned, replacement / APP, ["--check-installation"], 0),
+             run_case(evidence, "previous package reselection", owned, prior / APP, ["--check-installation"], 0)]
+    retire_explorer_bundle(owned, replacement.name, manifest, payloads, source)
+    observed, _, components = capture_explorer_bundle(prior, source)
+    require(not replacement.exists() and observed == manifest and components == payloads
+            and bounded_file(sentinel, len(retained)) == retained
+            and bounded_file(incomplete / APP, 32 * 1024**2) == payloads[APP],
+            "Side-by-side retirement changed a retained package or unrelated data")
+    return dict(scope="same-source disposable side-by-side package lifecycle; no installed update",
+                prior=prior.name, replacement=replacement.name, incomplete=incomplete.name,
+                bundle_sha256=digest(manifest), partial_refused=True, replacement_retired=True,
+                prior_preserved=True, unrelated_sha256=digest(retained), cases=cases)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, required=True)
@@ -179,11 +247,7 @@ def main():
         run_case(evidence, "ordinary directory retirement", owned, harness,
                  ["--mount-retirement-witness", str(owned)], 0, "attachment_retirement_recheck "),
     ]
-    matching = owned / "Relocated Explorer helper"
-    matching.mkdir()
-    for name, data in payloads.items():
-        write_new(matching / name, data)
-    write_new(matching / "bundle.json", manifest)
+    matching = materialize_explorer_bundle(owned, "Relocated Explorer helper", manifest, payloads, source)
     cases.append(run_case(evidence, "matching private DLL", owned, matching / APP, ["--check-installation"], 0))
 
     # Keep a verified runtime in the working directory. Only the executable's
@@ -198,11 +262,12 @@ def main():
         cases.append(run_case(evidence, f"{label} private DLL", matching, negative / APP,
                               ["--check-installation"], 5))
 
+    lifecycle = check_package_lifecycle(owned, evidence, matching, manifest, payloads, source)
     recovery = check_bundled_recovery(owned, evidence, matching / RECOVERY, build / "Release" / RECOVERY_FIXTURES)
     receipt = dict(source_commit=source_commit, source_tree=source["tree"],
                    profile="Explorer helper, callbacks, directory retirement and CPU recovery",
                    bundle_sha256=digest(manifest), sdk_provenance_sha256=digest(sdk_provenance),
-                   attachment_harness_sha256=harness_digest, cases=cases, recovery=recovery)
+                   attachment_harness_sha256=harness_digest, cases=cases, recovery=recovery, package_lifecycle=lifecycle)
     write_new(evidence / "explorer-qualification.json", (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
     print(json.dumps(receipt, sort_keys=True), flush=True)
 

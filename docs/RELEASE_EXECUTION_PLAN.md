@@ -1028,6 +1028,13 @@ counts and complete read, write and image bytes for the mounted trace.
   rollback, and removal of only the package's own processes and registration.
   Define conditional driver deployment evidence by exact signed binary.
   Verify CPU operation without the HIP SDK or a compatible GPU.
+  The development CPU Explorer package lifecycle now checks
+  manifest-last relocation, incomplete-copy refusal and same-source
+  side-by-side reselection/retirement while preserving unrelated data.
+  Keep the actual native loader receipt and the independent previous
+  bundle. Distinct installed upgrade, rollback and removal remain
+  separate gates; this is not an installer.
+  [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
 - Freeze compatible CPU-reader goldens for every supported volume format.
   The proposed support contract is current software reading at least three
   preceding release lines once those releases exist. Document the precise

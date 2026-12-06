@@ -2251,6 +2251,13 @@ for the full product criteria.
 | [Portable named receipt controls](../../tools/ci/test_check_ntfs_population.py) | `e7529d371c9bf71e169190a0c15994f221c30b59` | 1–153 | Exercise correct named pair, changed fixture, native summary, inventory and exact readback; exclusive initial output and explicit owned cleanup. |
 | [Four named native qualification arms](../../.github/workflows/volume-app.yml) | `76f1b0c0506b10b71f95e2c55516668cfca2bcc3` | 1–233 | Reconstruct each pinned source fixture and run both native NTFS modes in the existing driver-free application lane, with exact per-file receipts. |
 
+### December 6 Explorer package lifecycle
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Reusable Explorer capture and owned lifecycle](../../tools/ci/check_explorer_app.py) | `c51e48822d48af29e0fe96587f216d3049329fba` | 1–276 | Share exact bundle readback before and after relocation. Publish the manifest last; model partial refusal, explicit side-by-side reselection, process retirement and owned exact-copy removal. No system installation or driver action. |
+| [Package lifecycle controls](../../tools/ci/test_stage_volume_app.py) | `715cae7d4bb5f660c88cdcc2a9ae51ad1b384c3b` | 1–240 | Existing-path refusal, interrupted copy without manifest, foreign-file refusal, exact previous/source copies and modeled loader selection. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

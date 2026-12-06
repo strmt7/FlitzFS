@@ -2981,6 +2981,14 @@ source-pinned tools, helper/tray and module verification.
 8. Make installation/update/uninstall preserve user volumes, backups and profiles
    that are not installer-owned disposable files. Exercise partial install, failed
    upgrade, rollback, relocation, path spaces and normal-user launch.
+   The existing CPU Explorer qualification now exercises same-source
+   side-by-side relocation, manifest-last completion, refusal of an
+   incomplete copy and explicit previous-copy reselection. Its
+   disposable retirement rechecks every component before deleting only
+   known files; unrelated data and partial copies remain. Repeat on the
+   native lane, then use frozen distinct supported versions for the
+   actual installed update and rollback.
+   [Package lifecycle](evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
 9. Produce a component manifest/SBOM, licenses/notices, exact source/build binding,
    trusted update metadata and anti-rollback/compatibility checks appropriate to
    the supported update policy. Distinguish a local digest from vendor provenance.

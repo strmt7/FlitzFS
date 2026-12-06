@@ -2141,6 +2141,16 @@ Before enabling automatic retirement, implement these steps.
    [Explorer qualification](../../tools/ci/check_explorer_app.py) ·
    [PE stage models and isolated CPU recovery](../evidence/cloud-explorer-cpu-recovery-package-2026-12-04.json) ·
    [Hosted companion receipt](../evidence/hosted-cpu-selected-ranges-2026-12-04.json)
+   The December 6 package lifecycle reuses the full captured CPU
+   Explorer bundle reader for each relocation. It writes the manifest
+   last, rejects incomplete output, explicitly reselects the prior
+   same-source copy and retires only an exact unchanged disposable
+   replacement. A foreign file in the replacement refuses retirement;
+   the prior package, partial output and separate data fixture remain.
+   The six portable tests pass on Python 3.9 and 3.12. Native hosted
+   loader execution is pending; distinct installed upgrades, signed
+   delivery and owner-device removal remain open.
+   [Package lifecycle](../evidence/cloud-explorer-package-lifecycle-2026-12-06.json)
 3. Bind signing, exact install, update and removal inputs to the owner
    candidate. S1 and S10 require complete source, materials, image formats,
    dependencies, signatures, support tuples and clean and offline

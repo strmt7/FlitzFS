@@ -159,6 +159,7 @@
   "hosted_historical_codec_compatibility": "docs/evidence/hosted-historical-codec-compatibility-2026-12-06.json",
   "cloud_directory_query_scope": "docs/evidence/cloud-directory-query-scope-2026-12-06.json",
   "cloud_named_ntfs_reference": "docs/evidence/cloud-named-ntfs-reference-2026-12-06.json",
+  "cloud_explorer_package_lifecycle": "docs/evidence/cloud-explorer-package-lifecycle-2026-12-06.json",
   "cloud_context_python_compatibility": "docs/evidence/cloud-context-python-compatibility-2026-12-06.json",
   "cloud_cold_output_buffers": "docs/evidence/cloud-cold-output-buffers-2026-12-06.json",
   "cloud_bounded_evidence_navigation": "docs/evidence/cloud-bounded-evidence-navigation-2026-12-06.json",
@@ -217,8 +218,8 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "a944d030b5c6ad92de2ed1a6c65d55a0c1778dcf",
-    "published_tree": "11066cbd9c6f856a3b41df55624974e4cb9beb57",
+    "published_through": "c1dce4cfcc7a0a923e93b32eff931736a76d2ff4",
+    "published_tree": "0ded5f5717ce40a20aac7c8fdab0d0c3b40a99b6",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_navigation": "Historical map is maintained receipt lookup; new commit prefixes resolve their exact added/modified JSON receipts via repo_context. Published fields bind the latest verified predecessor, not this prospective commit.",
