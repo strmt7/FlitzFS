@@ -2315,6 +2315,17 @@ these frozen controls; do not treat guest NTFS file allocation as
 equivalent physical-volume occupancy.
 [Copy-only density reference](../evidence/cloud-named-copy-density-2026-12-06.json)
 
+The actual funded advice timing matrix has two passes of 96 exact
+profiles and all 32 previous eager transcripts unchanged apart from
+the two new lifecycle receipt rows. Every funded offer succeeds and
+all settled footprints match. Late placement lowers observed peak
+128 KiB in 28 cases, and lifecycle write bytes in 28 cases; the four
+remaining write increases are at most 576 bytes. Keep the next
+first-group paired control-band idea isolated until the fixed
+geometry, cross-version and physical provider gates are met.
+[Advice timing](../evidence/cloud-named-copy-advice-2026-12-06.json) ·
+[Control placement plan](../architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache
    policy, concurrency and resource bounds. Verify exact readback after

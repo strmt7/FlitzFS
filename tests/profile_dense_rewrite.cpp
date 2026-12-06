@@ -412,27 +412,39 @@ void ingest_named(NativeFileSession& session,const NamedCorpusFixture& corpus,bo
   }
 }
 
+bool offer_cadence_advice(NativeFileSession& session,const DenseTailRam& backing,unsigned window);
+
 // Compare the same copy-only workload as the native NTFS named reference.
 // Do not manufacture foreground credit or force a cold layout: report what
 // the existing reclamation policy actually selects at this checkpoint.
-void profile_named_copy_reference(const NamedCorpusFixture& corpus,unsigned unit,std::string_view arm) {
+void profile_named_copy_reference(const NamedCorpusFixture& corpus,unsigned unit,std::string_view arm,
+    std::string_view advice_timing) {
   require(store_zstd_available(),"named copy reference requires pinned CPU codecs");
   require(corpus.files().size()<=32 && corpus.logical_bytes()<=8ULL*1024*1024,
       "named copy reference exceeds the admitted fixture");
   const bool grouping=arm=="grouped" || arm=="grouped-cold";
   const bool cold=arm=="independent-cold" || arm=="grouped-cold";
   require(grouping || cold || arm=="independent","unknown named copy reference arm");
+  const bool early=advice_timing=="deferred-early",late=advice_timing=="deferred-late";
+  require(early || late || advice_timing=="eager","unknown named copy advice timing");
+  const auto advice=early || late?NativeDenseAdvicePolicy::deferred_funded:NativeDenseAdvicePolicy::eager;
   auto backing=std::make_shared<DenseTailRam>();
   backing->bytes.failure_unit=unit;
   backing->bytes.capacity=capacity;
   unsigned identity=14;
   std::cout<<"named_copy_reference arm="<<arm<<" failure_unit="<<unit<<" files="<<corpus.files().size()
       <<" directories="<<corpus.directories().size()<<" logical_bytes="<<corpus.logical_bytes()<<'\n';
+  if(early || late)std::cout<<"named_copy_advice timing="<<advice_timing<<'\n';
   bool sealed=false;
+  const Io before_create(*backing);
   {
-    auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec);
+    auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec,
+        NativeDispositionPolicy::aggregate,{},advice);
     const Io before_copy(*backing);
     const auto empty=backing->extent();
+    std::cout<<"named_copy_creation file_bytes="<<empty;
+    before_create.report(*backing);
+    std::cout<<'\n';
     ingest_named(session,corpus,true);
     const auto acknowledged=session.workload_info().committed_input_bytes;
     require(acknowledged==corpus.logical_bytes(),"copy reference acknowledged unexpected bytes");
@@ -440,6 +452,7 @@ void profile_named_copy_reference(const NamedCorpusFixture& corpus,unsigned unit
         <<" acknowledged="<<acknowledged;
     before_copy.report(*backing);
     std::cout<<'\n';
+    if(early)(void)offer_cadence_advice(session,*backing,1);
     const Io before_groups(*backing);
     const auto groups=grouping?discover_groups(session):NativeMaintenanceProgress{};
     std::cout<<"named_copy_groups selected="<<groups.published_groups
@@ -456,7 +469,26 @@ void profile_named_copy_reference(const NamedCorpusFixture& corpus,unsigned unit
         "named copy reference gained unacknowledged input");
     sealed=result.sealed;
     print_settlement(result,"named_copy_settlement",before_settle,*backing);
+    if(late) {
+      (void)offer_cadence_advice(session,*backing,2);
+      const Io after_offer(*backing);
+      const auto after=settle(session,mode,identity,*backing);
+      require(after.phase_owned && !after.pinned && !session.persistent_reclamation_pending(mode),
+          "named copy post-advice reference did not settle");
+      require(session.workload_info().committed_input_bytes==acknowledged,
+          "named copy advice gained unacknowledged input");
+      sealed=after.sealed;
+      print_settlement(after,"named_copy_post_advice",after_offer,*backing);
+    }
+    if(early || late) {
+      const auto info=session.optimization_info();
+      std::cout<<"named_copy_advice_final ready="<<(info.phase==NativeOptimizationPhase::ready)
+          <<" deferred="<<info.deferred_materialization<<" owned_area_bytes="<<info.owned_area_bytes<<'\n';
+    }
   }
+  std::cout<<"named_copy_total file_bytes="<<backing->extent();
+  before_create.report(*backing);
+  std::cout<<'\n';
   const auto file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(file,id(10));
   require(final.info().selection.sealed_range.has_value()==sealed,"copy reference selection changed on reopen");
@@ -1393,10 +1425,11 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    if(argc==5 && std::string_view(argv[1])=="--named-copy-reference") {
+    if((argc==5 || argc==6) && std::string_view(argv[1])=="--named-copy-reference") {
       const std::string_view unit=argv[3];
       require(unit=="4096" || unit=="65536","invalid named copy failure unit");
-      profile_named_copy_reference(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,argv[4]);
+      profile_named_copy_reference(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,argv[4],
+          argc==6?argv[5]:"eager");
       return 0;
     }
     const bool demand_mode=argc==7 && std::string_view(argv[1])=="--advice-credit-catalog-census-demand";

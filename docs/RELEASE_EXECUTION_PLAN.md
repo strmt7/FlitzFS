@@ -1198,6 +1198,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    control placement dominates small settled images; preserve actual
    cold refusal at 64 KiB and separate reclaim from encoded savings.
    [Copy-only density reference](evidence/cloud-named-copy-density-2026-12-06.json)
+   The funded advice timing matrix matches all 32 final footprint
+   triples and accounts for creation, each offer and settlement. Late
+   placement lowers observed peak in 28 cases and does not increase it
+   elsewhere. Keep the separate small dense geometry candidate in
+   shadow until all format, provider and interruption gates pass.
+   [Advice timing](evidence/cloud-named-copy-advice-2026-12-06.json) ·
+   [Control placement plan](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

@@ -277,6 +277,18 @@ reopen and both failure units, and retain group and ordinary
 compaction as distinct actions. No smaller allocation geometry may
 be selected by an assumed physical failure unit.
 [Copy-only density reference](../evidence/cloud-named-copy-density-2026-12-06.json)
+The funded early/late journal timing comparison now has 192 exact
+reopens including the repeated profiles. Every triple has the same
+complete settled footprint. Late timing lowers the measured stage
+peak in 28 of 32 cases without increasing it elsewhere, and lowers
+total provider writes in 28 cases. The remaining four add no more
+than 576 bytes. This confirms the benefit is temporary headroom and
+traffic, not a permanently absent funded journal.
+A separate first-group paired control-band hypothesis could reduce
+two outer slots without changing data allocation granularity; retain
+an independent failure geometry and explicit format rollout decision.
+[Advice timing](../evidence/cloud-named-copy-advice-2026-12-06.json) ·
+[Small dense control placement](SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
 
 The paired RAM trace now prices a base held by two different checkpoints.
 The first rewrite detaches one member. The second retires the last live

@@ -1,0 +1,142 @@
+# Small dense volume control placement
+
+Status: research and next implementation sequence. The current durable
+formats, mounted defaults and owner qualification gates are unchanged.
+
+## Problem and evidence
+
+The frozen CMake, Go, PostgreSQL and SQLite revision trees now have an
+identical copy-only native NTFS witness and a Linux RAM-provider dense
+volume witness. The latter charges all protected backing bytes, not only
+the encoded payload: its best admitted 4 KiB layouts use 960, 896, 1,024
+and 1,024 KiB respectively. Fixed allocator, selector, advice and image
+controls account for 64.1–71.4% of those images. At a 64 KiB failure unit
+three of the four grouped controls tie on complete size. Neither a
+payload-only ratio nor a comparison across those two accounting
+boundaries establishes a competitive filesystem claim.
+[Exact copy-only data](../evidence/cloud-named-copy-density-2026-12-06.json) ·
+[Native NTFS witness](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
+
+The earlier persisted compact-selector shadow saves one outer allocation
+slot (64 KiB) at an independently modeled 4 KiB failure unit. The existing
+opt-in funded advice policy leaves two more slots unmapped until a genuine
+advisory opportunity. These results cannot simply be added: cold sealing
+and advisory placement interact, and the same smaller geometry must
+survive independently observed failure units.
+
+The actual funded timing comparison has 96 matched profiles and an
+additional fully accounted pass. All 64 deferred offers materialized
+the journal in each pass, and each final footprint exactly matches
+its eager pair. Late placement reduces the observed peak by 128 KiB
+in 28 of 32 comparisons, with four ties. Counting initial construction
+and every stage, late placement writes fewer bytes in 28 comparisons
+(up to 131,008 bytes), and at most 576 additional bytes in the other
+four. The resulting fixed final control cost does not disappear.
+Keep this timing evidence separate from the proposed format geometry.
+[Exact funded timing](../evidence/cloud-named-copy-advice-2026-12-06.json)
+[Persisted selector shadow](../BENCHMARK_PROTOCOL.md#replay-persisted-compact-selector-geometry) ·
+[Combined control evidence](../BENCHMARK_PROTOCOL.md#price-selector-and-advice-together)
+
+## External design cues
+
+These are independent architectural analogies, not implementations to
+copy or proofs of FlitzFS behavior.
+
+- Btrfs-progs documents mixed block groups for small volumes: sharing
+  allocation capacity avoids reserving unused space by purpose. It also
+  notes possible large-volume performance degradation, matching geometry
+  requirements and creation-time selection. [Pinned mkfs documentation](https://github.com/kdave/btrfs-progs/blob/8586e74daffb9ca4efc2f9335dd3c50226978151/Documentation/mkfs.btrfs.rst)
+- littlefs exposes the difference between metadata placement and failure
+  geometry: two independent small log blocks carry metadata updates without
+  shrinking the other block granularity. Its embedded erase/write model is
+  not the same as an NTFS-hosted ordinary file. [Pinned design](https://github.com/littlefs-project/littlefs/blob/99b84ee3db9ff1af25fe7194079b312e3a76ca61/DESIGN.md#metadata-pairs)
+- Linux ext4 flexible block groups improve metadata placement and contiguous
+  file layout, while backup superblock/group descriptors remain separately
+  placed. Lazy group initialization is only valid where initial contents can
+  be derived without reading uninitialized storage. [Pinned kernel design](https://github.com/torvalds/linux/blob/e057b8082759e9dfed7a77ee1cadcd37810681c1/Documentation/filesystems/ext4/blockgroup.rst)
+
+## Candidate: first-group paired control bands
+
+The current outer dense allocator reserves two 64 KiB anchor allocations
+and two 64 KiB directory allocations per group. The anchor record uses
+80 bytes plus a 248-byte version-2 extension when extended; a populated
+directory record uses 80 + 16 multiplied by the number of physical
+mapping runs. The first group's existing payload-slot limit is 4,091.
+The records are bounded independently of the logical image size.
+
+Price a separate format candidate only for a provider whose 4 KiB
+independent write-failure units are qualified. Retain two 64 KiB
+control bands; put one anchor and one directory in each band, beginning
+the directory at a distinct, aligned 4 KiB unit boundary. The two
+anchor copies and the two directory copies remain in distinct bands.
+No change to the 64 KiB payload allocation granularity or current
+inner object encoding is needed. The first group's directory budget
+would be (65,536 - 4,096 - 80) / 16 = 3,835 complete entries. That
+also bounds the first group's payload slots under maximally fragmented
+mapping, rather than adding an unbounded overflow path. Subsequent
+groups can retain existing directory pairs and payload capacity.
+
+This is a geometric upper bound on savings, not a valid durable format
+yet. It removes two allocation slots only if the first-group geometry,
+all generation and relocation transitions, retirement and independent
+peer restoration can be preserved. A larger provider failure unit
+could destroy two metadata roles at once; therefore the 64 KiB control
+keeps the present layout. A read-only parser may be able to interpret
+a smaller format elsewhere, but no writable downgrade or inferred
+geometry is allowed.
+
+The exact byte budget for the observed copy-only profiles is recorded
+in the [advice timing and geometry receipt](../evidence/cloud-named-copy-advice-2026-12-06.json).
+It deliberately bounds mapping runs by physical payload allocation
+slots; the largest observed complete 4 KiB backing allows at most 28
+payload slots, so the directory record is at most 528 bytes. The bound
+does not claim a measured new layout.
+
+## Implementation order and refusal criteria
+
+1. Keep actual eager, deferred-before-settlement and deferred-after-settlement
+   outcomes as the current-format controls. Record initial construction,
+   exact acknowledged file input, groups, all advice and settlement
+   traffic, maximum backing extent, and independently verified final
+   footprint. No forced advice or cold image.
+2. Design a separately persisted geometry descriptor for the first group
+   and a complete independent CPU reader. Derive every anchor, directory,
+   payload, limit and tail offset through that immutable geometry. Version
+   selection must refuse an unknown required format; old volumes remain
+   readable with the exact existing geometry. Do not reuse the existing
+   proposed compact-selector version identifier without a coordinated
+   format decision.
+3. Implement in an isolated shadow copy, not the current writer. Test
+   both old and proposed geometries at the exact last first-group slot,
+   growing into the next group, sparse virtual ranges, fragmented
+   single-slot runs, bounded capacity, compaction with held readers,
+   relocation across groups and tail retirement. Recheck all existing
+   allocation and selected-image contracts rather than only the new size.
+4. Compare current and candidate at every modeled initialization and
+   steady-state publication boundary, including the existing relocation
+   intent and directory/anchor generation changes. Enumerate independent
+   failure of each physical metadata unit and read failure of each peer.
+   Require exact selected data and allocation ownership, or an unchanged
+   refusal. An interrupted candidate cannot be chosen merely because its
+   metadata looks newer; do not weaken the existing checked selection.
+5. Replay all four frozen copy cohorts at both modeled units and the
+   expanded Go cohorts, including later mutations and retiring whole
+   revision sets. Attribute actual backing bytes to anchor, directory,
+   selector, advice, image and encoded content; count provider read/write
+   bytes, fences and time separately. Add larger and fragmented holdouts
+   before changing any default. A gain only in the small single-group
+   case is not grounds for replacing larger volume geometry.
+6. Qualify bindings and cross-version reads/exports, upgrade refusal,
+   independent writable recovery, retained checkpoint readability and
+   actual Windows ordinary-file failure containment. This includes
+   verifying the provider's claimed independent units, installed driver
+   path, and power/interruption matrices on the supported client. Keep
+   physical qualification open until the owner hardware is available.
+   No new on-disk rollout, installer or release is authorized by the RAM
+   comparison.
+
+The immediate architectural question is whether exact control placement
+beats extra payload compression *after* all selected-image and ownership
+costs. The next independent decision is whether delayed advice improves
+headroom and actual lifecycle traffic without losing durable useful work.
+Treat a no-gain result at matched final size as a legitimate outcome.

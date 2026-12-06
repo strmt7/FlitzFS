@@ -4788,6 +4788,21 @@ occupancy; these results cannot establish comparative speed or size
 superiority.
 [Exact copy-only receipt](evidence/cloud-named-copy-density-2026-12-06.json)
 
+Add `deferred-early` or `deferred-late` after the arm to test the
+integrated funded journal policy at the same acknowledged checkpoint.
+The former offers it before grouping, the latter after actual
+settlement and then offers additional ordinary settlement. Count
+creation and every phase to closure. All 96 initial profiles and
+their 96 normalized repeats verified identical selected data; the
+final footprint matches across every triple. The 64 funded offers
+materialized in each pass. Late placement lowered the observed stage
+peak 128 KiB in 28 pairs (four ties) and lowered lifecycle provider
+writes in 28 pairs, with at most 576 additional bytes in the other
+four. Early placement tied the peak in all pairs. These are CPU
+model results, not an installed default change.
+[Exact advice timing](evidence/cloud-named-copy-advice-2026-12-06.json) ·
+[Small dense control placement](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+
 
 ## Measurements and anti-bias rules
 

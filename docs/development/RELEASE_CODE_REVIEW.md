@@ -2284,6 +2284,14 @@ The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for
 
 [Copy-only density evidence](../evidence/cloud-named-copy-density-2026-12-06.json)
 
+### December 6 funded copy-only advice timing
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Dense rewrite and advice timing profiler](../../tests/profile_dense_rewrite.cpp) | `82465245b9dc12871b02c1bae3a59860fb85a05a` | 1–1541 | Reuse the integrated funded policy without changing eager defaults. Compare offers before and after actual settlement, independently recheck the selected image, and include initial construction and end-to-end provider counters. |
+
+[Copy-only advice receipt](../evidence/cloud-named-copy-advice-2026-12-06.json) · [Small dense control placement](../architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
