@@ -1,0 +1,185 @@
+--- a/src/dense_volume_backing.cpp
++++ b/src/dense_volume_backing.cpp
+@@ -139,0 +140 @@
++  bool compact_selector=false;
+@@ -145 +146 @@
+-        !layout.count_slots(physical_limit))
++        !layout.count_slots(physical_limit) || (compact_selector && !layout.compact))
+@@ -193 +194 @@
+-  put(bytes, 8, geometry.layout.compact ? 4 : anchor.sequence ? 2 : 1, 4);
++  put(bytes, 8, geometry.compact_selector ? 5 : geometry.layout.compact ? 4 : anchor.sequence ? 2 : 1, 4);
+@@ -244 +245 @@
+-        (version == 4 && (!extension_bytes || extension_bytes == anchor_extension_bytes))))
++        ((version == 4 || version == 5) && (!extension_bytes || extension_bytes == anchor_extension_bytes))))
+@@ -246 +247 @@
+-  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24), {version == 4}};
++  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24), {version == 4 || version == 5}, version == 5};
+@@ -436 +437 @@
+-  std::uint64_t group_at(std::uint64_t physical) const noexcept{return geometry.layout.group_at(physical);}
++  std::uint64_t group_at(std::uint64_t ordinal) const noexcept{return geometry.layout.group_at(ordinal);}
+@@ -1089 +1090 @@
+-  const Geometry geometry{volume, logical_limit, physical_limit, {io->contract().write_failure_unit_bytes == 4096}};
++  const Geometry geometry{volume, logical_limit, physical_limit, {io->contract().write_failure_unit_bytes == 4096}, io->contract().write_failure_unit_bytes == 4096};
+@@ -1147,0 +1149 @@
++std::uint32_t DenseVolumeBacking::selector_slot_bytes() const noexcept {return state_->geometry.compact_selector?4096:static_cast<std::uint32_t>(unit);}
+--- a/src/dense_volume_backing.hpp
++++ b/src/dense_volume_backing.hpp
+@@ -68,0 +69 @@
++  std::uint32_t selector_slot_bytes() const noexcept;
+--- a/src/native_session.cpp
++++ b/src/native_session.cpp
+@@ -716,0 +717,2 @@
++  const bool compact_paired=head_layout==NativeVolumeHeadLayout::compact && head &&
++      paired_volume_file(placement) && head->contract().write_failure_unit_bytes==4096;
+@@ -718 +720 @@
+-      (head_layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))
++      (head_layout!=NativeVolumeHeadLayout::compact || (placement!=NativeVolumePlacement::external && !compact_paired)))
+@@ -722,2 +724,2 @@
+-       head_layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))
+-    fail(E::invalid_options,"compact indexed roots require a compact external selector");
++       head_layout!=NativeVolumeHeadLayout::compact || (placement!=NativeVolumePlacement::external && !compact_paired)))
++    fail(E::invalid_options,"compact indexed roots require a supported compact selector");
+--- a/src/native_volume_file.cpp
++++ b/src/native_volume_file.cpp
+@@ -1000 +1000,2 @@
+-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,0);
++  const auto head_bytes=owner->dense_file?2ULL*owner->dense_file->selector_slot_bytes():kVolumeHeadBytes;
++  auto head=std::make_shared<Region>(owner,0,head_bytes,0);
+@@ -1036 +1037,4 @@
+-  if(end<image_offset+kVolumeHeadBytes || end>maximum_file_bytes)
++  const auto head_bytes=dense?2ULL*dense->selector_slot_bytes():kVolumeHeadBytes;
++  // Compact paired geometry permits a compact initial image-root region.
++  // The selected inner image parser still checks its exact persisted extent.
++  if(end<image_offset+head_bytes || end>maximum_file_bytes)
+@@ -1038 +1042 @@
+-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,kVolumeHeadBytes);
++  auto head=std::make_shared<Region>(owner,0,head_bytes,head_bytes);
+@@ -1106,0 +1111,8 @@
++  const auto* dense=static_cast<const Region&>(*region.head).owner->dense_file;
++  const bool compact=dense && dense->selector_slot_bytes()!=kStoreCommitUnit;
++  const auto head_layout=compact?NativeVolumeHeadLayout::compact:NativeVolumeHeadLayout::legacy;
++#ifdef FLITZFS_SHADOW_COMPACT_ROOTS
++  const auto image_layout=compact?PagedStoreBankLayout::compact:PagedStoreBankLayout::shared;
++#else
++  const auto image_layout=PagedStoreBankLayout::shared;
++#endif
+@@ -1109 +1121 @@
+-      NativeIndexedDataLayout::inline_small_files);
++      NativeIndexedDataLayout::inline_small_files,head_layout,image_layout);
+--- a/src/volume_head.cpp
++++ b/src/volume_head.cpp
+@@ -102 +102 @@
+-      (paired && b.size()!=kStoreCommitUnit)||get(b,12,4)!=slot||
++      (paired && b.size()!=kStoreCommitUnit && b.size()!=minimum_slot_bytes)||get(b,12,4)!=slot||
+@@ -214 +214,2 @@
+-  if(head.extent()!=kVolumeHeadBytes || !paired_volume_file(expected.placement))
++  const auto extent=head.extent();
++  if((extent!=kVolumeHeadBytes && extent!=2*minimum_slot_bytes) || !paired_volume_file(expected.placement))
+@@ -216 +217,2 @@
+-  Bytes pair(kVolumeHeadBytes);
++  const auto slot_bytes=static_cast<std::size_t>(extent/2);
++  Bytes pair(static_cast<std::size_t>(extent));
+@@ -219 +221 @@
+-    const auto bytes=std::span<const std::byte>(pair).subspan(slot*kStoreCommitUnit,kStoreCommitUnit);
++    const auto bytes=std::span<const std::byte>(pair).subspan(slot*slot_bytes,slot_bytes);
+@@ -365 +367,2 @@
+-      (layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))
++      (layout!=NativeVolumeHeadLayout::compact || (placement!=NativeVolumePlacement::external &&
++        !(paired_volume_file(placement) && head->contract().write_failure_unit_bytes==minimum_slot_bytes))))
+--- a/tests/test_native_volume_file.cpp
++++ b/tests/test_native_volume_file.cpp
+@@ -536,2 +536,2 @@
+-    std::span<const std::byte> bytes,StoreIdentity volume) {
+-  require(bytes.size()>=kVolumeHeadBytes,"range coverage lacks both selector slots");
++    std::span<const std::byte> bytes,StoreIdentity volume,std::size_t slot_bytes=kStoreCommitUnit) {
++  require(bytes.size()>=2*slot_bytes,"range coverage lacks both selector slots");
+@@ -539 +539 @@
+-  const auto head=bytes.first(kVolumeHeadBytes);
++  const auto head=bytes.first(2*slot_bytes);
+@@ -543 +543 @@
+-    isolated.unreadable_offsets[0]=(1-slot)*kStoreCommitUnit;
++    isolated.unreadable_offsets[0]=(1-slot)*slot_bytes;
+@@ -6097 +6097,2 @@
+-  Bytes header(kVolumeHeadBytes);
++  const auto slot_bytes=allocation->selector_slot_bytes();
++  Bytes header(2*slot_bytes);
+@@ -6099 +6100 @@
+-  const auto slots=inspect_selector_slots(header,selected.volume_identity);
++  const auto slots=inspect_selector_slots(header,selected.volume_identity,slot_bytes);
+--- a/tests/shadow_first_group.cpp
++++ b/tests/shadow_first_group.cpp
+@@ -61 +61 @@
+-  require(word(8)==4 && word(12)==extension_bytes,
++  require(word(8)==5 && word(12)==extension_bytes,
+@@ -200,0 +201,3 @@
++  const auto initial=NativeVolumeFile::inspect(image(control->stable,4096),id(205));
++  initial.filesystem().verify_all();
++  require(initial.filesystem().list("").empty(),"uncut compact initial image did not reopen");
+@@ -249,0 +253,63 @@
++
++void combined_peers(bool compact_roots) {
++  const auto sample=data(7799,229);
++  auto seed=empty(4096);
++  {
++    auto session=NativeVolumeFile::create_dense(seed,limits.maximum_physical_bytes,id(210),id(211),limits,raw);
++    put(session,"payload",sample);session.flush();
++  }
++  const auto allocation=detail::DenseVolumeBacking::open(seed,false,true);
++  require(allocation->selector_slot_bytes()==4096,"combined selector width not persisted");
++  const auto first=NativeVolumeFile::inspect(seed,id(210));
++  const auto geometry=detail::PagedPhysicalInspection::visit(first.filesystem(),[](const auto&){});
++  require(geometry.root_region_bytes==(compact_roots?8192:kVolumeHeadBytes),
++      "combined initial root geometry differs");
++  std::array<std::uint64_t,4> offsets{};
++  const auto locate=[&](std::uint64_t logical) {
++    Bytes record(4096);allocation->read_exact(logical,record);
++    std::optional<std::uint64_t> located;
++    for(std::uint64_t at=0;at+record.size()<=seed->stable.size();at+=4096) {
++      const auto bytes=std::span(seed->stable).subspan(at,record.size());
++      if(std::ranges::equal(bytes,record)) {
++        require(!located,"combined peer record not unique in the fixture");located=at;
++      }
++    }
++    require(located.has_value(),"combined peer record absent from backing");return *located;
++  };
++  offsets={locate(0),locate(4096),locate(kNativeVolumeFileImageOffset),
++      locate(kNativeVolumeFileImageOffset+geometry.root_region_bytes/2)};
++  require(std::set<std::uint64_t>(offsets.begin(),offsets.end()).size()==offsets.size(),
++      "combined selector or root peers share a modeled failure unit");
++  allocation->verify_read_allocation();
++  const auto verify=[&](const std::shared_ptr<Ram>& file) {
++    const auto reader=NativeVolumeFile::inspect(file,id(210));
++    reader.filesystem().verify_all();
++    require(reader.filesystem().read("payload",0,7799)==sample,"combined peer loss changed selected data");
++    require(!file->calls,"combined read-only inspection wrote");
++  };
++  unsigned read_success=0,read_refusal=0;
++  for(const auto offset:offsets) {
++    auto lost=image(seed->stable,4096);
++    std::fill_n(lost->live.begin()+static_cast<std::ptrdiff_t>(offset),4096,std::byte{});
++    lost->stable=lost->live;
++    verify(lost);
++    {auto writer=NativeVolumeFile::resume(lost,id(210),raw);put(writer,"new",data(371,230));writer.flush();}
++    auto durable=image(lost->stable,4096);verify(durable);
++    require(NativeVolumeFile::inspect(durable,id(210)).filesystem().read("new",0,371)==data(371,230),
++        "combined repaired peer did not reopen new data");
++    auto fault=image(seed->stable,4096);fault->unreadable_offsets[0]=offset;
++    bool selected=false;
++    try {
++      auto reader=NativeVolumeFile::inspect(fault,id(210));
++      reader.filesystem().verify_all();
++      require(reader.filesystem().read("payload",0,7799)==sample,"combined unreadable peer selected different data");
++      selected=true;
++    }catch(const NativeFsError&) {}
++    require(!fault->calls && fault->stable==seed->stable,"combined unreadable peer modified backing");
++    if(selected)++read_success;else ++read_refusal;
++  }
++  require(read_success>=2,"combined selector unreadable-peer controls not recovered");
++  std::cout<<"combined_peers root_region="<<geometry.root_region_bytes<<" distinct_units=4 loss_repairs=4"
++      <<" read_success="<<read_success<<" read_refusal="<<read_refusal<<'\n';
++}
++
+@@ -283,0 +350,3 @@
++    if(argc==2 && (std::string_view(argv[1])=="--combined-peer-selector" || std::string_view(argv[1])=="--combined-peer-roots")) {
++      combined_peers(std::string_view(argv[1])=="--combined-peer-roots");std::cout<<"PASS combined peers "<<checks<<" checks\n";return 0;
++    }

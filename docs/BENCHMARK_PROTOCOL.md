@@ -4859,6 +4859,32 @@ and the refined scratch reader accepts and writes the earlier
 extended form. Nothing in this research promotes a format.
 [Refined anchor receipt](evidence/cloud-small-dense-base-anchor-2026-12-06.json)
 
+### Combined compact selector and root placement
+
+Apply the [combined shadow delta](evidence/cloud-small-dense-combined-shadow.patch) after the
+two earlier patches in the same isolated source copy. Build the
+selector-only arm and the compact-root arm (define
+`FLITZFS_SHADOW_COMPACT_ROOTS=1` for native_volume_file.cpp only).
+Version 5 persists the outer allocator and 4 KiB selector geometry;
+the selected inner image persists root geometry separately.
+Repeat all 96 copy and 48 lineage profiles per arm, plus
+`--combined-peer-selector` or `--combined-peer-roots`,
+the dedicated and established-cut fixtures, and cross-arm transfer
+controls on both raw and pinned-codec builds.
+
+The 288 runs preserve exact selected/retained bytes. All 72
+64 KiB full transcripts match the current and allocator-only
+controls. For compact final images the selector-only arm saves
+192 KiB against current production, lowering provider reads and
+writes with identical fences in every case. Compact roots can
+lower occupied size further, but compare the actual cold choice,
+independent reopen bytes, per-cycle footprints, total read/write
+traffic and fences separately. Six compact-copy reopens incur
+extra reads, and the retained PostgreSQL independent lineage
+trades an additional 1 MiB savings for increased work. No
+experimental format or automatic root policy is promoted.
+[Combined geometry receipt](evidence/cloud-small-dense-combined-2026-12-06.json)
+
 
 ## Measurements and anti-bias rules
 

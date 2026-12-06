@@ -194,6 +194,82 @@ geometry-free capacity bound conservative until a jointly
 qualified geometry-aware API and version decision exist.
 
 
+## Combined allocator, selector and image-root experiment
+
+The next isolated shadow uses research outer version 5, which binds
+the same paired first-group allocator placement and an exact 4 KiB
+selector slot. The advice and image logical ranges stay fixed. The
+inner image independently records its own root geometry: both shared
+legacy-root and compact-root creation arms use the same outer version
+and can read/write each other's images. The exact 64 KiB writer and
+reader remain byte-identical. The former version-4 scratch reader
+refuses the new geometry; the new reader still accepts the earlier
+version-4 images and legacy production images. Wider-unit writable
+reopen refuses, while exact read-only inspection remains possible.
+
+The first compact-root fixture exposed a legacy minimum-image-extent
+assumption in the volume-file opener. A complete empty compact
+image can begin within one allocation slot. In this shadow only,
+use the persisted compact geometry's minimum region extent, then
+require exact parsing and verification of the selected inner image.
+An uncut empty-image reopen now precedes the initialization-cut
+matrix. Paired selector confirmation also checks its actual bound
+extent rather than a fixed 128 KiB range.
+
+Both raw and pinned-codec variants pass the exact recovery transcripts.
+The selector-only and root-compact cases cover 351,719 and 351,359
+dedicated assertions respectively, 534 and 444 established-volume
+cuts, and four distinct selector/root loss and read-fault controls
+each. The compact-root construction has fewer operations: 159 cuts
+instead of 249, with 50 readable outcomes that resume writes in both
+cases. All 44 transfer controls pass, including cross-root creation
+policies, earlier scratch and production formats, and intentional
+refusals. AMD64 Windows syntax passes, not installed execution.
+
+### Measured complete backing and tradeoffs
+
+Across 288 new copy/lineage executions, all selected and retained
+bytes match. The 72 wider-unit four-arm comparisons are fully
+byte-identical. In all 72 compact final cases, the selector-only
+variant removes exactly one additional 64 KiB outer allocation
+from the preceding allocator candidate, for 192 KiB total savings
+against current production. It lowers lifetime read and written
+bytes in every case and does not change fence counts. Initial
+root placement changes more than size: it can change the cold
+selection and later compaction decisions.
+
+| Frozen eager grouped-cold cohort | Current KiB | Allocator only KiB | Plus selector KiB | Plus compact roots KiB |
+|---|---:|---:|---:|---:|
+| CMake | 960 | 832 | 768 | 704 |
+| Go | 896 | 768 | 704 | 576 |
+| PostgreSQL | 1,024 | 896 | 832 | 832 |
+| SQLite | 1,024 | 896 | 832 | 832 |
+
+For all 48 compact copy profiles, compact roots are no larger than
+the selector-only arm: 27 save another 128 KiB, six save 64 KiB,
+and 15 tie. Nine select an unsealed image where the selector-only
+arm seals. Full-lifetime copy reads never increase and writes fall
+in all cases, but six independent final reopen reads increase by
+up to 1,809,703 bytes. Among 24 longer lineages, final extent falls
+in 17 and ties in seven. The retained PostgreSQL independent
+lineage saves another 1 MiB while reading 6,434,354 more bytes,
+writing 1,775,469 more and adding 17 fences. In one retained Go
+history the selector-only arm transiently consumes 64 KiB more
+than the allocator-only arm (while still smaller than production).
+The final result is not a universal latency or work advantage.
+
+Prefer the combined selector-only arm as the current controlled
+size/I/O reference. Keep compact initial roots an explicit policy
+comparison rather than imposing them as a default. Do not promote
+either persisted research format without the joint geometry API,
+larger multi-group native histories, actual Windows and physical
+write-failure containment, and the explicit rollout/rollback
+decision. The conservative capacity and selector-work budgets
+remain unchanged.
+
+[Exact combined receipt](../evidence/cloud-small-dense-combined-2026-12-06.json) ·
+[Delta after both earlier isolated patches](../evidence/cloud-small-dense-combined-shadow.patch)
+
 ## Implementation order and refusal criteria
 
 1. Keep actual eager, deferred-before-settlement and deferred-after-settlement

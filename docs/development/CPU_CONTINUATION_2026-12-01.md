@@ -2352,6 +2352,13 @@ Both raw and codec recovery matrices pass, with explicit base-to-
 extended header transitions. Next price combined selector and control
 geometry in shadow; no production format change.
 [Refined anchor receipt](../evidence/cloud-small-dense-base-anchor-2026-12-06.json)
+The combined version-5 shadow now has 288 matched workload runs
+and exact raw/codec recovery and transfer controls. Selector-only
+placement saves 192 KiB in every final compact case against current
+production and reduces provider reads/writes. Compact inner roots
+can further reduce extent, but retained reopens and lifecycle
+work differ; keep the choice explicit.
+[Combined geometry receipt](../evidence/cloud-small-dense-combined-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

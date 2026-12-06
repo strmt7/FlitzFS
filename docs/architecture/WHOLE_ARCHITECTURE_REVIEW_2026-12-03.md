@@ -304,6 +304,14 @@ same 128 KiB savings. Combine with independent compact-selector
 geometry only after new matched proof, not by adding theoretical
 slot savings.
 [Refined anchor receipt](../evidence/cloud-small-dense-base-anchor-2026-12-06.json)
+The joint allocator/selector/roots experiment demonstrates the
+combined 192 KiB saving for selector-only placement across 72
+compact final states, and a new root-policy tradeoff for smaller
+mirrored images. Do not add theoretical slot savings or promote
+the speculative format. The next exact steps are larger
+multi-group native histories and the explicit geometry/capacity
+and physical-provider decision.
+[Combined geometry receipt](../evidence/cloud-small-dense-combined-2026-12-06.json)
 
 The paired RAM trace now prices a base held by two different checkpoints.
 The first rewrite detaches one member. The second retires the last live

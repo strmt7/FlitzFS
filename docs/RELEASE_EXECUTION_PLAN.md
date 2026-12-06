@@ -1227,6 +1227,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    rows matches the current format. Keep it isolated until combined
    selector/root geometry, format and physical qualification.
    [Refined anchor receipt](evidence/cloud-small-dense-base-anchor-2026-12-06.json)
+   The combined 4 KiB allocator/selector shadow now removes 192 KiB
+   of control allocations in all 72 final compact profiles, with
+   reduced read/write bytes and equal fences. Compact initial roots
+   can save further, but change cold and lifecycle work decisions.
+   Preserve the separate version-5 geometry, broader multi-group
+   native and installed/physical gates.
+   [Combined geometry receipt](evidence/cloud-small-dense-combined-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped
