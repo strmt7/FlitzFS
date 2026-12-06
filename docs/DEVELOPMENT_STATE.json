@@ -152,6 +152,7 @@
   "cloud_reaper_marker_arrival": "docs/evidence/cloud-reaper-marker-arrival-2026-12-05.json",
   "cloud_mounted_reaper_repeated_arrival": "docs/evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json",
   "cloud_dense_clean_reopen_fence_reuse": "docs/evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json",
+  "cloud_cold_output_buffers": "docs/evidence/cloud-cold-output-buffers-2026-12-06.json",
   "cloud_bounded_evidence_navigation": "docs/evidence/cloud-bounded-evidence-navigation-2026-12-06.json",
   "cloud_group_lane_mosaic": "docs/evidence/cloud-group-lane-mosaic-2026-12-06.json",
   "cloud_group_settled_cold": "docs/evidence/cloud-group-settled-cold-2026-12-06.json",
@@ -208,8 +209,8 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "d3ae7120b317980f948a2db58af8147d3fa67ae4",
-    "published_tree": "826e012b4c9e86f5c85395bea5b6da68806b5d0d",
+    "published_through": "af25bc52a755ca0b0e858c50e0e6f3ce4e0d6a41",
+    "published_tree": "c81b16d74f650b1af99b6d05bdbcedb136aac0c2",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_navigation": "Historical map is maintained receipt lookup; new commit prefixes resolve their exact added/modified JSON receipts via repo_context. Published fields bind the latest verified predecessor, not this prospective commit.",

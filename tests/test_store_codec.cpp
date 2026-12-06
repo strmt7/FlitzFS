@@ -432,6 +432,9 @@ void cold_trial_outcomes() {
   const auto no_gain=encoder.try_cold_encoding(source,source.size(),&observation);
   require(no_gain.evaluated==store_zstd_available() && !no_gain.smaller && !observation.winning,
       "cold trial did not distinguish a full output from unavailable encoding");
+  require(observation.output_buffer_growths<=observation.preset_calls && observation.output_buffer_growths<=1 &&
+      observation.peak_output_buffer_capacity<=source.size(),
+      "no-gain cold presets did not reuse one output buffer");
   require(!encoder.try_cold_encoding({},0).evaluated,"invalid input advanced cold accounting");
   if(!store_zstd_available())return;
   const auto repeated_source=repeated(65536,16384);
@@ -441,6 +444,9 @@ void cold_trial_outcomes() {
       decoder.decode(smaller.smaller->codec,smaller.smaller->payload,65536)==repeated_source,
       "successful cold trial did not complete with exact bytes");
   require(observation.winning && observation.preset_calls>0,"missing complete winning recipe");
+  require(observation.output_buffer_growths && observation.output_buffer_growths<=3 &&
+      observation.output_buffer_growths<=observation.preset_calls &&
+      observation.peak_output_buffer_capacity<=2*repeated_source.size(),"winning cold output buffer bound");
   const auto recipe=*observation.winning;
   // Interleave a different record to exercise full context reset.
   (void)encoder.try_cold_encoding(source,source.size(),&observation);

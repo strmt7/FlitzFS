@@ -30,6 +30,15 @@ uses the ordinary full trial. See the [exact recipe study](evidence/cloud-cold-w
 for actual stage qualification rather than assuming a universal
 speedup. The [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 records the detailed tradeoffs and qualification gates.
+The [Exact cold output-buffer reuse](evidence/cloud-cold-output-buffers-2026-12-06.json) then
+reduces actual vector capacity growths within the same cold search:
+3,921 complete trials, 20,734 preset calls, 2,326 exact winning
+frames unchanged; growths fall to 6,289 and summed returned winner
+capacity falls by 163,661 bytes. This is local two-buffer reuse
+with optional exceptional final right-sizing, not a retained cache,
+new codec or universal speedup. All 40 matched funded-stage
+arms preserve stage, credit, provider and selected receipts
+(38 funded, 34 published); the timing distribution is mixed.
 
 The [shared-base section placement shadow](evidence/cloud-group-section-placement-2026-12-06.json) compares
 actual grouped files, including four Zstandard releases and unrelated

@@ -424,6 +424,19 @@ or the size comparison establishes its opportunity.
   22.44% small; paired published repetitions improve 6.05% in
   aggregate (18 of 27 faster, one profile slower). This is cloud
   process CPU, not installed speed. Preserve ordinary fallback.
+  The exact cold output-buffer reuse then preserves all 3,921
+  complete trials and 2,326 winner digests on 40 actual arms.
+  One local scratch rotates with the incumbent; release before
+  independent verification, optionally right-size only an excessive
+  final winner after scratch release. Capacity growths 20,734→6,289;
+  summed returned capacity 25,769,325→25,605,664, copied 610,082
+  bytes, peak retained output vectors 120,923 in the corpus. No
+  new persisted feature, eligibility, preset sequence or grant.
+  All 40 actual matched stage arms preserve checked funding,
+  provider, selected and retained data, including 38 funded/34
+  published and 326 exact recipe/152 no-gain reuses. Timing
+  distribution remains mixed; do not promote from cloud CPU alone.
+  [Exact cold output-buffer reuse](evidence/cloud-cold-output-buffers-2026-12-06.json)
   The actual section-base shadow rejects shared-only filler removal
   and either zero-padding placement: zero added wins in 129 bases /
   311 independently decoded members, including actual four-release

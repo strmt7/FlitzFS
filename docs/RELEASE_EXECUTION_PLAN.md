@@ -22,7 +22,7 @@ source-level decisions and tests alongside these gates.
 The [previous plan](https://github.com/strmt7/FlitzFS/blob/1afc654b9ee44952dce82a99a74e474cb5b03fb9/docs/RELEASE_EXECUTION_PLAN.md)
 preserves the earlier order and assessment.
 
-## December 5 CPU continuation checkpoint
+## December 6 CPU continuation checkpoint
 
 The cloud continuation advances the same E06/E07/E09 architecture
 without the unavailable owner GPU or a new release. Selected native
@@ -33,6 +33,13 @@ automatic mirrored delayed-publication option. The latest matched matrices verif
 complete protected bytes and independent CPU readback. Retain all
 rejected alternatives and maintenance/read tradeoffs; none of these
 experiments changes the mounted compression default.
+The current cold path also reuses completed sampled no-gain decisions,
+exact winning preset recipes and bounded local output-vector scratch.
+All exact selected, funding and retained-reader receipts remain in the
+evidence below. Rejected section/outer-price, ordinary-prefix and lane
+mosaic candidates remain diagnostics; do not trade recovery authority
+for marginal complete-size gains. The bounded evidence navigator
+exposes exact commit-bound receipt sections without full ledger output.
 [Read reuse](evidence/cloud-batch-base-reuse-2026-12-05.json) ·
 [Representative controller](evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Delayed publication](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
@@ -53,6 +60,7 @@ experiments changes the mounted compression default.
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json) ·
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json) ·
 [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json) ·
+[Exact cold output-buffer reuse](evidence/cloud-cold-output-buffers-2026-12-06.json) ·
 [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·

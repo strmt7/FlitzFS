@@ -2358,6 +2358,28 @@ Distinguish constructed lane-sharing headroom, actual held-out
 complete gains, and missed nominations; do not infer mounted
 compression improvement from a test-only allocation shadow.
 
+### Exact cold preset output-buffer reuse
+
+Use the same eight prior and two independent CMake/zlib named trees
+with both mirror widths. The baseline diagnostic patch in the
+[Exact cold output-buffer reuse](evidence/cloud-cold-output-buffers-2026-12-06.json) applies only to the recorded
+parent in a disposable checkout; the ordinary main candidate has
+the extra actual vector-capacity observation.
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-output-buffers FIXTURE.flstree 4096
+python3 tools/dev/evaluate_cold_output_buffers.py BASELINE_PRIOR CANDIDATE_PRIOR BASELINE_HOLDOUT CANDIDATE_HOLDOUT
+```
+
+Compare every ordered source object, original and selected stored
+length, complete preset count, exact winning codec/level/limit/digest
+and independent replay; full mirrored price and selected/retained
+readers must match. Keep positive vector capacity growth, returned
+capacity, exceptional copies and maximum simultaneous retained
+output capacity separate from Zstandard allocator peaks or transient
+allocator overhead. Report process CPU separately; no universal
+latency claim from allocation counters.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

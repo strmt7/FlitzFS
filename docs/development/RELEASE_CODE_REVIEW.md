@@ -2182,6 +2182,18 @@ for the full product criteria.
 | [Receipt navigation tests](../../tools/dev/test_repo_evidence.py) | `dc3f013c2014e0bce15f8fd16983caa6b5b91232` | 1–130 | Mapped and exact commit paths, multiple/root/shallow and invalid paths, strict JSON, pointer escaping, pagination, exact bounded refusal and maintained symlink confinement. |
 | [Commit-bound source workflow](../../.github/workflows/source-evidence.yml) | `f30b27a9197683167ed2402f102fb33bb7fd45c4` | 1–60 | Adds only bounded developer-context unit checks before existing exact source archive; existing read-only permissions and pinned actions unchanged. |
 
+### December 6 cold preset output-buffer reuse
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Store codec exact local cold output reuse](../../src/store_codec.cpp) | `e26f19350a0da493b48ee15f262f88359880e619` | 1–708 | Same bounded preset order, output limit and evaluator completeness; one local scratch/current winner, optional final right-sizing after scratch release, independently verified exact outputs and recipe binding; no new persistent codec or resource grant. |
+| [Optional internal cold trial observations](../../src/store_codec.hpp) | `17c8c6a172bcaecc469c62da87c4e545c3706ac0` | 1–120 | Separate vector growth, simultaneously retained capacity and exceptional copy fields, no persisted layout or public interface revision. |
+| [Cold output-buffer diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `59ca9505e420f51ddc12c98efad85df568cef088` | 1–575 | Explicit fixture route and unchanged existing named/numerical diagnostics. |
+| [Codec and allocation bound controls](../../tests/test_store_codec.cpp) | `2ea5bc1249ee718d4457ab327ec4091340702721` | 1–611 | Exact completed no-gain and winner/replay, raw/invalid/refused paths, local output growth bound. |
+| [Actual all-record cold digest/capacity diagnostic](../../tests/native_cold_output_buffers_fixture.hpp) | `b1557364c9a5d4f2cd002489261aaaa6cee4e2ac` | 1–76 | Exact every selected source/recipe/digest and independent CPU replay, complete protected cost and retained readers, separate vector-capacity/copy/timing metrics. |
+| [Exact baseline and candidate evaluator](../../tools/dev/evaluate_cold_output_buffers.py) | `e0fa2b6844f9d762b4229b3b0f037ff357ec1b9b` | 1–108 | Prior complete price and source inventory, ordered exact record digest, actual capacity bounds, separate timing/aggregate receipts. |
+| [Buffer receipt negative controls](../../tools/dev/test_evaluate_cold_output_buffers.py) | `f0dbcd3bb5a7d6f7be5965eba04a0236f33c1d98` | 1–25 | Refuse changed recipe, capacity/growth, or unsupported codec receipt. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

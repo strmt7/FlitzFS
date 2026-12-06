@@ -5,6 +5,7 @@
 #include "native_cold_sampling_fixture.hpp"
 #include "native_cold_success_capacity_fixture.hpp"
 #include "native_cold_recipe_fixture.hpp"
+#include "native_cold_output_buffers_fixture.hpp"
 #include "native_group_section_placement_fixture.hpp"
 #include "native_group_outer_price_fixture.hpp"
 #include "native_group_settled_prefix_fixture.hpp"
@@ -521,6 +522,9 @@ int main(int argc,char** argv) {
     }
     if(argc==4 && std::string_view(argv[1])=="--named-group-section-placement") {
       native_fixture::group_section_placement::profile(argv[2],argv[3]);return 0;
+    }
+    if(argc==4 && std::string_view(argv[1])=="--named-cold-output-buffers") {
+      cold_output_buffers::profile(argv[2],argv[3]);return 0;
     }
     if(argc==4 && std::string_view(argv[1])=="--named-cold-recipe-shadow") {
       native_fixture::cold_recipe::profile(argv[2],argv[3]);return 0;

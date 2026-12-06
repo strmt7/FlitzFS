@@ -1530,6 +1530,20 @@ Before enabling automatic retirement, implement these steps.
     (6.05%, 18/27 faster, median 88.073 ms, one profile slower).
     Keep the no-payload design and reject a new payload cache
     without a distinct demonstrated benefit.
+    Local cold preset output-vector reuse then preserves 3,921
+    complete trials, 20,734 calls and 2,326 winner recipe/digests
+    across 40 actual arms. Growths 20,734→6,289; aggregate returned
+    winner capacity 25,769,325→25,605,664; exceptional copy only
+    after scratch release, 610,082 bytes; peak simultaneously
+    retained output vectors 120,923. Both earlier swap alternatives
+    retained extra capacity; final exact right-sizing is optional
+    and refusal preserves completed output. No persistent buffer,
+    format, funding, preset or eligibility change. All 40 actual
+    stage arms exactly reproduce (38 funded, 34 published,
+    3,198 full trials, 326 recipe/152 no-gain reuses). Published
+    CPU aggregate improves 1.53%, but only 15/34 faster and
+    median 24.680 ms slower; no latency claim.
+    [Exact cold output-buffer reuse](../evidence/cloud-cold-output-buffers-2026-12-06.json)
     The separate hosted semantic provider used all 256 permitted
     tasks on two attempts (40/56 task refusals, 3 GiB peak,
     no OOM kill); all thirteen safe CPU/native jobs succeeded.

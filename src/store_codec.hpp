@@ -61,6 +61,11 @@ struct ColdStoreRecipe {
 struct ColdTrialObservation {
   std::optional<ColdStoreRecipe> winning;
   std::uint32_t preset_calls=0;
+  // Actual vector capacity growth and simultaneous retained output buffers;
+  // excludes Zstandard's separately capped context and allocator transients.
+  // copied_output_bytes counts only the exceptional final right-size copy.
+  std::uint32_t output_buffer_growths=0;
+  std::size_t peak_output_buffer_capacity=0,copied_output_bytes=0;
 };
 class StoreCodecDecoder final {
  public:

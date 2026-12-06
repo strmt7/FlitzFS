@@ -876,6 +876,11 @@ with exact single-preset replays; every prior selected/funding/
 provider receipt remains unchanged. Paired cloud stage CPU improves
 6.05% in aggregate across 27 published repetitions; individual
 profiles can be slower, and no installed latency claim is made.
+The cold output-buffer refactor further preserves all 3,921 exact
+trials on 40 selected arms while reducing vector capacity growth
+by 69.7% and aggregate returned winner capacity. It retains no
+persistent scratch and makes no installed latency promise.
+[Exact cold output-buffer reuse](evidence/cloud-cold-output-buffers-2026-12-06.json) ·
 The shared-only synthetic-base removal and padding alternatives yield
 zero added wins across 129 actual shared bases and 311 independently
 verified members, including a new four-release publisher corpus.

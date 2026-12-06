@@ -1224,6 +1224,42 @@ in aggregate. Report both timing results, not universal or
 installed latency improvement.
 Keep the no-payload design; do not add a larger payload cache
 without separate resource and measured benefit justification.
+
+The same cold portfolio previously allocated a fresh exclusive-bound
+vector for every preset. The revised encoder uses only the current
+winning vector and one local scratch, rotates ownership when a
+strictly smaller preset succeeds, and releases the unused scratch
+before final independent verification. The first swap-only control
+reproduces all frames but adds 228,650 aggregate returned capacity
+bytes; a smaller-buffer copy variant still adds 162,250 and copies
+883,962 bytes. The final variant optionally right-sizes only a
+winning vector whose capacity is at or above its original winning
+exclusive bound, after scratch release. Refused right-sizing retains the exact
+already completed result. Both the trial and optional final copy
+retain at most two output vectors; no persistent payload cache or
+change to the capped Zstandard context or cold admission.
+
+Across 20 profiles/40 actual selected arms, all 3,921 complete
+trials, 20,734 preset calls, 2,326 winner digests/recipe bounds and
+full mirrored prices repeat exactly. Actual positive capacity
+growths fall to 6,289 (69.7% fewer); summed returned winner
+capacity falls from 25,769,325 to 25,605,664 bytes; the exceptional
+right-size copies total 610,082 bytes; observed simultaneous retained
+output-vector capacity peaks at 120,923 bytes. This excludes
+Zstandard allocations and transient allocator overhead. Full
+unpaired search CPU is essentially flat; do not assert installed
+latency improvement. No persisted revision change because exact
+codec portfolio, eligibility, completed receipt and output bytes
+remain unchanged. The 40 matched actual funded-stage arms (38
+funded, 34 published) retain all source/provider/credit/selected
+receipts: 3,198 full trials, 326 winning recipe replays, 152
+no-gain reuses. Alternating baseline/candidate order by width
+uses 98.764518→97.256280 published process CPU seconds in
+aggregate, but only 15 of 34 publications are faster and median
+is 24.680 ms slower. This is a memory-allocation refactor, not
+a validated latency improvement.
+[Exact cold output-buffer reuse](../evidence/cloud-cold-output-buffers-2026-12-06.json)
+
 A separate collective-compression shadow revisits the synthetic
 section base rather than adding another codec. The current gear
 sections rank shared bytes and admit unique filler if room remains.

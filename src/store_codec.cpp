@@ -413,7 +413,8 @@ Bytes cold_plane_extent(std::span<const std::byte> input) {
   return transformed;
 }
 ColdStoreEncoding cold_encode_preset(ZSTD_CCtx* ctx,std::span<const std::byte> source,
-    ZSTD_compressionParameters preset,std::size_t limit,std::uint32_t codec) {
+    ZSTD_compressionParameters preset,std::size_t limit,std::uint32_t codec,Bytes& candidate,
+    ColdTrialObservation* observation=nullptr) {
   if(limit<=16)return {};
   if(ZSTD_isError(ZSTD_CCtx_reset(ctx,ZSTD_reset_session_and_parameters)) ||
       ZSTD_isError(ZSTD_CCtx_setCParams(ctx,preset)) ||
@@ -421,7 +422,9 @@ ColdStoreEncoding cold_encode_preset(ZSTD_CCtx* ctx,std::span<const std::byte> s
       ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_contentSizeFlag,1)) ||
       ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_checksumFlag,1)))return {};
   try {
-    Bytes candidate(limit-1);
+    const auto before=candidate.capacity();
+    candidate.resize(limit-1);
+    if(observation && candidate.capacity()>before)++observation->output_buffer_growths;
     const auto& header=codec==kStoreZstdDeltaPlanes?delta_plane_header:plane_header;
     const auto overhead=store_codec_features(codec)?header.size():0;
     const auto size=ZSTD_compress2(ctx,candidate.data()+overhead,candidate.size()-overhead,source.data(),source.size());
@@ -454,17 +457,6 @@ ColdStoreEncoding StoreCodecEncoder::try_cold_encoding(
   auto* ctx=impl_->encoding_context();
   if(!ctx)return {};
   std::optional<ColdStoreRecipe> winning;
-  const auto encode=[&](std::span<const std::byte> source,ZSTD_compressionParameters preset,
-      std::size_t limit,std::uint32_t codec,int selected_level) {
-    auto trial=cold_encode_preset(ctx,source,preset,limit,codec);
-    if(observation) {
-      ++observation->preset_calls;
-      if(trial.smaller)winning=ColdStoreRecipe{codec,static_cast<std::uint32_t>(selected_level),
-          static_cast<std::uint32_t>(limit),static_cast<std::uint32_t>(trial.smaller->payload.size())};
-    }
-    return trial;
-  };
-
   // Size-dependent presets use different match parsers. Recorded cold
   // trials on public data found smaller frames at the middle preset.
   constexpr int alternate_level=13;
@@ -474,31 +466,70 @@ ColdStoreEncoding StoreCodecEncoder::try_cold_encoding(
     const auto scratch=ZSTD_estimateCCtxSize_usingCParams(middle);
     if(!ZSTD_isError(scratch) && scratch<=impl_->allocation_limit)alternative=middle;
   }
-  const auto trial_presets=[&](std::span<const std::byte> source,std::size_t upper,std::uint32_t codec) {
-    auto selected=encode(source,params,upper,codec,level);
-    if(selected.smaller)upper=selected.smaller->payload.size();
-    if(selected.evaluated && alternative && upper>16) {
-      auto middle=encode(source,*alternative,upper,codec,alternate_level);
-      if(middle.smaller)selected.smaller=std::move(middle.smaller);
-      selected.evaluated=middle.evaluated;
-    }
-    return selected;
-  };
 
-  auto best=trial_presets(input,old_size,kStoreZstd);
-  const auto limit=[&]{return best.smaller?best.smaller->payload.size():old_size;};
-  if(impl_->options.experimental_cold_byte_planes && best.evaluated && limit()>16 && plane_extent(input)) {
-    try {
-      auto transformed=cold_plane_extent(input);
-      auto planes=std::span(transformed).subspan(plane_prefix_bytes);
-      for(const auto codec:{kStoreZstdBytePlanes,kStoreZstdDeltaPlanes}) {
-        if(!best.evaluated || limit()<=16)break;
-        if(codec==kStoreZstdDeltaPlanes)encode_plane_deltas(planes,plane_width);
-        auto trial=trial_presets(transformed,limit(),codec);
-        if(trial.smaller)best.smaller=std::move(trial.smaller);
-        best.evaluated=trial.evaluated;
+  ColdStoreEncoding best;
+  std::size_t winning_limit=0;
+  {
+    // The exclusive bound decreases across all presets/codecs. Keep at most
+    // the current winner and one local reusable output vector. A successful
+    // trial takes the scratch; the previous winner becomes the next scratch.
+    // Release unused scratch before independently verifying the winner.
+    Bytes scratch;
+    const auto limit=[&]{return best.smaller?best.smaller->payload.size():old_size;};
+    const auto encode=[&](std::span<const std::byte> source,ZSTD_compressionParameters preset,
+        std::uint32_t codec,int selected_level) {
+      const auto upper=limit();
+      auto trial=cold_encode_preset(ctx,source,preset,upper,codec,scratch,observation);
+      if(observation) {
+        ++observation->preset_calls;
+        const auto capacity=(trial.smaller?trial.smaller->payload.capacity():scratch.capacity())+
+            (best.smaller?best.smaller->payload.capacity():0);
+        observation->peak_output_buffer_capacity=(std::max)(observation->peak_output_buffer_capacity,capacity);
+        if(trial.smaller)winning=ColdStoreRecipe{codec,static_cast<std::uint32_t>(selected_level),
+            static_cast<std::uint32_t>(upper),static_cast<std::uint32_t>(trial.smaller->payload.size())};
       }
-    }catch(const std::bad_alloc&) {best.evaluated=false;}
+      if(trial.smaller) {
+        if(best.smaller)scratch=std::move(best.smaller->payload);
+        best.smaller=std::move(trial.smaller);
+        winning_limit=upper;
+      }
+      best.evaluated=trial.evaluated;
+    };
+    const auto trial_presets=[&](std::span<const std::byte> source,std::uint32_t codec) {
+      encode(source,params,codec,level);
+      if(best.evaluated && alternative && limit()>16)encode(source,*alternative,codec,alternate_level);
+    };
+
+    trial_presets(input,kStoreZstd);
+    if(impl_->options.experimental_cold_byte_planes && best.evaluated && limit()>16 && plane_extent(input)) {
+      try {
+        auto transformed=cold_plane_extent(input);
+        auto planes=std::span(transformed).subspan(plane_prefix_bytes);
+        for(const auto codec:{kStoreZstdBytePlanes,kStoreZstdDeltaPlanes}) {
+          if(!best.evaluated || limit()<=16)break;
+          if(codec==kStoreZstdDeltaPlanes)encode_plane_deltas(planes,plane_width);
+          trial_presets(transformed,codec);
+        }
+      }catch(const std::bad_alloc&) {best.evaluated=false;}
+    }
+  }
+
+  // Reusing the larger old buffer can leave the final frame with more
+  // capacity than a fresh winning preset would have allocated. Once scratch
+  // has been released, optionally right-size just that exceptional winner.
+  // Allocation refusal preserves the already completed encoding.
+  if(best.smaller && best.smaller->payload.capacity()>=winning_limit) {
+    try {
+      auto& payload=best.smaller->payload;
+      Bytes compact(payload.begin(),payload.end());
+      if(observation) {
+        ++observation->output_buffer_growths;
+        observation->copied_output_bytes+=compact.size();
+        observation->peak_output_buffer_capacity=(std::max)(observation->peak_output_buffer_capacity,
+            payload.capacity()+compact.capacity());
+      }
+      if(compact.capacity()<payload.capacity())payload=std::move(compact);
+    }catch(const std::bad_alloc&) {}
   }
 
   try {
@@ -539,7 +570,8 @@ std::optional<EncodedStoreObject> StoreCodecEncoder::replay_cold_encoding(
         encode_plane_deltas(std::span(transformed).subspan(plane_prefix_bytes),plane_width);
       source=transformed;
     }
-    auto trial=cold_encode_preset(ctx,source,params,recipe.exclusive_limit,recipe.codec);
+    Bytes scratch;
+    auto trial=cold_encode_preset(ctx,source,params,recipe.exclusive_limit,recipe.codec,scratch);
     if(!trial.evaluated || !trial.smaller || trial.smaller->payload.size()!=recipe.stored ||
         record_digest(trial.smaller->payload)!=recipe.encoded_digest)return {};
     return verify_encoding(std::move(*trial.smaller),input);
