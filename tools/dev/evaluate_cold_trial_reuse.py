@@ -37,27 +37,38 @@ def compare_arm(previous, before, after, expected=None):
     return dict(base_trials=before["cold_trials"], candidate_trials=after["cold_trials"], reused=after["cold_reused"])
 
 
-def frozen_references():
-    """Recover exact previous stage fields and independent per-sample no-gain counts."""
+def frozen_large_sample_references():
+    """Return the actual large-stage receipts and exact selected sample records."""
     evidence = ROOT/"docs/evidence"
     prior = json.loads((evidence/"cloud-cold-protected-byte-sampling-2026-12-05.json").read_text())
     shadow = json.loads((evidence/"cloud-cold-sampling-shadow-2026-12-05.json").read_text())
-    small = json.loads((evidence/"cloud-cold-allocation-screen-2026-12-05.json").read_text())
-    previous = {"large": {f["name"]: [a["after"] for a in f["arms"]]
-                          for f in prior["actual"]["comparison"]["reports"]},
-                "small": {f["name"]: f["arms"] for f in small["integrated_stage_only"]["reports"]}}
-    expected = {}
-    sections = [(v, shadow["selected_record_columns"]) for v in shadow["report"].values()]
-    sections.append((prior["confirmation"], prior["selected_record_columns"]))
-    for section, columns in sections:
-        stored, cold = columns.index("stored"), columns.index("cold")
+    stages = {f["name"]: [a["after"] for a in f["arms"]] for f in prior["actual"]["comparison"]["reports"]}
+    sections = [(v, shadow["selected_record_columns"], shadow["selected_object_domain_base"])
+                for v in shadow["report"].values()]
+    sections.append((prior["confirmation"], prior["selected_record_columns"], prior["selected_object_domain_base"]))
+    samples = {}
+    for section, columns, domain in sections:
+        obj, logical, stored, cold = (columns.index(k) for k in ("object_delta", "logical", "stored", "cold"))
         for f in section["reports"]:
             for a in f["arms"]:
                 records = a["record_rows"]
-                indices = {i for i, _ in a["policies"]["byte"]["slots"]}
-                sampled = [records[i] for i in indices if records[i][stored] > 16]
-                expected[(f["name"], a["summary"]["arm"])] = (len(records)+len(sampled),
-                        sum(r[stored] == r[cold] for r in sampled))
+                indices = sorted({i for i, _ in a["policies"]["byte"]["slots"]})
+                samples[(f["name"], a["summary"]["arm"])] = [
+                    dict(ordinal=i, object=domain+records[i][obj], logical=records[i][logical],
+                         old=records[i][stored], cold=records[i][cold]) for i in indices]
+    return stages, samples
+
+
+def frozen_references():
+    """Recover exact previous stage fields and independent per-sample no-gain counts."""
+    stages, samples = frozen_large_sample_references()
+    small = json.loads((ROOT/"docs/evidence/cloud-cold-allocation-screen-2026-12-05.json").read_text())
+    previous = {"large": stages, "small": {f["name"]: f["arms"] for f in small["integrated_stage_only"]["reports"]}}
+    expected = {}
+    for name, arms in stages.items():
+        for a in arms:
+            sampled = [r for r in samples[(name, a["arm"])] if r["old"] > 16]
+            expected[(name, a["arm"])] = (a["data_records"]+len(sampled), sum(r["old"] == r["cold"] for r in sampled))
     return previous, expected
 
 

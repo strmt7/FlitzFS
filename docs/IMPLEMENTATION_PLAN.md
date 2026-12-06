@@ -407,9 +407,16 @@ or the size comparison establishes its opportunity.
   the bounded no-win trial receipt now removes 601 actual calls
   across 160 exact stages without a payload cache. Paired cloud
   stage CPU improves 4.47% over 27 published repetitions; the
-  full unpaired run is about 1% slower. Next price actual retained
-  vector capacity and digest-bound successful sample reuse as a
-  separate memory/CPU experiment.
+  full unpaired run is about 1% slower. Actual successful-frame
+  capacity is 9,534,820 for 8,568,355 payload bytes; a test-only
+  128 KiB/8-slot grant retains 399 of 470 published-cohort wins.
+  Before implementation, qualify an explicit revocable heap
+  grant, release/retry on incomplete evaluations and independent
+  source/target verification, then measure actual CPU benefit.
+  First compare a smaller candidate-local winning-recipe receipt
+  (one exact preset replay, full search on mismatch/refusal)
+  without retaining any payload.
+  [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)
   [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
   [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
   [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)

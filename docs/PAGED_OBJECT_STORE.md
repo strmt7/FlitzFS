@@ -76,6 +76,12 @@ quantum and coverage semantics are unchanged. No payload cache,
 new format or retained cross-generation authority is introduced.
 Candidate-local actual codec-call and no-gain-reuse counts are
 advisory progress only.
+Successful sample reuse remains test-only: a 128 KiB cache
+charged by actual vector capacity and fixed slot metadata retains
+399 of 470 winning frames across the 76 prior large publications.
+A production grant must be explicit and revocable, with unchanged
+ordinary fallback and independent source/target checks.
+[Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)

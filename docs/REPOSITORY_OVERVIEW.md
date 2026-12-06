@@ -866,7 +866,11 @@ A bounded no-gain trial receipt removes 601 repeated actual
 cold-encoder calls across 160 matched stages with exact prior
 provider/selected receipts. Separate paired process CPU timings
 improve on the cloud, while full unpaired timings are slightly
-slower; no universal latency claim is made.
+slower; no universal latency claim is made. An actual-capacity
+shadow retains 399 of 470 successful published-cohort samples
+under a test-only 128 KiB/8-slot grant; no product payload cache
+is enabled without explicit heap-grant and CPU qualification.
+[Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)

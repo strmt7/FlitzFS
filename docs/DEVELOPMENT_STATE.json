@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
   "cpu_continuation_plan": "docs/development/CPU_CONTINUATION_2026-12-01.md",
@@ -151,6 +151,7 @@
   "cloud_reaper_marker_arrival": "docs/evidence/cloud-reaper-marker-arrival-2026-12-05.json",
   "cloud_mounted_reaper_repeated_arrival": "docs/evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json",
   "cloud_dense_clean_reopen_fence_reuse": "docs/evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json",
+  "cloud_cold_success_capacity": "docs/evidence/cloud-cold-success-capacity-2026-12-06.json",
   "cloud_cold_no_gain_reuse": "docs/evidence/cloud-cold-no-gain-reuse-2026-12-06.json",
   "cloud_cold_protected_byte_sampling": "docs/evidence/cloud-cold-protected-byte-sampling-2026-12-05.json",
   "cloud_cold_sampling_shadow": "docs/evidence/cloud-cold-sampling-shadow-2026-12-05.json",
@@ -198,11 +199,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "2577cdd6086b8a9bfe1d18f786f9e71c3ac14a2d",
-    "published_tree": "16ef869fe73e3769fc363ab740fbf28f9c36715b",
+    "published_through": "8ae9357b0e706bc3722c3676aa31ecde9b933538",
+    "published_tree": "05da630de9deee748a197ef64d82d41509f0d868",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "8ae9357b0e706bc3722c3676aa31ecde9b933538": "docs/evidence/cloud-cold-no-gain-reuse-2026-12-06.json",
       "2577cdd6086b8a9bfe1d18f786f9e71c3ac14a2d": "docs/evidence/cloud-cold-protected-byte-sampling-2026-12-05.json",
       "27787bef085e4eb3dadfd783ae56f125150e78dd": "docs/evidence/cloud-cold-sampling-shadow-2026-12-05.json",
       "faea85b899787fe3d9db2bd841a4952c3aea086e": "docs/evidence/cloud-cold-allocation-screen-2026-12-05.json",

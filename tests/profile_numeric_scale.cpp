@@ -3,6 +3,7 @@
 #include "native_read_trace_fixture.hpp"
 #include "native_transform_shadow_fixture.hpp"
 #include "native_cold_sampling_fixture.hpp"
+#include "native_cold_success_capacity_fixture.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "../src/record_digest.hpp"
@@ -494,6 +495,9 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--cold-allocation-control") {
       native_fixture::cold_stage::control();return 0;
+    }
+    if(argc==4 && std::string_view(argv[1])=="--named-cold-success-capacity") {
+      native_fixture::cold_success_capacity::profile(argv[2],argv[3]);return 0;
     }
     if(argc==4 && std::string_view(argv[1])=="--named-cold-sampling") {
       native_fixture::cold_sampling::profile(argv[2],argv[3]);return 0;

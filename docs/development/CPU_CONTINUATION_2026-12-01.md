@@ -1507,9 +1507,17 @@ Before enabling automatic retirement, implement these steps.
     exact immutable cold mode, unchanged copy quantum/coverage.
     Separate pinned paired cloud timing 75.65→72.27 CPU seconds
     across 27 published repetitions (22 faster); full unpaired
-    published timings ~1% slower. Next evaluate successful
-    sampled-frame retention with actual vector capacity and
-    explicit bounded memory/CPU tradeoff, not a new format.
+    published timings ~1% slower. Actual successful-frame study:
+    46 named profiles/92 arms, 1,300 unique samples, published
+    cohort 470 wins, 8,568,355 payload versus 9,534,820 allocation
+    capacity bytes. Test-only 128 KiB/8-slot cache retains 399
+    wins (22,179,178 logical bytes), peak charge 130,982, exact
+    independent re-read and decode. 64/256 KiB retain 279/455
+    with eight slots. Next design revocable separately accounted
+    heap admission, unchanged fallback on denial, shed before
+    bounded retry on incomplete work; qualify resource pressure
+    and actual cold stage CPU/writes before product enablement.
+    [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
     [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
     [Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
     [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)

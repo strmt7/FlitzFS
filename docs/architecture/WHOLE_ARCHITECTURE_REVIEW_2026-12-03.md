@@ -1164,16 +1164,41 @@ latency improvement. No new format or publication authority.
 [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
 
 The next distinct hypothesis is reuse of successful sampled
-encodings under an explicit bounded memory grant. The exact
-price-only model identifies 470 winning samples (26,395,124
-logical bytes, 8,568,355 payload bytes) across the 76 large
-publications. A per-stage 64/128/256 KiB payload-size-only
-shadow retains 316/414/469 respectively; actual vector capacity
-and metadata must be charged, not just compressed size. Measure
-actual capacity and independently bind decoded digest at copy;
-do not add a payload cache without an explicit memory and
-measured CPU tradeoff. Preserve the small-count exact proof and
-final publication/credit boundary.
+encodings under an explicit bounded memory grant. Reconstruct
+both ordinary selected arms of 46 named fixture/geometry profiles;
+1,300 unique sample records agree with prior selected prices and
+identities. The 76 earlier published arms have 470 winning frames
+(26,395,124 logical bytes, 8,568,355 payload bytes, but **9,534,820
+actual vector capacity bytes**). With 104-byte test slot controls,
+first-fit 8-slot grants of 64/128/256 KiB would retain 279/399/455
+wins, versus 316/414/469 in the earlier size-only heuristic.
+The actual 128 KiB test-only cache moves the frames, retains
+399 wins covering 22,179,178 logical bytes in the published
+cohort, charges a maximum 130,982 bytes, and independently
+re-reads/decodes each retained frame and checks its digest.
+Sixteen slots consume extra control and can reduce retention
+under a small fixed grant.
+
+Do not adopt a production payload cache from this shadow alone.
+First specify a revocable owner-controlled heap grant distinct
+from backing storage and codec-internal allocations. Denial must
+leave the ordinary path unchanged; incomplete trials under
+retention must shed optional buffers before any bounded retry,
+and recheck source identity, generation, decoded digest and
+ordinary target verification. Measure actual stage timings and
+memory-pressure refusal against the no-payload baseline before
+enabling it. Preserve the small-count proof and publication/credit
+boundary. A lower-memory competing design is a winning-recipe
+receipt: retain only the successful codec/preset, exact exclusive
+output limit, output length and frame digest in the current
+candidate. Replay that one trial, independently verify its exact
+encoded and decoded identity, and fall back to the exhaustive
+existing trial on refusal or disagreement. It adds a bounded
+metadata receipt rather than retained payload; measure the actual
+preset replay work and CPU benefit against both the existing
+no-gain baseline and the payload-retention ceiling before choosing.
+No new codec, format, installed claim or product change.
+[Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)

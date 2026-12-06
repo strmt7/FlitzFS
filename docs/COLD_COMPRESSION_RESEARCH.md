@@ -14,6 +14,20 @@ provides protected cross-file patch dependencies and independent CPU reads with
 complete-size admission. It does not implement this research agenda, learned
 candidate discovery, AMD computation or automatic background scheduling.
 
+## Current evidence and next mechanisms
+
+The December 6 CPU continuation qualifies protected-byte stratified
+admission and exact no-gain trial reuse without a new persisted codec.
+The [actual successful-frame capacity study](evidence/cloud-cold-success-capacity-2026-12-06.json)
+shows why payload length is not a memory grant: 470 winning frames
+occupy 9,534,820 allocated capacity bytes for 8,568,355 compressed
+payload bytes. A test-only 128 KiB/8-slot candidate cache preserves
+399 successful trials, independently re-read and verified. Compare
+a metadata-only exact winning-recipe replay against this ceiling
+before admitting optional payload retention; neither is enabled
+by this study. The [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
+records the detailed tradeoffs and qualification gates.
+
 ## Optimization priority
 
 The owner's priority is minimum TOTAL stored bytes. Latency may increase and

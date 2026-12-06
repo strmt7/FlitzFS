@@ -2187,6 +2187,29 @@ virtual CPU; report the full unpaired result too. These are cloud
 process CPU timings, not installed Windows/GPU latency.
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
 
+### Measure successful sampled encoding capacity
+
+Reconstruct the same actual mixed selected images and protected-byte
+sample ordinals, not standalone payload-size estimates. The test-only
+route independently verifies both closed selected arms and each
+retained sampled frame, then releases its cache:
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-success-capacity MIXED_DIR/holdout-28672-named-first.flstree 4096
+python3 tools/dev/evaluate_cold_success_capacity.py CAPACITY_LOG_DIRECTORY
+```
+
+Use the exact 46 profile names in the evidence, with the previous
+frozen mixed-input recipes and geometry; collect both selected arms.
+The evaluator requires prior source/record/sample/price identity,
+actual vector capacity, fixed control charges, first-fit order and
+actual retained readback. On the 76 previously published arms,
+compare 8/16-slot grants of 64/128/256 KiB; only 128 KiB/8 slots is
+actually retained in the fixture. Report allocator-dependent peaks
+separately across configurations. This is not product copy CPU
+timing or a production memory grant.
+[Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

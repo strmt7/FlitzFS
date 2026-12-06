@@ -2087,6 +2087,19 @@ for the full product criteria.
 | [Exact reuse evaluator](../../tools/dev/evaluate_cold_trial_reuse.py) | `e41e5850a320150f917dd28a28bd6199fdbcf504` | 1–104 | Reconstructs independent sample no-gain counts from frozen exact data rows, checks all selected/provider/funding fields without relaxing them, reconciles actual call reductions and separates timing. |
 | [Receipt controls](../../tools/dev/test_evaluate_cold_trial_reuse.py) | `d3b040a89c98ad609c5d1ac031289d037f5fdb04` | 1–36 | Exact ready, incorrect count, provider drift, incomplete decline and frozen matrix controls. |
 
+### December 6 successful-frame capacity shadow
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Named sampling fixture](../../tests/native_cold_sampling_fixture.hpp) | `bab8da7fb66f08106ba8877b3074c72fd4f98d8a` | 1–39 | One ordinary closed selection workflow; existing selected source and sample pricing unchanged. |
+| [Test-only capacity and retention](../../tests/native_cold_success_capacity_fixture.hpp) | `058a06bc385dd102387d7599b10eb24ce9f1b4ae` | 1–91 | Exact fresh bounded trials on frozen selected records; charge actual vector capacity and fixed controls, move ownership, re-read/decode/digest each retained sample before release. |
+| [Shared named selection lifecycle](../../tests/native_named_selection_fixture.hpp) | `1d7068a85022f26235f5e7d22a05baad90d6d79f` | 1–79 | Shared selected independent/grouped closed-reader lifetime and retained verification, no live-owner alias. |
+| [Named transform shadow](../../tests/native_transform_shadow_fixture.hpp) | `1e6026c4f104030b2b850e27f210fbfa36ed615f` | 1–273 | Reuses ordinary selected lifecycle without changing price trials or independently verified data. |
+| [Capacity diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `a39db673b2f7f55b2c5ff2e792ecfc80a3893172` | 1–542 | New opt-in test-only command, no product runtime dependency; previous deterministic routes unchanged. |
+| [Capacity receipt evaluator](../../tools/dev/evaluate_cold_success_capacity.py) | `cc3752f685b18b1f2f40eee89c5b743e6a7e1d47` | 1–111 | Exact frozen selected IDs, prices and order, actual bound and readback, metadata and vector capacities; finite models with complete log inventory. |
+| [Frozen sample receipt reconstruction](../../tools/dev/evaluate_cold_trial_reuse.py) | `f24512e0841cb809115c7097e002bf0c5676d920` | 1–115 | One source of selected record identity for both evaluators; prior no-win counts independently reconstructed unchanged. |
+| [Capacity model checks](../../tools/dev/test_evaluate_cold_success_capacity.py) | `bb430b5ece7ee8e558214ad00d8224cc95e4f076` | 1–46 | Actual capacity rather than length, fixed controls, slot limit, identity/capacity/retention refusal and frozen winning inventory. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

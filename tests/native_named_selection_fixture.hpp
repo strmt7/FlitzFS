@@ -56,4 +56,24 @@ inline NativeMaintenanceProgress settle_groups(NativeFileSession& session) {
     !result.ordinal_lane_retained_representatives,"named transform controller did not settle");
   return result;
 }
+// Input: frozen named corpus and mirrored isolation geometry.
+// Output: both ordinary selected arms inspected after closing the owner,
+// with the earlier independent reader verified after ordinary grouping.
+template<class Inspect> NativeMaintenanceProgress profile_selected(const NamedCorpusFixture& corpus,
+    std::uint32_t unit,Inspect&& inspect) {
+  auto head=ram(unit),backing=ram(unit);
+  std::optional<NativeFileSession> session;
+  session.emplace(create(head,backing));
+  ingest(*session,corpus);
+  session.reset();
+  const auto prior=NativeFilesystemSnapshot::open_image(backing,storage);
+  inspect(corpus,prior,unit,2,"independent");
+  session.emplace(NativeFileSession::resume_closed_indexed_volume(head,id(90),1,
+      [&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?backing:nullptr;},codec));
+  const auto result=settle_groups(*session);
+  session.reset();
+  inspect(corpus,NativeFilesystemSnapshot::open_image(backing,storage),unit,3,"grouped");
+  verify(corpus,prior);
+  return result;
+}
 } // namespace native_fixture::named_selection

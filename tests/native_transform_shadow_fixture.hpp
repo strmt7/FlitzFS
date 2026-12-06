@@ -266,19 +266,7 @@ inline void profile(const std::filesystem::path& path,std::string_view unit) {
   if(!store_zstd_available()) {std::cout<<"numeric_scale skipped=zstd_unavailable\n";return;}
   const auto bytes=unit=="4096"?4096U:65536U;
   const NamedCorpusFixture corpus(path);
-  auto head=ram(bytes),backing=ram(bytes);
-  std::optional<NativeFileSession> session;
-  session.emplace(named_selection::create(head,backing));
-  named_selection::ingest(*session,corpus);
-  session.reset();
-  const auto prior=NativeFilesystemSnapshot::open_image(backing,storage);
-  inspect(corpus,prior,bytes,2,"independent");
-  session.emplace(NativeFileSession::resume_closed_indexed_volume(head,id(90),1,
-    [&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?backing:nullptr;},codec));
-  const auto result=named_selection::settle_groups(*session);
-  session.reset();
-  inspect(corpus,NativeFilesystemSnapshot::open_image(backing,storage),bytes,3,"grouped");
-  verify(corpus,prior);
+  const auto result=named_selection::profile_selected(corpus,bytes,inspect);
   std::cout<<"named_transform_complete retained_exact=1 selected_exact=1 published="<<result.published_groups<<'\n';
 }
 } // namespace named
