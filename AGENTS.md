@@ -40,6 +40,23 @@ FlitzFS retains its independent filesystem, mount and recovery claims; archive
 and owned-memory results are not substitutes for them. Development and
 benchmark tools must not fetch or execute code from sibling repositories.
 
+## Legal and licensing research
+
+Before making a legal recommendation or changing licensing, notices,
+distribution, or other compliance-sensitive behavior, research the question
+against current primary sources. Read the applicable statutes and regulations,
+court decisions, regulator guidance, exact license text, or platform terms
+as appropriate. Do not rely on remembered rules, summaries, or license
+labels as the authority.
+
+For public software and cross-border decisions, check the relevant European
+and U.S. rules and compare other materially relevant jurisdictions. Scope
+the comparison to where the project, parties, or distribution are affected.
+Record the sources, versions or effective dates, and why they apply.
+Distinguish verified facts from interpretation and identify material gaps.
+Do not declare worldwide compliance. Obtain qualified review before acting
+on a consequential unresolved legal question.
+
 ## Data and host protection
 
 - Preserve all existing user files and changes. Never format, repartition,
