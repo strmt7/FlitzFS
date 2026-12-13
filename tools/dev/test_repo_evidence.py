@@ -120,6 +120,47 @@ class EvidencePointer(unittest.TestCase):
         self.assertNotIn("x"*500,child)
         with self.assertRaises(ValueError):evidence.render_index(self.location,value,"/profiles",66)
 
+    def test_index_resumes_at_first_unprinted_child(self):
+        key = "a" * 400
+        value = {key: [0] * 32}
+        first = evidence.render_index(self.location, value, "/" + key)
+        last = evidence.render_index(self.location, value, "/" + key, 28)
+        self.assertTrue(first.endswith("Next page: --offset 28 (4 remaining)\n"))
+        self.assertNotIn("Next page:", last)
+        for page, indices in ((first, range(28)), (last, range(28, 32))):
+            self.assertLessEqual(len(page.encode("utf-8")), evidence.OUTPUT_BYTES)
+            self.assertEqual([row for row in page.splitlines() if "\t" in row],
+                             [f'"/{key}/{i}"\t0' for i in indices])
+
+    def test_index_charges_utf8_escaped_pointers_and_only_required_footer(self):
+        # The two children fit exactly; one child with a continuation would not.
+        key = "a/~a" + "\u00e9" * 6088
+        value = {key: 0, "b": 0}
+        page = evidence.render_index(self.location, value, "")
+        self.assertEqual(len(page.encode("utf-8")), evidence.OUTPUT_BYTES)
+        self.assertTrue(page.endswith('"/a~1~0a' + "\u00e9" * 6088 + '"\t0\n"/b"\t0\n'))
+        with self.assertRaisesRegex(ValueError, "budget"):
+            evidence.render_index(self.location, {key + "x": 0, "b": 0}, "")
+
+    def test_index_counts_lines_including_footer(self):
+        # splitlines counts each Unicode line separator, even in JSON strings.
+        value = ["\u2028" * 8] * 15
+        first = evidence.render_index(self.location, value, "")
+        self.assertEqual(len(first.splitlines()), evidence.OUTPUT_LINES)
+        self.assertTrue(first.endswith("Next page: --offset 13 (2 remaining)\n"))
+        last = evidence.render_index(self.location, value, "", 13)
+        self.assertIn('"/13"\t', last)
+        self.assertIn('"/14"\t', last)
+        self.assertNotIn("Next page:", last)
+
+    def test_index_never_skips_an_oversized_child(self):
+        value = {"a": 0, "b" * evidence.OUTPUT_BYTES: 1, "c": 2}
+        first = evidence.render_index(self.location, value, "")
+        self.assertTrue(first.endswith('"/a"\t0\nNext page: --offset 1 (2 remaining)\n'))
+        with self.assertRaisesRegex(ValueError, "budget"):
+            evidence.render_index(self.location, value, "", 1)
+        self.assertNotIn("Next page:", evidence.render_index(self.location, value, "", 3))
+
     def test_refuse_oversized_complete_values(self):
         for value in (list(range(121)),"x"*(evidence.OUTPUT_BYTES+1)):
             with self.subTest(kind=type(value)),self.assertRaisesRegex(ValueError,"budget"):

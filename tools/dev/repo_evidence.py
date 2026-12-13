@@ -153,15 +153,20 @@ def describe(value):
     return f"string ({len(value)} characters)" if isinstance(value, str) else "scalar (inspect exact value)"
 
 
+def _fits_budget(text):
+    """Count the full serialized view, including line breaks and any continuation."""
+    return len(text.encode("utf-8")) <= OUTPUT_BYTES and len(text.splitlines()) <= OUTPUT_LINES
+
+
 def bounded(text):
     """Return an entire output only when it fits the navigation budget."""
-    if len(text.encode("utf-8")) > OUTPUT_BYTES or len(text.splitlines()) > OUTPUT_LINES:
+    if not _fits_budget(text):
         raise ValueError("Evidence output exceeds the 120-line/12-KiB budget; use --evidence-index or source ranges")
     return text
 
 
 def render_index(location, value, pointer, offset=0):
-    """Describe a selected value and one fixed page of its direct children."""
+    """Return the largest complete prefix of at most PAGE_ITEMS direct children."""
     selected = pointer_value(value, pointer)
     provenance = location.revision or "maintained working-tree receipt"
     lines = [f"{location.path} | {provenance}",
@@ -169,13 +174,26 @@ def render_index(location, value, pointer, offset=0):
     keys = sorted(selected) if isinstance(selected, dict) else range(len(selected)) if isinstance(selected, list) else ()
     if not 0 <= offset <= len(keys):
         raise ValueError("Evidence index offset is out of range")
-    stop = min(len(keys), offset + PAGE_ITEMS)
-    for key in keys[offset:stop]:
+    if offset == len(keys):
+        return bounded("\n".join(lines) + "\n")
+
+    stop = offset
+    for key in keys[offset:offset + PAGE_ITEMS]:
         child = json.dumps(pointer_child(pointer, key), ensure_ascii=False)
+        if len(child) > OUTPUT_BYTES:  # Even a single-byte encoding cannot fit.
+            break
         lines.append(f"{child}\t{describe(selected[key])}")
-    if stop < len(keys):
-        lines.append(f"Next page: --offset {stop} ({len(keys) - stop} remaining)")
-    return bounded("\n".join(lines) + "\n")
+        stop += 1
+    # Try the full page first: its last child can cost less than a continuation.
+    while stop > offset:
+        page = "\n".join(lines) + "\n"
+        if stop < len(keys):
+            page += f"Next page: --offset {stop} ({len(keys) - stop} remaining)\n"
+        if _fits_budget(page):
+            return page
+        lines.pop()
+        stop -= 1
+    raise ValueError("Evidence index budget cannot fit one child; use a narrower pointer or source ranges")
 
 
 def render_value(value, pointer):

@@ -28,10 +28,13 @@ python tools/dev/repo_context.py --evidence-index 6f8e165:docs/evidence/cloud-se
 JSON Pointer uses `/key/0` for object keys/array indexes, `~1` for a slash
 in a key and `~0` for a tilde. An omitted index pointer or the empty string
 selects the root. Index pages show at most 32 direct children with counts
-and small scalar values; continue with the printed `--offset`. Exact value
-output is complete pretty JSON, not raw source formatting; it refuses above
-120 lines or 12 KiB instead of truncating. Inspect a narrower pointer or
-the exact source file range when needed. The index names the maintained
+and small scalar values. A page may end earlier to fit the 120-line,
+12 KiB UTF-8 budget, including the heading and continuation. Resume at
+the printed `--offset`, not at a fixed stride. If even one complete child
+and any required continuation cannot fit, the index refuses that page.
+Exact value output is complete pretty JSON, not raw source formatting; it
+refuses above the same limits instead of truncating. Inspect a narrower
+pointer or the exact source file range when needed. The index names the maintained
 working-tree receipt or exact committed source. Commit-path listing compares
 the first parent (or true root); a shallow checkout missing its parent
 refuses instead of reporting all existing receipts as additions. The
