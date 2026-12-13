@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from windows_run import _OUTPUT_LIMIT_BYTES, _output_stop_reason, _unattended_ctest
 
@@ -76,6 +76,38 @@ class CTestArguments(unittest.TestCase):
                 original = command.copy()
                 _unattended_ctest(command)
                 self.assertEqual(command, original)
+
+
+class PostExitGrace(unittest.TestCase):
+    def test_cleanup_request_is_distinct_from_subsequent_retirement(self):
+        from windows_run import _finish_exit_grace
+
+        for active, outcome in ((0, "inactive"), (1, "cleanup_accepted"), (3, "cleanup_accepted")):
+            with self.subTest(active=active):
+                report = {"residual_children": 0, "tree_retired": False}
+                request = Mock()
+                _finish_exit_grace(report, active, request)
+                self.assertEqual(report["post_exit_grace"], outcome)
+                self.assertEqual(report["residual_children"], active)
+                self.assertFalse(report["tree_retired"])
+                if active:
+                    request.assert_called_once_with()
+                else:
+                    request.assert_not_called()
+
+    def test_unconfirmed_cleanup_preserves_count_and_error(self):
+        from windows_run import _finish_exit_grace
+
+        report = {"residual_children": 0, "tree_retired": False}
+        failure = OSError("cleanup refused")
+        request = Mock(side_effect=failure)
+        with self.assertRaises(OSError) as caught:
+            _finish_exit_grace(report, 2, request)
+        request.assert_called_once_with()
+        self.assertIs(caught.exception, failure)
+        self.assertEqual(report["post_exit_grace"], "cleanup_unconfirmed")
+        self.assertEqual(report["residual_children"], 2)
+        self.assertFalse(report["tree_retired"])
 
 
 class OutputBudget(unittest.TestCase):

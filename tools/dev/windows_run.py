@@ -97,6 +97,17 @@ def _output_stop_reason(log, output_root: Path, disk_reserve: int) -> str | None
     return None
 
 
+def _finish_exit_grace(report: dict, active: int, request_cleanup) -> None:
+    # Job accounting is not child identity. A successful request is not retirement.
+    if not active:
+        report["post_exit_grace"] = "inactive"
+        return
+    report["residual_children"] = active
+    report["post_exit_grace"] = "cleanup_unconfirmed"
+    request_cleanup()
+    report["post_exit_grace"] = "cleanup_accepted"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -227,7 +238,8 @@ def main() -> int:
               "physical_available_bytes": memory.avail_phys, "commit_available_bytes": memory.avail_commit,
               "reserve_bytes": reserve, "creation_time_job": False, "exit_confirmed": False,
               "disk_reserve_bytes": disk_reserve, "stop_reason": None,
-              "tree_retired": False, "timed_out": False, "residual_children": 0}
+              "tree_retired": False, "timed_out": False, "residual_children": 0,
+              "post_exit_grace": "not_observed"}
     error = None
     try:
         import msvcrt
@@ -312,13 +324,10 @@ def main() -> int:
             deadline = time.monotonic() + 2
             while True:
                 checked(query_job(job, 1, C.byref(accounting), C.sizeof(accounting), None))
-                if not accounting.active:
-                    break
-                if time.monotonic() >= deadline:
-                    report["residual_children"] = accounting.active
-                    checked(terminate(job, 1223))
+                if not accounting.active or time.monotonic() >= deadline:
                     break
                 time.sleep(0.01)
+            _finish_exit_grace(report, accounting.active, lambda: checked(terminate(job, 1223)))
             deadline = time.monotonic() + 2
             while True:
                 checked(query_job(job, 1, C.byref(accounting), C.sizeof(accounting), None))
