@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+from check_portable_cpu import windows_run_report
+
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = 1024
@@ -272,9 +274,6 @@ def main():
                "--", str(harness)]
     command.extend(["--named-ntfs-pair-sandbox", str(args.named_fixture)] if named else ["--population-ntfs-pair-sandbox"])
     result = subprocess.run(command, cwd=work, capture_output=True, text=True, encoding="utf-8", timeout=135)
-    print(result.stdout.strip(), flush=True)
-    if result.stderr:
-        print(result.stderr.strip(), file=sys.stderr, flush=True)
     # Retain every completed or partial transcript even on a child refusal.
     artifacts = {}
     for arm in ("plain", "compressed"):
@@ -285,12 +284,10 @@ def main():
                 with (evidence / name).open("xb") as output:
                     output.write(data)
                 artifacts[name] = data
-    report = json.loads(result.stdout)
-    run = Path(report["run"])
-    require(run.parent == evidence and run.name.startswith("local-run-"), "Unexpected population process receipt")
+    report, run = windows_run_report(result, evidence)
     log = read_bounded(run / "output.log", 256 * 1024).decode("utf-8")
     print(log.rstrip(), flush=True)
-    require(result.returncode == 0 and report["exit_code"] == 0 and report["error"] is None
+    require(result.returncode == 0 and report.get("exit_code") == 0 and report["error"] is None
             and report["stop_reason"] is None and report["creation_time_job"] and report["exit_confirmed"]
             and report["tree_retired"] and report["residual_children"] == 0 and not report["timed_out"],
             "NTFS population client failed or did not retire")

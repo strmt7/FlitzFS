@@ -12,7 +12,8 @@ import sys
 import tempfile
 
 from bind_installed_amd_package import bounded_file, unique_object
-from check_portable_cpu import audit_windows_cpu, check_native_salvage_prefix, check_native_volume_recovery, require
+from check_portable_cpu import (audit_windows_cpu, check_native_salvage_prefix, check_native_volume_recovery,
+                                require, windows_run_report)
 from stage_volume_app import APP, RECOVERY, WINFSP, checkout_binding, digest, inspect_binary
 from volume_app_notices import EXPLORER_NOTICE_NAMES, capture_notices
 
@@ -177,19 +178,13 @@ def run_case(evidence, label, directory, executable, arguments, expected, marker
          "--", str(executable), *arguments],
         cwd=directory, capture_output=True, text=True, encoding="utf-8", timeout=75,
     )
-    print(result.stdout.strip(), flush=True)
-    if result.stderr:
-        print(result.stderr.strip(), file=sys.stderr, flush=True)
-    report = json.loads(result.stdout)
-    run = Path(report["run"])
-    require(run.parent == evidence and run.name.startswith("local-run-"),
-            f"Unexpected process evidence location for {label}")
+    report, run = windows_run_report(result, evidence)
     if marker:
         log = bounded_file(run / "output.log", 256 * 1024).decode("utf-8", errors="replace")
         print(log.rstrip(), flush=True)
         require("attachment_sdk_binding delay_loaded=1 verified_exports=1" in log and marker in log,
                 f"Missing verified WinFsp callback evidence for {label}")
-    require(result.returncode == (0 if expected == 0 else 1) and report["exit_code"] == expected
+    require(result.returncode == (0 if expected == 0 else 1) and report.get("exit_code") == expected
             and report["error"] is None and report["stop_reason"] is None
             and report["creation_time_job"] and report["exit_confirmed"] and report["tree_retired"]
             and report["residual_children"] == 0 and not report["timed_out"],

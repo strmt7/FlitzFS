@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import struct
 import subprocess
@@ -31,6 +32,36 @@ _JOB_QUERY=None
 def require(condition,message):
     if not condition:
         raise RuntimeError(message)
+
+def windows_run_report(result, evidence):
+    """Read the supervisor receipt even for an expected nonzero child exit."""
+    if not result.stdout.strip():
+        # A refusal may precede run creation. Never relay arbitrary traceback text.
+        message = f"Windows supervisor returned no receipt (exit {result.returncode})"
+        if result.returncode == 1:
+            last = result.stderr.rstrip("\r\n").rpartition("\n")[2]
+            for reason in ("insufficient physical/commit headroom", "insufficient development-output free space"):
+                if last == f"RuntimeError: {reason}":
+                    message += ": " + reason
+        raise RuntimeError(message)
+
+    report = json.loads(result.stdout)
+    flags = ("success", "creation_time_job", "exit_confirmed", "tree_retired", "timed_out")
+    require(isinstance(report, dict) and isinstance(report.get("run"), str)
+            and all(type(report.get(key)) is bool for key in flags)
+            and type(report.get("residual_children")) is int
+            and result.returncode == (0 if report["success"] else 1)
+            and (type(report.get("exit_code")) is int
+                 or ("exit_code" not in report and not report["success"] and report.get("error") is not None))
+            and all(key in report and (report[key] is None or isinstance(report[key], str))
+                    for key in ("stop_reason", "error")), "Malformed Windows supervisor receipt")
+    run = Path(report["run"])
+    require(run.parent == evidence and re.fullmatch(r"local-run-[0-9a-f]{32}", run.name),
+            "Unexpected Windows supervisor receipt path")
+    print(result.stdout.strip(), flush=True)
+    if result.stderr:
+        print(result.stderr.strip(), file=sys.stderr, flush=True)
+    return report, run
 
 def span(data,offset,size):
     require(0<=offset<=len(data) and 0<=size<=len(data)-offset,"executable range is outside file")

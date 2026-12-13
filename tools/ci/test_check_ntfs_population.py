@@ -5,8 +5,11 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import MagicMock, Mock, patch
 
+import check_ntfs_population as population
 from check_ntfs_population import (FILES, POPULATION_BLAKE3, named_fixture, operation_plan,
                                   verify_mounted_prefix, verify_named_pair, verify_native_summary,
                                   verify_pair, verify_transcript)
@@ -40,6 +43,34 @@ def fixture():
             for path, (count, _) in final.items()
         ]
     return rows, allocation(False), allocation(True)
+
+
+class PopulationSupervisorTests(unittest.TestCase):
+    def test_refusal_retains_partial_transcript_before_reporting(self):
+        parser = Mock()
+        parser.parse_args.return_value = Mock(named_corpus=None, named_fixture=None, mounted_transcript=None)
+        process = Mock()
+        process.check_output.return_value = "source\ntree\n"
+        detail = "insufficient development-output free space"
+        refusal = Mock(returncode=1, stdout="", stderr=f"private-path\nRuntimeError: {detail}\n")
+        process.run.side_effect = [None, refusal]
+        root, work, evidence = MagicMock(), MagicMock(), MagicMock()
+        root.resolve.return_value = root
+        root.__truediv__.side_effect = {"trial": work, "evidence": evidence}.__getitem__
+        work.__truediv__.return_value.is_file.side_effect = [True, False, False, False]
+        system = SimpleNamespace(name="nt", environ={"RUNNER_TEMP": "fixture"})
+        with patch.multiple(population, os=system, Path=Mock(return_value=root), tempfile=Mock(),
+                            argparse=Mock(ArgumentParser=Mock(return_value=parser)), subprocess=process,
+                            read_bounded=Mock(return_value=b"partial")), patch("builtins.print") as echo:
+            with self.assertRaises(RuntimeError) as caught:
+                population.main()
+        self.assertEqual(str(caught.exception), f"Windows supervisor returned no receipt (exit 1): {detail}")
+        self.assertEqual(process.run.call_count, 2)  # Git diff, then the one supervisor.
+        evidence.__truediv__.assert_called_once_with("plain-client.jsonl")
+        output = evidence.__truediv__.return_value.open
+        output.assert_called_once_with("xb")
+        output.return_value.__enter__.return_value.write.assert_called_once_with(b"partial")
+        echo.assert_called_once_with(f"Population fixture: {root}", flush=True)
 
 
 class PopulationReceiptTests(unittest.TestCase):

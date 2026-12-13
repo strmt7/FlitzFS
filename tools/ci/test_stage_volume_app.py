@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import stage_volume_app as bundle
 import check_explorer_app as explorer
@@ -41,6 +41,47 @@ def pe_fixture(subsystem, *, machine=0x8664, dependency=b"KERNEL32.dll", winfsp=
         name = bundle.WINFSP.encode("ascii")
         data[section + 0x120:section + 0x120 + len(name)] = name
     return bytes(data)
+
+
+class ExplorerSupervisorTests(unittest.TestCase):
+    def test_refusals_do_not_echo_or_invent_a_receipt(self):
+        missing = "Windows supervisor returned no receipt"
+        good = dict(run="logs/local-run-" + "a" * 32, success=True, exit_code=0, error=None, stop_reason=None,
+                    creation_time_job=True, exit_confirmed=True, tree_retired=True, residual_children=0, timed_out=False)
+        for code, output, tail, error, message in (
+            (1, "", "RuntimeError: insufficient physical/commit headroom", RuntimeError,
+             missing + " (exit 1): insufficient physical/commit headroom"),
+            (1, "", "RuntimeError: private-path", RuntimeError, missing + " (exit 1)"),
+            (2, "  \n", "RuntimeError: insufficient development-output free space", RuntimeError,
+             missing + " (exit 2)"),
+            (1, "private-path", "private-path", json.JSONDecodeError, None),
+            (0, "{}", "private-path", RuntimeError, "Malformed Windows supervisor receipt"),
+            (0, json.dumps(dict(good, tree_retired=1)), "private-path", RuntimeError,
+             "Malformed Windows supervisor receipt"),
+            (0, json.dumps(dict(good, run="logs/local-run-foreign")), "private-path", RuntimeError,
+             "Unexpected Windows supervisor receipt path"),
+        ):
+            result = subprocess.CompletedProcess([], code, output, "private-path\n" + tail + "\n")
+            with self.subTest(code=code, output=output, tail=tail), patch("builtins.print") as echo, \
+                    patch.object(explorer.subprocess, "run", return_value=result) as launch:
+                with self.assertRaises(error) as caught:
+                    explorer.run_case(Path("logs"), "test", Path("fixture"), Path("app"), [], 0)
+                if message is not None:
+                    self.assertEqual(str(caught.exception), message)
+                launch.assert_called_once()
+                echo.assert_not_called()
+
+    def test_expected_nonzero_exit_still_checks_the_receipt(self):
+        leaf = "local-run-" + "a" * 32
+        body = json.dumps(dict(run=str(Path("logs") / leaf), success=False, exit_code=5,
+                               error=None, stop_reason=None, creation_time_job=True, exit_confirmed=True,
+                               tree_retired=True, residual_children=0, timed_out=False))
+        result = subprocess.CompletedProcess([], 1, body + "\n", "notice\n")
+        with patch.object(explorer.subprocess, "run", return_value=result), patch("builtins.print") as echo:
+            case = explorer.run_case(Path("logs"), "negative", Path("fixture"), Path("app"), [], 5)
+        self.assertEqual(case, dict(case="negative", exit_code=5, tree_retired=True, receipt=leaf + "/result.json"))
+        self.assertEqual(echo.call_args_list, [call(body, flush=True),
+                                              call("notice", file=explorer.sys.stderr, flush=True)])
 
 
 class RecoveryStageTests(unittest.TestCase):
