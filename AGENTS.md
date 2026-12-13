@@ -33,6 +33,13 @@ Driver installation remains conditional on the exact artifact meeting the
 stability requirement below. Continue independent development during setup
 or qualification work.
 
+## Flitz research family
+
+Follow the [compression research boundary](docs/development/compression-family.md).
+FlitzFS retains its independent filesystem, mount and recovery claims; archive
+and owned-memory results are not substitutes for them. Development and
+benchmark tools must not fetch or execute code from sibling repositories.
+
 ## Data and host protection
 
 - Preserve all existing user files and changes. Never format, repartition,
