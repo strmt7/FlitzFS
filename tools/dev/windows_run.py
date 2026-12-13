@@ -232,6 +232,13 @@ def main() -> int:
     environment_block = C.create_unicode_buffer("\0".join(
         key + "=" + value for key, value in sorted(environment.items(), key=lambda item: item[0].upper())) + "\0\0")
     job, process, attributes, initialized = None, Process(), None, False
+    # The terminal grace sample must not alias later output. If optional
+    # storage is unavailable, keep the original buffer and omit that sample.
+    try:
+        retirement_buffer = Accounting()
+    except MemoryError:
+        retirement_buffer = None
+    grace_last = normal_zero = finally_zero = None
     started = time.monotonic()
     report = {"command": command, "timeout_seconds": args.timeout, "memory_bytes": budget,
               "cpu_percent": args.cpu_percent, "maximum_processes": args.processes,
@@ -327,7 +334,11 @@ def main() -> int:
                 if not accounting.active or time.monotonic() >= deadline:
                     break
                 time.sleep(0.01)
+            if retirement_buffer is not None:
+                grace_last = accounting
             _finish_exit_grace(report, accounting.active, lambda: checked(terminate(job, 1223)))
+            if retirement_buffer is not None:
+                accounting = retirement_buffer
             deadline = time.monotonic() + 2
             while True:
                 checked(query_job(job, 1, C.byref(accounting), C.sizeof(accounting), None))
@@ -335,6 +346,7 @@ def main() -> int:
                     report["tree_retired"] = True
                     report["job_user_cpu_100ns"] = accounting.user_time
                     report["job_kernel_cpu_100ns"] = accounting.kernel_time
+                    normal_zero = accounting
                     break
                 if time.monotonic() >= deadline:
                     raise RuntimeError("owned process tree retirement not confirmed")
@@ -359,6 +371,7 @@ def main() -> int:
                 while query_job(job, 1, C.byref(accounting), C.sizeof(accounting), None):
                     if accounting.active == 0:
                         report["tree_retired"] = True
+                        finally_zero = accounting
                         break
                     if time.monotonic() >= deadline:
                         break
@@ -371,6 +384,16 @@ def main() -> int:
         if initialized:
             delete_attributes(attributes)
     report.update(elapsed_seconds=time.monotonic() - started, error=error)
+    # Serialize only after cleanup. A null sample is unavailable, not zero.
+    # Counts describe Job accounting, not identities or cleanup victims.
+    try:
+        report["job_accounting"] = {
+            name: None if row is None else {
+                "total": row.total, "active": row.active, "terminated_for_limit": row.terminated}
+            for name, row in (("grace_last", grace_last), ("normal_zero", normal_zero),
+                              ("finally_zero", finally_zero))}
+    except MemoryError:
+        pass  # Optional diagnostics must not replace the command's outcome.
     with (run / "result.json").open("x", encoding="utf-8") as receipt:
         json.dump(report, receipt, indent=2)
         receipt.write("\n")
