@@ -584,19 +584,22 @@ jobs:
           digest-mismatch: error
       - name: Verify owned-fixture tool provisioning guards
         run: python tools/ci/test_hosted_tools.py
-      - name: Stage official checksum-pinned CMake
-        run: python tools/ci/prepare_hosted_tools.py cmake
-      - name: Stage current official LLVM CPU tools on Linux
-        if: runner.os == 'Linux'
-        run: python tools/ci/prepare_hosted_tools.py llvm
-      - name: Retain exact tool provisioning evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tools-${{ github.job }}-${{ runner.os }}-${{ strategy.job-index || 0 }}-${{ github.sha }}
-          path: ${{ runner.temp }}/flitzfs-*-provision.json
-          retention-days: 14
-          if-no-files-found: warn
+      - name: Check the Windows consumer environment for the prebuilt probe
+        shell: python
+        run: |
+          import os, platform, re, shutil, sys
+          from pathlib import Path
+
+          if sys.version_info < (3, 14) or sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64"):
+              raise SystemExit("Windows x64 and Python 3.14+ required")
+          if not re.fullmatch(r"[0-9a-f]{40}", os.environ["GITHUB_SHA"]):
+              raise SystemExit("Exact source commit required")
+          temp = Path(os.environ["RUNNER_TEMP"])
+          if not temp.is_absolute() or any(c in str(temp) for c in "\r\n"):
+              raise SystemExit("Invalid runner temp path")
+          temp = temp.resolve(strict=True)
+          if not temp.is_dir() or any(c in str(temp) for c in "\r\n") or shutil.disk_usage(temp).free < 5 * 1024**3:
+              raise SystemExit("Invalid runner temp directory or insufficient space")
       - name: Verify pinned digest source bytes before building
         run: python tools/ci/verify_blake3_sources.py
       - name: Stage checksum-pinned SDK and driver evidence
