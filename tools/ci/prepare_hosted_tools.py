@@ -173,7 +173,7 @@ def choose(entries,prefix,kind):
         raise RuntimeError("tool extraction budget")
     return selected,total
 
-def copy_exact(source,target,size,mode):
+def copy_exact(source,target,size,mode,*,digest=None):
     target.parent.mkdir(parents=True,exist_ok=True)
     remaining=size
     with target.open("xb") as output:
@@ -181,6 +181,8 @@ def copy_exact(source,target,size,mode):
             block=source.read(min(MIB,remaining))
             if not block:
                 raise RuntimeError("truncated tool member")
+            if digest is not None:
+                digest.update(block)
             output.write(block);remaining-=len(block)
         if source.read(1):
             raise RuntimeError("tool member exceeded declared length")
@@ -294,12 +296,73 @@ def extract_tar(archive,destination,kind):
         details["decoder_window_cap_bytes"]=MAX_TOOL_WINDOW
     return destination/prefix,details
 
+def zip_digest(stream,size):
+    if not 0<=size<=MAX_MEMBER:
+        raise RuntimeError("ZIP identity read budget")
+    digest=hashlib.sha256()
+    while size:
+        block=stream.read(min(MIB,size))
+        if not block:
+            raise RuntimeError("truncated ZIP input")
+        digest.update(block);size-=len(block)
+    if stream.read(1):
+        raise RuntimeError("oversize ZIP input")
+    return digest.hexdigest()
+
+def extract_pinned_zip(archive,destination,size,digest):
+    # Recheck the downloaded ZIP on the very handle passed to ZipFile.
+    with archive.open("rb") as source:
+        if zip_digest(source,size)!=digest:
+            raise RuntimeError("staged ZIP digest mismatch")
+        source.seek(0)
+        return extract_zip(source,destination)
+
+def zip_inventory(destination,prefix,files):
+    # Private staging snapshot. Never descend into names absent from the ZIP.
+    directories={p.as_posix() for name in files for p in PurePosixPath(name).parents}
+    pending=set(files)
+    stack=[(destination,".")]
+    while stack:
+        path,name=stack.pop()
+        info=path.lstat()
+        if os.name=="nt" and info.st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise RuntimeError("ZIP output reparse point")
+        if name in directories:
+            directories.remove(name)
+            if not stat.S_ISDIR(info.st_mode):
+                raise RuntimeError("ZIP output directory mismatch")
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    child=entry.name if name=="." else name+"/"+entry.name
+                    if child not in pending and child not in directories:
+                        raise RuntimeError("unexpected ZIP output")
+                    stack.append((path/entry.name,child))
+            continue
+        pending.remove(name)
+        size,expected=files[name]
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=size:
+            raise RuntimeError("ZIP output file mismatch")
+        with path.open("rb") as source:
+            if zip_digest(source,size)!=expected:
+                raise RuntimeError("ZIP file digest mismatch")
+    if pending or directories:
+        raise RuntimeError("missing ZIP output")
+
+    schema="flitzfs.windows-cmake-files.v1"
+    digest=hashlib.sha256((schema+"\n").encode("ascii"))
+    for name in sorted(files):
+        row=[name.removeprefix(prefix+"/"),*files[name]]
+        digest.update((json.dumps(row,separators=(",",":"))+"\n").encode("ascii"))
+    return dict(schema=schema,sha256=digest.hexdigest())
+
 def extract_zip(archive,destination):
     with zipfile.ZipFile(archive) as package:
         entries={}
         for item in package.infolist():
             name=archive_name(item.filename)
             if not name:
+                if not item.is_dir():
+                    raise RuntimeError("empty ZIP file name")
                 continue
             mode=item.external_attr>>16
             if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0,stat.S_IFREG,stat.S_IFDIR)):
@@ -308,16 +371,21 @@ def extract_zip(archive,destination):
                 raise RuntimeError("duplicate/too many ZIP entries")
             entries[name]=dict(kind="dir" if item.is_dir() else "file",size=item.file_size,mode=mode)
         prefix=prefix_of(entries);selected,total=choose(entries,prefix,"cmake")
+        if not selected or len(selected)!=sum(item["kind"]=="file" for item in entries.values()):
+            raise RuntimeError("incomplete ZIP file selection")
         if shutil.disk_usage(destination.parent).free<total+4*GIB:
             raise RuntimeError("insufficient ZIP extraction reserve")
         destination.mkdir()
+        files={}
         for item in package.infolist():
             name=archive_name(item.filename)
             if name in selected:
                 with package.open(item) as source:
-                    copy_exact(source,destination/name,item.file_size,entries[name]["mode"])
+                    member=hashlib.sha256()
+                    copy_exact(source,destination/name,item.file_size,entries[name]["mode"],digest=member)
+                files[name]=(item.file_size,member.hexdigest())
     return destination/prefix,dict(archive_entries=len(entries),extracted_files=len(selected),
-        extracted_bytes=total,package_prefix=prefix)
+        extracted_bytes=total,package_prefix=prefix,windows_cmake_files=zip_inventory(destination,prefix,files))
 
 def tool_version(path,expected):
     result=subprocess.run([str(path),"--version"],capture_output=True,text=True,timeout=15,check=True)
@@ -343,7 +411,7 @@ def main():
     archive=root/("package.zip" if sys.platform=="win32" else "package.tar")
     archive,receipt=download_with_retry(url,archive,size,digest)
     if sys.platform=="win32":
-        tools,details=extract_zip(archive,root/"unpacked")
+        tools,details=extract_pinned_zip(archive,root/"unpacked",size,digest)
     else:
         tools,details=extract_tar(archive,root/"unpacked",args.tool)
     binary=tools/"bin"

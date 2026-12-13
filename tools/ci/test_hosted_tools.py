@@ -178,5 +178,57 @@ class ProvisioningTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):tools.extract_zip(archive,root/"bad-out")
         self.assertFalse((root/"outside").exists())
 
+    def synthetic_cmake_zip(self,prefix="pkg/",reverse=False,after_module=None):
+        root=self.fresh();archive=root/"kit.zip"
+        rows=[("bin/cmake.exe",b"cmake 4.5.1"),("bin/ctest.exe",b"ctest 4.5.1"),
+            ("share/cmake-4.5/Modules/CMakeCompilerABI.h",b"one\r\n")]
+        with zipfile.ZipFile(archive,"x") as package:
+            for name,data in (reversed(rows) if reverse else rows):
+                package.writestr(prefix+name,data)
+        if after_module is None:
+            return tools.extract_zip(archive,root/"out")
+        copy=tools.copy_exact
+        def stage(source,target,*args,**kwargs):
+            copy(source,target,*args,**kwargs)
+            if target.name=="CMakeCompilerABI.h":
+                after_module(target)
+        with patch.object(tools,"copy_exact",stage):
+            return tools.extract_zip(archive,root/"out")
+
+    def test_windows_cmake_zip_inventory(self):
+        expected=dict(schema="flitzfs.windows-cmake-files.v1",
+            sha256="415e08cafa70eea9841d25a992a3814e0f2715601851266b5ffa712e132ff4ec")
+        for prefix,reverse in (("pkg/",False),("",True)):
+            with self.subTest(prefix=prefix):
+                _,receipt=self.synthetic_cmake_zip(prefix,reverse)
+                self.assertEqual(receipt.get("windows_cmake_files"),expected)
+
+    def test_windows_cmake_zip_rejects_module_change(self):
+        def change(path):
+            with path.open("r+b") as file:
+                self.assertEqual(file.read(6),b"one\r\n")
+                file.seek(0)
+                self.assertEqual(file.write(b"two\r\n"),5)
+        with self.assertRaisesRegex(RuntimeError,"ZIP file digest mismatch"):
+            self.synthetic_cmake_zip(after_module=change)
+
+    def test_windows_cmake_zip_rejects_extra_file(self):
+        def extra(path):
+            with path.with_name("extra.txt").open("xb") as file:
+                file.write(b"x")
+        with self.assertRaisesRegex(RuntimeError,"unexpected ZIP output"):
+            self.synthetic_cmake_zip(after_module=extra)
+
+    def test_windows_cmake_zip_rechecks_staged_pin(self):
+        root=self.fresh();archive=root/"kit.zip"
+        with zipfile.ZipFile(archive,"x") as package:
+            package.writestr("pkg/bin/cmake.exe",b"exact")
+        data=archive.read_bytes()
+        with self.assertRaisesRegex(RuntimeError,"staged ZIP digest mismatch"):
+            tools.extract_pinned_zip(archive,root/"refused",len(data),"0"*64)
+        self.assertFalse((root/"refused").exists())
+        _,receipt=tools.extract_pinned_zip(archive,root/"ok",len(data),hashlib.sha256(data).hexdigest())
+        self.assertEqual(receipt["extracted_bytes"],5)
+
 if __name__=="__main__":
     unittest.main()
