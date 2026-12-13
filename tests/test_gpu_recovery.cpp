@@ -82,6 +82,48 @@ void quarantined_adapter_binding() {
     require(choose(policy,health).try_gpu(),"original requalified device binding did not recover");
   }
 }
+
+// Same healthy observations, different dispositions of the second unused
+// preparation. A reported outcome and confirmed retirement are separate.
+void uniform_preparation_recovery() {
+  using namespace flitzfs;
+  for(const bool expired : {false,true}) {
+    GpuRecoveryPolicy route;
+    auto health=evidence();
+    const auto probe=[&] {
+      return route.consider_uniform_preparation(true,health,1024*1024,health.memory.captured_ms);
+    };
+    const auto first=probe();
+    require(first.try_gpu() && first.ticket &&
+        route.finish(first.ticket,GpuRecoveryOutcome::temporary_pressure,true),
+        "First preparation did not record temporary pressure");
+    advance(health);
+    const auto second=probe();
+    require(second.try_gpu() && second.ticket && second.ticket!=first.ticket,
+        "Next healthy observation did not admit an independent preparation");
+    const bool reported=expired?
+        route.finish(second.ticket,GpuRecoveryOutcome::temporary_pressure,false):
+        route.abandon(second.ticket,false);
+    require(reported && !route.finish(second.ticket,GpuRecoveryOutcome::accepted,true),
+        "Late completion changed an unused preparation");
+    advance(health);
+    require(probe().reason==GpuRouteReason::worker_busy &&
+        !route.confirm_quiescent(first.ticket) && route.confirm_quiescent(second.ticket),
+        "Only exact supervision can release the second preparation");
+    auto third=probe();
+    if(expired) {
+      require(third.reason==GpuRouteReason::recovering && !third.ticket &&
+          route.consecutive_failures()==2,"Repeated expiry admitted one observation too early");
+      require(probe().reason==GpuRouteReason::recovering,"Duplicate recovered an expired preparation");
+      advance(health);
+      third=probe();
+    } else {
+      require(route.consecutive_failures()==1,"Foreground yield changed the pressure count");
+    }
+    require(third.try_gpu() && third.ticket && third.ticket!=second.ticket &&
+        route.abandon(third.ticket,true),"Fresh preparation or final release failed");
+  }
+}
 }
 
 int main() {
@@ -89,6 +131,7 @@ int main() {
     using namespace flitzfs;
     recovery_generation_rollback();
     quarantined_adapter_binding();
+    uniform_preparation_recovery();
     // Compression admission accounts for the complete candidate slab, not
     // just plaintext, and a moved-from batch cannot launch work.
     {
