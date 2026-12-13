@@ -234,6 +234,105 @@ def child_limits(file_size_limit=None):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def _windows_materials(root, binary):
+    """Cache-selected static inputs, not a generated link line or extracted members."""
+    import stat
+
+    def bounded_file(path, cap):
+        current = root
+        for component in path.relative_to(root).parts:
+            current /= component
+            info = current.lstat()
+            if (stat.S_ISLNK(info.st_mode) or
+                    getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+                raise ValueError("aliased material")
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= cap:
+            raise ValueError("material extent")
+        return info.st_size
+
+    def identity(path):
+        remaining = bounded_file(path, 32*MIB)
+        digest = hashlib.sha256()
+        with path.open("rb") as file:
+            while remaining:
+                data = file.read(min(MIB, remaining))
+                if not data:
+                    raise ValueError("short material")
+                remaining -= len(data)
+                digest.update(data)
+            if file.read(1):
+                raise ValueError("changed extent")
+        return {"path": str(path), "sha256": digest.hexdigest()}
+
+    build = root / "build-portable"
+    if binary.absolute() != build / "Release/flitzfs.exe":
+        raise ValueError("not the Release role")
+    cache = build / "CMakeCache.txt"
+    size = bounded_file(cache, 2*MIB)
+    with cache.open("rb") as file:
+        raw = file.read(size + 1)
+    if len(raw) != size:
+        raise ValueError("changed cache extent")
+
+    required = {"CMAKE_PROJECT_NAME": "FlitzFS", "CMAKE_GENERATOR_PLATFORM": "x64",
+                "FLITZFS_PORTABLE_CPU": "ON", "FLITZFS_WITH_ZSTD": "ON", "FLITZFS_WITH_LZ4": "ON",
+                "FLITZFS_REQUIRE_ZSTD": "ON", "FLITZFS_REQUIRE_LZ4": "ON"}
+    watched = set(required) | {f"FLITZFS_{key}_{part}" for key in ("ZSTD", "LZ4")
+                               for part in ("LIBRARY", "INCLUDE")}
+    selected = {}
+    for line in raw.decode("utf-8-sig").splitlines():
+        key, assigned, value = line.partition("=")
+        name, typed, kind = key.partition(":")
+        if name in watched:
+            if not (assigned and typed and kind and value) or name in selected:
+                raise ValueError("incomplete or duplicate selection")
+            selected[name] = value
+    if any(selected[name] != value for name, value in required.items()):
+        raise ValueError("unexpected portable target")
+
+    deps = root / ".ci-deps"
+    codecs = {}
+    for name, leaf, headers in (("zstd", "zstd_static.lib", ("zstd.h", "zstd_errors.h")),
+                                ("lz4", "lz4.lib", ("lz4.h",))):
+        prefix = "FLITZFS_" + name.upper()
+        include = deps / name / "lib"
+        output = deps / (name + "-build")
+        archive = Path(selected[prefix + "_LIBRARY"])
+        if (Path(selected[prefix + "_INCLUDE"]) != include or
+                archive not in (output / "Release" / leaf, output / "lib/Release" / leaf)):
+            raise ValueError("unrecognized portable selection")
+        codecs[name] = {"archive": identity(archive),
+                        "headers": {h: identity(include / h) for h in headers}}
+    return {"cmake_cache": {"path": str(cache), "sha256": hashlib.sha256(raw).hexdigest()},
+            "codecs": codecs}
+
+
+def note_windows_codecs(progress, root, binary):
+    """Supplemental observations. Missing data cannot certify a match or veto a check."""
+    try:
+        sample = _windows_materials(root, binary)
+    except (OSError, KeyError, ValueError):
+        sample = None
+    field = "windows_codec_materials"
+    if field not in progress:
+        heads = {}
+        for codec in ("zstd", "lz4"):
+            head = os.environ.get(f"FLITZFS_PORTABLE_{codec.upper()}_HEAD", "")
+            heads[codec] = head if len(head) == 40 and all(c in "0123456789abcdef" for c in head) else None
+        progress[field] = {
+            "schema": "flitzfs.windows-portable-codec-materials.v1",
+            "scope": "Checkout commit outputs and observed CMake selections only; not evidence of "
+                     "linker membership or source-to-binary provenance. same_observations compares "
+                     "only the two cache and file snapshots. Null means unavailable.",
+            "source_commits": heads, "before": sample,
+        }
+    else:
+        note = progress[field]
+        note["after"] = sample
+        note["same_observations"] = (None if sample is None or note["before"] is None
+                                     else note["before"] == sample)
+
+
 def check_native_volume_recovery(work, call):
     virtual_path = "docs/payload \u03a9 \u6f22 \U0001f680.bin"
     root_listing = b"directory\t0\tdocs"
@@ -606,6 +705,9 @@ def qualify_fixture(fixture, args, commit, original, audit, provenance, progress
     report["fixture_bytes_excluding_binary"]=total
     receipt=fixture/"portability.json"
     extra={"linux_build_provenance": provenance} if provenance else {}
+    if "windows_codec_materials" in progress:
+        note_windows_codecs(progress, Path(__file__).parent.parent.parent, args.binary)
+        extra["windows_codec_materials"] = progress["windows_codec_materials"]
     with receipt.open("x",encoding="utf-8") as file:
         json.dump({**report, **extra},file,indent=2,ensure_ascii=True);file.write("\n")
     if provenance:
@@ -622,6 +724,8 @@ def main():
     parser.add_argument("--native-fixture-generator",type=Path)
     parser.add_argument("--codec-build-receipt",type=Path,
                         help="bind a Linux native Release build to its pinned codec materials")
+    parser.add_argument("--observe-windows-codecs", action="store_true",
+                        help="include observational archive/header hashes in Windows native portability receipts")
     args=parser.parse_args()
     commit=os.environ.get("GITHUB_SHA") or subprocess.run(
         ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
@@ -647,6 +751,8 @@ def main():
                     binary_sha256=hashlib.sha256(original).hexdigest(), binary_bytes=len(original),
                     commands=[], windows_job_admission=[], launch_retries=0)
     try:
+        if sys.platform == "win32" and args.codecs == "native" and args.observe_windows_codecs:
+            note_windows_codecs(progress, Path(__file__).parent.parent.parent, source)
         qualify_fixture(fixture, args, commit, original, audit, provenance, progress)
     except Exception as error:
         try:
