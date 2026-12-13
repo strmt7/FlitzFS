@@ -104,10 +104,12 @@ on a consequential unresolved legal question.
   not prove physical power-loss durability, complete Windows compatibility,
   arbitrary-failure survival, universal compression gains or no-freeze safety.
 
-## Mandatory efficiency and research tools
+## Source navigation and research tools
 
-Apply the installed caveman skill for every task. Keep internal context bounded;
-use normal clear public prose and preserve exact safety/technical meaning.
+Read the relevant source directly. Use exact searches such as `rg` for paths,
+symbols and counts. Keep context bounded, use clear public prose and preserve
+safety and technical detail. Optional aids are not prerequisites for building,
+testing or review. Do not install or start them automatically.
 
 Start from `python tools/dev/repo_context.py` for current review and gate links.
 Use `--package E01` for one plan section. For evidence, use `--evidence-index
@@ -116,20 +118,18 @@ receipts. `--evidence KEY` locates the path; `--evidence-paths COMMIT` lists
 exact changed receipts. Open only relevant source symbols and measured results;
 keep full logs in the task directory. See the [bounded navigation guide](docs/development/README.md#bounded-evidence-navigation).
 
-Before broad/conceptual repository navigation, use the installed cocoindex-code
-skill and a current source-bound semantic search. Confirm candidates in live
-source and retain an actual search receipt. Exact filenames, symbols, counts
-and small known scopes use rg directly. Bind a local provider/cache explicitly;
-never overwrite another repository's MCP registration, credentials or index.
-Use the search runner's `--limit` for narrowly scoped queries.
-If unavailable/stale, diagnose and restore it before dependent broad navigation.
+Use Caveman, CocoIndex or Crawl4AI only when explicitly selected for the task.
+For semantic search, bind a reviewed local provider and private cache to the
+current source. Use `--limit`, retain the search receipt and confirm matches
+against the source. Never overwrite another repository's MCP registration,
+credentials or index.
 
-For web-page reading, apply crawl4ai-research with a reviewed isolated provider,
-robots checks, finite timeouts, no external LLM/profile/stealth/challenge bypass,
-and substantive native URL/status/text/version/digest receipts. Search engines
-may discover URLs; snippets are not source evidence. Exact API/package/source
-byte captures use native transports. Local research is authorized. Preserve
-failures and restore an unavailable provider before dependent research.
+Local research is authorized. Read primary sources directly or through a
+permitted reader. Search snippets are not evidence. For Crawl4AI keep the
+reviewed isolated provider, robots checks, finite timeouts, no external LLM,
+profile, stealth or challenge bypass, and native URL/status/text/version/digest
+receipts. Use native transports for exact API, package and source bytes.
+Record failures; continue independent work without claiming missing results.
 
 Use recent reputable primary sources and current official documentation for
 important API, dependency, algorithm or feature decisions. Verify current facts;

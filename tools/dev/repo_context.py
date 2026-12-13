@@ -75,7 +75,7 @@ def review_sources(tree):
 
 
 def review_revision(state, current):
-    receipt = load(state["cloud_initial_release_code_review"])
+    receipt = None if current else load(state["cloud_initial_release_code_review"])
     revision = "HEAD" if current else receipt["source_commit"]
     commit, tree = git("rev-parse", revision, f"{revision}^{{tree}}").decode("ascii").splitlines()
     if not current and tree != receipt["source_tree"]:
@@ -251,6 +251,10 @@ def main():
             print_package(package, programme["contract"])
             return
 
+        if args.evidence_paths:
+            revision, paths = commit_receipts(args.evidence_paths, git)
+            print(bounded("\n".join([revision, *paths]) + "\n"), end="")
+            return
         state = load(STATE)
         if args.review_summary:
             print_review_summary(state)
@@ -259,10 +263,6 @@ def main():
         if current or args.review_next is not None:
             selector = args.review_current if current else args.review_next
             print_review_source(state, selector, current=current)
-            return
-        if args.evidence_paths:
-            revision, paths = commit_receipts(args.evidence_paths, git)
-            print(bounded("\n".join([revision, *paths]) + "\n"), end="")
             return
         if args.evidence_index or args.evidence_value:
             query, *pointers = args.evidence_index or args.evidence_value

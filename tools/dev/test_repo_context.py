@@ -4,7 +4,7 @@ import contextlib
 import io
 import subprocess
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import repo_context
 
@@ -45,6 +45,43 @@ class ReviewRanges(unittest.TestCase):
             repo_context.reviewed_ranges(self.row(self.path, self.blob, "8–7"))
         with self.assertRaisesRegex(ValueError, "extends past the end"):
             self.window(1, [(1, 31)])
+
+
+class ReviewRevision(unittest.TestCase):
+    def test_current_window_uses_head_without_opening_a_baseline_receipt(self):
+        commit, tree, blob = "1" * 40, "2" * 40, "3" * 40
+        state = {"cloud_initial_release_code_review": "historical.json"}
+        output = io.StringIO()
+        replies = [f"{commit}\n{tree}\n".encode(),
+                   f"100644 blob {blob}\tsrc/example.cpp\0".encode(), b"current source\n"]
+        with patch("sys.argv", ["repo_context.py", "--review-current", "src/example.cpp:1"]), \
+             patch.object(repo_context, "load", return_value=state) as load, \
+             patch.object(repo_context, "git", side_effect=replies) as git, \
+             contextlib.redirect_stdout(output):
+            repo_context.main()
+        load.assert_called_once_with(repo_context.STATE)
+        self.assertEqual(git.call_args_list, [call("rev-parse", "HEAD", "HEAD^{tree}"),
+                                              call("ls-tree", "-r", "-z", tree),
+                                              call("cat-file", "blob", blob)])
+        self.assertEqual(output.getvalue(),
+                         f"src/example.cpp:1-1 of 1 | blob {blob} | current {commit}\n"
+                         "     1  current source\n")
+
+    def test_baseline_still_requires_the_recorded_tree(self):
+        commit, tree = "1" * 40, "2" * 40
+        state = {"cloud_initial_release_code_review": "historical.json"}
+        receipt = {"source_commit": commit, "source_tree": tree}
+        for seen in (tree, "3" * 40):
+            with self.subTest(seen=seen), \
+                 patch.object(repo_context, "load", return_value=receipt) as load, \
+                 patch.object(repo_context, "git", return_value=f"{commit}\n{seen}\n".encode()) as git:
+                if seen == tree:
+                    self.assertEqual(repo_context.review_revision(state, current=False), (commit, tree))
+                else:
+                    with self.assertRaisesRegex(ValueError, "baseline tree differs"):
+                        repo_context.review_revision(state, current=False)
+                load.assert_called_once_with("historical.json")
+                git.assert_called_once_with("rev-parse", commit, f"{commit}^{{tree}}")
 
 
 class ReviewSummary(unittest.TestCase):
@@ -89,6 +126,27 @@ class ReviewSummary(unittest.TestCase):
              patch.object(repo_context,"print_source_window") as show:
             repo_context.print_review_source({"release_code_review":"ledger.md"},path)
         show.assert_called_once_with(path,blob,"commit",1,"baseline",[(1,2)])
+
+
+class EvidencePaths(unittest.TestCase):
+    def test_commit_paths_do_not_require_working_tree_state(self):
+        commit, parent = "a" * 40, "b" * 40
+        output = io.StringIO()
+        replies = [f"{commit}\n".encode(), f"tree {'c' * 40}\nparent {parent}\n\nmessage\n".encode(),
+                   b"docs/evidence/z.json\0docs/evidence/note.md\0docs/evidence/a.json\0"]
+        with patch("sys.argv", ["repo_context.py", "--evidence-paths", commit[:7]]), \
+             patch.object(repo_context, "load") as load, \
+             patch.object(repo_context, "git", side_effect=replies) as git, \
+             contextlib.redirect_stdout(output):
+            repo_context.main()
+        load.assert_not_called()
+        self.assertEqual([request.args for request in git.call_args_list], [
+            ("rev-parse", "--verify", f"{commit[:7]}^{{commit}}"),
+            ("cat-file", "-p", commit),
+            ("diff-tree", "--no-commit-id", "--name-only", "-r", "-z",
+             "--diff-filter=AM", "--no-renames", parent, commit, "--", "docs/evidence"),
+        ])
+        self.assertEqual(output.getvalue(), f"{commit}\ndocs/evidence/a.json\ndocs/evidence/z.json\n")
 
 
 if __name__ == "__main__":
