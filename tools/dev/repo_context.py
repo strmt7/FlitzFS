@@ -83,22 +83,31 @@ def review_revision(state, current):
     return commit, tree
 
 
-def blob_line_counts(inventory):
-    blobs = dict.fromkeys(blob for _, blob in inventory)
-    request = "".join(f"{blob}\n" for blob in blobs).encode("ascii")
+def _source_batch(inventory):
+    """Validate the complete batch and index offsets into its original bytes."""
+    index = dict.fromkeys(blob for _, blob in inventory)
+    request = "".join(f"{blob}\n" for blob in index).encode("ascii")
     result = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, timeout=5,
                             check=True, input=request, stdout=subprocess.PIPE)
     with BytesIO(result.stdout) as stream:
-        for expected in blobs:
+        for expected in index:
             identity, kind, size = stream.readline().split()
             if identity.decode("ascii") != expected or kind != b"blob":
                 raise ValueError(f"Source inventory expected blob {expected}")
+            start = stream.tell()
             data = stream.read(int(size))
             if stream.read(1) != b"\n":
                 raise ValueError(f"Incomplete canonical source for blob {expected}")
-            yield expected, len(data.splitlines())
+            index[expected] = len(data.splitlines()), start, start + len(data)
         if stream.read(1):
             raise ValueError("Unexpected object data after the source inventory")
+    return result.stdout, index
+
+
+def blob_line_counts(inventory):
+    index = _source_batch(inventory)[1]
+    for blob, (count, _, _) in index.items():
+        yield blob, count
 
 
 def print_review_summary(state):
@@ -160,8 +169,8 @@ def pending_position(first, after, ranges):
     return first, after
 
 
-def print_source_window(path, blob, commit, first, basis, covered=()):
-    lines = git("cat-file", "blob", blob).splitlines()
+def print_source_window(path, blob, commit, first, basis, covered=(), *, source=None):
+    lines = (git("cat-file", "blob", blob) if source is None else source).splitlines()
     if any(last > len(lines) for _, last in covered):
         raise ValueError(f"Reviewed range extends past the end of {path}")
     first, after = pending_position(first, len(lines) + 1, covered)
@@ -207,11 +216,14 @@ def print_review_source(state, selector, *, current=False):
         return
     ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
     ranges = reviewed_ranges(ledger)
-    lines = dict(blob_line_counts(inventory))
+    payload, index = _source_batch(inventory)
     for path, blob in inventory:
         covered = ranges.get((path, blob), ())
-        if covered_line_count(path, lines[blob], covered) < lines[blob]:
-            print_source_window(path, blob, commit, first, basis, covered)
+        count, start, stop = index[blob]
+        if covered_line_count(path, count, covered) < count:
+            source = payload[start:stop]
+            del payload, index
+            print_source_window(path, blob, commit, first, basis, covered, source=source)
             return
     print(f"No pending {basis} source for {scope}")
 

@@ -119,13 +119,60 @@ class ReviewSummary(unittest.TestCase):
         blob = "a" * 40
         path = "tests/a.cpp"
         ledger = f"| [Source](../../{path}) | `{blob}` | 1–2 | Short row |\n"
-        with patch.object(repo_context,"review_revision",return_value=("commit","tree")), \
-             patch.object(repo_context,"review_sources",return_value=iter([(path,blob)])), \
-             patch.object(repo_context,"blob_line_counts",return_value=iter([(blob,3)])), \
-             patch.object(repo_context.Path,"read_text",return_value=ledger), \
-             patch.object(repo_context,"print_source_window") as show:
-            repo_context.print_review_source({"release_code_review":"ledger.md"},path)
-        show.assert_called_once_with(path,blob,"commit",1,"baseline",[(1,2)])
+        reply = f"{blob} blob 5\na\nb\nc\n".encode()
+        with patch.object(repo_context, "review_revision", return_value=("commit", "tree")), \
+             patch.object(repo_context, "review_sources", return_value=iter([(path, blob)])), \
+             patch.object(repo_context.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, reply)), \
+             patch.object(repo_context.Path, "read_text", return_value=ledger), \
+             patch.object(repo_context, "print_source_window") as show:
+            repo_context.print_review_source({"release_code_review": "ledger.md"}, path)
+        show.assert_called_once()
+        self.assertEqual(show.call_args.args, (path, blob, "commit", 1, "baseline", [(1, 2)]))
+
+    def test_pending_alias_reuses_the_validated_blob(self):
+        blob, empty, tail = "a" * 40, "b" * 40, "c" * 40
+        path = "tests/a.cpp"
+        inventory = [("src/done.cpp", blob), ("src/empty.cpp", empty), (path, blob), ("tools/later.py", tail)]
+        ledger = (f"| [Source](../../src/done.cpp) | `{blob}` | 1–3 | Done |\n"
+                  f"| [Source](../../{path}) | `{blob}` | 1–2 | Short row |\n")
+        source = "one\r\ntwo\nlast λ".encode()
+        batch = (f"{blob} blob {len(source)}\n".encode() + source + b"\n" +
+                 f"{empty} blob 0\n\n{tail} blob 4\nend\n\n".encode())
+        output = io.StringIO()
+        with patch.object(repo_context, "review_revision", return_value=("commit", "tree")), \
+             patch.object(repo_context, "review_sources", return_value=iter(inventory)), \
+             patch.object(repo_context.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, batch)) as run, \
+             patch.object(repo_context.Path, "read_text", return_value=ledger), \
+             patch.object(repo_context, "git", return_value=source) as reread, \
+             patch.object(repo_context, "print_source_window", wraps=repo_context.print_source_window) as show, \
+             contextlib.redirect_stdout(output):
+            repo_context.print_review_source({"release_code_review": "ledger.md"}, ".")
+        self.assertEqual(output.getvalue(),
+                         f"{path}:3-3 of 3 | blob {blob} | baseline commit\n"
+                         "     3  last λ\n")
+        run.assert_called_once_with(["git", "cat-file", "--batch"], cwd=repo_context.ROOT, timeout=5,
+                                    check=True, input=f"{blob}\n{empty}\n{tail}\n".encode(), stdout=subprocess.PIPE)
+        reread.assert_not_called()
+        show.assert_called_once_with(path, blob, "commit", 1, "baseline", [(1, 2)], source=source)
+
+    def test_pending_window_waits_for_the_whole_batch(self):
+        blob, tail = "a" * 40, "b" * 40
+        inventory = [("src/first.cpp", blob), ("src/second.cpp", tail)]
+        batch = f"{blob} blob 1\nx\n{tail} blob 1\ny\n".encode()
+        for extra in (False, True):
+            reply = batch + f"{tail} blob 1\ny\n".encode() if extra else batch[:-1]
+            output = io.StringIO()
+            with self.subTest(extra=extra), \
+                 patch.object(repo_context, "review_revision", return_value=("commit", "tree")), \
+                 patch.object(repo_context, "review_sources", return_value=iter(inventory)), \
+                 patch.object(repo_context.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, reply)), \
+                 patch.object(repo_context.Path, "read_text", return_value=""), \
+                 patch.object(repo_context, "git") as reread, contextlib.redirect_stdout(output):
+                message = "Unexpected object data" if extra else "Incomplete canonical source"
+                with self.assertRaisesRegex(ValueError, message):
+                    repo_context.print_review_source({"release_code_review": "ledger.md"}, "src")
+                reread.assert_not_called()
+                self.assertEqual(output.getvalue(), "")
 
 
 class EvidencePaths(unittest.TestCase):
