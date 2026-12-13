@@ -111,12 +111,10 @@ symbols and counts. Keep context bounded, use clear public prose and preserve
 safety and technical detail. Optional aids are not prerequisites for building,
 testing or review. Do not install or start them automatically.
 
-Start from `python tools/dev/repo_context.py` for current review and gate links.
-Use `--package E01` for one plan section. For evidence, use `--evidence-index
-KEY [POINTER]` and `--evidence-value KEY POINTER` before opening large JSON
-receipts. `--evidence KEY` locates the path; `--evidence-paths COMMIT` lists
-exact changed receipts. Open only relevant source symbols and measured results;
-keep full logs in the task directory. See the [bounded navigation guide](docs/development/README.md#bounded-evidence-navigation).
+[Choose a local check](docs/development/building.md#choose-a-local-check).
+For review, plan or gate links, use [repo_context.py](tools/dev/repo_context.py)
+as needed. [Index large receipts and read selected values](docs/development/README.md#bounded-evidence-navigation)
+before opening full JSON. Keep full logs in the task directory.
 
 Use Caveman, CocoIndex or Crawl4AI only when explicitly selected for the task.
 For semantic search, bind a reviewed local provider and private cache to the

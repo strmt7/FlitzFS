@@ -8,6 +8,24 @@ operations that could destabilize or change the host, and CI for complementary
 platform checks. Read the safety/component contracts before optional integrations;
 preserve existing data, drivers, system configuration and other applications.
 
+## Choose a local check
+
+Start with the target that exercises the change, then cover affected shared
+paths. For [benchmarks](../BENCHMARK_PROTOCOL.md) on the real Windows host,
+fix inputs, comparators, trial order, repetitions and stop conditions first.
+Keep every outcome. Neither task waits for unrelated CI or release checks.
+
+Verify selected tool versions and hashes against trusted sources, including
+relevant CMake modules. Reuse unchanged verified inputs. If staging is
+uncertain, inspect the expected owned files read-only. Do not execute or
+overwrite unverified files.
+
+Read-only verification and planned trials are not retries. On failure,
+timeout or uncertain shutdown, stop affected work and retain partial results.
+Retry only where permitted, after a change or to resolve a specific failure.
+Start a new series with its own stated purpose and fresh fixtures only after
+confirmed retirement, fresh headroom checks and resolution of any stop.
+
 ## Ordinary CPU build
 
 The base build needs C/C++ compilers and CMake. Zstandard and LZ4 are optional
