@@ -262,7 +262,7 @@ jobs:
 
   windows-native:
     runs-on: windows-2025-vs2026
-    timeout-minutes: 20
+    timeout-minutes: 26
     outputs:
       write_probe_artifact_id: ${{ steps.upload-write-probe.outcome == 'success' && steps.upload-write-probe.outputs.artifact-id || '' }}
       write_probe_receipt_sha256: ${{ steps.stage-write-probe.outputs.receipt_sha256 }}
@@ -340,14 +340,17 @@ jobs:
       - name: Verify strict Windows space report reconciliation
         run: python tools/ci/test_windows_space_reports.py
       - name: Build pinned CPU codec and native callbacks
+        timeout-minutes: 11
         shell: pwsh
         run: ./tools/ci/build_windows_native.ps1 -FileBackedFixtures
       - name: Independently inspect native error runtime handle initialization
         run: ./build-native/Release/flitzfs_worker_exchange_tests.exe --native-error-resource-probe
       - name: Exercise actual callbacks without a mounted filesystem
+        timeout-minutes: 11
         run: ctest --test-dir build-native -C Release --interactive-debug-mode 0 --output-on-failure --timeout 45 --parallel 1
 
       - name: Compile writable probe without launching any mount
+        timeout-minutes: 1
         shell: pwsh
         run: ./tools/ci/build_windows_native.ps1 -BuildWriteProbe
 
