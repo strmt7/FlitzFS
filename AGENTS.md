@@ -227,9 +227,15 @@ group membership from indexed decode/restart units so a small read has bounded
 work. Current flat-store/64-KiB diagnostic limits are not product group limits.
 
 GPU acceleration is required development work. CPU fallback provides continued
-operation and independent reads of every admitted stored representation. CPU
-and GPU encoders/streams/sizes may differ. Verify decoded source bytes, not
-compressed-stream equality. A GPU presence alone does not establish benefit.
+operation and independent reads of every admitted stored representation.
+For each newly qualified cross-provider profile, fix source bytes, unit
+boundaries, versioned codec and model state, and effort. Require identical
+coding decisions, codec bytes and lengths across providers, then verify
+independent byte-exact CPU restore. Compare at the codec boundary, not disk
+placement; still count total stored bytes. Historical and explicitly distinct
+profiles may differ. Preserve their recovery paths and report differences
+without claiming equivalence. Record actual execution and residency; device
+presence or fallback is not GPU evidence.
 Keep immediate CPU selection free of driver calls/waits, terminal per-request
 failure, evidence-aware recovery and confirmed retirement before a new worker.
 
