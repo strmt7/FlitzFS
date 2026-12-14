@@ -74,6 +74,7 @@ the task directory and prints the ranked paths with verified line ranges.
 | Change compression or maintenance | [Compression references](../reference/README.md#compression-and-learning), [research](../research/README.md) |
 | Change the application | [Application contract](../WINDOWS_VOLUME_APP.md), [shared backends](../WINDOWS_VOLUME_BACKENDS.md) |
 | Review dependencies | [Dependency audit](../DEPENDENCY_AUDIT.md) |
+| Review product invariants or qualification claims | [Agent product guidance](agent-product-guidance.md) |
 | Write or reorganize documentation | [Documentation conventions](documentation.md) |
 
 The [complete reference catalog](../reference/README.md#complete-component-catalog)
