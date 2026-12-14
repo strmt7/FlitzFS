@@ -1,0 +1,27 @@
+# Licensing
+
+Efstratios Mitridis makes only the copyrightable original material that he owns
+in the files expressly listed below available under the [Flitz Noncommercial
+Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt).
+
+The grant does not cover third-party or derived material, the built application
+and its dependencies, SDKs, drivers, data, evidence or other material outside
+the listed paths. No terms are changed for material outside this scope. The
+[GNU Affero General Public License text](LICENSE) is retained verbatim wherever
+that license applies. Third-party components and notices retain their terms;
+see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
+
+Official source archives may include the listed files under this notice.
+Inclusion does not change rights independently granted under applicable terms
+or relicense other files in the archive.
+
+For commercial permission under the Flitz Noncommercial Source License,
+contact mitridisefstratios@gmail.com. Section 3 applies.
+
+## Covered development source
+
+- [`tools/dev/evaluate_catalog_turn_io.py`](tools/dev/evaluate_catalog_turn_io.py)
+- [`tools/dev/evaluate_cold_output_buffers.py`](tools/dev/evaluate_cold_output_buffers.py)
+- [`tools/dev/evaluate_numeric_collective.py`](tools/dev/evaluate_numeric_collective.py)
+- [`tools/dev/evaluate_scale_layout.py`](tools/dev/evaluate_scale_layout.py)
+- [`tools/dev/evaluate_transform_shadow.py`](tools/dev/evaluate_transform_shadow.py)

@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Licensing: scoped terms](https://img.shields.io/badge/licensing-scoped%20terms-blue.svg)](LICENSING.md)
 [![Windows CI](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&label=windows-ci)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
 [![Commit activity](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS)](https://github.com/strmt7/FlitzFS/commits/main)
 [![cocoindex-code](https://img.shields.io/static/v1?label=&message=cocoindex-code&color=555&logo=github&logoColor=white)](https://github.com/cocoindex-io/cocoindex-code)
@@ -92,8 +92,10 @@ contributor and AI-agent instructions.
 
 ## License
 
-FlitzFS is licensed under [AGPL-3.0](LICENSE). Dependencies retain their own
-licenses and notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
+See [Licensing](LICENSING.md) for the noncommercial source grant and its
+exact scope. The [AGPL-3.0 license text](LICENSE) is retained for material
+and builds to which it applies. Dependencies retain their own licenses and
+notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
 
 The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).
 [WinFsp 2.2 license](third_party/winfsp-license.txt).
