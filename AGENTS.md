@@ -153,8 +153,14 @@ Prioritize complete native Windows paths, scalable native metadata, automatic
 reclamation and useful ordinary GPU/collective operation. Honor the
 owner's pause and resume decisions.
 
-1. Inspect Git history and status in the main checkout. Preserve existing
-   changes before editing and select verified paths for publication.
+1. Inspect Git history and status before editing. Preserve existing changes and
+   select verified paths for publication. When selecting a clean baseline, verify
+   the full current official main commit independently and run
+   `python -B tools/dev/repo_context.py --check-checkout EXPECTED_FULL_COMMIT`.
+   If the registered checkout is divergent or dirty, leave it alone and use a new
+   isolated checkout of that verified commit through the approved repository route.
+   Do not fetch, reset or clean the existing checkout for this check. Continue
+   relevant checks on an intentional task-owned diff.
 2. Review the diff locally and validate the actual changed source with the
    smallest applicable isolated local build and relevant tests as soon as the
    authorized checkout, required tool versions and host checks are ready.

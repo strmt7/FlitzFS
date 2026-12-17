@@ -5,11 +5,11 @@ import argparse
 from collections import Counter, defaultdict
 from io import BytesIO
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
-
-from repo_evidence import bounded, commit_receipts, load_receipt, locate, render_index, render_value
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,59 @@ REVIEW_RANGE_ROW = re.compile(
 )
 REVIEW_LINES = 120
 REVIEW_BYTES = 12 * 1024
+
+FULL_COMMIT = re.compile(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})")
+CHECKOUT_OVERRIDES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")
+CHECKOUT_OK = "FlitzFS checkout matches the expected HEAD and is clean."
+
+
+class ContextParser(argparse.ArgumentParser):
+    def error(self, message):
+        # An invalid checkout invocation must not echo caller-supplied paths.
+        if any(len(flag) > 2 and "--check-checkout".startswith(flag)
+               for flag in (arg.partition("=")[0] for arg in sys.argv[1:])):
+            self.exit(2, "FlitzFS checkout check failed: invalid arguments.\n")
+        super().error(message)
+
+
+def checkout_git(*args):
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects",
+         "-c", "core.fsmonitor=false", *args],
+        cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=5,
+    )
+    if result.returncode or result.stderr:
+        raise ValueError("could not read Git checkout state")
+    return result.stdout
+
+
+def checkout_issue(expected):
+    if not FULL_COMMIT.fullmatch(expected):
+        return "expected a full SHA-1 or SHA-256 commit ID"
+    if any(name in os.environ for name in CHECKOUT_OVERRIDES):
+        return "Git checkout or index is overridden"
+
+    def read_head():
+        return checkout_git("rev-parse", "--verify", "HEAD").splitlines()
+
+    try:
+        scope = checkout_git("rev-parse", "--is-inside-work-tree", "--show-prefix")
+        if scope.splitlines() != [b"true", b""]:
+            return "not at the root of a Git worktree"
+        pin = [expected.lower().encode("ascii")]
+        if read_head() != pin:
+            return "HEAD differs from the expected full commit"
+        entries = checkout_git("ls-files", "-v", "-z").split(b"\0")
+        if any(row[:1] == b"S" or row[:1].islower() for row in entries):
+            return "the index hides changes to tracked paths"
+        if checkout_git("status", "--porcelain=v1", "-z",
+                        "--untracked-files=all", "--ignore-submodules=none"):
+            return "checkout has tracked changes or non-ignored untracked files"
+        if read_head() != pin:
+            return "HEAD changed during the check"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return "Git could not verify the checkout"
+    return None
 
 
 def load(path):
@@ -55,6 +108,8 @@ def print_package(package, contract):
 
 def find_evidence(state, query):
     """Return the maintained path or exact commit receipt path."""
+    from repo_evidence import locate
+
     return locate(state, query, git).path
 
 
@@ -229,8 +284,10 @@ def print_review_source(state, selector, *, current=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ContextParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-checkout", metavar="EXPECTED_FULL_COMMIT",
+                      help="Check exact local HEAD and cleanliness without changing the checkout")
     mode.add_argument("--package", metavar="E01", help="Locate one work package and its dependencies")
     mode.add_argument("--packages", action="store_true", help="List work package IDs and titles")
     mode.add_argument("--evidence", metavar="KEY", help="Locate one receipt by state key or commit prefix")
@@ -250,6 +307,14 @@ def main():
         parser.error("--offset requires --evidence-index")
     if args.evidence_index and len(args.evidence_index) > 2:
         parser.error("--evidence-index takes a receipt key and optional JSON Pointer")
+    if args.check_checkout is not None:
+        if issue := checkout_issue(args.check_checkout):
+            parser.exit(1, f"FlitzFS checkout check failed: {issue}.\n")
+        print(CHECKOUT_OK)
+        return
+
+    from repo_evidence import bounded, commit_receipts, load_receipt, locate, render_index, render_value
+
     try:
         if args.package or args.packages:
             programme = load(PLAN)["execution_programme"]

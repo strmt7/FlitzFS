@@ -1,9 +1,14 @@
 # Continue FlitzFS in Codex Cloud
 
 Select `strmt7/FlitzFS` on `main` in the cloud environment. Read
-[AGENTS.md](../../AGENTS.md) and record `git rev-parse HEAD` and
-`git status --short --branch`. The checkout carries the development
-state, default test inputs and published evidence.
+[AGENTS.md](../../AGENTS.md) and independently verify the full current
+official main commit. From the task checkout run
+`python -B tools/dev/repo_context.py --check-checkout EXPECTED_FULL_COMMIT`
+with that commit ID. A clean detached checkout at the exact commit is valid.
+The check reports only the result, does not fetch or update the index, and
+ignores Git-ignored development outputs. Preserve a divergent or dirty
+checkout and use a new isolated checkout through the approved route. This
+preflight does not replace the changed-source checks or prove remote freshness.
 [Codex Cloud setup](https://help.openai.com/en/articles/20001545-using-codex-cloud)
 
 ## Choose the next change

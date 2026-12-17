@@ -9,6 +9,97 @@ from unittest.mock import call, patch
 import repo_context
 
 
+class CheckoutCheck(unittest.TestCase):
+    pin = "f" * 40
+    root_scope = b"true\n\n"
+
+    def issue_with(self, replies, pin=None):
+        with patch.dict(repo_context.os.environ, {}, clear=True), \
+             patch.object(repo_context, "checkout_git", side_effect=replies) as git:
+            issue = repo_context.checkout_issue(self.pin if pin is None else pin)
+        return issue, git
+
+    def test_requires_full_oid_and_reads_exact_clean_head_without_mutation(self):
+        for other in (self.pin[:12], "main", "f" * 39, "g" * 40, "", "f" * 65):
+            with self.subTest(other=other):
+                issue, git = self.issue_with([], other)
+                self.assertIn("full", issue)
+                git.assert_not_called()
+        for pin in (self.pin, "e" * 64):
+            line = (pin + "\n").encode()
+            issue, git = self.issue_with([self.root_scope, line, b"H owned\0", b"", line],
+                                         pin.upper())
+            self.assertIsNone(issue)
+            self.assertEqual(git.call_args_list, [
+                call("rev-parse", "--is-inside-work-tree", "--show-prefix"),
+                call("rev-parse", "--verify", "HEAD"),
+                call("ls-files", "-v", "-z"),
+                call("status", "--porcelain=v1", "-z", "--untracked-files=all",
+                     "--ignore-submodules=none"),
+                call("rev-parse", "--verify", "HEAD"),
+            ])
+
+    def test_rejects_mismatch_hidden_changes_dirty_untracked_and_head_move(self):
+        line = (self.pin + "\n").encode()
+        foreign = b"a" * 40 + b"\n"
+        for replies, message in (
+            ([b"true\nnested/\n"], "worktree"),
+            ([self.root_scope, foreign], "differs"),
+            ([self.root_scope, line, b"S owned\0"], "hides"),
+            ([self.root_scope, line, b"h owned\0"], "hides"),
+            ([self.root_scope, line, b"H owned\0", b" M private\0"], "tracked changes"),
+            ([self.root_scope, line, b"H owned\0", b"?? private\0"], "untracked"),
+            ([self.root_scope, line, b"H owned\0", b"", foreign], "changed"),
+        ):
+            with self.subTest(message=message):
+                issue, git = self.issue_with(replies)
+                self.assertIn(message, issue)
+                self.assertEqual(git.call_count, len(replies))
+        with patch.dict(repo_context.os.environ, {"GIT_INDEX_FILE": "private"}, clear=True), \
+             patch.object(repo_context, "checkout_git") as git:
+            self.assertIn("overridden", repo_context.checkout_issue(self.pin))
+        git.assert_not_called()
+
+    def test_early_result_and_git_warning_do_not_emit_private_arguments_or_paths(self):
+        argv = ["repo_context.py", "--check-checkout", self.pin]
+        for extra, error in (([], 1), (["private-path"], 2)):
+            out, err = io.StringIO(), io.StringIO()
+            warning = subprocess.CompletedProcess([], 0, b"", b"warning: private-path")
+            with self.subTest(error=error), patch("sys.argv", argv + extra), \
+                 patch.dict(repo_context.os.environ, {}, clear=True), \
+                 patch.object(repo_context, "load") as load, \
+                 patch.object(repo_context.subprocess, "run", return_value=warning) as run, \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                 self.assertRaises(SystemExit) as exit:
+                repo_context.main()
+            self.assertEqual(exit.exception.code, error)
+            self.assertEqual(out.getvalue(), "")
+            self.assertTrue(err.getvalue().startswith("FlitzFS checkout check failed: "))
+            self.assertNotIn("private-path", err.getvalue())
+            load.assert_not_called()
+            if extra:
+                run.assert_not_called()
+            else:
+                run.assert_called_once_with(
+                    ["git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects",
+                     "-c", "core.fsmonitor=false", "rev-parse", "--is-inside-work-tree", "--show-prefix"],
+                    cwd=repo_context.ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=5,
+                )
+
+
+    def test_clean_checkout_result_bypasses_ledger_lookup(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("sys.argv", ["repo_context.py", "--check-checkout", self.pin]), \
+             patch.object(repo_context, "checkout_issue", return_value=None) as verify, \
+             patch.object(repo_context, "load") as load, \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            repo_context.main()
+        verify.assert_called_once_with(self.pin)
+        self.assertEqual(out.getvalue(), repo_context.CHECKOUT_OK + "\n")
+        self.assertEqual(err.getvalue(), "")
+        load.assert_not_called()
+
+
 class ReviewRanges(unittest.TestCase):
     path = "src/example.cpp"
     blob = "a" * 40
