@@ -59,15 +59,15 @@ def capture_notices(root, source_commit, *, explorer=False):
     profile = "ExplorerApp" if explorer else "VolumeApp"
     notice = (
         "EXPERIMENTAL DEVELOPMENT ARTIFACT; NOT A RELEASE\n"
-        "FlitzFS corresponding source: https://github.com/strmt7/FlitzFS/tree/" + source_commit + "\n"
+        "FlitzFS development source revision: https://github.com/strmt7/FlitzFS/tree/" + source_commit + "\n"
         "Build: tools/ci/build_windows_native.ps1 -PortableCpu -" + profile + "\n"
         "The workflow and tools verify dependency pins; dependency notices are preserved beside this file.\n"
-        "BLAKE3 source identity and licenses: third_party/blake3/provenance.json in the corresponding source.\n"
+        "BLAKE3 source identity and licenses: third_party/blake3/provenance.json at the FlitzFS revision above.\n"
     )
     if explorer:
         notice += (
             "WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos\n"
-            "WinFsp corresponding source: https://github.com/winfsp/winfsp/tree/" + WINFSP_COMMIT + "\n"
+            "WinFsp development source revision: https://github.com/winfsp/winfsp/tree/" + WINFSP_COMMIT + "\n"
             "WinFsp-LICENSE.txt preserves the publisher license; standalone DLL redistribution and installer approval remain open.\n"
         )
     notice += "No installer, driver, HIP distribution or production filesystem qualification is included.\n"

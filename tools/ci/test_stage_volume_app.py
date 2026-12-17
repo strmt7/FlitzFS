@@ -15,7 +15,13 @@ import stage_volume_app as bundle
 import check_explorer_app as explorer
 import check_explorer_package_lineage as lineage
 from check_explorer_app import BUILD_INPUTS, SDK_BUILD_INPUTS, TOOLS, capture_stage
-from volume_app_notices import CPU_NOTICE_NAMES, EXPLORER_NOTICE_NAMES, WINFSP_LICENSE_SHA256, capture_notices
+from volume_app_notices import (
+    CPU_NOTICE_NAMES,
+    EXPLORER_NOTICE_NAMES,
+    WINFSP_COMMIT,
+    WINFSP_LICENSE_SHA256,
+    capture_notices,
+)
 
 
 def pe_fixture(subsystem, *, machine=0x8664, dependency=b"KERNEL32.dll", winfsp=False):
@@ -306,9 +312,25 @@ class RecoveryStageTests(unittest.TestCase):
         commit = source["commit"]
         cpu, _ = capture_notices(root, commit)
         self.assertEqual(tuple(cpu), CPU_NOTICE_NAMES)
-        self.assertEqual(len(cpu["SOURCE.txt"].splitlines()), 6)
+        cpu_source = cpu["SOURCE.txt"]
+        self.assertEqual(len(cpu_source.splitlines()), 6)
+        flitzfs_revision = (
+            b"FlitzFS development source revision: https://github.com/strmt7/FlitzFS/tree/"
+            + commit.encode("ascii")
+        )
+        self.assertIn(flitzfs_revision, cpu_source.splitlines())
+        self.assertNotIn(b"WinFsp development source revision:", cpu_source)
+        self.assertNotIn(b"corresponding source", cpu_source)
         notices, records = capture_notices(root, commit, explorer=True)
         self.assertEqual(tuple(notices), EXPLORER_NOTICE_NAMES)
+        explorer_source = notices["SOURCE.txt"]
+        self.assertIn(flitzfs_revision, explorer_source.splitlines())
+        self.assertIn(
+            b"WinFsp development source revision: https://github.com/winfsp/winfsp/tree/"
+            + WINFSP_COMMIT.encode("ascii"),
+            explorer_source.splitlines(),
+        )
+        self.assertNotIn(b"corresponding source", explorer_source)
         self.assertEqual(bundle.digest(notices["WinFsp-LICENSE.txt"]), WINFSP_LICENSE_SHA256)
         self.assertIn(b"standalone DLL redistribution and installer approval remain open", notices["SOURCE.txt"])
         self.app.write_bytes(pe_fixture(2, winfsp=True))
