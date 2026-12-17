@@ -138,9 +138,12 @@ unrelated drivers; qualified FlitzFS driver deployment follows the condition abo
 
 ## Local source and Git workflow
 
-Use one development worker and one active implementation thread. Work and
-publish on `main`. Carry each change through review and the relevant checks
-before moving to the next work package.
+Default to one development worker and one active implementation thread. A
+maintainer-authorized exception is limited to the assigned task and worker
+count. Keep work disjoint, with one writer per changed scope and one owner per
+shared host job. Work and publish on `main`. Review and run the relevant checks
+before closing or publishing a change; a blocked lane does not stop independent
+work.
 
 For forward product work, use the current review, the repository overview and
 the scoped steps in the implementation plan. The context tool resolves their
@@ -152,8 +155,13 @@ owner's pause and resume decisions.
 
 1. Inspect Git history and status in the main checkout. Preserve existing
    changes before editing and select verified paths for publication.
-2. Edit, review diffs, build and test locally. Validate the actual changed source;
-   bind reports to commit plus dirty-diff/source digests when not yet committed.
+2. Review the diff locally and validate the actual changed source with the
+   smallest applicable isolated local build and relevant tests as soon as the
+   authorized checkout, required tool versions and host checks are ready.
+   Release-only qualification belongs to release work, not routine development;
+   required local, publication and final checks still apply. Stop only a lane
+   whose own prerequisite is missing. Bind actual results to exact tool versions,
+   platform and commit plus dirty-diff/source digests when not yet committed.
    Batch small, validated changes into meaningful publication checkpoints.
 3. Run deterministic byte-exact and malformed-input tests, raw-only controls
    and appropriate sanitizer/Windows checks. Run hardware-specific tests on the
