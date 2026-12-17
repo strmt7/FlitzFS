@@ -54,7 +54,14 @@ def inventory(data: bytes):
                 inventory_sha256=hashlib.sha256(data).hexdigest(),
                 files=files, directories=sorted(directories))
 
-def verify_archive(info, archive: zipfile.ZipFile):
+def verify_archive(info, archive: zipfile.ZipFile, *, commit: str):
+    if len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+        raise ValueError("Expected a full canonical Git commit ID")
+    # Git records the selected commit in the raw ZIP comment, not in its entries.
+    if not archive.comment:
+        raise ValueError("Source ZIP Git commit comment is missing")
+    if archive.comment != commit.encode("ascii"):
+        raise ValueError("Source ZIP Git commit comment differs from the selected commit")
     entries = archive.infolist()
     if (len(entries) != info["zip_entry_bound"] or
             sum(entry.file_size for entry in entries) != info["expanded_bytes"]):
@@ -87,13 +94,13 @@ def verify_archive(info, archive: zipfile.ZipFile):
     return dict(zip_entries=len(entries), expanded_bytes=info["expanded_bytes"],
                 inventory_sha256=info["inventory_sha256"], canonical_files_verified=len(info["files"]))
 
-def verify_archive_file(info, path: Path):
+def verify_archive_file(info, path: Path, *, commit: str):
     physical = path.lstat()
     if (not stat.S_ISREG(physical.st_mode) or physical.st_nlink != 1 or
             physical.st_size > info["archive_byte_bound"]):
         raise ValueError("Source ZIP physical size differs from the Git-derived bound")
     with zipfile.ZipFile(path) as archive:
-        return {**verify_archive(info, archive), "archive_bytes": physical.st_size}
+        return {**verify_archive(info, archive, commit=commit), "archive_bytes": physical.st_size}
 
 
 def create_archive(info, commit: str, path: Path):
@@ -104,7 +111,7 @@ def create_archive(info, commit: str, path: Path):
         subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf",
                         "archive", "-0", "--format=zip", commit],
                        stdout=output, check=True, timeout=90)
-    return verify_archive_file(info, path)
+    return verify_archive_file(info, path, commit=commit)
 
 
 def main():
@@ -116,7 +123,7 @@ def main():
         print(json.dumps({key: value for key, value in info.items()
                           if key not in ("files", "directories")}))
     elif len(sys.argv) == 3 and sys.argv[1] == "--archive":
-        print(json.dumps(verify_archive_file(info, Path(sys.argv[2]))))
+        print(json.dumps(verify_archive_file(info, Path(sys.argv[2]), commit=commit)))
     elif len(sys.argv) == 3 and sys.argv[1] == "--create-archive":
         print(json.dumps(create_archive(info, commit, Path(sys.argv[2]))))
     else:

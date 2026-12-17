@@ -5,6 +5,8 @@ import io
 import zipfile
 from source_inventory import inventory, verify_archive, ENTRY_OVERHEAD, READ_CHUNK
 
+COMMIT = "a" * 40
+
 def row(path, size=1, mode="100644", kind="blob", oid="1" * 40):
     return f"{mode} {kind} {oid} {size}\t{path}\0".encode()
 
@@ -50,7 +52,7 @@ class SourceInventory(unittest.TestCase):
                 inventory(row(path))
 
 class SourceArchive(unittest.TestCase):
-    def fixture(self, actual=None, missing=(), extra=()):
+    def fixture(self, actual=None, missing=(), extra=(), comment=COMMIT.encode("ascii")):
         expected = {"root.txt": b"source", "sub/bytes.bin": b"\x00\xff"}
         data = b""
         for name, body in expected.items():
@@ -58,6 +60,7 @@ class SourceArchive(unittest.TestCase):
             data += row(name, len(body), oid=blob)
         memory = io.BytesIO()
         with zipfile.ZipFile(memory, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.comment = comment
             archive.writestr("sub/", b"")
             for name, body in (actual if actual is not None else expected).items():
                 if name not in missing:
@@ -70,27 +73,41 @@ class SourceArchive(unittest.TestCase):
     def test_all_canonical_files_and_directories(self):
         data, memory = self.fixture()
         with memory, zipfile.ZipFile(memory) as archive:
-            proof = verify_archive(inventory(data), archive)
+            proof = verify_archive(inventory(data), archive, commit=COMMIT)
         self.assertEqual((proof["zip_entries"], proof["expanded_bytes"],
                           proof["canonical_files_verified"]), (3, 8, 2))
+
+    def test_wrong_commit_rejected_on_the_same_tree(self):
+        for comment in (b"b" * 40, COMMIT.upper().encode("ascii"), COMMIT.encode("ascii") + b"\n"):
+            with self.subTest(comment=comment):
+                data, memory = self.fixture(comment=comment)
+                with memory, zipfile.ZipFile(memory) as archive:
+                    with self.assertRaisesRegex(ValueError, "commit comment differs"):
+                        verify_archive(inventory(data), archive, commit=COMMIT)
+
+    def test_missing_commit_rejected_on_the_same_tree(self):
+        data, memory = self.fixture(comment=b"")
+        with memory, zipfile.ZipFile(memory) as archive:
+            with self.assertRaisesRegex(ValueError, "commit comment is missing"):
+                verify_archive(inventory(data), archive, commit=COMMIT)
 
     def test_missing_or_additional_member_rejected(self):
         for missing, extra in ((("root.txt",), ()), ((), (("extra", b"x"),))):
             data, memory = self.fixture(missing=missing, extra=extra)
             with memory, zipfile.ZipFile(memory) as archive, self.assertRaises(ValueError):
-                verify_archive(inventory(data), archive)
+                verify_archive(inventory(data), archive, commit=COMMIT)
 
     def test_same_length_corruption_and_substituted_bytes_rejected(self):
         for changed in (b"damage", b"expanded source"):
             data, memory = self.fixture(actual={"root.txt": changed, "sub/bytes.bin": b"\x00\xff"})
             with memory, zipfile.ZipFile(memory) as archive, self.assertRaises(ValueError):
-                verify_archive(inventory(data), archive)
+                verify_archive(inventory(data), archive, commit=COMMIT)
 
     def test_duplicate_member_rejected(self):
         with self.assertWarns(UserWarning):
             data, memory = self.fixture(extra=(("root.txt", b"source"),))
         with memory, zipfile.ZipFile(memory) as archive, self.assertRaises(ValueError):
-            verify_archive(inventory(data), archive)
+            verify_archive(inventory(data), archive, commit=COMMIT)
 
     def test_streams_the_complete_member_and_checks_the_final_byte(self):
         body = b"A" * (3 * READ_CHUNK) + b"Z"
@@ -99,13 +116,14 @@ class SourceArchive(unittest.TestCase):
         for valid in (True, False):
             with io.BytesIO() as memory:
                 with zipfile.ZipFile(memory, "w") as archive:
+                    archive.comment = COMMIT.encode("ascii")
                     archive.writestr("large", body if valid else body[:-1] + b"Y")
                 with zipfile.ZipFile(memory) as archive:
                     if valid:
-                        self.assertEqual(verify_archive(info, archive)["expanded_bytes"], len(body))
+                        self.assertEqual(verify_archive(info, archive, commit=COMMIT)["expanded_bytes"], len(body))
                     else:
                         with self.assertRaisesRegex(ValueError, "canonical Git blob"):
-                            verify_archive(info, archive)
+                            verify_archive(info, archive, commit=COMMIT)
 
 if __name__ == "__main__":
     unittest.main()
