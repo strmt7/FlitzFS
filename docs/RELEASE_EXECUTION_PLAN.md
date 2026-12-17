@@ -163,6 +163,30 @@ and installed-device qualification when judging any gate.
 | S11 · Comparison | E12 | Complete alternating live-hardware results include verified plain and Windows-native-compressed NTFS, FlitzFS CPU/AMD and settled runs, and published evidence of size, speed and interference. |
 | S12 · Stabilization | E13 | Freeze all candidate inputs, resolve material failures, complete the declared rolling and exact-candidate soak and deliver an owner decision packet. |
 
+### S10 commercial redistribution by deliverable
+
+Required third-party terms must allow commercial use and any redistribution
+the deliverable entails, without mandatory license fees, royalties, or
+revenue, seat, user, installation, or copy caps. Attribution, copyright and
+license notices are acceptable. Record the exact terms and evidence for any
+other applicable duties, such as matching source offers, recipient replacement
+or relinking, and installation information. Hold each affected deliverable
+if rights are unresolved, terms conflict, or a required duty is unfulfilled.
+
+Bind the review to the exact final artifact and any required source offer.
+Identify shipped files and linked or generated runtime material by version
+and digest. Distinguish external prerequisites, installed Windows facilities,
+and build-only tools from bundled payloads; check terms that apply to each role
+and to build output. A notice file, successful build, or separate dependency
+installation does not by itself establish distribution rights.
+
+The current WinFsp Explorer package and its native Windows gates are unchanged.
+Provider-free RAW recovery is assessed separately; it does not qualify
+Explorer attachment or writable mounts. This is a release check. Ordinary
+changed-path checks and unrelated work continue. Signing and Windows acceptance
+still apply. This gate does not change [existing license scope](../LICENSING.md)
+or authorize publication. See the [dependency guide](DEPENDENCY_AUDIT.md).
+
 ## Critical path
 
 1. **Start from the ordinary application.** Use one external client trace for
