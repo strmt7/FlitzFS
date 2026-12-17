@@ -54,16 +54,31 @@ security changes or global cache purges.
 
 ## Comparison matrix
 
-Run the same file workload, same corpus bytes, comparable resource envelope,
-cache/durability semantics and security settings against:
+For [ordinary local correctness](development/building.md#provider-free-windows-cpu-checks),
+choose the affected test and its own backing and tool requirements. A
+provider-free CPU check does not wait for comparison tools, a benchmark
+corpus, a mounted provider, a signed package or a release soak. Keep the
+applicable mounted or package checks when that is the subject of the test.
 
-- NTFS without compression and NTFS with supported native compression.
-- ReFS where the Windows edition/configuration supports it; do not assume it.
-- exFAT for meaningful common-feature throughput subsets, with its semantic
-  differences explicit rather than treating it as an equal durability baseline.
-- A current WinFsp passthrough/reference implementation to expose framework cost.
-- FlitzFS CPU fallback, admitted GPU ingestion, optimized collective storage,
-  and foreground I/O while each background activity runs.
+For the stable Windows product comparison (S11/E12), follow the
+[release plan](RELEASE_EXECUTION_PLAN.md#8-benchmarks-soak-and-the-release-decision).
+Hold the file workload, corpus bytes, comparable resources, cache and
+durability semantics, and security settings fixed across arms:
+
+- Pair plain NTFS and verified Windows built-in native-compressed NTFS with
+  FlitzFS CPU-only, admitted automatic AMD, settled collective storage and
+  foreground I/O during maintenance.
+- Include supported ReFS or an appropriate current WinFsp reference as separate
+  evidence of feature or framework cost. Record an unavailable comparator
+  when it cannot be staged safely; do not treat it as a pass or omit either
+  required NTFS arm from a claimed complete comparison.
+- exFAT is a secondary common-feature throughput subset, not an equivalent
+  durability baseline. PCMark is secondary trace evidence, not a required
+  comparison arm or a substitute for the primary matrix.
+
+Hosted or model results do not replace the exact candidate's matched Windows
+comparison. A passing comparison does not close the independent packaging,
+compatibility or durability gates.
 
 Other OS filesystems can be secondary comparisons in an appropriately controlled
 environment, but a different OS/cache/driver stack is a confound, not a fair
