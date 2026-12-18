@@ -31,7 +31,12 @@ namespace {
 // POSIX native filenames retain their original bytes, including non-UTF-8 names.
 std::filesystem::path os_path(const char* text) {
 #ifdef _WIN32
-  return std::filesystem::u8path(text);
+  const std::string_view bytes(text);
+  std::u8string utf8;
+  utf8.reserve(bytes.size());
+  for (const char byte : bytes)
+    utf8.push_back(static_cast<char8_t>(static_cast<unsigned char>(byte)));
+  return std::filesystem::path(utf8);
 #else
   return std::filesystem::path(text);
 #endif
@@ -211,6 +216,27 @@ void retain_native_salvage_prefix(const NativeRecoveryFile& source, flitzfs::det
   target.flush();
   source.verify_source();
 }
+enum class NativeExportPhase {
+  read_source,
+  retain_selected_prefix,
+  write_output,
+  check_output_count,
+  flush_output,
+  recheck_source,
+};
+
+constexpr const char* native_export_phase_name(NativeExportPhase phase) noexcept {
+  switch (phase) {
+    case NativeExportPhase::read_source: return "source-read";
+    case NativeExportPhase::retain_selected_prefix: return "selected-prefix";
+    case NativeExportPhase::write_output: return "output-write";
+    case NativeExportPhase::check_output_count: return "output-count";
+    case NativeExportPhase::flush_output: return "output-flush";
+    case NativeExportPhase::recheck_source: return "source-recheck";
+  }
+  return "unknown";
+}
+
 void extract_native_file(const std::filesystem::path& volume, std::string_view file,
     const std::filesystem::path& output, const NativeExportOptions& options, flitzfs::NativeRecoveryScope scope) {
   const auto source = flitzfs::NativeVolumeFile::open_recovery_file(volume, file, scope);
@@ -224,26 +250,41 @@ void extract_native_file(const std::filesystem::path& volume, std::string_view f
   const auto end = range.offset + range.length;
   flitzfs::detail::ensure_capacity_for_new_file(output, range.length);
   flitzfs::detail::NewFileWriter target(output);
+  // This writer owns a NEW output. A failed operation retains that output as
+  // today, but an acknowledged write count does not prove verified completion.
+  auto phase = NativeExportPhase::read_source;
   try {
     for (auto offset = range.offset; offset < end;) {
       const auto read_budget = flitzfs::kNativeMaxReadBytes - offset % flitzfs::kNativeExtentBytes;
       const auto count = static_cast<std::uint32_t>((std::min)(end - offset, read_budget));
       std::vector<std::byte> bytes;
+      phase = NativeExportPhase::read_source;
       try {
         bytes = read_native_range(source, offset, count);
       } catch (const flitzfs::NativeFsError& error) {
-        if (scope == flitzfs::NativeRecoveryScope::selected_file && salvage_read_failure(error))
+        if (scope == flitzfs::NativeRecoveryScope::selected_file && salvage_read_failure(error)) {
+          phase = NativeExportPhase::retain_selected_prefix;
           retain_native_salvage_prefix(source, target, offset, count);
+          phase = NativeExportPhase::read_source; // Retention never completes the request.
+        }
         throw;
       }
+      phase = NativeExportPhase::write_output;
       target.write(bytes.data(), bytes.size());
       offset += count;
     }
+    phase = NativeExportPhase::check_output_count;
+    if (target.written_bytes() != range.length)
+      throw std::runtime_error("output byte count does not match the requested range");
+    phase = NativeExportPhase::flush_output;
     target.flush();
+    phase = NativeExportPhase::recheck_source;
     source.verify_source();
   } catch (const std::exception& error) {
     throw std::runtime_error("incomplete native extraction. New output retained after " +
-        std::to_string(target.written_bytes()) + " bytes written. " + error.what());
+        std::to_string(target.written_bytes()) + " bytes written. " + error.what() +
+        " [phase=" + native_export_phase_name(phase) +
+        "; output completion unconfirmed; byte count is not a durability claim]");
   }
   std::cout << "Recovered " << range.length << " bytes to a new file\n";
   if (options.range)
