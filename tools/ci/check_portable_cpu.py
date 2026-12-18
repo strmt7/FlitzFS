@@ -474,7 +474,13 @@ def check_native_volume_recovery(work, call):
             arms[-1]["packed_allocation_recovery_reported"] = True
     return arms
 
-def check_native_salvage_prefix(work, call):
+def check_native_salvage_prefix(work, call, *, check_raw_report_state=False):
+    # Other consumers, including Explorer, supply their own call protocol.
+    # Only the current portable CLI qualifier opts into the new state witness.
+    report_check = {
+        "stderr_unconfirmed": (b"[phase=source-read; output completion unconfirmed; "
+                               b"byte count is not a durability claim]")
+    } if check_raw_report_state else {}
     extent = 65536
     blocks = {
         block: bytes((index * multiplier + bias) & 255 for index in range(size))
@@ -494,7 +500,8 @@ def check_native_salvage_prefix(work, call):
         call(["volume-extract", volume.name, name, refused.name], 1)
         output = work / (f"range-recovery-salvaged-{block}.bin")
         call(["volume-salvage", volume.name, name, output.name], 1,
-             stderr_marker=f"New output retained after {block * extent} bytes written".encode("ascii"))
+             stderr_marker=f"New output retained after {block * extent} bytes written".encode("ascii"),
+             **report_check)
         require(not refused.exists() and output.read_bytes() == expected[:block * extent] and digest(volume) == before,
                 "salvage lost the verified prefix, created a whole-image output or changed its source")
         outcomes.append(dict(first_unreadable_extent=block, retained_bytes=block * extent,
@@ -516,7 +523,8 @@ def check_native_salvage_prefix(work, call):
             end = 3 * extent
             request = ["volume-salvage", volume.name, name, unaligned.name,
                        "--range", str(start), str(len(expected) - start)]
-            call(request, 1, stderr_marker=f"New output retained after {end - start} bytes written".encode("ascii"))
+            call(request, 1, stderr_marker=f"New output retained after {end - start} bytes written".encode("ascii"),
+                 **report_check)
             require(unaligned.read_bytes() == expected[start:end] and digest(volume) == before,
                     "unaligned salvage wrote a prefix outside its requested range")
             outcomes[-1]["unaligned_prefix"] = dict(offset=start, bytes=end - start, sha256=digest(unaligned))
@@ -601,7 +609,7 @@ def qualify_fixture(fixture, args, commit, original, audit, provenance, progress
     checks=progress["commands"]
     job_observations=progress["windows_job_admission"]
     def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None,
-             stdout_path=None,read_only_stdout=False):
+             stdout_path=None,read_only_stdout=False,stderr_unconfirmed=None):
         command = [str(argument) for argument in arguments]
         last = dict(ordinal=len(checks)+1, arguments=command, expected_returncode=expected,
                     executable="fixture generator" if executable else "relocated CLI", phase="admission")
@@ -643,6 +651,9 @@ def qualify_fixture(fixture, args, commit, original, audit, provenance, progress
                 "relocated command failed: "+repr(arguments)+": "+result.stderr.decode("utf-8","replace"))
         require(stderr_marker is None or stderr_marker in result.stderr,
                 "relocated command missed its output failure detail: "+result.stderr.decode("utf-8","replace"))
+        if stderr_unconfirmed is not None:
+            require(stderr_unconfirmed in result.stderr and b"Recovered " not in stdout,
+                    "an incomplete native export lacked its phase or claimed recovery")
         checks.append({"command":str(arguments[0]),"returncode":result.returncode})
         last["phase"] = "completed"
         return stdout
@@ -716,7 +727,8 @@ def qualify_fixture(fixture, args, commit, original, audit, provenance, progress
         call(["--emit-cpu-recovery-fixtures"], executable=generator)
         native_recovery = dict(generator_sha256=generator_digest,
                                fixtures=check_native_volume_recovery(work, call),
-                               damaged_chunk_prefixes=check_native_salvage_prefix(work, call))
+                               damaged_chunk_prefixes=check_native_salvage_prefix(
+                                   work, call, check_raw_report_state=True))
     report={"experimental":True,"commit":commit,"platform":sys.platform,
         "codecs":args.codecs,"binary_sha256":digest(binary),"binary_bytes":len(original),
         "loader_audit":audit,"package_files":[name],"development_environment_inherited":False,
