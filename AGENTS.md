@@ -129,6 +129,14 @@ profile, stealth or challenge bypass, and native URL/status/text/version/digest
 receipts. Use native transports for exact API, package and source bytes.
 Record failures; continue independent work without claiming missing results.
 
+For a private Windows build of an unmodified official commit, prefer its
+successful first-party source artifact if a checkout is unavailable and
+the selected build needs no Git metadata. Verify the workflow run, digest
+and archive paths. Match each admitted source input to the canonical Git
+tree and verify tool and external dependency identities separately. Build in
+a fresh owned directory. This is source intake only, not a Git checkout,
+history backup, release qualification or exception to required checks.
+
 Use current official documentation and the relevant upstream release source
 for important API, dependency, algorithm or feature decisions, and before
 choosing an architecture, replacement, or other medium or large technical
