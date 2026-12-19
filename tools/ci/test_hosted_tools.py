@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Owned archive/provisioning safety regressions, no real tools run."""
+import ast
+from contextlib import ExitStack
 import hashlib
 import io
+import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError,URLError
@@ -24,6 +28,219 @@ class InterruptedResponse(Response):
         if not block:
             raise ConnectionResetError("modeled publisher transfer reset")
         return block
+
+class PublicProvisionReceiptTests(unittest.TestCase):
+    def inputs(self,tool,system):
+        version,url,size,digest=tools.ARTIFACTS[tool,system]
+        private="fixture-only local identity"
+        roles=("cmake","ctest") if tool=="cmake" else ("clang","clang++","ld.lld")
+        download=dict(url=url,bytes=size,sha256=digest,download_attempts=1,
+            tool_root="/fixture/private",binary_directory="/fixture/private/bin")
+        details=dict(archive_entries=3,extracted_files=2,extracted_bytes=10,package_prefix=private,
+            local_detail={"banner":private,"user":private})
+        if system=="win32":
+            details["windows_cmake_files"]=dict(schema="flitzfs.windows-cmake-files.v1",sha256="b"*64)
+        else:
+            details["archive_expanded_bytes"]=20
+            if tool=="llvm":
+                details.update(decoder_window_bytes=1024,decoder_window_cap_bytes=tools.MAX_TOOL_WINDOW)
+        versions={name:f"{version} {private}" for name in roles}
+        return tool,system,"a"*40,(3,15,3),versions,download,details
+
+    def test_exact_public_keys_for_all_tool_platform_profiles(self):
+        keys={"schema","outcome","commit","tool","platform","architecture","python","version","asset",
+            "archiveBytes","archiveSha256","attempts","archiveEntries","extractedFiles","extractedBytes",
+            "roles","publisherAuthentication"}
+        for tool,system,extras in (("cmake","linux",{"expandedBytes"}),("cmake","win32",{"inventory"}),
+                ("llvm","linux",{"expandedBytes","decoderWindowBytes","decoderCapBytes"})):
+            with self.subTest(tool=tool,system=system):
+                args=self.inputs(tool,system)
+                public=tools.public_provision_receipt(*args)
+                self.assertEqual(set(public),keys|extras)
+                self.assertEqual(public["schema"],"flitzfs.hosted-tool-provision.public.v1")
+                self.assertEqual(public["publisherAuthentication"],"not_proven_by_stock_receipt")
+                self.assertEqual(public["archiveSha256"],args[5]["sha256"])
+                self.assertEqual(public["archiveBytes"],args[5]["bytes"])
+                self.assertEqual(public["python"],"3.15.3")
+                self.assertEqual(public["roles"],list(args[4]))
+                if system=="win32":
+                    self.assertEqual(public["inventory"],dict(schema="flitzfs.windows-cmake-files.v1",
+                        sha256="b"*64,independentDigestCompared=False))
+                serialized=json.dumps(public)
+                for excluded in ("tool_root","binary_directory","fixture-only","/fixture/private","package_prefix"):
+                    self.assertNotIn(excluded,serialized)
+
+    def test_nested_inventory_and_wrong_field_type_fail_closed(self):
+        for fault in ("nested","wrong-hash","invalid-count","invalid-artifact","unknown-role","llvm-cap"):
+            tool,system=("llvm","linux") if fault=="llvm-cap" else ("cmake","win32")
+            args=self.inputs(tool,system)
+            versions,download,details=args[4:]
+            if fault=="nested":
+                details["windows_cmake_files"]["filename"]={"absolute":"/fixture/private"}
+            elif fault=="wrong-hash":
+                details["windows_cmake_files"]["sha256"]="/fixture/private"
+            elif fault=="invalid-count":
+                details["extracted_files"]=True
+            elif fault=="invalid-artifact":
+                download["url"]="https://example.invalid/fixture"
+            elif fault=="unknown-role":
+                versions["fixture-private-actor"]="unpublished fixture text"
+            elif fault=="llvm-cap":
+                details["decoder_window_cap_bytes"]=tools.MAX_TOOL_WINDOW+1
+            with self.subTest(fault=fault),self.assertRaisesRegex(RuntimeError,"^invalid public tool evidence$"):
+                tools.public_provision_receipt(*args)
+
+    def test_file_and_stdout_use_only_public_projection(self):
+        source=Path(tools.__file__).read_text(encoding="utf-8")
+        unit=ast.parse(source)
+        main=next(node for node in unit.body if isinstance(node,ast.FunctionDef) and node.name=="main")
+        emitters=[node for node in ast.walk(main) if isinstance(node,ast.Call) and
+            isinstance(node.func,ast.Attribute) and ast.unparse(node.func) in ("json.dump","json.dumps")]
+        self.assertEqual(sorted(ast.unparse(node.func) for node in emitters),["json.dump","json.dumps"])
+        self.assertTrue(all(isinstance(node.args[0],ast.Name) and node.args[0].id=="public" for node in emitters))
+
+
+class HostedMainRoutingTests(unittest.TestCase):
+    def fixture(self, denied=None):
+        # All strings are virtual, and no redirected control, receipt or archive
+        # file is opened on the host, even if a tested operation fails.
+        temp = "/fixture/runner-identity-bait"
+        root = temp + "/owned-tools"
+        package = root + "/unpacked/release"
+        binaries = package + "/bin"
+        path_sink = "/fixture/private-path-route"
+        env_sink = "/fixture/private-env-route"
+        expected_receipt = temp + "/flitzfs-llvm-provision.json"
+        files = {}
+        events = []
+        printed = []
+        diagnostics = []
+        fake_stderr = object()
+
+        class FakeSink:
+            def __init__(self, name):
+                self.name = name
+
+            def refusal(self, phase):
+                if denied == (self.name, phase):
+                    raise PermissionError(13, "synthetic private denial", "/fixture/private-denial-marker")
+
+            def __enter__(self):
+                return self
+
+            def write(self, text):
+                self.refusal("write")
+                files[self.name] = files.get(self.name, "") + text
+                return len(text)
+
+            def __exit__(self, kind, exc, info):
+                if exc is None:
+                    self.refusal("close")
+                return False
+
+        class FakePath(PurePosixPath):
+            def resolve(self, strict=False):
+                return self
+
+            def is_file(self):
+                return str(self) in {binaries + "/" + leaf for leaf in ("clang", "clang++", "ld.lld")}
+
+            def open(self, mode, *, encoding):
+                name = str(self)
+                route = {path_sink: "path", env_sink: "env", expected_receipt: "receipt"}[name]
+                self_mode = "x" if route == "receipt" else "a"
+                if mode != self_mode or encoding != "utf-8":
+                    raise AssertionError("Unexpected virtual open mode.")
+                events.append(route)
+                if denied == (route, "open"):
+                    raise PermissionError(13, "synthetic private denial", "/fixture/private-denial-marker")
+                return FakeSink(route)
+
+        def print_receipt(text, *, file=None):
+            if file is None:
+                events.append("stdout")
+                printed.append(text)
+                return
+            if file is not fake_stderr:
+                raise AssertionError("Unexpected virtual diagnostic sink.")
+            events.append("stderr")
+            diagnostics.append(text)
+
+        version, url, length, sha = tools.ARTIFACTS["llvm", "linux"]
+        download = dict(url=url, bytes=length, sha256=sha, download_attempts=1)
+        selected = dict(archive_entries=3, archive_expanded_bytes=12, extracted_files=3,
+            extracted_bytes=12, package_prefix="private-package-name",
+            decoder_window_bytes=1024, decoder_window_cap_bytes=tools.MAX_TOOL_WINDOW)
+        env = dict(RUNNER_TEMP=temp, GITHUB_SHA="a" * 40,
+            GITHUB_PATH=path_sink, GITHUB_ENV=env_sink)
+        parser = SimpleNamespace(add_argument=lambda *a, **kw: None,
+            parse_args=lambda: SimpleNamespace(tool="llvm"))
+        mocked = {
+            "Path": FakePath,
+            "argparse": SimpleNamespace(ArgumentParser=lambda: parser),
+            "hosted": lambda: None,
+            "sys": SimpleNamespace(platform="linux", version_info=(3, 15, 3), stderr=fake_stderr),
+            "os": SimpleNamespace(environ=env),
+            "tempfile": SimpleNamespace(gettempdir=lambda: temp, mkdtemp=lambda **kw: root),
+            "shutil": SimpleNamespace(disk_usage=lambda p: SimpleNamespace(free=12 * tools.GIB)),
+            "download_with_retry": lambda u, a, n, h: (a, download),
+            "extract_tar": lambda archive, destination, tool: (FakePath(package), selected),
+            "tool_version": lambda path, expected: version + " private-banner-sentinel",
+            "subprocess": SimpleNamespace(run=self.fail_unexpected_subprocess),
+        }
+        stack = ExitStack()
+        for key, obj in mocked.items():
+            stack.enter_context(patch.object(tools, key, obj))
+        stack.enter_context(patch.object(tools, "print", print_receipt, create=True))
+        self.addCleanup(stack.close)
+        return stack, package, binaries, events, files, printed, diagnostics
+
+    def fail_unexpected_subprocess(self, *args, **kwargs):
+        self.fail("The virtual main must not spawn a subprocess.")
+
+    def test_main_success_routes_before_public_file_and_stdout(self):
+        stack, package, binaries, events, files, printed, diagnostics = self.fixture()
+        with stack:
+            self.assertEqual(tools.cli_entrypoint(), 0)
+        self.assertEqual(events, ["path", "env", "receipt", "stdout"])
+        self.assertEqual(files["path"], binaries + "\n")
+        self.assertEqual(files["env"], "FLITZFS_LLVM_ROOT=" + package + "\n" +
+            "CC=" + binaries + "/clang\nCXX=" + binaries + "/clang++\n")
+        self.assertEqual(len(printed), 1)
+        self.assertEqual(diagnostics, [])
+        public = json.loads(printed[0])
+        self.assertEqual(json.loads(files["receipt"]), public)
+        self.assertEqual(public["schema"], "flitzfs.hosted-tool-provision.public.v1")
+        self.assertEqual(public["roles"], ["clang", "clang++", "ld.lld"])
+        for marker in ("/fixture/", "private-banner-sentinel", "private-package-name"):
+            self.assertNotIn(marker, files["receipt"])
+            self.assertNotIn(marker, printed[0])
+
+    def test_main_control_denial_is_sanitized_and_never_emits_success(self):
+        for route, phase, expected_events in (
+            ("path", "open", ["path", "stderr"]),
+            ("env", "write", ["path", "env", "stderr"]),
+            ("env", "close", ["path", "env", "stderr"]),
+        ):
+            with self.subTest(route=route, phase=phase):
+                stack, package, binaries, events, files, printed, diagnostics = self.fixture((route, phase))
+                with stack:
+                    self.assertEqual(tools.cli_entrypoint(), 1)
+                self.assertEqual(diagnostics, ["tool runner routing unavailable"])
+                self.assertEqual(events, expected_events)
+                self.assertNotIn("receipt", files)
+                self.assertEqual(printed, [])
+                if route == "env":
+                    # PATH already succeeded; do not imply rollback or retry.
+                    self.assertEqual(files["path"], binaries + "\n")
+                else:
+                    self.assertNotIn("path", files)
+                if phase == "close":
+                    self.assertEqual(files["env"], "FLITZFS_LLVM_ROOT=" + package + "\n" +
+                        "CC=" + binaries + "/clang\nCXX=" + binaries + "/clang++" + "\n")
+                else:
+                    self.assertNotIn("env", files)
+
 
 class ProvisioningTests(unittest.TestCase):
     @classmethod

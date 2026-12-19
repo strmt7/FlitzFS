@@ -394,6 +394,52 @@ def tool_version(path,expected):
         raise RuntimeError("staged build-tool version mismatch")
     return text.splitlines()[0]
 
+def public_provision_receipt(tool,system,commit,python_version,versions,download,details):
+    """Project verified evidence into an explicit public schema, never runner routing."""
+    def require(ok):
+        if not ok:
+            raise RuntimeError("invalid public tool evidence")
+
+    def count(source,key,minimum,maximum):
+        value=source.get(key)
+        require(type(value) is int and minimum<=value<=maximum)
+        return value
+
+    key=(tool,system)
+    require(key in ARTIFACTS)
+    version,url,size,digest=ARTIFACTS[key]
+    require((download.get("url"),download.get("bytes"),download.get("sha256"))==(url,size,digest))
+    require(isinstance(commit,str) and re.fullmatch(r"[a-f0-9]{40}",commit))
+    require(type(python_version) is tuple and len(python_version)==3 and
+        all(type(part) is int and 0<=part<=999 for part in python_version) and python_version[:2]>=(3,14))
+    roles=("cmake","ctest") if tool=="cmake" else ("clang","clang++","ld.lld")
+    require(type(versions) is dict and set(versions)==set(roles) and
+        all(type(banner) is str and banner for banner in versions.values()))
+    entries=count(details,"archive_entries",1,MAX_ENTRIES)
+    extracted=count(details,"extracted_bytes",1,512*MIB if tool=="cmake" else MAX_SELECTED)
+    public=dict(schema="flitzfs.hosted-tool-provision.public.v1",outcome="stock-pinned-provisioning-shape",
+        commit=commit,tool=tool,platform=system,architecture="x86_64",
+        python=".".join(map(str,python_version)),version=version,asset=url.rsplit("/",1)[1],
+        archiveBytes=size,archiveSha256=digest,attempts=count(download,"download_attempts",1,DOWNLOAD_ATTEMPTS),
+        archiveEntries=entries,extractedFiles=count(details,"extracted_files",1,entries),extractedBytes=extracted,
+        roles=list(roles),publisherAuthentication="not_proven_by_stock_receipt")
+    if system=="win32":
+        inventory=details.get("windows_cmake_files")
+        require(type(inventory) is dict and set(inventory)=={"schema","sha256"} and
+            inventory["schema"]=="flitzfs.windows-cmake-files.v1" and isinstance(inventory["sha256"],str) and
+            re.fullmatch(r"[a-f0-9]{64}",inventory["sha256"]))
+        public["inventory"]=dict(schema="flitzfs.windows-cmake-files.v1",sha256=inventory["sha256"],
+            independentDigestCompared=False)
+    else:
+        public["expandedBytes"]=count(details,"archive_expanded_bytes",extracted,MAX_EXPANDED)
+        if tool=="llvm":
+            public["decoderCapBytes"]=count(details,"decoder_window_cap_bytes",MAX_TOOL_WINDOW,MAX_TOOL_WINDOW)
+            public["decoderWindowBytes"]=count(details,"decoder_window_bytes",1,MAX_TOOL_WINDOW)
+    return public
+
+class ToolRunnerRoutingError(RuntimeError):
+    """An expected failure to update the workflow control channels."""
+
 def main():
     hosted()
     parser=argparse.ArgumentParser();parser.add_argument("tool",choices=("cmake","llvm"));args=parser.parse_args()
@@ -427,23 +473,31 @@ def main():
         check=True,capture_output=True,text=True,timeout=10).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}",commit):
         raise RuntimeError("exact source commit required")
-    receipt.update(details);receipt.update(experimental=True,tool=args.tool,version=version,
-        platform=sys.platform,architecture=platform.machine(),python=sys.version,commit=commit,versions=versions,
-        tool_root=str(tools),binary_directory=str(binary),
-        scope="Official CPU build tools only; no GPU runtime/module/device execution")
+    public=public_provision_receipt(args.tool,sys.platform,commit,tuple(sys.version_info[:3]),versions,receipt,details)
+    # Tool locations are private to the runner control-file transport below.
+    try:
+        if os.environ.get("GITHUB_PATH"):
+            with Path(os.environ["GITHUB_PATH"]).open("a",encoding="utf-8") as output:
+                output.write(str(binary)+"\n")
+        if os.environ.get("GITHUB_ENV"):
+            with Path(os.environ["GITHUB_ENV"]).open("a",encoding="utf-8") as output:
+                output.write("FLITZFS_"+args.tool.upper()+"_ROOT="+str(tools)+"\n")
+                if args.tool=="llvm":
+                    output.write("CC="+str(binary/"clang")+"\nCXX="+str(binary/"clang++")+"\n")
+    except OSError:
+        raise ToolRunnerRoutingError from None
     path=temporary/("flitzfs-"+args.tool+"-provision.json")
     with path.open("x",encoding="utf-8") as output:
-        json.dump(receipt,output,indent=2);output.write("\n")
-    # CI output files are optional transport, not local installation state.
-    # Normal callers consume the returned paths without global PATH changes.
-    if os.environ.get("GITHUB_PATH"):
-        with Path(os.environ["GITHUB_PATH"]).open("a",encoding="utf-8") as output:
-            output.write(str(binary)+"\n")
-    if os.environ.get("GITHUB_ENV"):
-        with Path(os.environ["GITHUB_ENV"]).open("a",encoding="utf-8") as output:
-            output.write("FLITZFS_"+args.tool.upper()+"_ROOT="+str(tools)+"\n")
-            if args.tool=="llvm":
-                output.write("CC="+str(binary/"clang")+"\nCXX="+str(binary/"clang++")+"\n")
-    print(json.dumps(receipt))
+        json.dump(public,output,indent=2);output.write("\n")
+    print(json.dumps(public))
+
+def cli_entrypoint():
+    try:
+        main()
+    except ToolRunnerRoutingError:
+        print("tool runner routing unavailable",file=sys.stderr)
+        return 1
+    return 0
+
 if __name__=="__main__":
-    main()
+    raise SystemExit(cli_entrypoint())
