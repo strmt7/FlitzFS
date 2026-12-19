@@ -23,12 +23,12 @@ import zipfile
 MIB=1024**2
 GIB=1024**3
 ARTIFACTS={
-    ("cmake","linux"):("4.5.1","https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz",
-        67009694,"83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"),
-    ("cmake","win32"):("4.5.1","https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip",
-        56581138,"bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c"),
-    ("llvm","linux"):("23.1.7","https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst",
-        1201033408,"bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0"),
+    ("cmake","linux"):("4.5.2","https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
+        66999551,"0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"),
+    ("cmake","win32"):("4.5.2","https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+        56586402,"146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d"),
+    ("llvm","linux"):("23.1.8","https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/LLVM-23.1.8-Linux-X64.tar.zst",
+        1196156092,"d14d3b1a4aa77813d489e79ea27c9dd8f9d560f6be416ece307dffaf8e3a4c0b"),
 }
 MAX_ENTRIES=100000
 MAX_EXPANDED=50*GIB
