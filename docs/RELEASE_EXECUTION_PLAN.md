@@ -159,7 +159,7 @@ and installed-device qualification when judging any gate.
 | S7 · Windows semantics | E08 | Exact signed artifacts pass an interactive Windows 11 client and Win32 file-operation matrix for every supported backing and advertised feature. |
 | S8 · Durability and repair | E02, E11 | Client-confirmed durable operations survive each cut inside the qualified failure model. Verified repair and independent CPU restore reconcile bytes, metadata and namespace. |
 | S9 · Compatibility | E09 | Declared historical CPU reads, unsupported-writer refusal, mixed-format access and interrupted upgrade/rollback have reproducible results from frozen fixtures. The 32-case Linux matrix verifies supported writes, preserved readers and independent recovery as well as read and export. Installed Windows upgrade and rollback remain open. [Writable CPU compatibility evidence](evidence/cloud-packed-inode-writable-reopen-2026-12-04.json) |
-| S10 · Packaging and final review | E10–E11 | Signed installer and recovery package pass clean/offline install, update, refusal and removal. The separate cybersecurity qualification remains deferred by the owner. |
+| S10 · Packaging and final review | E10–E11 | Signed installer and recovery package pass clean/offline install, update, refusal and removal. The release findings review below is required; the broader cybersecurity campaign remains separate. |
 | S11 · Comparison | E12 | Complete alternating live-hardware results include verified plain and Windows-native-compressed NTFS, FlitzFS CPU/AMD and settled runs, and published evidence of size, speed and interference. |
 | S12 · Stabilization | E13 | Freeze all candidate inputs, resolve material failures, complete the declared rolling and exact-candidate soak and deliver an owner decision packet. |
 
@@ -186,6 +186,23 @@ Explorer attachment or writable mounts. This is a release check. Ordinary
 changed-path checks and unrelated work continue. Signing and Windows acceptance
 still apply. This gate does not change [existing license scope](../LICENSING.md)
 or authorize publication. See the [dependency guide](DEPENDENCY_AUDIT.md).
+
+### S10 release findings review
+
+Review the complete Dependabot version-update inventory and the separate
+vulnerability-alert inventory. Record repository and manifest coverage,
+finish all pages, and reconcile affected versions against the candidate's
+actual dependencies. Confirm Code Scanning and DeepSource analysis covers
+that candidate, then review the complete applicable findings separately
+from run status.
+
+Fix root causes and verify the affected paths. Do not suppress, dismiss,
+disable or relabel findings to satisfy the gate. Keep genuinely unresolvable
+code-scanning findings open and document their exact scope and risk for
+separate maintainer review. If DeepSource reports quota exhaustion, record
+the evidence and what could not be checked. Missing, stale or partial
+evidence does not count as a pass. Keep routine commit checks targeted;
+refresh the full inventories at useful checkpoints and before release.
 
 ## Critical path
 
@@ -1178,7 +1195,8 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    runtime preflight and confirmed worker/mount retirement. Keep raw-only and
    codec-enabled tests, fault-model verifies, mounted traces and media evidence
    distinct. Record all unexpected outcomes and requalify affected gates after
-   a fix. The owner deferred the separate cybersecurity workstream.
+   a fix. The broader cybersecurity campaign remains separate and does not
+   waive the S10 release findings review.
 
 [Replicated checkpoints](REPLICATED_CHECKPOINTS.md) ·
 [Resume and interruption](STORE_RESUME_AND_INTERRUPTION.md)
