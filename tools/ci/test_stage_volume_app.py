@@ -24,6 +24,9 @@ from volume_app_notices import (
 )
 
 
+LZ4_LIBRARY_NOTICE_FIXTURE = b"fixture LZ4 library notice\n"
+
+
 def pe_fixture(subsystem, *, machine=0x8664, dependency=b"KERNEL32.dll", winfsp=False):
     pe, optional, header_size = 0x80, 0x98, 240
     section, rva = 0x200, 0x1000
@@ -295,10 +298,15 @@ class RecoveryStageTests(unittest.TestCase):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             explorer.write_new(target, (TOOLS.parent / name).read_bytes())
-        for name in (".ci-deps/zstd/LICENSE", ".ci-deps/lz4/LICENSE"):
+        for name, data in (
+            (".ci-deps/zstd/LICENSE", b"fixture dependency notice\n"),
+            (".ci-deps/lz4/LICENSE", b"fixture LZ4 repository overview\n"),
+            (".ci-deps/lz4/lib/LICENSE", LZ4_LIBRARY_NOTICE_FIXTURE),
+        ):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            explorer.write_new(target, b"fixture dependency notice\n")
+            explorer.write_new(target, data)
+        self.enterContext(patch("volume_app_notices.LZ4_LICENSE_SHA256", bundle.digest(LZ4_LIBRARY_NOTICE_FIXTURE)))
         git = ["git", "-C", str(root)]
         subprocess.run([*git, "add", "."], check=True)
         subprocess.run([*git, "-c", "user.name=FlitzFS fixture", "-c", "user.email=fixture@example.invalid",
@@ -312,6 +320,7 @@ class RecoveryStageTests(unittest.TestCase):
         commit = source["commit"]
         cpu, _ = capture_notices(root, commit)
         self.assertEqual(tuple(cpu), CPU_NOTICE_NAMES)
+        self.assertEqual(cpu["LZ4-LICENSE.txt"], LZ4_LIBRARY_NOTICE_FIXTURE)
         cpu_source = cpu["SOURCE.txt"]
         self.assertEqual(len(cpu_source.splitlines()), 6)
         flitzfs_revision = (
@@ -323,6 +332,11 @@ class RecoveryStageTests(unittest.TestCase):
         self.assertNotIn(b"corresponding source", cpu_source)
         notices, records = capture_notices(root, commit, explorer=True)
         self.assertEqual(tuple(notices), EXPLORER_NOTICE_NAMES)
+        self.assertEqual(notices["LZ4-LICENSE.txt"], LZ4_LIBRARY_NOTICE_FIXTURE)
+        lz4 = next(item for item in records if item["file"] == "LZ4-LICENSE.txt")
+        self.assertEqual(lz4, dict(file="LZ4-LICENSE.txt", bytes=len(LZ4_LIBRARY_NOTICE_FIXTURE),
+                                   sha256=bundle.digest(LZ4_LIBRARY_NOTICE_FIXTURE),
+                                   source_repository="lz4/lz4", source_revision="aa4647fad575d01a874aaaadcdbe8e6a40e072f5"))
         explorer_source = notices["SOURCE.txt"]
         self.assertIn(flitzfs_revision, explorer_source.splitlines())
         self.assertIn(
@@ -355,6 +369,16 @@ class RecoveryStageTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "pinned publisher bytes"):
             capture_notices(root, commit, explorer=True)
 
+    def test_lz4_notice_rejects_missing_library_and_repository_overview(self):
+        root, source = self.notice_checkout()
+        library_notice = root / ".ci-deps/lz4/lib/LICENSE"
+        overview = (root / ".ci-deps/lz4/LICENSE").read_bytes()
+        library_notice.unlink()
+        with self.assertRaisesRegex(RuntimeError, "^Missing/linked dependency notice$"):
+            capture_notices(root, source["commit"])
+        explorer.write_new(library_notice, overview)
+        with self.assertRaisesRegex(RuntimeError, "^LZ4 library license differs from pinned publisher bytes$"):
+            capture_notices(root, source["commit"], explorer=True)
 
     def test_distinct_source_package_lineage(self):
         old_root, old_source = self.checkout("historical checkout")
