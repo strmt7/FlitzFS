@@ -129,11 +129,21 @@ profile, stealth or challenge bypass, and native URL/status/text/version/digest
 receipts. Use native transports for exact API, package and source bytes.
 Record failures; continue independent work without claiming missing results.
 
-Use recent reputable primary sources and current official documentation for
-important API, dependency, algorithm or feature decisions. Verify current facts;
-do not substitute model recollection, a success flag or an undated page for
-source review. Pin/audit dependencies and support safe private installation of
-missing user-mode tools where appropriate. Dependency setup never changes GPU or
+Use current official documentation and the relevant upstream release source
+for important API, dependency, algorithm or feature decisions, and before
+choosing an architecture, replacement, or other medium or large technical
+change. Read the exact license text for any candidate code or dependency.
+Corroborate important claims with maintainer discussions or reputable tested
+reports where available. Record baselines, exact versions, Windows and
+hardware applicability, and unresolved assumptions. Compare the shortlist
+with existing behavior on a representative Windows filesystem workload,
+including storage, mount, or recovery semantics as applicable, before calling
+a choice qualified. Record unrun checks. Model recollection, a success flag or
+an undated page is not evidence. Low-risk edits outside this threshold keep
+the existing scoped checks without a fresh alternatives review.
+
+Pin and audit dependencies and support safe private installation of missing
+user-mode tools where appropriate. Dependency setup never changes GPU or
 unrelated drivers; qualified FlitzFS driver deployment follows the condition above.
 
 ## Local source and Git workflow
