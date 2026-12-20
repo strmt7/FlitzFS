@@ -1,0 +1,128 @@
+name: "Flitz tracked dependency input inventory"
+
+"on":
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-inputs:
+    name: "Tracked declarations only (not a vulnerability scan)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require authorized repository and main ref
+        shell: bash
+        run: |
+          set -eu
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzFS|strmt7/FlitzRAM) ;;
+            *) exit 78 ;;
+          esac
+
+      - name: Check out the exact dispatched revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+
+      - name: Record closed tracked dependency-input roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0
+          git_bin=/usr/bin/git
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzFS) format=sha1; width=40 ; profile=fs ;;
+            strmt7/FlitzRAM) format=sha256; width=64 ; profile=ram ;;
+            *) exit 78 ;;
+          esac
+          oid_ok() { [[ "$1" =~ ^[0-9a-f]+$ && "${#1}" = "$width" && "$1" =~ [1-9a-f] ]]; }
+          oid_ok "$GITHUB_SHA"
+          test "$("$git_bin" rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          test "$("$git_bin" rev-parse --show-object-format=storage)" = "$format"
+          tree=$("$git_bin" rev-parse --verify "HEAD^{tree}")
+          oid_ok "$tree"
+
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          scratch=$(mktemp -d -- "$RUNNER_TEMP/flitz-dependency-inputs.XXXXXXXX")
+          retire() {
+            local rc=$?
+            trap - EXIT
+            if ! rm -f -- "$scratch/tree" "$scratch/rows" || ! rmdir -- "$scratch"; then
+              printf "%s\n" "HOLD: inventory scratch did not retire." >&2
+              exit 78
+            fi
+            exit "$rc"
+          }
+          trap retire EXIT
+
+          scope=(.github/workflows .github/dependabot.yml CMakeLists.txt cmake
+                 RELEASE-DEPENDENCIES.md tools/cocoindex-code-lock.json tools/rocm-sdk-lock.json
+                 tools/winfsp-sdk-lock.json tools/winfsp-retirement-sdk-lock.json
+                 tools/winfsp-stable-sdk-lock.json)
+          "$git_bin" ls-tree -r -l -z --full-tree "$GITHUB_SHA" -- "${scope[@]}" > "$scratch/tree"
+          test "$(wc -c < "$scratch/tree")" -le 262144
+          mapfile -d "" -t entries < "$scratch/tree"
+          test "${#entries[@]}" -ge 2
+          test "${#entries[@]}" -le 256
+          declare -A seen=()
+          workflows=0
+          native=0
+          locks=0
+          release=0
+          : > "$scratch/rows"
+          for entry in "${entries[@]}"; do
+            [[ "$entry" == *$'\t'* ]]
+            relative=${entry#*$'\t'}
+            header=${entry%%$'\t'*}
+            read -r mode type oid bytes extra <<< "$header"
+            [[ "$mode" == 100644 || "$mode" == 100755 ]]
+            [[ "$type" == blob && "$bytes" =~ ^(0|[1-9][0-9]{0,8})$ && -z "$extra" ]]
+            oid_ok "$oid"
+            [[ "$relative" =~ ^[A-Za-z0-9_./-]+$ ]]
+            [[ -z "${seen[$relative]:-}" ]]
+            seen[$relative]=1
+            case "$relative" in
+              .github/workflows/*)
+                [[ "$relative" =~ ^[.]github/workflows/[A-Za-z0-9_.-]+[.]ya?ml$ ]]
+                role=workflow-declarations; workflows=$((workflows+1)) ;;
+              .github/dependabot.yml) role=updater-config ;;
+              CMakeLists.txt|cmake/*)
+                [[ "$relative" == CMakeLists.txt || "$relative" =~ ^cmake/[A-Za-z0-9_.-]+[.]cmake$ ]]
+                role=native-build-input; native=$((native+1)) ;;
+              tools/cocoindex-code-lock.json|tools/rocm-sdk-lock.json|tools/winfsp-sdk-lock.json|tools/winfsp-retirement-sdk-lock.json|tools/winfsp-stable-sdk-lock.json)
+                role=tool-or-sdk-lock; locks=$((locks+1)) ;;
+              RELEASE-DEPENDENCIES.md) role=release-evidence-document; release=$((release+1)) ;;
+              *) exit 78 ;;
+            esac
+            printf "%s\t%s\t%s\t%s\t%s\n" "$role" "$relative" "$mode" "$oid" "$bytes" >> "$scratch/rows"
+          done
+          test "$workflows" -gt 0
+          test "${seen[.github/dependabot.yml]:-0}" = 1
+          if [[ "$profile" == fs ]]; then
+            for required in CMakeLists.txt tools/cocoindex-code-lock.json tools/rocm-sdk-lock.json \
+                tools/winfsp-sdk-lock.json tools/winfsp-retirement-sdk-lock.json tools/winfsp-stable-sdk-lock.json; do
+              test "${seen[$required]:-0}" = 1
+            done
+          else
+            test "$release" = 1
+            test "$native" = 0
+            test "$locks" = 0
+          fi
+          sort -o "$scratch/rows" "$scratch/rows"
+          roster=$(sha256sum < "$scratch/rows")
+          roster=${roster%% *}
+          [[ "$roster" =~ ^[0-9a-f]{64}$ ]]
+          printf "%s\n" "schema=flitz-tracked-dependency-inputs-v1 result=INVENTORY_ONLY advisories=NOT_QUERIED coverage=UNASSESSED"
+          printf "repo=%s commit_git_oid=%s tree_git_oid=%s object_format=%s roster_sha256=%s workflows=%s updater=1 native=%s tool_locks=%s release_docs=%s\n" \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$tree" "$format" "$roster" "$workflows" "$native" "$locks" "$release"
