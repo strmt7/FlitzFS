@@ -105,7 +105,7 @@ jobs:
           case "$v" in 1.7.12|v1.7.12) ;; *) exit 78 ;; esac
           test ! -s "$scratch/stderr"
           printf '%s\n' '{}' > "$scratch/cfg.yml"
-          report='{{range .}}{{.Filepath}}:{{.Line}}:{{.Column}} [{{.Kind}}]{{"\n"}}{{end}}'
+          report='{{range .}}{{.Filepath}}:{{.Line}}:{{.Column}} [{{.Kind}}]{{printf "%c" 10}}{{end}}'
           rc=0
           (
             ulimit -f 2048
