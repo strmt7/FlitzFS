@@ -18,6 +18,9 @@ or relicense other files in the archive.
 For commercial permission under the Flitz Noncommercial Source License,
 contact mitridisefstratios@gmail.com. Section 3 applies.
 
+A separate commercial grant for the listed material does not by itself clear
+redistribution of a compiled package or its bundled dependencies.
+
 ## Covered development source
 
 - [`tools/dev/evaluate_catalog_turn_io.py`](tools/dev/evaluate_catalog_turn_io.py)
