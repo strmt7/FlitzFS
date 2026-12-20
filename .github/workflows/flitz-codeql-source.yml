@@ -1,0 +1,84 @@
+name: "Flitz CodeQL source analysis"
+
+"on":
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  verify-dispatch:
+    name: "Verify CodeQL main-branch dispatch"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require authorized repository and main ref
+        shell: bash
+        run: |
+          set -eu
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) ;;
+            *) exit 78 ;;
+          esac
+
+  analyze:
+    name: "CodeQL source (${{ matrix.language }})"
+    needs: verify-dispatch
+    runs-on: "${{ matrix.runner }}"
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            runner: ubuntu-24.04
+            category: "/language:actions/configuration:flitz-source"
+          - language: python
+            runner: ubuntu-24.04
+            category: "/language:python/configuration:flitz-source"
+          - language: c-cpp
+            runner: windows-2022
+            category: "/language:c-cpp/configuration:flitz-source-no-build"
+    env:
+      CODEQL_EXTRACTOR_CPP_AUTOINSTALL_DEPENDENCIES: "false"
+    steps:
+      - name: Check out the exact dispatched revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+
+      - name: Bind the checkout to the provider subject
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS) expected=sha1 ;;
+            strmt7/FlitzRAM) expected=sha256 ;;
+            *) exit 78 ;;
+          esac
+          test "$(git rev-parse --show-object-format)" = "$expected"
+
+      - name: Initialize CodeQL without a project build
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: "${{ matrix.language }}"
+          build-mode: none
+          dependency-caching: false
+          queries: security-extended
+
+      - name: Analyze and await Code Scanning processing
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: "${{ matrix.category }}"
+          upload: always
+          upload-database: false
+          wait-for-processing: true
