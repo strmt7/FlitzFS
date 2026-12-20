@@ -1,0 +1,126 @@
+name: "Flitz workflow structure lint"
+
+"on":
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-lint:
+    name: "Actionlint v1.7.12: tracked workflow structure"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require authorized repository and main ref
+        shell: bash
+        run: |
+          set -eu
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) ;;
+            *) exit 78 ;;
+          esac
+
+      - name: Check out the exact dispatched revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+
+      - name: Verify the release archive and lint tracked YAML only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C
+          test "$RUNNER_OS" = "Linux"
+          test "$RUNNER_ARCH" = "X64"
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS) expected=sha1 ;;
+            strmt7/FlitzRAM) expected=sha256 ;;
+            *) exit 78 ;;
+          esac
+          test "$(git rev-parse --show-object-format)" = "$expected"
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          scratch=$(mktemp -d "$RUNNER_TEMP/flitz-actionlint.XXXXXXXX")
+          retire() {
+            local status=$?
+            trap - EXIT
+            if ! rm -f -- "$scratch/archive.tar.gz" "$scratch/list" \
+              "$scratch/actionlint" "$scratch/cfg.yml" "$scratch/tracked" \
+              "$scratch/out" "$scratch/stderr" "$scratch/version" ||
+              ! rmdir -- "$scratch"; then
+              printf '%s\n' 'HOLD: exact lint scratch did not retire.' >&2
+              exit 78
+            fi
+            exit "$status"
+          }
+          trap retire EXIT
+          git ls-files -z -- .github/workflows > "$scratch/tracked"
+          mapfile -d '' -t tracked < "$scratch/tracked"
+          files=()
+          test -d .github
+          test ! -L .github
+          test -d .github/workflows
+          test ! -L .github/workflows
+          for p in "${tracked[@]}"; do
+            case "$p" in
+              .github/workflows/*.yml|.github/workflows/*.yaml) ;;
+              *) continue ;;
+            esac
+            [[ "$p" =~ ^[.]github/workflows/[A-Za-z0-9._-]+[.]ya?ml$ ]]
+            test -f "$p"
+            test ! -L "$p"
+            files+=("$p")
+          done
+          test "${#files[@]}" -gt 0
+          test "${#files[@]}" -le 256
+          roster_sha=$(printf '%s\0' "${files[@]}" | sha256sum)
+          roster_sha=${roster_sha%% *}
+          printf 'repository=%s commit=%s tree=%s workflow_roster_sha256=%s\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$roster_sha"
+
+          url='https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz'
+          pin='8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          curl --disable --proto '=https' --proto-redir '=https' --location --max-redirs 3 \
+            --fail --silent --show-error --retry 0 --connect-timeout 15 --max-time 120 \
+            --max-filesize 2353908 --output "$scratch/archive.tar.gz" "$url"
+          test "$(wc -c < "$scratch/archive.tar.gz")" -eq 2353908
+          printf '%s  %s\n' "$pin" "$scratch/archive.tar.gz" | sha256sum --check --strict --status
+          tar -tzf "$scratch/archive.tar.gz" > "$scratch/list"
+          test "$(grep -c -x -- 'actionlint' "$scratch/list")" = 1
+          tar -xOzf "$scratch/archive.tar.gz" -- actionlint > "$scratch/actionlint"
+          test -s "$scratch/actionlint"
+          chmod 700 "$scratch/actionlint"
+          env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$scratch" "$scratch/actionlint" -version \
+            > "$scratch/version" 2> "$scratch/stderr"
+          IFS= read -r v < "$scratch/version"
+          case "$v" in 1.7.12|v1.7.12) ;; *) exit 78 ;; esac
+          test ! -s "$scratch/stderr"
+          printf '%s\n' '{}' > "$scratch/cfg.yml"
+          report='{{range .}}{{.Filepath}}:{{.Line}}:{{.Column}} [{{.Kind}}]{{"\n"}}{{end}}'
+          rc=0
+          (
+            ulimit -f 2048
+            env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$scratch" "$scratch/actionlint" \
+              -shellcheck= -pyflakes= -no-color -config-file "$scratch/cfg.yml" \
+              -format "$report" -- "${files[@]}"
+          ) > "$scratch/out" 2> "$scratch/stderr" || rc=$?
+          test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
+          count=0
+          row_re='^[.]github/workflows/[A-Za-z0-9._-]+[.]ya?ml:[0-9]+:[0-9]+ \[[a-z0-9-]+\]$'
+          while IFS= read -r row; do
+            [[ "$row" =~ $row_re ]] || exit 78
+            count=$((count + 1))
+            test "$count" -le 2000 || exit 78
+            printf '%s\n' "$row"
+          done < "$scratch/out"
+          printf 'actionlint_version=1.7.12 workflows=%s diagnostics=%s exit=%s\n' "${#files[@]}" "$count" "$rc"
+          if test "$rc" -eq 0; then test "$count" -eq 0; else exit "$rc"; fi
