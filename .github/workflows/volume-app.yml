@@ -87,6 +87,8 @@ jobs:
               "FlitzFS-LICENSE.txt", "BLAKE3-LICENSE-Apache2.txt",
               "BLAKE3-LICENSE-LLVM.txt", "BLAKE3-LICENSE-CC0.txt",
               "Unicode-LICENSE.txt", "Zstandard-LICENSE.txt", "LZ4-LICENSE.txt", "SOURCE.txt",
+              "Zstandard-Component-Notices-1.txt", "Zstandard-Component-Notices-2.txt",
+              "LZ4-Component-Notices.txt",
           }
           assert len(receipt["notices"]) == len(expected)
           assert {r["file"] for r in receipt["notices"]} == expected
