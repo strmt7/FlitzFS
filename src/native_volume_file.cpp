@@ -2,6 +2,7 @@
 #include "flitzfs/indexed_coherence.hpp"
 #include "dense_volume_backing.hpp"
 #include "store_file.hpp"
+#include "ordinary_inspection_internal.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "native_volume_file_geometry.hpp"
 #include "paged_physical_inspection.hpp"
@@ -1002,10 +1003,12 @@ NativeVolumeFile::Regions NativeVolumeFile::new_regions(std::shared_ptr<StoreByt
   return regions;
 }
 NativeVolumeFile::Regions NativeVolumeFile::open_regions(std::shared_ptr<StoreByteIo> file,bool writable,
-    std::optional<StoreIdentity> expected,bool retain_read_authority) {
+    std::optional<StoreIdentity> expected,bool retain_read_authority,std::optional<bool> classified_dense) {
+  if(classified_dense && writable)fail(Error::invalid_operation,"classified inspection is read-only");
   auto owner=std::make_shared<Owner>(std::move(file),writable);
   if(retain_read_authority)owner->pin_reader();
-  if(detail::DenseVolumeBacking::recognizes(*owner->physical)) {
+  const bool dense = classified_dense ? *classified_dense : detail::DenseVolumeBacking::recognizes(*owner->physical);
+  if(dense) {
     owner->pin_reader();
     owner->install_dense(detail::DenseVolumeBacking::open(owner->physical,writable,writable || retain_read_authority));
   }
@@ -1191,7 +1194,9 @@ void detail::PagedPhysicalInspection::visit_dense_volume_roots(std::shared_ptr<S
 }
 NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(std::shared_ptr<StoreByteIo> existing,
     std::optional<StoreIdentity> expected) {
-  auto region=open_regions(std::move(existing),false,expected);
+  return inspect_regions(open_regions(std::move(existing),false,expected));
+}
+NativeVolumeFileInspection NativeVolumeFile::inspect_regions(Regions region) {
   const auto owner=static_cast<const Region&>(*region.head).owner;
   auto view=NativeVolumeHeadView::open_indexed_recovery(
       std::move(region.head),region.selection.volume_identity,region.resolver());
@@ -1209,6 +1214,12 @@ NativeVolumeFileInspection NativeVolumeFile::inspect_recovery_pinned(ReadOnlyFil
   auto inspected=inspect_recovery(source,expected);
   source->verify_backing();
   return inspected;
+}
+NativeVolumeFileInspection detail::ClassifiedNativeInspection::open(ReadOnlyFile file, bool dense) {
+  const auto backing=detail::read_pinned_store_file(std::move(file),maximum_file_bytes);
+  auto inspection=NativeVolumeFile::inspect_regions(NativeVolumeFile::open_regions(backing,false,{},false,dense));
+  backing->verify_backing();
+  return inspection;
 }
 struct NativeVolumeFile::RecoveryFile::Impl {
   std::shared_ptr<Owner> owner;

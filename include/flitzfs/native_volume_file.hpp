@@ -7,6 +7,7 @@
 #include <string_view>
 
 namespace flitzfs {
+namespace detail { struct ClassifiedNativeInspection; }
 
 // The existing indexed head declares the identity and capacity of the data
 // behind the two fixed metadata regions.
@@ -231,6 +232,7 @@ class NativeVolumeFile final {
   friend class WinFspVolumeAttachment;
   friend class detail::NativeVolumeFileReclaimer;
   friend class detail::PagedPhysicalInspection;
+  friend struct detail::ClassifiedNativeInspection;
   struct Owner;
   struct Region;
   struct CatalogRanges;
@@ -248,7 +250,8 @@ class NativeVolumeFile final {
       StoreCompressionOptions,NativeDispositionPolicy,std::optional<NativeVolumeRootMetadata>,
       NativeDenseAdvicePolicy=NativeDenseAdvicePolicy::eager);
   static Regions open_regions(std::shared_ptr<StoreByteIo>,bool writable,std::optional<StoreIdentity> expected,
-      bool retain_read_authority=false);
+      bool retain_read_authority=false,std::optional<bool> classified_dense={});
+  static NativeVolumeFileInspection inspect_regions(Regions);
   static Regions open_ranges(const std::shared_ptr<Owner>&,std::optional<StoreIdentity> expected);
   static NativeFileSession resume_regions(Regions,StoreCompressionOptions,NativeDispositionPolicy,
       const std::function<StoreIdentity()>& startup_repair_identity,const detail::IndexedReopenAdmission& admission={},

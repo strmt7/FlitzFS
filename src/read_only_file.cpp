@@ -50,13 +50,15 @@ ReadOnlyFile ReadOnlyFile::open(const std::filesystem::path& path) {
 }
 ReadOnlyFile::ReadOnlyFile(ReadOnlyFile&& other) noexcept
     : handle_(std::exchange(other.handle_, nullptr)), size_(std::exchange(other.size_, 0)),
-      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)) {}
+      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)),
+      read_budget_(std::exchange(other.read_budget_, std::nullopt)) {}
 ReadOnlyFile& ReadOnlyFile::operator=(ReadOnlyFile&& other) noexcept {
   if (this != &other) {
     if (handle_ != nullptr) CloseHandle(static_cast<HANDLE>(handle_));
     handle_ = std::exchange(other.handle_, nullptr);
     size_ = std::exchange(other.size_, 0);
     shared_pin_ = std::exchange(other.shared_pin_, std::nullopt);
+    read_budget_ = std::exchange(other.read_budget_, std::nullopt);
   }
   return *this;
 }
@@ -71,6 +73,7 @@ ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
   if (length != 0 && dst == nullptr) fail("null destination");
+  charge_read(length);
   auto* p = static_cast<std::uint8_t*>(dst);
   while (length != 0) {
     LARGE_INTEGER pos{};
@@ -105,13 +108,15 @@ ReadOnlyFile ReadOnlyFile::open(const std::filesystem::path& path) {
 }
 ReadOnlyFile::ReadOnlyFile(ReadOnlyFile&& other) noexcept
     : fd_(std::exchange(other.fd_, -1)), size_(std::exchange(other.size_, 0)),
-      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)) {}
+      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)),
+      read_budget_(std::exchange(other.read_budget_, std::nullopt)) {}
 ReadOnlyFile& ReadOnlyFile::operator=(ReadOnlyFile&& other) noexcept {
   if (this != &other) {
     if (fd_ >= 0) ::close(fd_);
     fd_ = std::exchange(other.fd_, -1);
     size_ = std::exchange(other.size_, 0);
     shared_pin_ = std::exchange(other.shared_pin_, std::nullopt);
+    read_budget_ = std::exchange(other.read_budget_, std::nullopt);
   }
   return *this;
 }
@@ -132,6 +137,7 @@ ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
   if (length != 0 && dst == nullptr) fail("null destination");
+  charge_read(length);
   auto* p = static_cast<std::uint8_t*>(dst);
   while (length != 0) {
     if (offset > static_cast<std::uint64_t>((std::numeric_limits<off_t>::max)()))
@@ -155,7 +161,23 @@ void ReadOnlyFile::lock_shared_nonblocking() {
   shared_pin_=observe_shared_state();
   size_=shared_pin_->size;
 }
+void ReadOnlyFile::limit_reads(std::uint64_t bytes, std::uint64_t calls) {
+  verify_shared_pin();
+  if (read_budget_ || !bytes || !calls) fail("invalid or already assigned read budget");
+  read_budget_.emplace(ReadBudget{bytes, calls});
+}
+void ReadOnlyFile::charge_read(std::size_t length) const {
+  if (!read_budget_) return;
+  auto& budget = *read_budget_;
+  if (budget.denied || !budget.calls || length > budget.bytes) {
+    budget.denied = true;
+    fail("ordinary-file inspection read budget exceeded");
+  }
+  --budget.calls;
+  budget.bytes -= length;
+}
 void ReadOnlyFile::verify_shared_pin() const {
+  if (read_budget_ && read_budget_->denied) fail("ordinary-file inspection read budget exhausted");
   if(!shared_pin_)fail("shared store reader has no pin");
   if(observe_shared_state()!=*shared_pin_)fail("shared store reader changed");
 }

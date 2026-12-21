@@ -46,6 +46,9 @@ class ReadOnlyFile final {
   /// Check the pinned size through the same handle. POSIX also checks write and metadata change times.
   /// @throws std::runtime_error If the pin is absent, changed, or unreadable.
   void verify_shared_pin() const;
+  // Set a one-shot, strict aggregate read-call and requested-byte ceiling for the lifetime of this pin.
+  // A denied read makes the pin unusable even if a storage decoder recovers using a redundant copy.
+  void limit_reads(std::uint64_t bytes, std::uint64_t calls);
 
  private:
   struct SharedState {
@@ -63,6 +66,9 @@ class ReadOnlyFile final {
 #endif
   std::uint64_t size_ = 0;
   std::optional<SharedState> shared_pin_;
+  struct ReadBudget { std::uint64_t bytes, calls; bool denied = false; };
+  mutable std::optional<ReadBudget> read_budget_;
+  void charge_read(std::size_t length) const;
 };
 
 }  // namespace flitzfs

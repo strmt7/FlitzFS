@@ -1,8 +1,11 @@
 #include "flitzfs/volume_head.hpp"
 #include "flitzfs/native_hybrid_backing.hpp"
 #include "record_digest.hpp"
+#include "native_volume_file_geometry.hpp"
+#include "ordinary_inspection_internal.hpp"
 #include "folded_checkpoint.hpp"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstring>
 #include <limits>
@@ -200,6 +203,45 @@ NativeVolumeHeadView::NativeVolumeHeadView(std::unique_ptr<Impl> p) noexcept:imp
 NativeVolumeHeadView::NativeVolumeHeadView(NativeVolumeHeadView&&) noexcept=default;
 NativeVolumeHeadView& NativeVolumeHeadView::operator=(NativeVolumeHeadView&&) noexcept=default;
 NativeVolumeHeadView::~NativeVolumeHeadView()=default;
+detail::FormatEvidence detail::probe_native_linear_selectors(const ReadOnlyFile& file, std::uint64_t geometry_limit) {
+  const auto end = file.size();
+  FormatEvidence evidence;
+  for (unsigned slot = 0; slot < 2; ++slot) {
+    const auto offset = std::uint64_t(slot) * kStoreCommitUnit;
+    constexpr std::size_t prefix_bytes = 112;
+    if (offset > end || prefix_bytes > end - offset) continue;
+    std::array<std::byte, prefix_bytes> prefix{};
+    file.read_exact_at(offset, prefix.data(), prefix.size());
+    if (std::memcmp(prefix.data(), slot_magic(kStoreCommitUnit), 8) != 0) continue;
+    // The slot number, generation, independent identities and checkpoint fields are
+    // real framing signals even when the authentication-free record digest is torn.
+    const auto volume = std::span(prefix).subspan(24,16), image = std::span(prefix).subspan(40,16);
+    const auto nonzero = [](auto bytes){return std::any_of(bytes.begin(),bytes.end(),[](auto b){return b != std::byte{};});};
+    evidence.plausible |= get(prefix,8,4) != 0 && get(prefix,12,4) == slot && get(prefix,16) &&
+        nonzero(volume) && nonzero(image) && !std::equal(volume.begin(),volume.end(),image.begin()) &&
+        get(prefix,72) && get(prefix,80);
+    if (kStoreCommitUnit > end - offset) continue;
+    Bytes bytes(static_cast<std::size_t>(kStoreCommitUnit));
+    file.read_exact_at(offset, bytes.data(), bytes.size());
+    const auto selected = decoded(bytes, slot, {});
+    if (!selected) continue;
+    const auto capacity = selected->storage.maximum_physical_bytes;
+    if (selected->storage.kind != NativeImageKind::indexed_paged ||
+        !valid_volume_file_image_capacity(capacity))
+      fail(Code::corrupt, "native selector does not describe an inspectable image");
+    auto end_limit = kVolumeFileImageOffset + capacity;
+    if (paired_volume_file(selected->placement)) {
+      const auto plan = plan_paired_file_geometry(capacity,
+          selected->placement == NativeVolumePlacement::paired_file_catalog_ranges);
+      if (!plan) fail(Code::corrupt, "native selector has invalid paired geometry");
+      end_limit = plan->file_end;
+    }
+    if (end_limit > geometry_limit)
+      fail(Code::limit, "native selector is outside ordinary-file inspection geometry");
+    evidence = {true, true};
+  }
+  return evidence;
+}
 NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector(const StoreByteIo& head,
     std::optional<StoreIdentity> expected) {
   return inspect_selector_impl(head,expected,true);

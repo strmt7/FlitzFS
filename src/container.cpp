@@ -1,6 +1,8 @@
 #include "flitzfs/container.hpp"
 #include "zstd_frame.hpp"
 #include "new_file_writer.hpp"
+#include "ordinary_inspection_internal.hpp"
+#include <optional>
 
 #include <algorithm>
 #include <array>
@@ -75,7 +77,7 @@ std::uint32_t crc32(const std::uint8_t* data, std::size_t length, std::uint32_t 
   return ~crc;
 }
 
-void read_exact(ReadOnlyFile& file, Bytes& bytes, std::uint64_t offset, std::size_t length) {
+void read_exact(const ReadOnlyFile& file, Bytes& bytes, std::uint64_t offset, std::size_t length) {
   bytes.resize(length);
   file.read_exact_at(offset, bytes.data(), length);
 }
@@ -83,6 +85,35 @@ void read_exact(ReadOnlyFile& file, Bytes& bytes, std::uint64_t offset, std::siz
 void validate_chunk_size(std::uint32_t value) {
   if (value < kMinChunkBytes || value > kMaxChunkBytes || (value & (value - 1U)) != 0U)
     fail("chunk size must be a power of two between 4 KiB and 1 MiB");
+}
+
+struct HeaderFields { std::uint32_t chunk_size; std::uint64_t logical, count; };
+HeaderFields read_header_fields(const Bytes& header, std::uint64_t max_index_bytes) {
+  if (!std::equal(kMagic.begin(), kMagic.end(), header.begin())) fail("bad container magic");
+  if (get_u32(header, 8) != kVersion) fail("unsupported container version");
+  const auto chunk_size = get_u32(header, 12);
+  validate_chunk_size(chunk_size);
+  const auto logical = get_u64(header, 16);
+  const auto count = get_u64(header, 24);
+  if (get_u64(header, 32) != 0) fail("unsupported header flags");
+  if (count > kMaxChunks || count != logical / chunk_size + (logical % chunk_size != 0 ? 1U : 0U))
+    fail("invalid or excessive chunk count");
+  if (count * kIndexEntryBytes > max_index_bytes)
+    fail("container exceeds index admission budget");
+  return {chunk_size, logical, count};
+}
+struct FooterFields { std::uint64_t index_offset, index_size; std::uint32_t index_crc; };
+FooterFields read_footer_fields(const Bytes& footer, std::uint64_t file_size, std::uint64_t count) {
+  if (!std::equal(kFooterMagic.begin(), kFooterMagic.end(), footer.begin())) fail("bad or missing commit footer");
+  const auto index_offset = get_u64(footer, 8);
+  const auto index_size = get_u64(footer, 16);
+  const auto index_crc = get_u32(footer, 24);
+  if (get_u32(footer, 28) != 0 || index_size > kMaxIndexBytes ||
+      index_size != count * kIndexEntryBytes || index_offset < kHeaderBytes ||
+      index_offset > file_size - kFooterBytes ||
+      index_size != (file_size - kFooterBytes) - index_offset)
+    fail("index boundary or reserved field invalid");
+  return {index_offset, index_size, index_crc};
 }
 
 Bytes make_header(std::uint32_t chunk, std::uint64_t logical, std::uint64_t count) {
@@ -225,6 +256,35 @@ ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem
   return {options.chunk_bytes, logical, next_offset + index.size() + footer.size(), count, zstd_count};
 }
 
+detail::FormatEvidence detail::probe_container_envelope(const ReadOnlyFile& file, std::uint64_t logical_bytes,
+                                                        std::uint64_t max_index_bytes) {
+  const auto size = file.size();
+  if (size < kFooterBytes) return {};
+  Bytes header, footer;
+  if (size >= kHeaderBytes) read_exact(file, header, 0, kHeaderBytes);
+  read_exact(file, footer, size - kFooterBytes, kFooterBytes);
+  const bool hm = header.size() == kHeaderBytes && std::equal(kMagic.begin(), kMagic.end(), header.begin());
+  const bool fm = std::equal(kFooterMagic.begin(), kFooterMagic.end(), footer.begin());
+  if (!hm && !fm) return {};
+  // Independent placement and framing are needed to distinguish a credible torn format
+  // from mere marker bytes inside an unrelated format. No I/O takes place in these checks.
+  std::optional<HeaderFields> fields;
+  if (hm) {
+    try { fields = read_header_fields(header, kMaxIndexBytes); }
+    catch (const std::runtime_error&) { /* Invalid framing is not a verified header. */ }
+  }
+  const auto offset = get_u64(footer, 8), index_bytes = get_u64(footer, 16);
+  const bool footer_shape = fm && !get_u32(footer, 28) && index_bytes <= kMaxIndexBytes &&
+      index_bytes % kIndexEntryBytes == 0 && offset >= kHeaderBytes && offset <= size - kFooterBytes &&
+      index_bytes == size - kFooterBytes - offset;
+  if (!fields || !fm) return {fields.has_value() || footer_shape || (hm && fm), false};
+  if (!footer_shape || index_bytes != fields->count * kIndexEntryBytes) return {true, false};
+  (void) read_footer_fields(footer, size, fields->count);
+  if (index_bytes > max_index_bytes || fields->logical > logical_bytes)
+    fail("ordinary-file container exceeds admitted index or logical bytes");
+  return {true, true};
+}
+
 Reader Reader::open(const std::filesystem::path& container, std::uint64_t max_index_bytes) {
   if (max_index_bytes > kMaxIndexBytes) fail("index admission budget exceeds hard limit");
   return parse_admitted(ReadOnlyFile::open(container), max_index_bytes);
@@ -249,29 +309,10 @@ Reader Reader::parse_admitted(ReadOnlyFile f, std::uint64_t max_index_bytes) {
 
   Bytes header;
   read_exact(f, header, 0, kHeaderBytes);
-  if (!std::equal(kMagic.begin(), kMagic.end(), header.begin())) fail("bad container magic");
-  if (get_u32(header, 8) != kVersion) fail("unsupported container version");
-  const auto chunk_size = get_u32(header, 12);
-  validate_chunk_size(chunk_size);
-  const auto logical = get_u64(header, 16);
-  const auto count = get_u64(header, 24);
-  if (get_u64(header, 32) != 0) fail("unsupported header flags");
-  if (count > kMaxChunks || count != logical / chunk_size + (logical % chunk_size != 0 ? 1U : 0U))
-    fail("invalid or excessive chunk count");
-  if (count * kIndexEntryBytes > max_index_bytes)
-    fail("container exceeds index admission budget");
-
+  const auto [chunk_size, logical, count] = read_header_fields(header, max_index_bytes);
   Bytes footer;
   read_exact(f, footer, file_size - kFooterBytes, kFooterBytes);
-  if (!std::equal(kFooterMagic.begin(), kFooterMagic.end(), footer.begin())) fail("bad or missing commit footer");
-  const auto index_offset = get_u64(footer, 8);
-  const auto index_size = get_u64(footer, 16);
-  const auto index_crc = get_u32(footer, 24);
-  if (get_u32(footer, 28) != 0 || index_size > kMaxIndexBytes ||
-      index_size != count * kIndexEntryBytes || index_offset < kHeaderBytes ||
-      index_offset > file_size - kFooterBytes ||
-      index_size != (file_size - kFooterBytes) - index_offset)
-    fail("index boundary or reserved field invalid");
+  const auto [index_offset, index_size, index_crc] = read_footer_fields(footer, file_size, count);
 
   Bytes index;
   std::vector<Entry> entries;

@@ -1,10 +1,13 @@
 #include "flitzfs/container.hpp"
+#include "flitzfs/ordinary_inspection.hpp"
 #include "flitzfs/native_volume_file.hpp"
 #include "native_fs_fixture.hpp"
 #include "new_file_writer.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
+#include <string_view>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -97,6 +100,39 @@ bool writer_available(const fs::path& path){
 }
 #endif
 StoreIdentity identity(unsigned v){StoreIdentity id{};id[0]=static_cast<std::byte>(v);return id;}
+template<class F> void rejects_as(F&& fn, FormatSelectionFailure expected) {
+  try { fn(); }
+  catch(const FormatSelectionError& error) { require(error.why == expected,"wrong format-selection failure"); return; }
+  throw FailedCheck{"format-selection case did not refuse as expected"};
+}
+template<class F> void rejects_reason(F&& fn, std::string_view expected) {
+  try { fn(); }
+  catch(const std::exception& e) { require(e.what() == expected,"wrong inspection admission failure"); return; }
+  throw FailedCheck{"inspection admission accepted invalid input"};
+}
+// A canonical one-chunk RAW container written independently of optional compressor availability.
+Bytes raw_envelope(const Bytes& data) {
+  constexpr std::size_t header=40, item=32, footer=32;
+  require(data.size()==2*kStoreCommitUnit,"raw fixture size");
+  const auto index_at=header+data.size(), tail=index_at+item;
+  Bytes z(tail+footer);
+  auto put=[&](std::size_t off, std::uint64_t v, unsigned n){
+    for(unsigned i=0;i<n;++i) z[off+i]=static_cast<std::byte>((v>>(8*i))&255U);
+  };
+  auto crc=[](const std::byte* ptr,std::size_t n) {
+    std::uint32_t state=0xffffffffU;
+    for(std::size_t i=0;i<n;++i) {
+      state^=std::to_integer<std::uint8_t>(ptr[i]);
+      for(unsigned j=0;j<8;++j)state=(state>>1)^((state&1U)?0xedb88320U:0U);
+    }
+    return ~state;
+  };
+  std::memcpy(z.data(),"FLFS0001",8);put(8,1,4);put(12,data.size(),4);put(16,data.size(),8);put(24,1,8);
+  std::copy(data.begin(),data.end(),z.begin()+header);
+  put(index_at,header,8);put(index_at+8,data.size(),4);put(index_at+12,data.size(),4);put(index_at+16,crc(data.data(),data.size()),4);
+  std::memcpy(z.data()+tail,"FLFSIDX1",8);put(tail+8,index_at,8);put(tail+16,item,8);put(tail+24,crc(z.data()+index_at,item),4);
+  return z;
+}
 void container(Fixtures& f){
   const auto content=f.name("payload.bin"),archive=f.name("container.flfs");
   Bytes data(8193,std::byte{91});write_new(f,content,data);
@@ -114,6 +150,26 @@ void container(Fixtures& f){
   rejects([&]{(void)Reader::verify_pinned(pin(archive),data.size()-1);},"logical budget ignored");
   rejects([&]{(void)Reader::verify_pinned(pin(archive),data.size(),0);},"index budget ignored");
   rejects([&]{(void)NativeVolumeFile::inspect_recovery_pinned(pin(archive));},"container accepted as native");
+  auto routed=inspect_ordinary_file(pin(archive));
+  require(std::get<ContainerInfo>(routed).logical_bytes==data.size(),"container was misclassified");
+  OrdinaryInspectionLimits budget; budget.physical_bytes=before.size()-1;
+  rejects_reason([&]{(void)inspect_ordinary_file(pin(archive),budget);},"ordinary file exceeds physical admission");
+  budget=OrdinaryInspectionLimits{};budget.source_read_bytes=16;
+  rejects_reason([&]{(void)inspect_ordinary_file(pin(archive),budget);},"FlitzFS: ordinary-file inspection read budget exceeded");
+  budget=OrdinaryInspectionLimits{};budget.source_read_calls=1;
+  rejects_reason([&]{(void)inspect_ordinary_file(pin(archive),budget);},"FlitzFS: ordinary-file inspection read budget exceeded");
+  rejects([&]{(void)inspect_ordinary_file(ReadOnlyFile::open(archive));},"unqualified ordinary input accepted");
+  budget=OrdinaryInspectionLimits{};budget.source_read_calls=4;
+  require(before.size()>112 && before.size()<kStoreCommitUnit,"classification-call boundary fixture");
+  // Two container framing reads plus one linear and one dense prefix. The next read belongs to Reader.
+  rejects_reason([&]{(void)inspect_ordinary_file(pin(archive),budget);},"FlitzFS: ordinary-file inspection read budget exceeded");
+  std::byte one{};
+  auto first=pin(archive);first.limit_reads(1,1);first.read_exact_at(0,&one,1);
+  auto transferred=std::move(first);
+  rejects_reason([&]{transferred.read_exact_at(0,&one,1);},"FlitzFS: ordinary-file inspection read budget exceeded");
+  auto target=pin(archive);target=std::move(transferred);
+  rejects_reason([&]{target.verify_shared_pin();},"FlitzFS: ordinary-file inspection read budget exhausted");
+  rejects_reason([&]{target.read_exact_at(0,&one,1);},"FlitzFS: ordinary-file inspection read budget exceeded");
   require(read_bytes(archive)==before,"container was changed");
   auto damaged=before;
   require(damaged.size()>40,"payload fixture too short");
@@ -150,6 +206,55 @@ void native(Fixtures& f,bool dense){
   rejects([&]{(void)NativeVolumeFile::inspect_recovery_pinned(ReadOnlyFile::open(path));},"unqualified native accepted");
   rejects([&]{(void)NativeVolumeFile::inspect_recovery_pinned(pin(path),identity(6));},"wrong identity accepted");
   rejects([&]{(void)Reader::verify_pinned(pin(path));},"native accepted as container");
+  {
+    auto auto_view=inspect_ordinary_file(pin(path));
+    require(std::get<NativeVolumeFileInspection>(auto_view).packed_allocation_health.has_value()==dense,"incorrect native routing");
+#ifdef _WIN32
+    require(!writer_available(path),"ordinary inspection lost its backing handle");
+#endif
+  }
+  Bytes apparent(2*kStoreCommitUnit,std::byte{11});
+  std::memcpy(apparent.data()+kStoreCommitUnit-40,dense?"FLTDENS1":"FLTVH001",8);
+  const auto misleading=f.name(dense?"embedded-packed.flfs":"embedded-linear.flfs");
+  write_new(f,misleading,raw_envelope(apparent));
+  require(std::get<ContainerInfo>(inspect_ordinary_file(pin(misleading))).logical_bytes==apparent.size(),"bare payload marker treated as qualified peer");
+  require(backing->stable.size()>=2*kStoreCommitUnit,"native fixture does not have a full secondary slot");
+  std::copy_n(backing->stable.begin()+kStoreCommitUnit,kStoreCommitUnit,apparent.begin()+kStoreCommitUnit-40);
+  const auto overlap=f.name(dense?"qualified-packed.flfs":"qualified-linear.flfs");write_new(f,overlap,raw_envelope(apparent));
+  require(Reader::verify_pinned(pin(overlap)).logical_bytes==apparent.size(),"overlap was not an independently valid container");
+  rejects_as([&]{(void)inspect_ordinary_file(pin(overlap));},FormatSelectionFailure::ambiguous);
+  // Preserve the independently valid RAW container and native framing fields, tear only
+  // the embedded secondary record's digest. This must not become a clean container.
+  const auto embedded=kStoreCommitUnit-40;
+  apparent[embedded+(dense?48:kStoreCommitUnit-1)]^=std::byte{1};
+  const auto mixed=f.name(dense?"damaged-embedded-packed.flfs":"damaged-embedded-linear.flfs");
+  write_new(f,mixed,raw_envelope(apparent));
+  require(Reader::verify_pinned(pin(mixed)).logical_bytes==apparent.size(),"damaged overlap fixture container invalid");
+  rejects_as([&]{(void)inspect_ordinary_file(pin(mixed));},FormatSelectionFailure::ambiguous);
+  auto torn_container=read_bytes(overlap);
+  std::fill_n(torn_container.end()-32,8,std::byte{});
+  const auto mixed_peer=f.name(dense?"torn-container-packed.flfs":"torn-container-linear.flfs");
+  write_new(f,mixed_peer,torn_container);
+  rejects_as([&]{(void)inspect_ordinary_file(pin(mixed_peer));},FormatSelectionFailure::ambiguous);
+  auto damaged_only=backing->stable;
+  damaged_only[dense?48:kStoreCommitUnit-1]^=std::byte{1};
+  damaged_only[kStoreCommitUnit+(dense?48:kStoreCommitUnit-1)]^=std::byte{1};
+  const auto none=f.name(dense?"both-packed-damaged.flfs":"both-linear-damaged.flfs");
+  write_new(f,none,damaged_only);
+  rejects_as([&]{(void)inspect_ordinary_file(pin(none));},FormatSelectionFailure::damaged);
+  auto retired_second=backing->stable;
+  // Remove the second slot and plant only an OTHER-family marker there; position plus
+  // unqualified bytes must not override an independently verified surviving first peer.
+  std::fill_n(retired_second.begin()+kStoreCommitUnit,112,std::byte{});
+  std::memcpy(retired_second.data()+kStoreCommitUnit,dense?"FLTVH001":"FLTDENS1",8);
+  const auto first_only=f.name(dense?"first-packed-only.flfs":"first-linear-only.flfs");
+  write_new(f,first_only,retired_second);
+  {
+    auto keep=inspect_ordinary_file(pin(first_only));auto& n=std::get<NativeVolumeFileInspection>(keep);
+    if(dense)require(n.packed_allocation_health==NativePackedAllocationHealth::recovery_pending,"single first packed peer");
+    else require(n.view.info().degraded,"single first selector");
+    require(n.view.filesystem().read("witness",0,static_cast<std::uint32_t>(original.size()))==original,"first peer witness");
+  }
   require(read_bytes(path)==backing->stable,"native source changed");
   auto single_peer=backing->stable;
   require(single_peer.size()>8,"native fixture too short");
@@ -164,6 +269,39 @@ void native(Fixtures& f,bool dense){
                      "missing packed anchor reported settled");
     else require(recovered.view.info().degraded,"missing selector reported healthy");
   }
+  {
+    auto routed=inspect_ordinary_file(pin(broken));
+    auto& view=std::get<NativeVolumeFileInspection>(routed);
+    if(dense)require(view.packed_allocation_health==NativePackedAllocationHealth::recovery_pending,"single packed anchor misclassified");
+    else require(view.view.info().degraded,"single linear selector misclassified");
+  }
+  // This is a POST-return test on a genuinely degraded source. Opening the native view
+  // must succeed first. A full stock audit forces source-backed reads; all retries use
+  // that same retained file and must eventually fail instead of evading the lifetime cap.
+  OrdinaryInspectionLimits limited;limited.source_read_calls=2048;
+  {
+    auto live=inspect_ordinary_file(pin(broken),limited);
+    auto& snapshot=std::get<NativeVolumeFileInspection>(live).view.filesystem();
+    bool denied=false;
+    for(std::uint64_t i=0;i<=limited.source_read_calls && !denied;++i){
+      try {snapshot.verify_all();}catch(const std::runtime_error&){denied=true;}
+    }
+    require(denied,"source read limit not enforced after inspection returned");
+    rejects([&]{snapshot.verify_all();},"exhausted audit subsequently read through the surviving peer");
+    rejects([&]{(void)snapshot.read("witness",0,1);},"exhausted source accepted witness retry");
+#ifdef _WIN32
+    require(!writer_available(broken),"exhaustion released the live source prematurely");
+#endif
+  }
+#ifdef _WIN32
+  require(writer_available(broken),"exhausted view did not release its source");
+#endif
+  {
+    auto control=inspect_ordinary_file(pin(broken));
+    auto& clean=std::get<NativeVolumeFileInspection>(control).view.filesystem();
+    clean.verify_all();
+    require(clean.read("witness",0,1)==Bytes{original.front()},"independent post-exhaustion control");
+  }
   require(read_bytes(broken)==single_peer,"read-only recovery rewrote damaged primary");
 }
 }
@@ -174,12 +312,16 @@ int main(){
   try{
     auto& f=fixture.emplace();
     stage="container";container(f);
+    const auto empty=f.name("empty-input.bin"),empty_archive=f.name("empty-container.flfs");
+    write_new(f,empty,{});(void)pack_new(empty,empty_archive);f.created(empty_archive);
+    require(std::get<ContainerInfo>(inspect_ordinary_file(pin(empty_archive))).logical_bytes==0,"empty container misclassified");
     stage="linear native";native(f,false);
     stage="packed native";native(f,true);
     stage="format rejection";
     const auto bad=f.name("unknown.flfs");write_new(f,bad,{std::byte{77}});
     rejects([&]{(void)Reader::verify_pinned(pin(bad));},"unknown container accepted");
     rejects([&]{(void)NativeVolumeFile::inspect_recovery_pinned(pin(bad));},"unknown volume accepted");
+    rejects_as([&]{(void)inspect_ordinary_file(pin(bad));},FormatSelectionFailure::unrecognized);
     passed=true;
   }catch(const FailedCheck& e){std::cerr<<"Pinned inspection failed in "<<stage<<": "<<e.label<<".\n";}
    catch(...){std::cerr<<"Pinned inspection failed in "<<stage<<".\n";}

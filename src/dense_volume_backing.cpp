@@ -1,6 +1,7 @@
 #include "dense_volume_backing.hpp"
 #include "dense_allocation_placement.hpp"
 #include "record_digest.hpp"
+#include "ordinary_inspection_internal.hpp"
 #include "store_file.hpp"
 
 #include <algorithm>
@@ -230,13 +231,14 @@ bool try_read(const StoreByteIo& io, std::uint64_t end, std::uint64_t at, std::s
   }
 }
 
-std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, unsigned slot, bool known_extended = false) {
+template<class Read>
+std::optional<OpenAnchor> checked_anchor(Read&& read, std::uint64_t end, unsigned slot, bool known_extended) {
   std::array<std::byte, anchor_v2_bytes> storage;
   const auto buffer = std::span(storage);
   const auto bytes = buffer.first(header_bytes);
   // Initial opens can see either version. Revalidation of a known extended
   // peer can read its header and extension together, keeping peers independent.
-  if (!try_read(io, end, anchor_offset(slot), known_extended ? buffer : bytes) || !verified(bytes)) return {};
+  if (!read(anchor_offset(slot), known_extended ? buffer : bytes) || !verified(bytes)) return {};
   const auto version = get(bytes, 8, 4), extension_bytes = get(bytes, 12, 4);
   if (std::memcmp(bytes.data(), anchor_magic, 8) ||
       !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes)))
@@ -247,7 +249,7 @@ std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, 
     fail(Code::corrupt, "dense backing exceeds its physical extent limit");
   if (version == 1) return OpenAnchor{geometry, {}};
   const auto extension = buffer.subspan(header_bytes);
-  if ((!known_extended && !try_read(io, end, anchor_offset(slot) + header_bytes, extension)) ||
+  if ((!known_extended && !read(anchor_offset(slot) + header_bytes, extension)) ||
       record_digest(bytes, extension.first(intent_digest_at)) != digest_at_offset(extension, intent_digest_at))
     return {};
   const auto sequence = get(extension, 0);
@@ -269,6 +271,12 @@ std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, 
       {source, digest_at_offset(extension, 88), digest_at_offset(extension, 120)},
       {destination, digest_at_offset(extension, 152), digest_at_offset(extension, 184)},
       digest_at_offset(extension, 56)}}};
+}
+
+std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, unsigned slot, bool known_extended = false) {
+  return checked_anchor([&](std::uint64_t at, std::span<std::byte> bytes) {
+    return try_read(io, end, at, bytes);
+  }, end, slot, known_extended);
 }
 
 struct Directory {
@@ -1059,6 +1067,32 @@ DenseVolumeBacking::~DenseVolumeBacking() = default;
 
 std::uint64_t DenseVolumeBacking::payload_capacity(std::uint64_t backing_bytes) noexcept {
   return count_slots(backing_bytes) * unit;
+}
+
+FormatEvidence probe_native_dense_anchors(const ReadOnlyFile& file, std::uint64_t geometry_limit) {
+  const auto end = file.size();
+  // For a classifier, absent bytes mean no evidence, but an actual failed source read is not
+  // negative evidence. Do not silently classify using another parser after an I/O failure.
+  auto read = [&](std::uint64_t at, std::span<std::byte> bytes) {
+    if (at > end || bytes.size() > end - at) return false;
+    file.read_exact_at(at, bytes.data(), bytes.size());
+    return true;
+  };
+  FormatEvidence evidence;
+  for (unsigned slot = 0; slot < 2; ++slot) {
+    std::array<std::byte, digest_at> prefix{};
+    if (!read(anchor_offset(slot), prefix) || std::memcmp(prefix.data(), anchor_magic, 8) != 0) continue;
+    const auto version=get(prefix,8,4), extension=get(prefix,12,4);
+    const auto logical=get(prefix,16), physical=get(prefix,24);
+    evidence.plausible |= ((version==1 && !extension) || (version==2 && extension==anchor_extension_bytes)) &&
+        logical && logical%unit==0 && count_slots(physical) && identity_at(prefix)!=StoreIdentity{};
+    const auto anchor = checked_anchor(read, end, slot, false);
+    if (!anchor) continue;
+    if (anchor->geometry.logical_limit > geometry_limit || anchor->geometry.physical_limit > geometry_limit)
+      fail(Code::limit, "dense anchor is outside ordinary-file inspection geometry");
+    evidence = {true,true};
+  }
+  return evidence;
 }
 
 bool DenseVolumeBacking::recognizes(const StoreByteIo& io) {
