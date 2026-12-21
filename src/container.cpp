@@ -227,7 +227,23 @@ ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem
 
 Reader Reader::open(const std::filesystem::path& container, std::uint64_t max_index_bytes) {
   if (max_index_bytes > kMaxIndexBytes) fail("index admission budget exceeds hard limit");
-  auto f = ReadOnlyFile::open(container);
+  return parse_admitted(ReadOnlyFile::open(container), max_index_bytes);
+}
+
+ContainerInfo Reader::verify_pinned(ReadOnlyFile file, std::uint64_t max_logical_bytes,
+                                    std::uint64_t max_index_bytes) {
+  if (max_index_bytes > kMaxIndexBytes) fail("index admission budget exceeds hard limit");
+  if (max_logical_bytes == 0 || max_logical_bytes > kMaxExplicitInputBytes)
+    fail("invalid logical verification budget");
+  file.verify_shared_pin();
+  auto reader = parse_admitted(std::move(file), max_index_bytes);
+  if (reader.info_.logical_bytes > max_logical_bytes) fail("verification exceeds logical byte budget");
+  reader.verify_all();
+  reader.file_.verify_shared_pin();
+  return reader.info_;
+}
+
+Reader Reader::parse_admitted(ReadOnlyFile f, std::uint64_t max_index_bytes) {
   const auto file_size = f.size();
   if (file_size < kHeaderBytes + kFooterBytes) fail("container is too short");
 

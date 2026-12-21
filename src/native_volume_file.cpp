@@ -1199,7 +1199,13 @@ NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(std::shared_ptr<St
 }
 NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(const std::filesystem::path& path,
     std::optional<StoreIdentity> expected) {
-  const auto source=detail::read_store_file(path,maximum_file_bytes);
+  auto file=ReadOnlyFile::open(path);
+  file.lock_shared_nonblocking();
+  return inspect_recovery_pinned(std::move(file),expected);
+}
+NativeVolumeFileInspection NativeVolumeFile::inspect_recovery_pinned(ReadOnlyFile file,
+    std::optional<StoreIdentity> expected) {
+  const auto source=detail::read_pinned_store_file(std::move(file),maximum_file_bytes);
   auto inspected=inspect_recovery(source,expected);
   source->verify_backing();
   return inspected;

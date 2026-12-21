@@ -49,6 +49,10 @@ class Reader {
   // Parsing also uses a separate entry vector: this is not a process-RAM limit.
   static Reader open(const std::filesystem::path& container,
                      std::uint64_t max_index_bytes = 32ULL * 1024ULL * 1024ULL);
+  // Fully verify a pre-pinned ordinary file without reopening its pathname. Consumes the handle.
+  // Byte budgets bound index parsing and logical decoding separately (not total process memory).
+  static ContainerInfo verify_pinned(ReadOnlyFile file, std::uint64_t max_logical_bytes = kDefaultMaxInputBytes,
+                                     std::uint64_t max_index_bytes = 32ULL * 1024ULL * 1024ULL);
   Reader(const Reader&) = delete;
   Reader& operator=(const Reader&) = delete;
   Reader(Reader&&) noexcept;
@@ -74,6 +78,7 @@ class Reader {
     std::uint8_t codec{};
   };
 
+  static Reader parse_admitted(ReadOnlyFile file, std::uint64_t max_index_bytes);
   Reader(ReadOnlyFile file, ContainerInfo info, std::vector<Entry> entries);
 
   // Invalidate first; publish a cache identity only after full decoding and CRC.

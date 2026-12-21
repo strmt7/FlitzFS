@@ -184,8 +184,8 @@ class Input final:public StoreByteIo {
   mutable std::mutex mutex_;
   ReadOnlyFile file_;
  public:
-  Input(const std::filesystem::path& p,std::uint64_t limit):file_(ReadOnlyFile::open(p)) {
-    file_.lock_shared_nonblocking();
+  Input(ReadOnlyFile file,std::uint64_t limit):file_(std::move(file)) {
+    file_.verify_shared_pin();
     if(!limit || file_.size()>limit)fail("physical input cap");
   }
   std::uint64_t extent() const override { return file_.size(); }
@@ -722,7 +722,12 @@ std::shared_ptr<StoreByteIo> reopen_store_file_for_hosted_test(const std::filesy
   return std::make_shared<Output>(path,c,true);
 }
 std::shared_ptr<StoreByteIo> read_store_file(const std::filesystem::path& path,std::uint64_t limit) {
-  return std::make_shared<Input>(path,limit);
+  auto file=ReadOnlyFile::open(path);
+  file.lock_shared_nonblocking();
+  return read_pinned_store_file(std::move(file),limit);
+}
+std::shared_ptr<StoreByteIo> read_pinned_store_file(ReadOnlyFile file,std::uint64_t limit) {
+  return std::make_shared<Input>(std::move(file),limit);
 }
 VolumeFileGeometry volume_file_geometry(std::wstring_view filesystem,bool supports_sparse_files,
     std::uint64_t cluster_bytes) noexcept {

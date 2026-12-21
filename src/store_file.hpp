@@ -1,5 +1,6 @@
 #pragma once
 #include "flitzfs/object_store.hpp"
+#include "flitzfs/read_only_file.hpp"
 #include <optional>
 #include <string>
 #include <string_view>
@@ -28,6 +29,8 @@ class DenseFileTailIo {
 std::shared_ptr<StoreByteIo> new_store_file(const std::filesystem::path&,StoreIoContract);
 std::shared_ptr<StoreByteIo> read_store_file(const std::filesystem::path&,
     std::uint64_t maximum_physical_bytes=kStoreMaxPhysicalBytes);
+// Consume an already pinned ordinary file. Never acquire a second pathname handle or reset its pin.
+std::shared_ptr<StoreByteIo> read_pinned_store_file(ReadOnlyFile,std::uint64_t maximum_physical_bytes);
 struct VolumeFileGeometry {
   std::uint64_t maximum_extent;
   std::uint64_t allocation_unit_bytes;

@@ -1,5 +1,6 @@
 #pragma once
 #include "flitzfs/native_session.hpp"
+#include "flitzfs/read_only_file.hpp"
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -155,6 +156,12 @@ class NativeVolumeFile final {
   /// @param[in] expected_volume Required identity when supplied.
   /// @return Verified view owning the opened source and any observed outer allocation health.
   static NativeVolumeFileInspection inspect_recovery(const std::filesystem::path& path,
+      std::optional<StoreIdentity> expected_volume=std::nullopt);
+  /// Inspect a previously pinned, ordinary native volume file without reopening its pathname.
+  /// @param[in] file Read-only handle pinned before format selection; ownership is transferred.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Existing recovery view, backed only by the owned read-only handle.
+  static NativeVolumeFileInspection inspect_recovery_pinned(ReadOnlyFile file,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
   /// Open one regular file for independent CPU recovery.
   /// @param[in] existing Stable source backing, pinned by the returned handle.
