@@ -1,2 +1,4 @@
 # Keep the pinned WinFsp publisher license byte-exact across checkouts.
 third_party/winfsp-license.txt -text
+# Keep exact upstream component comment bytes intact on every checkout.
+third_party/codec-component-notices/*.txt -text

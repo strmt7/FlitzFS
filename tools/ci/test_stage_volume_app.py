@@ -20,10 +20,14 @@ from volume_app_notices import (
     EXPLORER_NOTICE_NAMES,
     WINFSP_COMMIT,
     WINFSP_LICENSE_SHA256,
+    ZSTD_COMMIT,
+    ZSTD_LICENSE_SHA256,
     capture_notices,
 )
 
 
+# Fixture is the publisher's LICENSE (1.6.0, Git blob 75800288cc243f164b9d130f125e2ffae28f8e39).
+ZSTD_LIBRARY_NOTICE_FIXTURE = (Path(__file__).parent / "testdata/zstd-1.6.0-LICENSE.txt").read_bytes().replace(b"\r\n", b"\n")
 LZ4_LIBRARY_NOTICE_FIXTURE = b"fixture LZ4 library notice\n"
 
 
@@ -294,12 +298,14 @@ class RecoveryStageTests(unittest.TestCase):
         root, _ = self.checkout()
         for name in ("LICENSE", "third_party/blake3/provenance.json", "third_party/blake3/LICENSE_A2",
                      "third_party/blake3/LICENSE_A2LLVM", "third_party/blake3/LICENSE_CC0",
-                     "third_party/unicode-license.txt", "third_party/winfsp-license.txt", "tools/winfsp-sdk-lock.json"):
+                     "third_party/unicode-license.txt", "third_party/winfsp-license.txt", "tools/winfsp-sdk-lock.json") + tuple("third_party/codec-component-notices/" + name for name in (
+                     "Zstandard-Component-Notices-1.txt", "Zstandard-Component-Notices-2.txt",
+                     "LZ4-Component-Notices.txt")):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             explorer.write_new(target, (TOOLS.parent / name).read_bytes())
         for name, data in (
-            (".ci-deps/zstd/LICENSE", b"fixture dependency notice\n"),
+            (".ci-deps/zstd/LICENSE", ZSTD_LIBRARY_NOTICE_FIXTURE),
             (".ci-deps/lz4/LICENSE", b"fixture LZ4 repository overview\n"),
             (".ci-deps/lz4/lib/LICENSE", LZ4_LIBRARY_NOTICE_FIXTURE),
         ):
@@ -368,6 +374,64 @@ class RecoveryStageTests(unittest.TestCase):
         (root / "third_party/winfsp-license.txt").write_bytes(b"changed license bytes")
         with self.assertRaisesRegex(RuntimeError, "pinned publisher bytes"):
             capture_notices(root, commit, explorer=True)
+
+    def test_zstd_publisher_license_is_bound_in_both_profiles(self):
+        root, source = self.notice_checkout()
+        notice = root / ".ci-deps/zstd/LICENSE"
+        original = ZSTD_LIBRARY_NOTICE_FIXTURE
+        self.assertEqual(bundle.digest(original), ZSTD_LICENSE_SHA256)
+        self.assertEqual(len(original), 1549)
+        for data in (original, original.replace(b"\n", b"\r\n")):
+            notice.write_bytes(data)
+            for explorer_profile in (False, True):
+                with self.subTest(crlf=data != original, explorer=explorer_profile):
+                    notices, records = capture_notices(root, source["commit"], explorer=explorer_profile)
+                    self.assertEqual(notices["Zstandard-LICENSE.txt"], original)
+                    row = next(item for item in records if item["file"] == "Zstandard-LICENSE.txt")
+                    self.assertEqual(row, dict(file="Zstandard-LICENSE.txt", bytes=len(original),
+                                               sha256=ZSTD_LICENSE_SHA256, source_repository="meta/zstd",
+                                               source_revision=ZSTD_COMMIT))
+        for bad in (original + b"\n", original[:-1], original.replace(b"\n", b"\r\n", 1),
+                    original.replace(b"Meta", b"Zeta", 1), LZ4_LIBRARY_NOTICE_FIXTURE):
+            notice.write_bytes(bad)
+            for explorer_profile in (False, True):
+                with self.subTest(bad=bundle.digest(bad), explorer=explorer_profile):
+                    with self.assertRaisesRegex(RuntimeError, "^Zstandard license differs from pinned publisher bytes$"):
+                        capture_notices(root, source["commit"], explorer=explorer_profile)
+        notice.unlink()
+        with self.assertRaisesRegex(RuntimeError, "^Missing/linked dependency notice$"):
+            capture_notices(root, source["commit"])
+
+    def test_pinned_component_notices_and_mutations(self):
+        root, source = self.notice_checkout()
+        # Independent expected receipt, not taken from production constants.
+        pinned = {
+            "Zstandard-Component-Notices-1.txt": "1956bb3d347259f96bf95415e228a00c60e83c3310b6eabb54b0f17fe33310ff",
+            "Zstandard-Component-Notices-2.txt": "c894d3cb6ed7d07161871a79d08b8d84ef6cf0418ba2b009ba2b756fc9485e64",
+            "LZ4-Component-Notices.txt": "c4246aeebc8cbc5838659c6a1bb973232ee2ff58cf8b174d91c84bcac9aceef1",
+        }
+        for explorer_profile in (False, True):
+            payloads, records = capture_notices(root, source["commit"], explorer=explorer_profile)
+            self.assertEqual(len(payloads), 12 if explorer_profile else 11)
+            for name, sha in pinned.items():
+                with self.subTest(name=name, explorer=explorer_profile):
+                    self.assertEqual(bundle.digest(payloads[name]), sha)
+                    row = next(item for item in records if item["file"] == name)
+                    self.assertEqual(row, dict(file=name, sha256=sha, bytes=len(payloads[name]),
+                                               source_repository="strmt7/FlitzFS", source_revision=source["commit"]))
+        base = root / "third_party/codec-component-notices"
+        for name in pinned:
+            path = base / name
+            original = path.read_bytes()
+            alternative = next(other for other in pinned if other != name)
+            for bad in (original + b"\n", original[:-1], (base / alternative).read_bytes()):
+                path.write_bytes(bad)
+                with self.assertRaisesRegex(RuntimeError, "^Component notice differs from pinned source inventory$"):
+                    capture_notices(root, source["commit"])
+            path.unlink()
+            with self.assertRaisesRegex(RuntimeError, "^Missing/linked dependency notice$"):
+                capture_notices(root, source["commit"], explorer=True)
+            path.write_bytes(original)
 
     def test_lz4_notice_rejects_missing_library_and_repository_overview(self):
         root, source = self.notice_checkout()
