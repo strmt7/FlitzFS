@@ -5,12 +5,18 @@
   </picture>
 </p>
 
-[![Licensing: scoped terms](https://img.shields.io/badge/licensing-scoped%20terms-blue.svg)](LICENSING.md)
-[![Windows CI](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&label=windows-ci)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
-[![Commit activity](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS)](https://github.com/strmt7/FlitzFS/commits/main)
-[![cocoindex-code](https://img.shields.io/static/v1?label=&message=cocoindex-code&color=555&logo=github&logoColor=white)](https://github.com/cocoindex-io/cocoindex-code)
-[![caveman](https://img.shields.io/static/v1?label=&message=caveman&color=555&logo=github&logoColor=white)](https://github.com/JuliusBrussee/caveman)
-[![crawl4ai](https://img.shields.io/static/v1?label=&message=crawl4ai&color=555&logo=github&logoColor=white)](https://github.com/unclecode/crawl4ai)
+<!-- BEGIN FLITZ BADGES -->
+[![License: AGPL-3.0 root license; see licensing scope](https://img.shields.io/static/v1?label=License&message=AGPL-3.0&color=orange&style=flat)](LICENSING.md)
+[![Windows checks](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&event=push&label=Windows%20checks&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
+[![Code scanning](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-codeql-source.yml?branch=main&event=workflow_dispatch&label=Code%20scanning&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-codeql-source.yml)
+[![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=workflow_dispatch&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
+[![Dependencies: Dependabot](https://img.shields.io/static/v1?label=Dependencies&message=Dependabot&color=555&style=flat)](https://github.com/strmt7/FlitzFS/security/dependabot)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS?label=Commit%20activity&style=flat)](https://github.com/strmt7/FlitzFS/commits/main)
+<!-- END FLITZ BADGES -->
+
+[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Licensing](LICENSING.md)
+
+Workflow badges show the latest matching run on `main`, not coverage of every commit. Code scanning and workflow lint run on demand.
 
 # FlitzFS
 

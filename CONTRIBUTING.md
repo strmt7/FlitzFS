@@ -1,17 +1,37 @@
 # Contributing to FlitzFS
 
-Start with the [developer guide](docs/development/README.md).
-FlitzFS is experimental; the owner controls release and publication.
+FlitzFS is an experimental Windows 11 x64 compressed filesystem. Preserve
+format compatibility, access boundaries, recovery and original data. The
+owner controls release and publication.
 
-For a bug report, include the build or commit, exact action, expected result,
-observed result and a small reproducible input. Preserve original data and
-remove private information from reports.
+## Report a bug or security issue
 
-Before changing a component, read its canonical contract through the
-[reference index](docs/reference/README.md), preserve compatibility and recovery
-requirements, and select checks appropriate to the behavior.
+For an ordinary bug report, include the build or commit, Windows version,
+exact action, expected result, observed result and a small reproducible input.
+Preserve original data and remove private information from reports. Send
+suspected vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Set up development
+
+Start with the [developer guide](docs/development/README.md) and the affected
+canonical contract in the [reference index](docs/reference/README.md).
 AI agents must follow [AGENTS.md](AGENTS.md) and the required skills.
 
-Documentation changes follow the [authoring conventions](docs/development/documentation.md).
+## Prepare a contribution
+
+Keep each change focused. Use the existing source and verification checks
+appropriate to the actual behavior. Use disposable Windows guests for
+driver, mount and recovery tests as required by the repository rules; do not
+use valuable data or live physical drives. Treat ordinary file-backed checks,
+native Windows tests and mounted durability as separate evidence.
+
+For documentation, follow the [authoring conventions](docs/development/documentation.md).
 Keep user-facing instructions separate from implementation details and
 source-specific qualification records.
+
+## Review and publication
+
+State what changed, the exact source and platform tested, and any unrun checks.
+Keep local logs, generated binaries, credentials and private paths out of Git.
+Follow the maintainer's [Git and publication rules](AGENTS.md); do not create
+a public branch, pull request, package or release without applicable approval.
