@@ -23,6 +23,7 @@
 #include "native_lz4_fixture.hpp"
 #include "store_codec.hpp"
 #include "store_file.hpp"
+#include <charconv>
 #include <future>
 #include <thread>
 #endif
@@ -7513,6 +7514,128 @@ void disposable_offline_namespace_file(const std::filesystem::path& base) {
       "offline namespace fixture exceeded its admitted backing extent");
 }
 
+constexpr std::uint64_t offline_reservation_initial=kNativeExtentBytes+19;
+constexpr std::uint64_t offline_reservation_grown=2*kNativeExtentBytes;
+constexpr auto offline_reservation_volume_id=181U;
+constexpr auto offline_reservation_image_id=182U;
+constexpr NativeBasicMetadata offline_reservation_basic{101,202,303,0,0x20};
+static_assert(kNativeExtentBytes==65536 && kNativeAllocationUnit==4096);
+
+void require_offline_reservation_parent(const std::filesystem::path& base) {
+  require(base.is_absolute() && base==base.lexically_normal(),
+      "ordinary offline reservation fixture path");
+  const auto attrs=GetFileAttributesW(base.c_str());
+  require(attrs!=INVALID_FILE_ATTRIBUTES && (attrs&FILE_ATTRIBUTE_DIRECTORY) &&
+      !(attrs&FILE_ATTRIBUTE_REPARSE_POINT),"ordinary offline reservation fixture directory");
+}
+
+Bytes offline_reservation_bytes() {
+  Bytes bytes(offline_reservation_initial);
+  for(std::size_t i=0;i<bytes.size();++i)bytes[i]=static_cast<std::byte>(1+i%95);
+  return bytes;
+}
+
+bool offline_reservation_state(const NativeInodeAllocationInfo& state,std::uint64_t inode,
+    std::uint64_t eof,std::optional<std::uint64_t> reserved) {
+  return state.info.inode==inode && state.info.logical_bytes==eof &&
+      state.info.basic==offline_reservation_basic && !state.info.directory &&
+      !state.info.delete_pending && !state.info.unlinked && state.reserved_bytes==reserved;
+}
+
+std::pair<std::uint64_t,std::uint64_t> disposable_offline_reservation_write(
+    const std::filesystem::path& base) {
+  // Trusted caller supplies one fresh owned ordinary local test parent.
+  require_offline_reservation_parent(base);
+  require(std::filesystem::is_empty(base),"empty offline reservation fixture directory");
+  const auto path=base/"volume.flfs";
+  const auto original=offline_reservation_bytes();
+  constexpr auto read_count=static_cast<std::uint32_t>(offline_reservation_initial);
+  std::uint64_t sequence=0,inode=0;
+  {
+    auto writer=NativeVolumeFile::create(path,{65536,true},id(offline_reservation_volume_id),
+        id(offline_reservation_image_id),limits,raw);
+    const auto created=writer.create_entry("payload",false,offline_reservation_basic);
+    require(created.created_inodes.size()==1 && created.created_inodes.front()!=0,
+        "offline reservation failed to create one owned inode");
+    inode=created.created_inodes.front();
+    const auto handle=writer.open("payload",{true,true,false},NativeOpenKind::file);
+    const auto seed=writer.write_storage_result(handle,0,original);
+    require(seed.offset==0 && seed.bytes==read_count && seed.transaction.sequence>created.sequence &&
+        offline_reservation_state(seed.state,inode,offline_reservation_initial,std::nullopt),
+        "offline reservation seed must remain untracked with exact tuple");
+    const auto growth=writer.reserve_result(handle,offline_reservation_grown);
+    require(growth.transaction.sequence>seed.transaction.sequence &&
+        offline_reservation_state(growth.state,inode,offline_reservation_initial,offline_reservation_grown) &&
+        writer.read(handle,0,read_count)==original,"reservation growth changed EOF, data or tuple");
+    const auto unchanged=writer.reserve_result(handle,offline_reservation_grown);
+    require(unchanged.transaction.sequence==growth.transaction.sequence &&
+        offline_reservation_state(unchanged.state,inode,offline_reservation_initial,offline_reservation_grown),
+        "identical reservation fabricated a namespace commit");
+    bool invalid=false;
+    try{(void)writer.reserve_result(handle,offline_reservation_grown+1);}
+    catch(const NativeFsError& error){invalid=error.code()==NativeFsErrorCode::invalid_operation;}
+    require(invalid && writer.snapshot().sequence()==growth.transaction.sequence &&
+        offline_reservation_state(writer.allocation_info(handle),inode,offline_reservation_initial,
+            offline_reservation_grown),"unaligned reservation did not refuse without commit");
+    const auto shrink=writer.reserve_result(handle,kNativeExtentBytes);
+    auto expected=original;
+    expected.resize(kNativeExtentBytes);
+    require(shrink.transaction.sequence>growth.transaction.sequence &&
+        offline_reservation_state(shrink.state,inode,kNativeExtentBytes,kNativeExtentBytes) &&
+        writer.read(handle,0,read_count)==expected,"allocation shrink left the old tail visible");
+    const auto extend=writer.truncate_storage_result(handle,offline_reservation_initial);
+    expected.resize(offline_reservation_initial,std::byte{0});
+    require(extend.transaction.sequence>shrink.transaction.sequence && extend.bytes==0 &&
+        offline_reservation_state(extend.state,inode,offline_reservation_initial,
+            kNativeExtentBytes+kNativeAllocationUnit) && writer.read(handle,0,read_count)==expected,
+        "EOF re-extend lost reservation/tuple or disclosed the discarded tail");
+    writer.cleanup(handle,false);
+    writer.close(handle);
+    require(writer.stats().contexts==0,"offline reservation owner retained a live context");
+    sequence=writer.flush().sequence;
+    require(sequence==extend.transaction.sequence,"verified offline flush changed the acknowledged sequence");
+  }
+  require(std::filesystem::file_size(path)<=kNativeVolumeFileImageOffset+limits.maximum_physical_bytes,
+      "offline reservation writer exceeded its backed image extent");
+  return {sequence,inode};
+}
+
+std::uint64_t offline_reservation_decimal(std::string_view input) {
+  std::uint64_t value=0;
+  require(!input.empty() && input.front()>='1' && input.front()<='9',"positive offline reservation receipt value");
+  const auto parsed=std::from_chars(input.data(),input.data()+input.size(),value);
+  require(parsed.ec==std::errc{} && parsed.ptr==input.data()+input.size(),
+      "exact offline reservation receipt number");
+  return value;
+}
+
+void disposable_offline_reservation_read(const std::filesystem::path& base,
+    std::uint64_t expected_sequence,std::uint64_t expected_inode) {
+  require_offline_reservation_parent(base);
+  const auto path=base/"volume.flfs";
+  const auto attrs=GetFileAttributesW(path.c_str());
+  require(attrs!=INVALID_FILE_ATTRIBUTES && !(attrs&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
+      std::filesystem::file_size(path)<=kNativeVolumeFileImageOffset+limits.maximum_physical_bytes,
+      "ordinary bounded offline reservation backing");
+  const auto view=NativeVolumeFile::inspect(path,id(offline_reservation_volume_id));
+  const auto& snapshot=view.filesystem();
+  snapshot.verify_all();
+  require(!view.info().degraded && !snapshot.needs_session_recovery() &&
+      snapshot.identity()==id(offline_reservation_image_id) && snapshot.sequence()==expected_sequence,
+      "cold offline reservation open did not match the settled writer flush sequence");
+  const auto listing=snapshot.list("");
+  const auto entry=snapshot.stat("payload");
+  const auto allocation=snapshot.allocation_info(entry.inode);
+  require(listing.size()==1 && listing.front().inode==expected_inode && entry.inode==expected_inode &&
+      entry.modified_sequence==expected_sequence && offline_reservation_state(allocation,expected_inode,
+          offline_reservation_initial,kNativeExtentBytes+kNativeAllocationUnit),
+      "cold offline reservation state did not match the complete committed tuple");
+  auto expected=offline_reservation_bytes();
+  std::fill(expected.begin()+kNativeExtentBytes,expected.end(),std::byte{0});
+  require(snapshot.read("payload",0,static_cast<std::uint32_t>(expected.size()+1))==expected,
+      "cold offline reservation bytes differ or discarded tail reappeared");
+}
+
 void disposable_creation_preflight(const std::filesystem::path& base) {
   require(base.is_absolute() && base==base.lexically_normal(),"ordinary volume preflight fixture path");
   const auto attrs=GetFileAttributesW(base.c_str());
@@ -8075,6 +8198,19 @@ int main(int argc,char** argv){
     if(argc==3 && std::string_view(argv[1])=="--disposable-offline-namespace-file") {
       disposable_offline_namespace_file(std::filesystem::path(argv[2]));
       std::cout<<"PASS: "<<checks<<" isolated Windows offline namespace checks\n";
+      return 0;
+    }
+    if(argc==3 && std::string_view(argv[1])=="--disposable-offline-reservation-write") {
+      const auto [sequence,inode]=disposable_offline_reservation_write(std::filesystem::path(argv[2]));
+      std::cout<<"PASS: "<<checks<<" isolated offline reservation writer checks sequence="<<sequence
+          <<" inode="<<inode<<'\n';
+      return 0;
+    }
+    if(argc==5 && std::string_view(argv[1])=="--disposable-offline-reservation-read") {
+      const auto sequence=offline_reservation_decimal(argv[3]);
+      const auto inode=offline_reservation_decimal(argv[4]);
+      disposable_offline_reservation_read(std::filesystem::path(argv[2]),sequence,inode);
+      std::cout<<"PASS: "<<checks<<" isolated cold offline reservation reader checks\n";
       return 0;
     }
     if(argc==3 && std::string_view(argv[1])=="--disposable-creation-preflight") {

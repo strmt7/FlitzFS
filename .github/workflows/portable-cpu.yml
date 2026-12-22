@@ -9,6 +9,7 @@ on:
       - 'third_party/**'
       - 'CMakeLists.txt'
       - 'tools/ci/check_portable_cpu.py'
+      - 'tools/ci/check_offline_indexed_reservation.py'
       - 'tools/ci/test_portable_job_lifecycle.py'
       - 'tools/ci/build_linux_codecs.py'
       - 'tools/ci/build_windows_native.ps1'
@@ -89,6 +90,9 @@ jobs:
           $absent = Join-Path $env:RUNNER_TEMP ('flitzfs-absent-' + [guid]::NewGuid().ToString('N'))
           ./build-portable/Release/flitzfs_native_volume_file_tests.exe --disposable-sparse-file $absent
           if ($LASTEXITCODE) { throw 'Hosted sparse fixture fallback failed' }
+      - name: Independently reopen the disposable indexed reservation on local NTFS
+        if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+        run: python tools/ci/check_offline_indexed_reservation.py
       - name: Move and check only the Linux executable
         if: runner.os == 'Linux'
         run: >
@@ -116,6 +120,7 @@ jobs:
             ${{ runner.temp }}/flitzfs-portable-*/portability.json
             ${{ runner.temp }}/flitzfs-portable-*/portability-failure.json
             ${{ runner.temp }}/flitzfs-*-provision.json
+            ${{ runner.temp }}/flitzfs-offline-indexed-reservation-*/offline-indexed-reservation.json
             ${{ runner.temp }}/flitzfs-linux-codec-materials.json
             build-portable/Testing/Temporary/LastTest.log
           retention-days: 30
