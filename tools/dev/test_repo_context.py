@@ -139,6 +139,16 @@ class ReviewRanges(unittest.TestCase):
 
 
 class ReviewRevision(unittest.TestCase):
+    def test_review_lookup_reuses_the_local_only_git_flags(self):
+        blob = "a" * 40
+        with patch.object(repo_context.subprocess, "check_output", return_value=b"source\n") as read:
+            self.assertEqual(repo_context.git("cat-file", "blob", blob), b"source\n")
+        read.assert_called_once_with(
+            ["git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects",
+             "cat-file", "blob", blob],
+            cwd=repo_context.ROOT, stdin=subprocess.DEVNULL, timeout=5,
+        )
+
     def test_current_window_uses_head_without_opening_a_baseline_receipt(self):
         commit, tree, blob = "1" * 40, "2" * 40, "3" * 40
         state = {"cloud_initial_release_code_review": "historical.json"}
@@ -241,8 +251,11 @@ class ReviewSummary(unittest.TestCase):
         self.assertEqual(output.getvalue(),
                          f"{path}:3-3 of 3 | blob {blob} | baseline commit\n"
                          "     3  last λ\n")
-        run.assert_called_once_with(["git", "cat-file", "--batch"], cwd=repo_context.ROOT, timeout=5,
-                                    check=True, input=f"{blob}\n{empty}\n{tail}\n".encode(), stdout=subprocess.PIPE)
+        run.assert_called_once_with(
+            ["git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects",
+             "cat-file", "--batch"], cwd=repo_context.ROOT, timeout=5,
+            check=True, input=f"{blob}\n{empty}\n{tail}\n".encode(), stdout=subprocess.PIPE,
+        )
         reread.assert_not_called()
         show.assert_called_once_with(path, blob, "commit", 1, "baseline", [(1, 2)], source=source)
 
