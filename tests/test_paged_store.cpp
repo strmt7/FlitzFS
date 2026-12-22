@@ -934,6 +934,126 @@ void verified_lz4_allocation() {
     }
   }
 }
+void ordered_leaf_merge() {
+  constexpr auto raw=StoreCompressionOptions{StoreCompressionMode::raw,1,false};
+  constexpr std::uint64_t leading=kStoreMaxObjects-9;
+  const auto expect_error=[](const auto& operation,std::string_view expected) {
+    try{operation();}
+    catch(const std::runtime_error& error) {
+      require(error.what()==expected,"ordered leaf refusal changed the diagnostic");
+      return;
+    }
+    throw std::runtime_error("ordered leaf refusal was accepted");
+  };
+  const auto same_public_checkpoint=[](const PagedObjectStoreSnapshot& left,const PagedObjectStoreSnapshot& right) {
+    const auto a=left.info(),b=right.info();
+    return left.identity()==right.identity() && a.generation==b.generation &&
+        a.checkpoint_generation==b.checkpoint_generation && a.physical_end==b.physical_end &&
+        a.objects==b.objects && a.logical_bytes==b.logical_bytes && a.stored_payload_bytes==b.stored_payload_bytes &&
+        a.height==b.height && a.degraded_roots==b.degraded_roots && a.degraded_metadata==b.degraded_metadata &&
+        a.mirrored_payloads==b.mirrored_payloads && a.degraded_payloads==b.degraded_payloads &&
+        a.metadata_page_bytes==b.metadata_page_bytes && a.stored_lz4_candidates==b.stored_lz4_candidates &&
+        a.stored_lz4_without_cpu_comparison==b.stored_lz4_without_cpu_comparison;
+  };
+  using Layout=PagedStoreBankLayout;
+  for(const auto [unit,layout]:{std::pair{4096U,Layout::compact},std::pair{65536U,Layout::shared}}) {
+    auto ram=std::make_shared<Ram>();ram->unit=unit;
+    auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,raw,layout);
+    std::vector<StoreMutation> initial;
+    for(std::uint64_t id=1000;id<=1010;++id)initial.push_back(put(id));
+    writer.commit(initial);
+    const auto prior=writer.snapshot();
+    const auto floor=prior.info().physical_end;
+    const auto obsolete=writer.obsolete_bytes();
+    require(prior.info().height==0 && prior.info().objects==11 && floor==ram->extent(),
+        "bulk-prefix control did not start at one ordered leaf");
+    const auto initial_bytes=ram->stable;
+    const auto initial_calls=ram->calls;
+    const auto initial_admissions=ram->admissions;
+    const std::array missing{put(1),erase(900),erase(1001)};
+    expect_error([&]{(void)writer.commit(missing);},"FlitzFS paged store: erase missing object");
+    const std::array duplicate{put(1),erase(900),put(1)};
+    expect_error([&]{(void)writer.commit(duplicate);},"FlitzFS paged store: duplicate mutation id");
+    require(ram->calls==initial_calls && ram->admissions==initial_admissions && ram->live==initial_bytes &&
+        ram->stable==initial_bytes && !writer.poisoned() && same_public_checkpoint(writer.snapshot(),prior),
+        "rejected leaf edit touched the backing or displaced the old checkpoint");
+
+    // Many ordered inserts grow the same old leaf before its entire suffix.
+    // Send reverse order to the public API; admission owns the ordering.
+    std::vector<StoreMutation> changes;
+    changes.push_back(put(UINT64_MAX));
+    changes.push_back({1009,false,Bytes(49,std::byte{0x49})});
+    changes.push_back(erase(1007));changes.push_back(erase(1004));
+    changes.push_back({1002,false,Bytes(31,std::byte{0x31})});
+    changes.push_back(erase(1001));
+    for(std::uint64_t id=leading;id;--id)changes.push_back(put(id));
+    const auto forecast=prior.project_append(changes,floor,1);
+    require(forecast && forecast->source_generation==prior.info().generation && forecast->append_floor==floor &&
+        forecast->replaced_leaf_pages==1 && forecast->replaced_index_pages==1 && forecast->written_index_pages>1 &&
+        ram->calls==initial_calls && ram->admissions==initial_admissions,
+        "projection did not isolate one checked splitting leaf or attempted admission");
+    ram->refuse=true;
+    rejects([&]{(void)writer.commit(changes);},"provider refusal admitted a bulk leaf write");
+    ram->refuse=false;
+    require(ram->calls==initial_calls && ram->admissions==initial_admissions+1 && ram->live==initial_bytes &&
+        ram->stable==initial_bytes && !writer.poisoned() && same_public_checkpoint(writer.snapshot(),prior),
+        "provider refusal wrote a leaf, changed its checkpoint or broke retryability");
+
+    const auto reads=ram->read_calls,read_bytes=ram->read_bytes,write_bytes=ram->write_bytes;
+    const auto writes=ram->writes,flushes=ram->flushes;
+    const auto committed=writer.commit(changes);
+    const auto physical_writes=ram->writes-writes,physical_flushes=ram->flushes-flushes;
+    const auto physical_read_bytes=ram->read_bytes-read_bytes,physical_read_calls=ram->read_calls-reads;
+    const auto physical_write_bytes=ram->write_bytes-write_bytes;
+    const auto retired=writer.obsolete_bytes()-obsolete;
+    // Five original raw 16-byte objects and their sole old index leaf,
+    // with both record and page mirrors, are now obsolete.
+    require(committed.physical_end<=forecast->physical_end_upper_bound && committed.objects==kStoreMaxObjects &&
+        committed.height>0 && retired==5*2*(128+16)+2*prior.info().metadata_page_bytes,
+        "bulk leaf growth changed placement bounds or exact obsolete-byte accounting");
+    const auto bulk_digest=detail::record_digest(ram->stable);
+    const auto cold=PagedObjectStoreSnapshot::open(image(ram->stable,unit),limits);
+    cold.verify_all();prior.verify_all();
+    require(same_public_checkpoint(cold,writer.snapshot()) && cold.read(1)==payload(1) &&
+        cold.read(UINT64_MAX)==payload(UINT64_MAX),"cold bulk leaf lost stable boundary keys");
+    for(std::uint64_t id=1000;id<=1010;++id)
+      require(prior.read(id)==payload(id),"bulk leaf rewrite changed an old snapshot");
+    std::map<std::uint64_t,Bytes> expected;
+    for(std::uint64_t id=1;id<=leading;++id)expected.emplace(id,payload(id));
+    for(std::uint64_t id=1000;id<=1010;++id)
+      if(id!=1001 && id!=1004 && id!=1007)expected.emplace(id,payload(id));
+    expected.at(1002)=Bytes(31,std::byte{0x31});expected.at(1009)=Bytes(49,std::byte{0x49});
+    expected.emplace(UINT64_MAX,payload(UINT64_MAX));
+    const auto all=cold.list_page(0,1024);
+    require(all.size()==expected.size(),"ordered leaf list did not retain the exact inventory");
+    auto cursor=expected.begin();
+    for(const auto& item:all) {
+      require(item.id==cursor->first && item.logical_bytes==cursor->second.size() &&
+          cold.read(item.id)==cursor->second,"ordered leaf entry or replacement length differs after cold reopen");
+      ++cursor;
+    }
+
+    std::vector<StoreMutation> remove_all;
+    for(const auto& [id,data]:expected){(void)data;remove_all.push_back(erase(id));}
+    const auto empty=writer.commit(remove_all);
+    const auto recovered_empty=PagedObjectStoreSnapshot::open(image(ram->stable,unit),limits);
+    recovered_empty.verify_all();
+    require(empty.objects==0 && empty.height==0 && recovered_empty.list_page(0,1).empty() &&
+        cold.read(UINT64_MAX)==payload(UINT64_MAX) && prior.read(1002)==payload(1002),
+        "empty publication or retained snapshot changed after dropping all keys");
+    const auto empty_digest=detail::record_digest(ram->stable);
+    std::cout<<"paged_ordered_leaf unit="<<unit<<" leaf_pages="<<forecast->replaced_leaf_pages
+        <<" written_pages="<<forecast->written_index_pages<<" forecast="<<forecast->physical_end_upper_bound
+        <<" committed="<<committed.physical_end<<" obsolete="<<retired<<" reads="<<physical_read_calls
+        <<" read_bytes="<<physical_read_bytes<<" writes="<<physical_writes<<" write_bytes="<<physical_write_bytes
+        <<" flushes="<<physical_flushes<<" bulk_digest=";
+    for(std::size_t at=0;at<bulk_digest.size();at+=8)std::cout<<std::hex<<get64(bulk_digest,at)<<'/';
+    std::cout<<" empty_digest=";
+    for(std::size_t at=0;at<empty_digest.size();at+=8)std::cout<<std::hex<<get64(empty_digest,at)<<'/';
+    std::cout<<std::dec<<'\n';
+  }
+}
+
 void scale(std::uint64_t count) {
   const auto started=std::chrono::steady_clock::now();auto ram=std::make_shared<Ram>();auto writer=create(ram);
   populate(writer,count);auto snapshot=writer.snapshot();require(snapshot.info().objects==count,"scale inventory");
@@ -981,6 +1101,7 @@ int main(int argc,char** argv) {
       append_write_accounting();append_write_accounting(PagedStoreBankLayout::shared);
       failure_matrix(65536,true,PagedStoreBankLayout::shared);
     }
+    else if(argc==2 && std::string_view(argv[1])=="--ordered-leaf-merge")ordered_leaf_merge();
     else if(argc==1) {append_write_accounting();append_write_accounting(PagedStoreBankLayout::shared);
       append_projection_controls();append_demand_boundaries();
       failure_matrix(65536,true,PagedStoreBankLayout::shared);paged_coherence_catalog();

@@ -1376,16 +1376,66 @@ struct Plan {
     return output;
   }
   void amend_leaf(const State& old,std::vector<Entry>& entries,std::span<const Change> changes) {
-    for(const auto& change:changes) {
+    const auto retire=[&](const Entry& entry) {
+      obsolete_bytes=add(obsolete_bytes,(std::uint64_t{record_header_bytes}+entry.stored)*(old.mirrored?2:1));
+    };
+    if(changes.size()<2) {
+      if(changes.empty())return;
+      const auto& change=changes.front();
       auto at=std::ranges::lower_bound(entries,change.id,{},&Entry::id);
       if(at!=entries.end() && at->id==change.id) {
-        obsolete_bytes=add(obsolete_bytes,(std::uint64_t{record_header_bytes}+at->stored)*(old.mirrored?2:1));
+        retire(*at);
         if(change.erase)entries.erase(at);
         else *at=change.entry;
       }else {
         if(change.erase)fail("erase missing object");
         entries.insert(at,change.entry);
       }
+      return;
+    }
+
+    // The verified leaf and the admitted change span are both ordered and
+    // unique. Price old entries and check erases in the same ascending order
+    // as before, while the entire original leaf is still available.
+    std::size_t old_index=0,erased=0,inserted=0;
+    for(const auto& change:changes) {
+      while(old_index<entries.size() && entries[old_index].id<change.id)++old_index;
+      if(old_index<entries.size() && entries[old_index].id==change.id) {
+        retire(entries[old_index++]);
+        erased+=change.erase;
+      } else {
+        if(change.erase)fail("erase missing object");
+        ++inserted;
+      }
+    }
+    const auto retained=entries.size()-erased;
+    if(inserted>entries.max_size()-retained)throw std::length_error("paged leaf entries");
+
+    // Remove old keys in-place, without shifting the suffix for every erase.
+    // Replacements remain in the prefix until the backwards merge.
+    if(erased) {
+      std::size_t kept=0,next_change=0;
+      for(std::size_t at=0;at<entries.size();++at) {
+        const auto id=entries[at].id;
+        while(next_change<changes.size() && changes[next_change].id<id)++next_change;
+        if(next_change<changes.size() && changes[next_change].id==id && changes[next_change].erase)continue;
+        if(kept!=at)entries[kept]=std::move(entries[at]);
+        ++kept;
+      }
+    }
+    entries.resize(retained+inserted);
+
+    // Every remaining insertion adds output space ahead of unread entries.
+    // A replacement consumes one of each; the untouched prefix stays put.
+    auto remaining=retained,output=entries.size();
+    for(auto at=changes.rbegin();at!=changes.rend();++at) {
+      if(at->erase)continue;
+      while(remaining && entries[remaining-1].id>at->id) {
+        if(output!=remaining)entries[output-1]=std::move(entries[remaining-1]);
+        --remaining;--output;
+      }
+      if(remaining && entries[remaining-1].id==at->id)--remaining;
+      entries[--output]=at->entry;
     }
   }
   std::vector<Ref> write_nodes(const Node& node,std::uint32_t height) {
