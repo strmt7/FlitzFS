@@ -11,8 +11,10 @@ updates:
       default-days: 7
     open-pull-requests-limit: 10
     groups:
-      actions:
+      artifact-transport:
+        applies-to: version-updates
         patterns:
-          - "*"
+          - "actions/upload-artifact"
+          - "actions/download-artifact"
     commit-message:
       prefix: deps(actions)
