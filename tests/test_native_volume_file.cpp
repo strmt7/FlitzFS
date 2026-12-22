@@ -7513,6 +7513,64 @@ void disposable_offline_namespace_file(const std::filesystem::path& base) {
       "offline namespace fixture exceeded its admitted backing extent");
 }
 
+void disposable_creation_preflight(const std::filesystem::path& base) {
+  require(base.is_absolute() && base==base.lexically_normal(),"ordinary volume preflight fixture path");
+  const auto attrs=GetFileAttributesW(base.c_str());
+  require(attrs!=INVALID_FILE_ATTRIBUTES && (attrs&FILE_ATTRIBUTE_DIRECTORY) &&
+      !(attrs&FILE_ATTRIBUTE_REPARSE_POINT) && std::filesystem::is_empty(base),
+      "empty ordinary volume preflight fixture directory");
+  const auto root=base/("flitzfs-creation-preflight-"+std::to_string(GetCurrentProcessId()));
+  require(std::filesystem::create_directory(root),"exclusive volume preflight fixture directory");
+  constexpr StoreIoContract contract{65536,true};
+  constexpr auto physical_limit=limits.maximum_physical_bytes;
+  const auto volume=id(171),image=id(172);
+  const Bytes expected{std::byte{0x2a},std::byte{0x73},std::byte{0x41}};
+  for(const bool dense:{false,true}) {
+    const auto path=root/(dense?"dense.flfs":"regular.flfs");
+    const auto make=[&](StoreIdentity proposed,StoreCompressionOptions compression,
+        std::optional<NativeVolumeRootMetadata> metadata,
+        NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager) {
+      if(dense)return NativeVolumeFile::create_dense(path,contract,physical_limit,volume,proposed,limits,
+          compression,NativeDispositionPolicy::aggregate,metadata,advice);
+      return NativeVolumeFile::create(path,contract,volume,proposed,limits,
+          compression,NativeDispositionPolicy::aggregate,metadata);
+    };
+    const auto refuse_options=[&](auto&& create) {
+      try{(void)create();}
+      catch(const NativeSessionError& error) {
+        require(error.code()==NativeSessionErrorCode::invalid_options,"named volume option status changed");
+        require(!std::filesystem::exists(path),"invalid named volume request created a file");
+        return;
+      }
+      throw std::runtime_error("invalid named volume request unexpectedly succeeded");
+    };
+    refuse_options([&]{return make(volume,raw,{});});
+    refuse_options([&]{return make(image,raw,NativeVolumeRootMetadata{});});
+    if(dense)refuse_options([&]{return make(image,raw,{},static_cast<NativeDenseAdvicePolicy>(-1));});
+    auto compression=raw;compression.zstd_level=0;
+    bool refused_codec=false;
+    try{(void)make(image,compression,{});}
+    catch(const std::runtime_error& error) {
+      require(std::string_view(error.what())=="FlitzFS store codec: invalid policy or required bounded Zstandard unavailable",
+          "named volume codec status changed");
+      refused_codec=true;
+    }
+    require(refused_codec && !std::filesystem::exists(path),"invalid codec created a backing file");
+
+    // The identical ordinary pathname remains available for a legitimate new owner.
+    {
+      auto session=make(image,raw,{});
+      put(session,"witness",expected);
+      session.flush();
+    }
+    const auto readback=NativeVolumeFile::inspect(path,volume);
+    const auto& snapshot=readback.filesystem();
+    snapshot.verify_all();
+    require(!readback.info().degraded && snapshot.identity()==image &&
+        snapshot.read("witness",0,16)==expected,"valid same-name create lost its selected image or bytes");
+  }
+}
+
 void disposable_dense_file(const std::filesystem::path& base) {
   const auto ticks=std::chrono::steady_clock::now().time_since_epoch().count();
   const auto root=std::filesystem::canonical(base)/("flitzfs-dense-file-"+std::to_string(ticks));
@@ -8017,6 +8075,11 @@ int main(int argc,char** argv){
     if(argc==3 && std::string_view(argv[1])=="--disposable-offline-namespace-file") {
       disposable_offline_namespace_file(std::filesystem::path(argv[2]));
       std::cout<<"PASS: "<<checks<<" isolated Windows offline namespace checks\n";
+      return 0;
+    }
+    if(argc==3 && std::string_view(argv[1])=="--disposable-creation-preflight") {
+      disposable_creation_preflight(std::filesystem::path(argv[2]));
+      std::cout<<"PASS: "<<checks<<" isolated Windows volume creation preflight checks\n";
       return 0;
     }
     if(argc==3 && std::string_view(argv[1])=="--disposable-dense-file") {
