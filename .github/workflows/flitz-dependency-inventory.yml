@@ -70,8 +70,16 @@ jobs:
                  RELEASE-DEPENDENCIES.md tools/cocoindex-code-lock.json tools/rocm-sdk-lock.json
                  tools/winfsp-sdk-lock.json tools/winfsp-retirement-sdk-lock.json
                  tools/winfsp-stable-sdk-lock.json)
-          "$git_bin" ls-tree -r -l -z --full-tree "$GITHUB_SHA" -- "${scope[@]}" > "$scratch/tree"
-          test "$(wc -c < "$scratch/tree")" -le 262144
+          if ! "$git_bin" ls-tree -r -l -z --full-tree "$GITHUB_SHA" -- "${scope[@]}" |
+            /usr/bin/head -c 262145 > "$scratch/tree"; then
+            printf "%s\n" "HOLD: inventory tree production failed or its capture limit was exceeded." >&2
+            exit 78
+          fi
+          if ! tree_bytes=$(/usr/bin/wc -c < "$scratch/tree") ||
+            ! [[ "$tree_bytes" =~ ^[0-9]{1,9}$ ]] || ! test "$tree_bytes" -le 262144; then
+            printf "%s\n" "HOLD: inventory tree byte count was unavailable or exceeded 262144." >&2
+            exit 78
+          fi
           mapfile -d "" -t entries < "$scratch/tree"
           test "${#entries[@]}" -ge 2
           test "${#entries[@]}" -le 256
