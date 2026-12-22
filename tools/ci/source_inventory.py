@@ -16,6 +16,10 @@ READ_CHUNK = 256 * 1024
 # https://github.com/git/git/blob/v2.56.0/archive-zip.c
 ENTRY_OVERHEAD = 30 + 46 + 2 * 9 + 20 + 28 + 24
 TRAILER_OVERHEAD = 22 + 56 + 20 + 64  # EOCD, ZIP64 trailer/locator, commit comment
+# Git emits DOS attributes for ordinary files/directories and a Unix mode for
+# executable files. Zero DOS attributes are an exact regular-file encoding.
+FILE_ZIP_ATTRIBUTES = {0o100644: (0, 0), 0o100755: (3, 0o100755 << 16)}
+DIRECTORY_ZIP_ATTRIBUTES = (0, 0x10)
 
 def inventory(data: bytes):
     if not isinstance(data, bytes) or not data or len(data) > INVENTORY_CAP or not data.endswith(b"\0"):
@@ -40,7 +44,7 @@ def inventory(data: bytes):
         if path in files:
             raise ValueError("Duplicate source path")
         size = int(raw_size)
-        files[path] = dict(oid=oid.decode("ascii"), bytes=size)
+        files[path] = dict(oid=oid.decode("ascii"), bytes=size, mode=int(mode, 8))
         directories.update(str(parent) for parent in parts.parents if str(parent) != ".")
         total += size
     if files.keys() & directories:
@@ -71,11 +75,16 @@ def verify_archive(info, archive: zipfile.ZipFile, *, commit: str):
     if len(set(names)) != len(names) or set(names) != expected:
         raise ValueError("Source ZIP is not the complete tracked inventory")
     for entry in entries:
+        attributes = entry.create_system, entry.external_attr
         if entry.is_dir():
+            if attributes != DIRECTORY_ZIP_ATTRIBUTES:
+                raise ValueError("Source ZIP directory attributes differ from Git")
             if entry.file_size:
                 raise ValueError("Source ZIP directory contains bytes")
             continue
         record = info["files"][entry.filename]
+        if attributes != FILE_ZIP_ATTRIBUTES.get(record["mode"]):
+            raise ValueError("Source ZIP file attributes differ from Git")
         if entry.file_size != record["bytes"]:
             raise ValueError("Source ZIP file size differs from Git")
         remaining = record["bytes"]

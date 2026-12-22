@@ -52,21 +52,38 @@ class SourceInventory(unittest.TestCase):
                 inventory(row(path))
 
 class SourceArchive(unittest.TestCase):
-    def fixture(self, actual=None, missing=(), extra=(), comment=COMMIT.encode("ascii")):
+    @staticmethod
+    def write_member(archive, name, body, attributes=(0, 0)):
+        info = zipfile.ZipInfo(name)
+        info.compress_type = archive.compression
+        info.create_system, info.external_attr = attributes
+        with archive.open(info, "w") as member:
+            # CPython sets default Unix permissions when writing a zero value;
+            # restore the chosen value before it writes the central directory.
+            info.external_attr = attributes[1]
+            member.write(body)
+
+    def fixture(self, actual=None, missing=(), extra=(), comment=COMMIT.encode("ascii"),
+                executable=False, zip_attributes=None):
         expected = {"root.txt": b"source", "sub/bytes.bin": b"\x00\xff"}
         data = b""
         for name, body in expected.items():
             blob = hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()
-            data += row(name, len(body), oid=blob)
+            mode = "100755" if executable and name == "root.txt" else "100644"
+            data += row(name, len(body), mode=mode, oid=blob)
+        attributes = {"sub/": (0, 0x10)}
+        if executable:
+            attributes["root.txt"] = (3, 0o100755 << 16)
+        attributes.update(zip_attributes or {})
         memory = io.BytesIO()
         with zipfile.ZipFile(memory, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.comment = comment
-            archive.writestr("sub/", b"")
+            self.write_member(archive, "sub/", b"", attributes["sub/"])
             for name, body in (actual if actual is not None else expected).items():
                 if name not in missing:
-                    archive.writestr(name, body)
+                    self.write_member(archive, name, body, attributes.get(name, (0, 0)))
             for name, body in extra:
-                archive.writestr(name, body)
+                self.write_member(archive, name, body, attributes.get(name, (0, 0)))
         memory.seek(0)
         return data, memory
 
@@ -76,6 +93,34 @@ class SourceArchive(unittest.TestCase):
             proof = verify_archive(inventory(data), archive, commit=COMMIT)
         self.assertEqual((proof["zip_entries"], proof["expanded_bytes"],
                           proof["canonical_files_verified"]), (3, 8, 2))
+
+    def test_git_modes_and_encoded_roles_are_independent_of_member_contents(self):
+        for executable in (False, True):
+            with self.subTest(executable=executable):
+                data, memory = self.fixture(executable=executable)
+                with memory, zipfile.ZipFile(memory) as archive:
+                    observed = [(m.create_system, m.external_attr) for m in archive.infolist()]
+                    self.assertEqual(observed, [(0, 0x10),
+                                               (3, 0o100755 << 16) if executable else (0, 0),
+                                               (0, 0)])
+                    self.assertEqual(verify_archive(inventory(data), archive, commit=COMMIT)
+                                     ["canonical_files_verified"], 2)
+
+    def test_same_commit_paths_and_bytes_do_not_authorize_other_zip_types(self):
+        for name, attributes, executable in (
+            ("root.txt", (3, 0o120777 << 16), False),
+            ("root.txt", (3, 0o100755 << 16), False),
+            ("root.txt", (3, 0), False),
+            ("root.txt", (0, 0), True),
+            ("sub/", (0, 0), False),
+        ):
+            with self.subTest(name=name, attrs=attributes, executable=executable):
+                data, memory = self.fixture(executable=executable, zip_attributes={name: attributes})
+                with memory, zipfile.ZipFile(memory) as archive:
+                    member = archive.getinfo(name)
+                    self.assertEqual((member.create_system, member.external_attr), attributes)
+                    with self.assertRaisesRegex(ValueError, "attributes differ from Git"):
+                        verify_archive(inventory(data), archive, commit=COMMIT)
 
     def test_wrong_commit_rejected_on_the_same_tree(self):
         for comment in (b"b" * 40, COMMIT.upper().encode("ascii"), COMMIT.encode("ascii") + b"\n"):
@@ -117,7 +162,7 @@ class SourceArchive(unittest.TestCase):
             with io.BytesIO() as memory:
                 with zipfile.ZipFile(memory, "w") as archive:
                     archive.comment = COMMIT.encode("ascii")
-                    archive.writestr("large", body if valid else body[:-1] + b"Y")
+                    self.write_member(archive, "large", body if valid else body[:-1] + b"Y")
                 with zipfile.ZipFile(memory) as archive:
                     if valid:
                         self.assertEqual(verify_archive(info, archive, commit=COMMIT)["expanded_bytes"], len(body))
