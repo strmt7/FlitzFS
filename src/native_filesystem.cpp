@@ -1585,7 +1585,12 @@ bool NativeFilesystemSnapshot::needs_session_recovery() const noexcept {
 }
 std::vector<NativeFileInfo> NativeFilesystemSnapshot::list(std::string_view directory) const {
   if(!impl_)fail(Code::invalid_operation,"moved-from native snapshot");
-  if(impl_->indexed)return list_inode(impl_->indexed->resolve(directory).inode);
+  if(impl_->indexed) {
+    // Resolve and enumerate against one immutable query. The nested list
+    // scope borrows this bounded request-local metadata cache.
+    const auto query=impl_->objects.paged_if()->scoped_query();
+    return list_inode(impl_->indexed->resolve(directory).inode);
+  }
   return list_inode(resolve_snapshot(impl_->objects,impl_->model,directory).inode);
 }
 std::vector<NativeFileInfo> NativeFilesystemSnapshot::list_inode(std::uint64_t directory) const {
