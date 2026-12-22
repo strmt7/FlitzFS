@@ -1,5 +1,6 @@
 #include "flitzfs/native_session.hpp"
 #include "indexed_names.hpp"
+#include "native_creation_validation.hpp"
 #include "native_capture.hpp"
 #include "native_maintenance_source.hpp"
 #include "native_volume_file_reclaimer.hpp"
@@ -24,6 +25,19 @@ void admit_policy(NativeDispositionPolicy policy) {
   if(policy!=NativeDispositionPolicy::aggregate && policy!=NativeDispositionPolicy::windows_global)
     fail(E::invalid_options,"unknown native disposition policy");
 }
+void admit_creation_identity(StoreIdentity volume,StoreIdentity image,bool distinct_backends) {
+  if(volume==StoreIdentity{} || image==StoreIdentity{} || volume==image || !distinct_backends)
+    fail(E::invalid_options,"distinct volume/image identities and backends required");
+}
+void admit_creation_root(const NativeVolumeRootMetadata* root) {
+  if(root && (root->security.empty() || !native_security_descriptor_framed(root->security)))
+    fail(E::invalid_options,"invalid initial volume root descriptor");
+}
+bool deferred_dense_advice(NativeDenseAdvicePolicy policy) noexcept {
+  return policy==NativeDenseAdvicePolicy::deferred_funded ||
+      policy==NativeDenseAdvicePolicy::deferred_input_or_scrub;
+}
+constexpr auto invalid_deferred_advice="deferred advice needs its own unmapped dense area and checked input baseline";
 void admit_empty(const std::shared_ptr<StoreByteIo>& io) {
   if(!io || io->extent()!=0 || !valid_store_io_contract(io->contract()))
     fail(E::invalid_options,"new qualified empty volume backend required");
@@ -708,6 +722,23 @@ NativeFileSession NativeFileSession::create_indexed_volume(std::shared_ptr<Store
       {NativeImageKind::indexed_paged,limits.maximum_physical_bytes},foreground,{},policy,root,
       placement,data_layout,head_layout,image_layout);
 }
+void detail::admit_named_volume_creation(StoreIdentity volume,StoreIdentity image,
+    StoreCompressionOptions foreground,NativeDispositionPolicy policy,
+    const NativeVolumeRootMetadata* root,NativeDenseAdvicePolicy advice) {
+  admit_policy(policy);detail::validate_store_compression(foreground);
+  // Named volume creation always plans distinct head and image views.
+  admit_creation_identity(volume,image,true);
+  admit_creation_root(root);
+  if(root) {
+    const bool directory=(root->basic.attributes&0x10U)!=0;
+    if(!detail::canonical_native_basic_metadata(root->basic,directory))
+      throw NativeFsError(NativeFsErrorCode::invalid_operation,"invalid canonical native Windows basic metadata");
+    if(!directory)
+      throw NativeFsError(NativeFsErrorCode::invalid_operation,"indexed basic metadata type mismatch");
+  }
+  if(advice!=NativeDenseAdvicePolicy::eager && !deferred_dense_advice(advice))
+    fail(E::invalid_options,invalid_deferred_advice);
+}
 NativeFileSession NativeFileSession::create_volume_impl(std::shared_ptr<StoreByteIo> head,
     StoreIdentity volume,std::shared_ptr<StoreByteIo> image,StoreIdentity image_id,NativeImageStorage storage,
     StoreCompressionOptions foreground,StoreCheckpointOptions checkpoints,NativeDispositionPolicy policy,
@@ -723,10 +754,8 @@ NativeFileSession NativeFileSession::create_volume_impl(std::shared_ptr<StoreByt
     fail(E::invalid_options,"compact indexed roots require a compact external selector");
   if(!valid_native_indexed_data_layout(data_layout))
     fail(E::invalid_options,"unknown indexed data layout");
-  if(volume==StoreIdentity{} || image_id==StoreIdentity{} || volume==image_id || head==image)
-    fail(E::invalid_options,"distinct volume/image identities and backends required");
-  if(root && (root->security.empty() || !native_security_descriptor_framed(root->security)))
-    fail(E::invalid_options,"invalid initial volume root descriptor");
+  admit_creation_identity(volume,image_id,head!=image);
+  admit_creation_root(root?&*root:nullptr);
   admit_empty(head);admit_empty(image);
   auto owner=std::make_unique<Impl::VolumeOwner>();
   owner->head_io=head;owner->active_io=image;owner->volume_id=volume;
@@ -1456,8 +1485,8 @@ void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area,std
       self.deferred_advice || self.optimization || self.owns_optimization_backend(area) ||
       area==self.volume->head_io || area==self.volume->active_io || area==self.volume->candidate_io ||
       !input.enabled || input_baseline>input.committed_input_bytes ||
-      (policy!=NativeDenseAdvicePolicy::deferred_funded && policy!=NativeDenseAdvicePolicy::deferred_input_or_scrub))
-    fail(E::invalid_options,"deferred advice needs its own unmapped dense area and checked input baseline");
+      !deferred_dense_advice(policy))
+    fail(E::invalid_options,invalid_deferred_advice);
   self.deferred_advice=std::move(area);
   self.deferred_scrub_funding=policy==NativeDenseAdvicePolicy::deferred_input_or_scrub;
   self.budget_mode=true;

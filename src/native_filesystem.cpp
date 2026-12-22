@@ -3,6 +3,7 @@
 #include "paged_physical_inspection.hpp"
 #include "native_indexed_volume.hpp"
 #include "native_capture.hpp"
+#include "native_creation_validation.hpp"
 #include "native_lz4_decode_wire.hpp"
 #include "store_read_scope.hpp"
 #include "indexed_names.hpp"
@@ -206,11 +207,7 @@ std::size_t extent_count(const Model& model) {
   std::size_t count=0;for(const auto& [id,n]:model.nodes){(void)id;count+=n.extents.size();}return count;
 }
 void validate_basic(const NativeBasicMetadata& value,bool directory) {
-  constexpr auto maximum=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
-  if(value.creation_time>maximum || value.last_access_time>maximum ||
-      value.last_write_time>maximum || value.change_time>maximum ||
-      (value.attributes&~kNativeBasicAttributeMask) ||
-      bool(value.attributes&0x10U)!=directory || (directory && (value.attributes&0x100U)))
+  if(!detail::canonical_native_basic_metadata(value,directory))
     fail(Code::invalid_operation,"invalid canonical native Windows basic metadata");
 }
 void validate_structure(const Model& model,bool pending=false) {

@@ -4,6 +4,7 @@
 #include "store_file.hpp"
 #include "ordinary_inspection_internal.hpp"
 #include "native_volume_file_reclaimer.hpp"
+#include "native_creation_validation.hpp"
 #include "native_volume_file_geometry.hpp"
 #include "paged_physical_inspection.hpp"
 #include <algorithm>
@@ -1271,20 +1272,25 @@ NativeVolumeFile::RecoveryFile NativeVolumeFile::open_recovery_file(const std::f
   return open_recovery_file(detail::read_store_file(volume,maximum_file_bytes),path,scope,expected);
 }
 #ifdef _WIN32
-std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,
-    PagedStoreLimits limits,std::wstring_view expected_volume,std::optional<std::uint64_t> dense_physical_limit) {
+namespace {
+std::uint64_t new_volume_file_limit(StoreIoContract contract,PagedStoreLimits limits,
+    std::optional<std::uint64_t> dense_physical_limit={}) {
   check_image_capacity(limits.maximum_physical_bytes,Error::invalid_operation);
   if(dense_physical_limit) {
     if(!valid_store_io_contract(contract) || contract.isolated_range_reclamation ||
         *dense_physical_limit<5*kStoreCommitUnit || *dense_physical_limit>maximum_file_bytes)
       fail(Error::invalid_operation,"dense creation requires a qualified ordinary file and physical limit");
     (void)paired_file_geometry(limits.maximum_physical_bytes,true,Error::invalid_operation);
-    return detail::new_volume_file(path,contract,*dense_physical_limit,expected_volume);
+    return *dense_physical_limit;
   }
   const auto bytes=limits.maximum_physical_bytes;
-  const auto limit=contract.isolated_range_reclamation?
+  return contract.isolated_range_reclamation?
       paired_file_geometry(bytes,true,Error::invalid_operation).file_end:image_offset+bytes;
-  return detail::new_volume_file(path,contract,limit,expected_volume);
+}
+}
+std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,
+    PagedStoreLimits limits,std::wstring_view expected_volume,std::optional<std::uint64_t> dense_physical_limit) {
+  return detail::new_volume_file(path,contract,new_volume_file_limit(contract,limits,dense_physical_limit),expected_volume);
 }
 std::shared_ptr<StoreByteIo> NativeVolumeFile::reopen_backing(const std::filesystem::path& path,StoreIoContract contract,
     std::wstring_view expected_volume) {
@@ -1293,13 +1299,17 @@ std::shared_ptr<StoreByteIo> NativeVolumeFile::reopen_backing(const std::filesys
 NativeFileSession NativeVolumeFile::create(const std::filesystem::path& path,StoreIoContract contract,StoreIdentity volume,
     StoreIdentity image,PagedStoreLimits limits,StoreCompressionOptions foreground,
     NativeDispositionPolicy disposition,std::optional<NativeVolumeRootMetadata> root) {
-  return create(create_backing(path,contract,limits),volume,image,limits,foreground,disposition,std::move(root));
+  const auto limit=new_volume_file_limit(contract,limits);
+  detail::admit_named_volume_creation(volume,image,foreground,disposition,root?&*root:nullptr,NativeDenseAdvicePolicy::eager);
+  return create(detail::new_volume_file(path,contract,limit),volume,image,limits,foreground,disposition,std::move(root));
 }
 NativeFileSession NativeVolumeFile::create_dense(const std::filesystem::path& path,StoreIoContract contract,
     std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
     StoreCompressionOptions foreground,NativeDispositionPolicy disposition,std::optional<NativeVolumeRootMetadata> root,
     NativeDenseAdvicePolicy advice) {
-  return create_dense(create_backing(path,contract,limits,{},physical_limit),physical_limit,volume,image,limits,
+  const auto limit=new_volume_file_limit(contract,limits,physical_limit);
+  detail::admit_named_volume_creation(volume,image,foreground,disposition,root?&*root:nullptr,advice);
+  return create_dense(detail::new_volume_file(path,contract,limit),physical_limit,volume,image,limits,
       foreground,disposition,std::move(root),advice);
 }
 NativeFileSession NativeVolumeFile::resume(const std::filesystem::path& path,StoreIoContract contract,
