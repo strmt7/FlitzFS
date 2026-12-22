@@ -29,6 +29,23 @@ For documentation, follow the [authoring conventions](docs/development/documenta
 Keep user-facing instructions separate from implementation details and
 source-specific qualification records.
 
+### Workflow changes
+
+Record the workflow and check names, the trigger and its branch or path scope,
+the runner and timeout, and what the check proves. Keep hosted placement
+separate from check and artifact names that other jobs or branch rules may use.
+Keep permissions read-only except for a documented job that needs write access,
+and preserve the existing concurrency and checkout boundaries.
+
+Use the [tracked workflow structure lint](.github/workflows/flitz-workflow-lint.yml)
+for workflow YAML. It does not check shell or Python behavior.
+The [tracked input inventory](.github/workflows/flitz-dependency-inventory.yml)
+records dependency declarations; it is not a vulnerability scan or a product test.
+An exact run and its scope matter more than a badge from a different revision.
+
+For FlitzFS, report ordinary CPU, native Windows, and mounted or recovery
+results as separate roles. Follow the repository's existing required checks.
+
 ## Review and publication
 
 State what changed, the exact source and platform tested, and any unrun checks.
