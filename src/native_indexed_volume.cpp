@@ -13,6 +13,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <memory>
 #include <new>
 #include <set>
 #include <utility>
@@ -607,7 +608,9 @@ class IndexedVolumeTransaction final {
     // Reuse checked pages and ancestors from this transaction's immutable source.
     const auto checked_names=index_.scoped_audit();
     checked_ancestors_.emplace();
+    capture_reversions_=true;
     for(const auto& op:operations)apply(op);
+    capture_reversions_=false;
     checked_ancestors_.reset();
   }
 
@@ -864,7 +867,9 @@ class IndexedVolumeTransaction final {
       }
       auto& changed=nodes_.at(id);
       if(extent.base) {
-        needs_scan=true; // The group's representative can change.
+        needs_scan=true; // Keep existing dirty/watch behavior even if bytes reverted.
+        if(changed.value && changed.original_size && reversion_matches(key,extent,*changed.value,*changed.original_size))
+          continue;
         retire_group_reference(extent.base,*extent.original,next_,retired,edits);
       }
       if(payload.empty()) {
@@ -996,6 +1001,14 @@ class IndexedVolumeTransaction final {
     std::span<const std::byte> payload() const noexcept {return std::span(bytes).subspan(payload_offset());}
     std::span<std::byte> writable_payload() noexcept {return std::span(bytes).subspan(payload_offset());}
   };
+  // Optional originals for at most four verified shared extents in one
+  // ordered path batch. The fixed arena is independent of staging admission.
+  static constexpr std::size_t reversion_slots=4;
+  struct ReversionOriginal {
+    std::pair<std::uint64_t,std::uint64_t> key;
+    std::uint64_t object=0;
+    std::size_t payload_bytes=0;
+  };
   struct NameChange {
     std::optional<std::uint64_t> expected,replacement;
   };
@@ -1013,6 +1026,10 @@ class IndexedVolumeTransaction final {
   std::map<std::pair<std::uint64_t,std::uint64_t>,ExtentEdit> extents_;
   std::vector<std::uint64_t> created_;
   std::size_t payload_bytes_=0;
+  std::unique_ptr<std::byte[]> reversion_bytes_;
+  std::array<ReversionOriginal,reversion_slots> reversions_{};
+  std::size_t reversion_count_=0;
+  bool capture_reversions_=false;
   mutable std::optional<AncestorInodes> checked_ancestors_;
 
   PagedStoreInfo healthy_checkpoint() const {
@@ -1484,6 +1501,37 @@ class IndexedVolumeTransaction final {
     n.size=size;
   }
 
+  void retain_reversion_original(std::pair<std::uint64_t,std::uint64_t> key,const ExtentEdit& extent) noexcept {
+    if(!capture_reversions_ || extent.dirty || !extent.base || !extent.original ||
+        reversion_count_==reversions_.size())return;
+    // load_extent already decoded and verified this record from source_. No
+    // reread, hash shortcut, cross-generation cache or required allocation.
+    const auto payload=extent.payload();
+    if(payload.empty() || payload.size()>kNativeExtentBytes)return;
+    if(!reversion_bytes_)
+      reversion_bytes_.reset(new(std::nothrow) std::byte[reversion_slots*kNativeExtentBytes]);
+    if(!reversion_bytes_){capture_reversions_=false;return;}
+    const auto slot=reversion_count_++;
+    reversions_[slot]={key,*extent.original,payload.size()};
+    std::ranges::copy(payload,reversion_bytes_.get()+slot*kNativeExtentBytes);
+  }
+
+  bool reversion_matches(std::pair<std::uint64_t,std::uint64_t> key,const ExtentEdit& extent,
+      const IndexedInodeInput& result,std::uint64_t original_size) const noexcept {
+    if(!extent.original || !reversion_count_)return false;
+    const auto begin=key.second*kNativeExtentBytes;
+    if(begin>=original_size || begin>=result.size ||
+        (std::min)(original_size-begin,std::uint64_t{kNativeExtentBytes})!=
+        (std::min)(result.size-begin,std::uint64_t{kNativeExtentBytes}))return false;
+    for(std::size_t slot=0;slot<reversion_count_;++slot) {
+      const auto& saved=reversions_[slot];
+      if(saved.key!=key || saved.object!=*extent.original)continue;
+      return std::ranges::equal(extent.payload(),std::span<const std::byte>(
+          reversion_bytes_.get()+slot*kNativeExtentBytes,saved.payload_bytes));
+    }
+    return false;
+  }
+
   void write_file(const IndexedInodeInput& n,std::uint64_t offset,std::span<const std::byte> bytes) {
     if(n.directory)fail(Code::is_directory,"cannot write indexed directory");
     if(bytes.size()>(std::numeric_limits<std::uint64_t>::max)()-offset)
@@ -1500,6 +1548,7 @@ class IndexedVolumeTransaction final {
       const auto overlap=old.size()>within?(std::min)(count,old.size()-within):0;
       if((overlap && !std::ranges::equal(input.first(overlap),old.subspan(within,overlap))) ||
           std::ranges::any_of(input.subspan(overlap),[](std::byte b){return b!=std::byte{};})) {
+        retain_reversion_original({n.inode,position/kNativeExtentBytes},extent);
         if(old.size()<within+count)resize(extent,within+count);
         std::ranges::copy(input,extent.writable_payload().subspan(within).begin());
         extent.dirty=true;

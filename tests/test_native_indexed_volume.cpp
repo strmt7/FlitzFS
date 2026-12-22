@@ -2286,6 +2286,106 @@ void indexed_append_forecast_transfer() {
   }
 }
 
+void indexed_group_write_reversion(bool reuse_expected) {
+  constexpr auto block=kNativeExtentBytes;
+  constexpr std::size_t first=block-3;
+  const NativeBasicMetadata basic{11,22,33,44,0x20};
+  auto left=data(block,831),right=data(block,836);
+  left.back()=std::byte{0x5a};right.back()=std::byte{0xa5};
+  auto left_peer=left,right_peer=right;
+  left_peer[2048]^=std::byte{1};right_peer[3072]^=std::byte{2};
+  auto original=left;
+  original.insert(original.end(),right.begin(),right.end());
+  Bytes first_edit(8,std::byte{0x17}),overlap(4,std::byte{0x89});
+  for(std::size_t i=0;i<first_edit.size();++i)
+    if(first_edit[i]==original[first+i])first_edit[i]^=std::byte{1};
+  const Bytes restore(original.begin()+static_cast<std::ptrdiff_t>(first),
+      original.begin()+static_cast<std::ptrdiff_t>(first+first_edit.size()));
+  auto different=restore;
+  different.back()^=std::byte{4};
+  for(auto unit:{4096U,65536U}) {
+    auto backing=empty();backing->failure_unit=unit;
+    auto writer=new_writer(backing);
+    const auto created=writer.apply(std::array{file_create("target"),file_write("target",0,original),
+        file_create("left"),file_write("left",0,left_peer),
+        file_create("right"),file_write("right",0,right_peer)}).created_inodes;
+    const auto target=created.at(0);
+    writer.set_basic_metadata(target,basic);
+    const std::array<NativeExtentSelection,2> group_left{{{target,0},{created.at(1),0}}};
+    const std::array<NativeExtentSelection,2> group_right{{{target,1},{created.at(2),0}}};
+    require(writer.compress_shared_base(group_left.front(),group_left).members==2 &&
+        writer.compress_shared_base(group_right.front(),group_right).members==2,
+        "write reversion fixture needs two distinct shared groups");
+    const auto placements=[&](const std::shared_ptr<Ram>& selected) {
+      const auto image=PagedObjectStoreSnapshot::open(selected,limits);
+      NativeNameIndex names(image);
+      std::array<std::array<std::uint64_t,5>,2> result{};
+      for(unsigned i=0;i<result.size();++i)
+        result[i][0]=names.find(native_extent_key(target,i)).value();
+      PagedPhysicalInspection::visit(image,[&](const auto& record) {
+        for(auto& row:result)if(row[0]==record.object_id)
+          row={record.object_id,record.primary,record.peer,record.header_bytes,record.stored_bytes};
+      });
+      require(result[0][1] && result[1][1] && result[0][2] && result[1][2],
+          "indexed write reversion requires both mirrored member placements");
+      return result;
+    };
+    const auto before=writer.snapshot();
+    const auto physical=placements(backing);
+    const auto work=before.workload_info().committed_input_bytes;
+    const auto data=backing->stable;
+    const auto writes=backing->calls;
+    const std::array refusal{file_write("target",first,first_edit),file_create("left")};
+    refuses(NativeFsErrorCode::already_exists,[&]{writer.apply(refusal);});
+    require(!writer.poisoned() && backing->calls==writes && backing->stable==data &&
+        writer.snapshot().sequence()==before.sequence() && placements(backing)==physical &&
+        writer.workload_info().committed_input_bytes==work,"refused later namespace step published an earlier write");
+    const std::array reverted{file_write("target",first,first_edit),file_write("target",first+1,overlap),
+        file_write("target",first,restore)};
+    const auto reverted_commit=writer.apply(reverted);
+    const auto after=writer.snapshot();
+    const auto groups=after.shared_base_info();
+    const auto reverted_placements=placements(backing);
+    require(reverted_commit.indexed_append && reverted_commit.indexed_append->retired_group_members==(reuse_expected?0U:2U) &&
+        !reverted_commit.indexed_append->retired_group_bases && groups.members==(reuse_expected?4U:2U) &&
+        groups.bases==2 && (reverted_placements[0]==physical[0])==reuse_expected &&
+        (reverted_placements[1]==physical[1])==reuse_expected,
+        "byte-exact final reversion had unexpected shared member placement");
+    require(after.sequence()==before.sequence()+1 && after.stat_inode(target).modified_sequence==after.sequence() &&
+        after.basic_metadata(target)==basic && after.workload_info().committed_input_bytes==
+        work+first_edit.size()+overlap.size()+restore.size(),
+        "write reversion skipped ordinary metadata or accepted logical-work accounting");
+    const auto reopened=NativeFilesystemSnapshot::open_image(image(backing->stable,unit),indexed);
+    reopened.verify_all();
+    require(reopened.read("target",0,2*block)==original && reopened.read("left",0,block)==left_peer &&
+        reopened.read("right",0,block)==right_peer,"reverted bytes or peer contents failed independent reopen");
+    // Independently start the changed-final case at the same grouped checkpoint.
+    // The control's previous reverted branch has intentionally lost two references.
+    auto negative=image(data,unit);
+    const auto generation=PagedObjectStoreSnapshot::open(negative,limits).info().generation;
+    auto negative_writer=NativeFilesystemWriter::resume(PagedObjectStoreWriter::resume(negative,identity(),generation,limits,raw));
+    require(placements(negative)==physical && negative_writer.snapshot().sequence()==before.sequence(),
+        "changed-final branch did not start at the same grouped checkpoint");
+    const std::array changed{file_write("target",first,first_edit),file_write("target",first,different)};
+    const auto changed_commit=negative_writer.apply(changed);
+    const auto changed_placements=placements(negative);
+    const auto different_image=NativeFilesystemSnapshot::open_image(image(negative->stable,unit),indexed);
+    different_image.verify_all();
+    auto expected=original;expected[first+different.size()-1]^=std::byte{4};
+    require(changed_commit.indexed_append && changed_commit.indexed_append->retired_group_members==(reuse_expected?1U:2U) &&
+        !changed_commit.indexed_append->retired_group_bases && (changed_placements[0]==physical[0])==reuse_expected &&
+        changed_placements[1]!=physical[1] && different_image.shared_base_info().members==(reuse_expected?3U:2U) &&
+        different_image.shared_base_info().bases==2 &&
+        different_image.read("target",0,2*block)==expected && after.read("target",0,2*block)==original &&
+        different_image.read("left",0,block)==left_peer && different_image.read("right",0,block)==right_peer,
+        "mixed exact/nonexact final comparison lost changed bytes or produced unexpected placement");
+    std::cout<<"indexed_group_reversion arm="<<(reuse_expected?"candidate":"stock")<<" unit="<<unit
+        <<" reverted_retired="<<reverted_commit.indexed_append->retired_group_members
+        <<" changed_retired="<<changed_commit.indexed_append->retired_group_members
+        <<" exact_recovery=1 refusal_unchanged=1\n";
+  }
+}
+
 void indexed_inline_transitions(NativeIndexedDataLayout layout=NativeIndexedDataLayout::inline_small_files) {
   using Error=NativeFsErrorCode;
   const auto original=payload(174);
@@ -4147,6 +4247,12 @@ int main(int argc,char** argv) {
       indexed_ownership_shadow();
       indexed_ownership_recovery();
       return 0;
+    }
+    if(argc==3 && std::string_view(argv[1])=="--group-write-reversion") {
+      const auto arm=std::string_view(argv[2]);
+      require(arm=="stock" || arm=="candidate","unknown write reversion arm");
+      indexed_group_write_reversion(arm=="candidate");
+      return std::cout.flush()?0:1;
     }
     if(argc==2 && std::string_view(argv[1])=="--path-list-query") {
       for(auto unit:{4096U,65536U})indexed_path_list_query(unit);
