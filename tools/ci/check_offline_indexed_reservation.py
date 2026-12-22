@@ -17,6 +17,11 @@ import tempfile
 
 IMAGE_CAP = 16 * 1024 * 1024
 EXE_CAP = 32 * 1024 * 1024
+STOCK_RUNNER_BYTES = 20738
+STOCK_RUNNER_LINEFEEDS = 417
+STOCK_RUNNER_GIT = "892d27c1368a88272e7e4cbdab427582ddae6a9b"
+STOCK_RUNNER_SHA256 = "92a32885381d3aa939aaff8f242e1d2eb4d93020bc72783728f92e3e685667ef"
+STOCK_RUNNER_RAW_CAP = STOCK_RUNNER_BYTES + STOCK_RUNNER_LINEFEEDS
 WRITER = "--disposable-offline-reservation-write"
 READER = "--disposable-offline-reservation-read"
 
@@ -35,6 +40,45 @@ def role(path, kind):
 
 def file_instance(item):
     return item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns
+
+
+def require_exact_ordinary_path(path, label):
+    # Check the literal ordinary role before resolving it. No alternate names.
+    try:
+        if not path.is_absolute():
+            raise ValueError(label)
+        before = role(path, stat.S_ISREG)
+        resolved = path.resolve(strict=True)
+        if resolved != path or not resolved.samefile(path) or \
+                file_instance(role(resolved, stat.S_ISREG)) != file_instance(before):
+            raise ValueError(label)
+    except (OSError, RuntimeError, ValueError):
+        raise RuntimeError(label) from None
+    return file_instance(before)
+
+
+def verified_stock_runner(stream, opened):
+    raw = stream.read(STOCK_RUNNER_RAW_CAP + 1)
+    need(0 < len(raw) == opened[2] <= STOCK_RUNNER_RAW_CAP,
+         "exact-hosted-stock-runner-read")
+    if b"\r" in raw:
+        remaining = raw.replace(b"\r\n", b"")
+        need(b"\r" not in remaining and b"\n" not in remaining,
+             "mixed-or-bare-stock-runner-line-endings")
+        body = raw.replace(b"\r\n", b"\n")
+        endings = "CRLF"
+    else:
+        body = raw
+        endings = "LF"
+    sha = hashlib.sha256(body).hexdigest()
+    git_obj = b"blob " + str(len(body)).encode("ascii") + b"\0" + body
+    need(len(body) == STOCK_RUNNER_BYTES and body.count(b"\n") == STOCK_RUNNER_LINEFEEDS and
+         sha == STOCK_RUNNER_SHA256 and
+         hashlib.sha1(git_obj, usedforsecurity=False).hexdigest() == STOCK_RUNNER_GIT,
+         "exact-hosted-stock-runner-git-body")
+    return {"canonicalGitBlob": STOCK_RUNNER_GIT, "canonicalSha256": sha,
+            "checkoutLineEndings": endings, "rawBytes": len(raw),
+            "rawSha256": hashlib.sha256(raw).hexdigest()}
 
 
 def known_ntfs(temp):
@@ -159,18 +203,22 @@ def main():
     repository = Path(__file__).resolve().parents[2]
     exe = repository / "build-portable" / "Release" / "flitzfs_native_volume_file_tests.exe"
     runner = repository / "tools" / "dev" / "windows_run.py"
-    need(exe.resolve(strict=True) == exe and runner.resolve(strict=True) == runner and
-         role(runner, stat.S_ISREG).st_size == 20738, "exact-current-runner-roles")
+    exe_before = require_exact_ordinary_path(exe, "exact-hosted-native-executable-path")
+    runner_before = require_exact_ordinary_path(runner, "exact-hosted-stock-runner-path")
     temp = Path(os.environ["RUNNER_TEMP"])
     k = known_ntfs(temp)
-    root = Path(tempfile.mkdtemp(prefix="flitzfs-offline-indexed-reservation-", dir=temp))
-    role(root, stat.S_ISDIR)
-    fixture = root / "volume"
-    jobs = root / "jobs"
-    fixture.mkdir()
-    jobs.mkdir()
-    image = fixture / "volume.flfs"
-    with exact_shared_read(k, exe, EXE_CAP) as (image_actor, actor):
+    with exact_shared_read(k, runner, STOCK_RUNNER_RAW_CAP) as (runner_stream, runner_stat), \
+         exact_shared_read(k, exe, EXE_CAP) as (image_actor, actor):
+        need(runner_stat == runner_before and actor == exe_before,
+             "same-hosted-held-runner-and-executable")
+        runner_proof = verified_stock_runner(runner_stream, runner_stat)
+        root = Path(tempfile.mkdtemp(prefix="flitzfs-offline-indexed-reservation-", dir=temp))
+        role(root, stat.S_ISDIR)
+        fixture = root / "volume"
+        jobs = root / "jobs"
+        fixture.mkdir()
+        jobs.mkdir()
+        image = fixture / "volume.flfs"
         exe_sha = sha_exact(image_actor, actor[2])
         output, wrote = run_selected(runner, jobs, exe, [WRITER, str(fixture)])
         match = re.fullmatch(rb"PASS: 13 isolated offline reservation writer checks sequence=([1-9][0-9]{0,18}) inode=([1-9][0-9]{0,18})\r\n", output)
@@ -190,6 +238,7 @@ def main():
               "committedSequence": int(sequence), "committedInode": int(inode), "payloadBytes": 65555,
               "exactBackingBytes": known[2], "exactBackingSha256": before, "sameBackingAfterReader": True,
               "readerAdmittedShareReadOnly": True, "testedExecutableSha256": exe_sha, "writer": wrote, "reader": read,
+              "stockRunnerBody": runner_proof,
               "ownedBackingRetired": True, "mountOrPowerLossClaim": False}
     need(re.fullmatch(r"[a-f0-9]{40}", result["commit"]), "exact-current-commit-form")
     with (root / "offline-indexed-reservation.json").open("x", encoding="ascii", newline="\n") as out:
