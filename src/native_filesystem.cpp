@@ -697,8 +697,9 @@ struct Stage {
     else n.extents.try_emplace(index,0);
   }
   void coalesce_equal_extents() {
-    // One verified source object at a time, plus one representative. Digests
-    // propose candidates only; exact CPU byte comparison authorizes sharing.
+    // One verified source object at a time, plus one representative from this
+    // immutable staging snapshot. Digests propose candidates only; exact CPU
+    // byte comparison authorizes sharing.
     // The maps are bounded by the existing live-object/extent limits. No
     // encoded stream, GPU runtime, external dictionary or filename is a base.
     struct Representative {std::uint64_t object;std::uint32_t stored;};
@@ -708,6 +709,8 @@ struct Stage {
     std::map<std::uint64_t,std::uint32_t> costs;
     for(const auto& info:base.list(inventory_limit(model)))costs.emplace(info.id,info.stored_payload_bytes);
     std::size_t comparisons=0;
+    std::uint64_t cached_object=0;
+    Bytes cached_representative;
     for(const auto& [inode,n]:model.nodes)for(const auto& [index,object]:n.extents) {
       (void)inode;(void)index;
       if(resolved.contains(object))continue;
@@ -722,7 +725,15 @@ struct Stage {
         // Also bound adversarial hash-bucket work; no writes have occurred.
         if(comparisons>=kNativeMaxExtents)fail(Code::limit,"coalescing comparison budget");
         ++comparisons;
-        if(extent_bytes(base,original,groups.at(candidate).object)==bytes){selected=candidate;break;}
+        const auto representative=groups.at(candidate).object;
+        if(representative!=cached_object) {
+          // A cheaper or lower-ID object may have replaced this representative.
+          // Drop the previous buffer before decoding so no third extent is held.
+          Bytes{}.swap(cached_representative);
+          cached_representative=extent_bytes(base,original,representative);
+          cached_object=representative;
+        }
+        if(cached_representative==bytes){selected=candidate;break;}
       }
       if(selected==groups.size()) {
         groups.push_back({object,cost->second});candidates.push_back(selected);
