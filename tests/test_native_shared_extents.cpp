@@ -2,6 +2,8 @@
 #include <functional>
 #include <iostream>
 #include <optional>
+#include <span>
+#include <string_view>
 
 namespace {
 using namespace flitzfs;
@@ -84,6 +86,49 @@ void within_file_and_noop() {
   const auto different=unrelated->live;const auto different_calls=unrelated->calls;
   unique.coalesce_equal_extents();
   require(unrelated->live==different && unrelated->calls==different_calls,"different data shared a payload");
+}
+// Two logical blocks can alias a single immutable payload before a single write.
+void cross_alias_boundary(bool restore_first) {
+  constexpr auto extent=std::size_t(kNativeExtentBytes);
+  constexpr auto start=extent-5;
+  Bytes block(extent);
+  for(std::size_t i=0;i<extent;++i)block[i]=static_cast<std::byte>(1U+i%251U);
+  auto original=block;
+  original.insert(original.end(),block.begin(),block.end());
+  Bytes patch(original.begin()+start,original.begin()+start+12);
+  for(auto& byte:patch)byte^=std::byte{0xff};
+  const Bytes first_tail(original.begin()+start,original.begin()+extent);
+  auto expected=original;
+  const auto changed_start=restore_first?5U:0U;
+  std::copy(patch.begin()+changed_start,patch.end(),expected.begin()+start+changed_start);
+
+  auto ram=std::make_shared<Ram>();std::optional<NativeFilesystemSnapshot> retained;
+  std::uint64_t sequence=0,first_inode=0,peer_inode=0;
+  const auto objects=restore_first?3U:4U; // Namespace, unchanged peer payload, one or two new payloads.
+  {
+    auto fs=fresh(ram,StoreCompressionMode::raw);
+    const std::array<NativeFileMutation,4> seed{{
+        file_create("a"),file_create("b"),file_write("a",0,original),file_write("b",0,block)}};
+    fs.apply(seed);
+    const auto shared=fs.coalesce_equal_extents();
+    retained.emplace(fs.snapshot());
+    first_inode=retained->stat("a").inode;peer_inode=retained->stat("b").inode;
+    require(shared.storage.objects==2 && first_inode!=peer_inode,
+        "boundary fixture did not share the payload across both logical blocks and the peer");
+    const std::array<NativeFileMutation,2> updates{{
+        file_write("a",start,patch),file_write("a",start,first_tail)}};
+    const auto committed=fs.apply(std::span<const NativeFileMutation>(updates).first(restore_first?2U:1U));
+    sequence=committed.sequence;
+    require(sequence==retained->sequence()+1 && committed.storage.objects==objects,
+        "boundary write did not retain the exact private/shared payload count");
+    contents(fs.snapshot(),expected,block);
+  }
+  const auto cold=NativeFilesystemSnapshot::open(ObjectStoreSnapshot::open(image(ram->stable)));
+  require(cold.sequence()==sequence && cold.storage_info().objects==objects &&
+      cold.stat("a").inode==first_inode && cold.stat("b").inode==peer_inode,
+      "fresh reader selected different identities or shared storage");
+  contents(cold,expected,block);
+  contents(*retained,original,block);
 }
 void compact_and_resume(StoreCompressionMode mode) {
   auto ram=std::make_shared<Ram>();const auto block=data(kNativeExtentBytes,71);
@@ -237,9 +282,16 @@ void interrupted_transactions(StoreCompressionMode mode,bool after_sharing) {
   }
 }
 }
-int main() {
+int main(int argc,char** argv) {
   try {
-    within_file_and_noop();detached_lifetime();smallest_existing_encoding();malicious_namespace();
+    if(argc!=1) {
+      if(argc!=2 || std::string_view(argv[1])!="--cross-alias-boundary")return 2;
+      cross_alias_boundary(false);cross_alias_boundary(true);
+      std::cout<<"PASS: "<<checks<<" cross-alias boundary checks.\n";
+      return std::cout.flush()?0:1;
+    }
+    within_file_and_noop();cross_alias_boundary(false);cross_alias_boundary(true);
+    detached_lifetime();smallest_existing_encoding();malicious_namespace();
     for(auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic}) {
       sharing_and_mutation(mode);compact_and_resume(mode);
       interrupted_transactions(mode,false);interrupted_transactions(mode,true);
