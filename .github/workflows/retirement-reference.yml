@@ -12,11 +12,13 @@ permissions:
   actions: read
 jobs:
   source:
+    # Keep the existing check name independent of the hosted runner label.
+    name: ${{ format('source ({0})', matrix.os == 'windows-2025' && 'windows-2025-vs2026' || matrix.os) }}
     if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025-vs2026]
+        os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
@@ -42,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [held, closed]
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 25
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
