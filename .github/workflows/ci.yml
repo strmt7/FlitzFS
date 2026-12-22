@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   cpu:
+    # Keep the existing check name independent of the hosted runner label.
+    name: ${{ format('cpu ({0}, {1})', matrix.os == 'windows-2025' && 'windows-2025-vs2026' || matrix.os, matrix.zstd) }}
     strategy:
       fail-fast: false
       matrix:
@@ -14,7 +16,7 @@ jobs:
             zstd: 'ON'
           - os: ubuntu-24.04
             zstd: 'OFF'
-          - os: windows-2025-vs2026
+          - os: windows-2025
             zstd: 'OFF'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -259,7 +261,7 @@ jobs:
           if-no-files-found: warn
 
   windows-native:
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 26
     outputs:
       write_probe_artifact_id: ${{ steps.upload-write-probe.outcome == 'success' && steps.upload-write-probe.outputs.artifact-id || '' }}
@@ -390,7 +392,7 @@ jobs:
 
   windows-mount:
     needs: [windows-native]
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 20
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
@@ -552,7 +554,7 @@ jobs:
       fail-fast: false
       matrix:
         profile: [basic, mutations, delete, crash, restart, crash-restart, ram-handoff]
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 20
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'

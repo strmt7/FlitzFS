@@ -27,7 +27,7 @@ permissions:
   contents: read
 jobs:
   lineage:
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
     timeout-minutes: 55
     env:
       HISTORICAL_EXPLORER_COMMIT: 9340058d684446b522114b3ff133350e9b8a3b3c
