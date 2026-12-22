@@ -1,4 +1,5 @@
 #include "native_fs_fixture.hpp"
+#include <algorithm>
 #include <functional>
 #include <iostream>
 #include <optional>
@@ -209,6 +210,116 @@ void smallest_existing_encoding() {
       chosen->stored_payload_bytes==smallest->stored_payload_bytes,"larger first encoding selected as shared base");
   contents(fs.snapshot(),bytes,bytes);contents(old,bytes,bytes);
 }
+// Observe only ordinary complete flat-object reads before coalescing publishes.
+// On a successful flat read, each traced non-raw extent payload leads to one
+// codec decode in read_object. This is not a count of unrelated codec work.
+class CoalesceTrace final:public StoreByteIo {
+ public:
+  Ram ram;
+  mutable std::uint64_t raw_reads=0,encoded_reads=0;
+  mutable std::array<std::uint64_t,kStoreMaxObjects+1> reads_by_object{};
+  bool observing=false;
+  std::uint64_t extent() const override{return ram.extent();}
+  StoreIoContract contract() const noexcept override{return ram.contract();}
+  void admit_write(std::uint64_t end) override{ram.admit_write(end);}
+  void write_exact(std::uint64_t at,std::span<const std::byte> bytes) override {
+    observing=false;ram.write_exact(at,bytes);
+  }
+  void flush() override{ram.flush();}
+  void read_exact(std::uint64_t at,std::span<std::byte> bytes) const override {
+    ram.read_exact(at,bytes);
+    if(!observing)return;
+    if(next_ && at==next_->offset && bytes.size()==next_->bytes) {
+      if(next_->encoded)++encoded_reads;else ++raw_reads;
+      ++reads_by_object[next_->object];
+      next_.reset();
+      return;
+    }
+    next_.reset();
+    if(bytes.size()!=128 || std::string_view(reinterpret_cast<const char*>(bytes.data()),8)!="FLTXDAT1")
+      return;
+    const auto get=[&](std::size_t offset,unsigned width) {
+      std::uint64_t value=0;
+      for(unsigned i=0;i<width;++i)value|=std::uint64_t(std::to_integer<unsigned char>(bytes[offset+i]))<<(8*i);
+      return value;
+    };
+    const auto object=get(16,8);
+    if(object>1 && object<reads_by_object.size() && get(32,4)==kNativeExtentBytes && get(36,4))
+      next_=Payload{object,at+128,get(36,4),get(12,4)!=0};
+  }
+ private:
+  struct Payload {std::uint64_t object,offset,bytes;bool encoded;};
+  mutable std::optional<Payload> next_;
+};
+
+void coalescing_read_work() {
+  constexpr std::array<unsigned,16> order{0,1,0,0,0,0,0,0,1,1,1,1,1,1,0,1};
+  const std::array<Bytes,2> expected{Bytes(kNativeExtentBytes,std::byte{0x5a}),
+      Bytes(kNativeExtentBytes,std::byte{0xa5})};
+  const auto name=[](unsigned n){return "member-"+std::to_string(n);};
+  const auto populate_one=[&](NativeFilesystemWriter& fs,unsigned n) {
+    const std::array ops{file_create(name(n)),file_write(name(n),0,expected[order[n]])};
+    fs.apply(ops);
+  };
+  auto trace=std::make_shared<CoalesceTrace>();
+  {
+    auto writer=NativeFilesystemWriter::initialize(
+        ObjectStoreWriter::create(trace,identity(),{StoreCompressionMode::raw,6,false}));
+    populate_one(writer,0);populate_one(writer,1);
+  }
+  const auto generation=ObjectStoreSnapshot::open(trace).info().generation;
+  std::uint64_t calls=0,bytes=0;
+  std::array<std::uint64_t,2> cheapest_reads{};
+  {
+    auto writer=NativeFilesystemWriter::resume(
+        ObjectStoreWriter::resume(trace,identity(),generation,{StoreCompressionMode::automatic,6,false}));
+    for(unsigned i=2;i<order.size();++i)populate_one(writer,i);
+    const auto stored=ObjectStoreSnapshot::open(trace);
+    const auto old=writer.snapshot();
+    std::array<std::optional<StoreObjectInfo>,2> cheapest{};
+    unsigned raw=0,encoded=0;
+    for(const auto& record:stored.list())if(record.id!=1) {
+      const auto bytes=stored.read(record.id);
+      require(bytes==expected[0] || bytes==expected[1],"unplanned generated coalescing block");
+      const auto group=bytes==expected[0]?0U:1U;
+      if(record.stored_payload_bytes<kNativeExtentBytes)++encoded;else ++raw;
+      auto& best=cheapest[group];
+      if(!best || std::pair{record.stored_payload_bytes,record.id}<
+          std::pair{best->stored_payload_bytes,best->id})best=record;
+    }
+    require(raw==2 && encoded==14 && cheapest[0] && cheapest[1] &&
+        cheapest[0]->stored_payload_bytes<kNativeExtentBytes &&
+        cheapest[1]->stored_payload_bytes<kNativeExtentBytes,"fixture needs a later cheaper representative in both groups");
+    calls=trace->ram.read_calls;bytes=trace->ram.read_bytes;
+    trace->observing=true;
+    const auto shared=writer.coalesce_equal_extents();
+    trace->observing=false;
+    calls=trace->ram.read_calls-calls;bytes=trace->ram.read_bytes-bytes;
+    require(trace->raw_reads>=2 && trace->encoded_reads>=14,"coalescing failed to read each generated source extent");
+    for(std::size_t i=0;i<cheapest.size();++i)
+      cheapest_reads[i]=trace->reads_by_object.at(cheapest[i]->id);
+    require(cheapest_reads[0]>=3 && cheapest_reads[1]>=3,"replaced representative was not revalidated after interleaving");
+    require(shared.storage.objects==3 && shared.sequence==old.sequence()+1,"coalescing did not publish exactly two live extent objects");
+    const auto retained=ObjectStoreSnapshot::open(trace).list();
+    const auto has=[&](const StoreObjectInfo& wanted) {
+      return std::ranges::any_of(retained,[&](const auto& have) {
+        return have.id==wanted.id && have.stored_payload_bytes==wanted.stored_payload_bytes;
+      });
+    };
+    require(retained.size()==3 && has(*cheapest[0]) && has(*cheapest[1]),"coalescing changed the cheapest representative");
+    require(old.read(name(0),0,kNativeExtentBytes)==expected[0] &&
+        old.read(name(1),0,kNativeExtentBytes)==expected[1],"coalescing changed the previous snapshot");
+  }
+  auto cold=std::make_shared<Ram>();cold->live=trace->ram.stable;cold->stable=trace->ram.stable;
+  const auto restored=NativeFilesystemSnapshot::open(ObjectStoreSnapshot::open(cold));
+  restored.verify_all();
+  for(unsigned i=0;i<order.size();++i)
+    require(restored.read(name(i),0,kNativeExtentBytes)==expected[order[i]],"cold coalesced bytes differ from authored input");
+  std::cout<<"coalescing_read_work checks="<<checks<<" backing_calls="<<calls<<" backing_bytes="<<bytes
+      <<" raw_extent_reads="<<trace->raw_reads<<" encoded_extent_decodes="<<trace->encoded_reads
+      <<" first_rep_reads="<<cheapest_reads[0]<<" second_rep_reads="<<cheapest_reads[1]<<'\n';
+}
+
 std::uint64_t integer(const Bytes& bytes,std::size_t at,unsigned width) {
   if(at>bytes.size() || width>bytes.size()-at)throw std::runtime_error("fixture field bounds");
   std::uint64_t result=0;for(unsigned i=0;i<width;++i)
@@ -285,7 +396,13 @@ void interrupted_transactions(StoreCompressionMode mode,bool after_sharing) {
 int main(int argc,char** argv) {
   try {
     if(argc!=1) {
-      if(argc!=2 || std::string_view(argv[1])!="--cross-alias-boundary")return 2;
+      if(argc!=2)return 2;
+      const std::string_view selected=argv[1];
+      if(selected=="--coalescing-read-work") {
+        coalescing_read_work();
+        return std::cout.flush()?0:1;
+      }
+      if(selected!="--cross-alias-boundary")return 2;
       cross_alias_boundary(false);cross_alias_boundary(true);
       std::cout<<"PASS: "<<checks<<" cross-alias boundary checks.\n";
       return std::cout.flush()?0:1;
