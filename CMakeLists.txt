@@ -442,6 +442,12 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_paged_object_store COMMAND flitzfs_paged_store_tests)
   add_test(NAME bounded_paged_compact_roots COMMAND flitzfs_paged_store_tests --compact-roots)
   set_tests_properties(bounded_paged_object_store bounded_paged_compact_roots PROPERTIES TIMEOUT 90)
+  if(WIN32 AND FLITZFS_WITH_ZSTD AND FLITZFS_STORE_ZSTD_LINKS
+      AND FLITZFS_WITH_LZ4 AND FLITZFS_LZ4_INCLUDE AND FLITZFS_LZ4_LIBRARY)
+    add_test(NAME bounded_paged_pattern_kmp_suffix
+      COMMAND flitzfs_paged_store_tests --pattern-kmp-suffix)
+    set_tests_properties(bounded_paged_pattern_kmp_suffix PROPERTIES TIMEOUT 90)
+  endif()
   add_executable(flitzfs_native_paged_backend_tests tests/test_native_paged_backend.cpp)
   target_include_directories(flitzfs_native_paged_backend_tests PRIVATE src)
   target_link_libraries(flitzfs_native_paged_backend_tests PRIVATE flitzfs_core)

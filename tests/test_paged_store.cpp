@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <stdexcept>
 #include <string_view>
@@ -879,6 +880,66 @@ void codec_modes() {
   require(!reopened.info().stored_lz4_candidates && reopened.read(1)==repeated && reopened.read(2)==changed,
       "candidate accounting or stale input affected independent recovery");
 }
+void pattern_kmp_suffix() {
+  require(store_zstd_available() && store_lz4_available(),"matched native codec fixture requires both admitted codecs");
+  struct Spec {std::size_t length,period;bool late;};
+  constexpr std::array specs{Spec{4103,33,false},Spec{4104,33,false},Spec{8192,4096,false},
+      Spec{8193,33,false},Spec{8193,33,true},Spec{8193,4096,true}};
+  detail::StoreCodecEncoder cpu({StoreCompressionMode::fast,6,false});
+  detail::StoreCodecDecoder decoder;
+  std::vector<StoreMutation> batch;
+  for(const auto& item:specs) {
+    // False prefix nomination at 16, genuine period larger than 24.
+    Bytes motif(item.period);
+    for(std::size_t i=0;i<motif.size();++i)motif[i]=static_cast<std::byte>((29*i+23)%117+1);
+    motif[0]=std::byte{0xa5};
+    std::copy_n(motif.begin(),8,motif.begin()+16);
+    motif[24]=std::byte{0xfe};
+    Bytes input(item.length);
+    for(std::size_t i=0;i<input.size();++i)input[i]=motif[i%motif.size()];
+    if(item.late)input.back()^=std::byte{0x80};
+    std::size_t first=0;
+    for(std::size_t period=1;period<=detail::kStoreMaxPatternBytes && !first;++period) {
+      auto i=period;
+      while(i<input.size() && input[i]==input[i-period])++i;
+      if(i==input.size())first=period;
+    }
+    require(first==(item.late?0:item.period),"independent shortest period or late mismatch changed");
+    const auto input_view=std::span<const std::byte>(input);
+    // The existing CPU comparator's fast-policy call disables LZ4 for this
+    // arm, making expected overlap/motif bytes independent of both codecs.
+    const auto baseline=cpu.compare_lz4_with_cpu(input_view,(std::numeric_limits<std::size_t>::max)());
+    require(baseline && baseline->codec==(item.late?detail::kStoreRaw:detail::kStorePattern) &&
+        baseline->payload==(item.late?input:motif),"built-in CPU period selection or payload changed");
+    require(decoder.decode(baseline->codec,baseline->payload,static_cast<std::uint32_t>(input.size()))==input,
+        "built-in CPU recovery differed from independent bytes");
+    batch.push_back({batch.size()+1,false,std::move(input)});
+  }
+  for(const auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic,StoreCompressionMode::fast}) {
+    detail::StoreCodecEncoder encoder({mode,6,false});
+    std::array<unsigned,5> codec_counts{};
+    for(const auto& mutation:batch) {
+      const auto encoding=encoder.encode(std::span<const std::byte>(mutation.bytes));
+      require(encoding.codec<codec_counts.size() &&
+          decoder.decode(encoding.codec,encoding.payload,static_cast<std::uint32_t>(mutation.bytes.size()))==mutation.bytes,
+          "actual configured encoder did not round trip");
+      ++codec_counts[encoding.codec];
+    }
+    auto ram=std::make_shared<Ram>();auto writer=create(ram,mode);
+    const auto committed=writer.commit(batch);
+    require(committed.objects==batch.size() && !committed.stored_lz4_candidates,"unexpected committed object/advice count");
+    auto cold=PagedObjectStoreSnapshot::open(image(ram->stable),limits);
+    require(cold.info().generation==committed.generation,"cold checkpoint generation differs");
+    for(const auto& mutation:batch)require(cold.read(mutation.id)==mutation.bytes,"cold exact payload changed");
+    cold.verify_all();
+    const auto stamp=detail::record_digest(ram->stable);
+    std::cout<<"pattern_mode="<<static_cast<unsigned>(mode)<<" codecs=";
+    for(const auto count:codec_counts)std::cout<<count<<'/';
+    std::cout<<" payload="<<cold.info().stored_payload_bytes<<" physical="<<cold.info().physical_end<<" image=";
+    for(std::size_t at=0;at<stamp.size();at+=8)std::cout<<std::hex<<get64(stamp,at)<<'/';
+    std::cout<<std::dec<<'\n';
+  }
+}
 void verified_lz4_allocation() {
   if(!store_lz4_available() || !store_zstd_available())return;
   constexpr StoreCompressionOptions automatic{StoreCompressionMode::automatic,3,false};
@@ -1102,6 +1163,7 @@ int main(int argc,char** argv) {
       failure_matrix(65536,true,PagedStoreBankLayout::shared);
     }
     else if(argc==2 && std::string_view(argv[1])=="--ordered-leaf-merge")ordered_leaf_merge();
+    else if(argc==2 && std::string_view(argv[1])=="--pattern-kmp-suffix")pattern_kmp_suffix();
     else if(argc==1) {append_write_accounting();append_write_accounting(PagedStoreBankLayout::shared);
       append_projection_controls();append_demand_boundaries();
       failure_matrix(65536,true,PagedStoreBankLayout::shared);paged_coherence_catalog();
