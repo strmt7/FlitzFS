@@ -1371,6 +1371,80 @@ bool same_directory_record(const NativeDirectoryRecord& left,const NativeDirecto
       left.state.reserved_bytes==right.state.reserved_bytes;
 }
 
+void indexed_path_list_query(std::uint32_t unit) {
+  auto seed=empty();seed->failure_unit=unit;
+  auto writer=NativeFilesystemWriter::initialize_indexed(
+      PagedObjectStoreWriter::create_mirrored(seed,identity(),limits,raw),
+      NativeIndexedDataLayout::packed_small_file_inodes);
+  constexpr unsigned entries=129;
+  writer.apply(std::array{file_create("Outer",true),file_create("Outer/Nested",true),
+      file_create("Outer/Other",true),file_create("Outer/Other/untouched")});
+  for(unsigned first=0;first<entries;first+=16) {
+    std::vector<NativeFileMutation> batch;
+    for(unsigned i=first;i<(std::min)(first+16,entries);++i) {
+      auto name="Outer/Nested/"+file(i);
+      batch.push_back(file_create(name));
+      if(i%64==0)batch.push_back(file_write(name,0,payload(i)));
+    }
+    writer.apply(batch);
+  }
+  constexpr auto path="outer/NESTED";
+  const auto measure=[](const Ram& medium){return std::pair{medium.read_calls,medium.read_bytes};};
+  const auto delta=[](auto end,auto start){return std::pair{end.first-start.first,end.second-start.second};};
+  auto control=image(seed->stable,unit);
+  const auto store=PagedObjectStoreSnapshot::open(control,limits);
+  const IndexedVolumeView split(store,store.read(1,kIndexedVolumeRootMaximumBytes));
+  auto start=measure(*control);
+  const auto baseline=split.list_all(split.resolve(path).inode);
+  const auto baseline_work=delta(measure(*control),start);
+
+  auto current=image(seed->stable,unit);
+  const auto snapshot=NativeFilesystemSnapshot::open(PagedObjectStoreSnapshot::open(current,limits));
+  start=measure(*current);
+  const auto rows=snapshot.list(path);
+  const auto work=delta(measure(*current),start);
+  const auto same=[](const NativeFileInfo& a,const NativeFileInfo& b) {
+    return a.inode==b.inode && a.parent==b.parent && a.logical_bytes==b.logical_bytes &&
+        a.created_sequence==b.created_sequence && a.modified_sequence==b.modified_sequence &&
+        a.directory==b.directory && a.path==b.path;
+  };
+  require(rows.size()==entries && std::ranges::equal(rows,baseline,same),
+      "path-scoped indexed listing changed ordered metadata");
+  for(unsigned i=0;i<entries;++i)
+    require(rows[i].path=="Outer/Nested/"+file(i) && !rows[i].directory &&
+        rows[i].logical_bytes==(i%64==0?17U:0U),"path-scoped indexed listing differs from authored names or sizes");
+  require(work.first<baseline_work.first && work.second<baseline_work.second,
+      "path resolution and directory listing did not share checked metadata");
+
+  const auto missing=[&](std::string_view name,bool parent) {
+    try{(void)snapshot.list(name);}
+    catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::not_found && error.missing_parent()==parent,
+          "path-scoped listing changed missing-name or missing-parent status");
+      return;
+    }
+    throw std::runtime_error("absent indexed directory unexpectedly listed");
+  };
+  missing("Outer/Nested/absent",false);
+  missing("Outer/absent/child",true);
+  refuses(NativeFsErrorCode::not_directory,[&]{(void)snapshot.list("Outer/Nested/"+file(0));});
+  start=measure(*current);
+  require(std::ranges::equal(snapshot.list(path),rows,same) &&
+      delta(measure(*current),start)==work,"path listing retained query state across calls");
+  require(current->writes==0 && current->flushes==0 && current->live==seed->stable,
+      "path listing mutated the ordinary valid backing");
+
+  auto unavailable=image(seed->stable,unit);
+  const auto failed=NativeFilesystemSnapshot::open(PagedObjectStoreSnapshot::open(unavailable,limits));
+  unavailable->maximum_read_bytes=0; // Refuse the backing read; do not corrupt an image.
+  refuses(NativeFsErrorCode::storage_failure,[&]{(void)failed.list(path);});
+  require(unavailable->writes==0 && unavailable->flushes==0 && unavailable->live==seed->stable,
+      "path listing storage refusal mutated the backing");
+  std::cout<<"indexed_path_list_query unit="<<unit<<" entries="<<entries
+      <<" split_reads="<<baseline_work.first<<" path_reads="<<work.first
+      <<" split_bytes="<<baseline_work.second<<" path_bytes="<<work.second<<'\n';
+}
+
 // Exercise the short first-batch boundary and a wide directory whose
 // neighboring parents share name pages. Compare all fields with public pages.
 void indexed_full_listing_matrix(std::uint32_t unit,NativeIndexedDataLayout layout,bool shuffled=true,
@@ -4074,6 +4148,10 @@ int main(int argc,char** argv) {
       indexed_ownership_recovery();
       return 0;
     }
+    if(argc==2 && std::string_view(argv[1])=="--path-list-query") {
+      for(auto unit:{4096U,65536U})indexed_path_list_query(unit);
+      return 0;
+    }
     if(argc==2 && (std::string_view(argv[1])=="--full-listing-matrix" ||
         std::string_view(argv[1])=="--directory-query-scope-matrix")) {
       const bool query_scope=std::string_view(argv[1])=="--directory-query-scope-matrix";
@@ -4081,6 +4159,7 @@ int main(int argc,char** argv) {
         for(auto layout:{NativeIndexedDataLayout::extents,NativeIndexedDataLayout::packed_small_file_inodes})
           indexed_full_listing_matrix(unit,layout,true,query_scope);
         indexed_full_listing_matrix(unit,NativeIndexedDataLayout::packed_small_file_inodes,false,query_scope);
+        if(!query_scope)indexed_path_list_query(unit);
       }
       return 0;
     }
