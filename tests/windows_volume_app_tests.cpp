@@ -783,18 +783,68 @@ HWND find_window(DWORD pid) {
   },reinterpret_cast<LPARAM>(&context));
   return context.window;
 }
-LRESULT send(HWND window,UINT message,WPARAM w=0,LPARAM l=0) {
+LRESULT send(HWND window,UINT message,WPARAM w=0,LPARAM l=0,DWORD wait_ms=1000,
+    const char* phase=nullptr) {
   DWORD_PTR result=0;
   const auto control=GetDlgCtrlID(window);
   SetLastError(ERROR_SUCCESS);const auto started=GetTickCount64();
-  const auto dispatched=SendMessageTimeoutW(window,message,w,l,SMTO_ABORTIFHUNG|SMTO_BLOCK,1000,&result);
+  const UINT flags=SMTO_ABORTIFHUNG|SMTO_BLOCK|(phase?SMTO_ERRORONEXIT:0U);
+  const auto dispatched=SendMessageTimeoutW(window,message,w,l,flags,wait_ms,&result);
   if(!dispatched) {
     const auto error=GetLastError();
-    throw std::runtime_error("GUI message failed: control="+std::to_string(control)+
+    const auto prefix=phase?std::string{"GUI initial-editor phase="}+phase+
+        (error==ERROR_TIMEOUT?" timeout, outcome unobserved: ":" dispatch failed, outcome unobserved: "):
+        std::string{"GUI message failed: "};
+    throw std::runtime_error(prefix+"control="+std::to_string(control)+
         " message="+std::to_string(message)+" Win32="+std::to_string(error)+
         " elapsed_ms="+std::to_string(GetTickCount64()-started));
   }
   return static_cast<LRESULT>(result);
+}
+constexpr DWORD initial_editor_wait(ULONGLONG now,ULONGLONG deadline,DWORD cap) noexcept {
+  if(now>=deadline)return 0;
+  const auto remaining=deadline-now;
+  return remaining>cap?cap:static_cast<DWORD>(remaining);
+}
+static_assert(initial_editor_wait(0,10000,3000)==3000);
+static_assert(initial_editor_wait(9999,10000,3000)==1);
+static_assert(initial_editor_wait(10000,10000,3000)==0);
+static_assert(initial_editor_wait(10001,10000,3000)==0);
+static_assert(initial_editor_wait(0,0xffffffffffffffffULL,3000)==3000);
+LRESULT initial_editor_send(HWND editor,UINT message,WPARAM w,LPARAM l,ULONGLONG deadline,
+    DWORD cap,const char* phase) {
+  const auto budget=initial_editor_wait(GetTickCount64(),deadline,cap);
+  if(!budget)
+    throw std::runtime_error(std::string{"GUI initial-editor phase="}+phase+" deadline before dispatch");
+  return send(editor,message,w,l,budget,phase);
+}
+void set_initial_editor(HWND window,DWORD expected_pid,ULONGLONG deadline,const std::wstring& payload) {
+  constexpr int editor_id=112;
+  const auto editor=GetDlgItem(window,editor_id);
+  require(editor!=nullptr,"GUI initial editor control missing");
+  const auto verify=[&]{
+    DWORD owner=0,editor_owner=0;
+    const auto window_thread=GetWindowThreadProcessId(window,&owner);
+    const auto editor_thread=GetWindowThreadProcessId(editor,&editor_owner);
+    wchar_t kind[16]{};
+    require(expected_pid && window_thread && window_thread==editor_thread &&
+        owner==expected_pid && editor_owner==expected_pid && GetDlgItem(window,editor_id)==editor &&
+        GetParent(editor)==window && IsWindowVisible(editor) && IsWindowEnabled(editor) &&
+        GetClassNameW(editor,kind,16)>0 && CompareStringOrdinal(kind,-1,L"Edit",-1,TRUE)==CSTR_EQUAL,
+        "GUI initial editor owner, class or enabled role unavailable");
+  };
+  verify();
+  (void)initial_editor_send(editor,WM_NULL,0,0,deadline,1000,"ready");
+  verify();
+  require(initial_editor_send(editor,WM_SETTEXT,0,reinterpret_cast<LPARAM>(payload.c_str()),
+      deadline,3000,"set")==TRUE,"GUI initial editor rejected text");
+  verify();
+  // One spare data slot distinguishes an exact match from truncated extra content.
+  std::wstring actual(payload.size()+2,L'\0');
+  const auto copied=initial_editor_send(editor,WM_GETTEXT,actual.size(),
+      reinterpret_cast<LPARAM>(actual.data()),deadline,1000,"readback");
+  require(copied==static_cast<LRESULT>(payload.size()) &&
+      std::equal(payload.begin(),payload.end(),actual.begin()),"GUI initial editor text readback differs");
 }
 std::wstring text(HWND window) {
   const auto count=send(window,WM_GETTEXTLENGTH);
@@ -2109,7 +2159,7 @@ void gui_tests(const std::filesystem::path& app,const app_fixture::Budget& budge
           "GUI optimization-state diagnostic missing");
       send(GetDlgItem(window,111),WM_SETTEXT,0,reinterpret_cast<LPARAM>(L"qualification.txt"));
       const std::wstring payload=L"FlitzFS native GUI byte verification. 1234567890 \u03B1\u03B2 \U0001F680";
-      send(GetDlgItem(window,112),WM_SETTEXT,0,reinterpret_cast<LPARAM>(payload.c_str()));
+      set_initial_editor(window,observer->process_id(),deadline,payload);
       button(102);wait_status(L"New file saved and byte-verified.");
       require(send(GetDlgItem(window,110),LB_GETCOUNT)==1,"GUI file list");
       send(GetDlgItem(window,110),LB_SETCURSEL,0);
