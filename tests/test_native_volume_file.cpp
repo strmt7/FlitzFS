@@ -5577,7 +5577,7 @@ void dense_reclaim_growth_forecast() {
   }
 }
 
-void selected_file_recovery() {
+void selected_file_recovery(bool healthy_moves_only=false) {
   using Scope=NativeRecoveryScope;
   const auto prefix=data(3119,718);
   const auto suffix=data(701,580);
@@ -5611,6 +5611,7 @@ void selected_file_recovery() {
   };
   for(const auto unit:{4096U,65536U}) {
     for(unsigned layout=0;layout<3;++layout) {
+      if(healthy_moves_only && layout!=0)continue;
       const auto plain=layout==1?nullptr:empty(unit);
       const auto paired=layout==1?std::make_shared<SparseVolumeRam>(unit):nullptr;
       const std::shared_ptr<StoreByteIo> backing=layout==1?std::static_pointer_cast<StoreByteIo>(paired):plain;
@@ -5626,6 +5627,58 @@ void selected_file_recovery() {
         session.cleanup(file,false);
         session.close(file);
         put(session,"other",unrelated);
+      }
+      const auto move_fixture=[&] {
+        const auto initial=image(model.stable,unit),advanced=image(model.stable,unit);
+        const auto later_bytes=data(123,714);
+        {
+          auto writer=NativeVolumeFile::resume(advanced,volume,raw);
+          put(writer,"later",later_bytes);
+        }
+        // Move two healthy recovery readers without losing or leaking either backing lease.
+        const auto advanced_before=advanced->stable;
+        const auto advanced_writes=advanced->writes,advanced_flushes=advanced->flushes;
+        const auto invalid=[&](auto&& action,const char* message) {
+          bool refused=false;
+          try{action();}catch(const NativeFsError& error){refused=error.code()==NativeFsErrorCode::invalid_operation;}
+          require(refused,message);
+        };
+        const auto moved_from=[&](const NativeVolumeFile::RecoveryFile& file) {
+          invalid([&]{(void)file.entry();},"moved-from recovery retained its entry");
+          invalid([&]{(void)file.read(0,1);},"moved-from recovery retained read access");
+          invalid([&]{file.verify_source();},"moved-from recovery retained source verification");
+        };
+        {
+          auto original=NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);
+          auto moved=std::move(original);
+          moved_from(original);
+          check(moved);
+          invalid([&]{(void)NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);},
+              "move construction lost the selected recovery lease");
+
+          auto assigned=NativeVolumeFile::open_recovery_file(advanced,"later",Scope::selected_file,volume);
+          require(assigned.entry().logical_bytes==later_bytes.size() &&
+              assigned.read(0,static_cast<std::uint32_t>(later_bytes.size()))==later_bytes,
+              "replacement reader did not begin with the other valid entry");
+          assigned=std::move(moved);
+          moved_from(moved);
+          check(assigned);
+          invalid([&]{(void)NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);},
+              "move assignment lost the selected recovery lease");
+          const auto released=NativeVolumeFile::open_recovery_file(advanced,"later",Scope::selected_file,volume);
+          require(released.read(0,static_cast<std::uint32_t>(later_bytes.size()))==later_bytes,
+              "reopening the retired assignment target changed its bytes");
+          released.verify_source();
+        }
+        require(initial->live==model.stable && initial->stable==model.stable && !initial->writes && !initial->flushes &&
+            advanced->live==advanced_before && advanced->stable==advanced_before &&
+            advanced->writes==advanced_writes && advanced->flushes==advanced_flushes,
+            "moving native recovery readers changed a healthy backing");
+        return std::pair{initial,advanced};
+      };
+      if(healthy_moves_only) {
+        (void)move_fixture();
+        continue;
       }
       const auto durable=image(model.stable,unit);
       std::uint64_t strict_reads=0,selected_reads=0;
@@ -5674,11 +5727,7 @@ void selected_file_recovery() {
       }
       require(!durable->writes && !durable->flushes,"read-only continuation performed backing writes");
       if(layout==0) {
-        const auto initial=image(model.stable,unit),advanced=image(model.stable,unit);
-        {
-          auto writer=NativeVolumeFile::resume(advanced,volume,raw);
-          put(writer,"later",data(123,714));
-        }
+        const auto [initial,advanced]=move_fixture();
         const auto opened=NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);
         initial->live=advanced->stable;
         rejects([&]{opened.verify_source();},"selected recovery accepted a different image checkpoint");
@@ -7688,6 +7737,11 @@ int main(int argc,char** argv){
   try {
     if(argc==2 && std::string_view(argv[1])=="--emit-cpu-recovery-fixtures") {
       emit_cpu_recovery_fixtures();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--healthy-recovery-reader-move") {
+      selected_file_recovery(true);
+      std::cout<<"PASS: "<<checks<<" healthy native recovery reader ownership checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--selected-file-recovery") {
