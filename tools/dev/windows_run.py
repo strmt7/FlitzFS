@@ -108,6 +108,13 @@ def _finish_exit_grace(report: dict, active: int, request_cleanup) -> None:
     report["post_exit_grace"] = "cleanup_accepted"
 
 
+def _direct_windows_command_line_fits(line: str) -> bool:
+    """Check actual CreateProcessW UTF-16 code units, including its terminating NUL."""
+    # The complete native argument line has already been rendered. Preserve
+    # Windows path code units without re-quoting or invoking a shell.
+    return len(line.encode("utf-16-le", errors="surrogatepass")) // 2 + 1 <= 32767
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -133,7 +140,7 @@ def main() -> int:
     command[0] = str(executable.resolve(strict=True))
     _unattended_ctest(command)
     line = subprocess.list2cmdline(command)
-    if len(line) >= 32767:
+    if not _direct_windows_command_line_fits(line):
         parser.error("Windows command line exceeds its bound")
 
     kernel = C.WinDLL("kernel32", use_last_error=True)

@@ -1,10 +1,36 @@
 """Regression checks for non-interactive development command formation."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from windows_run import _OUTPUT_LIMIT_BYTES, _output_stop_reason, _unattended_ctest
+from windows_run import (
+    _OUTPUT_LIMIT_BYTES, _direct_windows_command_line_fits, _output_stop_reason, _unattended_ctest,
+)
+
+
+class DirectWindowsCommandEnvelope(unittest.TestCase):
+    def test_limit_counts_terminating_nul(self):
+        self.assertTrue(_direct_windows_command_line_fits("a" * 32766))
+        self.assertFalse(_direct_windows_command_line_fits("a" * 32767))
+
+    def test_supplementary_character_consumes_two_wide_code_units(self):
+        suffix = "\U0001F680"
+        self.assertTrue(_direct_windows_command_line_fits("a" * 32764 + suffix))
+        self.assertFalse(_direct_windows_command_line_fits("a" * 32765 + suffix))
+
+    def test_actual_rendered_quotes_count_toward_limit(self):
+        command = ["tool.exe", ("a" * 32753) + " b"]
+        self.assertEqual(len(subprocess.list2cmdline(command)), 32766)
+        self.assertTrue(_direct_windows_command_line_fits(subprocess.list2cmdline(command)))
+        command[1] += "a"
+        self.assertFalse(_direct_windows_command_line_fits(subprocess.list2cmdline(command)))
+
+    def test_win32_path_surrogate_code_units_are_not_reencoded_or_rejected(self):
+        suffix = "\ud800"
+        self.assertTrue(_direct_windows_command_line_fits("a" * 32765 + suffix))
+        self.assertFalse(_direct_windows_command_line_fits("a" * 32766 + suffix))
 
 
 class CTestArguments(unittest.TestCase):
