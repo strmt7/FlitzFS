@@ -1,7 +1,7 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="resources/brand/flitzfs-logo-dark.png">
-    <img src="resources/brand/flitzfs-logo-typed.png" alt="FlitzFS logo" width="760">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/flitzfs-cover-dark.svg">
+    <img src="docs/brand/flitzfs-cover-light.svg" alt="FlitzFS logo" width="760">
   </picture>
 </p>
 
@@ -10,11 +10,12 @@
 [![Windows checks](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&event=push&label=Windows%20checks&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
 [![Code scanning](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-codeql-source.yml?branch=main&event=workflow_dispatch&label=Code%20scanning&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-codeql-source.yml)
 [![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=workflow_dispatch&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
-[![Dependencies: Dependabot](https://img.shields.io/static/v1?label=Dependencies&message=Dependabot&color=555&style=flat)](https://github.com/strmt7/FlitzFS/security/dependabot)
 [![Commit activity](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS?label=Commit%20activity&style=flat)](https://github.com/strmt7/FlitzFS/commits/main)
 <!-- END FLITZ BADGES -->
 
-[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Licensing](LICENSING.md)
+[README](README.md) · [License](LICENSING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+[Documentation](docs/README.md)
 
 Workflow badges show the latest matching run on `main`, not coverage of every commit. Code scanning and workflow lint run on demand.
 
