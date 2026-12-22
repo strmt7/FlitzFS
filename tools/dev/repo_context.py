@@ -29,6 +29,7 @@ REVIEW_BYTES = 12 * 1024
 FULL_COMMIT = re.compile(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})")
 CHECKOUT_OVERRIDES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")
 CHECKOUT_OK = "FlitzFS checkout matches the expected HEAD and is clean."
+LOCAL_GIT = ("git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects")
 
 
 class ContextParser(argparse.ArgumentParser):
@@ -42,8 +43,7 @@ class ContextParser(argparse.ArgumentParser):
 
 def checkout_git(*args):
     result = subprocess.run(
-        ["git", "--no-optional-locks", "--no-lazy-fetch", "--no-replace-objects",
-         "-c", "core.fsmonitor=false", *args],
+        [*LOCAL_GIT, "-c", "core.fsmonitor=false", *args],
         cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=5,
     )
     if result.returncode or result.stderr:
@@ -85,7 +85,7 @@ def load(path):
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, timeout=5)
+    return subprocess.check_output([*LOCAL_GIT, *args], cwd=ROOT, stdin=subprocess.DEVNULL, timeout=5)
 
 
 def package_location(contract, package_id):
@@ -142,7 +142,7 @@ def _source_batch(inventory):
     """Validate the complete batch and index offsets into its original bytes."""
     index = dict.fromkeys(blob for _, blob in inventory)
     request = "".join(f"{blob}\n" for blob in index).encode("ascii")
-    result = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, timeout=5,
+    result = subprocess.run([*LOCAL_GIT, "cat-file", "--batch"], cwd=ROOT, timeout=5,
                             check=True, input=request, stdout=subprocess.PIPE)
     with BytesIO(result.stdout) as stream:
         for expected in index:
