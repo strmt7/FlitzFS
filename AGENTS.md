@@ -203,6 +203,9 @@ owner's pause and resume decisions.
    Reconfigure and rebuild an older sanitizer fixture before running it.
 4. Review lifecycle/resource cleanup and retain failures as well as successes.
    Repeat checks only after a change or unresolved failure justifies them.
+   For a reporting-only handoff, reference the owner's existing result only
+   when source, tool, platform and check scope still match. Keep failures and
+   unrun checks explicit. Required local, publication and final checks still apply.
 5. Do not add/bump product numbering, tags/releases, publish packages or call a
    development commit a release. The owner alone decides when to release.
 
