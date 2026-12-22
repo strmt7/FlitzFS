@@ -209,29 +209,39 @@ owner's pause and resume decisions.
 5. Do not add/bump product numbering, tags/releases, publish packages or call a
    development commit a release. The owner alone decides when to release.
 
-### GitHub publication
+### GitHub access, attribution, and publication
 
-Use the authenticated official GitHub connector to create development commits.
-Let the connector assign the author and committer. Inspect the real commit
-metadata to verify both fields before advancing the branch. When establishing
-the identity, create an empty connector commit using the exact current tree
-and parent and read back that commit. Keep credentials out of Git configuration,
-remotes, logs, and tracked files.
+- Use the authenticated official GitHub connector for ordinary published
+  development commits and other remote writes, including branch updates. Verify
+  the official current head, intended paths, and applicable checks first. Let
+  the connector set author and committer. Verify both on the actual commit against the
+  maintainer's approved GitHub identity, as well as the exact parent and tree,
+  before advancing the ref. Use an expected-head update with force disabled
+  and read the resulting ref back. Do not substitute an AI or automation identity
+  for the maintainer, fabricate attribution, or reassign a genuine contributor,
+  coauthor, provider-owned bot, or signature. Stop on an unexpected identity.
+- Prefer the connector for GitHub reads. Use an official, current, qualified
+  authenticated GitHub CLI read only when the connector cannot provide the
+  specific necessary evidence and the read is authorized. Do not use another
+  route to bypass an access denial, missing authorization, or hosted gate.
+  Report the specific missing capability. Keep credentials, private paths,
+  and account data out of repository files, Git configuration, and logs.
+- Local Git inspection, offline source and graph verification, builds, tests,
+  and required scanners remain part of the ordinary workflow. Verify-only
+  synthetic Git graphs and fixture commits stay local and do not move a public
+  ref. Connector publication does not replace local verification. If a
+  necessary operation is blocked, stop that operation while independent
+  authorized work continues.
+- History rewrites, ref deletions, tag or release changes, and exceptional
+  publication paths require separate explicit maintainer approval. Explain
+  why the ordinary connector path cannot perform the exact operation without
+  loss. Before any authorized rewrite, retain a verified recovery copy and
+  commit map; check every intended tree, parent order, message, timestamp,
+  and attribution; use an expected-head lease. Keep historical test evidence
+  bound to its original commits. A ref or identity change does not change
+  prior license grants.
 
-Review the worktree, select only verified files, and record the exact remote
-parent and tree. Create blobs for the intended changes, construct the new tree
-from that base, and independently compare its paths and hashes. Create the
-commit with the connector, then verify the parent, tree, and attribution.
-Advance `main` through the connector with the expected old head and force
-disabled. Fetch and synchronize local metadata after GitHub confirms the new
-head. Preserve unrelated index entries and working files.
-
-Pull requests and published-history rewrites require explicit owner
-authorization. Before an authorized rewrite, preserve a verified
-recovery bundle and check every tree, parent relationship, commit message, and
-timestamp. Use an expected-head lease. Report a specific connector limitation
-before choosing an exceptional publication method. Keep original commit IDs in
-historical test receipts and retain the migration map for future verification.
+For a specifically authorized identity check, an empty connector commit may use the exact current tree and parent solely as an unreferenced verification object; do not advance a ref just to establish identity. Keep changes and unrelated index entries intact when synchronizing after publication. Pull requests still require explicit maintainer approval.
 [Identity migration evidence](docs/evidence/git-identity-migration-2026-11-20.json)
 
 ## Product requirements and storage invariants
