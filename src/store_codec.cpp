@@ -99,7 +99,8 @@ std::size_t pattern_period(std::span<const std::byte> input) {
   }
   const auto period=n-prefix[n-1];
   if(!period || period>kStoreMaxPatternBytes || period>=input.size()) return 0;
-  if(std::memcmp(input.data()+period,input.data(),input.size()-period)!=0) return 0;
+  // KMP already established the period in [0,n). Check only the suffix.
+  if(n<input.size() && std::memcmp(input.data()+n-period,input.data()+n,input.size()-n)!=0) return 0;
   return period;
 }
 }
