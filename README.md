@@ -13,9 +13,7 @@
 [![Commit activity](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS?label=Commit%20activity&style=flat)](https://github.com/strmt7/FlitzFS/commits/main)
 <!-- END FLITZ BADGES -->
 
-[README](README.md) · [License](LICENSING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-[Documentation](docs/README.md)
+[README](README.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSING.md) · [Security](SECURITY.md) · [Documentation](docs/README.md)
 
 Workflow badges show the latest matching run on `main`, not coverage of every commit. Code scanning and workflow lint run on demand.
 
