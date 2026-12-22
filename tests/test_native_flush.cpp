@@ -6,6 +6,7 @@
 #include <iostream>
 #include <limits>
 #include <new>
+#include <string_view>
 
 namespace {
 using namespace flitzfs;
@@ -240,6 +241,196 @@ void barrier_failure(StoreCompressionMode mode,unsigned failure) {
   require(same(recovered.storage_info(),info) && recovered.read("f",0,100)==data(73,173) &&
       recovered.read("keep",0,100)==data(91,174),"flush failure lost an earlier acknowledgement");
 }
+// Private fixture-only transport model. No real Cache Manager or driver.
+// Do not place a Flitz-specific implementation into a provider project.
+enum class StrictKind {file, volume};
+enum class StrictGrant {none, file_only, file_and_real_volume};
+enum class StrictStage {idle, draining, ready, commit_pending, terminal};
+enum class StrictResult {pending, success, invalid_handle, wrong_receipt, unsupported,
+    cache_error, backend_error, canceled, incomplete};
+struct StrictRequest {
+  std::uint64_t mount, serial, generation, frontier;
+  StrictKind kind;
+  friend bool operator==(const StrictRequest&,const StrictRequest&)=default;
+};
+struct StrictModel {
+  StrictStage stage=StrictStage::idle;
+  StrictResult result=StrictResult::pending;
+  StrictRequest subject{};
+  unsigned due=0, seen=0, dispatches=0;
+  bool cache=false;
+
+  StrictResult stop(StrictResult r) {
+    if(stage!=StrictStage::terminal){stage=StrictStage::terminal;result=r;}
+    return result;
+  }
+  StrictResult admit(StrictRequest request,StrictGrant grant,bool volume_role,
+      std::uint64_t active_generation,unsigned preceding_write_mask) {
+    if(stage!=StrictStage::idle)return StrictResult::wrong_receipt;
+    if(grant!=StrictGrant::file_only && grant!=StrictGrant::file_and_real_volume)
+      return stop(StrictResult::unsupported);
+    if(request.kind==StrictKind::volume && grant!=StrictGrant::file_and_real_volume)
+      return stop(StrictResult::unsupported);
+    if((request.kind!=StrictKind::file && request.kind!=StrictKind::volume) ||
+        !request.mount || !request.serial || !request.frontier ||
+        (request.kind==StrictKind::file
+          ? volume_role || !request.generation || request.generation!=active_generation
+          : !volume_role || request.generation!=0))
+      return stop(StrictResult::invalid_handle);
+    subject=request;due=preceding_write_mask;stage=StrictStage::draining;
+    return result;
+  }
+  // Paging that originated in this drain extends its membership before Cache
+  // Manager completion seals it. A foreign/later write cannot fill a hole.
+  bool add_paging(const StrictRequest& q,unsigned slot) {
+    if(stage!=StrictStage::draining || cache || q!=subject || !slot ||
+        (slot&(slot-1)) || (due&slot))return false;
+    due|=slot;return true;
+  }
+  bool complete_write(const StrictRequest& q,unsigned slot) {
+    if(stage!=StrictStage::draining || q!=subject || !slot ||
+        (slot&(slot-1)) || !(due&slot) || (seen&slot))return false;
+    seen|=slot;if(cache && seen==due)stage=StrictStage::ready;
+    return true;
+  }
+  StrictResult close_cache(const StrictRequest& q,bool success) {
+    if(stage!=StrictStage::draining || q!=subject || cache)return StrictResult::wrong_receipt;
+    if(!success)return stop(StrictResult::cache_error);
+    cache=true;if(seen==due)stage=StrictStage::ready;
+    return result;
+  }
+  StrictResult begin_backend(const StrictRequest& q) {
+    if(q!=subject)return StrictResult::wrong_receipt;
+    if(stage!=StrictStage::ready)return StrictResult::incomplete;
+    ++dispatches;stage=StrictStage::commit_pending;return result;
+  }
+  StrictResult end_backend(const StrictRequest& q,StrictResult reply) {
+    if(q!=subject || stage!=StrictStage::commit_pending)return StrictResult::wrong_receipt;
+    if(reply!=StrictResult::success && reply!=StrictResult::backend_error &&
+        reply!=StrictResult::unsupported)return StrictResult::wrong_receipt;
+    return stop(reply);
+  }
+  void cancel(){(void)stop(StrictResult::canceled);}
+};
+
+void strict_provider_flush_model() {
+  using K=StrictKind;using G=StrictGrant;using R=StrictResult;using S=StrictStage;
+  const StrictRequest vol{1,11,0,9,K::volume};
+  const StrictRequest unjoined{2,11,0,9,K::volume};
+  const StrictRequest later{1,12,0,10,K::volume};
+  const StrictRequest wrong_frontier{1,11,0,10,K::volume};
+  const StrictRequest file{1,13,21,10,K::file};
+  {
+    StrictModel m;
+    require(m.admit(vol,G::file_and_real_volume,true,0,1U)==R::pending &&
+        m.add_paging(vol,2U) && !m.add_paging(unjoined,4U),
+        "strict volume did not own its scoped paging membership");
+    require(m.close_cache(vol,true)==R::pending && !m.add_paging(vol,4U) &&
+        m.begin_backend(vol)==R::incomplete && m.dispatches==0U,
+        "cache return replaced pending writes");
+    require(m.complete_write(vol,2U) && !m.complete_write(vol,2U) &&
+        !m.complete_write(later,1U) && !m.complete_write(wrong_frontier,1U) &&
+        m.begin_backend(vol)==R::incomplete,
+        "foreign or later work satisfied the older frontier");
+    require(m.complete_write(vol,1U) && m.stage==S::ready &&
+        m.begin_backend(vol)==R::pending && m.dispatches==1U &&
+        m.end_backend(unjoined,R::success)==R::wrong_receipt &&
+        m.end_backend(vol,R::success)==R::success &&
+        m.end_backend(vol,R::success)==R::wrong_receipt,
+        "exact backend request was not acknowledged once");
+  }
+  {
+    StrictModel m;
+    require(m.admit(vol,G::file_and_real_volume,false,0,0U)==R::invalid_handle && m.dispatches==0U,
+        "directory-root or missing file context impersonated a true volume");
+    auto unknown=vol;unknown.kind=static_cast<K>(7);
+    StrictModel bad_kind;
+    require(bad_kind.admit(unknown,G::file_and_real_volume,true,0,0U)==R::invalid_handle &&
+        bad_kind.dispatches==0U,"unknown modeled intent was treated as a true volume");
+    StrictModel unsupported;
+    require(unsupported.admit(vol,G::none,true,0,0U)==R::unsupported &&
+        unsupported.dispatches==0U,"an unnegotiated mount entered strict mode");
+    StrictModel file_only;
+    require(file_only.admit(vol,G::file_only,true,0,0U)==R::unsupported &&
+        file_only.stage==S::terminal && file_only.dispatches==0U &&
+        file_only.close_cache(vol,true)==R::wrong_receipt,
+        "an otherwise valid true-volume request exceeded a file-only grant");
+    StrictModel stale;
+    require(stale.admit(file,G::file_only,false,22,0U)==R::invalid_handle &&
+        stale.dispatches==0U,"wrong handle generation reached drain state");
+    StrictModel cache_fail;
+    require(cache_fail.admit(vol,G::file_and_real_volume,true,0,1U)==R::pending &&
+        cache_fail.close_cache(vol,false)==R::cache_error && cache_fail.dispatches==0U,
+        "failed cache drain reached backing");
+  }
+  {
+    for(const auto failure:{R::backend_error,R::unsupported}) {
+      StrictModel m;
+      require(m.admit(vol,G::file_and_real_volume,true,0,0U)==R::pending &&
+          m.close_cache(vol,true)==R::pending && m.begin_backend(vol)==R::pending &&
+          m.end_backend(vol,failure)==failure && m.result==failure &&
+          m.dispatches==1U,"backend failure lost its distinct terminal result");
+    }
+    StrictModel early;
+    require(early.admit(vol,G::file_and_real_volume,true,0,1U)==R::pending,"early cancellation did not reach drain state");
+    early.cancel();
+    require(early.result==R::canceled && !early.complete_write(vol,1U) &&
+        early.begin_backend(vol)==R::incomplete && early.dispatches==0U,
+        "canceled drain later started a backing barrier");
+    StrictModel late;
+    require(late.admit(vol,G::file_and_real_volume,true,0,0U)==R::pending &&
+        late.close_cache(vol,true)==R::pending && late.begin_backend(vol)==R::pending,
+        "late cancellation fixture did not reach exactly one backend start");
+    late.cancel();
+    require(late.end_backend(vol,R::success)==R::wrong_receipt &&
+        late.result==R::canceled && late.dispatches==1U,
+        "late real storage success changed a canceled caller result");
+  }
+  {
+    auto io=std::make_shared<Observed>();auto session=native(io,StoreCompressionMode::raw);
+    auto stale=session.open("f",{true,true,true});session.cleanup(stale,false);session.close(stale);
+    auto live=session.open("f",{true,true,true});
+    auto foreign_io=std::make_shared<Observed>();auto other=native(foreign_io,StoreCompressionMode::raw);
+    auto foreign=other.open("f",{true,true,true});
+    io->observe();const auto reads=io->ram->read_calls;
+    // Real stock owner/token validation: same path after close is not the same
+    // native handle, and an equivalent open in a foreign owner is not local.
+    rejects_session([&]{(void)session.flush(stale);},NativeSessionErrorCode::invalid_handle,
+        "closed handle was admitted after same-name reopen");
+    rejects_session([&]{(void)session.flush(foreign);},NativeSessionErrorCode::invalid_handle,
+        "foreign owner was admitted for same-name flush");
+    require(io->barriers==0U && io->ram->read_calls==reads,
+        "stale or foreign handle performed backing I/O");
+    StrictModel m;
+    require(m.admit(file,G::file_only,false,21,0U)==R::pending &&
+        m.close_cache(file,true)==R::pending && m.begin_backend(file)==R::pending,
+        "current file-model request did not reach the core boundary");
+    (void)session.flush(live);
+    require(io->barriers==1U && m.end_backend(file,R::success)==R::success,
+        "actual stock native handle did not execute its one barrier");
+    session.cleanup(live,false);session.close(live);
+    other.cleanup(foreign,false);other.close(foreign);
+  }
+  {
+    auto io=std::make_shared<Observed>();auto session=native(io,StoreCompressionMode::raw);
+    const auto original=io->ram->stable;io->observe();
+    io->ram->fail_at=io->ram->calls;io->ram->failure=0;
+    StrictModel m;
+    require(m.admit(vol,G::file_and_real_volume,true,0,0U)==R::pending &&
+        m.close_cache(vol,true)==R::pending && m.begin_backend(vol)==R::pending,
+        "actual backing failure did not reach one modeled volume dispatch");
+    bool typed=false;
+    try{(void)session.flush();}
+    catch(const NativeFsError& error){
+      if(error.code()!=NativeFsErrorCode::storage_failure)throw;
+      typed=true;
+    }
+    require(typed && io->barriers==1U && io->ram->stable==original &&
+        m.end_backend(vol,R::backend_error)==R::backend_error,
+        "actual RAM backing failure was lost or changed prior durable bytes");
+  }
+}
+
 void observation_failures(StoreCompressionMode mode) {
   std::size_t read_steps=0,extent_steps=0;
   {
@@ -341,7 +532,12 @@ void allocation_and_tails(StoreCompressionMode mode) {
   moved.flush_checkpoint();
 }
 }
-int main(){try {
+int main(int argc,char** argv){try {
+  if(argc==2 && std::string_view(argv[1])=="--strict-provider-flush-model") {
+    strict_provider_flush_model();
+    std::cout<<"PASS: "<<checks<<" isolated provider-neutral strict flush model checks\n";
+    return std::cout.flush()?0:1;
+  }
   {
     auto io=std::make_shared<Observed>();auto writer=ObjectStoreWriter::create(io,identity());
     const auto bytes=io->ram->live;io->observe();const auto result=writer.flush_checkpoint();
