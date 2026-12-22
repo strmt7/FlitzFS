@@ -22,6 +22,11 @@ jobs:
             strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) ;;
             *) exit 78 ;;
           esac
+          if ! [[ "${GITHUB_SHA:-}" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ &&
+                  "${GITHUB_WORKFLOW_SHA:-}" == "${GITHUB_SHA:-}" ]]; then
+            printf '%s\n' 'HOLD: workflow definition does not match the selected commit.' >&2
+            exit 78
+          fi
 
       - name: Check out the exact dispatched revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
