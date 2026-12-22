@@ -780,6 +780,13 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_native_volume_file COMMAND flitzfs_native_volume_file_tests --lifecycle)
   add_test(NAME bounded_native_volume_file_selected_recovery
     COMMAND flitzfs_native_volume_file_tests --selected-file-recovery)
+  option(FLITZFS_REGISTER_HEALTHY_RECOVERY_READER_TEST
+    "Register the opt-in healthy in-memory recovery reader ownership check" OFF)
+  if(FLITZFS_REGISTER_HEALTHY_RECOVERY_READER_TEST)
+    add_test(NAME bounded_native_recovery_reader_move
+      COMMAND flitzfs_native_volume_file_tests --healthy-recovery-reader-move)
+    set_tests_properties(bounded_native_recovery_reader_move PROPERTIES TIMEOUT 30)
+  endif()
   add_test(NAME bounded_native_volume_file_repair_recovery
     COMMAND flitzfs_native_volume_file_tests --repair-recovery)
   add_test(NAME bounded_native_volume_file_range_publication_cuts
