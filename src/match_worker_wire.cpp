@@ -1,4 +1,5 @@
 #include "flitzfs/match_worker_wire.hpp"
+#include "gpu_match_canonical.hpp"
 #include "record_digest.hpp"
 #include <algorithm>
 #include <array>
@@ -108,5 +109,12 @@ std::vector<StoreMatchProposal> accept_match_worker_reply(std::span<const std::b
     const PreparedGpuMatchSearch& search,std::uint64_t id,WorkerExecution execution) {
   const auto matches=read_reply_matches(frame,search,id,execution);
   return search.verified_proposals(matches);
+}
+namespace detail {
+std::vector<StoreMatchProposal> accept_canonical_match_worker_reply(std::span<const std::byte> frame,
+    const PreparedGpuMatchSearch& search,std::uint64_t id,WorkerExecution execution) {
+  const auto matches=read_reply_matches(frame,search,id,execution);
+  return canonical_match_proposals(search,matches);
+}
 }
 }

@@ -1,12 +1,14 @@
 #include "flitzfs/gpu_match.hpp"
 #include "flitzfs/gpu_match_kernel_api.hpp"
 #include "flitzfs/match_worker_wire.hpp"
+#include "gpu_match_canonical.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 namespace {
 using namespace flitzfs;
 using namespace flitzfs::match_detail;
@@ -44,6 +46,79 @@ void small_oracle(const PreparedGpuMatchSearch& plan,const std::vector<Match>& f
     require(found[lane].length==longest,"bounded small search differs from exhaustive match oracle");
   }
 }
+void canonical_match_controls() {
+  const auto same=[](const auto& a,const auto& b) {
+    return std::ranges::equal(a,b,[](const auto& x,const auto& y) {
+      return x.position==y.position && x.distance==y.distance && x.length==y.length;
+    });
+  };
+  Bytes tie(48,std::byte{0x6a});
+  constexpr std::array<std::byte,4> prefix{std::byte{0x41},std::byte{0x42},std::byte{0x43},std::byte{0x44}};
+  for(std::size_t n=0;n<3;++n) {
+    std::copy(prefix.begin(),prefix.end(),tie.begin()+static_cast<std::ptrdiff_t>(16*n));
+    tie[16*n+4]=static_cast<std::byte>(0x58u+n);
+  }
+  const auto full=PreparedGpuMatchSearch::prepare(tie);
+  const auto request=PreparedGpuMatchSearch::prepare_request(tie);
+  const auto original=cpu(full);
+  require(original[2]==Match{16,4,2,6},"wrong independent canonical tie fixture");
+  require(!request.has_cpu_index(),"strict request-only control unexpectedly indexed");
+  const auto proposals=full.verified_proposals(original);
+  const auto frame=encode_match_worker_reply(full,71,original,WorkerExecution::cpu_semantics);
+  require(same(detail::canonical_match_proposals(full,original),proposals),"indexed exact acceptance differs");
+  require(same(detail::canonical_match_proposals(request,original),proposals),"request-only exact acceptance differs");
+  require(same(detail::accept_canonical_match_worker_reply(frame,request,71,WorkerExecution::cpu_semantics),proposals),
+      "strict reply changed canonical proposals");
+  rejects([&]{detail::accept_canonical_match_worker_reply(frame,request,72,WorkerExecution::cpu_semantics);});
+  rejects([&]{detail::accept_canonical_match_worker_reply(frame,request,71,WorkerExecution::hip);});
+
+  auto wrong=original;
+  wrong[2].distance=32; // Equal-length exact bytes, but not nearest predecessor.
+  full.verify_matches(wrong);
+  const auto wrong_frame=encode_match_worker_reply(full,71,wrong,WorkerExecution::cpu_semantics);
+  require(!same(accept_match_worker_reply(wrong_frame,request,71,WorkerExecution::cpu_semantics),proposals),
+      "legacy accepted tie did not distinguish strict proposals");
+  rejects([&]{detail::canonical_match_proposals(full,wrong);});
+  rejects([&]{detail::accept_canonical_match_worker_reply(wrong_frame,request,71,WorkerExecution::cpu_semantics);});
+  wrong=original;
+  ++wrong[2].compared; // Valid under the effort cap, not the canonical work result.
+  full.verify_matches(wrong);
+  require(same(full.verified_proposals(wrong),proposals),"counter-only control changed proposals");
+  rejects([&]{detail::canonical_match_proposals(request,wrong);});
+  wrong=original;
+  wrong[2]={}; // An omitted match is legal structurally, but not canonical.
+  full.verify_matches(wrong);
+  require(!same(full.verified_proposals(wrong),proposals),"omission control did not change proposals");
+  rejects([&]{detail::canonical_match_proposals(full,wrong);});
+
+  const auto repeated=PreparedGpuMatchSearch::prepare(Bytes(4096,std::byte{0x61}));
+  const auto maximum=cpu(repeated);
+  require(maximum[1]==Match{1,1024,1,1024},"wrong independent effort ceiling fixture");
+  wrong=maximum;
+  --wrong[1].length;
+  repeated.verify_matches(wrong); // Shorter identical bytes remain byte-valid.
+  require(!same(repeated.verified_proposals(wrong),repeated.verified_proposals(maximum)),
+      "shorter match control did not change proposals");
+  rejects([&]{detail::canonical_match_proposals(repeated,wrong);});
+  wrong=maximum;
+  ++wrong[2].candidates; // Greedy parsing skips this lane, but strict equality cannot.
+  repeated.verify_matches(wrong);
+  require(same(repeated.verified_proposals(wrong),repeated.verified_proposals(maximum)),
+      "skipped lane control changed ordered proposals");
+  rejects([&]{detail::canonical_match_proposals(repeated,wrong);});
+  wrong.pop_back();
+  rejects([&]{detail::canonical_match_proposals(repeated,wrong);});
+
+  for(const std::size_t bytes:{0U,1U,3U,4U,15U,16U,17U,65535U,65536U}) {
+    Bytes input(bytes);
+    for(std::size_t i=0;i<bytes;++i)input[i]=static_cast<std::byte>((i%31)*7);
+    const auto indexed=PreparedGpuMatchSearch::prepare(input);
+    const auto cold=PreparedGpuMatchSearch::prepare_request(input);
+    const auto reference=cpu(indexed);
+    require(same(detail::canonical_match_proposals(cold,reference),indexed.verified_proposals(reference)),
+        "geometry boundary changed canonical acceptance");
+  }
+}
 void preparation_measurement() {
   // Eight alternating CPU-only pairs. Diagnostic wall time has no pass/fail
   // threshold and is not a GPU/filesystem throughput comparison.
@@ -70,7 +145,12 @@ void preparation_measurement() {
 }
 void fake(const u8*,u32,const u16*,u32,Match*,u32,u32) {}
 }
-int main(){try {
+int main(int argc,char** argv){try {
+  if(argc==2 && std::string_view(argv[1])=="--canonical-only") {
+    canonical_match_controls();
+    std::cout<<"Canonical match strict gates: checks="<<checks<<" gpu_executed=false\n";
+    return 0;
+  }
   for(const std::size_t size:{0U,1U,3U,4U,16U,17U,63U,64U,513U,65536U}) {
     Bytes input(size);
     for(std::size_t i=0;i<size;++i)input[i]=static_cast<std::byte>((i%31)*7);
