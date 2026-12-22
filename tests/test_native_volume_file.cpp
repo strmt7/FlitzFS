@@ -7435,6 +7435,84 @@ void disposable_file(const std::filesystem::path& base) {
   std::cout<<"windows_volume_file bytes_before_update="<<size<<" bytes_after_update="<<std::filesystem::file_size(path)<<'\n';
 }
 
+void disposable_offline_namespace_file(const std::filesystem::path& base) {
+  // The caller supplies a trusted, newly owned ordinary local test parent.
+  // Leave our exclusively created child and sole backing for its verified retirement.
+  require(base.is_absolute() && base==base.lexically_normal(),"ordinary offline namespace fixture path");
+  const auto attrs=GetFileAttributesW(base.c_str());
+  require(attrs!=INVALID_FILE_ATTRIBUTES && (attrs&FILE_ATTRIBUTE_DIRECTORY) &&
+      !(attrs&FILE_ATTRIBUTE_REPARSE_POINT) && std::filesystem::is_empty(base),
+      "empty ordinary offline namespace fixture directory");
+  const auto root=base/("flitzfs-offline-namespace-"+std::to_string(GetCurrentProcessId()));
+  require(std::filesystem::create_directory(root),"exclusive offline namespace fixture directory");
+  const auto path=root/"volume.flfs";
+  constexpr StoreIoContract contract{65536,true};
+  constexpr std::size_t offset=kNativeExtentBytes-4, size=kNativeExtentBytes+19;
+  const auto volume=id(151),image=id(152);
+  const Bytes replacement{std::byte{0xb1},std::byte{0xb2},std::byte{0xb3},std::byte{0xb4},
+      std::byte{0xb5},std::byte{0xb6},std::byte{0xb7},std::byte{0xb8},std::byte{0xb9}};
+  const Bytes witness{std::byte{0x19},std::byte{0x37},std::byte{0x51}};
+  Bytes before(size);
+  for(std::size_t i=0;i<before.size();++i)before[i]=static_cast<std::byte>(0x20+i%95);
+  auto after=before;
+  std::copy(replacement.begin(),replacement.end(),after.begin()+offset);
+  std::uint64_t before_sequence=0,after_sequence=0,inode=0,witness_inode=0;
+  {
+    auto writer=NativeVolumeFile::create(path,contract,volume,image,limits,raw);
+    writer.create_entry("Left",true);
+    writer.create_entry("Right",true);
+    put(writer,"Left/payload",before);
+    put(writer,"Right/witness",witness);
+    require(!writer.stats().contexts,"first offline writer retained open contexts");
+    before_sequence=writer.flush().sequence;
+  }
+  {
+    const auto readback=NativeVolumeFile::inspect(path,volume);
+    const auto& snapshot=readback.filesystem();
+    snapshot.verify_all();
+    require(!readback.info().degraded && snapshot.identity()==image &&
+        snapshot.sequence()==before_sequence && !snapshot.needs_session_recovery(),
+        "first offline checkpoint did not reopen settled");
+    inode=snapshot.stat("Left/payload").inode;
+    witness_inode=snapshot.stat("Right/witness").inode;
+    require(inode && witness_inode && inode!=witness_inode &&
+        snapshot.list("Left").size()==1 && snapshot.list("Right").size()==1 &&
+        snapshot.read("Left/payload",0,static_cast<std::uint32_t>(size+7))==before &&
+        snapshot.read("Right/witness",0,16)==witness,"first offline namespace or data differs");
+  }
+  {
+    auto writer=NativeVolumeFile::resume(path,contract,volume,raw);
+    const auto handle=writer.open("Left/payload",{true,true,true},NativeOpenKind::file);
+    require(writer.read(handle,0,static_cast<std::uint32_t>(size))==before,"resumed writer selected wrong file");
+    const auto write=writer.write(handle,offset,replacement);
+    require(write.inode==inode && write.offset==offset && write.bytes==replacement.size(),
+        "resumed writer did not acknowledge the bounded update");
+    const auto move=writer.rename(handle,"Right/payload",false);
+    require(move.sequence>write.transaction.sequence &&
+        writer.read(handle,0,static_cast<std::uint32_t>(size))==after,"image rename did not retain the owned inode");
+    writer.cleanup(handle,false);
+    writer.close(handle);
+    require(!writer.stats().contexts,"second offline writer retained open contexts");
+    after_sequence=writer.flush().sequence;
+  }
+  {
+    const auto readback=NativeVolumeFile::inspect(path,volume);
+    const auto& snapshot=readback.filesystem();
+    snapshot.verify_all();
+    require(!readback.info().degraded && snapshot.identity()==image && after_sequence>before_sequence &&
+        snapshot.sequence()==after_sequence && !snapshot.needs_session_recovery(),
+        "updated offline checkpoint did not reopen settled");
+    const auto moved=snapshot.stat("Right/payload");
+    require(snapshot.list("Left").empty() && snapshot.list("Right").size()==2 &&
+        moved.inode==inode && moved.parent==snapshot.stat("Right").inode && moved.logical_bytes==size &&
+        snapshot.stat("Right/witness").inode==witness_inode,"cold reopen lost cross-directory name or identity");
+    require(snapshot.read("Right/payload",0,static_cast<std::uint32_t>(size+7))==after &&
+        snapshot.read("Right/witness",0,16)==witness,"cold reopen lost edited or untouched bytes");
+  }
+  require(std::filesystem::file_size(path)<=kNativeVolumeFileImageOffset+limits.maximum_physical_bytes,
+      "offline namespace fixture exceeded its admitted backing extent");
+}
+
 void disposable_dense_file(const std::filesystem::path& base) {
   const auto ticks=std::chrono::steady_clock::now().time_since_epoch().count();
   const auto root=std::filesystem::canonical(base)/("flitzfs-dense-file-"+std::to_string(ticks));
@@ -7934,6 +8012,11 @@ int main(int argc,char** argv){
     if(argc==3 && std::string_view(argv[1])=="--disposable-file") {
       disposable_file(std::filesystem::path(argv[2]));
       std::cout<<"PASS: "<<checks<<" isolated Windows file-handle checks\n";
+      return 0;
+    }
+    if(argc==3 && std::string_view(argv[1])=="--disposable-offline-namespace-file") {
+      disposable_offline_namespace_file(std::filesystem::path(argv[2]));
+      std::cout<<"PASS: "<<checks<<" isolated Windows offline namespace checks\n";
       return 0;
     }
     if(argc==3 && std::string_view(argv[1])=="--disposable-dense-file") {
