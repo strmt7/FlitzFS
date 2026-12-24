@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -1431,7 +1432,327 @@ void migration_volume_profile(std::string_view origin,std::string_view stage,
   frozen_h.check(*source_h,false);frozen_b.check(*source_b,false);
 }
 
-void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained,bool volume_session,bool retain_session) {
+// Separate healthy indexed owner handoff. No new cache, Windows grant or
+// provider-global lease is inferred from this serialized RAM-backed cohort.
+struct RebindTotals {
+  std::uint64_t cohorts=0,opens=0,closes=0,refusals=0,mutations=0,barriers=0,handoffs=0,
+      phases=0,requests=0,requested=0,returned=0,zeros=0;
+};
+struct RebindAudit {
+  RawAudit raw;
+  IndexedAudit indexed;
+  std::array<std::uint64_t,3> extent_ids{};
+};
+RebindAudit rebind_audit(const std::shared_ptr<Ram>& source_h,const std::shared_ptr<Ram>& source_b,
+    const NativeVolumeSelection& selected,const Rows& expected,std::uint64_t sequence) {
+  const Preserved before_h(*source_h),before_b(*source_b);
+  const auto h=head(source_h->stable),b=image(source_b->stable);
+  distinct_read_roles(std::array{source_h,source_b,h,b});
+  const auto v=read_head(h,b,selected.volume_identity,selected.image_identity);
+  selected_volume(v.info(),selected);
+  rows(v.filesystem(),expected,sequence);
+  auto raw=raw_audit(b,indexed_storage);
+  join(v.filesystem(),raw);
+  auto indexed=indexed_audit(b,expected,raw,sequence);
+  const auto p=PagedObjectStoreSnapshot::open(b,limits);
+  const detail::NativeNameIndex names(p);
+  const auto sparse=expected.at("top/nested/sparse").file.inode;
+  const auto keep=expected.at("top/keep").file.inode;
+  const auto neighbor=names.find(detail::native_extent_key(keep,0));
+  const auto first=names.find(detail::native_extent_key(sparse,1));
+  const auto second=names.find(detail::native_extent_key(sparse,2));
+  require(neighbor && first && second && !names.find(detail::native_extent_key(sparse,0)) &&
+      *neighbor!=*first && *neighbor!=*second && *first!=*second &&
+      indexed.root.next_extent==4 && indexed.extent_frame_bytes==65650 &&
+      raw.records.contains(*neighbor) && raw.records.contains(*first) && raw.records.contains(*second));
+  before_h.check(*source_h,false);before_b.check(*source_b,false);
+  return {std::move(raw),std::move(indexed),{*neighbor,*first,*second}};
+}
+void rebind_commit_join(const NativeFsCommit& commit,const RebindAudit& actual,std::uint64_t sequence) {
+  const auto& s=commit.storage;
+  const auto& r=actual.raw;
+  require(commit.sequence==sequence && commit.created_inodes.empty() &&
+      s.replicated_checkpoint && !s.degraded_checkpoint && !s.degraded_root &&
+      s.generation==r.generation && s.checkpoint_generation==r.checkpoint &&
+      s.physical_end==r.physical && s.objects==r.records.size() &&
+      s.logical_bytes==r.logical && s.stored_payload_bytes==r.stored);
+}
+void rebind_expected_patch(Rows& expected,std::uint64_t offset,std::span<const std::byte> patch,
+    std::uint64_t sequence) {
+  auto& row=expected.at("top/nested/sparse");
+  require(!patch.empty() && offset<=row.payload.size() &&
+      patch.size()<=row.payload.size()-offset && row.file.modified_sequence<sequence);
+  const auto at=static_cast<std::size_t>(offset);
+  for(std::size_t i=0;i<patch.size();++i)require(patch[i]!=std::byte{} && patch[i]!=row.payload[at+i]);
+  std::copy(patch.begin(),patch.end(),row.payload.begin()+static_cast<std::ptrdiff_t>(at));
+  row.file.modified_sequence=sequence;
+}
+void rebind_mutation_delta(const RebindAudit& old,const RebindAudit& fresh,std::uint64_t inode,
+    std::uint64_t sequence,std::size_t count) {
+  auto root=old.indexed.root;
+  require(sequence==root.sequence+1);
+  root.sequence=sequence;
+  if(root.workload.enabled) {
+    const auto room=(std::numeric_limits<std::uint64_t>::max)()-root.workload.committed_input_bytes;
+    root.workload.committed_input_bytes+=(std::min)(room,static_cast<std::uint64_t>(count));
+  }
+  require(fresh.indexed.root==root && fresh.indexed.shapes==old.indexed.shapes &&
+      fresh.extent_ids==old.extent_ids && fresh.indexed.extent_frame_bytes==old.indexed.extent_frame_bytes &&
+      fresh.raw.identity==old.raw.identity && fresh.raw.generation>old.raw.generation &&
+      fresh.raw.checkpoint>old.raw.checkpoint && fresh.raw.records.size()==old.raw.records.size() &&
+      fresh.raw.logical==old.raw.logical);
+  const std::set<std::uint64_t> expected_changed{1,(1ULL<<63)|inode,old.extent_ids[1],old.extent_ids[2]};
+  std::set<std::uint64_t> changed;
+  for(const auto& [key,record]:old.raw.records) {
+    const auto& next=fresh.raw.records.at(key);
+    require(next.info.id==key && next.info.logical_bytes==record.info.logical_bytes);
+    if(expected_changed.contains(key)) {
+      require(next.bytes!=record.bytes && next.info.generation>record.info.generation);
+      changed.insert(key);
+    }else{
+      require(next.bytes==record.bytes && next.info.generation==record.info.generation &&
+          next.info.stored_payload_bytes==record.info.stored_payload_bytes);
+    }
+  }
+  require(changed==expected_changed);
+}
+void rebind_compact_delta(const RebindAudit& old,const RebindAudit& fresh,StoreIdentity next_id) {
+  auto root=old.indexed.root;root.identity=next_id;
+  require(fresh.indexed.root==root && fresh.indexed.shapes==old.indexed.shapes &&
+      fresh.indexed.extent_frame_bytes==old.indexed.extent_frame_bytes && fresh.extent_ids==old.extent_ids &&
+      fresh.raw.identity==next_id && old.raw.identity!=next_id &&
+      fresh.raw.checkpoint==old.raw.generation+1 && fresh.raw.generation==old.raw.generation+2 &&
+      fresh.raw.records.size()==old.raw.records.size() && fresh.raw.logical==old.raw.logical);
+  for(const auto& [key,record]:old.raw.records) {
+    const auto& next=fresh.raw.records.at(key);auto expected=record.bytes;
+    if(key==1) {
+      // The indexed root has a different identity location than the old
+      // flat/paged legacy namespace record used by same_compact().
+      constexpr auto at=detail::kIndexedVolumeIdentityOffset;
+      require(at==72 && expected.size()>=at+next_id.size());
+      std::copy(next_id.begin(),next_id.end(),expected.begin()+static_cast<std::ptrdiff_t>(at));
+    }
+    require(next.info.id==key && next.info.logical_bytes==record.info.logical_bytes &&
+        next.info.generation==record.info.generation && next.bytes==expected);
+    if(key!=1)require(next.info.stored_payload_bytes==record.info.stored_payload_bytes);
+  }
+}
+void rebind_read_phase(NativeFileSession& owner,const std::array<NativeFileHandle,3>& handles,
+    const Rows& expected,const Ram& h,const Ram& current,std::string_view origin,std::string_view phase,
+    RebindTotals& total) {
+  constexpr std::array<std::string_view,3> paths{"top/nested/sparse","top/nested/sparse","top/keep"};
+  constexpr std::array<native_fixture::ReadTraceRequest,10> requests{{
+      {0,0,131078},{0,0,4096},{0,131066,16},{0,131077,1},
+      {1,0,131078},{1,0,4096},{1,131066,16},{1,131077,1},{2,0,38},{2,37,1}}};
+  for(std::size_t i=0;i<handles.size();++i) {
+    const auto info=owner.info(handles[i]);
+    require(!info.delete_pending && !info.unlinked && !info.info.directory &&
+        same_row(info.info,expected.at(std::string(paths[i])).file));
+  }
+  session_lifetime(owner,3,0);
+  const Preserved prior_h(h),prior_b(current);
+  const auto before=VolumeReads::sample(h,current);
+  std::uint64_t asked=0,returned=0,zero=0;
+  Bytes request_wire,expected_wire,actual_wire;
+  for(const auto& request:requests) {
+    const auto i=request.file;
+    const auto& authored=expected.at(std::string(paths.at(i)));
+    const auto at=static_cast<std::size_t>(request.offset);
+    require(at<=authored.payload.size());
+    const auto length=(std::min)(static_cast<std::size_t>(request.bytes),authored.payload.size()-at);
+    const auto bytes=owner.read(handles.at(i),request.offset,request.bytes,nullptr,nullptr);
+    require(bytes.size()==length && std::ranges::equal(bytes,std::span(authored.payload).subspan(at,length)));
+    asked+=request.bytes;returned+=bytes.size();zero+=bytes.empty();
+    append_trace_word(request_wire,i);append_trace_word(request_wire,authored.file.inode);
+    append_trace_word(request_wire,request.offset);append_trace_word(request_wire,request.bytes);
+    append_trace_word(expected_wire,length);append_trace_word(actual_wire,bytes.size());
+    const auto slice=std::span(authored.payload).subspan(at,length);
+    expected_wire.insert(expected_wire.end(),slice.begin(),slice.end());
+    actual_wire.insert(actual_wire.end(),bytes.begin(),bytes.end());
+  }
+  const auto lower=volume_read_delta(VolumeReads::sample(h,current),before);
+  require(same_reads(lower.h,{}) && expected_wire==actual_wire &&
+      asked==270421 && returned==270405 && zero==3);
+  prior_h.check(h,true);prior_b.check(current,true);
+  session_lifetime(owner,3,0);
+  const auto req=read_hex(detail::record_digest(request_wire));
+  const auto body=read_hex(detail::record_digest(actual_wire));
+  const auto counts=volume_read_phase(lower);
+  std::printf("migration-rebind-read cohort=%.*s phase=%.*s requests=10 asked=270421 returned=270405 zero=3 request=%s response=%s lower=%s\n",
+      static_cast<int>(origin.size()),origin.data(),static_cast<int>(phase.size()),phase.data(),
+      req.c_str(),body.c_str(),counts.c_str());
+  ++total.phases;total.requests+=requests.size();total.requested+=asked;total.returned+=returned;
+  total.zeros+=zero;
+}
+NativeFsCommit rebind_named_barrier(NativeFileSession& owner,const NativeFileHandle& handle,const Ram& current) {
+  const Preserved before(current);
+  auto commit=owner.flush(handle);
+  require(current.live==before.bytes && current.stable==before.bytes && current.extent()==before.bytes.size() &&
+      current.calls==before.calls+1 && current.flushes==before.flushes+1 &&
+      current.writes==before.writes && current.write_bytes==before.write_bytes &&
+      current.read_calls>=before.read_calls && current.read_bytes>=before.read_bytes);
+  return commit;
+}
+void rebind_readonly_refusals(NativeFileSession& owner,const std::array<NativeFileHandle,3>& handles,
+    const Ram& h,const Ram& b,RebindTotals& total) {
+  const Preserved before_h(h),before_b(b);
+  constexpr std::array denied{std::byte{99}};
+  for(const auto i:{0U,2U}) {
+    reject_session([&]{(void)owner.write(handles.at(i),0,denied);},NativeSessionErrorCode::access_denied);
+    ++total.refusals;
+  }
+  before_h.check(h,false);before_b.check(b,false);
+  session_lifetime(owner,3,0);
+}
+void migration_rebind_profile(std::string_view origin,const std::shared_ptr<Ram>& source_h,
+    const std::shared_ptr<Ram>& source_b,const NativeVolumeSelection& selected,const Rows& expected,
+    std::uint64_t sequence,StoreIdentity next_id,RebindTotals& total) {
+  require(selected.storage==indexed_storage && selected.namespace_sequence==sequence);
+  const Preserved source_head(*source_h),source_image(*source_b);
+  const auto h=head(source_h->stable),old=image(source_b->stable),target=image();
+  distinct_read_roles(std::array{source_h,source_b,h,old,target});
+  const auto baseline=rebind_audit(h,old,selected,expected,sequence);
+  constexpr std::array first_patch{std::byte{1},std::byte{2},std::byte{3},std::byte{4},std::byte{5}};
+  constexpr std::array second_patch{std::byte{6},std::byte{7},std::byte{8},std::byte{9},std::byte{10},std::byte{11}};
+  auto first_expected=expected;rebind_expected_patch(first_expected,131070,first_patch,sequence+1);
+  auto final_expected=first_expected;rebind_expected_patch(final_expected,131069,second_patch,sequence+2);
+  const auto inode=expected.at("top/nested/sparse").file.inode;
+  std::shared_ptr<Ram> archived_head;
+  std::optional<Preserved> retired_old,archived_before,final_h,final_b;
+  std::optional<RebindAudit> first_audit,final_audit;
+  NativeVolumeSelection published;
+  const Preserved started_h(*h),started_old(*old),empty_target(*target);
+  const auto initial=VolumeReads::sample(*h,*old);
+  unsigned resolver_calls=0;
+  {
+    auto owner=NativeFileSession::resume_volume(h,selected.volume_identity,selected.epoch,
+        [&](const StoreIdentity& wanted)->std::shared_ptr<StoreByteIo>{
+          ++resolver_calls;return wanted==selected.image_identity?old:nullptr;
+        },codec);
+    const auto resumed=VolumeReads::sample(*h,*old);
+    require(resolver_calls==1);
+    (void)volume_startup(*h,started_h,initial.h,resumed.h,1);
+    (void)volume_startup(*old,started_old,initial.b,resumed.b,3);
+    selected_volume(owner.volume_info(),selected);
+    {
+      const auto snap=owner.snapshot();read_admit(snap,indexed_storage,baseline.raw,sequence);
+    }
+    session_lifetime(owner,0,0);
+    std::array<NativeFileHandle,3> handles{
+        owner.open("top/nested/sparse",{true,false,false},NativeOpenKind::file),
+        owner.open("top/nested/sparse",{true,true,false},NativeOpenKind::file),
+        owner.open("top/keep",{true,false,false},NativeOpenKind::file)};
+    total.opens+=handles.size();
+    require(owner.info(handles[0]).info.inode==inode && owner.info(handles[1]).info.inode==inode &&
+        owner.info(handles[2]).info.inode==expected.at("top/keep").file.inode &&
+        owner.info(handles[2]).info.inode!=inode);
+    session_lifetime(owner,3,0);
+    rebind_read_phase(owner,handles,expected,*h,*old,origin,"baseline",total);
+    {
+      const Preserved before_h(*h),before_old(*old);
+      reject_session([&]{(void)owner.compact_volume(old,next_id,codec);},NativeSessionErrorCode::invalid_options);
+      reject_session([&]{(void)owner.compact_volume(h,next_id,codec);},NativeSessionErrorCode::invalid_options);
+      total.refusals+=2;before_h.check(*h,false);before_old.check(*old,false);empty_target.check(*target,false);
+      selected_volume(owner.volume_info(),selected);session_lifetime(owner,3,0);
+    }
+    rebind_readonly_refusals(owner,handles,*h,*old,total);
+    {
+      const Preserved unchanged_h(*h),before_write(*old);
+      const auto write=owner.write(handles[1],131070,first_patch,{false,true});
+      require(write.inode==inode && write.offset==131070 && write.bytes==first_patch.size() &&
+          owner.namespace_sequence()==sequence+1 && old->writes>before_write.writes &&
+          old->flushes>before_write.flushes && old->durable_matches_live());
+      const auto barrier=rebind_named_barrier(owner,handles[1],*old);
+      first_audit.emplace(rebind_audit(h,old,selected,first_expected,sequence+1));
+      rebind_commit_join(write.transaction,*first_audit,sequence+1);
+      rebind_commit_join(barrier,*first_audit,sequence+1);
+      rebind_mutation_delta(baseline,*first_audit,inode,sequence+1,first_patch.size());
+      unchanged_h.check(*h,false);empty_target.check(*target,false);
+      ++total.mutations;++total.barriers;
+    }
+    rebind_read_phase(owner,handles,first_expected,*h,*old,origin,"before-handoff",total);
+    // Archive the old selector BEFORE compaction publishes a new image. The
+    // old source is never used as a live reader after the actual handoff.
+    archived_head=head(h->stable);archived_before.emplace(*archived_head);
+    distinct_read_roles(std::array{source_h,source_b,h,old,target,archived_head});
+    const Preserved before_handoff_old(*old);
+    const auto result=owner.compact_volume(target,next_id,codec);
+    before_handoff_old.check(*old,true);
+    retired_old.emplace(*old);
+    published=result.selection;
+    require(!result.degraded && published.volume_identity==selected.volume_identity &&
+        published.image_identity==next_id && published.epoch==selected.epoch+1 &&
+        published.parent_identity==selected.image_identity && published.parent_checkpoint==first_audit->raw.checkpoint &&
+        published.namespace_sequence==sequence+1 && published.storage==selected.storage &&
+        published.placement==selected.placement && !published.sealed_range);
+    selected_volume(owner.volume_info(),published);
+    const auto compact=rebind_audit(h,target,published,first_expected,sequence+1);
+    require(published.minimum_checkpoint==compact.raw.checkpoint);
+    rebind_compact_delta(*first_audit,compact,next_id);
+    retired_old->check(*old,false);archived_before->check(*archived_head,false);
+    session_lifetime(owner,3,0);++total.handoffs;
+    rebind_read_phase(owner,handles,first_expected,*h,*target,origin,"after-handoff",total);
+    retired_old->check(*old,false);
+    rebind_readonly_refusals(owner,handles,*h,*target,total);
+    retired_old->check(*old,false);
+    {
+      const Preserved unchanged_h(*h),before_write(*target);
+      const auto write=owner.write(handles[1],131069,second_patch,{false,true});
+      require(write.inode==inode && write.offset==131069 && write.bytes==second_patch.size() &&
+          owner.namespace_sequence()==sequence+2 && target->writes>before_write.writes &&
+          target->flushes>before_write.flushes && target->durable_matches_live());
+      const auto barrier=rebind_named_barrier(owner,handles[1],*target);
+      final_audit.emplace(rebind_audit(h,target,published,final_expected,sequence+2));
+      rebind_commit_join(write.transaction,*final_audit,sequence+2);
+      rebind_commit_join(barrier,*final_audit,sequence+2);
+      rebind_mutation_delta(compact,*final_audit,inode,sequence+2,second_patch.size());
+      unchanged_h.check(*h,false);retired_old->check(*old,false);
+      ++total.mutations;++total.barriers;
+    }
+    selected_volume(owner.volume_info(),published);
+    rebind_read_phase(owner,handles,final_expected,*h,*target,origin,"continued",total);
+    final_h.emplace(*h);final_b.emplace(*target);
+    for(std::size_t i=0;i<handles.size();++i) {
+      owner.cleanup(handles[i],false);
+      session_lifetime(owner,static_cast<std::uint32_t>(handles.size()-i),1);
+      owner.close(handles[i]);
+      session_lifetime(owner,static_cast<std::uint32_t>(handles.size()-i-1),0);
+      const Preserved before_h(*h),before_b(*target);
+      reject_session([&]{(void)owner.read(handles[i],0,1,nullptr,nullptr);},NativeSessionErrorCode::invalid_handle);
+      ++total.closes;++total.refusals;before_h.check(*h,false);before_b.check(*target,false);
+      retired_old->check(*old,false);
+    }
+    selected_volume(owner.volume_info(),published);
+    require(owner.namespace_sequence()==sequence+2);
+    final_h->check(*h,true);final_b->check(*target,true);retired_old->check(*old,false);
+  }
+  require(archived_head && archived_before && retired_old && final_h && final_b && first_audit && final_audit);
+  // All original contexts and writer are now retired. Both independent cold
+  // audits clone bytes, so later engine work must not touch the old provider.
+  const auto cold_old=rebind_audit(archived_head,old,selected,first_expected,sequence+1);
+  const auto cold_new=rebind_audit(h,target,published,final_expected,sequence+2);
+  require(same_raw(cold_old.raw,first_audit->raw) && same_raw(cold_new.raw,final_audit->raw) &&
+      cold_old.indexed.root==first_audit->indexed.root && cold_new.indexed.root==final_audit->indexed.root &&
+      cold_old.extent_ids==first_audit->extent_ids && cold_new.extent_ids==final_audit->extent_ids);
+  archived_before->check(*archived_head,false);retired_old->check(*old,false);
+  final_h->check(*h,true);final_b->check(*target,true);
+  source_head.check(*source_h,false);source_image.check(*source_b,false);
+  const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
+  std::printf("migration-rebind-cold cohort=%.*s volume=%s old=%s new=%s epoch=%llu/%llu prior_floor=%llu/%llu new_floor=%llu/%llu parent_checkpoint=%llu final_sequence=%llu old_current=%llu/%llu/%llu new_current=%llu/%llu/%llu objects=%zu extents=%llu framed=%llu old_retired_counters=%llu/%llu/%llu/%llu old_post_delta=0/0/0/0 old_raw=%s new_raw=%s\n",
+      static_cast<int>(origin.size()),origin.data(),read_hex(selected.volume_identity).c_str(),
+      read_hex(selected.image_identity).c_str(),read_hex(published.image_identity).c_str(),
+      q(selected.epoch),q(published.epoch),q(selected.namespace_sequence),q(selected.minimum_checkpoint),
+      q(published.namespace_sequence),q(published.minimum_checkpoint),q(published.parent_checkpoint),q(sequence+2),
+      q(cold_old.raw.generation),q(cold_old.raw.checkpoint),q(cold_old.raw.physical),
+      q(cold_new.raw.generation),q(cold_new.raw.checkpoint),q(cold_new.raw.physical),cold_new.raw.records.size(),
+      q(cold_new.indexed.root.extents),q(cold_new.indexed.extent_frame_bytes),
+      q(retired_old->read_calls),q(retired_old->read_bytes),q(retired_old->writes),q(retired_old->flushes),
+      read_hex(detail::record_digest(old->stable)).c_str(),read_hex(detail::record_digest(target->stable)).c_str());
+  ++total.cohorts;
+}
+
+void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained,bool volume_session,bool retain_session,
+    RebindTotals* rebind=nullptr) {
   const auto h=head(),b=image();const auto vol=id(tag),iid=id(tag+1),
       compact_volume=id(tag+2),compact_id=id(tag+3),converted_volume=id(tag+4),converted_id=id(tag+5);
   const auto known=seed(h,b,storage,vol,iid); // local mutable owner retired by return
@@ -1535,7 +1856,12 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool r
   std::printf("model image calls/writes/flushes source %zu/%zu/%zu compact %zu/%zu/%zu indexed %zu/%zu/%zu; heads %zu/%zu/%zu, source-copy reads %llu/%llu bytes.\n",
       b->calls,b->writes,b->flushes,ci->calls,ci->writes,ci->flushes,ti->calls,ti->writes,ti->flushes,
       h->calls,ch->calls,th->calls,q(old_image->read_calls-source_b.read_calls),q(old_image->read_bytes-source_b.read_bytes));
-  if(profile && volume_session) {
+  if(rebind) {
+    require(!profile && !volume_session && !retain_session && !retained);
+    migration_rebind_profile(read_kind(storage),th,ti,final_selected,final.expected,final.final_root.sequence,id(tag+7),*rebind);
+    original_h.check(*h,false);original_b.check(*b,false);
+    compact_h.check(*ch,false);compact_b.check(*ci,false);baseline_copy.check(*imported_copy,true);
+  }else if(profile && volume_session) {
     const std::string_view origin=read_kind(storage);
     // The pre-backfill converted image deliberately has no selector in the
     // old construction. Do not invent one merely to report another cell.
@@ -1563,16 +1889,26 @@ int main(int argc,char** argv) {
   try {
     const auto argument=argc==2?std::string_view(argv[1]):std::string_view{};
     require(argc==1 || (argc==2 && (argument=="--read-amplification" || argument=="--retained-read" ||
-        argument=="--volume-session-read" || argument=="--volume-session-retained-read")));
+        argument=="--volume-session-read" || argument=="--volume-session-retained-read" ||
+        argument=="--volume-session-compaction-rebind")));
     const bool retained=argument=="--retained-read";
     const bool retain_session=argument=="--volume-session-retained-read";
     const bool volume_session=argument=="--volume-session-read" || retain_session;
+    const bool rebind=argument=="--volume-session-compaction-rebind";
     ReadTotals observations;
-    auto* profile=argc==2?&observations:nullptr;
-    exercise({NativeImageKind::flat,0},140,profile,retained,volume_session,retain_session);
-    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained,volume_session,retain_session);
+    RebindTotals rebind_observations;
+    auto* profile=argc==2 && !rebind?&observations:nullptr;
+    auto* rebind_profile=rebind?&rebind_observations:nullptr;
+    exercise({NativeImageKind::flat,0},140,profile,retained,volume_session,retain_session,rebind_profile);
+    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained,volume_session,retain_session,rebind_profile);
     std::puts("FlitzFS legacy format continuity: two old kinds, two same-format compactions, two indexed conversions, six target-only shape publications, four allocator clones.");
-    if(profile && retain_session) {
+    if(rebind_profile) {
+      const auto& t=rebind_observations;
+      require(t.cohorts==2 && t.opens==6 && t.closes==6 && t.refusals==18 && t.mutations==4 &&
+          t.barriers==4 && t.handoffs==2 && t.phases==8 && t.requests==80 &&
+          t.requested==2163368 && t.returned==2163240 && t.zeros==24);
+      std::puts("FlitzFS indexed owner rebind: 2 cohorts, 6 retained original lifetimes, 4 constrained writes, 4 named barriers, 2 compactions, 8 read phases, 80 requests, 2163368 requested bytes, 2163240 returned bytes, 24 zero results, 18 refusals, old/new independent cold equality.");
+    }else if(profile && retain_session) {
       require(observations.audits==6 && observations.cells==6 && observations.segments==30 &&
           observations.baselines==18 && observations.head_baselines==6 &&
           observations.opens==24 && observations.closes==24 && observations.refusals==96 &&
