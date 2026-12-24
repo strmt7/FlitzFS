@@ -22,6 +22,15 @@ jobs:
             *) exit 78 ;;
           esac
 
+      # Keep the existing matrix and historical categories. No current whole-
+      # codebase profile has independently established its free CLI license scope.
+      # A reviewed source change must establish that scope before enabling it.
+      - name: Require reviewed CodeQL license scope
+        shell: bash
+        run: |
+          printf '%s\n' 'HOLD: CodeQL source profile license eligibility is not established; no analysis executed.' >&2
+          exit 78
+
   analyze:
     name: "CodeQL source (${{ matrix.language }})"
     needs: verify-dispatch
