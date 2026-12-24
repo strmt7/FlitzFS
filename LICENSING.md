@@ -50,6 +50,8 @@ combined executable. All applicable third-party and AGPL obligations remain.
 - [`tests/test_legacy_migration_packet.cpp`](tests/test_legacy_migration_packet.cpp)
 - [`tests/test_legacy_migration_transport.cpp`](tests/test_legacy_migration_transport.cpp)
 - [`tests/test_legacy_migration_formats.cpp`](tests/test_legacy_migration_formats.cpp)
+- [`tests/test_legacy_migration_compressed.cpp`](tests/test_legacy_migration_compressed.cpp)
+- [`tests/legacy_migration_compressed.md`](tests/legacy_migration_compressed.md)
 - [`tests/native_legacy_migration_fixture.hpp`](tests/native_legacy_migration_fixture.hpp)
 
 The shared fixture header contains material moved from the previously listed
