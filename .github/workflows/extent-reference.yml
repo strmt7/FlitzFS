@@ -62,7 +62,7 @@ jobs:
         run: >-
           cmake -C .ci-deps/linux-codecs/codec-cache.cmake -S . -B build-oracle -DFLITZFS_REGISTER_INTEGRATION_FIXTURES=ON -DCMAKE_BUILD_TYPE=Release
           -DFLITZFS_REQUIRE_ZSTD=ON -DFLITZFS_REQUIRE_LZ4=ON
-          -DFLITZFS_EXTENT_REFERENCE_SOURCE=${{ github.workspace }}/.ci-deps/flitzzip
+          "-DFLITZFS_EXTENT_REFERENCE_SOURCE=${GITHUB_WORKSPACE}/.ci-deps/flitzzip"
       - name: Build with at most two workers
         run: cmake --build build-oracle --parallel 2
       - name: Verify compression mechanisms and portable filesystem tests

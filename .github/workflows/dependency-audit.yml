@@ -46,7 +46,7 @@ jobs:
       - name: Capture exact release identities and installed tools
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci/dependency_audit.py --output "${{ runner.temp }}/flitzfs-dependency-audit"
+        run: python3 tools/ci/dependency_audit.py --output "${RUNNER_TEMP}/flitzfs-dependency-audit"
       - name: Retain native successes and access failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

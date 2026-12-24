@@ -110,7 +110,7 @@ jobs:
           persist-credentials: false
       - name: Configure minimal build
         if: matrix.zstd == 'OFF'
-        run: cmake -S . -B build -DFLITZFS_REGISTER_INTEGRATION_FIXTURES=ON -DFLITZFS_PORTABLE_CPU=ON -DFLITZFS_WITH_ZSTD=${{ matrix.zstd }} -DFLITZFS_REQUIRE_ZSTD=${{ matrix.zstd }} -DFLITZFS_WITH_LZ4=${{ matrix.zstd }} -DFLITZFS_REQUIRE_LZ4=${{ matrix.zstd }} -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DFLITZFS_REGISTER_INTEGRATION_FIXTURES=ON -DFLITZFS_PORTABLE_CPU=ON -DFLITZFS_WITH_ZSTD=OFF -DFLITZFS_REQUIRE_ZSTD=OFF -DFLITZFS_WITH_LZ4=OFF -DFLITZFS_REQUIRE_LZ4=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Configure codec-enabled build
         if: runner.os == 'Linux' && matrix.zstd == 'ON'
         run: >-
@@ -583,6 +583,7 @@ jobs:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
       FLITZFS_ALLOW_DISPOSABLE_WRITE: '1'
       FLITZFS_HISTORICAL_WINFSP_MOUNT_REQUESTED: '1'
+      FLITZFS_WORKFLOW_WRITE_PROFILE: ${{ matrix.profile }}
       FLITZFS_WRITE_PROBE_ARTIFACT_ID: ${{ needs.windows-native.outputs.write_probe_artifact_id }}
       FLITZFS_WRITE_PROBE_RECEIPT_SHA256: ${{ needs.windows-native.outputs.write_probe_receipt_sha256 }}
       FLITZFS_WRITE_PROBE_BUILD_ATTEMPT: ${{ needs.windows-native.outputs.write_probe_build_attempt }}
@@ -655,7 +656,7 @@ jobs:
       - name: Exercise writable I/O, explicit Flush and independent CPU reopen under process limits
         shell: pwsh
         run: |
-          $mode = switch ('${{ matrix.profile }}') {
+          $mode = switch ($env:FLITZFS_WORKFLOW_WRITE_PROFILE) {
             'basic' { '--run-disposable-ci' }
             'mutations' { '--run-mutations-ci' }
             'delete' { '--run-delete-ci' }
@@ -712,7 +713,7 @@ jobs:
           }
 
       - name: Reconcile exact acknowledged writable state and source identity
-        run: python tools/ci/verify_windows_write_probe.py --profile ${{ matrix.profile }}
+        run: python tools/ci/verify_windows_write_probe.py --profile "$env:FLITZFS_WORKFLOW_WRITE_PROFILE"
 
       - name: Reconcile the mounted retirement timing comparison
         if: matrix.profile == 'basic'

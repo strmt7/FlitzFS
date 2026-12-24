@@ -98,7 +98,7 @@ jobs:
           --baseline build-store-baseline/flitzfs_reference_store_comparison
           --candidate build-store-compare/flitzfs_store_comparison
           --prior build-compressed-reference/flitzfs_reference_store_comparison
-          --output "${{ runner.temp }}/flitzfs-native-store-comparison.json"
+          --output "${RUNNER_TEMP}/flitzfs-native-store-comparison.json"
       - name: Retain source-bound measurements
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

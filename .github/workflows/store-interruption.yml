@@ -69,7 +69,7 @@ jobs:
         run: python tools/ci/test_store_interruption_reports.py
       - name: Force writer termination and independently continue recovered images (analysis VM)
         if: runner.os != 'Windows'
-        run: python tools/ci/probe_store_interruptions.py --capture-failed-fixture --output "${{ runner.temp }}/native-store-interruptions.json"
+        run: python tools/ci/probe_store_interruptions.py --capture-failed-fixture --output "${RUNNER_TEMP}/native-store-interruptions.json"
       - name: Exercise every Windows fault point in four bounded disjoint campaigns
         if: runner.os == 'Windows'
         shell: pwsh
