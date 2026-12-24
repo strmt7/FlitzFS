@@ -50,3 +50,26 @@ combined executable. All applicable third-party and AGPL obligations remain.
 - [`tests/test_legacy_migration_packet.cpp`](tests/test_legacy_migration_packet.cpp)
 - [`tests/test_legacy_migration_transport.cpp`](tests/test_legacy_migration_transport.cpp)
 - [`tests/test_legacy_migration_formats.cpp`](tests/test_legacy_migration_formats.cpp)
+
+## Covered additive block protocol research source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not relicense pre-existing or derived
+material, linked components, historical grants, published protocol constants,
+standard test-vector data, citations, third-party material, test data or evidence,
+or the combined executable. All applicable third-party and AGPL obligations remain.
+
+- [`src/block_iscsi_controlled_login_v1.hpp`](src/block_iscsi_controlled_login_v1.hpp)
+- [`src/block_iscsi_terminal_v1.hpp`](src/block_iscsi_terminal_v1.hpp)
+- [`src/block_iscsi_write_bridge_v1.hpp`](src/block_iscsi_write_bridge_v1.hpp)
+- [`src/block_scsi_v1.hpp`](src/block_scsi_v1.hpp)
+- [`tests/test_block_iscsi_cache_query_terminal_v1.cpp`](tests/test_block_iscsi_cache_query_terminal_v1.cpp)
+- [`tests/test_block_iscsi_cache_select_terminal_v1.cpp`](tests/test_block_iscsi_cache_select_terminal_v1.cpp)
+- [`tests/test_block_iscsi_controlled_login_v1.cpp`](tests/test_block_iscsi_controlled_login_v1.cpp)
+- [`tests/test_block_iscsi_discovery_terminal_v1.cpp`](tests/test_block_iscsi_discovery_terminal_v1.cpp)
+- [`tests/test_block_iscsi_fixed_read_terminal_v1.cpp`](tests/test_block_iscsi_fixed_read_terminal_v1.cpp)
+- [`tests/test_block_iscsi_local_reopen_v1.cpp`](tests/test_block_iscsi_local_reopen_v1.cpp)
+- [`tests/test_block_iscsi_synchronize_terminal_v1.cpp`](tests/test_block_iscsi_synchronize_terminal_v1.cpp)
+- [`tests/test_block_iscsi_terminal_v1.cpp`](tests/test_block_iscsi_terminal_v1.cpp)
+- [`tests/test_block_iscsi_write_bridge_v1.cpp`](tests/test_block_iscsi_write_bridge_v1.cpp)
+- [`tests/test_block_scsi_v1.cpp`](tests/test_block_scsi_v1.cpp)
