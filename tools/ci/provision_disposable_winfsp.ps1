@@ -1,18 +1,90 @@
 # DANGER BOUNDARY: installs the pinned WinFsp driver ONLY on disposable hosted CI.
 # Never run this script on a developer/owner PC or a self-hosted runner.
 [CmdletBinding()]
-param([ValidateSet('Stable','RetirementReference')][string]$Profile = 'Stable')
+param(
+    [ValidateSet('Stable','RetirementReference')][string]$Profile = 'Stable',
+    [ValidateSet('Install','Report','Require')][string]$HistoricalAdmissionMode = 'Install'
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
-    $env:RUNNER_OS -ne 'Windows' -or $env:FLITZFS_ALLOW_DISPOSABLE_MOUNT -ne '1') {
-    throw 'Driver provisioning is restricted to explicitly opted-in disposable hosted Windows CI.'
+
+# Report/Require are pure source-controlled historical-fixture rights checks.
+# Neither installs, stages, loads or invokes WinFsp. Do not treat a successful
+# status report or a signed MSI as authorization to distribute a product.
+# A non-null Review requires separate review of the exact selected SDK, zero
+# fees, applicable historical-fixture rights, linked-probe CI transport and
+# the owner's explicit authorization. Never learn these from a workflow input.
+$historicalMountRights = @{
+    Stable = @{
+        Lock = 'winfsp-sdk-lock.json'
+        LockSha256 = '9ac4861b6bf7ddb952ae9bc1ef891464bb25c449d1b45e041baec17b76711ad6'
+        SourceCommit = 'ada6de157df4fa99f5a866b6ac7af66918d6d838'
+        MsiSha256 = '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19'
+        LicenseSha256 = '68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879'
+        Review = $null
+    }
+    RetirementReference = @{
+        Lock = 'winfsp-retirement-sdk-lock.json'
+        LockSha256 = '0ce9229e05cc2685cda86342c92c52f8d862547d712901b215433e6ab58d9262'
+        SourceCommit = '14d6e0280ae15e2550c44d6dbc476be51649727f'
+        MsiSha256 = '293ffb9bcc0b625c85079fe85fa77f8fe98170aba51a02ac9c83d58f6c3b0e2f'
+        LicenseSha256 = '68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879'
+        Review = $null
+    }
 }
+$historicalScope = 'historical-disposable-hosted-only;own-probe-transport;no-product-distribution'
+function Get-HistoricalWinFspMountAdmission {
+    param([ValidateSet('Stable','RetirementReference')][string]$SelectedProfile)
+    $row = $historicalMountRights[$SelectedProfile]
+    $path = Join-Path (Split-Path -Parent $PSScriptRoot) $row.Lock
+    $item = Get-Item -LiteralPath $path -Force
+    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $item.Length -le 0 -or $item.Length -gt 16384) {
+        throw 'Invalid historical WinFsp admission lock.'
+    }
+    $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    $admitted = $false
+    $status = 'HOLD_UNREVIEWED'
+    if ($actual -cne $row.LockSha256) {
+        $status = 'HOLD_LOCK_CHANGED'
+    } elseif ($null -ne $row.Review) {
+        # There is no reviewed grant in the current repository. A later source
+        # change must implement and peer the exact grant and source-scope check;
+        # setting a flag, opaque digest, workflow input or environment variable
+        # is deliberately insufficient to enable driver provisioning.
+        throw 'Historical WinFsp rights review is not implemented for an admitted profile.'
+    }
+    return [ordered]@{
+        schema=1; profile=$SelectedProfile; scope=$historicalScope; state=$status
+        selected_lock_sha256=$actual; reviewed_lock_sha256=$row.LockSha256
+        reviewed_source_commit=$row.SourceCommit; reviewed_msi_sha256=$row.MsiSha256
+        reviewed_vendor_license_sha256=$row.LicenseSha256; admitted=$admitted
+        review_evidence_sha256=$null; owner_approval_sha256=$null
+        driver_installed=$false; product_distribution_authorized=$false
+    }
+}
+
+if ($HistoricalAdmissionMode -eq 'Install' -and
+    ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
+     $env:RUNNER_OS -ne 'Windows' -or $env:FLITZFS_ALLOW_DISPOSABLE_MOUNT -ne '1' -or
+     $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
+     $env:FLITZFS_HISTORICAL_WINFSP_MOUNT_REQUESTED -cne '1')) {
+    throw 'Driver provisioning is restricted to explicitly requested disposable hosted historical Windows CI.'
+}
+$admission = Get-HistoricalWinFspMountAdmission -SelectedProfile $Profile
+Write-Output ('Historical WinFsp mounted-fixture license admission: ' + ($admission | ConvertTo-Json -Compress))
+if ($HistoricalAdmissionMode -eq 'Report') { return }
+if (-not $admission.admitted) { throw 'Historical WinFsp mounted-fixture license admission is held.' }
+if ($HistoricalAdmissionMode -eq 'Require') { return }
+
 if (-not $env:RUNNER_TEMP -or -not $env:FLITZFS_WINFSP_SDK) { throw 'Pinned MSI staging is missing.' }
 
 $lockName = if ($Profile -eq 'RetirementReference') { 'winfsp-retirement-sdk-lock.json' } else { 'winfsp-sdk-lock.json' }
 $lockPath = Join-Path (Split-Path -Parent $PSScriptRoot) $lockName
-if ((Get-Item -LiteralPath $lockPath).Length -gt 16384) { throw 'WinFsp lock budget.' }
+if ((Get-Item -LiteralPath $lockPath).Length -gt 16384 -or
+    (Get-FileHash -LiteralPath $lockPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne $admission.reviewed_lock_sha256) {
+    throw 'Admitted historical WinFsp lock changed before installer admission.'
+}
 $recipe = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json
 if ($recipe.schema -ne 1 -or $recipe.repository -ne 'winfsp/winfsp' -or
     $recipe.tag -notmatch '^v[0-9]+(?:\.[0-9]+){1,3}(?:B[0-9]+)?$' -or
@@ -21,6 +93,9 @@ if ($recipe.schema -ne 1 -or $recipe.repository -ne 'winfsp/winfsp' -or
     $recipe.bytes -le 0 -or
     $recipe.url -cne ("https://github.com/winfsp/winfsp/releases/download/" + $recipe.tag + "/" + $recipe.msi_name)) {
     throw 'Invalid source-bound WinFsp SDK lock.'
+}
+if ($recipe.source_commit -cne $admission.reviewed_source_commit -or $recipe.sha256 -cne $admission.reviewed_msi_sha256) {
+    throw 'Historical WinFsp installer identity differs from the admitted profile.'
 }
 
 $base = [IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\') + '\'
