@@ -747,7 +747,7 @@ Backfilled backfill(const std::shared_ptr<Ram>& live,const RawAudit& initial,con
 // deliberately not reused for these old flat images.
 struct ReadTotals {
   std::uint64_t audits=0,cells=0,requests=0,requested=0,returned=0,zero=0,baselines=0;
-  std::uint64_t head_baselines=0,opens=0,closes=0,refusals=0;
+  std::uint64_t head_baselines=0,opens=0,closes=0,refusals=0,segments=0;
 };
 using TraceCounter=native_fixture::ReadTraceCounters;
 using ReadTrace=native_fixture::ReadTrace;
@@ -851,8 +851,8 @@ PreparedMigrationReads prepare_migration_reads(const Rows& expected,const ReadTr
       plan.expected_wire.size()==trace.requests.size()*8+plan.returned);
   return plan;
 }
-Bytes verify_migration_reads(const Rows& expected,const ReadTrace& trace,
-    const PreparedMigrationReads& plan,const std::vector<Bytes>& results) {
+Bytes verify_migration_reads_span(const Rows& expected,const ReadTrace& trace,
+    const PreparedMigrationReads& plan,std::span<const Bytes> results) {
   require(results.size()==plan.ranges.size());
   std::uint64_t observed=0,observed_zero=0;
   Bytes delivered_wire;
@@ -870,6 +870,10 @@ Bytes verify_migration_reads(const Rows& expected,const ReadTrace& trace,
   }
   require(observed==plan.returned && observed_zero==plan.zeros && delivered_wire==plan.expected_wire);
   return delivered_wire;
+}
+Bytes verify_migration_reads(const Rows& expected,const ReadTrace& trace,
+    const PreparedMigrationReads& plan,const std::vector<Bytes>& results) {
+  return verify_migration_reads_span(expected,trace,plan,std::span<const Bytes>(results));
 }
 
 TraceCounter migration_read_cell(const std::shared_ptr<Ram>& source,const std::shared_ptr<Ram>& audited,
@@ -1156,11 +1160,17 @@ template<std::size_t N> void distinct_read_roles(const std::array<std::shared_pt
   for(std::size_t i=0;i<roles.size();++i)
     for(std::size_t j=i+1;j<roles.size();++j)require(separate(roles[i],roles[j]));
 }
+struct VolumeSegment {
+  std::string_view name;
+  std::uint64_t requests=0,requested=0,returned=0,zero=0;
+  std::string request,response;
+  VolumeReads range;
+};
 void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::shared_ptr<Ram>& source_b,
     const std::shared_ptr<Ram>& audit_h,const std::shared_ptr<Ram>& audit_b,
     std::string_view origin,std::string_view stage,const NativeVolumeSelection& selector,
     const RawAudit& bound,std::uint64_t sequence,const Rows& expected,const ReadTrace& trace,
-    const TraceShape& wanted,ReadTotals& total) {
+    const TraceShape& wanted,ReadTotals& total,const std::array<ReadTrace,5>* components=nullptr) {
   const auto h=head(source_h->stable),b=image(source_b->stable);
   distinct_read_roles(std::array{source_h,source_b,audit_h,audit_b,h,b});
   require(h->stable==audit_h->stable && b->stable==audit_b->stable &&
@@ -1173,6 +1183,8 @@ void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::share
   VolumeReads resumed{},admitted{},resolved{},after_data{},after_cleanup{},after_close{},startup{};
   PreparedMigrationReads plan;
   Bytes delivered_wire;
+  std::array<VolumeSegment,5> segments{};
+  std::size_t segment_count=0;
   unsigned resolver_calls=0;
   {
     auto owner=NativeFileSession::resume_volume(h,selector.volume_identity,selector.epoch,
@@ -1223,8 +1235,40 @@ void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::share
     plan=prepare_migration_reads(expected,trace,wanted,inodes);
     require(same_volume_reads(VolumeReads::sample(*h,*b),resolved));
     std::vector<Bytes> results;results.reserve(plan.ranges.size());
-    for(const auto& req:trace.requests)
-      results.push_back(owner.read(handles.at(req.file),req.offset,req.bytes,nullptr,nullptr));
+    if(!components) {
+      for(const auto& req:trace.requests)
+        results.push_back(owner.read(handles.at(req.file),req.offset,req.bytes,nullptr,nullptr));
+    }else{
+      // One actual selected owner and one set of four real open contexts,
+      // with the same authored requests in the same fixed component order.
+      // No new cache, prefetch, grant, or CPU/OS performance assumption.
+      std::size_t ordinal=0;
+      for(std::size_t i=0;i<components->size();++i) {
+        const auto& component=components->at(i);
+        const auto before=VolumeReads::sample(*h,*b);
+        const auto subplan=prepare_migration_reads(expected,component,read_shapes[i],inodes);
+        require(same_volume_reads(VolumeReads::sample(*h,*b),before) && results.size()==ordinal);
+        const auto first=ordinal;
+        for(const auto& req:component.requests) {
+          require(ordinal<trace.requests.size());
+          const auto& combined=trace.requests[ordinal];
+          require(combined.file==req.file && combined.offset==req.offset && combined.bytes==req.bytes);
+          results.push_back(owner.read(handles.at(req.file),req.offset,req.bytes,nullptr,nullptr));
+          ++ordinal;
+        }
+        const auto after=VolumeReads::sample(*h,*b);
+        const auto range=volume_read_delta(after,before);
+        require(same_reads(range.h,{}));
+        const auto delivered=verify_migration_reads_span(expected,component,subplan,
+            std::span<const Bytes>(results).subspan(first,component.requests.size()));
+        require(same_volume_reads(VolumeReads::sample(*h,*b),after));
+        segments.at(segment_count++)={component.name,component.requests.size(),subplan.requested,
+            subplan.returned,subplan.zeros,read_hex(detail::record_digest(subplan.request_wire)),
+            read_hex(detail::record_digest(delivered)),range};
+        session_lifetime(owner,4,0);
+      }
+      require(ordinal==trace.requests.size() && segment_count==segments.size());
+    }
     after_data=VolumeReads::sample(*h,*b);
     delivered_wire=verify_migration_reads(expected,trace,plan,results);
     require(same_reads(after_data.h,resolved.h) &&
@@ -1275,6 +1319,20 @@ void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::share
   require(h->stable==audit_h->stable && b->stable==audit_b->stable &&
       h->stable==source_h->stable && b->stable==source_b->stable);
   const auto data=volume_read_delta(after_data,resolved);
+  if(components) {
+    VolumeReads sum{};
+    std::uint64_t requests=0,requested=0,returned=0,zero=0;
+    for(const auto& segment:segments) {
+      // The exact component lower reads must partition the combined data
+      // phase. No additional read may be hidden between segment deliveries.
+      sum.h.calls+=segment.range.h.calls;sum.h.bytes+=segment.range.h.bytes;
+      sum.b.calls+=segment.range.b.calls;sum.b.bytes+=segment.range.b.bytes;
+      requests+=segment.requests;requested+=segment.requested;
+      returned+=segment.returned;zero+=segment.zero;
+    }
+    require(same_volume_reads(sum,data) && requests==trace.requests.size() &&
+        requested==plan.requested && returned==plan.returned && zero==plan.zeros);
+  }
   const auto request_digest=read_hex(detail::record_digest(plan.request_wire));
   const auto response_digest=read_hex(detail::record_digest(delivered_wire));
   const auto ratio=plan.returned?std::to_string(data.b.bytes)+"/"+std::to_string(plan.returned):std::string{"NA"};
@@ -1292,6 +1350,18 @@ void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::share
       volume_read_phase(volume_read_delta(post_opened,retired)).c_str(),
       volume_read_phase(volume_read_delta(post_checked,post_opened)).c_str(),
       volume_read_phase(volume_read_delta(post_retired,post_checked)).c_str(),ratio.c_str());
+  if(components) {
+    for(const auto& segment:segments) {
+      const auto amp=segment.returned?std::to_string(segment.range.b.bytes)+"/"+
+          std::to_string(segment.returned):std::string{"NA"};
+      std::printf("migration-volume-segment cohort=%.*s stage=%.*s trace=%.*s req=%llu requested=%llu returned=%llu zero=%llu request=%s response=%s range=%s image_range_amp=%s\n",
+          static_cast<int>(origin.size()),origin.data(),static_cast<int>(stage.size()),stage.data(),
+          static_cast<int>(segment.name.size()),segment.name.data(),q(segment.requests),
+          q(segment.requested),q(segment.returned),q(segment.zero),segment.request.c_str(),
+          segment.response.c_str(),volume_read_phase(segment.range).c_str(),amp.c_str());
+    }
+    total.segments+=segment_count;
+  }
   ++total.cells;++total.head_baselines;total.baselines+=3;
   total.requests+=trace.requests.size();total.requested+=plan.requested;
   total.returned+=plan.returned;total.zero+=plan.zeros;
@@ -1299,7 +1369,7 @@ void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::share
 void migration_volume_profile(std::string_view origin,std::string_view stage,
     const std::shared_ptr<Ram>& source_h,const std::shared_ptr<Ram>& source_b,
     const NativeVolumeSelection& selector,const RawAudit& selected,const Rows& expected,
-    std::uint64_t sequence,ReadTotals& total) {
+    std::uint64_t sequence,ReadTotals& total,bool retain_session) {
   require(selector.image_identity==selected.identity && selector.volume_identity!=selector.image_identity &&
       selector.namespace_sequence<=sequence && selector.minimum_checkpoint<=selected.checkpoint &&
       selector.epoch==1 && selector.placement==NativeVolumePlacement::external && !selector.sealed_range);
@@ -1342,15 +1412,26 @@ void migration_volume_profile(std::string_view origin,std::string_view stage,
       volume_read_phase(volume_read_delta(retired,checked)).c_str());
   ++total.audits;
   const auto traces=migration_read_traces();
-  for(std::size_t i=0;i<traces.size();++i)
+  if(retain_session) {
+    ReadTrace combined{"ordered-five",{}};
+    constexpr TraceShape whole{180,140200,139888,29};
+    combined.requests.reserve(static_cast<std::size_t>(whole.requests));
+    for(const auto& trace:traces)
+      combined.requests.insert(combined.requests.end(),trace.requests.begin(),trace.requests.end());
+    require(combined.requests.size()==whole.requests);
     migration_volume_cell(source_h,source_b,audited_h,audited_b,origin,stage,selector,
-        selected,sequence,expected,traces[i],read_shapes[i],total);
+        selected,sequence,expected,combined,whole,total,&traces);
+  }else{
+    for(std::size_t i=0;i<traces.size();++i)
+      migration_volume_cell(source_h,source_b,audited_h,audited_b,origin,stage,selector,
+          selected,sequence,expected,traces[i],read_shapes[i],total);
+  }
   audit_h.check(*audited_h,true);audit_b.check(*audited_b,true);
   require(same_volume_reads(VolumeReads::sample(*audited_h,*audited_b),retired));
   frozen_h.check(*source_h,false);frozen_b.check(*source_b,false);
 }
 
-void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained,bool volume_session) {
+void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained,bool volume_session,bool retain_session) {
   const auto h=head(),b=image();const auto vol=id(tag),iid=id(tag+1),
       compact_volume=id(tag+2),compact_id=id(tag+3),converted_volume=id(tag+4),converted_id=id(tag+5);
   const auto known=seed(h,b,storage,vol,iid); // local mutable owner retired by return
@@ -1458,9 +1539,9 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool r
     const std::string_view origin=read_kind(storage);
     // The pre-backfill converted image deliberately has no selector in the
     // old construction. Do not invent one merely to report another cell.
-    migration_volume_profile(origin,"old",old_head,old_image,known.floor,original,known.expected,known.sequence,*profile);
-    migration_volume_profile(origin,"compact",ch,ci,selected,compact,known.expected,known.sequence,*profile);
-    migration_volume_profile(origin,"final",th,ti,final_selected,final.converted,final.expected,final.final_root.sequence,*profile);
+    migration_volume_profile(origin,"old",old_head,old_image,known.floor,original,known.expected,known.sequence,*profile,retain_session);
+    migration_volume_profile(origin,"compact",ch,ci,selected,compact,known.expected,known.sequence,*profile,retain_session);
+    migration_volume_profile(origin,"final",th,ti,final_selected,final.converted,final.expected,final.final_root.sequence,*profile,retain_session);
     original_h.check(*h,false);original_b.check(*b,false);
     compact_h.check(*ch,false);compact_b.check(*ci,false);
     baseline_copy.check(*imported_copy,true);
@@ -1482,15 +1563,23 @@ int main(int argc,char** argv) {
   try {
     const auto argument=argc==2?std::string_view(argv[1]):std::string_view{};
     require(argc==1 || (argc==2 && (argument=="--read-amplification" || argument=="--retained-read" ||
-        argument=="--volume-session-read")));
+        argument=="--volume-session-read" || argument=="--volume-session-retained-read")));
     const bool retained=argument=="--retained-read";
-    const bool volume_session=argument=="--volume-session-read";
+    const bool retain_session=argument=="--volume-session-retained-read";
+    const bool volume_session=argument=="--volume-session-read" || retain_session;
     ReadTotals observations;
     auto* profile=argc==2?&observations:nullptr;
-    exercise({NativeImageKind::flat,0},140,profile,retained,volume_session);
-    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained,volume_session);
+    exercise({NativeImageKind::flat,0},140,profile,retained,volume_session,retain_session);
+    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained,volume_session,retain_session);
     std::puts("FlitzFS legacy format continuity: two old kinds, two same-format compactions, two indexed conversions, six target-only shape publications, four allocator clones.");
-    if(profile && volume_session) {
+    if(profile && retain_session) {
+      require(observations.audits==6 && observations.cells==6 && observations.segments==30 &&
+          observations.baselines==18 && observations.head_baselines==6 &&
+          observations.opens==24 && observations.closes==24 && observations.refusals==96 &&
+          observations.requests==1080 && observations.requested==841200 &&
+          observations.returned==839328 && observations.zero==174);
+      std::puts("FlitzFS legacy retained volume sessions: 6 selected pairs, 6 independent audits, 6 cells, 30 ordered trace segments, 6 head and 18 image baseline fences, 24 open/cleanup/close lifetimes, 96 refusals, 1080 requests, 841200 requested bytes, 839328 returned bytes, 174 zero results.");
+    }else if(profile && volume_session) {
       require(observations.audits==6 && observations.cells==30 && observations.baselines==90 &&
           observations.head_baselines==30 && observations.opens==120 && observations.closes==120 &&
           observations.refusals==480 && observations.requests==1080 && observations.requested==841200 &&
