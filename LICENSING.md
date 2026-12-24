@@ -91,3 +91,20 @@ and AGPL obligations remain.
 - [`tools/ci/clang_known_calibration.py`](tools/ci/clang_known_calibration.py)
 - [`tools/ci/clang_sarif_observation.py`](tools/ci/clang_sarif_observation.py)
 - [`tools/ci/test_clang_known_calibration.py`](tools/ci/test_clang_known_calibration.py)
+
+## Covered additive analyzer configuration source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not relicense pre-existing or
+derived material, publisher source, tools, binaries, notices, protocol or format
+facts, historical grants, source identities, data or evidence. All applicable third-party
+and AGPL obligations remain.
+
+- [`.github/workflows/clang-fs-l0-configuration.yml`](.github/workflows/clang-fs-l0-configuration.yml)
+- [`tools/ci/clang_cmake_roster.py`](tools/ci/clang_cmake_roster.py)
+- [`tools/ci/clang_compile_admission.py`](tools/ci/clang_compile_admission.py)
+- [`tools/ci/clang_configuration_capture.py`](tools/ci/clang_configuration_capture.py)
+- [`tools/ci/clang_fs_l0_configure.py`](tools/ci/clang_fs_l0_configure.py)
+- [`tools/ci/clang_fs_l0_policy.json`](tools/ci/clang_fs_l0_policy.json)
+- [`tools/ci/clang_fs_l0_profile.py`](tools/ci/clang_fs_l0_profile.py)
+- [`tools/ci/test_clang_fs_l0_profile.py`](tools/ci/test_clang_fs_l0_profile.py)

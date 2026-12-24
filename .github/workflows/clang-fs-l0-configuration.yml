@@ -1,0 +1,163 @@
+name: Clang FS L0 configuration custody
+
+# Manual public-hosted configuration only, after the same actual known cases.
+# No product build/test/install, source scan, artifact upload or clean claim.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Reviewed exact main commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  # Verify the exact LLVM release's signed publisher provenance.
+  attestations: read
+
+concurrency:
+  group: flitz-clang-fs-l0-configuration
+  cancel-in-progress: false
+
+jobs:
+  calibration:
+    name: Clang 23.1.8 FS L0 configuration (Linux x64)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Require reviewed exact head
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ACTUAL_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
+            printf '%s\n' 'CLANG_FS_L0_CONFIG_R2 state=HOLD phase=head repository_coverage=UNASSESSED' >&2
+            exit 78
+          fi
+      - name: Checkout reviewed public calibration and configuration source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/prepare_hosted_tools.py
+            /tools/ci/clang_sarif_observation.py
+            /tools/ci/clang_known_calibration.py
+            /tools/ci/test_clang_known_calibration.py
+            /tools/ci/clang_compile_admission.py
+            /tools/ci/clang_cmake_roster.py
+            /tools/ci/clang_configuration_capture.py
+            /tools/ci/clang_fs_l0_profile.py
+            /tools/ci/clang_fs_l0_policy.json
+            /tools/ci/test_clang_fs_l0_profile.py
+            /tools/ci/clang_fs_l0_configure.py
+            /CMakeLists.txt
+            /LICENSE
+            /LICENSING.md
+            /LICENSES/
+            /cmake/
+            /include/
+            /src/
+            /tests/
+            /third_party/blake3/
+      - name: Set exact Python runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          check-latest: false
+      - name: Verify source and synthetic known-case report guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+          import types
+
+          assert sys.version_info[:3] == (3, 15, 3)
+          files = {
+              "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
+              "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
+              "tools/ci/clang_known_calibration.py": (27834, "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"),
+              "tools/ci/test_clang_known_calibration.py": (10625, "958b4d3f11d096ba83b23e94673d7d3f32a3af21ffa430817c4971cf1bd19d36"),
+          }
+          for name, (size, digest) in files.items():
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+              raw = p.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest
+              compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          name = "tools/ci/test_clang_known_calibration.py"
+          raw = Path(name).read_bytes()
+          assert (len(raw), hashlib.sha256(raw).hexdigest()) == files[name]
+          sys.argv = [name, "tools/ci/clang_known_calibration.py", "tools/ci/clang_sarif_observation.py"]
+          scope = {"__name__": "__main__", "__file__": name}
+          exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
+          PY
+      - name: Verify the exact L0 source and synthetic guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+
+          p = Path("tools/ci/test_clang_fs_l0_profile.py")
+          assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+          raw = p.read_bytes()
+          assert len(raw) == 6695 and hashlib.sha256(raw).hexdigest() == "49b88ab9e8c7c07b35119dbbdeb02d2009962564baa3037b29a5a1daa688f18a"
+          sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
+          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
+               {"__name__": "__main__", "__file__": str(p)})
+          PY
+      - name: Verify publisher attestation and run four freestanding known cases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLITZ_CALIBRATION_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          name = "tools/ci/clang_known_calibration.py"
+          p = Path(name)
+          assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+          raw = p.read_bytes()
+          assert len(raw) == 27834 and hashlib.sha256(raw).hexdigest() == "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"
+          scope = {"__name__": "__main__", "__file__": name}
+          exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
+          PY
+      - name: Observe actual exact FS L0 CMake and compile-command configuration
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          p = Path("tools/ci/clang_fs_l0_configure.py")
+          assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+          raw = p.read_bytes()
+          assert len(raw) == 18049 and hashlib.sha256(raw).hexdigest() == "c1d8d35a7f8fc92bcc264aac329c942419d4bd7558262f699077708487f5e3af"
+          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
+               {"__name__": "__main__", "__file__": str(p)})
+          PY
