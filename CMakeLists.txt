@@ -481,7 +481,8 @@ if(FLITZFS_BUILD_TESTS)
   target_link_libraries(flitzfs_paged_store_tests PRIVATE flitzfs_core)
   add_test(NAME bounded_paged_object_store COMMAND flitzfs_paged_store_tests)
   add_test(NAME bounded_paged_compact_roots COMMAND flitzfs_paged_store_tests --compact-roots)
-  set_tests_properties(bounded_paged_object_store bounded_paged_compact_roots PROPERTIES TIMEOUT 90)
+  add_test(NAME bounded_paged_ordered_leaf_merge COMMAND flitzfs_paged_store_tests --ordered-leaf-merge)
+  set_tests_properties(bounded_paged_object_store bounded_paged_compact_roots bounded_paged_ordered_leaf_merge PROPERTIES TIMEOUT 90)
   if(WIN32 AND FLITZFS_WITH_ZSTD AND FLITZFS_STORE_ZSTD_LINKS
       AND FLITZFS_WITH_LZ4 AND FLITZFS_LZ4_INCLUDE AND FLITZFS_LZ4_LIBRARY)
     add_test(NAME bounded_paged_pattern_kmp_suffix
