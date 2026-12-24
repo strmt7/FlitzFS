@@ -15,11 +15,18 @@
 
 #ifdef FLITZFS_HAS_ZSTD
   #include <zstd.h>
+  static_assert(flitzfs::detail::native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_VERSION_NUMBER),
+      "Zstandard 1.6.0 or newer required");
 #endif
 
 namespace flitzfs {
 namespace {
 using Bytes = std::vector<std::uint8_t>;
+#ifdef FLITZFS_HAS_ZSTD
+bool legacy_zstd_ready() noexcept {
+  return detail::native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_versionNumber());
+}
+#endif
 constexpr std::array<std::uint8_t, 8> kMagic = {'F','L','F','S','0','0','0','1'};
 constexpr std::array<std::uint8_t, 8> kFooterMagic = {'F','L','F','S','I','D','X','1'};
 constexpr std::uint32_t kVersion = 1;
@@ -143,6 +150,7 @@ class ChunkEncoder {
   std::span<const std::uint8_t> encode(const Bytes& decoded, int level, std::uint8_t& codec) {
     codec = 0;
 #ifdef FLITZFS_HAS_ZSTD
+    if (!legacy_zstd_ready()) fail("unsafe or mismatched Zstandard runtime");
     if (!context_) {
       context_.reset(ZSTD_createCCtx());
       if (!context_) fail("cannot allocate Zstd encoder context");
@@ -188,6 +196,7 @@ Reader::~Reader() = default;
 namespace {
 #ifdef FLITZFS_HAS_ZSTD
 void decode_payload(const Bytes& stored, std::span<std::byte> decoded, ZSTD_DCtx* context) {
+  if (!legacy_zstd_ready()) fail("unsafe or mismatched Zstandard runtime");
   // Single-shot decompression has bounded output but windowLogMax only governs
   // streaming. Check the authored single-frame size and reject concatenated frames.
   if(!detail::native_zstd_frame(std::as_bytes(std::span<const std::uint8_t>(stored)))) fail("Zstd chunk has noncanonical frame magic");
@@ -205,6 +214,11 @@ void decode_payload(const Bytes& stored, std::span<std::byte> decoded, ZSTD_DCtx
 
 ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem::path& output,
                        const PackOptions& options) {
+#ifdef FLITZFS_HAS_ZSTD
+  // A configured but mismatched runtime is an integration error, not
+  // permission to create a differently encoded file or partially publish it.
+  if (!legacy_zstd_ready()) fail("unsafe or mismatched Zstandard runtime");
+#endif
   validate_chunk_size(options.chunk_bytes);
   if (options.zstd_level < 1 || options.zstd_level > 5) fail("CPU Zstd level limited to [1,5] in the safety prototype");
   if (options.max_input_bytes > kMaxExplicitInputBytes || options.max_input_bytes == 0)
@@ -363,6 +377,10 @@ void Reader::read_chunk(std::size_t index) {
   cached_index_ = static_cast<std::size_t>(-1);
   if (index >= entries_.size()) fail("chunk out of range");
   const auto& e = entries_[index];
+#ifdef FLITZFS_HAS_ZSTD
+  // Raw legacy chunks remain recoverable without the incompatible codec.
+  if (e.codec != 0 && !legacy_zstd_ready()) fail("unsafe or mismatched Zstandard runtime");
+#endif
   cached_chunk_.resize(e.decoded_bytes);
   if (e.codec == 0) {
     // Descriptor admission already established equal stored/decoded extents.

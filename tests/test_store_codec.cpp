@@ -1,4 +1,5 @@
 #include "store_codec.hpp"
+#include "zstd_frame.hpp"
 #include "repeat_bytes.hpp"
 #include "native_group_codec.hpp"
 #include "native_indexed_volume.hpp"
@@ -42,7 +43,8 @@ Bytes noise(std::size_t n) {
 }
 Bytes repeated(std::size_t n,std::size_t period) {
   auto motif=noise(period);Bytes b(n);
-  for(std::size_t i=0;i<n;++i)b[i]=motif[i%period];return b;
+  for(std::size_t i=0;i<n;++i)b[i]=motif[i%period];
+  return b;
 }
 // Frozen full extent pairs only. Unrelated choices use lexicographic
 // prior paths, not the resulting compression sizes.
@@ -539,6 +541,51 @@ void cold_byte_planes() {
   rejects([&]{(void)decoder.decode(kStoreZstdBytePlanes,frame,logical,kStoreSupportedFeatures);},
       "ordinary byte planes accepted a delta envelope");
 }
+void zstd_safety_floor() {
+  // Synthetic numeric controls are not executions of old or mismatched
+  // libraries. The real codec arm below uses only the qualified dependency.
+  constexpr std::array versions{0U,10504U,10507U,10599U,10600U,10601U,10700U};
+  unsigned accepted=0,refused=0;
+  for(std::size_t i=0;i<versions.size();++i)
+    for(std::size_t j=0;j<versions.size();++j) {
+      const auto allowed=i==j && i>=4;
+      require(native_zstd_versions_supported(versions[i],versions[j])==allowed,
+          "Zstandard header/runtime version-boundary classification");
+      if(allowed)++accepted;else ++refused;
+    }
+  require(accepted==3 && refused==46,"version matrix coverage");
+  StoreCodecDecoder decoder;
+  const auto raw=noise(32768);
+  require(decoder.decode(kStoreRaw,raw,static_cast<std::uint32_t>(raw.size()))==raw,
+      "raw recovery must not depend on Zstandard availability");
+  auto member=raw;member[64]^=std::byte{0x3f};member[32766]^=std::byte{0x55};
+#ifdef FLITZFS_TEST_HAS_ZSTD
+  require(native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_versionNumber()) &&
+      store_zstd_available() && store_zstd_version()==ZSTD_VERSION_NUMBER,
+      "actual safe transactional Zstandard runtime unavailable");
+  const auto prefixed=encode_store_prefix(member,raw,member.size());
+  require(prefixed && store_prefix_frame(*prefixed,member.size()) &&
+      decode_store_prefix(*prefixed,raw)==member,"actual qualified prefixed frame recovery");
+  auto plain=repeated(8192,127);
+  Bytes frame(ZSTD_compressBound(plain.size()));
+  const auto actual=ZSTD_compress(frame.data(),frame.size(),plain.data(),plain.size(),3);
+  require(!ZSTD_isError(actual) && actual<plain.size(),"independent safe Zstandard frame construction");
+  frame.resize(actual);
+  require(decoder.decode(kStoreZstd,frame,static_cast<std::uint32_t>(plain.size()))==plain,
+      "actual independent safe Zstandard frame recovery");
+  std::cout<<"PASS Zstandard runtime guard: 49 numeric controls, runtime="<<store_zstd_version()
+      <<", qualified prefixed and independent frames, raw recovery.\n";
+#else
+  require(!store_zstd_available() && !store_zstd_version() && !store_match_sequences_available(),
+      "disabled Zstandard availability");
+  require(!encode_store_prefix(member,raw,member.size()) && !store_prefix_frame(member,member.size()),
+      "disabled prefix candidate");
+  rejects([&]{(void)decode_store_prefix(member,raw);},"disabled prefixed recovery accepted");
+  rejects([&]{StoreCodecEncoder unavailable({StoreCompressionMode::automatic,6,true});},
+      "disabled required transactional codec admitted");
+  std::cout<<"PASS Zstandard runtime guard: 49 numeric controls, runtime=0, disabled codec refusals, raw recovery.\n";
+#endif
+}
 void malformed_and_budget() {
   StoreCodecDecoder decoder;
   for(auto codec:{4U,99U,255U})rejects([&]{(void)decoder.decode(codec,{},32);},"unknown codec admitted");
@@ -594,6 +641,15 @@ void malformed_and_budget() {
 }
 int main(int argc,char** argv){
   try{
+#ifdef FLITZFS_TEST_HAS_ZSTD
+    // Also protect the independent public-library oracles used by this test.
+    if(!native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_versionNumber()))
+      throw std::runtime_error("unsafe or mismatched Zstandard test runtime");
+#endif
+    if(argc==2 && std::string_view(argv[1])=="--zstd-safety-floor") {
+      zstd_safety_floor();
+      return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--pattern-scan-profile") {
       profile_pattern_scan();
       return 0;
