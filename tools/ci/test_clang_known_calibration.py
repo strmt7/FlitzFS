@@ -3,11 +3,12 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import types
 
-RUNNER_BYTES = 22435
-RUNNER_SHA = "f7b6c8c07dfcf68c41b43580cc59f4cd93240a2154ede32c5a557532d5412976"
+RUNNER_BYTES = 27834
+RUNNER_SHA = "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"
 REPORT_BYTES = 9569
 REPORT_SHA = "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"
 
@@ -40,6 +41,20 @@ def main():
         raise ValueError("runner and report exact roles")
     m = load(sys.argv[1], RUNNER_BYTES, RUNNER_SHA, "flitz_calibration_test_runner")
     report = load(sys.argv[2], REPORT_BYTES, REPORT_SHA, "flitz_calibration_test_report")
+    # Pure argument construction only. GH 2.108.0 marks signer-repo and
+    # signer-workflow mutually exclusive; the full workflow identity pins both.
+    gh = Path("/calibration/gh")
+    asset = Path("/calibration/" + m.LLVM_NAME)
+    bundle = Path("/calibration/" + m.LLVM_NAME + ".jsonl")
+    expected = [gh, "attestation", "verify", asset, "--repo", "llvm/llvm-project",
+                "--signer-workflow", "llvm/llvm-project/.github/workflows/release-binaries.yml",
+                "--source-ref", "refs/tags/llvmorg-23.1.8", "--source-digest", m.LLVM_COMMIT,
+                "--signer-digest", m.LLVM_COMMIT, "--deny-self-hosted-runners",
+                "--predicate-type", "https://slsa.dev/provenance/v1", "--format", "json"]
+    if m.attestation_args(gh, asset) != expected:
+        raise AssertionError("exact online publisher argv")
+    if m.attestation_args(gh, asset, bundle) != expected + ["--bundle", str(bundle)]:
+        raise AssertionError("exact bundle publisher argv")
     subject = {"name": m.LLVM_NAME, "digest": {"sha256": m.LLVM[2]}}
     other = {"name": "other", "digest": {"sha256": "0"*64}}
     def verification(subjects):
@@ -119,7 +134,56 @@ def main():
     count = len(variants) + 3
     if subject_count != 14 or count != 15:
         raise AssertionError("fixture refusal census")
-    print("CLANG_CALIBRATION_SHAPE_R1 fake_subjects=2 fake_reports=3 refused=29 execution=NO coverage=UNASSESSED")
+    # Exact public diagnostic vocabulary remains value-free for every known
+    # phase, every local guard and a foreign exception carrying opaque text.
+    prefix = "CLANG_CALIBRATION_R3 state=HOLD repository_coverage=UNASSESSED phase="
+    phases = (
+        "runtime", "host-context", "run-identity", "owned-paths", "disk-admission", "provider-context",
+        "private-stage", "reviewed-source", "stock-admission", "gh-download", "llvm-bundle-download",
+        "llvm-download", "gh-extract", "gh-version", "attestation-online", "attestation-bundle",
+        "verified-inputs", "llvm-extract", "llvm-inventory", "actor-identity", "clang-c-version",
+        "clang-cxx-version", "case-0-run", "case-0-report", "case-1-run", "case-1-report",
+        "case-2-run", "case-2-report", "case-3-run", "case-3-report", "reconciliation",
+        "final-custody", "private-receipt",
+    )
+    if set(phases) != m.PHASES or len(phases) != 33 or len(m.HOLD_LABELS) != 67:
+        raise AssertionError("diagnostic vocabulary census")
+    secret = "OPAQUE-SECRET-LIKE-SYNTHETIC"
+    diagnostics = 0
+    for phase in phases:
+        if m.hold_marker(phase, m.CalibrationHold("known case process")) != prefix + phase + " reason=known-case-process":
+            raise AssertionError("fixed phase projection")
+        diagnostics += 1
+    for label in sorted(m.HOLD_LABELS):
+        value = m.hold_marker("runtime", m.CalibrationHold(label))
+        expected = label.lower().replace(" ", "-").replace("/", "-")
+        if value != prefix + "runtime reason=" + expected or not all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in expected):
+            raise AssertionError("fixed local guard projection")
+        diagnostics += 1
+    class NoString(Exception):
+        def __str__(self):
+            raise AssertionError("untrusted exception text was rendered")
+    foreign = (
+        (m.CalibrationHold(secret), "contract-hold"),
+        (m.CalibrationHold([secret]), "contract-hold"),
+        (m.CalibrationHold("host field", secret), "contract-hold"),
+        (TimeoutError(secret), "timeout"),
+        (subprocess.TimeoutExpired(secret, 1), "timeout"),
+        (PermissionError(secret), "permission"),
+        (OSError(secret), "os-error"),
+        (MemoryError(secret), "memory"),
+        (ValueError(secret), "shape-or-stock-guard"),
+        (RuntimeError(secret), "runtime-or-stock-guard"),
+        (NoString(secret), "unexpected"),
+    )
+    for error, reason in foreign:
+        observed = m.hold_marker(secret, error)
+        if observed != prefix + "unclassified reason=" + reason or secret in observed:
+            raise AssertionError("foreign diagnostic escaped fixed vocabulary")
+        diagnostics += 1
+    if diagnostics != 111:
+        raise AssertionError("diagnostic control census")
+    print("CLANG_CALIBRATION_SHAPE_R3 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=111 attestation_argv=2 execution=NO coverage=UNASSESSED")
 
 
 if __name__ == "__main__":

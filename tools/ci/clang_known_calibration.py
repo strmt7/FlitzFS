@@ -48,9 +48,156 @@ CASES = (
 )
 
 
+# Public progress and terminal diagnostics are restricted to original fixed
+# assertions and reviewed phase labels. No exception messages, paths, report
+# values, provider marker, tokens, sizes or inferred coverage are emitted.
+PHASES = frozenset((
+    "runtime",
+    "host-context",
+    "run-identity",
+    "owned-paths",
+    "disk-admission",
+    "provider-context",
+    "private-stage",
+    "reviewed-source",
+    "stock-admission",
+    "gh-download",
+    "llvm-bundle-download",
+    "llvm-download",
+    "gh-extract",
+    "gh-version",
+    "attestation-online",
+    "attestation-bundle",
+    "verified-inputs",
+    "llvm-extract",
+    "llvm-inventory",
+    "actor-identity",
+    "clang-c-version",
+    "clang-cxx-version",
+    "case-0-run",
+    "case-0-report",
+    "case-1-run",
+    "case-1-report",
+    "case-2-run",
+    "case-2-report",
+    "case-3-run",
+    "case-3-report",
+    "reconciliation",
+    "final-custody",
+    "private-receipt",
+))
+HOLD_LABELS = frozenset((
+    "analyzer actor",
+    "analyzer actor identity",
+    "analyzer version",
+    "analyzer version process",
+    "artifact index",
+    "clean control has findings or artifacts",
+    "closed label",
+    "complete write",
+    "duplicate attestation field",
+    "exact common analyzer banner",
+    "exact publisher subject absent",
+    "file changed",
+    "file extent",
+    "file growth",
+    "finding artifact index",
+    "first-party module pin",
+    "fresh SARIF role",
+    "fresh exact calibration stage",
+    "fresh output",
+    "host field",
+    "job deadline",
+    "known artifact URI",
+    "known case process",
+    "known corpus report reconciliation",
+    "known finding location",
+    "known finding source",
+    "known null dereference absent",
+    "known source changed",
+    "manual public hosted calibration only",
+    "ordinary file",
+    "ordinary owned root",
+    "owned LLVM extraction",
+    "publisher asset",
+    "publisher attestation rejected",
+    "run identity",
+    "selected file role",
+    "selected hardlink identity",
+    "selected hosted runtime",
+    "selected inventory cap",
+    "selected link escapes",
+    "selected stock inventory",
+    "selected target not enrolled",
+    "separate private work",
+    "source commit claim",
+    "stock LLVM asset",
+    "stock disk admission",
+    "unexpected object",
+    "verified attestation census",
+    "verified certificate/timestamp shape",
+    "verified inputs stable",
+    "verified predicate",
+    "verified result",
+    "verified subject shape",
+    "verified subjects",
+    "verified tool/source stability",
+    "verifier CLI version",
+    "verifier ELF64 x86",
+    "verifier archive extent",
+    "verifier executable bit",
+    "verifier member extent",
+    "verifier member stream",
+    "verifier output extent",
+    "verifier role census",
+    "verifier selected role",
+    "verifier tar budget",
+    "verifier tar role",
+    "wrong matching subject digest",
+))
+CURRENT_PHASE = "runtime"
+
+
+class CalibrationHold(ValueError):
+    """One exact first-party contract refusal."""
+
+
 def need(ok, reason):
     if not ok:
-        raise ValueError(reason)
+        raise CalibrationHold(reason)
+
+
+def mark_phase(phase):
+    global CURRENT_PHASE
+    need(type(phase) is str and phase in PHASES, "closed label")
+    CURRENT_PHASE = phase
+    print("CLANG_CALIBRATION_R3 state=STARTED repository_coverage=UNASSESSED phase=" + phase, flush=True)
+
+
+def hold_marker(phase, error):
+    phase = phase if type(phase) is str and phase in PHASES else "unclassified"
+    if type(error) is CalibrationHold:
+        # Membership must precede all normalization of the exception argument.
+        args = error.args
+        reason = "contract-hold"
+        if len(args) == 1 and type(args[0]) is str and args[0] in HOLD_LABELS:
+            reason = args[0].lower().replace(" ", "-").replace("/", "-")
+    elif isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+        reason = "timeout"
+    elif isinstance(error, PermissionError):
+        reason = "permission"
+    elif isinstance(error, OSError):
+        reason = "os-error"
+    elif isinstance(error, MemoryError):
+        reason = "memory"
+    elif isinstance(error, (ValueError, KeyError, TypeError, IndexError)):
+        reason = "shape-or-stock-guard"
+    elif isinstance(error, RuntimeError):
+        reason = "runtime-or-stock-guard"
+    else:
+        reason = "unexpected"
+    return ("CLANG_CALIBRATION_R3 state=HOLD repository_coverage=UNASSESSED phase=" +
+            phase + " reason=" + reason)
 
 
 def field(name, limit=1024):
@@ -248,17 +395,24 @@ def verified_subject(raw):
     need(matched, "exact publisher subject absent")
 
 
-def attest(gh, asset, bundle, env, work, deadline):
-    """Pinned verifier CLI checks publisher identity, source/tag and exact subject."""
+def attestation_args(gh, asset, bundle=None):
+    """Exact fully qualified signer-workflow (mutually exclusive with signer-repo)."""
     args = [gh, "attestation", "verify", asset, "--repo", "llvm/llvm-project",
-            "--signer-repo", "llvm/llvm-project",
             "--signer-workflow", "llvm/llvm-project/.github/workflows/release-binaries.yml",
             "--source-ref", "refs/tags/llvmorg-23.1.8", "--source-digest", LLVM_COMMIT,
             "--signer-digest", LLVM_COMMIT, "--deny-self-hosted-runners",
             "--predicate-type", "https://slsa.dev/provenance/v1", "--format", "json"]
+    if bundle is not None:
+        args += ["--bundle", str(bundle)]
+    return args
+
+
+def attest(gh, asset, bundle, env, work, deadline):
+    """Pinned verifier CLI checks publisher identity, source/tag and exact subject."""
     rows = []
-    for label, suffix in (("attestation-online", []), ("attestation-bundle", ["--bundle", str(bundle)])):
-        row, raw, _ = command(args + suffix, work, env, label, deadline)
+    for label, supplied_bundle in (("attestation-online", None), ("attestation-bundle", bundle)):
+        mark_phase(label)
+        row, raw, _ = command(attestation_args(gh, asset, supplied_bundle), work, env, label, deadline)
         need(row["reason"] == "natural" and row["rc"] == 0, "publisher attestation rejected")
         # CLI's signed-source/workflow flags must actually pass first; this is
         # only an independent join of the verified JSON to the exact asset.
@@ -335,24 +489,31 @@ def case_result(raw, gate, banner, source, positive):
 
 
 def main():
+    mark_phase("runtime")
     need(sys.platform == "linux" and os.uname().machine == "x86_64" and
          sys.version_info[:3] == (3,15,3), "selected hosted runtime")
+    mark_phase("host-context")
     need(field("RUNNER_ENVIRONMENT") == "github-hosted" and field("RUNNER_OS") == "Linux"
          and field("RUNNER_ARCH") == "X64" and field("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
          and field("GITHUB_REF") == "refs/heads/main" and field("GITHUB_EVENT_NAME") == "workflow_dispatch"
          and field("GITHUB_RUN_ATTEMPT") == "1" and field("FLITZ_CALIBRATION_PUBLIC") == "public:false",
          "manual public hosted calibration only")
+    mark_phase("run-identity")
     head = field("GITHUB_SHA")
     need(re.fullmatch(r"[0-9a-f]{40}", head), "source commit claim")
     run_id = field("GITHUB_RUN_ID")
     need(re.fullmatch(r"[0-9]{1,32}", run_id), "run identity")
+    mark_phase("owned-paths")
     temporary = root_path(field("RUNNER_TEMP"))
     src = root_path(field("GITHUB_WORKSPACE"))
     need(not temporary.is_relative_to(src) and not src.is_relative_to(temporary), "separate private work")
+    mark_phase("disk-admission")
     need(shutil.disk_usage(temporary).free >= 10*GIB, "stock disk admission")
+    mark_phase("provider-context")
     tracking = field("RUNNER_TRACKING_ID")
     token = field("GH_TOKEN", 4096)
     os.environ.pop("GH_TOKEN")
+    mark_phase("private-stage")
     work = temporary / ("flitz-clang-calibration-" + run_id)
     need(not os.path.lexists(work), "fresh exact calibration stage")
     work.mkdir(mode=0o700)
@@ -362,17 +523,24 @@ def main():
     env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C",
            "RUNNER_TRACKING_ID": tracking, "TMPDIR": str(work), "GH_PROMPT_DISABLED": "1",
            "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1"}
+    mark_phase("reviewed-source")
     stock = source_module(src / "tools/ci/prepare_hosted_tools.py", STOCK, "flitz_calibration_stock")
     gate = source_module(src / "tools/ci/clang_sarif_observation.py", REPORT, "flitz_calibration_report")
+    mark_phase("stock-admission")
     stock.hosted()
     need(stock.ARTIFACTS[("llvm", "linux")] == ("23.1.8", *LLVM), "stock LLVM asset")
+    mark_phase("gh-download")
     gh_archive, gh_download = fetch(stock, work, "gh.tar.gz", GH)
+    mark_phase("llvm-bundle-download")
     bundle, bundle_download = fetch(stock, work, "llvm-attestation.jsonl", LLVM_BUNDLE)
+    mark_phase("llvm-download")
     archive, llvm_download = fetch(stock, work, "llvm.tar.zst", LLVM)
+    mark_phase("gh-extract")
     gh, gh_roles = extract_gh(stock, gh_archive, work)
     receipt = {"schema": "flitz-clang-calibration-private/1", "head": head, "run": run_id, "attempt": 1,
                "gh_release": GH, "llvm_release": LLVM, "gh_files": gh_roles, "downloads": [gh_download,bundle_download,llvm_download],
                "commands": [], "cases": [], "coverage": "UNASSESSED"}
+    mark_phase("gh-version")
     result, raw, err = command([gh, "--version"], work, env, "gh-version", deadline)
     receipt["commands"].append(result)
     need(result["rc"] == 0 and result["reason"] == "natural" and not err
@@ -380,19 +548,24 @@ def main():
     # Token retained only for the two exact GitHub verification child calls; never for Clang.
     receipt["commands"].extend(attest(gh, archive, bundle, {**env, "GH_TOKEN": token}, work, deadline))
     del token
+    mark_phase("verified-inputs")
     need(exact(gh, 80*MIB) == gh_roles["gh"] and exact(archive, LLVM[1]) ==
          {"bytes": LLVM[1], "sha256": LLVM[2]}, "verified inputs stable")
     # Use the exact unchanged stock source streaming extractor after independent attestation.
+    mark_phase("llvm-extract")
     llvm_root, extracted = stock.extract_tar(archive, work / "llvm", "llvm")
     llvm_root = root_path(str(llvm_root))
     need(llvm_root.is_relative_to(work), "owned LLVM extraction")
+    mark_phase("llvm-inventory")
     files = inventory(llvm_root, extracted)
     receipt["llvm_files"] = files
     receipt["extraction"] = extracted
+    mark_phase("actor-identity")
     aliases = {name: actor_path(llvm_root, name, files) for name in ("clang", "clang++")}
     banners = {}
     for name in ("clang", "clang++"):
         label = "clang-c-version" if name == "clang" else "clang-cxx-version"
+        mark_phase(label)
         result, raw, err = command([aliases[name], "--version"], work, env, label, deadline)
         receipt["commands"].append(result)
         need(result["rc"] == 0 and result["reason"] == "natural" and not err, "analyzer version process")
@@ -404,6 +577,7 @@ def main():
     selected = []
     diagnostics = 0
     for i, (name, body, standard, positive) in enumerate(CASES):
+        mark_phase("case-" + str(i) + "-run")
         source = work / name
         save(source, body)
         actor = "clang" if name.endswith(".c") else "clang++"
@@ -416,6 +590,7 @@ def main():
         result, _, _ = command(argv, work, env, "case-" + str(i), deadline)
         receipt["commands"].append(result)
         need(result["rc"] == 0 and result["reason"] == "natural", "known case process")
+        mark_phase("case-" + str(i) + "-report")
         raw_identity, raw = exact(report, FILE_CAP, True)
         counts = case_result(raw, gate, banners[actor], source, positive)
         role = {"source": str(source), "target": "known-calibration", "object": str(work / ("never-built-" + str(i) + ".o")),
@@ -429,6 +604,7 @@ def main():
         receipt["cases"].append({"role": role, "source": gate.identity(body), "positive": positive,
                                  "counts": counts, "report": raw_identity})
         need(exact(source, len(body)) == gate.identity(body), "known source changed")
+    mark_phase("reconciliation")
     gate_receipt = gate.reconcile({"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
                                    "selected_units": len(selected), "rows": selected},
                                   report_rows, report_bytes, banners["clang"])
@@ -436,19 +612,21 @@ def main():
     need(counts["selected"] == counts["completed_reports"] == 4 and counts["reported_findings"] == 2
          and counts["failed_or_held"] == 0 and counts["reports_with_diagnostics"] == diagnostics,
          "known corpus report reconciliation")
+    mark_phase("final-custody")
     need(inventory(llvm_root, extracted) == files and exact(archive, LLVM[1]) ==
          {"bytes": LLVM[1], "sha256": LLVM[2]} and exact(bundle, LLVM_BUNDLE[1]) ==
          {"bytes": LLVM_BUNDLE[1], "sha256": LLVM_BUNDLE[2]}, "verified tool/source stability")
     receipt["reports"] = gate_receipt
+    mark_phase("private-receipt")
     save_json(work / "private-receipt.json", receipt)
-    print("CLANG_CALIBRATION_R1 reports=4 known_positive=2 known_clean=2 findings=2 "
+    print("CLANG_CALIBRATION_R3 reports=4 known_positive=2 known_clean=2 findings=2 "
           f"diagnostic_reports={diagnostics} source_execution=NO repository_coverage=UNASSESSED")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        # Keep raw terminal bytes private; fail visibly without leaking paths or provider credentials.
-        print("CLANG_CALIBRATION_R1 state=HOLD repository_coverage=UNASSESSED")
+    except Exception as error:
+        # Publish only a reviewed fixed phase and typed reason. Full diagnostics stay private.
+        print(hold_marker(CURRENT_PHASE, error), flush=True)
         raise SystemExit(78) from None
