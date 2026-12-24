@@ -746,7 +746,7 @@ Backfilled backfill(const std::shared_ptr<Ram>& live,const RawAudit& initial,con
 // direct/batch are selected here; the stock retained Paged writer arm is
 // deliberately not reused for these old flat images.
 struct ReadTotals {
-  std::uint64_t audits=0,cells=0,requests=0,requested=0,returned=0,zero=0;
+  std::uint64_t audits=0,cells=0,requests=0,requested=0,returned=0,zero=0,baselines=0;
 };
 using TraceCounter=native_fixture::ReadTraceCounters;
 using ReadTrace=native_fixture::ReadTrace;
@@ -817,6 +817,60 @@ std::string read_phase(const TraceCounter& counter) {
   // physical sectors, decoded bytes or wall-clock time.
   return std::to_string(counter.calls)+"/"+std::to_string(counter.bytes);
 }
+// Pure authored request/delivery oracle shared by snapshot and retained
+// modes. It has no provider handle or authority and cannot issue a read.
+struct PreparedMigrationReads {
+  std::vector<NativeInodeReadRange> ranges;
+  Bytes request_wire,expected_wire;
+  std::uint64_t requested=0,returned=0,zeros=0;
+};
+PreparedMigrationReads prepare_migration_reads(const Rows& expected,const ReadTrace& trace,
+    const TraceShape& wanted,const std::array<std::uint64_t,read_paths.size()>& inodes) {
+  PreparedMigrationReads plan;
+  require(trace.requests.size()<=1024 && trace.requests.size()==wanted.requests);
+  plan.ranges.reserve(trace.requests.size());
+  for(const auto& req:trace.requests) {
+    require(req.file<inodes.size() && inodes[req.file] && plan.requested<=kNativeMaxReadBytes &&
+        req.bytes<=kNativeMaxReadBytes-plan.requested);
+    const auto& authored=expected.at(std::string(read_paths[req.file])).payload;
+    const auto extent=static_cast<std::uint64_t>(authored.size());
+    const auto size=req.offset>=extent?0:std::min<std::uint64_t>(req.bytes,extent-req.offset);
+    plan.requested+=req.bytes;plan.returned+=size;plan.zeros+=size==0?1U:0U;
+    plan.ranges.push_back({inodes[req.file],req.offset,req.bytes});
+    append_trace_word(plan.request_wire,req.file);append_trace_word(plan.request_wire,inodes[req.file]);
+    append_trace_word(plan.request_wire,req.offset);append_trace_word(plan.request_wire,req.bytes);
+    append_trace_word(plan.expected_wire,size);
+    if(size) {
+      const auto first=authored.begin()+static_cast<std::ptrdiff_t>(req.offset);
+      plan.expected_wire.insert(plan.expected_wire.end(),first,first+static_cast<std::ptrdiff_t>(size));
+    }
+  }
+  require(plan.requested==wanted.requested && plan.returned==wanted.returned && plan.zeros==wanted.zero &&
+      plan.request_wire.size()==trace.requests.size()*32 &&
+      plan.expected_wire.size()==trace.requests.size()*8+plan.returned);
+  return plan;
+}
+Bytes verify_migration_reads(const Rows& expected,const ReadTrace& trace,
+    const PreparedMigrationReads& plan,const std::vector<Bytes>& results) {
+  require(results.size()==plan.ranges.size());
+  std::uint64_t observed=0,observed_zero=0;
+  Bytes delivered_wire;
+  for(std::size_t i=0;i<results.size();++i) {
+    const auto& req=trace.requests[i];const auto& result=results[i];
+    const auto& authored=expected.at(std::string(read_paths[req.file])).payload;
+    const auto extent=static_cast<std::uint64_t>(authored.size());
+    const auto size=req.offset>=extent?0:std::min<std::uint64_t>(req.bytes,extent-req.offset);
+    require(result.size()==size);
+    if(size)require(std::equal(result.begin(),result.end(),
+        authored.begin()+static_cast<std::ptrdiff_t>(req.offset)));
+    observed+=result.size();observed_zero+=result.empty()?1U:0U;
+    append_trace_word(delivered_wire,result.size());
+    delivered_wire.insert(delivered_wire.end(),result.begin(),result.end());
+  }
+  require(observed==plan.returned && observed_zero==plan.zeros && delivered_wire==plan.expected_wire);
+  return delivered_wire;
+}
+
 TraceCounter migration_read_cell(const std::shared_ptr<Ram>& source,const std::shared_ptr<Ram>& audited,
     std::string_view origin,std::string_view stage,NativeImageStorage storage,
     const RawAudit& bound,std::uint64_t sequence,const Rows& expected,const ReadTrace& trace,
@@ -828,92 +882,173 @@ TraceCounter migration_read_cell(const std::shared_ptr<Ram>& source,const std::s
   const auto start=TraceCounter::sample(*backing);
   require(!start.calls && !start.bytes && !start.writes && !start.fences && !backing->calls);
   TraceCounter open{},admit{},lookup{},data{},after_data{};
-  std::uint64_t requested=0,returned=0,zeros=0;
-  Bytes request_wire,expected_wire,delivered_wire;
+  PreparedMigrationReads plan;
+  Bytes delivered_wire;
   {
     const auto snapshot=NativeFilesystemSnapshot::open_image(backing,storage);
     const auto opened=TraceCounter::sample(*backing);open=read_delta(opened,start);
     read_admit(snapshot,storage,bound,sequence);
     const auto admitted=TraceCounter::sample(*backing);admit=read_delta(admitted,opened);
     std::array<std::uint64_t,read_paths.size()> inodes{};
-    std::array<const Expected*,read_paths.size()> input{};
     std::set<std::uint64_t> unique;
     for(std::size_t i=0;i<read_paths.size();++i) {
-      input[i]=&expected.at(std::string(read_paths[i]));
+      const auto& authored=expected.at(std::string(read_paths[i]));
       const auto f=snapshot.stat(read_paths[i]);
-      require(!f.directory && same_row(f,input[i]->file) &&
-          same_row(snapshot.stat_inode(f.inode),input[i]->file) &&
-          f.logical_bytes==input[i]->payload.size() && unique.insert(f.inode).second);
+      require(!f.directory && same_row(f,authored.file) &&
+          same_row(snapshot.stat_inode(f.inode),authored.file) &&
+          f.logical_bytes==authored.payload.size() && unique.insert(f.inode).second);
       inodes[i]=f.inode;
     }
     const auto resolved=TraceCounter::sample(*backing);lookup=read_delta(resolved,admitted);
-    std::vector<NativeInodeReadRange> ranges;
-    require(trace.requests.size()<=1024 && trace.requests.size()==wanted.requests);
-    ranges.reserve(trace.requests.size());
-    for(const auto& req:trace.requests) {
-      require(req.file<input.size() && requested<=kNativeMaxReadBytes && req.bytes<=kNativeMaxReadBytes-requested);
-      const auto& authored=input[req.file]->payload;
-      const auto extent=static_cast<std::uint64_t>(authored.size());
-      const auto size=req.offset>=extent?0:std::min<std::uint64_t>(req.bytes,extent-req.offset);
-      requested+=req.bytes;returned+=size;zeros+=size==0?1U:0U;
-      ranges.push_back({inodes[req.file],req.offset,req.bytes});
-      // Counted little-endian fixture role, resolved verified inode,
-      // original offset and length; no ambiguous concatenation of results.
-      append_trace_word(request_wire,req.file);append_trace_word(request_wire,inodes[req.file]);
-      append_trace_word(request_wire,req.offset);append_trace_word(request_wire,req.bytes);
-      append_trace_word(expected_wire,size);
-      if(size) {
-        const auto first=authored.begin()+static_cast<std::ptrdiff_t>(req.offset);
-        expected_wire.insert(expected_wire.end(),first,first+static_cast<std::ptrdiff_t>(size));
-      }
-    }
-    require(requested==wanted.requested && returned==wanted.returned && zeros==wanted.zero &&
-        request_wire.size()==trace.requests.size()*32 &&
-        expected_wire.size()==trace.requests.size()*8+returned);
+    plan=prepare_migration_reads(expected,trace,wanted,inodes);
     require(same_reads(TraceCounter::sample(*backing),resolved));
     std::vector<Bytes> results;
-    if(batch)results=snapshot.read_inode_ranges(ranges);
+    if(batch)results=snapshot.read_inode_ranges(plan.ranges);
     else {
-      results.reserve(ranges.size());
-      for(const auto& r:ranges)results.push_back(snapshot.read_inode(r.inode,r.offset,r.bytes));
+      results.reserve(plan.ranges.size());
+      for(const auto& r:plan.ranges)results.push_back(snapshot.read_inode(r.inode,r.offset,r.bytes));
     }
     after_data=TraceCounter::sample(*backing);data=read_delta(after_data,resolved);
-    require(results.size()==ranges.size());
-    std::uint64_t observed=0,observed_zero=0;
-    for(std::size_t i=0;i<results.size();++i) {
-      const auto& req=trace.requests[i];const auto& result=results[i];
-      const auto& authored=input[req.file]->payload;
-      const auto extent=static_cast<std::uint64_t>(authored.size());
-      const auto size=req.offset>=extent?0:std::min<std::uint64_t>(req.bytes,extent-req.offset);
-      require(result.size()==size);
-      if(size)require(std::equal(result.begin(),result.end(),
-          authored.begin()+static_cast<std::ptrdiff_t>(req.offset)));
-      observed+=result.size();observed_zero+=result.empty()?1U:0U;
-      append_trace_word(delivered_wire,result.size());
-      delivered_wire.insert(delivered_wire.end(),result.begin(),result.end());
-    }
-    require(observed==returned && observed_zero==zeros && delivered_wire==expected_wire &&
-        same_reads(TraceCounter::sample(*backing),after_data));
+    delivered_wire=verify_migration_reads(expected,trace,plan,results);
+    require(same_reads(TraceCounter::sample(*backing),after_data));
   }
   const auto retired=read_delta(TraceCounter::sample(*backing),after_data);
   frozen.check(*backing,true);
   require(backing->stable==source->stable && backing->stable==audited->stable);
-  const auto request_digest=read_hex(detail::record_digest(request_wire));
+  const auto request_digest=read_hex(detail::record_digest(plan.request_wire));
   const auto response_digest=read_hex(detail::record_digest(delivered_wire));
-  const auto ratio=returned?std::to_string(data.bytes)+"/"+std::to_string(returned):std::string{"NA"};
+  const auto ratio=plan.returned?std::to_string(data.bytes)+"/"+std::to_string(plan.returned):std::string{"NA"};
   const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
   std::printf("migration-read cohort=%.*s stage=%.*s api=%s trace=%.*s req=%llu requested=%llu returned=%llu zero=%llu request=%s response=%s open=%s admit=%s lookup=%s range=%s retire=%s range_amp=%s mut_calls=0 mut_writes=0 mut_bytes=0 mut_flushes=0\n",
       static_cast<int>(origin.size()),origin.data(),static_cast<int>(stage.size()),stage.data(),batch?"batch":"direct",
-      static_cast<int>(trace.name.size()),trace.name.data(),q(trace.requests.size()),q(requested),q(returned),q(zeros),
+      static_cast<int>(trace.name.size()),trace.name.data(),q(trace.requests.size()),q(plan.requested),q(plan.returned),q(plan.zeros),
       request_digest.c_str(),response_digest.c_str(),read_phase(open).c_str(),read_phase(admit).c_str(),
       read_phase(lookup).c_str(),read_phase(data).c_str(),read_phase(retired).c_str(),ratio.c_str());
-  ++total.cells;total.requests+=trace.requests.size();total.requested+=requested;
-  total.returned+=returned;total.zero+=zeros;
+  ++total.cells;total.requests+=trace.requests.size();total.requested+=plan.requested;
+  total.returned+=plan.returned;total.zero+=plan.zeros;
   return data;
 }
+
+// A retained native writer is not a read-only snapshot and its genuine
+// baseline fence can do work. This restricted healthy-copy cohort permits
+// exactly the one real recovery flush and no repair/write/extent change.
+void retained_baseline(const Ram& backing,const Preserved& before,
+    const TraceCounter& started,const TraceCounter& resumed) {
+  require(backing.stable==before.bytes && backing.live==before.bytes &&
+      backing.extent()==before.bytes.size() && backing.calls==before.calls+1 &&
+      backing.flushes==before.flushes+1 && backing.writes==before.writes &&
+      backing.write_bytes==before.write_bytes && resumed.calls>=started.calls &&
+      resumed.bytes>=started.bytes && resumed.writes==started.writes &&
+      resumed.fences==started.fences+1 && backing.read_bytes_at_flush>0 &&
+      backing.read_bytes_at_flush<=resumed.bytes);
+}
+void migration_retained_cell(const std::shared_ptr<Ram>& source,const std::shared_ptr<Ram>& audited,
+    std::string_view origin,std::string_view stage,NativeImageStorage storage,
+    const RawAudit& bound,std::uint64_t sequence,const Rows& expected,const ReadTrace& trace,
+    const TraceShape& wanted,ReadTotals& total) {
+  const auto backing=image(source->stable);
+  require(separate(backing,source) && separate(backing,audited) && backing->stable==audited->stable &&
+      backing->failure_unit==source->failure_unit && backing->capacity==source->capacity);
+  const Preserved frozen(*backing);
+  const auto start=TraceCounter::sample(*backing);
+  require(!start.calls && !start.bytes && !start.writes && !start.fences && !backing->calls);
+  std::optional<NativeFilesystemWriter> writer;
+  std::optional<Preserved> after_fence;
+  TraceCounter resumed{},admitted{};
+  const auto baseline=[&] {
+    resumed=TraceCounter::sample(*backing);
+    retained_baseline(*backing,frozen,start,resumed);
+    after_fence.emplace(*backing);
+  };
+  if(storage.kind==NativeImageKind::flat) {
+    auto objects=ObjectStoreWriter::resume(backing,bound.identity,bound.generation,codec);
+    baseline();
+    writer.emplace(NativeFilesystemWriter::resume(std::move(objects)));
+  }else{
+    require(storage.kind==NativeImageKind::paged || storage.kind==NativeImageKind::indexed_paged);
+    auto objects=PagedObjectStoreWriter::resume(backing,bound.identity,bound.generation,
+        {storage.maximum_physical_bytes},codec);
+    baseline();
+    writer.emplace(NativeFilesystemWriter::resume(std::move(objects)));
+  }
+  admitted=TraceCounter::sample(*backing);
+  require(writer && after_fence && !writer->poisoned());
+  after_fence->check(*backing,true);
+  const auto native_admit=read_delta(admitted,resumed);
+  // Genuine current selected view from the same retained writer. Drop that
+  // snapshot before the typed, current writer lookup and range calls.
+  {
+    const auto selected=writer->snapshot();
+    read_admit(selected,storage,bound,sequence);
+  }
+  const auto snapshot_checked=TraceCounter::sample(*backing);
+  const auto snapshot_admit=read_delta(snapshot_checked,admitted);
+  std::array<std::uint64_t,read_paths.size()> inodes{};
+  std::set<std::uint64_t> unique;
+  for(std::size_t i=0;i<read_paths.size();++i) {
+    const auto& authored=expected.at(std::string(read_paths[i]));
+    const auto f=writer->inspect_path(read_paths[i]);
+    const auto by_inode=writer->inspect_inode(f.info.inode);
+    require(!f.delete_pending && !f.unlinked && !f.info.directory &&
+        !by_inode.delete_pending && !by_inode.unlinked && same_row(f.info,authored.file) &&
+        same_row(by_inode.info,authored.file) && f.info.logical_bytes==authored.payload.size() &&
+        unique.insert(f.info.inode).second);
+    inodes[i]=f.info.inode;
+  }
+  const auto resolved=TraceCounter::sample(*backing);
+  const auto lookup=read_delta(resolved,snapshot_checked);
+  const auto plan=prepare_migration_reads(expected,trace,wanted,inodes);
+  require(same_reads(TraceCounter::sample(*backing),resolved));
+  std::vector<Bytes> results;results.reserve(plan.ranges.size());
+  for(const auto& r:plan.ranges) {
+    // Actual foreground owner uses its CPU-only checked read path. No
+    // prepared accelerator, shared read route or invented cache identity.
+    results.push_back(writer->read_inode(r.inode,r.offset,r.bytes,nullptr,nullptr));
+  }
+  const auto after_data=TraceCounter::sample(*backing);
+  const auto data=read_delta(after_data,resolved);
+  const auto delivered_wire=verify_migration_reads(expected,trace,plan,results);
+  require(!writer->poisoned() && same_reads(TraceCounter::sample(*backing),after_data));
+  writer.reset();
+  const auto retired=TraceCounter::sample(*backing);
+  const auto retirement=read_delta(retired,after_data);
+  after_fence->check(*backing,true);
+  require(backing->stable==audited->stable && backing->stable==source->stable);
+  // This fresh open follows retirement of the actual provider writer.
+  // Distinguish it and the full postcheck from data-phase lower reads.
+  TraceCounter post_opened{},post_checked{};
+  {
+    const auto final=NativeFilesystemSnapshot::open_image(backing,storage);
+    post_opened=TraceCounter::sample(*backing);
+    read_admit(final,storage,bound,sequence);
+    join(final,bound);rows(final,expected,sequence);
+    const auto raw=raw_audit(backing,storage);require(same_raw(bound,raw));
+    post_checked=TraceCounter::sample(*backing);
+  }
+  const auto post_retired=TraceCounter::sample(*backing);
+  after_fence->check(*backing,true);
+  retained_baseline(*backing,frozen,start,TraceCounter::sample(*backing));
+  require(backing->stable==source->stable && backing->stable==audited->stable);
+  const TraceCounter store_resume{resumed.bytes-start.bytes,resumed.calls-start.calls,0,0};
+  const auto request_digest=read_hex(detail::record_digest(plan.request_wire));
+  const auto response_digest=read_hex(detail::record_digest(delivered_wire));
+  const auto ratio=plan.returned?std::to_string(data.bytes)+"/"+std::to_string(plan.returned):std::string{"NA"};
+  const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
+  std::printf("migration-retained cohort=%.*s stage=%.*s trace=%.*s req=%llu requested=%llu returned=%llu zero=%llu request=%s response=%s store_resume=%s baseline_calls=1 baseline_flushes=1 resume_fence_read_bytes=%llu native_admit=%s snapshot_admit=%s lookup=%s range=%s retire=%s post_open=%s post_verify=%s post_retire=%s range_amp=%s post_mut_calls=0 post_mut_writes=0 post_mut_bytes=0 post_mut_flushes=0\n",
+      static_cast<int>(origin.size()),origin.data(),static_cast<int>(stage.size()),stage.data(),
+      static_cast<int>(trace.name.size()),trace.name.data(),q(trace.requests.size()),q(plan.requested),
+      q(plan.returned),q(plan.zeros),request_digest.c_str(),response_digest.c_str(),read_phase(store_resume).c_str(),
+      q(backing->read_bytes_at_flush),read_phase(native_admit).c_str(),read_phase(snapshot_admit).c_str(),
+      read_phase(lookup).c_str(),read_phase(data).c_str(),read_phase(retirement).c_str(),
+      read_phase(read_delta(post_opened,retired)).c_str(),read_phase(read_delta(post_checked,post_opened)).c_str(),
+      read_phase(read_delta(post_retired,post_checked)).c_str(),ratio.c_str());
+  ++total.cells;++total.baselines;total.requests+=trace.requests.size();total.requested+=plan.requested;
+  total.returned+=plan.returned;total.zero+=plan.zeros;
+}
+
 void migration_read_profile(std::string_view origin,std::string_view stage,
     const std::shared_ptr<Ram>& source,NativeImageStorage storage,const RawAudit& selected,
-    const Rows& expected,std::uint64_t sequence,const NativeVolumeSelection* selector,ReadTotals& total) {
+    const Rows& expected,std::uint64_t sequence,const NativeVolumeSelection* selector,ReadTotals& total,bool retained) {
   const Preserved original(*source);
   if(selector)require(selector->image_identity==selected.identity && selector->storage==storage &&
       selector->namespace_sequence<=sequence && selector->minimum_checkpoint<=selected.checkpoint &&
@@ -954,20 +1089,25 @@ void migration_read_profile(std::string_view origin,std::string_view stage,
   // old/new extent audit; these are separate fixed requests in this trace.
   const auto traces=migration_read_traces();
   for(std::size_t i=0;i<traces.size();++i) {
-    const auto d=migration_read_cell(source,audited,origin,stage,storage,selected,sequence,expected,
-        traces[i],read_shapes[i],false,total);
-    const auto b=migration_read_cell(source,audited,origin,stage,storage,selected,sequence,expected,
-        traces[i],read_shapes[i],true,total);
-    // Stock legacy read_inode_ranges really loops read_inode; do not
-    // extrapolate an improvement or impose an indexed-cache win.
-    if(storage.kind!=NativeImageKind::indexed_paged)require(same_reads(d,b));
+    if(retained) {
+      migration_retained_cell(source,audited,origin,stage,storage,selected,sequence,expected,
+          traces[i],read_shapes[i],total);
+    }else{
+      const auto d=migration_read_cell(source,audited,origin,stage,storage,selected,sequence,expected,
+          traces[i],read_shapes[i],false,total);
+      const auto b=migration_read_cell(source,audited,origin,stage,storage,selected,sequence,expected,
+          traces[i],read_shapes[i],true,total);
+      // Stock legacy read_inode_ranges really loops read_inode; do not
+      // extrapolate an improvement or impose an indexed-cache win.
+      if(storage.kind!=NativeImageKind::indexed_paged)require(same_reads(d,b));
+    }
   }
   audit_preserved.check(*audited,true);
   require(same_reads(TraceCounter::sample(*audited),audit_retired));
   original.check(*source,false);
 }
 
-void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile) {
+void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained) {
   const auto h=head(),b=image();const auto vol=id(tag),iid=id(tag+1),
       compact_volume=id(tag+2),compact_id=id(tag+3),converted_volume=id(tag+4),converted_id=id(tag+5);
   const auto known=seed(h,b,storage,vol,iid); // local mutable owner retired by return
@@ -1073,10 +1213,10 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile) {
       h->calls,ch->calls,th->calls,q(old_image->read_calls-source_b.read_calls),q(old_image->read_bytes-source_b.read_bytes));
   if(profile) {
     const std::string_view origin=read_kind(storage);
-    migration_read_profile(origin,"old",old_image,storage,original,known.expected,known.sequence,&known.floor,*profile);
-    migration_read_profile(origin,"compact",ci,storage,compact,known.expected,known.sequence,&selected,*profile);
-    migration_read_profile(origin,"converted",imported_copy,indexed_storage,imported_raw,known.expected,known.sequence,nullptr,*profile);
-    migration_read_profile(origin,"final",ti,indexed_storage,final.converted,final.expected,final.final_root.sequence,&final_selected,*profile);
+    migration_read_profile(origin,"old",old_image,storage,original,known.expected,known.sequence,&known.floor,*profile,retained);
+    migration_read_profile(origin,"compact",ci,storage,compact,known.expected,known.sequence,&selected,*profile,retained);
+    migration_read_profile(origin,"converted",imported_copy,indexed_storage,imported_raw,known.expected,known.sequence,nullptr,*profile,retained);
+    migration_read_profile(origin,"final",ti,indexed_storage,final.converted,final.expected,final.final_root.sequence,&final_selected,*profile,retained);
     // The added mode never changes the already verified live originals or
     // target success images and never reads the original head providers.
     original_h.check(*h,false);original_b.check(*b,false);
@@ -1087,14 +1227,21 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile) {
 }
 int main(int argc,char** argv) {
   try {
-    require(argc==1 || (argc==2 && std::string_view(argv[1])=="--read-amplification"));
+    const auto argument=argc==2?std::string_view(argv[1]):std::string_view{};
+    require(argc==1 || (argc==2 && (argument=="--read-amplification" || argument=="--retained-read")));
+    const bool retained=argument=="--retained-read";
     ReadTotals observations;
     auto* profile=argc==2?&observations:nullptr;
-    exercise({NativeImageKind::flat,0},140,profile);
-    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile);
+    exercise({NativeImageKind::flat,0},140,profile,retained);
+    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained);
     std::puts("FlitzFS legacy format continuity: two old kinds, two same-format compactions, two indexed conversions, six target-only shape publications, four allocator clones.");
-    if(profile) {
-      require(observations.audits==8 && observations.cells==80 && observations.requests==2880 &&
+    if(profile && retained) {
+      require(observations.audits==8 && observations.cells==40 && observations.baselines==40 &&
+          observations.requests==1440 && observations.requested==1121600 &&
+          observations.returned==1119104 && observations.zero==232);
+      std::puts("FlitzFS legacy retained native reads: 8 selected images, 8 independent audits, 40 cells, 40 baseline fences, 1440 requests, 1121600 requested bytes, 1119104 returned bytes, 232 zero results.");
+    }else if(profile) {
+      require(observations.audits==8 && observations.cells==80 && !observations.baselines && observations.requests==2880 &&
           observations.requested==2243200 && observations.returned==2238208 && observations.zero==464);
       std::puts("FlitzFS legacy read amplification: 8 selected images, 8 independent audits, 80 cells, 2880 requests, 2243200 requested bytes, 2238208 returned bytes, 464 zero results.");
     }
