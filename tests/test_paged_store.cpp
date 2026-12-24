@@ -1017,7 +1017,7 @@ void ordered_leaf_merge() {
         a.stored_lz4_without_cpu_comparison==b.stored_lz4_without_cpu_comparison;
   };
   using Layout=PagedStoreBankLayout;
-  for(const auto [unit,layout]:{std::pair{4096U,Layout::compact},std::pair{65536U,Layout::shared}}) {
+  for(const auto& [unit,layout]:{std::pair{4096U,Layout::compact},std::pair{65536U,Layout::shared}}) {
     auto ram=std::make_shared<Ram>();ram->unit=unit;
     auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,raw,layout);
     std::vector<StoreMutation> initial;
