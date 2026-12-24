@@ -325,7 +325,8 @@ Bytes noise(std::size_t n) {
 Bytes structured(std::size_t n,unsigned variant) {
   auto out=noise(n);
   for(std::size_t i=16384;i<n;++i)out[i]=out[i%16384];
-  if(n)out.back()^=static_cast<std::byte>(variant);return out;
+  if(n)out.back()^=static_cast<std::byte>(variant);
+  return out;
 }
 std::array<StoreMutation,3> compressible(unsigned generation) {
   return {StoreMutation{1,false,Bytes(65537,static_cast<std::byte>(generation==1?0:51))},
@@ -483,7 +484,7 @@ void repaired_contents(const ObjectStoreSnapshot& snapshot,unsigned original) {
   if(original)old_bytes(snapshot);else require(snapshot.list().empty(),"initial root repair fabricated objects");
 }
 void resume_root_repair() {
-  for(const auto fixture:std::array<std::pair<unsigned,unsigned>,3>{{{0,0},{0,1},{1,0}}}) {
+  for(const auto& fixture:std::array<std::pair<unsigned,unsigned>,3>{{{0,0},{0,1},{1,0}}}) {
     const auto original=fixture.first,lost=fixture.second;
     const auto data=damaged_root_fixture(original,lost);
     auto probe=image(data);std::size_t operations=0;
@@ -580,7 +581,8 @@ void compacted_copies() {
     target->pressure=false;require(target->writes==0 && target->live.empty(),"compaction argument rejection wrote target");
     bool checked=false;
     target->before_write=[&](auto,auto){
-      if(checked)return;checked=true;
+      if(checked)return;
+      checked=true;
       rejects([&]{(void)ObjectStoreWriter::resume(ram,identity(),source->info().generation,options);},"source compaction lease bypassed");
       rejects([&]{(void)ObjectStoreWriter::create(target,copied_identity(),options);},"target compaction lease bypassed");
     };
