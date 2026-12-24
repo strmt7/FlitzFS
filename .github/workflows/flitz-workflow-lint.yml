@@ -2,6 +2,10 @@ name: "Flitz workflow structure lint"
 
 "on":
   workflow_dispatch: {}
+  push:
+    branches: [main]
+  schedule:
+    - cron: "29 3 * * 1"
 
 permissions:
   contents: read
@@ -9,6 +13,8 @@ permissions:
 jobs:
   workflow-lint:
     name: "Actionlint v1.7.12: tracked workflow structure"
+    # Public standard hosted jobs only; an absent/private visibility is HOLD, not scan success.
+    if: ${{ toJSON(github.event.repository.private) == 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -16,7 +22,10 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch|push|schedule) ;;
+            *) exit 78 ;;
+          esac
           test "$GITHUB_REF" = "refs/heads/main"
           case "$GITHUB_REPOSITORY" in
             strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) ;;
