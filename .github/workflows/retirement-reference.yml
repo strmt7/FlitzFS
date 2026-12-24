@@ -1,6 +1,12 @@
 name: Experimental historical retirement comparison
 on:
   workflow_dispatch:
+    inputs:
+      historical_winfsp_mounted_fixtures:
+        description: Request historical WinFsp mounted fixtures (reviewed license admission required)
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths:
@@ -38,7 +44,7 @@ jobs:
       - name: Verify deterministic source transformation and terminal ownership
         run: python tools/ci/test_retirement_reference.py
   windows-mount:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
     needs: source
     strategy:
       fail-fast: false
@@ -50,10 +56,14 @@ jobs:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
       FLITZFS_ALLOW_DISPOSABLE_WRITE: '1'
       FLITZFS_ALLOW_RETIREMENT_REFERENCE: '1'
+      FLITZFS_HISTORICAL_WINFSP_MOUNT_REQUESTED: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require reviewed RetirementReference historical mounted-fixture license admission
+        shell: pwsh
+        run: ./tools/ci/provision_disposable_winfsp.ps1 -Profile RetirementReference -HistoricalAdmissionMode Require
       - name: Require all thirteen same-source ordinary gates
         shell: pwsh
         env:

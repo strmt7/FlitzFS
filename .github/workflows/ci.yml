@@ -2,6 +2,13 @@ name: Safe CPU and native callback checks
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      historical_winfsp_mounted_fixtures:
+        description: Request historical WinFsp mounted fixtures (reviewed license admission required)
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -293,6 +300,9 @@ jobs:
           if-no-files-found: warn
       - name: Verify pinned digest source bytes before building
         run: python tools/ci/verify_blake3_sources.py
+      - name: Report historical WinFsp mounted-fixture license admission
+        shell: pwsh
+        run: ./tools/ci/provision_disposable_winfsp.ps1 -HistoricalAdmissionMode Report
       - name: Check that WinFsp SDK selection follows reconfiguration
         shell: pwsh
         run: |
@@ -374,14 +384,19 @@ jobs:
             ${{ runner.temp }}/local-run-*/output.log
           retention-days: 30
           if-no-files-found: warn
+      - name: Require requested historical mounted-fixture license admission before probe transport
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
+        shell: pwsh
+        run: ./tools/ci/provision_disposable_winfsp.ps1 -HistoricalAdmissionMode Require
       - name: Stage the source-bound writable probe and notices without SDK bytes
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
         id: stage-write-probe
         # Only writable trials depend on transport. Their preflight requires a successful upload.
         continue-on-error: true
         run: python tools/ci/write_probe_artifact.py stage
       - name: Upload the immutable writable probe for the seven disposable VMs
         id: upload-write-probe
-        if: steps.stage-write-probe.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures && steps.stage-write-probe.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -393,15 +408,20 @@ jobs:
 
 
   windows-mount:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
     needs: [windows-native]
     runs-on: windows-2025
     timeout-minutes: 20
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
+      FLITZFS_HISTORICAL_WINFSP_MOUNT_REQUESTED: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require reviewed Stable historical mounted-fixture license admission
+        shell: pwsh
+        run: ./tools/ci/provision_disposable_winfsp.ps1 -HistoricalAdmissionMode Require
       - name: Use current stable Python for build tooling
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -548,6 +568,7 @@ jobs:
 
 
   windows-write-mount:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
     needs: [windows-native, windows-mount]
     permissions:
       actions: read
@@ -561,6 +582,7 @@ jobs:
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
       FLITZFS_ALLOW_DISPOSABLE_WRITE: '1'
+      FLITZFS_HISTORICAL_WINFSP_MOUNT_REQUESTED: '1'
       FLITZFS_WRITE_PROBE_ARTIFACT_ID: ${{ needs.windows-native.outputs.write_probe_artifact_id }}
       FLITZFS_WRITE_PROBE_RECEIPT_SHA256: ${{ needs.windows-native.outputs.write_probe_receipt_sha256 }}
       FLITZFS_WRITE_PROBE_BUILD_ATTEMPT: ${{ needs.windows-native.outputs.write_probe_build_attempt }}
@@ -568,6 +590,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require reviewed Stable historical mounted-fixture license admission
+        shell: pwsh
+        run: ./tools/ci/provision_disposable_winfsp.ps1 -HistoricalAdmissionMode Require
       - name: Use current stable Python for build tooling
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
