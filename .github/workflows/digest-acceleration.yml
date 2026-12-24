@@ -68,7 +68,7 @@ jobs:
         shell: pwsh
         run: ./tools/ci/build_digest_comparison.ps1
       - name: Compare bounded CPU digests and byte-exact native RAM objects
-        run: python tools/ci/compare_digest_acceleration.py --output "${{ runner.temp }}/flitzfs-digest-comparison.json"
+        run: python tools/ci/compare_digest_acceleration.py --output "${env:RUNNER_TEMP}/flitzfs-digest-comparison.json"
       - name: Retain exact source measurements and any failure evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

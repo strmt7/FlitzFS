@@ -73,7 +73,7 @@ jobs:
         id: compare
         run: >-
           python tools/ci/compare_cpu_pipeline.py --baseline baseline-build/flitzfs --candidate candidate-build/flitzfs
-          --output "${{ runner.temp }}/cpu-pipeline.json" --fixture-parent "${{ runner.temp }}"
+          --output "${RUNNER_TEMP}/cpu-pipeline.json" --fixture-parent "${RUNNER_TEMP}"
       - name: Retain measured samples or failed synthetic fixtures
         if: ${{ always() && (steps.compare.outcome == 'success' || steps.compare.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

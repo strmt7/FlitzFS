@@ -26,7 +26,7 @@ jobs:
           python tools/ci/workflow_diagnostics.py
           --head-sha 69aca1c9a09c7f684694ee9498b500fb9594a223
           --head-sha d9e0b712e9e3af783db9b6e8615e92f2612d4f3b
-          --output "${{ runner.temp }}/workflow-startup-diagnostics"
+          --output "${RUNNER_TEMP}/workflow-startup-diagnostics"
       - name: Retain native statuses, annotations and access failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -120,7 +120,7 @@ jobs:
           FLITZFS_LZ4_RUNTIME_FIXTURE: ${{ inputs.lz4_runtime_fixture && 'enabled' || 'none' }}
         run: |
           $taskSdkArguments=@('-B','tools/ci/qualify_rocm_sdk.py',
-            '--provider','.ci-rocm-source','--output',"${{ runner.temp }}/flitzfs-rocm-sdk")
+            '--provider','.ci-rocm-source','--output',"${env:RUNNER_TEMP}/flitzfs-rocm-sdk")
           if($env:FLITZFS_CODEC_CANDIDATE -eq 'hipcomp'){
             $taskSdkArguments+=@('--hipcomp-source','.ci-hipcomp-source')
           }elseif($env:FLITZFS_CODEC_CANDIDATE -ne 'none'){throw 'Unreviewed codec candidate'}
