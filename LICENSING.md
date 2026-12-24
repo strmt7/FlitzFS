@@ -28,3 +28,12 @@ redistribution of a compiled package or its bundled dependencies.
 - [`tools/dev/evaluate_numeric_collective.py`](tools/dev/evaluate_numeric_collective.py)
 - [`tools/dev/evaluate_scale_layout.py`](tools/dev/evaluate_scale_layout.py)
 - [`tools/dev/evaluate_transform_shadow.py`](tools/dev/evaluate_transform_shadow.py)
+
+## Covered standalone research source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following files is included. This does not grant rights over published protocol
+constants, standard test-vector data, citations, or any third-party material.
+
+- [`src/block_iscsi_frame_v1.hpp`](src/block_iscsi_frame_v1.hpp)
+- [`tests/test_block_iscsi_frame_v1.cpp`](tests/test_block_iscsi_frame_v1.cpp)
