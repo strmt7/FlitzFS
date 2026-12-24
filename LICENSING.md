@@ -73,3 +73,16 @@ or the combined executable. All applicable third-party and AGPL obligations rema
 - [`tests/test_block_iscsi_terminal_v1.cpp`](tests/test_block_iscsi_terminal_v1.cpp)
 - [`tests/test_block_iscsi_write_bridge_v1.cpp`](tests/test_block_iscsi_write_bridge_v1.cpp)
 - [`tests/test_block_scsi_v1.cpp`](tests/test_block_scsi_v1.cpp)
+
+## Covered additive analyzer calibration source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not relicense pre-existing or
+derived material, publisher source, tools, binaries, notices, protocol or format
+facts, historical grants, test data or evidence. All applicable third-party
+and AGPL obligations remain.
+
+- [`.github/workflows/clang-known-calibration.yml`](.github/workflows/clang-known-calibration.yml)
+- [`tools/ci/clang_known_calibration.py`](tools/ci/clang_known_calibration.py)
+- [`tools/ci/clang_sarif_observation.py`](tools/ci/clang_sarif_observation.py)
+- [`tools/ci/test_clang_known_calibration.py`](tools/ci/test_clang_known_calibration.py)

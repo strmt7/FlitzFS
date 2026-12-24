@@ -1,0 +1,111 @@
+name: Clang known-case calibration
+
+# This public-hosted manual lane qualifies only four authored analyzer cases.
+# No source-scan, CodeQL substitute, release artifact or clean-repository claim.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Reviewed exact main commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  attestations: read
+
+concurrency:
+  group: flitz-clang-known-calibration
+  cancel-in-progress: false
+
+jobs:
+  calibration:
+    name: Clang 23.1.8 known-case calibration (Linux x64)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Require reviewed exact head
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ACTUAL_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
+            printf '%s\n' 'CLANG_CALIBRATION_R1 state=HOLD repository_coverage=UNASSESSED' >&2
+            exit 78
+          fi
+      - name: Checkout only reviewed public calibration source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/prepare_hosted_tools.py
+            /tools/ci/clang_sarif_observation.py
+            /tools/ci/clang_known_calibration.py
+            /tools/ci/test_clang_known_calibration.py
+      - name: Set exact Python runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          check-latest: false
+      - name: Verify source and synthetic known-case report guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+          import types
+
+          assert sys.version_info[:3] == (3, 15, 3)
+          files = {
+              "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
+              "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
+              "tools/ci/clang_known_calibration.py": (22435, "f7b6c8c07dfcf68c41b43580cc59f4cd93240a2154ede32c5a557532d5412976"),
+              "tools/ci/test_clang_known_calibration.py": (6774, "744e8a08bfcdbea6b4f5384b8285f7087fabccb53c4eefcfec8fa297597154bd"),
+          }
+          for name, (size, digest) in files.items():
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+              raw = p.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest
+              compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          name = "tools/ci/test_clang_known_calibration.py"
+          raw = Path(name).read_bytes()
+          assert (len(raw), hashlib.sha256(raw).hexdigest()) == files[name]
+          sys.argv = [name, "tools/ci/clang_known_calibration.py", "tools/ci/clang_sarif_observation.py"]
+          scope = {"__name__": "__main__", "__file__": name}
+          exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
+          PY
+      - name: Verify publisher attestation and run four freestanding known cases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLITZ_CALIBRATION_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          name = "tools/ci/clang_known_calibration.py"
+          p = Path(name)
+          assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+          raw = p.read_bytes()
+          assert len(raw) == 22435 and hashlib.sha256(raw).hexdigest() == "f7b6c8c07dfcf68c41b43580cc59f4cd93240a2154ede32c5a557532d5412976"
+          scope = {"__name__": "__main__", "__file__": name}
+          exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
+          PY
