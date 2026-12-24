@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import queue
 import secrets
+import stat
 import subprocess
 import tempfile
 import threading
@@ -23,6 +24,8 @@ BASIC_SCOPE="FLTXNS03 ordinary-file writer termination: upgrade, replacement and
 
 DENSE_PHASES=tuple("dense-"+phase for phase in BASIC_PHASES)
 DENSE_SCOPE="Root-3/4096 ordinary-file writer termination: upgrade, replacement and compound data/namespace/basic metadata; not physical power loss or mounted writes"
+LEGACY_PHASES=("mutation","repair","files","compact","checkpoint")
+LEGACY_SCOPE="Process termination at I/O boundaries, including reverted native extent reuse, owned ordinary files; not physical power loss or mounted writes"
 
 def validate_layout(value,dense):
     if dense:
@@ -177,38 +180,90 @@ def validate_basic_report(report):
         raise RuntimeError("basic partition omits required fault points")
 
 
+def new_retirements():
+    return {role:{"state":"not_started"} for role in ("writer","recover")}
+
+def retired_role(row,*,reader_required=False):
+    return (isinstance(row,dict) and set(row) in ({"state","pid","returncode","reader_started","reader_retired"},
+            {"state","pid","returncode","reader_started","reader_retired","kill_error"})
+        and ("kill_error" not in row or isinstance(row["kill_error"],str) and bool(row["kill_error"]))
+        and row["state"]=="retired" and type(row["pid"]) is int and row["pid"]>0
+        and type(row["returncode"]) is int and type(row["reader_started"]) is bool
+        and row["reader_retired"] is True and (row["reader_started"] or not reader_required))
+
+def retirement_safe(records,*,complete=False):
+    if not isinstance(records,dict) or set(records)!={"writer","recover"}:
+        return False
+    return all(retired_role(row,reader_required=complete) or
+        (not complete and row=={"state":"not_started"}) for row in records.values())
+
+def retirement_result(records,forced):
+    if not retirement_safe(records,complete=True):
+        raise RuntimeError("interruption child retirement unconfirmed")
+    result=dict(writer_exit=records["writer"]["returncode"],
+        recovery_exit=records["recover"]["returncode"],
+        writer_reader_retired=records["writer"]["reader_retired"],
+        recovery_reader_retired=records["recover"]["reader_retired"])
+    if not complete_retirement(result,forced):
+        raise RuntimeError("interruption child terminal status changed")
+    return result
+
+def complete_retirement(value,forced):
+    return (isinstance(value,dict) and set(value)=={"writer_exit","recovery_exit","writer_reader_retired","recovery_reader_retired"}
+        and type(value["writer_exit"]) is int and value["writer_exit"]==(0 if forced is None else forced)
+        and type(value["recovery_exit"]) is int and value["recovery_exit"]==0
+        and value["writer_reader_retired"] is True and value["recovery_reader_retired"] is True)
+
 class Child:
-    def __init__(self,args):
+    def __init__(self,args,receipt):
+        if receipt!={"state":"not_started"}:
+            raise RuntimeError("duplicate probe launch role")
         if time.monotonic()>DEADLINE:
             raise RuntimeError("overall interruption deadline")
-        self.process=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT,bufsize=0)
-        if self.process.stdin is None or self.process.stdout is None:
-            self.process.kill();self.process.wait(timeout=5)
-            raise RuntimeError("probe pipe ownership")
+        self.receipt=receipt
+        self.process=None
         self.lines=queue.Queue(maxsize=8)
         self.error=None
         self.stop=threading.Event()
-        def reader():
-            try:
-                while not self.stop.is_set():
-                    line=self.process.stdout.readline(257)
-                    if len(line)>256 or (line and not line.endswith(b"\n")):
-                        raise RuntimeError("probe line budget")
-                    while not self.stop.is_set():
-                        try:
-                            self.lines.put(line,timeout=0.25)
-                            break
-                        except queue.Full:
-                            pass
-                    if not line:
-                        break
-            except BaseException as error:
-                self.error=error
-        self.thread=threading.Thread(target=reader,daemon=True)
-        self.thread.start()
+        self.thread=None
+        self.reader_attempted=False
+        self.reader_started=False
         self.end=time.monotonic()+15
-        self.context=dict(operation=args[1],policy=args[4],phase=args[5],pid=self.process.pid)
+        receipt["state"]="launch_attempted"
+        try:
+            self.process=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT,bufsize=0)
+            receipt["state"]="held"
+            receipt["pid"]=self.process.pid
+            if self.process.stdin is None or self.process.stdout is None:
+                raise RuntimeError("probe pipe ownership")
+            def reader():
+                try:
+                    while not self.stop.is_set():
+                        line=self.process.stdout.readline(257)
+                        if len(line)>256 or (line and not line.endswith(b"\n")):
+                            raise RuntimeError("probe line budget")
+                        while not self.stop.is_set():
+                            try:
+                                self.lines.put(line,timeout=0.25)
+                                break
+                            except queue.Full:
+                                pass
+                        if not line:
+                            break
+                except BaseException as error:
+                    self.error=error
+            self.thread=threading.Thread(target=reader,daemon=True)
+            self.reader_attempted=True
+            self.thread.start()
+            self.reader_started=True
+            self.context=dict(operation=args[1],policy=args[4],phase=args[5],pid=self.process.pid)
+        except BaseException as error:
+            if self.process is None:
+                receipt.update(state="unconfirmed",error=type(error).__name__)
+            else:
+                self.close()
+            raise
 
     def read(self):
         while True:
@@ -249,24 +304,50 @@ class Child:
 
     def finish(self):
         self.process.stdin.close()
-        if self.process.wait(timeout=5)!=0:
+        remaining=min(self.end,DEADLINE)-time.monotonic()
+        if remaining<=0:
+            raise TimeoutError("probe completion deadline")
+        if self.process.wait(timeout=min(5,remaining))!=0:
             raise RuntimeError("probe completion failed")
 
     def close(self):
-        if self.process.poll() is None:
-            self.process.kill()
-        self.process.wait(timeout=5) # Confirm exit before file cleanup or recovery.
-        self.stop.set()
-        self.thread.join(timeout=5)
-        if self.thread.is_alive():
-            raise RuntimeError("probe output reader did not retire")
-        for stream in (self.process.stdin,self.process.stdout):
-            if stream is not None and not stream.closed:
-                stream.close()
+        if self.receipt.get("state")!="held" or self.process is None:
+            raise RuntimeError("probe custody missing or retirement repeated")
+        self.receipt["state"]="retiring"
+        try:
+            if self.process.poll() is None:
+                try:
+                    self.process.kill()
+                except OSError as error:
+                    # A process can exit between poll and kill. Only the held
+                    # handle wait and matching terminal status prove retirement.
+                    self.receipt["kill_error"]=type(error).__name__
+            status=self.process.wait(timeout=5) # Confirm direct exit before file cleanup or recovery.
+            if type(status) is not int or self.process.poll()!=status:
+                raise RuntimeError("probe process retirement unconfirmed")
+            self.stop.set()
+            if self.reader_attempted and not self.reader_started:
+                # A failed Thread.start does not prove that no reader ran.
+                raise RuntimeError("probe reader creation unconfirmed")
+            if self.reader_started:
+                self.thread.join(timeout=5)
+                if self.thread.is_alive():
+                    raise RuntimeError("probe output reader did not retire")
+            for stream in (self.process.stdin,self.process.stdout):
+                if stream is not None and not stream.closed:
+                    stream.close()
+                if stream is not None and not stream.closed:
+                    raise RuntimeError("probe stream did not retire")
+        except BaseException as error:
+            self.receipt.update(state="unconfirmed",error=type(error).__name__)
+            raise
+        self.receipt.update(state="retired",returncode=status,
+            reader_started=self.reader_started,reader_retired=True)
 
-def execute(binary,root,token,policy,phase,cut,known_states=None):
+
+def execute(binary,root,token,policy,phase,cut,known_states=None,*,retirements):
     args=[str(binary),"write",str(root),token,policy,phase,"0"]
-    child=Child(args)
+    child=Child(args,retirements["writer"])
     events=[]
     acknowledged=0
     generations=(6,8) if phase=="compact" else ((4,6) if phase=="files" or phase in BASIC_PHASES+DENSE_PHASES else ((2,4) if phase=="checkpoint" else (1,2)))
@@ -313,7 +394,9 @@ def execute(binary,root,token,policy,phase,cut,known_states=None):
         if source_digest is None:
             raise RuntimeError("missing compaction source oracle")
         recovery_args.append(source_digest)
-    recover=Child(recovery_args)
+    if not retired_role(retirements["writer"],reader_required=True):
+        raise RuntimeError("writer retirement unconfirmed before recovery")
+    recover=Child(recovery_args,retirements["recover"])
     try:
         if recover.read()!={"ready":True}:
             raise RuntimeError("recovery resource admission handshake")
@@ -329,7 +412,8 @@ def execute(binary,root,token,policy,phase,cut,known_states=None):
         recover.finish()
     finally:
         recover.close()
-    return events,dict(acknowledged=acknowledged,forced_exit=forced,**result)
+    return events,dict(acknowledged=acknowledged,forced_exit=forced,
+        retirement=retirement_result(retirements,forced),**result)
 
 def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events=None):
     root=Path(tempfile.mkdtemp(prefix="flitzfs-store-crash-")).resolve()
@@ -337,12 +421,16 @@ def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events
     marker=root/".owner";sentinel=root/"unrelated.bin";image=root/"image.fltx"
     copied=root/"copy.fltx";retry=root/"retry.fltx";images=(image,copied,retry)
     expected=bytes(range(256))
+    retirements=new_retirements()
+    active_case["retirements"]=retirements
     try:
         with marker.open("xb") as output:
             output.write(token.encode("ascii"))
         with sentinel.open("xb") as output:
             output.write(expected)
-        events,result=execute(binary,root,token,policy,phase,cut,known_states)
+        events,result=execute(binary,root,token,policy,phase,cut,known_states,retirements=retirements)
+        if not retirement_safe(retirements,complete=True):
+            raise RuntimeError("interruption child retirement unconfirmed before validation")
         if sentinel.read_bytes()!=expected or marker.read_bytes()!=token.encode("ascii"):
             raise RuntimeError("unrelated owned fixture changed")
         if sum(path.stat().st_size for path in images if path.exists())>MAX_FIXTURE_BYTES:
@@ -353,6 +441,7 @@ def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events
         for path in (*images,sentinel,marker):
             path.unlink(missing_ok=True)
         root.rmdir()
+        active_case.pop("retirements")
     except BaseException:
         active_case["retained_fixture_directory"]=str(root)
         raise
@@ -367,48 +456,160 @@ def capture_failure(root,destination):
             raise RuntimeError("linked interruption witness")
         if not path.exists():
             continue
-        if not path.is_file() or path.stat().st_size>remaining:
+        selected=path.lstat()
+        if not stat.S_ISREG(selected.st_mode) or selected.st_size>remaining:
             raise RuntimeError("interruption witness exceeds fixture budget")
+        def identity(info):
+            return info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
         with path.open("rb") as source:
+            before=os.fstat(source.fileno())
+            if not stat.S_ISREG(before.st_mode) or identity(before)!=identity(selected):
+                raise RuntimeError("interruption witness changed before read")
             data=source.read(remaining+1)
-        if len(data)>remaining:
-            raise RuntimeError("interruption witness grew beyond fixture budget")
+            if len(data)!=before.st_size or len(data)>remaining or source.read(1) or identity(os.fstat(source.fileno()))!=identity(before):
+                raise RuntimeError("interruption witness changed during read or exceeded fixture budget")
+        after=path.lstat()
+        if not stat.S_ISREG(after.st_mode) or identity(after)!=identity(selected):
+            raise RuntimeError("interruption witness changed after read")
         contents[name]=data
         remaining-=len(data)
     destination.mkdir(mode=0o700)
     files=[]
     for name,data in contents.items():
-        with (destination/name).open("xb") as output:
+        path=destination/name
+        with path.open("xb") as output:
             output.write(data)
+        with path.open("rb") as staged:
+            if staged.read(len(data)+1)!=data:
+                raise RuntimeError("interruption witness capture readback mismatch")
         files.append(dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
     return dict(directory=destination.name,files=files)
 
 def validate_partitions(partition,partitions):
-    if partitions not in (1,2) or not 0<=partition<partitions:
-        raise RuntimeError("partition bounds: one full campaign or two disjoint partitions required")
+    if type(partition) is not int or type(partitions) is not int or partitions not in (1,2,4) or not 0<=partition<partitions:
+        raise RuntimeError("partition bounds: one full campaign or two/four disjoint partitions required")
+
+def four_legacy_expected(report):
+    if (type(report.get("schema")) is not int or report["schema"]!=2 or report.get("campaign") is not None
+            or report.get("scope")!=LEGACY_SCOPE or report.get("platform")!="nt"
+            or type(report.get("partitions")) is not int or report["partitions"]!=4
+            or not isinstance(report.get("limits"),dict) or report["limits"]!=campaign_limits(4)
+            or any(type(value) is not int for value in report["limits"].values()) or "probe_binding" not in report
+            or "root" in report or "unit" in report
+            or not isinstance(report.get("commit"),str) or len(report["commit"])!=40
+            or any(c not in "0123456789abcdef" for c in report["commit"])):
+        raise RuntimeError("four-shard legacy campaign identity/limits")
+    validate_binding(report)
+    identities=[(policy,phase) for policy in ("raw","auto") for phase in LEGACY_PHASES]
+    coverage=report.get("coverage")
+    if not isinstance(coverage,list) or any(not isinstance(c,dict) for c in coverage) or [(c.get("policy"),c.get("phase")) for c in coverage]!=identities:
+        raise RuntimeError("four-shard legacy campaign omits/duplicates/relabels a required phase")
+    expected=[]
+    for entry in coverage:
+        policy=entry["policy"];phase=entry["phase"]
+        low,high=(6,8) if phase=="compact" else (4,6) if phase=="files" else (2,4) if phase=="checkpoint" else (1,2)
+        events=entry.get("events")
+        if (not isinstance(events,list) or not 2<len(events)<=MAX_EVENTS or any(not isinstance(e,dict) for e in events)
+                or events[0].get("op")!="ack" or events[-1].get("op")!="ack"):
+            raise RuntimeError("four-shard legacy trace bounds/order")
+        pending=None;acknowledged=0;acks=[];source_digest=None;io_kinds=set()
+        for cut,event in enumerate(events,1):
+            op=event.get("op")
+            fields={"event","op","offset","bytes","generation"}|({"source_digest"} if phase=="compact" and op=="ack" else set())
+            if (set(event)!=fields or event["event"]!=cut
+                    or any(type(event[k]) is not int or not 0<=event[k]<=2**64-1 for k in ("event","offset","bytes","generation"))
+                    or event["offset"]+event["bytes"]>MAX_FIXTURE_BYTES
+                    or op not in ("ack","write-before","write-after","flush-before","flush-after")):
+                raise RuntimeError("four-shard legacy event shape")
+            if op=="ack":
+                if pending is not None or event["offset"] or event["bytes"]:
+                    raise RuntimeError("four-shard legacy acknowledgement overlaps I/O")
+                acknowledged=event["generation"];acks.append(acknowledged)
+                if phase=="compact":
+                    digest=event["source_digest"]
+                    if not digest_valid(digest) or (source_digest is not None and source_digest!=digest):
+                        raise RuntimeError("four-shard legacy compaction source changed")
+                    source_digest=digest
+            elif op.endswith("-before"):
+                if pending is not None or event["generation"]:
+                    raise RuntimeError("four-shard legacy nested I/O")
+                pending=(op.removesuffix("-before"),event["offset"],event["bytes"])
+                if pending[0]=="flush" and (event["offset"] or event["bytes"]):
+                    raise RuntimeError("four-shard legacy flush fields")
+            else:
+                if pending!=(op.removesuffix("-after"),event["offset"],event["bytes"]) or event["generation"]:
+                    raise RuntimeError("four-shard legacy I/O pair")
+                io_kinds.add(pending[0]);pending=None
+            expected.append((policy,phase,cut,op,acknowledged,high))
+        if pending is not None or acks!=[low,high] or io_kinds!={"write","flush"}:
+            raise RuntimeError("four-shard legacy incomplete acknowledgement/I/O trace")
+        full=entry.get("completed")
+        if not four_legacy_result(full,high,high,complete=True):
+            raise RuntimeError("four-shard legacy full trace recovery/retirement")
+    if not 0<len(expected)<=MAX_CASES or type(report.get("planned_cases")) is not int or report["planned_cases"]!=len(expected):
+        raise RuntimeError("four-shard legacy total fault inventory")
+    return expected
+
+def four_legacy_result(row,acknowledged,high,*,complete=False):
+    fields={"acknowledged","recovered","continued","forced_exit","retirement"}
+    if not complete:
+        fields|={"ordinal","policy","phase","cut","operation"}
+    if not isinstance(row,dict) or set(row)!=fields or any(type(row.get(k)) is not int for k in ("acknowledged","recovered","continued")):
+        return False
+    forced=row.get("forced_exit")
+    return (row["acknowledged"]==acknowledged and acknowledged<=row["recovered"]<=high
+        and row["continued"]>row["recovered"]
+        and ("forced_exit" in row and forced is None if complete else type(forced) is int and forced!=0)
+        and complete_retirement(row.get("retirement"),forced))
+
+def validate_four_legacy_report(report):
+    expected=four_legacy_expected(report)
+    partition=report.get("partition")
+    validate_partitions(partition,4)
+    rows=report.get("results")
+    elapsed=report.get("elapsed_seconds")
+    if (report.get("complete") is not True or not isinstance(rows,list) or type(report.get("cases")) is not int
+            or report["cases"]!=len(rows) or type(elapsed) not in (int,float) or not 0<=elapsed<=180):
+        raise RuntimeError("four-shard legacy incomplete case count")
+    actual=set()
+    for row in rows:
+        ordinal=row.get("ordinal") if isinstance(row,dict) else None
+        if type(ordinal) is not int or ordinal not in range(partition,len(expected),4) or ordinal in actual:
+            raise RuntimeError("four-shard legacy wrong/duplicate ordinal")
+        policy,phase,cut,op,acknowledged,high=expected[ordinal]
+        if (type(row.get("cut")) is not int or (row.get("policy"),row.get("phase"),row["cut"],row.get("operation"))!=(policy,phase,cut,op)
+                or not four_legacy_result(row,acknowledged,high)):
+            raise RuntimeError("four-shard legacy fault identity/recovery/retirement")
+        actual.add(ordinal)
+    if actual!=set(range(partition,len(expected),4)):
+        raise RuntimeError("four-shard legacy missing fault point")
 
 def merge_reports(reports):
-    if len(reports)!=2:
-        raise RuntimeError("exactly two bounded Windows campaign reports required")
+    if len(reports) not in (2,4) or any(not isinstance(report,dict) for report in reports):
+        raise RuntimeError("exactly two or four bounded Windows campaign reports required")
+    parts=len(reports)
     first=reports[0]
-    if first.get("platform")!="nt" or first.get("partitions")!=2:
-        raise RuntimeError("partition merge requires Windows reports")
+    if first.get("platform")!="nt" or type(first.get("partitions")) is not int or first["partitions"]!=parts:
+        raise RuntimeError("partition merge requires matching Windows reports")
     shared=("schema","commit","platform","partitions","planned_cases","coverage","scope","limits","campaign","root","unit",
             "probe_binding")
-    if first.get("schema") not in (2,3,4) or not first.get("commit") or not first.get("complete"):
+    if type(first.get("schema")) is not int or first["schema"] not in (2,3,4) or not first.get("commit") or first.get("complete") is not True:
         raise RuntimeError("incomplete or invalid partition report")
     for report in reports:
         validate_binding(report)
-        if any(report.get(key)!=first.get(key) for key in shared) or not report.get("complete"):
+        if any(report.get(key)!=first.get(key) for key in shared) or report.get("complete") is not True:
             raise RuntimeError("partition identities/coverage/limits differ or are incomplete")
-    if first["schema"] in (3,4):
+    if parts==4:
+        for report in reports:
+            validate_four_legacy_report(report)
+    elif first["schema"] in (3,4):
         for report in reports:
             if report.get("complete") is not True:
                 raise RuntimeError("basic complete flag type")
             validate_basic_report(report)
     elif first.get("campaign") is not None:
         raise RuntimeError("schema-2 report cannot claim another campaign")
-    if {report.get("partition") for report in reports}!={0,1}:
+    if any(type(report.get("partition")) is not int for report in reports) or {report["partition"] for report in reports}!=set(range(parts)):
         raise RuntimeError("missing or repeated campaign partition")
     expected=[]
     for coverage in first["coverage"]:
@@ -422,7 +623,7 @@ def merge_reports(reports):
             raise RuntimeError("partition result count differs")
         for row in report["results"]:
             ordinal=row.get("ordinal")
-            if type(ordinal) is not int or not 0<=ordinal<len(expected) or ordinal in result or ordinal%2!=report["partition"]:
+            if type(ordinal) is not int or not 0<=ordinal<len(expected) or ordinal in result or ordinal%parts!=report["partition"]:
                 raise RuntimeError("overlapping/misrouted/missing fault case")
             if (row["policy"],row["phase"],row["cut"],row["operation"])!=expected[ordinal]:
                 raise RuntimeError("partition fault identity differs from complete trace")
@@ -437,28 +638,60 @@ def merge_reports(reports):
                   elapsed_seconds=sum(r["elapsed_seconds"] for r in reports))
     return merged
 
+def read_bounded_report(path):
+    cap=4*1024*1024
+    selected=path.lstat()
+    def identity(info):
+        return info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
+    if not stat.S_ISREG(selected.st_mode) or not 0<selected.st_size<=cap:
+        raise RuntimeError("partition report file budget/type")
+    with path.open("rb") as stream:
+        before=os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or identity(before)!=identity(selected):
+            raise RuntimeError("partition report changed before read")
+        data=stream.read(cap+1)
+        if len(data)!=before.st_size or len(data)>cap or stream.read(1) or identity(os.fstat(stream.fileno()))!=identity(before):
+            raise RuntimeError("partition report changed during read")
+    after=path.lstat()
+    if not stat.S_ISREG(after.st_mode) or identity(after)!=identity(selected):
+        raise RuntimeError("partition report changed after read")
+    def unique(entries):
+        result={}
+        for key,value in entries:
+            if key in result:
+                raise RuntimeError("duplicate partition report field")
+            result[key]=value
+        return result
+    return json.loads(data.decode("utf-8"),object_pairs_hook=unique)
+
+def failure_label(error):
+    if isinstance(error,subprocess.TimeoutExpired):
+        # Popen.wait can include the private fixture admission token in cmd.
+        return "TimeoutExpired: probe wait exceeded deadline"
+    return type(error).__name__+": "+str(error)
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--build",type=Path,default=Path("build-store-crash"))
     parser.add_argument("--partition",type=int,default=0)
     parser.add_argument("--partitions",type=int,default=1)
-    parser.add_argument("--merge",type=Path,nargs=2)
+    parser.add_argument("--merge",type=Path,nargs="+")
     parser.add_argument("--campaign",choices=("legacy","basic","dense"),default="legacy")
     parser.add_argument("--capture-failed-fixture",action="store_true",
                         help="Copy bounded synthetic witnesses beside an incomplete report")
     args=parser.parse_args()
     if args.merge:
+        if len(args.merge) not in (2,4):
+            raise RuntimeError("bounded merge requires exactly two or four paths")
         reports=[]
         for path in args.merge:
-            if not path.is_file() or path.stat().st_size>4*1024*1024:
-                raise RuntimeError("partition report file budget")
-            reports.append(json.loads(path.read_text(encoding="utf-8")))
+            reports.append(read_bounded_report(path))
         report=merge_reports(reports)
         with args.output.open("x",encoding="utf-8") as output:
             json.dump(report,output,indent=2);output.write("\n")
         summary=dict(commit=report["commit"],platform=report["platform"],cases=report["cases"],
-            partitions=2,outcome="complete disjoint union; every acknowledged byte recovered and continued")
+            partitions=report["partitions"],outcome="complete disjoint union; every acknowledged byte recovered and continued")
         if "probe_binding" in report:
             summary["probe_binding"]=report["probe_binding"]
         if "campaign" in report:
@@ -468,7 +701,9 @@ def main():
     validate_partitions(args.partition,args.partitions)
     if args.campaign in ("basic","dense") and os.name!="nt":
         raise RuntimeError("basic process campaign requires its Windows process-tree harness")
-    if args.partitions==2 and os.name!="nt":
+    if args.partitions==4 and args.campaign!="legacy":
+        raise RuntimeError("four-shard partitioning is limited to the legacy campaign")
+    if args.partitions!=1 and os.name!="nt":
         raise RuntimeError("split campaign requires its Windows process-tree harness")
     binary=(args.build/("Release" if os.name=="nt" else "")/
             ("flitzfs_store_crash_probe.exe" if os.name=="nt" else "flitzfs_store_crash_probe")).resolve()
@@ -478,7 +713,7 @@ def main():
     rows=[];coverage=[]
     report=dict(schema=2,commit=head,platform=os.name,cases=0,coverage=coverage,results=rows,complete=False,
         partition=args.partition,partitions=args.partitions,planned_cases=0,
-        scope="Process termination at I/O boundaries, including reverted native extent reuse, owned ordinary files; not physical power loss or mounted writes",
+        scope=LEGACY_SCOPE,
         limits=campaign_limits(args.partitions))
     if args.campaign=="basic":
         report.update(schema=3,campaign="basic",scope=BASIC_SCOPE)
@@ -491,7 +726,7 @@ def main():
         validate_binding(report)
         ordinal=0
         for policy in ("raw","auto"):
-            for phase in (DENSE_PHASES if args.campaign=="dense" else BASIC_PHASES if args.campaign=="basic" else ("mutation","repair","files","compact","checkpoint")):
+            for phase in (DENSE_PHASES if args.campaign=="dense" else BASIC_PHASES if args.campaign=="basic" else LEGACY_PHASES):
                 report["active_case"]=dict(policy=policy,phase=phase,cut=None)
                 events,result=case(binary,policy,phase,None,active_case=report["active_case"])
                 coverage.append(dict(policy=policy,phase=phase,events=events,completed=result))
@@ -518,16 +753,27 @@ def main():
             raise RuntimeError("interruption probe executable changed during the campaign")
         if subprocess.run(checkout,check=True,capture_output=True,text=True,timeout=5).stdout.split()!=[head,tree]:
             raise RuntimeError("checkout changed during the interruption campaign")
+        if time.monotonic()>DEADLINE:
+            raise TimeoutError("overall interruption deadline before complete report")
         report["complete"]=True
+        if args.partitions==4:
+            report["elapsed_seconds"]=round(time.monotonic()-started,3)
+            validate_four_legacy_report(report)
     except BaseException as error:
         report["complete"]=False
-        report["error"]=type(error).__name__+": "+str(error)
+        report["error"]=failure_label(error)
+        if isinstance(error.__context__,(TimeoutError,subprocess.TimeoutExpired)):
+            # Preserve the actual primary deadline even if finally/close fails.
+            report["prior_error"]=failure_label(error.__context__)
         retained=report.get("active_case",{}).get("retained_fixture_directory")
         if args.capture_failed_fixture and retained is not None:
-            try:
-                report["failure_fixture"]=capture_failure(Path(retained),args.output.with_suffix(".fixture"))
-            except (OSError,RuntimeError) as capture_error:
-                report["failure_fixture_error"]=str(capture_error)
+            if not retirement_safe(report["active_case"].get("retirements")):
+                report["failure_fixture_error"]="direct child retirement unconfirmed; original fixture retained without capture"
+            else:
+                try:
+                    report["failure_fixture"]=capture_failure(Path(retained),args.output.with_suffix(".fixture"))
+                except (OSError,RuntimeError) as capture_error:
+                    report["failure_fixture_error"]=str(capture_error)
         raise
     finally:
         report["cases"]=len(rows)
@@ -536,7 +782,7 @@ def main():
             json.dump(report,output,indent=2);output.write("\n")
         print(json.dumps({key:report.get(key) for key in
             ("commit","platform","campaign","cases","planned_cases","partition","partitions","complete",
-             "elapsed_seconds","probe_binding","active_case","error")}),flush=True)
+             "elapsed_seconds","probe_binding","active_case","error","prior_error")}),flush=True)
 
 if __name__=="__main__":
     main()

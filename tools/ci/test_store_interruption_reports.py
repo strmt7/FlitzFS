@@ -5,12 +5,13 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 import probe_store_interruptions as campaign
 from probe_store_interruptions import (merge_reports,validate_partitions,BASIC_PHASES,BASIC_SCOPE,
-    campaign_limits,validate_basic_report,DENSE_PHASES,DENSE_SCOPE)
+    campaign_limits,validate_basic_report,DENSE_PHASES,DENSE_SCOPE,LEGACY_PHASES,LEGACY_SCOPE)
 
 def reports():
     coverage=[dict(policy="raw",phase="mutation",
@@ -86,12 +87,19 @@ class CampaignReports(unittest.TestCase):
         reject(lambda r:[x.update(planned_cases=1025) for x in r])
 
     def test_partition_bounds(self):
-        for partition,parts in ((0,1),(0,2),(1,2)):
+        for partition,parts in ((0,1),(0,2),(1,2),(0,4),(1,4),(2,4),(3,4)):
             validate_partitions(partition,parts)
-        for partition,parts in ((-1,2),(2,2),(0,0),(0,3),(1,1)):
+        for partition,parts in ((-1,2),(2,2),(0,0),(0,3),(1,1),(4,4),(False,4),(0,True)):
             with self.assertRaises(RuntimeError):
                 validate_partitions(partition,parts)
 
+
+def fake_completed_roles(retirements):
+    # This helper is used only with execute itself patched out. No process
+    # is launched; a fully-retired direct-role shape is the test fixture.
+    for pid,role in enumerate(("writer","recover"),100):
+        retirements[role].update(state="retired",pid=pid,returncode=0,
+            reader_started=True,reader_retired=True)
 
 class FixtureRetention(unittest.TestCase):
     def probe(self,root):
@@ -132,7 +140,7 @@ class FixtureRetention(unittest.TestCase):
 
         self.addCleanup(cleanup_export)
 
-        def time_out(binary,fixture,token,policy,phase,cut,states):
+        def time_out(binary,fixture,token,policy,phase,cut,states,*,retirements):
             self.write_fixture(fixture,b"interrupted data")
             raise TimeoutError("fixture deadline")
 
@@ -155,6 +163,33 @@ class FixtureRetention(unittest.TestCase):
             files.append(dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
         self.assertEqual(result["failure_fixture"],dict(directory=exported.name,files=files))
         self.assertEqual({path.name for path in exported.iterdir()},{"image.fltx","unrelated.bin"})
+
+    def test_unconfirmed_child_cannot_export_failure_fixture(self):
+        root=Path(tempfile.mkdtemp(prefix="flitzfs-retention-uncertain-"))
+        self.addCleanup(root.rmdir)
+        self.probe(root)
+        report=root/"result.json"
+        self.addCleanup(report.unlink,missing_ok=True)
+        def time_out(binary,fixture,token,policy,phase,cut,states,*,retirements):
+            self.write_fixture(fixture,b"uncertain fixture")
+            retirements["recover"].update(state="unconfirmed",pid=123,error="TimeoutExpired")
+            try:
+                raise TimeoutError("fixture primary deadline")
+            finally:
+                raise subprocess.TimeoutExpired(["probe",token],5)
+        with patch.object(campaign,"execute",side_effect=time_out), \
+             patch.object(sys,"argv",[sys.argv[0],"--capture-failed-fixture","--build",str(root),"--output",str(report)]), \
+             patch("builtins.print"),self.assertRaises(subprocess.TimeoutExpired):
+            campaign.main()
+        result=json.loads(report.read_bytes())
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["error"],"TimeoutExpired: probe wait exceeded deadline")
+        self.assertEqual(result["prior_error"],"TimeoutError: fixture primary deadline")
+        self.assertNotIn("failure_fixture",result)
+        self.assertFalse(report.with_suffix(".fixture").exists())
+        self.assertIn("retirement unconfirmed",result["failure_fixture_error"])
+        self.assertEqual(result["active_case"]["retirements"]["recover"]["state"],"unconfirmed")
+        self.assertTrue((Path(result["active_case"]["retained_fixture_directory"])/"image.fltx").is_file())
 
     def test_completed_campaign_refuses_changed_probe_bytes(self):
         root=Path(tempfile.mkdtemp(prefix="flitzfs-probe-change-test-"))
@@ -199,7 +234,8 @@ class FixtureRetention(unittest.TestCase):
     def test_trace_mismatch_preserves_the_fixture(self):
         active={}
 
-        def different_trace(binary,fixture,token,policy,phase,cut,states):
+        def different_trace(binary,fixture,token,policy,phase,cut,states,*,retirements):
+            fake_completed_roles(retirements)
             self.write_fixture(fixture,b"different trace")
             return [{"op":"write-after"}],{"acknowledged":1}
 
@@ -213,7 +249,8 @@ class FixtureRetention(unittest.TestCase):
         active={}
         paths=[]
 
-        def successful(binary,fixture,token,policy,phase,cut,states):
+        def successful(binary,fixture,token,policy,phase,cut,states,*,retirements):
+            fake_completed_roles(retirements)
             paths.append(fixture)
             self.write_fixture(fixture,b"recovered data")
             return [{"op":"ack"}],{"acknowledged":1}
@@ -373,6 +410,198 @@ class CompactCampaignReports(unittest.TestCase):
                 row["phase"]="dense-"+row["phase"]
         with self.assertRaises(RuntimeError):
             merge_reports(data)
+
+def four_reports():
+    coverage=[];results=[];ordinal=0
+    def returned(ack,high,forced):
+        return dict(acknowledged=ack,recovered=high,continued=high+1,forced_exit=forced,
+            retirement=dict(writer_exit=0 if forced is None else forced,recovery_exit=0,
+                writer_reader_retired=True,recovery_reader_retired=True))
+    for policy in ("raw","auto"):
+        for phase in LEGACY_PHASES:
+            low,high=(6,8) if phase=="compact" else (4,6) if phase=="files" else (2,4) if phase=="checkpoint" else (1,2)
+            events=[]
+            def emit(op,offset=0,size=0,generation=0):
+                e=dict(event=len(events)+1,op=op,offset=offset,bytes=size,generation=generation)
+                if phase=="compact" and op=="ack":e["source_digest"]="c"*64
+                events.append(e)
+            emit("ack",generation=low)
+            # Original legacy trace does not impose basic's 64 KiB write cap.
+            emit("write-before",65536,131072);emit("write-after",65536,131072)
+            emit("flush-before");emit("flush-after");emit("ack",generation=high)
+            coverage.append(dict(policy=policy,phase=phase,events=events,completed=returned(high,high,None)))
+            for cut,e in enumerate(events,1):
+                ack=high if cut==len(events) else low
+                results.append(dict(policy=policy,phase=phase,cut=cut,ordinal=ordinal,
+                    operation=e["op"],**returned(ack,ack,1)))
+                ordinal+=1
+    return [dict(schema=2,commit="a"*40,platform="nt",complete=True,partition=p,partitions=4,
+        planned_cases=len(results),cases=len(results[p::4]),coverage=copy.deepcopy(coverage),
+        scope=LEGACY_SCOPE,limits=campaign_limits(4),elapsed_seconds=1,
+        probe_binding=dict(checkout_tree="b"*40,executable=dict(bytes=19,sha256="c"*64)),
+        results=copy.deepcopy(results[p::4])) for p in range(4)]
+
+class FourLegacyReports(unittest.TestCase):
+    def test_complete_ordered_union_and_old_two_guide(self):
+        data=four_reports()
+        for row in data:campaign.validate_four_legacy_report(row)
+        result=merge_reports([data[2],data[0],data[3],data[1]])
+        self.assertEqual(result["partitions"],4)
+        self.assertEqual(result["cases"],60)
+        self.assertEqual([x["ordinal"] for x in result["results"]],list(range(60)))
+        self.assertIsNone(result["partition"])
+        self.assertEqual(merge_reports(reports())["cases"],4)
+
+    def test_four_missing_mixed_or_invalid_trace_refused(self):
+        def reject(mutation):
+            data=four_reports();mutation(data)
+            with self.assertRaises(RuntimeError):merge_reports(data)
+        reject(lambda r:r.pop())
+        reject(lambda r:r[1].update(partition=0))
+        reject(lambda r:r[1].update(partition=True))
+        reject(lambda r:r[1].update(partitions=2))
+        reject(lambda r:r[1].update(complete=1))
+        reject(lambda r:r[1].update(elapsed_seconds=181))
+        reject(lambda r:r[1].update(elapsed_seconds=True))
+        reject(lambda r:[x.pop("probe_binding") for x in r])
+        reject(lambda r:r[1]["probe_binding"].update(checkout_tree="d"*40))
+        reject(lambda r:[x["limits"].update(partition_seconds=181) for x in r])
+        reject(lambda r:[x["coverage"].pop() for x in r])
+        reject(lambda r:[x["coverage"][1].update(phase="mutation") for x in r])
+        reject(lambda r:[x["coverage"][0]["events"][1].update(event=99) for x in r])
+        reject(lambda r:[x["coverage"][0]["events"][2].update(bytes=131071) for x in r])
+        reject(lambda r:[x["coverage"][0]["events"][3].update(offset=1) for x in r])
+        reject(lambda r:[x["coverage"][0]["events"][i].update(offset=campaign.MAX_FIXTURE_BYTES,bytes=1) for x in r for i in (1,2)])
+        def replace_pair(reports,indices,kind,offset,size):
+            for report in reports:
+                for index,suffix in zip(indices,("before","after")):
+                    operation=kind+"-"+suffix
+                    report["coverage"][0]["events"][index].update(op=operation,offset=offset,bytes=size)
+                    for row in report["results"]:
+                        if row["policy"]=="raw" and row["phase"]=="mutation" and row["cut"]==index+1:
+                            row["operation"]=operation
+        reject(lambda r:replace_pair(r,(1,2),"flush",0,0))
+        reject(lambda r:replace_pair(r,(3,4),"write",0,1))
+        reject(lambda r:[x["coverage"][0]["events"][-1].update(generation=1) for x in r])
+        reject(lambda r:[x["coverage"][3]["events"][-1].update(source_digest="d"*64) for x in r])
+        reject(lambda r:[x["coverage"][0]["completed"].update(forced_exit=1) for x in r])
+        reject(lambda r:[x["coverage"][0]["completed"]["retirement"].update(recovery_exit=1) for x in r])
+        reject(lambda r:r[0]["results"].pop())
+        reject(lambda r:r[0]["results"].append(copy.deepcopy(r[0]["results"][0])))
+        reject(lambda r:r[1]["results"][0].update(ordinal=0))
+        reject(lambda r:r[0]["results"][0].update(acknowledged=2))
+        reject(lambda r:r[0]["results"][0].update(recovered=3))
+        reject(lambda r:r[0]["results"][0].update(forced_exit=0))
+        reject(lambda r:r[0]["results"][0].update(forced_exit=True))
+        reject(lambda r:r[0]["results"][0].pop("retirement"))
+        reject(lambda r:r[0]["results"][0]["retirement"].update(writer_reader_retired=False))
+        reject(lambda r:r[0]["results"][0]["retirement"].update(writer_exit=2))
+        reject(lambda r:r[0]["results"][0].update(unit=4096))
+
+    def test_bounded_report_reader_rejects_duplicate_and_nonregular(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-shard-reader-") as root:
+            path=Path(root)/"report.json"
+            path.write_bytes(b'{"a":1}')
+            self.assertEqual(campaign.read_bounded_report(path),{"a":1})
+            path.write_bytes(b'{"a":1,"a":2}')
+            with self.assertRaisesRegex(RuntimeError,"duplicate"):
+                campaign.read_bounded_report(path)
+            with self.assertRaisesRegex(RuntimeError,"budget/type"):
+                campaign.read_bounded_report(Path(root))
+            with path.open("wb") as stream:stream.truncate(4*1024*1024+1)
+            with self.assertRaisesRegex(RuntimeError,"budget/type"):
+                campaign.read_bounded_report(path)
+
+class FakeStream:
+    def __init__(self):self.closed=False
+    def close(self):self.closed=True
+
+class FakeProbeProcess:
+    def __init__(self,*,missing_pipe=False,wait_error=False,kill_race=False):
+        self.pid=123;self.code=None;self.killed=0;self.waited=0
+        self.stdin=None if missing_pipe else FakeStream()
+        self.stdout=FakeStream()
+        self.wait_error=wait_error;self.kill_race=kill_race
+    def poll(self):return self.code
+    def kill(self):
+        self.killed+=1
+        self.code=0 if self.kill_race else 1
+        if self.kill_race:raise OSError("fake already exited")
+    def wait(self,timeout):
+        self.waited+=1
+        if self.wait_error:raise subprocess.TimeoutExpired("fake",timeout)
+        return self.code
+
+class FakeProbeThread:
+    def __init__(self,*,start_error=False,remain_alive=False):
+        self.start_error=start_error;self.remain_alive=remain_alive
+        self.started=False;self.joined=False
+    def start(self):
+        if self.start_error:raise RuntimeError("fake reader start uncertain")
+        self.started=True
+    def join(self,timeout):self.joined=True
+    def is_alive(self):return self.remain_alive
+
+class DirectRetirement(unittest.TestCase):
+    # These are inert actor-shape controls. Popen and Thread are patched;
+    # neither a native process nor a real output-reader thread is created.
+    args=["probe","write","root","token","raw","mutation","0"]
+    def test_held_wait_and_reader_retirement(self):
+        receipt=campaign.new_retirements()["writer"]
+        process=FakeProbeProcess();thread=FakeProbeThread()
+        with patch.object(campaign.subprocess,"Popen",return_value=process),patch.object(campaign.threading,"Thread",return_value=thread):
+            child=campaign.Child(self.args,receipt)
+            child.close()
+        self.assertTrue(campaign.retired_role(receipt,reader_required=True))
+        self.assertEqual((process.killed,process.waited,receipt["returncode"]),(1,1,1))
+        self.assertTrue(thread.joined and process.stdin.closed and process.stdout.closed)
+        with self.assertRaisesRegex(RuntimeError,"repeated"):child.close()
+
+    def test_missing_pipe_constructor_retired_before_capture(self):
+        receipt=campaign.new_retirements()["writer"]
+        process=FakeProbeProcess(missing_pipe=True)
+        with patch.object(campaign.subprocess,"Popen",return_value=process),self.assertRaisesRegex(RuntimeError,"pipe ownership"):
+            campaign.Child(self.args,receipt)
+        self.assertTrue(campaign.retired_role(receipt))
+        self.assertFalse(campaign.retired_role(receipt,reader_required=True))
+        self.assertEqual((process.killed,process.waited),(1,1))
+        self.assertTrue(process.stdout.closed)
+
+    def test_launch_or_reader_start_uncertainty_is_not_retired(self):
+        receipt=campaign.new_retirements()["writer"]
+        with patch.object(campaign.subprocess,"Popen",side_effect=OSError("fake launch unconfirmed")),self.assertRaises(OSError):
+            campaign.Child(self.args,receipt)
+        self.assertEqual(receipt["state"],"unconfirmed")
+        self.assertFalse(campaign.retired_role(receipt))
+        receipt=campaign.new_retirements()["writer"]
+        process=FakeProbeProcess();thread=FakeProbeThread(start_error=True)
+        with patch.object(campaign.subprocess,"Popen",return_value=process),patch.object(campaign.threading,"Thread",return_value=thread),self.assertRaisesRegex(RuntimeError,"creation unconfirmed"):
+            campaign.Child(self.args,receipt)
+        self.assertEqual(receipt["state"],"unconfirmed")
+        self.assertFalse(campaign.retired_role(receipt))
+        self.assertEqual((process.killed,process.waited),(1,1))
+
+    def test_wait_or_reader_join_failure_holds(self):
+        for process,thread in ((FakeProbeProcess(wait_error=True),FakeProbeThread()),
+                               (FakeProbeProcess(),FakeProbeThread(remain_alive=True))):
+            with self.subTest(wait_error=process.wait_error):
+                receipt=campaign.new_retirements()["writer"]
+                with patch.object(campaign.subprocess,"Popen",return_value=process),patch.object(campaign.threading,"Thread",return_value=thread):
+                    child=campaign.Child(self.args,receipt)
+                    with self.assertRaises((subprocess.TimeoutExpired,RuntimeError)):child.close()
+                self.assertEqual(receipt["state"],"unconfirmed")
+                self.assertFalse(campaign.retirement_safe({"writer":receipt,"recover":{"state":"not_started"}}))
+                self.assertFalse(process.stdout.closed)
+
+    def test_kill_race_still_requires_real_terminal_wait(self):
+        receipt=campaign.new_retirements()["writer"]
+        process=FakeProbeProcess(kill_race=True);thread=FakeProbeThread()
+        with patch.object(campaign.subprocess,"Popen",return_value=process),patch.object(campaign.threading,"Thread",return_value=thread):
+            child=campaign.Child(self.args,receipt)
+            child.close()
+        self.assertEqual(receipt["kill_error"],"OSError")
+        self.assertEqual((process.killed,process.waited,receipt["returncode"]),(1,1,0))
+        self.assertTrue(campaign.retired_role(receipt,reader_required=True))
 
 if __name__=="__main__":
     unittest.main()
