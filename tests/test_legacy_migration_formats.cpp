@@ -1,0 +1,855 @@
+#include "flitzfs/native_session.hpp"
+#include "native_fs_fixture.hpp"
+#include "native_security_fixture.hpp"
+#include "native_indexed_volume.hpp"
+#include "native_name_index.hpp"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <cstdio>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <source_location>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+using namespace flitzfs;
+namespace {
+using Bytes=native_fixture::Bytes;
+using Ram=native_fixture::Ram;
+using Code=NativeFsErrorCode;
+constexpr StoreCompressionOptions codec{StoreCompressionMode::raw,1,false};
+constexpr std::uint64_t image_cap=32ULL*1024*1024;
+constexpr PagedStoreLimits limits{128ULL*1024*1024};
+constexpr NativeImageStorage indexed_storage{NativeImageKind::indexed_paged,limits.maximum_physical_bytes};
+
+void require(bool ok,const std::source_location at=std::source_location::current()) {
+  if(!ok)throw std::runtime_error("legacy format continuity at line "+
+      std::to_string(at.line())+" column "+std::to_string(at.column()));
+}
+template<class F> void reject_native(F&& f,Code code,const std::source_location at=std::source_location::current()) {
+  bool refused=false;
+  try{f();}catch(const NativeFsError& e){refused=e.code()==code;}
+  require(refused,at);
+}
+std::shared_ptr<Ram> image(const Bytes& data={}) {
+  require(data.size()<=image_cap);
+  auto r=native_fixture::image(data,4096);r->capacity=image_cap;return r;
+}
+std::shared_ptr<Ram> head(const Bytes& data={}) {
+  require(data.size()<=kVolumeHeadBytes);
+  auto r=native_fixture::image(data,4096);r->capacity=kVolumeHeadBytes;return r;
+}
+StoreIdentity id(unsigned value) {
+  auto result=native_fixture::identity();result[1]=static_cast<std::byte>(value);return result;
+}
+bool separate(const std::shared_ptr<Ram>& a,const std::shared_ptr<Ram>& b) {
+  return a && b && a.get()!=b.get() && (a.owner_before(b)||b.owner_before(a));
+}
+struct Preserved {
+  Bytes bytes;
+  std::size_t calls,writes,flushes;
+  std::uint64_t read_calls,read_bytes,write_bytes;
+  explicit Preserved(const Ram& r):bytes(r.stable),calls(r.calls),writes(r.writes),
+      flushes(r.flushes),read_calls(r.read_calls),read_bytes(r.read_bytes),write_bytes(r.write_bytes) {
+    require(r.durable_matches_live());
+  }
+  void check(const Ram& r,bool may_read) const {
+    require(r.live==bytes && r.stable==bytes && r.extent()==bytes.size() &&
+        r.calls==calls && r.writes==writes && r.flushes==flushes && r.write_bytes==write_bytes);
+    if(!may_read)require(r.read_calls==read_calls && r.read_bytes==read_bytes);
+    else require(r.read_calls>=read_calls && r.read_bytes>=read_bytes);
+  }
+};
+bool same_store(const StoreCommitInfo& a,const StoreCommitInfo& b) {
+  return a.generation==b.generation && a.checkpoint_generation==b.checkpoint_generation &&
+      a.physical_end==b.physical_end && a.objects==b.objects && a.logical_bytes==b.logical_bytes &&
+      a.stored_payload_bytes==b.stored_payload_bytes && a.replicated_checkpoint==b.replicated_checkpoint &&
+      a.degraded_checkpoint==b.degraded_checkpoint && a.degraded_root==b.degraded_root;
+}
+bool same_usage(NativeAllocationUsage a,NativeAllocationUsage b) {
+  return a.charged_extents==b.charged_extents && a.live_extents==b.live_extents;
+}
+bool healthy(const NativeFilesystemSnapshot& fs) {
+  fs.verify_all();
+  const auto s=fs.storage_info();
+  return s.replicated_checkpoint && !s.degraded_checkpoint && !s.degraded_root &&
+      s.checkpoint_generation && s.generation && fs.sequence() && !fs.needs_session_recovery();
+}
+NativeVolumeHeadView read_head(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,
+    StoreIdentity volume,StoreIdentity own_image) {
+  return NativeVolumeHeadView::open(h,volume,[&](const StoreIdentity& wanted)->std::shared_ptr<StoreByteIo>{
+    return wanted==own_image?b:nullptr;
+  });
+}
+struct Expected {
+  NativeFileInfo file;
+  std::optional<NativeBasicMetadata> basic;
+  std::optional<NativeSecurityDescriptor> sd;
+  std::optional<std::uint64_t> reserve;
+  Bytes payload;
+};
+using Rows=std::map<std::string,Expected>;
+bool same_row(const NativeFileInfo& a,const NativeFileInfo& b) {
+  return a.inode==b.inode && a.parent==b.parent && a.path==b.path && a.directory==b.directory &&
+      a.logical_bytes==b.logical_bytes && a.created_sequence==b.created_sequence &&
+      a.modified_sequence==b.modified_sequence;
+}
+void rows(const NativeFilesystemSnapshot& fs,const Rows& expected,std::uint64_t sequence) {
+  require(fs.sequence()==sequence && !fs.needs_session_recovery());
+  std::set<std::uint64_t> seen;
+  for(const auto& [key,row]:expected) {
+    const auto file=fs.stat(key);
+    require(same_row(file,row.file) && same_row(fs.stat_inode(file.inode),row.file) &&
+        seen.insert(file.inode).second && fs.basic_metadata(file.inode)==row.basic &&
+        fs.security_descriptor(file.inode)==row.sd &&
+        fs.allocation_info(file.inode).reserved_bytes==row.reserve);
+    if(!file.directory) {
+      require(row.payload.size()==file.logical_bytes);
+      const auto size=static_cast<std::uint32_t>(row.payload.size()+1);
+      require(fs.read(key,0,size)==row.payload && fs.read_inode(file.inode,0,size)==row.payload &&
+          fs.read_inode(file.inode,file.logical_bytes,1).empty());
+    }
+  }
+  // Exhaust both normal and bounded enumeration independently. The cursor is
+  // from this actual retained snapshot, not an externally invented rank.
+  for(const auto& [key,row]:expected)if(row.file.directory) {
+    std::set<std::string> wanted,whole,paged;
+    for(const auto& [path,child]:expected)
+      if(child.file.parent==row.file.inode && child.file.inode!=row.file.inode)wanted.insert(path);
+    for(const auto& entry:fs.list(key)) {
+      require(same_row(entry,expected.at(entry.path).file) && whole.insert(entry.path).second);
+    }
+    NativeDirectoryCursor cursor;unsigned pages=0;
+    for(;;) {
+      require(++pages<=expected.size()+1);
+      auto page=fs.list_inode_page(row.file.inode,cursor,1);
+      require(page.entries.size()<=1 && (!page.next || !page.entries.empty()));
+      for(const auto& entry:page.entries)
+        require(same_row(entry,expected.at(entry.path).file) && paged.insert(entry.path).second);
+      if(!page.next)break;
+      cursor=*page.next;
+    }
+    require(whole==wanted && paged==wanted);
+  }
+}
+std::uint64_t little(std::span<const std::byte> bytes,std::size_t at,unsigned count) {
+  require(count && count<=8 && at<=bytes.size() && count<=bytes.size()-at);
+  std::uint64_t value=0;
+  for(unsigned i=0;i<count;++i)value|=std::uint64_t(std::to_integer<unsigned>(bytes[at+i]))<<(i*8);
+  return value;
+}
+struct Record {StoreObjectInfo info;Bytes bytes;};
+using Inventory=std::map<std::uint64_t,Record>;
+struct RawAudit {
+  StoreIdentity identity{};
+  std::uint64_t generation=0,checkpoint=0,physical=0,logical=0,stored=0;
+  Inventory records;
+};
+template<class Store>
+void add_records(const Store& store,std::span<const StoreObjectInfo> entries,RawAudit& result,
+    std::uint64_t& previous) {
+  for(const auto& entry:entries) {
+    require(entry.id>previous && entry.logical_bytes<=kStoreMaxObjectBytes);
+    previous=entry.id;auto bytes=store.read(entry.id);
+    require(bytes.size()==entry.logical_bytes && result.records.emplace(entry.id,
+        Record{entry,std::move(bytes)}).second);
+  }
+}
+RawAudit raw_audit(const std::shared_ptr<Ram>& b,NativeImageStorage storage) {
+  require(b && b->durable_matches_live() && b->extent()<=b->capacity);
+  RawAudit result;std::uint64_t last=0;
+  if(storage.kind==NativeImageKind::flat) {
+    require(!storage.maximum_physical_bytes);
+    const auto store=ObjectStoreSnapshot::open(b);store.verify_all();
+    const auto s=store.info();
+    require(s.replicated_checkpoint && !s.degraded_checkpoint && !s.degraded_root);
+    result.identity=store.identity();result.generation=s.generation;result.checkpoint=s.checkpoint_generation;
+    result.physical=s.physical_end;result.logical=s.logical_bytes;result.stored=s.stored_payload_bytes;
+    const auto entries=store.list();add_records(store,entries,result,last);
+    require(result.records.size()==s.objects && store.source_bytes()==b->extent());
+  }else{
+    require((storage.kind==NativeImageKind::paged || storage.kind==NativeImageKind::indexed_paged) &&
+        storage.maximum_physical_bytes==limits.maximum_physical_bytes);
+    const auto store=PagedObjectStoreSnapshot::open(b,limits);store.verify_all();
+    const auto s=store.info();
+    require(s.mirrored_payloads && !s.degraded_roots && !s.degraded_metadata && !s.degraded_payloads);
+    result.identity=store.identity();result.generation=s.generation;result.checkpoint=s.checkpoint_generation;
+    result.physical=s.physical_end;result.logical=s.logical_bytes;result.stored=s.stored_payload_bytes;
+    // Force page boundaries even on the small fixture. Complete monotone
+    // keyed exhaustion is independently checked against the selected count.
+    for(unsigned pages=0;;) {
+      require(++pages<=257);
+      const auto page=store.list_page(last,3);
+      if(page.empty())break;
+      require(page.size()<=3);add_records(store,page,result,last);
+    }
+    require(result.records.size()==s.objects);
+  }
+  std::uint64_t decoded=0;
+  for(const auto& [key,record]:result.records) {
+    require(key==record.info.id && record.info.generation &&
+        record.info.generation<=result.generation);
+    decoded+=record.bytes.size();
+  }
+  require(result.identity!=StoreIdentity{} && result.generation && result.checkpoint &&
+      result.physical<=b->extent() && result.records.contains(1) && decoded==result.logical);
+  return result;
+}
+bool same_raw(const RawAudit& before,const RawAudit& after) {
+  if(before.identity!=after.identity || before.generation!=after.generation ||
+      before.checkpoint!=after.checkpoint || before.physical!=after.physical ||
+      before.logical!=after.logical || before.stored!=after.stored ||
+      before.records.size()!=after.records.size())return false;
+  for(const auto& [key,record]:before.records) {
+    const auto at=after.records.find(key);
+    if(at==after.records.end() || record.info.id!=at->second.info.id ||
+        record.info.generation!=at->second.info.generation ||
+        record.info.logical_bytes!=at->second.info.logical_bytes ||
+        record.info.stored_payload_bytes!=at->second.info.stored_payload_bytes ||
+        record.bytes!=at->second.bytes)return false;
+  }
+  return true;
+}
+void join(const NativeFilesystemSnapshot& fs,const RawAudit& raw) {
+  require(healthy(fs) && fs.identity()==raw.identity);
+  const auto s=fs.storage_info();
+  require(s.generation==raw.generation && s.checkpoint_generation==raw.checkpoint &&
+      s.physical_end==raw.physical && s.objects==raw.records.size() &&
+      s.logical_bytes==raw.logical && s.stored_payload_bytes==raw.stored);
+}
+// Independent old namespace root observation from an actually verified object
+// 1. Stock native_filesystem.cpp encode_namespace_header/namespace_record/decode
+// define these positions. No inferred allocator maximum from visible names.
+struct LegacyRoot {std::uint64_t version,format,sequence,next_inode,nodes,extents;NativeWorkloadInfo workload;};
+LegacyRoot legacy_root(const RawAudit& raw,NativeImageStorage storage) {
+  const auto& b=raw.records.at(1).bytes;
+  require(b.size()>=64 && b.size()<=kNativeExtentBytes);
+  const auto version=little(b,8,4);
+  const std::string magic(reinterpret_cast<const char*>(b.data()),8);
+  if(storage.kind==NativeImageKind::flat) {
+    require(version>=5 && version<=7 && magic==std::string("FLTXNS0")+static_cast<char>('0'+version));
+  }else{
+    require(storage.kind==NativeImageKind::paged && version==3 && b.size()==64 && magic=="FLTXPN01");
+  }
+  const auto format=storage.kind==NativeImageKind::flat?version:7;
+  require(little(b,32,4)==kNativeExtentBytes &&
+      std::equal(raw.identity.begin(),raw.identity.end(),b.begin()+40));
+  return {version,format,little(b,16,8),little(b,24,8),little(b,12,4),little(b,36,4),
+      {format>=6,format>=6?little(b,56,8):0}};
+}
+// Independently derive each old nonzero logical block, including its
+// zero-filled legacy physical object suffix, from the authored payload.
+Bytes authored_block(const Expected& row,std::uint64_t block,bool full) {
+  require(block<=row.payload.size()/kNativeExtentBytes);
+  const auto start=static_cast<std::size_t>(block*kNativeExtentBytes);
+  const auto count=(std::min)(row.payload.size()-start,static_cast<std::size_t>(kNativeExtentBytes));
+  Bytes bytes(row.payload.begin()+static_cast<std::ptrdiff_t>(start),
+      row.payload.begin()+static_cast<std::ptrdiff_t>(start+count));
+  while(!bytes.empty() && bytes.back()==std::byte{0})bytes.pop_back();
+  if(full && !bytes.empty())bytes.resize(kNativeExtentBytes);
+  return bytes;
+}
+std::uint64_t old_extents(const RawAudit& raw,NativeImageStorage storage,const LegacyRoot& root,
+    const Rows& expected) {
+  // Native legacy node_header(format>=5)=104; frame length uses exact
+  // counted component/security/extent entries. Flat embeds frames in object
+  // 1; paged format 3 holds each same frame at (1<<63)|inode.
+  std::map<std::uint64_t,const Expected*> by_id;
+  for(const auto& [path,row]:expected) {
+    require(path==row.file.path && by_id.emplace(row.file.inode,&row).second);
+  }
+  std::set<std::uint64_t> seen,inode_seen;
+  std::uint64_t bytes=0;
+  auto frame=[&](std::span<const std::byte> data)->std::size_t {
+    constexpr std::size_t fixed=104;
+    require(data.size()>=fixed);
+    const auto inode=little(data,0,8),name_bytes=little(data,48,2),
+        extent_count=little(data,50,2),security_bytes=little(data,88,4);
+    require(name_bytes<=data.size()-fixed && security_bytes<=data.size()-fixed-name_bytes &&
+        extent_count<=(data.size()-fixed-name_bytes-security_bytes)/16 &&
+        inode_seen.insert(inode).second);
+    const auto& row=*by_id.at(inode);
+    const auto name=std::string(reinterpret_cast<const char*>(data.data()+fixed),
+        static_cast<std::size_t>(name_bytes));
+    const auto slash=row.file.path.find_last_of('/');
+    const auto expected_name=slash==std::string::npos?row.file.path:row.file.path.substr(slash+1);
+    const std::uint64_t flags=(row.basic?4U:0U)|(row.sd?8U:0U)|(row.reserve?16U:0U);
+    require(name==expected_name && little(data,8,8)==row.file.parent &&
+        little(data,16,4)==(row.file.directory?1U:2U) && little(data,20,4)==flags &&
+        little(data,24,8)==row.file.logical_bytes && little(data,32,8)==row.file.created_sequence &&
+        little(data,40,8)==row.file.modified_sequence && little(data,96,8)==row.reserve.value_or(0));
+    if(row.basic)require(little(data,52,4)==row.basic->attributes && little(data,56,8)==row.basic->creation_time &&
+        little(data,64,8)==row.basic->last_access_time && little(data,72,8)==row.basic->last_write_time &&
+        little(data,80,8)==row.basic->change_time);
+    const auto sd_at=fixed+static_cast<std::size_t>(name_bytes);
+    if(row.sd)require(security_bytes==row.sd->size() &&
+        std::equal(row.sd->begin(),row.sd->end(),data.begin()+static_cast<std::ptrdiff_t>(sd_at)));
+    else require(security_bytes==0);
+    auto at=sd_at+static_cast<std::size_t>(security_bytes);
+    std::map<std::uint64_t,Bytes> wanted;
+    for(std::uint64_t block=0;block*kNativeExtentBytes<row.payload.size();++block) {
+      auto body=authored_block(row,block,true);
+      if(!body.empty())wanted.emplace(block,std::move(body));
+    }
+    require(extent_count==wanted.size());
+    for(const auto& [block,body]:wanted) {
+      const auto object=little(data,at+8,8);
+      require(little(data,at,8)==block && object>1 && seen.insert(object).second &&
+          raw.records.at(object).bytes==body && body.size()==kNativeExtentBytes);
+      at+=16;bytes+=body.size();
+    }
+    return at;
+  };
+  if(storage.kind==NativeImageKind::flat) {
+    const auto data=std::span<const std::byte>(raw.records.at(1).bytes);
+    std::size_t at=64;
+    for(std::size_t i=0;i<expected.size();++i) {
+      require(at<data.size());at+=frame(data.subspan(at));
+    }
+    require(at==data.size());
+  }else{
+    for(const auto& [inode,row]:by_id) {
+      const auto& data=raw.records.at((1ULL<<63)|inode).bytes;
+      require(little(data,0,8)==row->file.inode && frame(data)==data.size());
+    }
+  }
+  require(inode_seen.size()==expected.size() && seen.size()==root.extents && seen.size()==3 &&
+      bytes==3ULL*kNativeExtentBytes);
+  return bytes;
+}
+void same_compact(const RawAudit& old,const RawAudit& fresh,NativeImageStorage storage) {
+  require(old.identity!=fresh.identity && fresh.checkpoint==old.generation+1 &&
+      fresh.generation==old.generation+2 && old.records.size()==fresh.records.size() &&
+      old.logical==fresh.logical);
+  for(const auto& [key,record]:old.records) {
+    const auto& next=fresh.records.at(key);auto expected=record.bytes;
+    if(key==1)std::copy(fresh.identity.begin(),fresh.identity.end(),expected.begin()+40);
+    // Flat replacement receives the initial new generation; paged rebuilding
+    // deliberately preserves every source object generation including root 1.
+    const auto generation=key==1 && storage.kind==NativeImageKind::flat?
+        old.generation+1:record.info.generation;
+    require(next.info.id==key && next.info.generation==generation && next.bytes==expected);
+    if(key!=1)require(next.info.stored_payload_bytes==record.info.stored_payload_bytes);
+  }
+}
+struct Seed {
+  Rows expected;
+  std::uint64_t sequence=0,retired=0;
+  NativeVolumeSelection floor;
+  NativeAllocationUsage usage;
+  NativeWorkloadInfo workload;
+  StoreCommitInfo measured;
+};
+Seed seed(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,NativeImageStorage storage,
+    StoreIdentity volume,StoreIdentity own_image) {
+  const NativeBasicMetadata root_basic{11,12,13,0,0x10},top_basic{21,22,23,24,0x10},
+      nested_basic{31,32,33,0,0x10},keep_basic{41,42,43,0,0x20},
+      sparse_basic{51,52,53,54,0x20},empty_basic{61,62,63,0,0};
+  const auto root_sd=native_security_fixture::descriptor(1);
+  const auto top_sd=native_security_fixture::descriptor(2);
+  const auto nested_sd=native_security_fixture::descriptor(3);
+  const auto keep=native_fixture::data(37,71),tail=native_fixture::data(9,72);
+  require(tail.back()!=std::byte{0});
+  auto fs=storage.kind==NativeImageKind::flat?
+      NativeFileSession::create_volume(h,volume,b,own_image,codec,{},NativeDispositionPolicy::windows_global,
+        NativeVolumeRootMetadata{root_basic,root_sd}):
+      NativeFileSession::create_paged_volume(h,volume,b,own_image,limits,codec,NativeDispositionPolicy::windows_global,
+        NativeVolumeRootMetadata{root_basic,root_sd});
+  Seed result;result.floor=fs.volume_info().selection;
+  require(result.floor.storage==storage);
+  (void)fs.create_entry("top",true,top_basic,top_sd);
+  (void)fs.create_entry("top/nested",true,nested_basic,nested_sd);
+  const NativePreparedCreateOptions prepared{{true,true,true},{true},{true,true},{false}};
+  const NativeSessionCreateOptions ordinary{{true,true,true},{true},{true,true},false};
+  auto reserved=fs.create_prepared_storage("top/keep",false,keep_basic,root_sd,
+      std::optional<std::uint64_t>{8192},prepared);
+  fs.adopt_prepared(reserved.handle);
+  require(fs.write_storage_result(reserved.handle,0,keep).bytes==keep.size());
+  (void)fs.set_basic_metadata(reserved.handle,keep_basic);
+  fs.cleanup(reserved.handle,false);fs.close(reserved.handle);
+  auto sparse=fs.create_open("top/nested/sparse",false,sparse_basic,top_sd,ordinary);
+  require(fs.write_storage_result(sparse.handle,131068,tail).bytes==tail.size());
+  (void)fs.set_basic_metadata(sparse.handle,sparse_basic);
+  fs.cleanup(sparse.handle,false);fs.close(sparse.handle);
+  (void)fs.create_entry("top/empty",false,empty_basic,nested_sd);
+  (void)fs.create_entry("legacy");
+  auto retired=fs.create_open("retire",false,empty_basic,root_sd,ordinary);
+  result.retired=retired.info.inode;
+  fs.set_delete(retired.handle,true);fs.cleanup(retired.handle,true);fs.close(retired.handle);
+  result.sequence=fs.flush().sequence;
+  const auto stats=fs.stats();
+  require(!stats.fenced && !stats.contexts && !stats.cleaned && !stats.delete_requests &&
+      !stats.latched_inodes && !fs.retirement_pending() && fs.volume_info().selection==result.floor);
+  const auto snap=fs.snapshot();
+  require(healthy(snap) && snap.image_storage()==storage && snap.identity()==own_image &&
+      snap.sequence()==result.sequence && result.sequence>result.floor.namespace_sequence);
+  result.usage=snap.allocation_usage();result.workload=snap.workload_info();result.measured=snap.storage_info();
+  Bytes logical_sparse(131077);std::copy(tail.begin(),tail.end(),logical_sparse.begin()+131068);
+  auto add=[&](std::string path,bool directory,std::optional<NativeBasicMetadata> basic,
+      std::optional<NativeSecurityDescriptor> sd,std::optional<std::uint64_t> reserve,Bytes data) {
+    const auto file=snap.stat(path);
+    require(file.path==path && file.directory==directory && file.logical_bytes==data.size() &&
+        file.inode<result.retired && result.expected.emplace(path,
+          Expected{file,basic,std::move(sd),reserve,std::move(data)}).second);
+  };
+  add("",true,root_basic,root_sd,{},{});add("top",true,top_basic,top_sd,{},{});
+  add("top/nested",true,nested_basic,nested_sd,{},{});
+  add("top/keep",false,keep_basic,root_sd,8192,keep);
+  add("top/nested/sparse",false,sparse_basic,top_sd,{},logical_sparse);
+  add("top/empty",false,empty_basic,nested_sd,{},{});
+  add("legacy",false,{},{},{},{});
+  rows(snap,result.expected,result.sequence);
+  reject_native([&]{(void)snap.stat("retire");},Code::not_found);
+  require(result.expected.size()==7 && result.retired==8 && h->durable_matches_live() &&
+      b->durable_matches_live());
+  return result;
+}
+bool old_ready(const NativeVolumeHeadView& v,const Seed& known,NativeImageStorage storage,StoreIdentity vol,StoreIdentity iid) {
+  const auto selected=v.info();
+  const auto& fs=v.filesystem();
+  return !selected.degraded && selected.selection==known.floor && selected.selection.volume_identity==vol &&
+      selected.selection.image_identity==iid && selected.selection.storage==storage &&
+      selected.selection.epoch==1 && selected.selection.placement==NativeVolumePlacement::external &&
+      !selected.selection.sealed_range && selected.selection.parent_identity==StoreIdentity{} &&
+      !selected.selection.parent_checkpoint && fs.image_storage()==storage && fs.identity()==iid &&
+      fs.sequence()==known.sequence && known.floor.namespace_sequence<=fs.sequence() &&
+      known.floor.minimum_checkpoint<=fs.storage_info().checkpoint_generation &&
+      healthy(fs) && same_store(fs.storage_info(),known.measured) &&
+      same_usage(fs.allocation_usage(),known.usage) && fs.workload_info()==known.workload;
+}
+bool new_target(const std::shared_ptr<Ram>& source_head,const std::shared_ptr<Ram>& source_image,
+    const std::shared_ptr<Ram>& target_head,const std::shared_ptr<Ram>& target_image,
+    StoreIdentity volume,StoreIdentity own_image,StoreIdentity target_volume,StoreIdentity target_id) {
+  return separate(source_head,source_image) && separate(source_head,target_head) &&
+      separate(source_head,target_image) && separate(source_image,target_head) &&
+      separate(source_image,target_image) && separate(target_head,target_image) &&
+      target_volume!=StoreIdentity{} && target_id!=StoreIdentity{} && target_volume!=target_id &&
+      target_volume!=volume && target_volume!=own_image && target_id!=volume && target_id!=own_image &&
+      !target_head->extent() && !target_image->extent() && !target_head->calls && !target_image->calls;
+}
+unsigned old_refusals(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,const Seed& known,
+    NativeImageStorage storage,StoreIdentity vol,StoreIdentity iid,StoreIdentity tv,StoreIdentity ti) {
+  const Preserved original_head(*h),original_image(*b);
+  const auto empty_head=head(),empty_image=image();unsigned negatives=0;
+  require(!new_target(h,b,h,empty_image,vol,iid,tv,ti));++negatives;
+  require(!new_target(h,b,empty_head,b,vol,iid,tv,ti));++negatives;
+  require(!new_target(h,b,empty_image,empty_image,vol,iid,tv,ti));++negatives;
+  require(!new_target(h,b,empty_head,empty_image,vol,iid,vol,ti));++negatives;
+  require(!new_target(h,b,empty_head,empty_image,vol,iid,tv,tv));++negatives;
+  require(!new_target(h,b,empty_head,empty_image,vol,iid,tv,iid));++negatives;
+  // Safe alias controls: the pointed-to Ram objects are live throughout.
+  const std::shared_ptr<Ram> same_owner(h,empty_head.get());
+  const std::shared_ptr<Ram> same_address(empty_head,h.get());
+  require(!new_target(h,b,same_owner,empty_image,vol,iid,tv,ti));++negatives;
+  require(!new_target(h,b,same_address,empty_image,vol,iid,tv,ti));++negatives;
+  require(new_target(h,b,empty_head,empty_image,vol,iid,tv,ti));
+  const auto c_h=head(h->stable),c_b=image(b->stable);
+  reject_native([&]{(void)read_head(c_h,c_b,tv,iid);},Code::corrupt);++negatives;
+  reject_native([&]{(void)read_head(c_h,c_b,vol,ti);},Code::corrupt);++negatives;
+  const auto absent=image();
+  reject_native([&]{(void)read_head(c_h,absent,vol,iid);},Code::storage_failure);++negatives;
+  if(storage.kind==NativeImageKind::flat) {
+    reject_native([&]{(void)NativeFilesystemSnapshot::open_image(c_b,{NativeImageKind::flat,limits.maximum_physical_bytes});},
+        Code::invalid_operation);
+  }else{
+    reject_native([&]{(void)NativeFilesystemSnapshot::open_image(c_b,indexed_storage);},Code::corrupt);
+  }
+  ++negatives;
+  // Genuine degraded reader: corrupt only the first actual legacy selector
+  // slot's magic in a detached copy. Both original providers remain intact.
+  auto damaged_head=h->stable;require(damaged_head.size()==kVolumeHeadBytes);
+  damaged_head[0]^=std::byte{1};
+  const auto d_h=head(damaged_head);
+  const auto selected=read_head(d_h,c_b,vol,iid);
+  require(selected.info().degraded && selected.info().selection==known.floor &&
+      !old_ready(selected,known,storage,vol,iid));++negatives;
+  rows(selected.filesystem(),known.expected,known.sequence);
+  // Both actual selected storage layouts begin slot 0 at offset zero. In
+  // each detached copy damage its first magic byte, retaining the peer.
+  auto damaged_image=b->stable;require(damaged_image.size()>kStoreCommitUnit);
+  damaged_image[0]^=std::byte{1};
+  const auto d_b=image(damaged_image);
+  const auto surviving=read_head(c_h,d_b,vol,iid);
+  require(surviving.filesystem().storage_info().degraded_root &&
+      !old_ready(surviving,known,storage,vol,iid));++negatives;
+  rows(surviving.filesystem(),known.expected,known.sequence);
+  require(!empty_head->calls && !empty_head->extent() && !empty_image->calls && !empty_image->extent() &&
+      c_h->calls==0 && c_b->calls==0 && d_h->calls==0 && d_b->calls==0);
+  // An actual separately resumed clone retains an unresolved durable
+  // pending inode. Direct legacy compact and indexed conversion must both
+  // refuse this native snapshot before any target write; ordinary selector
+  // open of its separate copied image must refuse, not recover it.
+  const auto pending_h=head(h->stable),pending_b=image(b->stable);
+  {
+    auto owner=NativeFileSession::resume_volume(pending_h,vol,known.floor.epoch,
+        [&](const StoreIdentity& wanted)->std::shared_ptr<StoreByteIo>{
+          return wanted==iid?pending_b:nullptr;
+        },codec,NativeDispositionPolicy::windows_global);
+    const NativeSessionCreateOptions ordinary{{true,true,true},{true},{true,true},false};
+    const auto descriptor=native_security_fixture::descriptor(1);
+    auto pending=owner.create_open("pending",false,NativeBasicMetadata{71,72,73,0,0},descriptor,ordinary);
+    owner.set_delete(pending.handle,true);
+    (void)owner.flush();
+    const auto open=owner.snapshot();
+    require(owner.stats().contexts==1 && open.needs_session_recovery() &&
+        open.inode_state(pending.info.inode).delete_pending);
+    const Preserved held_h(*pending_h),held_b(*pending_b);
+    reject_native([&]{(void)NativeFilesystemWriter::compact(open,empty_image,ti,codec);},Code::invalid_operation);
+    ++negatives;
+    reject_native([&]{(void)open.create_indexed_copy(empty_image,ti,limits,codec);},Code::invalid_operation);
+    ++negatives;
+    reject_native([&]{(void)read_head(head(pending_h->stable),image(pending_b->stable),vol,iid);},Code::corrupt);
+    ++negatives;
+    require(empty_image->calls==0 && empty_image->extent()==0);
+    held_h.check(*pending_h,true);held_b.check(*pending_b,true);
+    owner.cleanup(pending.handle,true);owner.close(pending.handle);
+    (void)owner.flush();require(!owner.snapshot().needs_session_recovery() && !owner.stats().contexts);
+  }
+  original_head.check(*h,false);original_image.check(*b,false);
+  return negatives;
+}
+NativeVolumeSelection publish(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,
+    NativeImageStorage storage,StoreIdentity vol,StoreIdentity iid,const RawAudit& audited,std::uint64_t seq) {
+  require(h->extent()==0 && h->calls==0 && b->durable_matches_live());
+  const auto snap=NativeFilesystemSnapshot::open_image(b,storage);join(snap,audited);
+  require(snap.identity()==iid && snap.sequence()==seq);
+  const auto prior_calls=b->calls,prior_writes=b->writes,prior_flushes=b->flushes;
+  NativeVolumeSelection selection;
+  {
+    auto owner=NativeVolumeHeadWriter::create(h,vol,snap,NativeVolumePlacement::external,NativeVolumeHeadLayout::legacy);
+    const auto info=owner.info();selection=info.selection;require(!info.degraded);
+  }
+  require(selection.volume_identity==vol && selection.image_identity==iid && selection.storage==storage &&
+      selection.epoch==1 && selection.placement==NativeVolumePlacement::external &&
+      selection.parent_identity==StoreIdentity{} && !selection.parent_checkpoint && !selection.sealed_range &&
+      selection.namespace_sequence==seq && selection.minimum_checkpoint==audited.checkpoint &&
+      b->calls==prior_calls+1 && b->writes==prior_writes && b->flushes==prior_flushes+1 &&
+      h->extent()==kVolumeHeadBytes && h->writes && h->flushes &&
+      h->durable_matches_live() && b->durable_matches_live());
+  return selection;
+}
+void cold_target(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,NativeVolumeSelection selected,
+    const RawAudit& measured,const Rows& expected,NativeAllocationUsage usage,NativeWorkloadInfo workload) {
+  const Preserved prior_h(*h),prior_b(*b);
+  const auto c_h=head(h->stable),c_b=image(b->stable);
+  const auto v=read_head(c_h,c_b,selected.volume_identity,selected.image_identity);
+  require(!v.info().degraded && v.info().selection==selected &&
+      v.filesystem().sequence()==selected.namespace_sequence && v.filesystem().image_storage()==selected.storage &&
+      same_usage(v.filesystem().allocation_usage(),usage) && v.filesystem().workload_info()==workload);
+  join(v.filesystem(),measured);rows(v.filesystem(),expected,selected.namespace_sequence);
+  const auto independently=raw_audit(c_b,selected.storage);
+  require(same_raw(measured,independently));
+  require(c_h->calls==0 && c_b->calls==0);
+  prior_h.check(*h,false);prior_b.check(*b,false);
+}
+void allocator(const std::shared_ptr<Ram>& h,const std::shared_ptr<Ram>& b,
+    NativeVolumeSelection selection,const Rows& old_rows,std::uint64_t next,std::uint64_t retired) {
+  const Preserved prior_h(*h),prior_b(*b);
+  const auto c_h=head(h->stable),c_b=image(b->stable);
+  std::uint64_t committed=0;
+  {
+    auto fs=NativeFileSession::resume_volume(c_h,selection.volume_identity,selection.epoch,
+        [&](const StoreIdentity& wanted)->std::shared_ptr<StoreByteIo>{
+          return wanted==selection.image_identity?c_b:nullptr;
+        },codec,NativeDispositionPolicy::windows_global);
+    rows(fs.snapshot(),old_rows,selection.namespace_sequence);
+    const auto new_id=fs.create_entry("new").created_inodes.at(0);
+    require(new_id==next && new_id!=retired);
+    committed=fs.flush().sequence;
+    require(committed>selection.namespace_sequence && !fs.stats().contexts);
+  }
+  const auto v=read_head(head(c_h->stable),image(c_b->stable),selection.volume_identity,selection.image_identity);
+  require(healthy(v.filesystem()) && v.filesystem().sequence()==committed &&
+      v.filesystem().stat("new").inode==next &&
+      v.filesystem().stat("top/keep").inode==old_rows.at("top/keep").file.inode);
+  reject_native([&]{(void)v.filesystem().stat("retire");},Code::not_found);
+  prior_h.check(*h,false);prior_b.check(*b,false);
+}
+struct IndexedAudit {
+  detail::IndexedVolumeRoot root;
+  std::map<std::uint64_t,detail::IndexedPathBound> shapes;
+  std::uint64_t extent_frame_bytes=0;
+};
+IndexedAudit indexed_audit(const std::shared_ptr<Ram>& source,const Rows& expected,const RawAudit& raw,
+    std::uint64_t sequence) {
+  const auto p=PagedObjectStoreSnapshot::open(source,limits);p.verify_all();
+  const auto s=p.info();
+  require(p.identity()==raw.identity && s.generation==raw.generation && s.checkpoint_generation==raw.checkpoint &&
+      s.physical_end==raw.physical && s.objects==raw.records.size() && s.mirrored_payloads &&
+      !s.degraded_roots && !s.degraded_metadata && !s.degraded_payloads);
+  const auto bytes=p.read(1);require(bytes==raw.records.at(1).bytes);
+  const detail::IndexedVolumeView v(p,bytes);
+  v.verify_all();
+  IndexedAudit result{v.root(),{},0};
+  const detail::NativeNameIndex index(p);
+  std::set<std::uint64_t> selected_extents;
+  require(result.root.identity==raw.identity && result.root.sequence==sequence &&
+      result.root.inodes==expected.size() && !result.root.active_lifetimes && !result.root.retiring_inodes &&
+      !result.root.detached_inodes && !result.root.shared_members && !result.root.shared_bases &&
+      !result.root.inline_files && !result.root.packed_inodes && result.root.format==2);
+  for(const auto& [path,row]:expected) {
+    const auto n=v.inode(row.file.inode);
+    require(n.inode==row.file.inode && n.parent==row.file.parent && n.size==row.file.logical_bytes &&
+        n.born==row.file.created_sequence && n.modified==row.file.modified_sequence &&
+        n.directory==row.file.directory && n.basic==row.basic && n.security==row.sd &&
+        n.allocation==row.reserve && n.lifetime==detail::IndexedLifetime::linked && n.inline_data.empty());
+    const auto leaf=path.empty()?std::string{}:path.substr(path.find_last_of('/')==std::string::npos?
+        0:path.find_last_of('/')+1);
+    require(n.name==leaf);
+    for(std::uint64_t block=0;block*kNativeExtentBytes<row.payload.size();++block) {
+      const auto wanted=authored_block(row,block,false);
+      const auto object=index.find(detail::native_extent_key(n.inode,block));
+      if(wanted.empty()){require(!object);continue;}
+      require(object && selected_extents.insert(*object).second);
+      const auto extent=p.read(*object);
+      constexpr auto header=detail::kIndexedExtentHeaderBytes;
+      require(extent.size()==header+wanted.size() && raw.records.at(*object).bytes==extent &&
+          std::string(reinterpret_cast<const char*>(extent.data()),8)=="FLTXPE01" &&
+          little(extent,8,8)==row.file.inode && little(extent,16,8)==block &&
+          std::equal(wanted.begin(),wanted.end(),extent.begin()+static_cast<std::ptrdiff_t>(header)));
+      result.extent_frame_bytes+=extent.size();
+    }
+    if(n.shape) {
+      require(n.directory && result.shapes.emplace(n.inode,n.shape->bound()).second);
+      // Independent complete histogram from authored ASCII descendants.
+      // One contribution per actual immediate child; the two axes have
+      // independent maxima across that child's subtree.
+      using Histogram=std::map<std::uint16_t,std::uint64_t>;
+      Histogram unit_counts,component_counts;
+      const auto prefix=path.empty()?std::string{}:path+"/";
+      for(const auto& [child,entry]:expected)if(entry.file.inode!=n.inode && entry.file.parent==n.inode) {
+        require(child.starts_with(prefix) && child.size()>prefix.size());
+        const auto child_leaf=child.substr(prefix.size());
+        require(child_leaf.find('/')==std::string::npos && child_leaf.size()<=100);
+        std::uint16_t units=static_cast<std::uint16_t>(child_leaf.size()),components=1;
+        const auto child_prefix=child+"/";
+        for(const auto& [descendant,desc]:expected)if(descendant.starts_with(child_prefix)) {
+          require(desc.file.inode!=entry.file.inode && descendant.size()>prefix.size());
+          const auto relative=descendant.substr(prefix.size());
+          require(relative.size()<=100);
+          units=(std::max)(units,static_cast<std::uint16_t>(relative.size()));
+          components=(std::max)(components,static_cast<std::uint16_t>(1+std::count(relative.begin(),relative.end(),'/')));
+        }
+        ++unit_counts[units];++component_counts[components];
+      }
+      const auto matches=[](const auto& observed,const Histogram& wanted) {
+        if(observed.size()!=wanted.size())return false;
+        auto at=wanted.begin();
+        for(const auto& bucket:observed) {
+          if(bucket.bound!=at->first || bucket.children!=at->second)return false;
+          ++at;
+        }
+        return true;
+      };
+      require(matches(n.shape->units,unit_counts) && matches(n.shape->components,component_counts));
+      const auto units=unit_counts.empty()?std::uint16_t{0}:unit_counts.rbegin()->first;
+      const auto components=component_counts.empty()?std::uint16_t{0}:component_counts.rbegin()->first;
+      require(n.shape->bound()==detail::IndexedPathBound{units,components});
+    }
+  }
+  require(selected_extents.size()==result.root.extents && selected_extents.size()==3 &&
+      result.root.next_extent==selected_extents.size()+1 &&
+      result.extent_frame_bytes==3ULL*detail::kIndexedExtentHeaderBytes+37+65536+5);
+  return result;
+}
+struct Backfilled {
+  RawAudit converted;
+  detail::IndexedVolumeRoot final_root;
+  Rows expected;
+  unsigned scanning=0,published=0;
+  std::uint64_t baseline_calls=0,baseline_flushes=0;
+};
+Backfilled backfill(const std::shared_ptr<Ram>& live,const RawAudit& initial,const Rows& original,
+    const IndexedAudit& imported) {
+  require(imported.shapes.empty() && !imported.root.directory_shapes && !imported.root.directory_backfill_complete);
+  const auto old_copy=image(live->stable);const Preserved preserved(*old_copy);
+  Backfilled result;result.expected=original;
+  auto current=imported;auto raw=initial;
+  {
+    const Preserved before_resume(*live);
+    auto writer=NativeFilesystemWriter::resume(PagedObjectStoreWriter::resume(live,
+        initial.identity,initial.generation,limits,codec));
+    require(!writer.poisoned() && writer.directory_backfill_pending());
+    require(live->writes==before_resume.writes && live->write_bytes==before_resume.write_bytes &&
+        live->stable==before_resume.bytes && live->live==before_resume.bytes &&
+        live->calls>=before_resume.calls && live->flushes>=before_resume.flushes);
+    result.baseline_calls=live->calls-before_resume.calls;
+    result.baseline_flushes=live->flushes-before_resume.flushes;
+    require(result.baseline_calls==result.baseline_flushes);
+    for(unsigned opportunities=0;writer.directory_backfill_pending();++opportunities) {
+      require(opportunities<64);
+      const Preserved before(*live);
+      const auto step=writer.advance_directory_backfill();
+      require(live->durable_matches_live() && !writer.poisoned());
+      const auto c=image(live->stable);const auto native=NativeFilesystemSnapshot::open_image(c,indexed_storage);
+      auto next_raw=raw_audit(c,indexed_storage);
+      join(native,next_raw);
+      auto wanted=current.root;
+      if(step==NativeDirectoryBackfillStep::scanning) {
+        ++result.scanning;before.check(*live,true);
+        require(next_raw.generation==raw.generation && next_raw.checkpoint==raw.checkpoint);
+      }else{
+        require(step==NativeDirectoryBackfillStep::published && result.published<3);
+        require(live->writes>before.writes && live->flushes>before.flushes &&
+            next_raw.generation==raw.generation+2 && next_raw.checkpoint==raw.generation+1);
+        ++result.published;++wanted.sequence;wanted.directory_shapes=true;
+        // Exact deterministic child-before-parent publication. No file
+        // modified_sequence change is permitted, and no fabricated metadata.
+        const std::array<std::string_view,3> order{"top/nested","top",""};
+        const auto changed=std::string(order.at(result.published-1));
+        result.expected.at(changed).file.modified_sequence=wanted.sequence;
+        wanted.directory_backfill_complete=result.published==3;
+      }
+      rows(native,result.expected,wanted.sequence);
+      const auto observed=indexed_audit(c,result.expected,next_raw,wanted.sequence);
+      require(observed.root==wanted && observed.extent_frame_bytes==imported.extent_frame_bytes);
+      if(step==NativeDirectoryBackfillStep::scanning)require(observed.shapes==current.shapes);
+      else {
+        require(observed.shapes.size()==current.shapes.size()+1);
+        for(const auto& [inode,shape]:current.shapes)require(observed.shapes.at(inode)==shape);
+        const std::array<std::string_view,3> order{"top/nested","top",""};
+        require(observed.shapes.contains(result.expected.at(std::string(order.at(result.published-1))).file.inode));
+      }
+      require(c->calls==0);
+      current=observed;raw=std::move(next_raw);
+    }
+    require(result.scanning && result.published==3 && current.root.directory_backfill_complete &&
+        current.shapes.size()==3 && !writer.directory_backfill_pending());
+    const Preserved before_flush(*live);
+    const auto barrier=writer.flush();
+    require(barrier.sequence==current.root.sequence && live->stable==before_flush.bytes &&
+        live->live==before_flush.bytes && live->writes==before_flush.writes &&
+        live->write_bytes==before_flush.write_bytes && live->flushes==before_flush.flushes+1 &&
+        live->calls==before_flush.calls+1);
+  }
+  result.converted=raw_audit(image(live->stable),indexed_storage);
+  result.final_root=current.root;
+  require(same_raw(result.converted,raw));
+  const auto old_snap=NativeFilesystemSnapshot::open_image(old_copy,indexed_storage);
+  join(old_snap,initial);rows(old_snap,original,imported.root.sequence);
+  const auto old_raw=raw_audit(old_copy,indexed_storage);
+  require(same_raw(old_raw,initial));
+  const auto old_audit=indexed_audit(old_copy,original,old_raw,imported.root.sequence);
+  require(old_audit.root==imported.root && old_audit.shapes.empty());
+  preserved.check(*old_copy,true);return result;
+}
+void exercise(NativeImageStorage storage,unsigned tag) {
+  const auto h=head(),b=image();const auto vol=id(tag),iid=id(tag+1),
+      compact_volume=id(tag+2),compact_id=id(tag+3),converted_volume=id(tag+4),converted_id=id(tag+5);
+  const auto known=seed(h,b,storage,vol,iid); // local mutable owner retired by return
+  const Preserved original_h(*h),original_b(*b);
+  const unsigned refused=old_refusals(h,b,known,storage,vol,iid,compact_volume,compact_id);
+  const auto old_head=head(h->stable),old_image=image(b->stable);
+  const Preserved source_h(*old_head),source_b(*old_image);
+  const auto old=read_head(old_head,old_image,vol,iid);
+  require(old_ready(old,known,storage,vol,iid));rows(old.filesystem(),known.expected,known.sequence);
+  const auto original=raw_audit(old_image,storage);join(old.filesystem(),original);
+  const auto legacy=legacy_root(original,storage);
+  require(legacy.sequence==known.sequence && legacy.nodes==known.expected.size() &&
+      legacy.next_inode==known.retired+1 && legacy.extents==known.usage.live_extents &&
+      legacy.workload==known.workload);
+  const auto old_extent_bytes=old_extents(original,storage,legacy,known.expected);
+  const auto ch=head(),ci=image();
+  require(new_target(old_head,old_image,ch,ci,vol,iid,compact_volume,compact_id));
+  {
+    // Genuine flat stock compact_replacing takes an ordinary source writer
+    // lease on this controlled mutable-in-practice clone. Not an external
+    // immutable provider claim. Paged stock uses exclusive readable copy.
+    auto writer=NativeFilesystemWriter::compact(old.filesystem(),ci,compact_id,codec);
+    require(writer.flush().sequence==known.sequence);
+  }
+  require(ci->calls && ci->writes && ci->flushes && ci->durable_matches_live());
+  const auto compact=raw_audit(image(ci->stable),storage);
+  same_compact(original,compact,storage);
+  const auto compact_root=legacy_root(compact,storage);
+  require(compact_root.version==legacy.version && compact_root.format==legacy.format &&
+      compact_root.next_inode==legacy.next_inode && compact_root.sequence==legacy.sequence &&
+      compact_root.nodes==legacy.nodes && compact_root.extents==legacy.extents &&
+      compact_root.workload==legacy.workload &&
+      old_extents(compact,storage,compact_root,known.expected)==old_extent_bytes);
+  require(old_ready(old,known,storage,vol,iid));
+  source_h.check(*old_head,true);source_b.check(*old_image,true);
+  require(same_raw(original,raw_audit(old_image,storage)));
+  const auto selected=publish(ch,ci,storage,compact_volume,compact_id,compact,known.sequence);
+  cold_target(ch,ci,selected,compact,known.expected,known.usage,known.workload);
+  allocator(ch,ci,selected,known.expected,legacy.next_inode,known.retired);
+  const Preserved compact_h(*ch),compact_b(*ci);
+
+  const auto th=head(),ti=image();
+  require(new_target(old_head,old_image,th,ti,vol,iid,converted_volume,converted_id) &&
+      separate(th,ch) && separate(th,ci) && separate(ti,ch) && separate(ti,ci));
+  NativeAllocationUsage converted_usage;
+  {
+    const auto converted=old.filesystem().create_indexed_copy(ti,converted_id,limits,codec);
+    require(healthy(converted) && converted.identity()==converted_id &&
+        converted.image_storage()==indexed_storage && converted.workload_info()==known.workload);
+    rows(converted,known.expected,known.sequence);converted_usage=converted.allocation_usage();
+  }
+  require(ti->writes && ti->flushes && ti->durable_matches_live() && !th->calls && !th->extent());
+  const auto imported_copy=image(ti->stable);
+  const Preserved baseline_copy(*imported_copy);
+  const auto imported_snapshot=NativeFilesystemSnapshot::open_image(imported_copy,indexed_storage);
+  const auto imported_raw=raw_audit(imported_copy,indexed_storage);
+  join(imported_snapshot,imported_raw);rows(imported_snapshot,known.expected,known.sequence);
+  const auto imported=indexed_audit(imported_copy,known.expected,imported_raw,known.sequence);
+  require(imported.root.next_inode==legacy.next_inode && imported.root.workload==known.workload &&
+      imported.root.charged_extents==converted_usage.charged_extents && imported.root.extents==converted_usage.live_extents &&
+      imported.root.name_profile==0 && imported.root.next_extent>0 && imported.shapes.empty() &&
+      !imported.root.directory_shapes && !imported.root.directory_backfill_complete);
+  const auto rejected_target=image();
+  reject_native([&]{(void)imported_snapshot.create_indexed_copy(rejected_target,id(tag+6),limits,codec);},
+      Code::invalid_operation);
+  require(rejected_target->calls==0 && rejected_target->extent()==0);
+  require(old_ready(old,known,storage,vol,iid));
+  source_h.check(*old_head,true);source_b.check(*old_image,true);
+
+  auto final=backfill(ti,imported_raw,known.expected,imported);
+  require(final.final_root.next_inode==legacy.next_inode && final.final_root.sequence==known.sequence+3 &&
+      final.final_root.directory_backfill_complete && final.final_root.directory_shapes &&
+      final.final_root.workload==known.workload && final.final_root.charged_extents==converted_usage.charged_extents &&
+      final.final_root.extents==converted_usage.live_extents && final.final_root.next_extent==imported.root.next_extent);
+  const auto final_selected=publish(th,ti,indexed_storage,converted_volume,converted_id,final.converted,final.final_root.sequence);
+  cold_target(th,ti,final_selected,final.converted,final.expected,converted_usage,known.workload);
+  allocator(th,ti,final_selected,final.expected,legacy.next_inode,known.retired);
+  baseline_copy.check(*imported_copy,true);compact_h.check(*ch,false);compact_b.check(*ci,false);
+  const auto fresh_old=read_head(old_head,old_image,vol,iid);
+  require(old_ready(fresh_old,known,storage,vol,iid));rows(fresh_old.filesystem(),known.expected,known.sequence);
+  require(same_raw(original,raw_audit(old_image,storage)));
+  source_h.check(*old_head,true);source_b.check(*old_image,true);
+  original_h.check(*h,false);original_b.check(*b,false);
+
+  const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
+  std::printf("%s legacy: format %llu wire %llu, floor %llu/%llu current %llu/%llu, rows %zu retired %llu next %llu, refusals %u.\n",
+      storage.kind==NativeImageKind::flat?"flat":"paged",q(legacy.format),q(legacy.version),
+      q(known.floor.namespace_sequence),q(known.floor.minimum_checkpoint),q(known.sequence),
+      q(original.checkpoint),known.expected.size(),q(known.retired),q(legacy.next_inode),refused+1);
+  std::printf("old %llu/%llu/%zu/%llu/%llu/%zu/%zu compact %llu/%llu/%zu/%llu/%llu converted %llu/%llu/%zu/%llu/%llu/%zu/%zu final %llu/%llu/%zu/%llu/%llu; shape %u scan %u publish; resume %llu/%llu.\n",
+      q(original.physical),q(b->extent()),original.records.size(),q(original.logical),q(original.stored),
+      known.usage.charged_extents,known.usage.live_extents,
+      q(compact.physical),q(ci->extent()),compact.records.size(),q(compact.logical),q(compact.stored),
+      q(imported_raw.physical),q(imported_copy->extent()),imported_raw.records.size(),q(imported_raw.logical),
+      q(imported_raw.stored),converted_usage.charged_extents,converted_usage.live_extents,
+      q(final.converted.physical),q(ti->extent()),final.converted.records.size(),q(final.converted.logical),
+      q(final.converted.stored),final.scanning,final.published,q(final.baseline_calls),q(final.baseline_flushes));
+  require(old_head->read_calls>source_h.read_calls && old_image->read_calls>source_b.read_calls);
+  std::printf("extent frames old %llu indexed %llu; authored hole and zero-padded tail exact.\n",
+      q(old_extent_bytes),q(imported.extent_frame_bytes));
+  std::printf("model image calls/writes/flushes source %zu/%zu/%zu compact %zu/%zu/%zu indexed %zu/%zu/%zu; heads %zu/%zu/%zu, source-copy reads %llu/%llu bytes.\n",
+      b->calls,b->writes,b->flushes,ci->calls,ci->writes,ci->flushes,ti->calls,ti->writes,ti->flushes,
+      h->calls,ch->calls,th->calls,q(old_image->read_calls-source_b.read_calls),q(old_image->read_bytes-source_b.read_bytes));
+}
+}
+int main() {
+  try {
+    exercise({NativeImageKind::flat,0},140);
+    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150);
+    std::puts("FlitzFS legacy format continuity: two old kinds, two same-format compactions, two indexed conversions, six target-only shape publications, four allocator clones.");
+    return 0;
+  }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}
+}

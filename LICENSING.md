@@ -49,3 +49,4 @@ combined executable. All applicable third-party and AGPL obligations remain.
 - [`src/legacy_migration_transport.hpp`](src/legacy_migration_transport.hpp)
 - [`tests/test_legacy_migration_packet.cpp`](tests/test_legacy_migration_packet.cpp)
 - [`tests/test_legacy_migration_transport.cpp`](tests/test_legacy_migration_transport.cpp)
+- [`tests/test_legacy_migration_formats.cpp`](tests/test_legacy_migration_formats.cpp)
