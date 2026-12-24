@@ -612,8 +612,8 @@ if(FLITZFS_BUILD_TESTS)
     add_test(NAME bounded_block_scsi_discovery_v1 COMMAND flitzfs_block_scsi_tests --discovery)
     set_tests_properties(bounded_block_scsi_reopen_v1 bounded_block_scsi_discovery_v1
       PROPERTIES TIMEOUT 300 LABELS block-research RUN_SERIAL TRUE)
-    # Frame grammar and controlled login have no flitzfs_core dependency.
-    foreach(block_fixture IN ITEMS block_iscsi_frame block_iscsi_controlled_login)
+    # Frame grammar, controlled login and authority have no flitzfs_core dependency.
+    foreach(block_fixture IN ITEMS block_iscsi_frame block_iscsi_controlled_login block_iscsi_controlled_authority)
       add_executable(flitzfs_${block_fixture}_tests tests/test_${block_fixture}_v1.cpp)
       target_include_directories(flitzfs_${block_fixture}_tests PRIVATE src)
       target_compile_features(flitzfs_${block_fixture}_tests PRIVATE cxx_std_20)

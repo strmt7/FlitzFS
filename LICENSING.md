@@ -65,12 +65,14 @@ material, linked components, historical grants, published protocol constants,
 standard test-vector data, citations, third-party material, test data or evidence,
 or the combined executable. All applicable third-party and AGPL obligations remain.
 
+- [`src/block_iscsi_controlled_authority_v1.hpp`](src/block_iscsi_controlled_authority_v1.hpp)
 - [`src/block_iscsi_controlled_login_v1.hpp`](src/block_iscsi_controlled_login_v1.hpp)
 - [`src/block_iscsi_terminal_v1.hpp`](src/block_iscsi_terminal_v1.hpp)
 - [`src/block_iscsi_write_bridge_v1.hpp`](src/block_iscsi_write_bridge_v1.hpp)
 - [`src/block_scsi_v1.hpp`](src/block_scsi_v1.hpp)
 - [`tests/test_block_iscsi_cache_query_terminal_v1.cpp`](tests/test_block_iscsi_cache_query_terminal_v1.cpp)
 - [`tests/test_block_iscsi_cache_select_terminal_v1.cpp`](tests/test_block_iscsi_cache_select_terminal_v1.cpp)
+- [`tests/test_block_iscsi_controlled_authority_v1.cpp`](tests/test_block_iscsi_controlled_authority_v1.cpp)
 - [`tests/test_block_iscsi_controlled_login_v1.cpp`](tests/test_block_iscsi_controlled_login_v1.cpp)
 - [`tests/test_block_iscsi_discovery_terminal_v1.cpp`](tests/test_block_iscsi_discovery_terminal_v1.cpp)
 - [`tests/test_block_iscsi_fixed_read_terminal_v1.cpp`](tests/test_block_iscsi_fixed_read_terminal_v1.cpp)
