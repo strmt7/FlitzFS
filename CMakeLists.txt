@@ -585,12 +585,21 @@ if(FLITZFS_BUILD_TESTS)
         COMMAND flitzfs_legacy_migration_compressed_tests --raw-on)
       add_test(NAME bounded_legacy_codec_continuity_automatic_on
         COMMAND flitzfs_legacy_migration_compressed_tests --automatic-on)
+      add_test(NAME bounded_legacy_codec_indexed_conversion_raw_on
+        COMMAND flitzfs_legacy_migration_compressed_tests --convert-raw-on)
+      add_test(NAME bounded_legacy_codec_indexed_conversion_automatic_on
+        COMMAND flitzfs_legacy_migration_compressed_tests --convert-automatic-on)
       set_tests_properties(bounded_legacy_codec_continuity_raw_on
-        bounded_legacy_codec_continuity_automatic_on PROPERTIES TIMEOUT 120)
+        bounded_legacy_codec_continuity_automatic_on
+        bounded_legacy_codec_indexed_conversion_raw_on
+        bounded_legacy_codec_indexed_conversion_automatic_on PROPERTIES TIMEOUT 120)
     else()
       add_test(NAME bounded_legacy_codec_continuity_raw_off
         COMMAND flitzfs_legacy_migration_compressed_tests --raw-off)
-      set_tests_properties(bounded_legacy_codec_continuity_raw_off PROPERTIES TIMEOUT 120)
+      add_test(NAME bounded_legacy_codec_indexed_conversion_raw_off
+        COMMAND flitzfs_legacy_migration_compressed_tests --convert-raw-off)
+      set_tests_properties(bounded_legacy_codec_continuity_raw_off
+        bounded_legacy_codec_indexed_conversion_raw_off PROPERTIES TIMEOUT 120)
     endif()
   endif()
   if(FLITZFS_BUILD_BLOCK_RESEARCH)

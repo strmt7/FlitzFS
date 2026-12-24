@@ -53,9 +53,17 @@ combined executable. All applicable third-party and AGPL obligations remain.
 - [`tests/test_legacy_migration_compressed.cpp`](tests/test_legacy_migration_compressed.cpp)
 - [`tests/legacy_migration_compressed.md`](tests/legacy_migration_compressed.md)
 - [`tests/native_legacy_migration_fixture.hpp`](tests/native_legacy_migration_fixture.hpp)
+- [`tests/native_legacy_migration_indexed_fixture.hpp`](tests/native_legacy_migration_indexed_fixture.hpp)
 
 The shared fixture header contains material moved from the previously listed
 migration formats test. The applicable historical grants and scope are unchanged.
+The indexed fixture header also contains material moved and refactored from
+that migration formats test. The relocation and fixture-only refactoring do
+not change the applicable historical grants or scope of any moved or derived
+expression. Only newly authored copyrightable original expression owned by
+Efstratios Mitridis is additionally covered; format facts, model inputs, data,
+evidence, prior grants, linked and combined works, and third-party material
+remain excluded. All applicable third-party and AGPL obligations remain.
 
 ## Covered additive block protocol research source
 
