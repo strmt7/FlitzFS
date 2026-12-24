@@ -447,6 +447,55 @@ def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events
         raise
     return events,result
 
+def file_observation(info, *, windows):
+    """Same-API snapshot and a separately comparable file identity."""
+    if (not stat.S_ISREG(info.st_mode) or type(info.st_ino) is not int or info.st_ino<=0
+            or type(info.st_dev) is not int or info.st_dev<0):
+        return None
+    common=(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)
+    if windows:
+        # Windows Python 3.12+ lstat has compatibility ctime=creation,
+        # whereas fstat reports the handle's actual change time. Join on
+        # shared file identity and creation time, not incompatible clocks.
+        birth=getattr(info,"st_birthtime_ns",None)
+        attributes=getattr(info,"st_file_attributes",None)
+        if (type(birth) is not int or type(attributes) is not int or attributes<0
+                or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            return None
+        common+=(birth,attributes)
+    return common,info.st_ctime_ns
+
+def same_observed_file(path_observation,handle_observation,*,windows):
+    return (path_observation is not None and handle_observation is not None
+            and path_observation[0]==handle_observation[0]
+            and (windows or path_observation[1]==handle_observation[1]))
+
+def read_stable_file(path,cap,*,allow_empty,label,budget_error):
+    windows=os.name=="nt"
+    selected=path.lstat()
+    path_before=file_observation(selected,windows=windows)
+    if path_before is None or not (0 if allow_empty else 1)<=selected.st_size<=cap:
+        raise RuntimeError(budget_error)
+    with path.open("rb") as stream:
+        before=os.fstat(stream.fileno())
+        handle_before=file_observation(before,windows=windows)
+        if not same_observed_file(path_before,handle_before,windows=windows):
+            raise RuntimeError(label+" changed before read")
+        data=stream.read(cap+1)
+        if len(data)!=before.st_size or len(data)>cap or stream.read(1):
+            raise RuntimeError(label+" changed during read or exceeded byte budget")
+        # Keep each API's full metadata, including its own ctime, and retain
+        # the same open descriptor while rechecking the no-reparse path.
+        handle_after=file_observation(os.fstat(stream.fileno()),windows=windows)
+        path_after=file_observation(path.lstat(),windows=windows)
+        if (handle_after!=handle_before or path_after!=path_before
+                or not same_observed_file(path_after,handle_after,windows=windows)
+                or file_observation(os.fstat(stream.fileno()),windows=windows)!=handle_before):
+            raise RuntimeError(label+" changed during read")
+    if file_observation(path.lstat(),windows=windows)!=path_before:
+        raise RuntimeError(label+" changed after read")
+    return data
+
 def capture_failure(root,destination):
     remaining=MAX_FIXTURE_BYTES+256
     contents={}
@@ -456,21 +505,8 @@ def capture_failure(root,destination):
             raise RuntimeError("linked interruption witness")
         if not path.exists():
             continue
-        selected=path.lstat()
-        if not stat.S_ISREG(selected.st_mode) or selected.st_size>remaining:
-            raise RuntimeError("interruption witness exceeds fixture budget")
-        def identity(info):
-            return info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
-        with path.open("rb") as source:
-            before=os.fstat(source.fileno())
-            if not stat.S_ISREG(before.st_mode) or identity(before)!=identity(selected):
-                raise RuntimeError("interruption witness changed before read")
-            data=source.read(remaining+1)
-            if len(data)!=before.st_size or len(data)>remaining or source.read(1) or identity(os.fstat(source.fileno()))!=identity(before):
-                raise RuntimeError("interruption witness changed during read or exceeded fixture budget")
-        after=path.lstat()
-        if not stat.S_ISREG(after.st_mode) or identity(after)!=identity(selected):
-            raise RuntimeError("interruption witness changed after read")
+        data=read_stable_file(path,remaining,allow_empty=True,label="interruption witness",
+            budget_error="interruption witness exceeds fixture budget/type")
         contents[name]=data
         remaining-=len(data)
     destination.mkdir(mode=0o700)
@@ -640,21 +676,8 @@ def merge_reports(reports):
 
 def read_bounded_report(path):
     cap=4*1024*1024
-    selected=path.lstat()
-    def identity(info):
-        return info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
-    if not stat.S_ISREG(selected.st_mode) or not 0<selected.st_size<=cap:
-        raise RuntimeError("partition report file budget/type")
-    with path.open("rb") as stream:
-        before=os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode) or identity(before)!=identity(selected):
-            raise RuntimeError("partition report changed before read")
-        data=stream.read(cap+1)
-        if len(data)!=before.st_size or len(data)>cap or stream.read(1) or identity(os.fstat(stream.fileno()))!=identity(before):
-            raise RuntimeError("partition report changed during read")
-    after=path.lstat()
-    if not stat.S_ISREG(after.st_mode) or identity(after)!=identity(selected):
-        raise RuntimeError("partition report changed after read")
+    data=read_stable_file(path,cap,allow_empty=False,label="partition report",
+        budget_error="partition report file budget/type")
     def unique(entries):
         result={}
         for key,value in entries:

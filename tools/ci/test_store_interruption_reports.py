@@ -3,6 +3,9 @@
 import copy
 import hashlib
 import json
+import os
+import stat
+from types import SimpleNamespace
 from pathlib import Path
 import sys
 import subprocess
@@ -511,6 +514,58 @@ class FourLegacyReports(unittest.TestCase):
             with path.open("wb") as stream:stream.truncate(4*1024*1024+1)
             with self.assertRaisesRegex(RuntimeError,"budget/type"):
                 campaign.read_bounded_report(path)
+
+class FileObservationTests(unittest.TestCase):
+    def test_windows_path_and_handle_keep_distinct_ctime_domains(self):
+        def info(**changes):
+            fields=dict(st_mode=stat.S_IFREG|0o600,st_dev=12,st_ino=34,st_size=5,
+                        st_mtime_ns=300,st_birthtime_ns=100,st_file_attributes=32,
+                        st_ctime_ns=100)
+            fields.update(changes)
+            return SimpleNamespace(**fields)
+        def observation(**changes):
+            return campaign.file_observation(info(**changes),windows=True)
+        path=observation()
+        held=observation(st_ctime_ns=200)
+        self.assertTrue(campaign.same_observed_file(path,held,windows=True))
+        self.assertNotEqual(path,held)
+        self.assertNotEqual(held,observation(st_ctime_ns=201))
+        self.assertNotEqual(path,observation(st_ctime_ns=101))
+        for key,value in (("st_dev",13),("st_ino",35),("st_size",6),
+                          ("st_mtime_ns",301),("st_birthtime_ns",101),("st_file_attributes",1)):
+            with self.subTest(field=key):
+                self.assertFalse(campaign.same_observed_file(path,observation(**{key:value}),windows=True))
+        for changes in (dict(st_ino=0),dict(st_dev=-1),dict(st_birthtime_ns=None),
+                        dict(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT),
+                        dict(st_file_attributes=None),dict(st_mode=stat.S_IFDIR)):
+            self.assertIsNone(observation(**changes))
+        self.assertFalse(campaign.same_observed_file(path,None,windows=True))
+        # POSIX keeps the original cross-API ctime check, too.
+        self.assertFalse(campaign.same_observed_file(
+            campaign.file_observation(info(),windows=False),
+            campaign.file_observation(info(st_ctime_ns=200),windows=False),windows=False))
+
+    def test_actual_stable_reader_and_held_file_change(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-shard-held-") as root:
+            path=Path(root)/"report.json"
+            path.write_bytes(b'{"a":1}')
+            self.assertEqual(campaign.read_bounded_report(path),{"a":1})
+            actual_fstat=os.fstat
+            observed=[]
+            def changed(fd):
+                if len(observed)==1:
+                    # Only the owned synthetic file; keep its actual byte content.
+                    baseline=observed[0]
+                    os.utime(path,ns=(baseline.st_atime_ns,baseline.st_mtime_ns+10_000_000_000))
+                current=actual_fstat(fd)
+                observed.append(current)
+                return current
+            with patch.object(campaign.os,"fstat",side_effect=changed), \
+                 self.assertRaisesRegex(RuntimeError,"changed during read"):
+                campaign.read_bounded_report(path)
+            self.assertEqual(len(observed),2)
+            self.assertNotEqual(observed[0].st_mtime_ns,observed[1].st_mtime_ns)
+            self.assertEqual(path.read_bytes(),b'{"a":1}')
 
 class FakeStream:
     def __init__(self):self.closed=False
