@@ -37,3 +37,15 @@ constants, standard test-vector data, citations, or any third-party material.
 
 - [`src/block_iscsi_frame_v1.hpp`](src/block_iscsi_frame_v1.hpp)
 - [`tests/test_block_iscsi_frame_v1.cpp`](tests/test_block_iscsi_frame_v1.cpp)
+
+## Covered additive migration research source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not relicense pre-existing or derived
+material, linked components, historical grants, test data or evidence, or the
+combined executable. All applicable third-party and AGPL obligations remain.
+
+- [`src/legacy_migration_packet.hpp`](src/legacy_migration_packet.hpp)
+- [`src/legacy_migration_transport.hpp`](src/legacy_migration_transport.hpp)
+- [`tests/test_legacy_migration_packet.cpp`](tests/test_legacy_migration_packet.cpp)
+- [`tests/test_legacy_migration_transport.cpp`](tests/test_legacy_migration_transport.cpp)
