@@ -560,6 +560,8 @@ if(FLITZFS_BUILD_TESTS)
     set_tests_properties(bounded_legacy_migration_volume_session_reads PROPERTIES TIMEOUT 120)
     add_test(NAME bounded_legacy_migration_retained_volume_sessions COMMAND flitzfs_legacy_migration_formats_tests --volume-session-retained-read)
     set_tests_properties(bounded_legacy_migration_retained_volume_sessions PROPERTIES TIMEOUT 120)
+    add_test(NAME bounded_legacy_migration_volume_session_rebind COMMAND flitzfs_legacy_migration_formats_tests --volume-session-compaction-rebind)
+    set_tests_properties(bounded_legacy_migration_volume_session_rebind PROPERTIES TIMEOUT 120)
   endif()
   if(FLITZFS_BUILD_BLOCK_RESEARCH)
     # First-party controlled CPU/RAM fixtures only. No listener, driver, native
