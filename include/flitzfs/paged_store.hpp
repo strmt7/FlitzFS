@@ -396,6 +396,12 @@ class PagedObjectStoreWriter final {
   /// @return Resumed writer holding the recovered image lease.
   static PagedObjectStoreWriter resume(std::shared_ptr<StoreByteIo> image,StoreIdentity expected_identity,
       std::uint64_t expected_generation,PagedStoreLimits limits,StoreCompressionOptions compression={});
+  /// Resume only an already healthy fully verified image. Under the ordinary
+  /// exclusive writer lease, refuse degraded roots instead of republishing
+  /// them. A successful admission fences the same checkpoint without writes.
+  static PagedObjectStoreWriter resume_healthy(std::shared_ptr<StoreByteIo> image,
+      StoreIdentity expected_identity,std::uint64_t expected_generation,
+      PagedStoreLimits limits,StoreCompressionOptions compression={});
   /// Stream a verified compact copy, using surviving peers when needed.
   /// Publish the target root after checking the whole copy.
   /// @param[in] source Current quiescent snapshot. This operation reads its backing.
@@ -464,7 +470,7 @@ class PagedObjectStoreWriter final {
   // proved retired-owner admission before enabling payload repair.
   static PagedObjectStoreWriter resume_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,
       std::uint64_t expected_generation,PagedStoreLimits,StoreCompressionOptions,bool repair_payloads,
-      const PagedObjectStoreSnapshot* verified_indexed_source=nullptr);
+      const PagedObjectStoreSnapshot* verified_indexed_source=nullptr,bool allow_root_repair=true);
   // Advisory compact metadata only. Fence the checked root without repairing
   // it. Descendant pages and objects are checked as they are used.
   static PagedObjectStoreWriter resume_advisory(const PagedObjectStoreSnapshot&,StoreCompressionOptions);

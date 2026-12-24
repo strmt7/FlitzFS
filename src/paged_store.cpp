@@ -3605,6 +3605,10 @@ PagedObjectStoreWriter PagedObjectStoreWriter::resume(std::shared_ptr<StoreByteI
     std::uint64_t generation,PagedStoreLimits limits,StoreCompressionOptions options) {
   return resume_impl(std::move(image),expected,generation,limits,options,false);
 }
+PagedObjectStoreWriter PagedObjectStoreWriter::resume_healthy(std::shared_ptr<StoreByteIo> image,
+    StoreIdentity expected,std::uint64_t generation,PagedStoreLimits limits,StoreCompressionOptions options) {
+  return resume_impl(std::move(image),expected,generation,limits,options,false,nullptr,false);
+}
 PagedObjectStoreWriter PagedObjectStoreWriter::resume_advisory(const PagedObjectStoreSnapshot& observed,
     StoreCompressionOptions options) {
   if(!observed.impl_)fail("moved-from advisory snapshot");
@@ -3626,7 +3630,7 @@ PagedObjectStoreWriter PagedObjectStoreWriter::resume_advisory(const PagedObject
 }
 PagedObjectStoreWriter PagedObjectStoreWriter::resume_impl(std::shared_ptr<StoreByteIo> image,StoreIdentity expected,
     std::uint64_t generation,PagedStoreLimits limits,StoreCompressionOptions options,bool repair_payloads,
-    const PagedObjectStoreSnapshot* verified_indexed_source) {
+    const PagedObjectStoreSnapshot* verified_indexed_source,bool allow_root_repair) {
   auto p=std::make_unique<Impl>(image,options);auto s=load(image,limits);admit_contract(image->contract());
   if(s.id!=expected || s.generation!=generation || image->contract().write_failure_unit_bytes>s.unit)
     fail("recovery lease/contract mismatch");
@@ -3644,6 +3648,30 @@ PagedObjectStoreWriter PagedObjectStoreWriter::resume_impl(std::shared_ptr<Store
   if(s.image->backing_degraded())fail("backing protection requires a verified rebuild before writable resume");
   if(s.degraded_metadata || (s.degraded_payloads && !repair_payloads))
     fail("replica rebuild required before writable resume");
+  if(!allow_root_repair) {
+    // Opt-in healthy reopen on the genuine exclusive lease above. Never
+    // enter any legacy root/payload repair path, even if a peer is lost
+    // between an external precheck and acquisition of this lease.
+    if(repair_payloads || verified_indexed_source || s.degraded_roots ||
+        s.degraded_metadata || s.degraded_payloads)
+      fail("healthy resume requires complete healthy replicas");
+    const auto contract=image->contract();admit_contract(contract);
+    if(contract.write_failure_unit_bytes>s.unit)fail("healthy resume contract changed");
+    const auto extent=image->extent();
+    image->flush();auto observed=load(image,limits);
+    verify(observed);
+    const auto current=image->contract();admit_contract(current);
+    if(!same(s,observed) || image->extent()!=extent || observed.degraded_roots ||
+        observed.degraded_metadata || observed.degraded_payloads || image->backing_degraded() ||
+        current.write_failure_unit_bytes!=contract.write_failure_unit_bytes ||
+        current.successful_flush_persists!=contract.successful_flush_persists ||
+        current.isolated_range_reclamation!=contract.isolated_range_reclamation ||
+        current.isolated_tail_truncation!=contract.isolated_tail_truncation)
+      fail("healthy resume baseline changed");
+    p->append_floor=align(extent,observed.unit);
+    p->state=std::move(observed);
+    return PagedObjectStoreWriter(std::move(p));
+  }
   const auto extent=image->extent();image->flush();auto observed=load(image,limits);
   // The selected checkpoint can still match after a peer fails confirmation.
   if(!same(s,observed) || image->extent()!=extent || observed.degraded_metadata ||

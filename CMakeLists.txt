@@ -40,6 +40,15 @@ option(FLITZFS_BUILD_LEGACY_MIGRATION_RESEARCH "Build isolated CPU migration res
 if(FLITZFS_BUILD_LEGACY_MIGRATION_RESEARCH AND NOT FLITZFS_BUILD_TESTS)
   message(FATAL_ERROR "Legacy migration research requires FLITZFS_BUILD_TESTS")
 endif()
+option(FLITZFS_BUILD_BLOCK_RESEARCH "Build isolated RAM-backed block protocol research tests (no mount)" OFF)
+if(FLITZFS_BUILD_BLOCK_RESEARCH AND NOT FLITZFS_BUILD_TESTS)
+  message(FATAL_ERROR "Block protocol research requires FLITZFS_BUILD_TESTS")
+endif()
+# The observed direct CPU profile does not link the optional external codecs.
+# Keep that qualification scope explicit without changing other build profiles.
+if(FLITZFS_BUILD_BLOCK_RESEARCH AND (FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4))
+  message(FATAL_ERROR "Block protocol research requires FLITZFS_WITH_ZSTD=OFF and FLITZFS_WITH_LZ4=OFF")
+endif()
 option(FLITZFS_BUILD_STORE_COMPARISON "Build optional native memory comparison" OFF)
 option(FLITZFS_BUILD_STORE_CRASH_PROBE "Build optional native writer interruption probe" OFF)
 option(FLITZFS_REQUIRE_ZSTD "Fail instead of silently using raw-only mode" OFF)
@@ -517,6 +526,36 @@ if(FLITZFS_BUILD_TESTS)
     set_tests_properties(bounded_legacy_migration_formats PROPERTIES TIMEOUT 120)
     add_test(NAME bounded_legacy_migration_read_amplification COMMAND flitzfs_legacy_migration_formats_tests --read-amplification)
     set_tests_properties(bounded_legacy_migration_read_amplification PROPERTIES TIMEOUT 120)
+  endif()
+  if(FLITZFS_BUILD_BLOCK_RESEARCH)
+    # First-party controlled CPU/RAM fixtures only. No listener, driver, native
+    # volume, authentication activation, device or third-party provider runs.
+    foreach(block_fixture IN ITEMS block_scsi block_iscsi_write_bridge
+        block_iscsi_terminal block_iscsi_discovery_terminal
+        block_iscsi_fixed_read_terminal block_iscsi_synchronize_terminal
+        block_iscsi_cache_query_terminal block_iscsi_cache_select_terminal
+        block_iscsi_local_reopen)
+      add_executable(flitzfs_${block_fixture}_tests tests/test_${block_fixture}_v1.cpp)
+      target_include_directories(flitzfs_${block_fixture}_tests PRIVATE src tests)
+      target_link_libraries(flitzfs_${block_fixture}_tests PRIVATE flitzfs_core Threads::Threads)
+      add_test(NAME bounded_${block_fixture}_v1 COMMAND flitzfs_${block_fixture}_tests)
+      set_tests_properties(bounded_${block_fixture}_v1 PROPERTIES
+        TIMEOUT 300 LABELS block-research RUN_SERIAL TRUE)
+    endforeach()
+    add_test(NAME bounded_block_scsi_reopen_v1 COMMAND flitzfs_block_scsi_tests --reopen)
+    add_test(NAME bounded_block_scsi_discovery_v1 COMMAND flitzfs_block_scsi_tests --discovery)
+    set_tests_properties(bounded_block_scsi_reopen_v1 bounded_block_scsi_discovery_v1
+      PROPERTIES TIMEOUT 300 LABELS block-research RUN_SERIAL TRUE)
+    # Frame grammar and controlled login have no flitzfs_core dependency.
+    foreach(block_fixture IN ITEMS block_iscsi_frame block_iscsi_controlled_login)
+      add_executable(flitzfs_${block_fixture}_tests tests/test_${block_fixture}_v1.cpp)
+      target_include_directories(flitzfs_${block_fixture}_tests PRIVATE src)
+      target_compile_features(flitzfs_${block_fixture}_tests PRIVATE cxx_std_20)
+      target_link_libraries(flitzfs_${block_fixture}_tests PRIVATE Threads::Threads)
+      add_test(NAME bounded_${block_fixture}_v1 COMMAND flitzfs_${block_fixture}_tests)
+      set_tests_properties(bounded_${block_fixture}_v1 PROPERTIES
+        TIMEOUT 300 LABELS block-research RUN_SERIAL TRUE)
+    endforeach()
   endif()
   add_executable(flitzfs_protected_indexed_image_tests tests/test_protected_indexed_image.cpp)
   target_include_directories(flitzfs_protected_indexed_image_tests PRIVATE src)
