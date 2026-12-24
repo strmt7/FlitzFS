@@ -70,15 +70,15 @@ jobs:
       - name: Force writer termination and independently continue recovered images (analysis VM)
         if: runner.os != 'Windows'
         run: python tools/ci/probe_store_interruptions.py --capture-failed-fixture --output "${{ runner.temp }}/native-store-interruptions.json"
-      - name: Exercise every Windows fault point in two bounded disjoint campaigns
+      - name: Exercise every Windows fault point in four bounded disjoint campaigns
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 0 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-store-interruptions-0.json"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 1 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-store-interruptions-1.json"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/ci/probe_store_interruptions.py --merge "$env:RUNNER_TEMP/native-store-interruptions-0.json" "$env:RUNNER_TEMP/native-store-interruptions-1.json" --output "$env:RUNNER_TEMP/native-store-interruptions.json"
+          foreach ($partition in 0..3) {
+            python tools/ci/probe_store_interruptions.py --partitions 4 --partition $partition --capture-failed-fixture --output "$env:RUNNER_TEMP/native-store-interruptions-$partition.json"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          python tools/ci/probe_store_interruptions.py --merge "$env:RUNNER_TEMP/native-store-interruptions-0.json" "$env:RUNNER_TEMP/native-store-interruptions-1.json" "$env:RUNNER_TEMP/native-store-interruptions-2.json" "$env:RUNNER_TEMP/native-store-interruptions-3.json" --output "$env:RUNNER_TEMP/native-store-interruptions.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain exact-commit recovery evidence and any failure
         if: always()
