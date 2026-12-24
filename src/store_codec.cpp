@@ -19,7 +19,8 @@
 #include <zstd.h>
 #include <zstd_errors.h>
 #include "store_zstd_budget.hpp"
-static_assert(ZSTD_VERSION_NUMBER>=10504,"Zstandard 1.5.4 or newer required");
+static_assert(flitzfs::detail::native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_VERSION_NUMBER),
+    "Zstandard 1.6.0 or newer required");
 #endif
 
 namespace flitzfs {
@@ -37,7 +38,13 @@ std::uint32_t store_zstd_version() noexcept {
   return 0;
 #endif
 }
-bool store_zstd_available() noexcept {return store_zstd_version()>=10504;}
+bool store_zstd_available() noexcept {
+#ifdef FLITZFS_STORE_HAS_ZSTD
+  return detail::native_zstd_versions_supported(ZSTD_VERSION_NUMBER,store_zstd_version());
+#else
+  return false;
+#endif
+}
 namespace detail {
 namespace {
 using Bytes=std::vector<std::byte>;
@@ -106,7 +113,7 @@ std::size_t pattern_period(std::span<const std::byte> input) {
 }
 bool store_match_sequences_available() noexcept {
 #ifdef FLITZFS_STORE_HAS_SEQUENCE_API
-  return ZSTD_versionNumber()==ZSTD_VERSION_NUMBER;
+  return store_zstd_available();
 #else
   return false;
 #endif
@@ -117,10 +124,17 @@ void validate_store_compression(StoreCompressionOptions options) {
       (options.require_zstd && (options.mode!=StoreCompressionMode::automatic || !store_zstd_available())) ||
       (options.experimental_cold_byte_planes && (options.mode==StoreCompressionMode::raw || !store_zstd_available())))
     fail("invalid policy or required bounded Zstandard unavailable");
+#ifdef FLITZFS_STORE_HAS_ZSTD
+  // Preserve the explicitly raw/fast paths, but do not silently downgrade an
+  // automatic writer whose configured transactional codec has the wrong ABI.
+  if(options.mode==StoreCompressionMode::automatic && !store_zstd_available())
+    fail("unsafe or mismatched Zstandard runtime");
+#endif
 }
 bool store_prefix_frame(std::span<const std::byte> payload,std::size_t expected) noexcept {
 #ifdef FLITZFS_STORE_HAS_ZSTD
-  if(!native_zstd_frame(payload) || !expected || expected>kStoreMaxMatchInputBytes || payload.size()>=expected)return false;
+  if(!store_zstd_available() || !native_zstd_frame(payload) || !expected ||
+      expected>kStoreMaxMatchInputBytes || payload.size()>=expected)return false;
   ZSTD_frameHeader frame{};
   if(ZSTD_getFrameHeader(&frame,payload.data(),payload.size())!=0 || frame.frameContentSize!=expected ||
       frame.dictID || !frame.checksumFlag || frame.windowSize>2*expected)return false;
@@ -133,8 +147,8 @@ bool store_prefix_frame(std::span<const std::byte> payload,std::size_t expected)
 std::optional<std::vector<std::byte>> encode_store_prefix(std::span<const std::byte> input,
     std::span<const std::byte> prefix,std::size_t exclusive_limit) {
 #ifdef FLITZFS_STORE_HAS_ZSTD
-  if(input.empty() || input.size()!=prefix.size() || input.size()>kStoreMaxMatchInputBytes ||
-      exclusive_limit<=1 || exclusive_limit>input.size())return {};
+  if(!store_zstd_available() || input.empty() || input.size()!=prefix.size() ||
+      input.size()>kStoreMaxMatchInputBytes || exclusive_limit<=1 || exclusive_limit>input.size())return {};
   const auto trial=[&](int level,std::size_t limit)->std::optional<Bytes> {
     if(limit<=1)return {};
     Budget budget{kStorePrefixEncoderMemoryCap};
@@ -168,6 +182,7 @@ std::optional<std::vector<std::byte>> encode_store_prefix(std::span<const std::b
 std::vector<std::byte> decode_store_prefix(std::span<const std::byte> input,
     std::span<const std::byte> prefix) {
 #ifdef FLITZFS_STORE_HAS_ZSTD
+  if(!store_zstd_available())fail("prefixed Zstandard recovery unavailable");
   if(!store_prefix_frame(input,prefix.size()))fail("invalid prefixed Zstandard frame");
   Budget budget{kStoreDecoderMemoryCap};
   std::unique_ptr<ZSTD_DCtx,decltype(&ZSTD_freeDCtx)> context(
@@ -224,6 +239,7 @@ struct StoreCodecEncoder::Impl {
   }
 #ifdef FLITZFS_STORE_HAS_ZSTD
   ZSTD_CCtx* encoding_context() noexcept {
+    if(!store_zstd_available())return nullptr;
     if(!context)context.reset(ZSTD_createCCtx_advanced(budget.callbacks()));
     return context.get();
   }

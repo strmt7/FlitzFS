@@ -150,16 +150,14 @@ if(FLITZFS_WITH_ZSTD)
   find_path(FLITZFS_ZSTD_INCLUDE zstd.h)
   find_library(FLITZFS_ZSTD_LIBRARY NAMES zstd libzstd zstd_static)
   if(FLITZFS_ZSTD_INCLUDE AND FLITZFS_ZSTD_LIBRARY)
-    target_include_directories(flitzfs_core PRIVATE ${FLITZFS_ZSTD_INCLUDE})
-    target_link_libraries(flitzfs_core PRIVATE ${FLITZFS_ZSTD_LIBRARY})
-    target_compile_definitions(flitzfs_core PRIVATE FLITZFS_HAS_ZSTD=1)
+    # A discovered pair must first pass the base safety-floor link check.
     # Static-linking-only custom allocators must be present, not merely a header.
     # They cap every transactional-codec allocation before calling malloc.
     include(CheckCXXSourceCompiles)
     function(flitzfs_check_store_zstd)
       # The compile checks cache their results across reconfiguration.
       # Recheck when the selected header or library is replaced in place.
-      set(zstd_probe_inputs "")
+      set(zstd_probe_inputs "profile:base-version-10600-v1\n")
       foreach(input IN ITEMS "${FLITZFS_ZSTD_INCLUDE}/zstd.h" "${FLITZFS_ZSTD_INCLUDE}/zstd_errors.h"
                              "${FLITZFS_ZSTD_LIBRARY}")
         set(input_digest "missing")
@@ -175,17 +173,41 @@ if(FLITZFS_WITH_ZSTD)
       endforeach()
       string(SHA256 zstd_probe_fingerprint "${zstd_probe_inputs}")
       if(NOT "${zstd_probe_fingerprint}" STREQUAL "${FLITZFS_STORE_ZSTD_PROBE_FINGERPRINT}")
+        unset(FLITZFS_ZSTD_BASE_LINKS CACHE)
         unset(FLITZFS_STORE_ZSTD_LINKS CACHE)
         unset(FLITZFS_STORE_SEQUENCE_API_LINKS CACHE)
         set(FLITZFS_STORE_ZSTD_PROBE_FINGERPRINT "${zstd_probe_fingerprint}" CACHE INTERNAL
-          "Selected Zstandard header and library for the transactional link checks")
+          "Selected Zstandard header and library for the base and transactional link checks")
       endif()
       set(CMAKE_REQUIRED_INCLUDES "${FLITZFS_ZSTD_INCLUDE}")
       set(CMAKE_REQUIRED_LIBRARIES "${FLITZFS_ZSTD_LIBRARY}")
+      # A static-library-only try_compile would not actually check linkage.
+      # Do not execute a discovered library here; actual runtime identity
+      # is checked again by both real codec paths before use.
+      set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+      check_cxx_source_compiles("
+        #include <zstd.h>
+        static_assert(ZSTD_VERSION_NUMBER >= 10600, \"base Zstd too old\");
+        int main() {
+          char input[1] = {0}, output[64] = {0};
+          ZSTD_CCtx* c = ZSTD_createCCtx();
+          ZSTD_DCtx* d = ZSTD_createDCtx();
+          if (!c || !d) return 1;
+          const auto encoded = ZSTD_compressCCtx(c, output, sizeof(output), input, sizeof(input), 1);
+          if (ZSTD_isError(encoded) || encoded > sizeof(output)) return 2;
+          const auto decoded = ZSTD_decompressDCtx(d, input, sizeof(input), output, encoded);
+          return int(ZSTD_versionNumber() + ZSTD_compressBound(sizeof(input)) +
+              ZSTD_findFrameCompressedSize(output, encoded) +
+              ZSTD_getFrameContentSize(output, encoded) + ZSTD_isError(decoded) +
+              ZSTD_freeCCtx(c) + ZSTD_freeDCtx(d));
+        }" FLITZFS_ZSTD_BASE_LINKS)
+      if(NOT FLITZFS_ZSTD_BASE_LINKS)
+        message(FATAL_ERROR "Discovered Zstandard must provide the reviewed base API and headers >= 1.6.0; explicitly disable Zstandard for a raw-only build")
+      endif()
       check_cxx_source_compiles("
         #define ZSTD_STATIC_LINKING_ONLY
         #include <zstd.h>
-        static_assert(ZSTD_VERSION_NUMBER >= 10504, \"Zstd too old\");
+        static_assert(ZSTD_VERSION_NUMBER >= 10600, \"Zstd too old\");
         int main() {
           ZSTD_customMem memory = { nullptr, nullptr, nullptr };
           ZSTD_CCtx* c = ZSTD_createCCtx_advanced(memory);
@@ -198,7 +220,7 @@ if(FLITZFS_WITH_ZSTD)
         check_cxx_source_compiles("
           #define ZSTD_STATIC_LINKING_ONLY
           #include <zstd.h>
-          static_assert(ZSTD_VERSION_NUMBER >= 10507, \"Zstd sequence API is too old\");
+          static_assert(ZSTD_VERSION_NUMBER >= 10600, \"Zstd sequence API is too old\");
           int main() {
             ZSTD_CCtx* c = ZSTD_createCCtx();
             const auto n = ZSTD_compressSequences(c, nullptr, 0, nullptr, 0, nullptr, 0);
@@ -209,6 +231,9 @@ if(FLITZFS_WITH_ZSTD)
       set(FLITZFS_STORE_ZSTD_LINKS "${FLITZFS_STORE_ZSTD_LINKS}" PARENT_SCOPE)
     endfunction()
     flitzfs_check_store_zstd()
+    target_include_directories(flitzfs_core PRIVATE ${FLITZFS_ZSTD_INCLUDE})
+    target_link_libraries(flitzfs_core PRIVATE ${FLITZFS_ZSTD_LIBRARY})
+    target_compile_definitions(flitzfs_core PRIVATE FLITZFS_HAS_ZSTD=1)
     if(FLITZFS_STORE_ZSTD_LINKS)
       target_compile_definitions(flitzfs_core PRIVATE FLITZFS_STORE_HAS_ZSTD=1)
       if(FLITZFS_STORE_SEQUENCE_API_LINKS)
@@ -437,6 +462,8 @@ if(FLITZFS_BUILD_TESTS)
   flitzfs_test_codecs(flitzfs_store_codec_tests)
   add_test(NAME bounded_native_store_compression COMMAND flitzfs_store_codec_tests)
   set_tests_properties(bounded_native_store_compression PROPERTIES TIMEOUT 45)
+  add_test(NAME bounded_native_zstd_runtime_guard COMMAND flitzfs_store_codec_tests --zstd-safety-floor)
+  set_tests_properties(bounded_native_zstd_runtime_guard PROPERTIES TIMEOUT 30)
   add_executable(flitzfs_store_fast_tests tests/test_store_fast.cpp)
   target_include_directories(flitzfs_store_fast_tests PRIVATE src)
   target_link_libraries(flitzfs_store_fast_tests PRIVATE flitzfs_core)
