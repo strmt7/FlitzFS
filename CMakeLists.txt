@@ -570,7 +570,7 @@ if(FLITZFS_BUILD_TESTS)
         block_iscsi_terminal block_iscsi_discovery_terminal
         block_iscsi_fixed_read_terminal block_iscsi_synchronize_terminal
         block_iscsi_cache_query_terminal block_iscsi_cache_select_terminal
-        block_iscsi_local_reopen)
+        block_iscsi_local_reopen block_capacity_budget)
       add_executable(flitzfs_${block_fixture}_tests tests/test_${block_fixture}_v1.cpp)
       target_include_directories(flitzfs_${block_fixture}_tests PRIVATE src tests)
       target_link_libraries(flitzfs_${block_fixture}_tests PRIVATE flitzfs_core Threads::Threads)

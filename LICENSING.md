@@ -77,6 +77,7 @@ or the combined executable. All applicable third-party and AGPL obligations rema
 - [`tests/test_block_iscsi_terminal_v1.cpp`](tests/test_block_iscsi_terminal_v1.cpp)
 - [`tests/test_block_iscsi_write_bridge_v1.cpp`](tests/test_block_iscsi_write_bridge_v1.cpp)
 - [`tests/test_block_scsi_v1.cpp`](tests/test_block_scsi_v1.cpp)
+- [`tests/test_block_capacity_budget_v1.cpp`](tests/test_block_capacity_budget_v1.cpp)
 
 ## Covered additive analyzer calibration source
 
