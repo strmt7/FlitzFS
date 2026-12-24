@@ -15,6 +15,7 @@ on:
       - 'tools/ci/check_ntfs_population.py'
       - 'tools/ci/test_check_ntfs_population.py'
       - 'tools/dev/build_frozen_corpus.py'
+      - 'tools/dev/test_build_frozen_corpus_transport.py'
       - 'docs/evidence/cloud-cmake-held-out-packing-2026-12-04.json'
       - 'docs/evidence/cloud-go-held-out-packing-2026-12-04.json'
       - 'docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json'
@@ -123,13 +124,27 @@ jobs:
           if ($LASTEXITCODE) { throw 'Population receipt controls failed' }
           python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe
           if ($LASTEXITCODE) { throw 'Native NTFS population witness failed' }
+      - name: Verify guarded frozen publisher transport
+        run: python -B tools/dev/test_build_frozen_corpus_transport.py
+      - name: Reconstruct the four frozen named corpora
+        shell: pwsh
+        env:
+          FLITZFS_FROZEN_PUBLISHER_TOKEN: ${{ github.token }}
+        run: |
+          $fixtureRoot = Join-Path $env:RUNNER_TEMP ("flitzfs-named-corpora-" + [guid]::NewGuid().ToString('N'))
+          if (Test-Path -LiteralPath $fixtureRoot) { throw 'Named fixture path already exists' }
+          New-Item -ItemType Directory -Path $fixtureRoot -ErrorAction Stop | Out-Null
+          foreach ($corpus in @('cmake', 'go', 'postgresql', 'sqlite')) {
+            $fixture = Join-Path $fixtureRoot "$corpus.flstree"
+            python -B tools/dev/build_frozen_corpus.py $corpus revisions-ordered $fixture --publisher-transport github-contents
+            if ($LASTEXITCODE) { throw "Frozen $corpus corpus could not be reconstructed" }
+          }
+          "FLITZFS_NAMED_CORPORA=$fixtureRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Qualify frozen named corpora on both native NTFS modes
         shell: pwsh
         run: |
           foreach ($corpus in @('cmake', 'go', 'postgresql', 'sqlite')) {
-            $fixture = Join-Path $env:RUNNER_TEMP ("flitzfs-named-$corpus-" + [guid]::NewGuid().ToString('N') + '.flstree')
-            python -B tools/dev/build_frozen_corpus.py $corpus revisions-ordered $fixture
-            if ($LASTEXITCODE) { throw "Frozen $corpus corpus could not be reconstructed" }
+            $fixture = Join-Path $env:FLITZFS_NAMED_CORPORA "$corpus.flstree"
             python -B tools/ci/check_ntfs_population.py --harness build-portable/Release/flitzfs_volume_app_tests.exe --named-corpus $corpus --named-fixture $fixture
             if ($LASTEXITCODE) { throw "Native NTFS $corpus named witness failed" }
           }

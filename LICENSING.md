@@ -110,3 +110,14 @@ and AGPL obligations remain.
 - [`tools/ci/clang_fs_l0_policy.json`](tools/ci/clang_fs_l0_policy.json)
 - [`tools/ci/clang_fs_l0_profile.py`](tools/ci/clang_fs_l0_profile.py)
 - [`tools/ci/test_clang_fs_l0_profile.py`](tools/ci/test_clang_fs_l0_profile.py)
+
+## Covered additive frozen corpus transport test source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new test file is included. This does not relicense pre-existing or
+derived material, publisher source, manifests, source identities, notices, protocol
+or format facts, test data or evidence, historical grants, linked or combined
+works, or any third-party material. All applicable third-party and AGPL obligations
+remain.
+
+- [`tools/dev/test_build_frozen_corpus_transport.py`](tools/dev/test_build_frozen_corpus_transport.py)
