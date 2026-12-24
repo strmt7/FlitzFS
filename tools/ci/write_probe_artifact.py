@@ -5,19 +5,24 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 from pathlib import Path
+
+from volume_app_notices import EXPLORER_NOTICE_NAMES, WINFSP_COMMIT, ZSTD_COMMIT, capture_notices
 
 
 BUNDLE_DIRECTORY = "flitzfs-writable-bundle"
 PROBE = "flitzfs_write_probe.exe"
 WINFSP = "winfsp-x64.dll"
 RECEIPT = "receipt.json"
-PAYLOADS = (PROBE, WINFSP)
+NOTICE_NAMES = EXPLORER_NOTICE_NAMES
+# Transport the original probe, not the SDK runtime. Each consumer independently
+# stages the same pinned upstream SDK and reconstructs the local side-by-side DLL.
+PAYLOADS = (PROBE, *NOTICE_NAMES)
 MAX_PAYLOAD_BYTES = 64 * 1024 * 1024
-MAX_RECEIPT_BYTES = 4096
+MAX_NOTICE_BYTES = 65536
+MAX_RECEIPT_BYTES = 8192
 BUILD_OPTIONS = {
     "CMAKE_GENERATOR_PLATFORM": "x64",
     "FLITZFS_BUILD_MOUNT_PROBE": "OFF",
@@ -63,11 +68,63 @@ def file_size(path, limit):
     return size
 
 
-def fingerprint(path):
-    size = file_size(path, MAX_PAYLOAD_BYTES)
+def fingerprint(path, limit=MAX_PAYLOAD_BYTES):
+    size = file_size(path, limit)
+    digest = hashlib.sha256()
+    remaining = size
     with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    return {"bytes": size, "sha256": digest}
+        while remaining:
+            block = stream.read(min(remaining, 65536))
+            if not block:
+                raise ValueError(f"Short file while hashing {path.name}")
+            digest.update(block)
+            remaining -= len(block)
+        if stream.read(1):
+            raise ValueError(f"File grew while hashing {path.name}")
+    return {"bytes": size, "sha256": digest.hexdigest()}
+
+
+def copy_exact(source, destination, expected):
+    if fingerprint(source) != expected:
+        raise ValueError(f"Source differs from expected bytes for {source.name}")
+    digest = hashlib.sha256()
+    remaining = expected["bytes"]
+    with source.open("rb") as incoming, destination.open("xb") as outgoing:
+        while remaining:
+            block = incoming.read(min(remaining, 65536))
+            if not block:
+                raise ValueError(f"Short copy for {source.name}")
+            if outgoing.write(block) != len(block):
+                raise OSError(f"Short write for {destination.name}")
+            digest.update(block)
+            remaining -= len(block)
+        if incoming.read(1) or digest.hexdigest() != expected["sha256"]:
+            raise ValueError(f"Source changed while copying {source.name}")
+    if fingerprint(destination) != expected:
+        raise ValueError(f"Copied bytes differ for {destination.name}")
+
+
+def sdk_runtime():
+    return Path(os.environ["FLITZFS_WINFSP_SDK"]) / "bin" / WINFSP
+
+
+def source_notice(commit):
+    # This is the write-probe profile, not the Explorer/VolumeApp build profile.
+    return (
+        "EXPERIMENTAL DEVELOPMENT ARTIFACT; NOT A RELEASE\n"
+        "FlitzFS source and build scripts: https://github.com/strmt7/FlitzFS/tree/" + commit + "\n"
+        "Build: tools/ci/build_windows_native.ps1 -BuildWriteProbe\n"
+        "Exact build configuration is recorded in receipt.json. Corresponding source,\n"
+        "dependency pins, and build scripts are available at the indicated revisions.\n"
+        "BLAKE3 source and licenses: third_party/blake3/provenance.json at the FlitzFS revision above.\n"
+        "Zstandard source: https://github.com/meta/zstd/tree/" + ZSTD_COMMIT + "\n"
+        "LZ4 source: https://github.com/lz4/lz4/tree/aa4647fad575d01a874aaaadcdbe8e6a40e072f5\n"
+        "WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos\n"
+        "WinFsp source: https://github.com/winfsp/winfsp/tree/" + WINFSP_COMMIT + "\n"
+        "The pinned upstream installer is obtained independently by each disposable consumer.\n"
+        "The SDK runtime fingerprint is bound by receipt.json; no WinFsp DLL, installer,\n"
+        "driver, or HIP runtime is distributed in this artifact.\n"
+    ).encode("utf-8")
 
 
 def source_commit():
@@ -90,15 +147,17 @@ def check_build_options(cache):
         raise ValueError("Configured target differs from the x64 writable probe build profile")
 
 
-def bundle_receipt(bundle, attempt):
-    files = {name: fingerprint(bundle / name) for name in PAYLOADS}
-    sdk_runtime = Path(os.environ["FLITZFS_WINFSP_SDK"]) / "bin" / WINFSP
-    if files[WINFSP] != fingerprint(sdk_runtime):
-        raise ValueError("Writable probe runtime differs from the staged WinFsp SDK")
+def bundle_receipt(bundle, attempt, runtime, commit):
+    files = {name: fingerprint(bundle / name, MAX_PAYLOAD_BYTES if name == PROBE else MAX_NOTICE_BYTES)
+             for name in PAYLOADS}
+    expected_source = source_notice(commit)
+    if files["SOURCE.txt"] != {"bytes": len(expected_source), "sha256": hashlib.sha256(expected_source).hexdigest()}:
+        raise ValueError("Writable probe source notice differs from the expected build")
     receipt = {
-        "schema": 1,
+        "schema": 2,
         "repository": os.environ["GITHUB_REPOSITORY"],
-        "source_commit": source_commit(),
+        "source_commit": commit,
+        "sdk_runtime": {"file": WINFSP, **runtime},
         "run_id": positive_id("GITHUB_RUN_ID"),
         "run_attempt": attempt,
         "build_job": "windows-native",
@@ -115,13 +174,37 @@ def stage(bundle):
     attempt = positive_id("GITHUB_RUN_ATTEMPT")
     build = Path("build-native")
     check_build_options(build / "CMakeCache.txt")
+    commit = source_commit()
+    runtime = fingerprint(sdk_runtime())
+    if fingerprint(build / "Release" / WINFSP) != runtime:
+        raise ValueError("Writable probe runtime differs from the staged WinFsp SDK")
+    original = build / "Release" / PROBE
+    probe = fingerprint(original)
+    notices, _ = capture_notices(Path("."), commit, explorer=True)
+    if set(notices) != set(NOTICE_NAMES):
+        raise ValueError("Writable probe source notice roster differs from the selected profile")
+    notices["SOURCE.txt"] = source_notice(commit)
+    if any(type(data) is not bytes or not 0 < len(data) <= MAX_NOTICE_BYTES for data in notices.values()):
+        raise ValueError("Writable probe source notice extent")
     bundle.mkdir()
-    for name in PAYLOADS:
-        original = build / "Release" / name
-        file_size(original, MAX_PAYLOAD_BYTES)
-        with original.open("rb") as source, (bundle / name).open("xb") as destination:
-            shutil.copyfileobj(source, destination)
-    receipt = bundle_receipt(bundle, attempt)
+    copy_exact(original, bundle / PROBE, probe)
+    for name in NOTICE_NAMES:
+        data = notices[name]
+        with (bundle / name).open("xb") as destination:
+            if destination.write(data) != len(data):
+                raise OSError("Short write for source notice")
+    if set(entry.name for entry in bundle.iterdir()) != set(PAYLOADS):
+        raise ValueError("Writable probe artifact has missing or extra entries")
+    if (source_commit() != commit or fingerprint(sdk_runtime()) != runtime
+            or fingerprint(build / "Release" / WINFSP) != runtime
+            or fingerprint(original) != probe or fingerprint(bundle / PROBE) != probe):
+        raise ValueError("Writable probe source, probe or SDK changed during staging")
+    receipt = bundle_receipt(bundle, attempt, runtime, commit)
+    if not 0 < len(receipt) <= MAX_RECEIPT_BYTES:
+        raise ValueError("Writable probe receipt size")
+    for name, data in notices.items():
+        if fingerprint(bundle / name, MAX_NOTICE_BYTES) != {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}:
+            raise ValueError("Writable probe source notice differs from captured bytes")
     with (bundle / RECEIPT).open("xb") as destination:
         destination.write(receipt)
     digest = hashlib.sha256(receipt).hexdigest()
@@ -143,8 +226,19 @@ def verify(bundle):
     if hashlib.sha256(supplied).hexdigest() != expected_digest:
         raise ValueError("Writable probe receipt digest differs from the producer output")
     # Reconstruct the receipt using this checkout, this run and the actual bytes.
-    if supplied != bundle_receipt(bundle, attempt):
+    commit = source_commit()
+    runtime_path = sdk_runtime()
+    runtime = fingerprint(runtime_path)
+    if supplied != bundle_receipt(bundle, attempt, runtime, commit):
         raise ValueError("Writable probe receipt differs from the expected build identity or payload digests")
+    # No vendor bytes were received via the artifact. Only now materialize the
+    # independently staged exact pinned SDK runtime for the existing probe.
+    copy_exact(runtime_path, bundle / WINFSP, runtime)
+    if (set(entry.name for entry in bundle.iterdir()) != {*PAYLOADS, RECEIPT, WINFSP}
+            or fingerprint(bundle / WINFSP) != runtime or fingerprint(runtime_path) != runtime
+            or source_commit() != commit
+            or supplied != bundle_receipt(bundle, attempt, runtime, commit)):
+        raise ValueError("Writable probe local reconstruction differs from the verified receipt")
     print(f"Verified writable probe receipt SHA-256 {expected_digest} from attempt {attempt}")
 
 
@@ -162,7 +256,7 @@ def main():
             bundle.mkdir()
         else:
             verify(bundle)
-    except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
+    except (KeyError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Writable probe artifact check failed: {error}\n")
 
 
