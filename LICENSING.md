@@ -83,6 +83,17 @@ or the combined executable. All applicable third-party and AGPL obligations rema
 - [`tests/test_block_scsi_v1.cpp`](tests/test_block_scsi_v1.cpp)
 - [`tests/test_block_capacity_budget_v1.cpp`](tests/test_block_capacity_budget_v1.cpp)
 
+## Covered additive opaque carrier research source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not relicense pre-existing or derived
+material, storage format facts, model inputs, test vectors, data or evidence,
+historical grants, linked or combined works, or any third-party material.
+All applicable third-party and AGPL obligations remain.
+
+- [`tests/test_opaque_carrier_byte_store_v1.cpp`](tests/test_opaque_carrier_byte_store_v1.cpp)
+- [`tests/opaque_carrier_byte_store_v1.md`](tests/opaque_carrier_byte_store_v1.md)
+
 ## Covered additive analyzer calibration source
 
 Only the copyrightable original expression owned by Efstratios Mitridis in the
