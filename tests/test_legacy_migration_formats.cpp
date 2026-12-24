@@ -747,6 +747,7 @@ Backfilled backfill(const std::shared_ptr<Ram>& live,const RawAudit& initial,con
 // deliberately not reused for these old flat images.
 struct ReadTotals {
   std::uint64_t audits=0,cells=0,requests=0,requested=0,returned=0,zero=0,baselines=0;
+  std::uint64_t head_baselines=0,opens=0,closes=0,refusals=0;
 };
 using TraceCounter=native_fixture::ReadTraceCounters;
 using ReadTrace=native_fixture::ReadTrace;
@@ -1107,7 +1108,249 @@ void migration_read_profile(std::string_view origin,std::string_view stage,
   original.check(*source,false);
 }
 
-void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained) {
+// Separate selector-backed session mode. Retained raw-image writers are not
+// evidence of a volume owner or file-context lifecycle. This cohort owns a
+// fresh, healthy, controlled pair per cell; it never lends original providers
+// to the writer, nor supplies a filesystem authorization or OS-cache claim.
+struct VolumeReads {
+  TraceCounter h{},b{};
+  static VolumeReads sample(const Ram& head,const Ram& image) {
+    return {TraceCounter::sample(head),TraceCounter::sample(image)};
+  }
+};
+VolumeReads volume_read_delta(const VolumeReads& after,const VolumeReads& before) {
+  return {read_delta(after.h,before.h),read_delta(after.b,before.b)};
+}
+bool same_volume_reads(const VolumeReads& a,const VolumeReads& b) {
+  return same_reads(a.h,b.h) && same_reads(a.b,b.b);
+}
+std::string volume_read_phase(const VolumeReads& reads) {
+  return read_phase(reads.h)+","+read_phase(reads.b); // head calls/bytes,image calls/bytes
+}
+TraceCounter volume_startup(const Ram& backing,const Preserved& before,
+    const TraceCounter& started,const TraceCounter& resumed,std::uint64_t fences) {
+  require(backing.stable==before.bytes && backing.live==before.bytes &&
+      backing.extent()==before.bytes.size() && backing.calls==before.calls+fences &&
+      backing.flushes==before.flushes+fences && backing.writes==before.writes &&
+      backing.write_bytes==before.write_bytes && resumed.calls>=started.calls &&
+      resumed.bytes>=started.bytes && resumed.writes==started.writes &&
+      resumed.fences==started.fences+fences && backing.read_bytes_at_flush>0 &&
+      backing.read_bytes_at_flush<=resumed.bytes);
+  return {resumed.bytes-started.bytes,resumed.calls-started.calls,0,0};
+}
+template<class F> void reject_session(F&& f,NativeSessionErrorCode code,
+    const std::source_location at=std::source_location::current()) {
+  bool refused=false;
+  try{f();}catch(const NativeSessionError& e){refused=e.code()==code;}
+  require(refused,at);
+}
+void session_lifetime(const NativeFileSession& session,std::uint32_t opened,std::uint32_t cleaned) {
+  const auto status=session.stats();
+  require(!session.poisoned() && !status.fenced && status.contexts==opened && status.cleaned==cleaned &&
+      !status.delete_requests && !status.latched_inodes && !session.retirement_pending());
+}
+void selected_volume(const NativeVolumeHeadInfo& info,const NativeVolumeSelection& selected) {
+  require(!info.degraded && info.selection==selected);
+}
+template<std::size_t N> void distinct_read_roles(const std::array<std::shared_ptr<Ram>,N>& roles) {
+  for(std::size_t i=0;i<roles.size();++i)
+    for(std::size_t j=i+1;j<roles.size();++j)require(separate(roles[i],roles[j]));
+}
+void migration_volume_cell(const std::shared_ptr<Ram>& source_h,const std::shared_ptr<Ram>& source_b,
+    const std::shared_ptr<Ram>& audit_h,const std::shared_ptr<Ram>& audit_b,
+    std::string_view origin,std::string_view stage,const NativeVolumeSelection& selector,
+    const RawAudit& bound,std::uint64_t sequence,const Rows& expected,const ReadTrace& trace,
+    const TraceShape& wanted,ReadTotals& total) {
+  const auto h=head(source_h->stable),b=image(source_b->stable);
+  distinct_read_roles(std::array{source_h,source_b,audit_h,audit_b,h,b});
+  require(h->stable==audit_h->stable && b->stable==audit_b->stable &&
+      h->failure_unit==source_h->failure_unit && b->failure_unit==source_b->failure_unit &&
+      h->capacity==source_h->capacity && b->capacity==source_b->capacity);
+  const Preserved frozen_h(*h),frozen_b(*b);
+  const auto start=VolumeReads::sample(*h,*b);
+  require(same_volume_reads(start,{}) && !h->calls && !b->calls);
+  std::optional<Preserved> after_h,after_b;
+  VolumeReads resumed{},admitted{},resolved{},after_data{},after_cleanup{},after_close{},startup{};
+  PreparedMigrationReads plan;
+  Bytes delivered_wire;
+  unsigned resolver_calls=0;
+  {
+    auto owner=NativeFileSession::resume_volume(h,selector.volume_identity,selector.epoch,
+        [&](const StoreIdentity& wanted_image)->std::shared_ptr<StoreByteIo>{
+          ++resolver_calls;
+          return wanted_image==selector.image_identity?b:nullptr;
+        },codec);
+    resumed=VolumeReads::sample(*h,*b);
+    require(resolver_calls==1);
+    // Exact healthy ordinary path: image resume, head resume's selected
+    // image barrier, then image resume; one independent selector flush.
+    // These are modeled provider operations, not OS or physical guarantees.
+    startup={volume_startup(*h,frozen_h,start.h,resumed.h,1),
+        volume_startup(*b,frozen_b,start.b,resumed.b,3)};
+    after_h.emplace(*h);after_b.emplace(*b);
+    selected_volume(owner.volume_info(),selector);
+    require(owner.namespace_sequence()==sequence);
+    session_lifetime(owner,0,0);
+    {
+      const auto snap=owner.snapshot();
+      read_admit(snap,selector.storage,bound,sequence);
+    }
+    admitted=VolumeReads::sample(*h,*b);
+    std::array<NativeFileHandle,read_paths.size()> handles{};
+    std::array<std::uint64_t,read_paths.size()> inodes{};
+    std::set<std::uint64_t> unique;
+    for(std::size_t i=0;i<handles.size();++i) {
+      // Truly separate live local engine contexts, pre-authorized as
+      // read-only by this synthetic caller; not actual Windows grants.
+      handles[i]=owner.open(read_paths[i],NativeFileAccess{true,false,false},NativeOpenKind::file);
+      const auto info=owner.info(handles[i]);
+      const auto& authored=expected.at(std::string(read_paths[i]));
+      require(!info.delete_pending && !info.unlinked && !info.info.directory &&
+          same_row(info.info,authored.file) && info.info.logical_bytes==authored.payload.size() &&
+          unique.insert(info.info.inode).second);
+      inodes[i]=info.info.inode;
+      session_lifetime(owner,static_cast<std::uint32_t>(i+1),0);
+    }
+    resolved=VolumeReads::sample(*h,*b);
+    const auto probe_bytes=std::array{std::byte{1}};
+    for(const auto& handle:handles) {
+      reject_session([&]{(void)owner.write(handle,0,probe_bytes);},NativeSessionErrorCode::access_denied);
+      reject_session([&]{owner.set_delete(handle,true);},NativeSessionErrorCode::access_denied);
+      reject_session([&]{owner.close(handle);},NativeSessionErrorCode::invalid_options);
+      total.refusals+=3;
+      session_lifetime(owner,4,0);
+    }
+    plan=prepare_migration_reads(expected,trace,wanted,inodes);
+    require(same_volume_reads(VolumeReads::sample(*h,*b),resolved));
+    std::vector<Bytes> results;results.reserve(plan.ranges.size());
+    for(const auto& req:trace.requests)
+      results.push_back(owner.read(handles.at(req.file),req.offset,req.bytes,nullptr,nullptr));
+    after_data=VolumeReads::sample(*h,*b);
+    delivered_wire=verify_migration_reads(expected,trace,plan,results);
+    require(same_reads(after_data.h,resolved.h) &&
+        same_volume_reads(VolumeReads::sample(*h,*b),after_data));
+    for(std::size_t i=0;i<handles.size();++i) {
+      owner.cleanup(handles[i],false);
+      session_lifetime(owner,4,static_cast<std::uint32_t>(i+1));
+    }
+    after_cleanup=VolumeReads::sample(*h,*b);
+    for(std::size_t i=0;i<handles.size();++i) {
+      owner.close(handles[i]);
+      session_lifetime(owner,static_cast<std::uint32_t>(handles.size()-i-1),
+          static_cast<std::uint32_t>(handles.size()-i-1));
+    }
+    after_close=VolumeReads::sample(*h,*b);
+    for(const auto& handle:handles) {
+      reject_session([&]{(void)owner.read(handle,0,1,nullptr,nullptr);},NativeSessionErrorCode::invalid_handle);
+      ++total.refusals;
+    }
+    selected_volume(owner.volume_info(),selector);
+    require(owner.namespace_sequence()==sequence &&
+        same_volume_reads(VolumeReads::sample(*h,*b),after_close));
+    session_lifetime(owner,0,0);
+    total.opens+=handles.size();
+    total.closes+=handles.size();
+  }
+  const auto retired=VolumeReads::sample(*h,*b);
+  require(after_h && after_b);
+  after_h->check(*h,true);after_b->check(*b,true);
+  require(h->stable==audit_h->stable && b->stable==audit_b->stable &&
+      h->stable==source_h->stable && b->stable==source_b->stable);
+  // Independently reopen both providers only after actual session retirement.
+  VolumeReads post_opened{},post_checked{};
+  {
+    const auto final=read_head(h,b,selector.volume_identity,selector.image_identity);
+    post_opened=VolumeReads::sample(*h,*b);
+    selected_volume(final.info(),selector);
+    read_admit(final.filesystem(),selector.storage,bound,sequence);
+    const auto raw=raw_audit(b,selector.storage);
+    require(same_raw(bound,raw));
+    join(final.filesystem(),raw);rows(final.filesystem(),expected,sequence);
+    post_checked=VolumeReads::sample(*h,*b);
+  }
+  const auto post_retired=VolumeReads::sample(*h,*b);
+  after_h->check(*h,true);after_b->check(*b,true);
+  (void)volume_startup(*h,frozen_h,start.h,post_retired.h,1);
+  (void)volume_startup(*b,frozen_b,start.b,post_retired.b,3);
+  require(h->stable==audit_h->stable && b->stable==audit_b->stable &&
+      h->stable==source_h->stable && b->stable==source_b->stable);
+  const auto data=volume_read_delta(after_data,resolved);
+  const auto request_digest=read_hex(detail::record_digest(plan.request_wire));
+  const auto response_digest=read_hex(detail::record_digest(delivered_wire));
+  const auto ratio=plan.returned?std::to_string(data.b.bytes)+"/"+std::to_string(plan.returned):std::string{"NA"};
+  const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
+  std::printf("migration-volume cohort=%.*s stage=%.*s trace=%.*s req=%llu requested=%llu returned=%llu zero=%llu request=%s response=%s resume=%s baseline_h=1 baseline_b=3 fence_read_h=%llu fence_read_b=%llu resolver=%u admit=%s open=%s range=%s cleanup=%s close=%s retire=%s post_open=%s post_verify=%s post_retire=%s image_range_amp=%s opens=4 cleanups=4 closes=4 refusals=16 post_mut_calls=0 post_mut_writes=0 post_mut_bytes=0 post_mut_flushes=0\n",
+      static_cast<int>(origin.size()),origin.data(),static_cast<int>(stage.size()),stage.data(),
+      static_cast<int>(trace.name.size()),trace.name.data(),q(trace.requests.size()),q(plan.requested),
+      q(plan.returned),q(plan.zeros),request_digest.c_str(),response_digest.c_str(),
+      volume_read_phase(startup).c_str(),q(h->read_bytes_at_flush),q(b->read_bytes_at_flush),resolver_calls,
+      volume_read_phase(volume_read_delta(admitted,resumed)).c_str(),
+      volume_read_phase(volume_read_delta(resolved,admitted)).c_str(),volume_read_phase(data).c_str(),
+      volume_read_phase(volume_read_delta(after_cleanup,after_data)).c_str(),
+      volume_read_phase(volume_read_delta(after_close,after_cleanup)).c_str(),
+      volume_read_phase(volume_read_delta(retired,after_close)).c_str(),
+      volume_read_phase(volume_read_delta(post_opened,retired)).c_str(),
+      volume_read_phase(volume_read_delta(post_checked,post_opened)).c_str(),
+      volume_read_phase(volume_read_delta(post_retired,post_checked)).c_str(),ratio.c_str());
+  ++total.cells;++total.head_baselines;total.baselines+=3;
+  total.requests+=trace.requests.size();total.requested+=plan.requested;
+  total.returned+=plan.returned;total.zero+=plan.zeros;
+}
+void migration_volume_profile(std::string_view origin,std::string_view stage,
+    const std::shared_ptr<Ram>& source_h,const std::shared_ptr<Ram>& source_b,
+    const NativeVolumeSelection& selector,const RawAudit& selected,const Rows& expected,
+    std::uint64_t sequence,ReadTotals& total) {
+  require(selector.image_identity==selected.identity && selector.volume_identity!=selector.image_identity &&
+      selector.namespace_sequence<=sequence && selector.minimum_checkpoint<=selected.checkpoint &&
+      selector.epoch==1 && selector.placement==NativeVolumePlacement::external && !selector.sealed_range);
+  const Preserved frozen_h(*source_h),frozen_b(*source_b);
+  const auto audited_h=head(source_h->stable),audited_b=image(source_b->stable);
+  distinct_read_roles(std::array{source_h,source_b,audited_h,audited_b});
+  require(audited_h->stable==source_h->stable && audited_b->stable==source_b->stable &&
+      audited_h->failure_unit==source_h->failure_unit && audited_b->failure_unit==source_b->failure_unit &&
+      audited_h->capacity==source_h->capacity && audited_b->capacity==source_b->capacity);
+  const Preserved audit_h(*audited_h),audit_b(*audited_b);
+  const auto start=VolumeReads::sample(*audited_h,*audited_b);
+  require(same_volume_reads(start,{}) && !audited_h->calls && !audited_b->calls);
+  const auto raw=raw_audit(audited_b,selector.storage);
+  require(same_raw(selected,raw));
+  const auto raw_checked=VolumeReads::sample(*audited_h,*audited_b);
+  VolumeReads opened{},checked{};
+  {
+    const auto cold=read_head(audited_h,audited_b,selector.volume_identity,selector.image_identity);
+    opened=VolumeReads::sample(*audited_h,*audited_b);
+    selected_volume(cold.info(),selector);
+    read_admit(cold.filesystem(),selector.storage,selected,sequence);
+    join(cold.filesystem(),raw);rows(cold.filesystem(),expected,sequence);
+    checked=VolumeReads::sample(*audited_h,*audited_b);
+  }
+  const auto retired=VolumeReads::sample(*audited_h,*audited_b);
+  audit_h.check(*audited_h,true);audit_b.check(*audited_b,true);
+  const auto identity=read_hex(selector.image_identity),volume=read_hex(selector.volume_identity);
+  const auto image_digest=read_hex(detail::record_digest(source_b->stable));
+  const auto head_digest=read_hex(detail::record_digest(source_h->stable));
+  const auto q=[](std::uint64_t n){return static_cast<unsigned long long>(n);};
+  std::printf("migration-volume-pair cohort=%.*s stage=%.*s kind=%s volume=%s identity=%s epoch=%llu floor=%llu/%llu sequence=%llu generation=%llu checkpoint=%llu head_digest=%s image_digest=%s head_extent=%llu image_extent=%llu selected_end=%llu objects=%zu logical=%llu stored=%llu audit_raw=%s audit_open=%s audit_verified_rows=%s audit_retire=%s mut_calls=0 mut_writes=0 mut_bytes=0 mut_flushes=0\n",
+      static_cast<int>(origin.size()),origin.data(),static_cast<int>(stage.size()),stage.data(),
+      read_kind(selector.storage),volume.c_str(),identity.c_str(),q(selector.epoch),
+      q(selector.namespace_sequence),q(selector.minimum_checkpoint),q(sequence),
+      q(selected.generation),q(selected.checkpoint),head_digest.c_str(),image_digest.c_str(),
+      q(source_h->extent()),q(source_b->extent()),q(selected.physical),selected.records.size(),
+      q(selected.logical),q(selected.stored),volume_read_phase(volume_read_delta(raw_checked,start)).c_str(),
+      volume_read_phase(volume_read_delta(opened,raw_checked)).c_str(),
+      volume_read_phase(volume_read_delta(checked,opened)).c_str(),
+      volume_read_phase(volume_read_delta(retired,checked)).c_str());
+  ++total.audits;
+  const auto traces=migration_read_traces();
+  for(std::size_t i=0;i<traces.size();++i)
+    migration_volume_cell(source_h,source_b,audited_h,audited_b,origin,stage,selector,
+        selected,sequence,expected,traces[i],read_shapes[i],total);
+  audit_h.check(*audited_h,true);audit_b.check(*audited_b,true);
+  require(same_volume_reads(VolumeReads::sample(*audited_h,*audited_b),retired));
+  frozen_h.check(*source_h,false);frozen_b.check(*source_b,false);
+}
+
+void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool retained,bool volume_session) {
   const auto h=head(),b=image();const auto vol=id(tag),iid=id(tag+1),
       compact_volume=id(tag+2),compact_id=id(tag+3),converted_volume=id(tag+4),converted_id=id(tag+5);
   const auto known=seed(h,b,storage,vol,iid); // local mutable owner retired by return
@@ -1211,7 +1454,17 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool r
   std::printf("model image calls/writes/flushes source %zu/%zu/%zu compact %zu/%zu/%zu indexed %zu/%zu/%zu; heads %zu/%zu/%zu, source-copy reads %llu/%llu bytes.\n",
       b->calls,b->writes,b->flushes,ci->calls,ci->writes,ci->flushes,ti->calls,ti->writes,ti->flushes,
       h->calls,ch->calls,th->calls,q(old_image->read_calls-source_b.read_calls),q(old_image->read_bytes-source_b.read_bytes));
-  if(profile) {
+  if(profile && volume_session) {
+    const std::string_view origin=read_kind(storage);
+    // The pre-backfill converted image deliberately has no selector in the
+    // old construction. Do not invent one merely to report another cell.
+    migration_volume_profile(origin,"old",old_head,old_image,known.floor,original,known.expected,known.sequence,*profile);
+    migration_volume_profile(origin,"compact",ch,ci,selected,compact,known.expected,known.sequence,*profile);
+    migration_volume_profile(origin,"final",th,ti,final_selected,final.converted,final.expected,final.final_root.sequence,*profile);
+    original_h.check(*h,false);original_b.check(*b,false);
+    compact_h.check(*ch,false);compact_b.check(*ci,false);
+    baseline_copy.check(*imported_copy,true);
+  }else if(profile) {
     const std::string_view origin=read_kind(storage);
     migration_read_profile(origin,"old",old_image,storage,original,known.expected,known.sequence,&known.floor,*profile,retained);
     migration_read_profile(origin,"compact",ci,storage,compact,known.expected,known.sequence,&selected,*profile,retained);
@@ -1228,14 +1481,22 @@ void exercise(NativeImageStorage storage,unsigned tag,ReadTotals* profile,bool r
 int main(int argc,char** argv) {
   try {
     const auto argument=argc==2?std::string_view(argv[1]):std::string_view{};
-    require(argc==1 || (argc==2 && (argument=="--read-amplification" || argument=="--retained-read")));
+    require(argc==1 || (argc==2 && (argument=="--read-amplification" || argument=="--retained-read" ||
+        argument=="--volume-session-read")));
     const bool retained=argument=="--retained-read";
+    const bool volume_session=argument=="--volume-session-read";
     ReadTotals observations;
     auto* profile=argc==2?&observations:nullptr;
-    exercise({NativeImageKind::flat,0},140,profile,retained);
-    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained);
+    exercise({NativeImageKind::flat,0},140,profile,retained,volume_session);
+    exercise({NativeImageKind::paged,limits.maximum_physical_bytes},150,profile,retained,volume_session);
     std::puts("FlitzFS legacy format continuity: two old kinds, two same-format compactions, two indexed conversions, six target-only shape publications, four allocator clones.");
-    if(profile && retained) {
+    if(profile && volume_session) {
+      require(observations.audits==6 && observations.cells==30 && observations.baselines==90 &&
+          observations.head_baselines==30 && observations.opens==120 && observations.closes==120 &&
+          observations.refusals==480 && observations.requests==1080 && observations.requested==841200 &&
+          observations.returned==839328 && observations.zero==174);
+      std::puts("FlitzFS legacy volume session reads: 6 selected pairs, 6 independent audits, 30 cells, 30 head and 90 image baseline fences, 120 open/cleanup/close lifetimes, 480 refusals, 1080 requests, 841200 requested bytes, 839328 returned bytes, 174 zero results.");
+    }else if(profile && retained) {
       require(observations.audits==8 && observations.cells==40 && observations.baselines==40 &&
           observations.requests==1440 && observations.requested==1121600 &&
           observations.returned==1119104 && observations.zero==232);
