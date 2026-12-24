@@ -7,8 +7,8 @@ import pathlib
 import sys
 import types
 
-GATE_BYTES = 13412
-GATE_SHA = "3ae447b6406b2e56074f1e8842e46c44aa75254f900da67528ca4b122312d281"
+GATE_BYTES = 16382
+GATE_SHA = "2a915cc05fe63b9d1f7f525ff8fa88200cfe9bd614b9f23f9044bc654c48b438"
 
 
 def need(ok):
@@ -40,10 +40,10 @@ def synthetic_capture(doc):
         rows.append({"source": source, "target": target, "object": output, "directory": build,
                      "report": report, "argv": argv})
     cfg = {"state": "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY",
-           "complete_repository_coverage": "UNASSESSED", "selected_targets": 105,
-           "selected_units": 163, "all_configured_targets": 105, "subject": subject,
+           "complete_repository_coverage": "UNASSESSED", "selected_targets": 106,
+           "selected_units": 164, "all_configured_targets": 106, "subject": subject,
            "admission": {"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
-                         "whole_repository_coverage": "UNASSESSED", "selected_units": 163,
+                         "whole_repository_coverage": "UNASSESSED", "selected_units": 164,
                          "rows": rows}}
     cap = {"state": "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY",
            "repository_coverage": "UNASSESSED", "configuration": cfg}
@@ -76,9 +76,9 @@ def main():
         material[path] = body
     capture, cache = synthetic_capture(doc)
     result = gate.verify_configured(capture, raw, cache, material)
-    need(result["selected_rows"] == 163 and result["selected_targets"] == 105
-         and result["source_material_bytes"] == 9545513 and result["selected_distinct_tu"] == 155
-         and result["not_configured_tu"] == 85 and result["headers_dependency_coverage_unassessed"] == 199
+    need(result["selected_rows"] == 164 and result["selected_targets"] == 106
+         and result["source_material_bytes"] == 9604826 and result["selected_distinct_tu"] == 156
+         and result["not_configured_tu"] == 86 and result["headers_dependency_coverage_unassessed"] == 200
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -105,9 +105,14 @@ def main():
     a = cfg["admission"]["rows"]
     reject(p=raw[:-1] + b" ")
     reject(m={k:v for k,v in material.items() if k != "CMakeLists.txt"})
+    reject(m={k:v for k,v in material.items() if k != "tests/test_legacy_migration_compressed.cpp"})
+    reject(m={k:v for k,v in material.items() if k != "src/block_iscsi_controlled_authority_v1.hpp"})
+    reject(m={k:v for k,v in material.items() if k != "tests/test_block_iscsi_controlled_authority_v1.cpp"})
     reject(m={**material, "CMakeLists.txt": material["CMakeLists.txt"] + b"\n"})
     reject(m={**material, "extra.cpp": b"x"})
     reject(x=cache.replace(b"FLITZFS_WITH_ZSTD:BOOL=OFF", b"FLITZFS_WITH_ZSTD:BOOL=ON"))
+    reject(x=cache.replace(b"FLITZFS_BUILD_LEGACY_CODEC_RESEARCH:BOOL=OFF",
+                           b"FLITZFS_BUILD_LEGACY_CODEC_RESEARCH:BOOL=ON"))
     reject(x=cache + b"CMAKE_TOOLCHAIN_FILE:FILEPATH=/foreign\n")
     reject(x=cache + b"CMAKE_BUILD_TYPE:STRING=Release\n")
     reject(x=cache.replace(b"CMAKE_CXX_COMPILER:FILEPATH=/qualified/llvm/bin/clang++",
@@ -125,9 +130,37 @@ def main():
     change(("configuration", "admission", "rows", 0, "report"), a[1]["report"])
     change(("configuration", "admission", "rows", 0, "argv"), [*a[0]["argv"][:1], "-Wno-everything", *a[0]["argv"][1:]])
     change(("configuration", "admission", "rows", 0, "argv"), [*a[0]["argv"][:-6], "-c", *a[0]["argv"][-5:]])
-    need(refused == 21)
-    print("CLANG_FS_L0_R3 actual_source_roles=458 synthetic_rows=163 synthetic_targets=105 "
-          "not_configured_tu=85 refused=21 configure=NO analysis=NO coverage=UNASSESSED")
+    need(refused == 25)
+
+    # Fabricated tracked-tree records use actual independently enrolled source
+    # identities. This tests the metadata join, not a live Git process.
+    roles = {path: (count, oid) for path, count, sha, oid in doc["material"]}
+    roles.update({path: (count, oid) for path, kind, count, oid in doc["sourceCensus"]})
+    roles.update({path: (count, oid) for path, count, oid in doc["cmakeCensus"]})
+    rows = {path: ("100644 blob " + oid + "\t" + path + "\0").encode()
+            for path, (count, oid) in roles.items()}
+    tracked = b"".join(rows[path] for path in sorted(rows))
+    got = gate.verify_tracked_tree(tracked, doc)
+    need(got["conventional"] == 442 and got["cmake"] == 6 and got["material"] == 461
+         and got["repository_coverage"] == "UNASSESSED")
+    fixture = "tests/test_legacy_migration_compressed.cpp"
+    bad = [tracked[:-1], tracked + rows[fixture],
+           tracked + b"100644 blob " + b"0"*40 + b"\tforeign/new.cxx\0",
+           tracked.replace(rows[fixture], b"", 1),
+           tracked.replace(rows["src/block_iscsi_controlled_authority_v1.hpp"], b"", 1),
+           tracked.replace(rows[fixture], rows[fixture].replace(b"100644 ", b"120000 ", 1), 1),
+           tracked.replace(rows["CMakeLists.txt"], rows["CMakeLists.txt"].replace(
+               roles["CMakeLists.txt"][1].encode(), b"0"*40, 1), 1)]
+    for candidate in bad:
+        try:
+            gate.verify_tracked_tree(candidate, doc)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible tracked tree")
+    need(refused == 32)
+    print("CLANG_FS_L0_R5 actual_source_roles=461 synthetic_rows=164 synthetic_targets=106 "
+          "not_configured_tu=86 tracked_synthetic_source_roles=442 refused=32 configure=NO analysis=NO coverage=UNASSESSED")
 
 
 if __name__ == "__main__":
