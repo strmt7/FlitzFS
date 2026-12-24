@@ -7,9 +7,9 @@ import hashlib
 import json
 import re
 
-POLICY_BYTES = 162939
-POLICY_SHA = "cf292211a94bfa1296ac3c8d9b2a8392a2c1bef2ea65d6de40f33a51c2f6608d"
-POLICY_ROOT = "25db59b43ad9eba9545f58eafb26705670492420"
+POLICY_BYTES = 164127
+POLICY_SHA = "432572ead555719ecb3c8f5f63d5fc892daaae74d5d16c677bc0aa3bfbf28ee4"
+POLICY_ROOT = "f108ab1ef624867c674d4171396a3863667090ba"
 SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
@@ -76,7 +76,7 @@ def load_policy(raw):
         "c1CompileDB", "material", "sourceCensus", "cmakeCensus", "includes",
         "configured", "options", "counts"
     } and doc["schema"] == "flitz-fs-clang-l0-expected-source-config-v1"
-         and doc["sourceCommit"] == "032b9ba877b10f91fa2e62e4bea64f921ae843d4"
+         and doc["sourceCommit"] == "0b160ac9bcf3f69bbda3905debfe200e117384bb"
          and doc["sourceTree"] == POLICY_ROOT, "exact policy subject")
     material = {}
     prior = ""
@@ -117,14 +117,69 @@ def load_policy(raw):
         selected.add((target, path))
         objects.add(obj)
     distinct = {path for target, path in selected}
-    need(len(material) == 458 and sum(x[0] for x in material.values()) == 9545513
-         and len(census) == 439 and sum(x == "potential-TU" for x in census.values()) == 240
-         and sum(x == "header" for x in census.values()) == 199
-         and len(selected) == 163 and len({target for target, path in selected}) == 105
-         and len(distinct) == 155 and len(set(census) - set(material)) == 1
-         and len({path for path, kind in census.items() if kind == "potential-TU"} - distinct) == 85,
+    need(len(material) == 461 and sum(x[0] for x in material.values()) == 9604826
+         and len(census) == 442 and sum(x == "potential-TU" for x in census.values()) == 242
+         and sum(x == "header" for x in census.values()) == 200
+         and len(selected) == 164 and len({target for target, path in selected}) == 106
+         and len(distinct) == 156 and len(set(census) - set(material)) == 1
+         and len({path for path, kind in census.items() if kind == "potential-TU"} - distinct) == 86,
          "baseline conservation")
     return doc
+
+
+def verify_tracked_tree(raw, doc):
+    """Join actual Git ls-tree -r -z --full-tree HEAD to exact enrolled roles.
+
+    This is metadata-only. The ordinary actor must verify the live Git image,
+    exact checkout HEAD, original streams and physical selected source bodies.
+    No -l is requested: a sparse promisor checkout must not fetch omitted blobs.
+    Physical selected material separately verifies exact extents and body hashes.
+    Nonconventional extensions (including .inc) are not silently called covered.
+    """
+    need(type(raw) is bytes and 0 < len(raw) <= 4*1024*1024 and raw.endswith(b"\0"),
+         "tracked tree extent")
+    rows = raw[:-1].split(b"\0")
+    need(0 < len(rows) <= 8192, "tracked tree census")
+    files = {}
+    ordinary = {}
+    cmake = {}
+    tu = {".c", ".cc", ".cpp", ".cxx", ".c++", ".cu", ".hip"}
+    headers = {".h", ".hh", ".hpp", ".hxx", ".h++", ".cuh"}
+    for record in rows:
+        meta, sep, body = record.partition(b"\t")
+        need(sep and body and len(body) <= 4096, "tracked tree row")
+        match = re.fullmatch(rb"(100644|100755|120000|160000) (blob|commit) ([a-f0-9]{40})", meta)
+        need(match is not None, "tracked object grammar")
+        mode, role, oid = (x.decode("ascii") for x in match.groups())
+        need((mode == "160000") == (role == "commit"), "tracked object type")
+        try:
+            path = body.decode("utf-8", "strict")
+        except UnicodeError as error:
+            raise ValueError("tracked path encoding") from error
+        need(path not in files and not any(ord(ch) < 32 or ord(ch) == 127 for ch in path)
+             and all(part not in ("", ".", "..") for part in path.split("/")), "tracked path grammar")
+        files[path] = (mode, oid)
+        leaf = PurePosixPath(path)
+        ext = leaf.suffix.lower()
+        if ext in tu or ext in headers:
+            relative(path)
+            need(mode in ("100644", "100755"), "tracked conventional source role")
+            ordinary[path] = ("potential-TU" if ext in tu else "header", oid)
+        if leaf.name.lower() == "cmakelists.txt" or ext == ".cmake":
+            relative(path)
+            need(mode in ("100644", "100755"), "tracked CMake role")
+            cmake[path] = oid
+    need(ordinary == {path: (kind, oid) for path, kind, count, oid in doc["sourceCensus"]}
+         and cmake == {path: oid for path, count, oid in doc["cmakeCensus"]},
+         "complete tracked source and CMake census")
+    for path, count, sha, oid in doc["material"]:
+        actual = files.get(path)
+        need(actual is not None and actual[0] in ("100644", "100755")
+             and actual[1] == oid, "tracked material identity")
+    return {"state": "TRACKED_SOURCE_METADATA_JOIN_ONLY",
+            "tracked_total": len(files), "conventional": len(ordinary), "cmake": len(cmake),
+            "material": len(doc["material"]), "raw": {"bytes": len(raw), "sha256": digest(raw)},
+            "repository_coverage": "UNASSESSED"}
 
 
 def verify_material(material, pins):
@@ -186,16 +241,16 @@ def verify_configured(capture, policy, cache, source_material):
     No report, compiler execution, dependency traversal, or clean inference.
     """
     doc = load_policy(policy)
-    need(verify_material(source_material, doc["material"]) == 9545513, "source closure")
+    need(verify_material(source_material, doc["material"]) == 9604826, "source closure")
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")
     cfg = capture["configuration"]
     need(type(cfg) is dict and cfg.get("state") == "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY"
          and cfg.get("complete_repository_coverage") == "UNASSESSED"
-         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == 105
-         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == 163
-         and type(cfg.get("all_configured_targets")) is int and 105 <= cfg["all_configured_targets"] <= 4096,
+         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == 106
+         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == 164
+         and type(cfg.get("all_configured_targets")) is int and 106 <= cfg["all_configured_targets"] <= 4096,
          "actual selected configuration census")
     sub = cfg["subject"]
     need(type(sub) is dict and sub.keys() ==
@@ -213,7 +268,7 @@ def verify_configured(capture, policy, cache, source_material):
          == doc["includes"], "independent exact include root set")
     cache_identity = exact_cache(cache, source, build, compiler, doc["options"])
     exact_roles = set()
-    need(type(sub["expected"]) is list and len(sub["expected"]) == 163, "subject row census")
+    need(type(sub["expected"]) is list and len(sub["expected"]) == 164, "subject row census")
     for r in sub["expected"]:
         need(type(r) is dict and r.keys() == {"source", "output", "language", "target"},
              "subject row")
@@ -223,8 +278,8 @@ def verify_configured(capture, policy, cache, source_material):
     admitted = cfg["admission"]
     need(type(admitted) is dict and admitted.get("state") == "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION"
          and admitted.get("whole_repository_coverage") == "UNASSESSED"
-         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == 163
-         and type(admitted.get("rows")) is list and len(admitted["rows"]) == 163, "admitted row roster")
+         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == 164
+         and type(admitted.get("rows")) is list and len(admitted["rows"]) == 164, "admitted row roster")
     actual = []
     actual_reports = set()
     for number, row in enumerate(admitted["rows"]):
@@ -255,7 +310,7 @@ def verify_configured(capture, policy, cache, source_material):
             else:
                 flags.append(arg)
         actual.append([row["target"], src, lang, obj, flags])
-    need(len(actual_reports) == 163 and sorted(actual) == doc["configured"],
+    need(len(actual_reports) == 164 and sorted(actual) == doc["configured"],
          "actual selected semantic command census")
     selected = {row[1] for row in actual}
     dispositions = {
@@ -264,13 +319,13 @@ def verify_configured(capture, policy, cache, source_material):
                  "NOT_CONFIGURED_IN_L0")
         for row in doc["sourceCensus"]
     }
-    need(len(dispositions) == 439 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 155
-         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 85,
+    need(len(dispositions) == 442 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 156
+         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 86,
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
-            "source_material_roles": 458, "source_material_bytes": 9545513,
-            "cache": cache_identity, "selected_targets": 105, "selected_rows": 163,
-            "selected_distinct_tu": 155, "not_configured_tu": 85,
-            "headers_dependency_coverage_unassessed": 199,
+            "source_material_roles": 461, "source_material_bytes": 9604826,
+            "cache": cache_identity, "selected_targets": 106, "selected_rows": 164,
+            "selected_distinct_tu": 156, "not_configured_tu": 86,
+            "headers_dependency_coverage_unassessed": 200,
             "dispositions": dispositions, "actors_executed_by_this_gate": False,
             "analyzer_coverage": "UNASSESSED", "repository_coverage": "UNASSESSED"}

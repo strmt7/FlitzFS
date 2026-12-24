@@ -24,16 +24,16 @@ PINS = {
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (13412, "3ae447b6406b2e56074f1e8842e46c44aa75254f900da67528ca4b122312d281"),
-    "clang_fs_l0_policy.json": (162939, "cf292211a94bfa1296ac3c8d9b2a8392a2c1bef2ea65d6de40f33a51c2f6608d"),
+    "clang_fs_l0_profile.py": (16382, "2a915cc05fe63b9d1f7f525ff8fa88200cfe9bd614b9f23f9044bc654c48b438"),
+    "clang_fs_l0_policy.json": (164127, "432572ead555719ecb3c8f5f63d5fc892daaae74d5d16c677bc0aa3bfbf28ee4"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
     66999551, "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a",
 )
 PHASES = ("host", "first-party", "previous-calibration", "llvm-custody",
-          "material", "cmake-download", "cmake-extract", "system-tools",
-          "cmake-version", "configure", "capture", "profile", "final-custody", "receipt")
+          "material", "tracked-source", "cmake-download", "cmake-extract", "system-tools",
+          "cmake-version", "configure", "capture", "profile", "final-custody", "final-tracked-source", "receipt")
 phase = "host"
 
 
@@ -202,6 +202,28 @@ def system_tool(name):
     return {"path": str(resolved), **exact(resolved, 128*MIB)}
 
 
+def tracked_source(cal, gate, policy, git, source, head, work, env, commands, label, deadline):
+    # All selected native paths/objects join the independently enrolled policy.
+    # No -l or blob reads: sparse promisor checkout must not lazily fetch.
+    git_env = dict(env, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
+                   GIT_NO_REPLACE_OBJECTS="1", GIT_OPTIONAL_LOCKS="0",
+                   GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
+    prefix = [git["path"], "-C", source]
+    cmd, out, err = cal.command([*prefix, "rev-parse", "HEAD", "HEAD^{tree}"],
+                                work, git_env, label + "-head", deadline)
+    commands.append(cmd)
+    need(cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True and not err
+         and re.fullmatch(rb"[0-9a-f]{40}\n[0-9a-f]{40}\n", out))
+    actual_head, actual_tree = out.decode("ascii").splitlines()
+    need(actual_head == head)
+    cmd, tree, err = cal.command([*prefix, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
+                                 work, git_env, label + "-tree", deadline)
+    commands.append(cmd)
+    need(cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True and not err)
+    actual = gate.verify_tracked_tree(tree, policy)
+    return {"head": actual_head, "tree": actual_tree, "summary": actual}, tree
+
+
 def main():
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
          and not sys.flags.optimize and sys.version_info[:3] == (3,15,3)
@@ -212,7 +234,8 @@ def main():
          and field("GITHUB_RUN_ATTEMPT") == "1" and field("FLITZ_L0_PUBLIC") == "public:false"
          and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ)
     head, run_id = field("GITHUB_SHA"), field("GITHUB_RUN_ID")
-    need(re.fullmatch(r"[0-9a-f]{40}", head) and head == field("EXPECTED_HEAD")
+    need(re.fullmatch(r"[0-9a-f]{40}", head) and head == field("EXPECTED_HEAD") == field("GITHUB_WORKFLOW_SHA")
+         and field("GITHUB_WORKFLOW_REF") == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"
          and re.fullmatch(r"[0-9]{1,32}", run_id))
     temporary, src = root(field("RUNNER_TEMP")), root(field("GITHUB_WORKSPACE"))
     need(not temporary.is_relative_to(src) and not src.is_relative_to(temporary)
@@ -242,7 +265,7 @@ def main():
         cal, report, previous, head, run_id)
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == 9545513)
+    need(profile_gate.verify_material(material, policy["material"]) == 9604826)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -252,6 +275,11 @@ def main():
            "PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C",
            "RUNNER_TRACKING_ID": field("RUNNER_TRACKING_ID"), "NO_COLOR": "1"}
     deadline = time.monotonic() + 15*60
+    commands = []
+    mark("tracked-source")
+    git = system_tool("git")
+    tracked, tree_raw = tracked_source(cal, profile_gate, policy, git, src, head, work, env, commands,
+                                       "tracked-source", deadline)
     mark("cmake-download")
     archive, downloaded = cal.fetch(stock, work, "cmake.tar.gz", CMAKE)
     mark("cmake-extract")
@@ -269,7 +297,6 @@ def main():
     py = Path(sys.executable).resolve(strict=True)
     python_id = exact(py, 128*MIB)
     mark("cmake-version")
-    commands = []
     cmd, out, err = cal.command([cmake, "--version"], work, env, "cmake-version", deadline)
     commands.append(cmd)
     need(cmd["rc"] == 0 and cmd["reason"] == "natural" and not err
@@ -323,6 +350,10 @@ def main():
          and exact(py, 128*MIB) == python_id and not any(reports.iterdir()))
     for name in PINS:
         pin(ci / name)
+    mark("final-tracked-source")
+    final_tracked, final_tree_raw = tracked_source(cal, profile_gate, policy, git, src, head, work, env,
+                                                   commands, "final-tracked-source", deadline)
+    need(final_tracked == tracked and final_tree_raw == tree_raw and system_tool("git") == git)
     # Each config reply was re-read by capture. Preserve complete private
     # material/provision/profile/receipts, no public logs of source or paths.
     mark("receipt")
@@ -334,9 +365,11 @@ def main():
                    "cmake_inventory": cmake_files, "cmake_actor": {"path": str(cmake), **exact_cmake},
                    "compiler": compiler, "system": system, "python": {"path": str(py), **python_id},
                    "commands": commands, "configuration_capture": result, "composition": final,
+                   "tracked_git": git, "tracked_source": tracked, "tracked_source_final": final_tracked,
                    "coverage": "UNASSESSED"})
-    print("CLANG_FS_L0_CONFIG_R2 state=OBSERVED source_roles=458 configured_rows=163 "
-          "configured_targets=105 distinct_tu=155 not_configured_tu=85 headers_unassessed=199 "
+    print("CLANG_FS_L0_CONFIG_R4 state=OBSERVED source_roles=461 configured_rows=164 "
+          "configured_targets=106 distinct_tu=156 not_configured_tu=86 headers_unassessed=200 "
+          "tracked_source_roles=442 tracked_cmake_roles=6 "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 
 
@@ -344,6 +377,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        print("CLANG_FS_L0_CONFIG_R2 state=HOLD phase=" + phase
+        print("CLANG_FS_L0_CONFIG_R4 state=HOLD phase=" + phase
               + " repository_coverage=UNASSESSED", flush=True)
         raise SystemExit(78) from None
