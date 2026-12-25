@@ -25,7 +25,13 @@ if ($HostedDokanCarrier) {
     if (-not $PortableCpu -or $BuildMountProbe -or $BuildAttachmentProbe -or $BuildWriteProbe -or
         $RamHostProbe -or $VolumeApp -or $FileBackedFixtures -or $ExplorerApp -or
         $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
-        $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or
+        $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or
+        ($env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -and
+         ($env:GITHUB_EVENT_NAME -cne 'push' -or $env:FLITZ_P0_SUITE -cne 'h7' -or
+          $env:GITHUB_ACTOR -cne 'strmt7' -or $env:GITHUB_TRIGGERING_ACTOR -cne 'strmt7' -or
+          $env:GITHUB_REF -cne 'refs/heads/main' -or $env:RUNNER_ARCH -cne 'X64' -or
+          $env:GITHUB_SHA -cne $taskSourceCommit -or $env:GITHUB_WORKFLOW_SHA -cne $taskSourceCommit -or
+          $env:FLITZ_EXPECTED_HEAD -cne $taskSourceCommit)) -or
         $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd.yml@refs/heads/main' -or
         $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:FLITZ_PUBLIC_REPO -cne 'false' -or
         $env:FLITZFS_DOKAN_SDK -ine 'C:\Program Files\Dokan\DokanLibrary-2.3.1' -or

@@ -50,7 +50,10 @@ Need ($ExpectedHead -cmatch '\A[0-9a-f]{40}\z' -and
       $env:FLITZ_EXPECTED_HEAD -ceq $ExpectedHead -and $env:FLITZ_P0_SUITE -ceq 'h3' -and
       $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_ARCH -ceq 'ARM64' -and
       $env:PROCESSOR_ARCHITECTURE -ceq 'ARM64' -and [Environment]::Is64BitProcess -and
-      $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and
+      $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
+      ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -or
+       ($env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
+        $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7')) -and
       $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
       $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main' -and
       $env:FLITZ_PUBLIC_REPO -ceq 'false' -and $env:FLITZFS_DOKAN_SDK -ieq 'C:\Program Files\Dokan\DokanLibrary-2.3.1' -and

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exact native ARM64 CMake for the isolated free hosted Windows client fixture."""
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 import os
@@ -151,7 +152,9 @@ def main():
         e.get("GITHUB_SHA")==head and e.get("GITHUB_WORKFLOW_SHA")==head and
         e.get("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and e.get("GITHUB_REF")=="refs/heads/main" and
         e.get("GITHUB_WORKFLOW_REF")=="strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main" and
-        e.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and e.get("GITHUB_RUN_ATTEMPT")=="1" and
+        (e.get("GITHUB_EVENT_NAME")=="workflow_dispatch" or
+         (e.get("GITHUB_EVENT_NAME")=="push" and e.get("GITHUB_ACTOR")=="strmt7" and
+          e.get("GITHUB_TRIGGERING_ACTOR")=="strmt7")) and e.get("GITHUB_RUN_ATTEMPT")=="1" and
         e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("RUNNER_ARCH")=="ARM64" and
         e.get("FLITZ_PUBLIC_REPO")=="false" and e.get("FLITZ_P0_SUITE")=="h3")
     python=native_pe(Path(sys.executable).resolve(strict=True),64*MIB,single=False)
@@ -161,11 +164,24 @@ def main():
     path=src.with_name("prepare_hosted_tools.py")
     raw=held_bytes(path,MIB)
     need((len(raw),digest(raw)) in HELPER)
-    spec=importlib.util.spec_from_file_location("flitzfs_exact_hosted_tools",path)
-    need(spec is not None and spec.loader is not None)
+    # The reviewed source-only loader executes exactly the held helper bytes,
+    # never cached bytecode or a reopened source path.
+    module_name="flitzfs_exact_hosted_tools"
+    cache=path.parent/"__pycache__"
+    need(not os.path.lexists(cache))
+    class PinnedHostedHelperLoader(importlib.machinery.SourceFileLoader):
+        def get_code(self,fullname):
+            need(fullname==module_name and self.name==module_name and self.path==str(path))
+            return self.source_to_code(raw,self.path)
+    loader=PinnedHostedHelperLoader(module_name,str(path))
+    spec=importlib.util.spec_from_file_location(module_name,path,loader=loader)
+    need(spec is not None and spec.loader is loader and spec.origin==str(path) and spec.name==module_name)
     bounded=importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bounded)
-    need(held_bytes(path,MIB)==raw)
+    need(bounded.__name__==module_name and bounded.__spec__ is spec and bounded.__loader__ is loader and
+         bounded.__file__==str(path))
+    loader.exec_module(bounded)
+    need(bounded.__name__==module_name and bounded.__spec__ is spec and bounded.__loader__ is loader and
+         bounded.__file__==str(path) and not os.path.lexists(cache) and held_bytes(path,MIB)==raw)
     temporary=Path(e["RUNNER_TEMP"]).resolve(strict=True)
     need(shutil.disk_usage(temporary).free>=5*GIB)
     root=Path(tempfile.mkdtemp(prefix="flitzfs-tool-cmake-arm64-",dir=temporary)).resolve()
