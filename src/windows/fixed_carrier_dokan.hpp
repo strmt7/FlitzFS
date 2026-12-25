@@ -428,7 +428,7 @@ class DokanFixedCarrier final {
       // NT FILE_OPEN (1); all create/overwrite/supersede dispositions refuse.
       // No FILE_DELETE_ON_CLOSE (0x1000), FILE_OPEN_BY_FILE_ID (0x2000),
       // FILE_OPEN_REPARSE_POINT (0x200000), or unrecognized create option.
-      const auto allowed_options=[](Kind role,ULONG value) constexpr noexcept {
+      const auto allowed_options=[](Kind role,ULONG value,ULONG shares) constexpr noexcept {
         constexpr ULONG options = 0x00000001U | 0x00000002U | 0x00000004U |
             0x00000008U | 0x00000010U | 0x00000020U | 0x00000040U |
             0x00000080U | 0x00000100U | 0x00000200U | 0x00000400U |
@@ -438,18 +438,35 @@ class DokanFixedCarrier final {
         // carrier has no remote storage or hydration. Admit this one named-file
         // option only; caller identity/access/share and every other gate follow.
         constexpr ULONG no_recall=0x00400000U;
-        const auto mask=options | (role==Kind::file ? no_recall : 0U);
-        return (value & ~mask)==0U;
+        // Exact native ARM64 OpenVirtualDisk metadata-open observation:
+        // FILE_DISALLOW_EXCLUSIVE rejects a non-share-read open when write
+        // access would not be granted. Our fixed carrier admits this bit
+        // only with explicit FILE_SHARE_READ; it never broadens access or
+        // relies on an implicit write grant. All normal gates still follow.
+        constexpr ULONG disallow_exclusive=0x00020000U;
+        const auto mask=options | (role==Kind::file ? no_recall|disallow_exclusive : 0U);
+        return (value & ~mask)==0U &&
+               (!(value & disallow_exclusive) || (shares & FILE_SHARE_READ));
       };
-      static_assert(allowed_options(Kind::file,0x00400060U));
-      static_assert(allowed_options(Kind::file,0x00000060U));
-      static_assert(!allowed_options(Kind::root,0x00400060U));
-      static_assert(!allowed_options(Kind::unknown,0x00400060U));
-      static_assert(!allowed_options(Kind::file,0x00401060U)); // delete-on-close
-      static_assert(!allowed_options(Kind::file,0x00600060U)); // open reparse point
-      static_assert(!allowed_options(Kind::file,0x00410060U)); // unrelated oplock
+      static_assert(allowed_options(Kind::file,0x00400060U,0U));
+      static_assert(allowed_options(Kind::file,0x00000060U,0U));
+      static_assert(!allowed_options(Kind::root,0x00400060U,FILE_SHARE_READ));
+      static_assert(!allowed_options(Kind::unknown,0x00400060U,FILE_SHARE_READ));
+      static_assert(!allowed_options(Kind::file,0x00401060U,FILE_SHARE_READ)); // delete-on-close
+      static_assert(!allowed_options(Kind::file,0x00600060U,FILE_SHARE_READ)); // open reparse point
+      static_assert(!allowed_options(Kind::file,0x00410060U,FILE_SHARE_READ)); // unrelated oplock
+      // Exact observed native request and conservative no-exclusive boundary.
+      static_assert(allowed_options(Kind::file,0x00420060U,7U));
+      static_assert(allowed_options(Kind::file,0x00420060U,FILE_SHARE_READ));
+      static_assert(!allowed_options(Kind::file,0x00420060U,0U));
+      static_assert(!allowed_options(Kind::file,0x00420060U,FILE_SHARE_WRITE|FILE_SHARE_DELETE));
+      static_assert(!allowed_options(Kind::root,0x00420060U,FILE_SHARE_READ));
+      static_assert(!allowed_options(Kind::unknown,0x00420060U,FILE_SHARE_READ));
+      static_assert(!allowed_options(Kind::file,0x00430060U,FILE_SHARE_READ)); // unrelated oplock
+      static_assert(!allowed_options(Kind::file,0x00620060U,FILE_SHARE_READ)); // open reparse point
+      static_assert(!allowed_options(Kind::file,0x00421060U,FILE_SHARE_READ)); // delete-on-close
       if (disposition != 1) return done(STATUS_ACCESS_DENIED,OpenReason::disposition);
-      if (!allowed_options(k,create_options)) return done(STATUS_ACCESS_DENIED,OpenReason::options);
+      if (!allowed_options(k,create_options,share)) return done(STATUS_ACCESS_DENIED,OpenReason::options);
       if (share & ~share_mask) return done(STATUS_ACCESS_DENIED,OpenReason::share);
       if (f->Context) return done(STATUS_ACCESS_DENIED,OpenReason::prior_context);
       if (f->DeletePending) return done(STATUS_ACCESS_DENIED,OpenReason::delete_pending);
