@@ -1,19 +1,51 @@
 """Pure authored push event/commit/complete changed-role boundary controls."""
+import ast
 import copy
 import hashlib
 import json
 from pathlib import Path
 import sys
 import types
+import textwrap
 
-PIN=(11470,"b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878")
+PIN=(11823,"863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e")
 
 def need(ok):
     if not ok:
         raise AssertionError("fixed synthetic push gate test")
 
+def inline_join(raw):
+    """Only parse the precise workflow Python block; never execute it."""
+    text=raw.decode("utf-8","strict")
+    step="      - name: Verify genuine approved singleton push before publisher acquisition\n"
+    end="      - name: Verify source and synthetic known-case report guards\n"
+    start="          python -I -B -S - <<'PY'\n"
+    finish="          PY\n"
+    need(text.count(step)==1 and text.count(end)==1)
+    chunk=text.split(step,1)[1].split(end,1)[0]
+    need(chunk.count(start)==1 and chunk.count(finish)==1)
+    body=ast.parse(textwrap.dedent(chunk.split(start,1)[1].split(finish,1)[0]))
+    expected=ast.parse('''if os.environ.get("GITHUB_EVENT_NAME") == "push":
+    mod = types.ModuleType("exact_first_party_public_push")
+    mod.__file__ = gate
+    sys.modules[mod.__name__] = mod
+    exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
+    try:
+        result = mod.verify_push(os.environ)
+        marker = mod.approved_push_marker(result)
+    except mod.PushHold as error:
+        print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
+        raise SystemExit(78) from None
+    print(marker)
+else:
+    assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
+''').body[0]
+    branches=[n for n in body.body if isinstance(n,ast.If)]
+    need(len(branches)==1 and ast.dump(branches[0])==ast.dump(expected))
+
 def main():
-    need(len(sys.argv)==2 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
+    need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
     file=Path(sys.argv[1])
     raw=file.read_bytes()
     need((len(raw),hashlib.sha256(raw).hexdigest())==PIN)
@@ -97,6 +129,27 @@ def main():
     refuse("changed-roster",lambda:joined(p=paths+("x/../y",)))
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
+    # Exercise exact marker and actual launcher AST, including prior stale 10.
+    raw=Path(sys.argv[2]).read_bytes()
+    inline_join(raw)
+    need(mod.approved_push_marker({"result":want})==
+         "CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed="+str(len(paths))+" selection=pilot scanner=NO")
+    for wrong in ({"result":{"changed":10}},{"result":{"changed":13}},
+                  {"result":{"changed":True}},{"result":{}},{}):
+        refuse("changed-exact",lambda wrong=wrong:mod.approved_push_marker(wrong))
+    inline_refused=0
+    needle=b"              print(marker)\n"
+    need(raw.count(needle)==1)
+    for bad in (raw.replace(needle,b'              assert result["result"]["changed"] == 10\n'+needle,1),
+                raw.replace(needle,b'              print("hardcoded-marker")\n',1)):
+        try:
+            inline_join(bad)
+        except AssertionError:
+            inline_refused+=1
+        else:
+            need(False)
+    need(observed==41 and inline_refused==2)
+    print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=7 roster="+str(len(paths))+" workflow=NO scanner=NO")
 
 if __name__=="__main__":
     main()

@@ -12,20 +12,16 @@ import tempfile
 
 REPO="strmt7/FlitzFS"
 BRANCH="refs/heads/main"
-APPROVED_BEFORE="75c2be55164a46545aec42fffd0d4d165fc69518"
-APPROVED_BEFORE_TREE="e9cc2ab17890f909be91345d293e814bc380c8b8"
+APPROVED_BEFORE="f6d343938c25c52e1738c9c195eb04cb95528d0e"
+APPROVED_BEFORE_TREE="9c1a6104993ceff3b38cd6157d066943c6b6b6f1"
 APPROVED_PATHS=(
     ".github/workflows/clang-fs-l0-configuration.yml",
     ".github/workflows/clang-known-calibration.yml",
-    "LICENSING.md",
     "tools/ci/clang_fs_l0_analyzer.py",
     "tools/ci/clang_fs_l0_configure.py",
-    "tools/ci/clang_fs_l0_policy.json",
-    "tools/ci/clang_fs_l0_profile.py",
     "tools/ci/clang_known_calibration.py",
     "tools/ci/clang_public_push_gate.py",
     "tools/ci/test_clang_fs_l0_analyzer.py",
-    "tools/ci/test_clang_fs_l0_profile.py",
     "tools/ci/test_clang_known_calibration.py",
     "tools/ci/test_clang_public_push_gate.py",
 )
@@ -121,6 +117,16 @@ def commit_join(current,previous,head,before,before_tree,changed,expected_paths)
     need(len(names)==len(set(names)) and all(names),"changed-format")
     need(set(names)==expected,"changed-exact")
     return {"head":head,"before":before,"tree":tree,"before_tree":old_tree,"changed":len(names)}
+
+def approved_push_marker(receipt):
+    """Strict presentation of the actual exact independently admitted roster."""
+    need(type(receipt) is dict and type(receipt.get("result")) is dict,
+         "changed-exact")
+    result=receipt["result"]
+    need(type(result.get("changed")) is int and result["changed"]==len(APPROVED_PATHS),
+         "changed-exact")
+    return ("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed="
+            +str(result["changed"])+" selection=pilot scanner=NO")
 
 def stamp(s):
     return s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_uid,s.st_nlink,s.st_mtime_ns,s.st_ctime_ns
