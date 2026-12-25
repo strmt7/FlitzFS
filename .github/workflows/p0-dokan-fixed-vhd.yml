@@ -102,9 +102,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_dokan_fixed_vhd.ps1',34285,'b75bcde4767bfe2d55870244fccfe79a6fb26f617bbe9268e3bb50561e8b0064',34845,'d0b175fa1d7cdc1d2b96a0403c1d1073bf88b455f46344ae2fab9113e9d9ce15'),
-            @('src\windows\fixed_carrier_dokan.hpp',32610,'dde32c9c0f46fdb59f15a6f2425731f2c645590b3e3240b0d4404202db56ef3b',33311,'0987c42c0ff417876ca2238fd3408600f3d021c0eb99b926d5d92f4e9f26dd30'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',38233,'2fb446cc5844717ecc74af00ced8ac087dd254f87fdeac02a286f62683525796',38954,'165a832d167e579f38674be7f938ac35da52713e322bcb06e0b21a0abf2e7078'),
-            @('tests\hosted_fixed_vhd_matrix.hpp',37164,'4f7a9ca4de16b1a3591ff6f52a96e51ae4a8d0cf2b90b2b33ebf2f9e07c4d68c',37776,'b0ff36486b88184cf6270d50a62e1c5cd8f6ad6eb1856bcd85b42e883e2dabda'),
+            @('src\windows\fixed_carrier_dokan.hpp',35679,'7de03a94e6f639e25e4ccc437de58d493797b3a8d1a62d4bd44aeba183e37a84',36440,'91ccd29eaf4e439f2ce793f8ab8f06e56773f65df730ccb28411a08e6a38636f'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',39063,'9b38f32fdf1e28dc58857e50bf08959f8d3a15558d76777e20f76e999d706ee7',39796,'83243172ef5c79060110c08651c0cece655ad79028c154d22eb6b0dbfa5b69ca'),
+            @('tests\hosted_fixed_vhd_matrix.hpp',37676,'294e8e8827e0bf6d5f474d358453f70a48023a5c02a546e43ec3475b9caaa820',38296,'8f8a711029a321a7d8a8210261f8dca5219e1f3dca678c33bc85fb86f0aa80ce'),
             @('CMakeLists.txt',134052,'9ace3980b7e4031b2ff87027880d24d49d3f7ad0319d96f23bbcff07fca3cc25',135977,'2f133068db5fa355ccc3df1c700957313a96bc6104963b72dd2200922f329f7e'),
             @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e'),
             @('src\native_filesystem.cpp',185100,'2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',188375,'0d0a9b7fb738d2a7b23c62da777e754fdddc64d6aa36423dbfcef66a46b5446d'),

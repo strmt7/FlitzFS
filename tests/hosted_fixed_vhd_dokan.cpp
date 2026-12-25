@@ -480,6 +480,18 @@ class Mount final {
     const auto open_audit=report_open_audit(role);
     need(!open_audit.limit&&open_audit.complete==open_audit.reserved,"complete bounded create census");
     const auto c=callback_.counters();
+    if(matrix_suite){
+      const auto& f=c.first_lifecycle_fault;
+      std::cout<<"H3_LIFETIME arm="<<role<<" mounted="<<(c.mounted?1:0)<<" unmounted="<<(c.unmounted?1:0)
+               <<" fault="<<(c.lifecycle_fault?1:0)<<" fault_count="<<c.lifecycle_fault_count
+               <<" active="<<callback_.active_contexts()<<" cleanup="<<c.cleanup<<" close="<<c.close
+               <<" first_site="<<static_cast<std::uint32_t>(f.site)
+               <<" first_reason="<<static_cast<std::uint32_t>(f.reason)
+               <<" context_present="<<(f.context_present?1:0)<<" known_context="<<(f.known_context?1:0)
+               <<" admitted_context="<<f.admitted_context<<" path_kind="<<f.path_kind
+               <<" stored_kind="<<f.stored_kind<<" cleaned="<<(f.cleaned?1:0)
+               <<" flags="<<f.flags<<std::endl;
+    }
     need(c.mounted&&c.unmounted&&!c.lifecycle_fault&&callback_.active_contexts()==0&&c.cleanup==c.close,
          "known callback lifetime");
     for(const auto& t:callback_.trace()){

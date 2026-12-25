@@ -555,7 +555,11 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
     auto r=resume(backing,cold);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
     ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
-    first_digest=matrix_cold(volume,ex,sids);disk.detach();mount.retire("h3-cold");
+    first_digest=matrix_cold(volume,ex,sids);
+    need(first_digest=="ea6d8d599cdf094c7469cb1167538174d53e3c847fa91b2281ee974b86c0ab83",
+         "exact first complete cold matrix digest");
+    std::cout<<"H3_COLD_COMPLETE arm=first verified_bytes=11161602 sha256="<<first_digest<<std::endl;
+    disk.detach();mount.retire("h3-cold");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H3 read-only guest did not mutate");
     const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
   }
@@ -587,7 +591,11 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
     auto r=resume(backing,cold);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
     ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
-    fault_digest=matrix_cold(volume,ex,sids);disk.detach();mount.retire("h3-post-fault");
+    fault_digest=matrix_cold(volume,ex,sids);
+    need(fault_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
+         "exact post-fault complete cold matrix digest");
+    std::cout<<"H3_COLD_COMPLETE arm=post-fault verified_bytes=11161602 sha256="<<fault_digest<<std::endl;
+    disk.detach();mount.retire("h3-post-fault");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H3 post-fault read-only guest");
     (void)carrier.close();
   }
