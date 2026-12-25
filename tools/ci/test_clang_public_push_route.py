@@ -119,8 +119,8 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1910)
-        self.assertEqual(len(static["material"]), 469)
+        self.assertEqual(len(rows), 1911)
+        self.assertEqual(len(static["material"]), 470)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 190)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
@@ -128,16 +128,17 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
-    def test_exact_initial_policy_enrollment_transition(self):
+    def test_exact_provision_policy_enrollment_transition(self):
         before = dict(self.base)
         for p in self.doc["transition"]["added"]:
             del before[p]
-        current = self.content_change(self.gate_role, "LICENSING.md",
+        current = self.content_change(self.gate_role, "LICENSING.md", self.policy_role,
                                       "tools/ci/test_clang_public_push_gate.py",
                                       ".github/workflows/clang-fs-l0-configuration.yml")
         result = self.classify(current, before)
-        self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",7,True))
-        self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),3)
+        self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",6,True))
+        self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),1)
+        self.assertIn(["src/fixed_file_carrier_seed.cpp", "ENROLLED_TRANSITION"], result["roster"])
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))

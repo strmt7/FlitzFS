@@ -259,7 +259,7 @@ def verify_configured(capture, policy, cache, source_material):
 
 
 def verify_current_configured(capture, reference_raw, static_raw, observation, material_gate, cache):
-    """Current immutable selected source and unchanged historical configuration graph."""
+    """Current immutable source and exact historical graph plus separately enrolled additions."""
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
     return _verify_configured(capture, doc, cache, observation["bodies"])
 
@@ -268,6 +268,13 @@ def _verify_configured(capture, doc, cache, source_material):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
+    counts = doc["counts"]
+    configured_rows = counts["configuredRows"]
+    configured_tu = counts["configuredDistinctTU"]
+    configured_targets = counts["configuredTargets"]
+    need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
+         and configured_targets == 107 and counts["notConfiguredTU"] == 88,
+         "fixed historical or reviewed provision geometry")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
@@ -277,9 +284,9 @@ def _verify_configured(capture, doc, cache, source_material):
     cfg = capture["configuration"]
     need(type(cfg) is dict and cfg.get("state") == "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY"
          and cfg.get("complete_repository_coverage") == "UNASSESSED"
-         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == 107
-         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == 165
-         and type(cfg.get("all_configured_targets")) is int and 107 <= cfg["all_configured_targets"] <= 4096,
+         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == configured_targets
+         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == configured_rows
+         and type(cfg.get("all_configured_targets")) is int and configured_targets <= cfg["all_configured_targets"] <= 4096,
          "actual selected configuration census")
     sub = cfg["subject"]
     need(type(sub) is dict and sub.keys() ==
@@ -297,18 +304,18 @@ def _verify_configured(capture, doc, cache, source_material):
          == doc["includes"], "independent exact include root set")
     cache_identity = exact_cache(cache, source, build, compiler, doc["options"])
     exact_roles = set()
-    need(type(sub["expected"]) is list and len(sub["expected"]) == 165, "subject row census")
+    need(type(sub["expected"]) is list and len(sub["expected"]) == configured_rows, "subject row census")
     for r in sub["expected"]:
         need(type(r) is dict and r.keys() == {"source", "output", "language", "target"},
              "subject row")
         exact_roles.add((r["target"], below(r["source"], source), r["language"], below(r["output"], build)))
     expect = {tuple(row[:4]) for row in doc["configured"]}
-    need(exact_roles == expect, "independent prior actual target/source/object occurrences")
+    need(exact_roles == expect, "independent enrolled target/source/object occurrences")
     admitted = cfg["admission"]
     need(type(admitted) is dict and admitted.get("state") == "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION"
          and admitted.get("whole_repository_coverage") == "UNASSESSED"
-         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == 165
-         and type(admitted.get("rows")) is list and len(admitted["rows"]) == 165, "admitted row roster")
+         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == configured_rows
+         and type(admitted.get("rows")) is list and len(admitted["rows"]) == configured_rows, "admitted row roster")
     actual = []
     actual_reports = set()
     for number, row in enumerate(admitted["rows"]):
@@ -339,7 +346,7 @@ def _verify_configured(capture, doc, cache, source_material):
             else:
                 flags.append(arg)
         actual.append([row["target"], src, lang, obj, flags])
-    need(len(actual_reports) == 165 and sorted(actual) == doc["configured"],
+    need(len(actual_reports) == configured_rows and sorted(actual) == doc["configured"],
          "actual selected semantic command census")
     selected = {row[1] for row in actual}
     dispositions = {
@@ -349,15 +356,15 @@ def _verify_configured(capture, doc, cache, source_material):
         for row in doc["sourceCensus"]
     }
     need(len(dispositions) == doc["counts"]["sourceRoles"]
-         and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 157
+         and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == configured_tu
          and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 88
          and sum(x == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED" for x in dispositions.values())
          == doc["counts"]["headers"],
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
             "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
-            "cache": cache_identity, "selected_targets": 107, "selected_rows": 165,
-            "selected_distinct_tu": 157, "not_configured_tu": 88,
+            "cache": cache_identity, "selected_targets": configured_targets, "selected_rows": configured_rows,
+            "selected_distinct_tu": configured_tu, "not_configured_tu": 88,
             "headers_dependency_coverage_unassessed": doc["counts"]["headers"],
             "dispositions": dispositions, "actors_executed_by_this_gate": False,
             "analyzer_coverage": "UNASSESSED", "repository_coverage": "UNASSESSED"}

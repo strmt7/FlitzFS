@@ -151,7 +151,8 @@ def validate_static(doc: dict) -> dict:
     """Return exact reviewed static rosters; body hashes are not current authority."""
     _exact_shape(doc, {"schema", "material", "conventional", "cmake",
                        "excluded", "fixed", "configuration"}, "static policy shape")
-    need(doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v2"
+    need(doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v2",
+                           "flitz-fs-clang-l0-material-enrollment-v3")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -214,9 +215,16 @@ def validate_static(doc: dict) -> dict:
     need(list(fixed) == sorted(fixed)
          and set(fixed) == {p for p, r in material.items() if r[2] == "fixed-body"},
          "static fixed closure")
-    cfg = _exact_shape(doc["configuration"], {"reference_sha256", "options_sha256",
-                                               "selection_sha256"}, "static configuration authority")
-    need(all(strong(v) for v in cfg.values()), "static configuration pins")
+    pin_names = {"reference_sha256", "options_sha256", "selection_sha256"}
+    provision = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v3"
+    cfg = _exact_shape(doc["configuration"], pin_names | ({"configured_additions"} if provision else set()),
+                       "static configuration authority")
+    need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
+    if provision:
+        need(cfg["configured_additions"] == PROVISION_ADDITIONS
+             and material.get(PROVISION_ADDITIONS[0][1]) == ("potential-TU", "100644", "current-native-body")
+             and conventional.get(PROVISION_ADDITIONS[0][1]) == ("potential-TU", "100644"),
+             "static configured addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -318,14 +326,28 @@ SELECTION_REFERENCE = {
 }
 
 
+# The one separately enrolled provision source added to the existing core target.
+# Its prospective command row must match actual configuration later. Never rewrite
+# or replace the historical 165-row reference.
+PROVISION_ADDITIONS = [
+    ["flitzfs_core", "src/fixed_file_carrier_seed.cpp", "cxx",
+     "CMakeFiles/flitzfs_core.dir/src/fixed_file_carrier_seed.cpp.o",
+     ["-I", "@SOURCE@/include", "-I", "@SOURCE@/third_party/blake3/c",
+      "-O3", "-DNDEBUG", "-std=gnu++20", "-Wall", "-Wextra", "-Wpedantic",
+      "-Wconversion", "-Wshadow"]],
+]
+PROVISION_SELECTION_REFERENCE = {**SELECTION_REFERENCE, "shards": {"size": 21, "rows": 166, "last": 19}}
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
     """Derive the historical profile shape from one verified actual material manifest.
 
     The caller must separately authenticate the exact fixed v1 reference.
-    Nothing from the current checkout can replace its configured command graph,
-    selected options, selected cohorts, or explicit enrollment.
+    Nothing from the current checkout can replace the historical graph, selected
+    options or explicit enrollment. Only the exact separately enrolled provision
+    addition may extend the prospective graph; actual CMake must still match.
     """
     verify_manifest(manifest_raw, static_raw, commit_raw, tree_raw, head, tree, bodies)
     static = decode_static(static_raw)
@@ -333,11 +355,13 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          == "flitz-fs-clang-l0-expected-source-config-v1", "historical reference schema")
     keys = ("configured", "includes", "c1Commit", "c1Tree", "c1CompileDB")
     fixed_reference = {key: reference[key] for key in keys}
+    additions = static["configuration"].get("configured_additions", [])
+    selection_reference = PROVISION_SELECTION_REFERENCE if additions else SELECTION_REFERENCE
     need(digest(canonical_json(fixed_reference)) == static["configuration"]["reference_sha256"]
          and type(reference["options"]) is dict
          and digest(canonical_json(list(reference["options"].items())))
          == static["configuration"]["options_sha256"]
-         and digest(canonical_json(SELECTION_REFERENCE))
+         and digest(canonical_json(selection_reference))
          == static["configuration"]["selection_sha256"], "fixed configuration authority")
     manifest = json.loads(manifest_raw.decode("ascii"), object_pairs_hook=_no_duplicates,
                           parse_float=_bad_number, parse_constant=_bad_number)
@@ -366,20 +390,27 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
             need(static["excluded"][path][2] == native_id and type(size) is int
                  and 0 < size <= ROLE_LIMIT, "excluded CMake reference")
         cmake.append([path, size, native_id])
-    configured = reference["configured"]
+    base = reference["configured"]
+    need(len(base) == 165 and len({row[0] for row in base}) == 107
+         and len({row[1] for row in base}) == 157
+         and additions in ([], PROVISION_ADDITIONS)
+         and all(row[1] not in {p[1] for p in base} and row[3] not in {p[3] for p in base}
+                 for row in additions), "fixed configured role authority")
+    configured = sorted([*base, *additions])
     selected = {row[1] for row in configured}
-    need(len(configured) == 165 and len({row[0] for row in configured}) == 107
-         and len(selected) == 157
+    delta = len(additions)
+    need(len(configured) == 165 + delta and len({row[0] for row in configured}) == 107
+         and len(selected) == 157 + delta
          and all(p in observed and static["conventional"][p][0] == "potential-TU" for p in selected),
          "fixed configured role authority")
     potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
     headers = set(static["conventional"]) - potential
-    need(len(potential) == 245 and len(headers) == 205 and len(potential - selected) == 88
-         and len(observed) == 469 and len(conventional) == 450 and len(cmake) == 7,
+    need(len(potential) == 245 + delta and len(headers) == 205 and len(potential - selected) == 88
+         and len(observed) == 469 + delta and len(conventional) == 450 + delta and len(cmake) == 7,
          "current reviewed role conservation")
     return {
         "schema": reference["schema"],
-        "status": "Exact current immutable selected native material with historical fixed configuration reference.",
+        "status": "Exact current immutable selected native material with historical fixed configuration reference and explicitly enrolled prospective additions.",
         "sourceCommit": head, "sourceTree": tree,
         "c1Commit": reference["c1Commit"], "c1Tree": reference["c1Tree"],
         "c1CompileDB": reference["c1CompileDB"],

@@ -18,21 +18,21 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(24362,"0de830670f45773bec2651fa79eae059521f4e77d31578018b369b06374eeef0"),
-    "clang_known_calibration.py":(41810,"ca6cd6b71930f54a7dfa217c1462f238e84220529bc9b55862b55f7b08f2f8da"),
+    "clang_fs_l0_configure.py":(24362,"741a3cc2b1c562be1128b0153bfd08e4b0a04ee45b2439ad7c780701e8ebe97c"),
+    "clang_known_calibration.py":(41810,"d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(18279,"e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
-    "clang_fs_l0_material.py":(19253,"17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
-    "clang_fs_l0_material_current.py":(13333,"b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
-    "clang_fs_l0_material_enrollment.json":(67897,"63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
+    "clang_fs_l0_profile.py":(18814,"61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"),
+    "clang_fs_l0_material.py":(21195,"6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96"),
+    "clang_fs_l0_material_current.py":(13373,"d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e"),
+    "clang_fs_l0_material_enrollment.json":(68337,"55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py":(17015,"f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
-    "clang_public_push_route_policy.json":(200690,"2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b"),
+    "clang_public_push_route_policy.json":(200669,"7b4e0813f039ba7843a3dfac5ca586dc1cbb9004fd36d653fbb24f379768ffcb"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -71,24 +71,26 @@ def below(value,root):
 def select(selection,admission,policy,source,build):
     # The existing profile gate independently proves all admission rows and
     # semantic flags match the retained actual current configured graph.
-    need(selection in SELECTIONS and type(admission) is list and len(admission)==165
-         and type(policy) is list and len(policy)==165)
+    need(selection in SELECTIONS and type(admission) is list and type(policy) is list
+         and len(admission)==len(policy) and len(policy) in (165,166))
+    count=len(policy)
     by_role={(p[0],p[1],p[3]) for p in policy}
-    need(len(by_role)==165)
+    provision=("flitzfs_core","src/fixed_file_carrier_seed.cpp","CMakeFiles/flitzfs_core.dir/src/fixed_file_carrier_seed.cpp.o")
+    need(len(by_role)==count and (provision in by_role)==(count==166))
     actual=[(r["target"],below(r["source"],source),below(r["object"],build)) for r in admission]
-    need(len(set(actual))==165 and set(actual)==by_role and [r["object"] for r in admission]==sorted(r["object"] for r in admission))
+    need(len(set(actual))==count and set(actual)==by_role and [r["object"] for r in admission]==sorted(r["object"] for r in admission))
     if selection=="pilot":
         out=[i for i,(target,src,_) in enumerate(actual) if (target,src) in PILOT]
         need(len(out)==3 and {(actual[i][0],actual[i][1]) for i in out}==set(PILOT))
     else:
         shard=int(selection)
-        out=list(range(shard*21,min(shard*21+21,165)))
-        need(len(out)==(18 if shard==7 else 21))
+        out=list(range(shard*21,min(shard*21+21,count)))
+        need(len(out)==(count-147 if shard==7 else 21))
     return out
 
 
 def commands(row,i,dep,compiler):
-    need(type(i) is int and 0<=i<165 and type(row) is dict and set(row)=={"source","target","object","directory","report","argv"})
+    need(type(i) is int and 0<=i<166 and type(row) is dict and set(row)=={"source","target","object","directory","report","argv"})
     args=row["argv"]
     lang="c" if row["source"].endswith(".c") else "cxx"
     need(type(args) is list and len(args)>7 and args[0]==compiler[lang]
@@ -607,7 +609,7 @@ def main():
     need(normalized(current)==receipt["configuration_capture"])
     _,cache=cfg.exact(build/"CMakeCache.txt",MIB,True)
     composition=profile_guard.verify_current_configured(current,policy_raw,static_raw,tracked,material_gate,cache)
-    need(composition==receipt["composition"] and composition["selected_rows"]==165 and composition["selected_distinct_tu"]==157)
+    need(composition==receipt["composition"] and composition["selected_rows"]==166 and composition["selected_distinct_tu"]==158)
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
     indices=select(selection,rows,policy["configured"],str(source),str(build))
@@ -758,7 +760,7 @@ def main():
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
     print("CLANG_FS_L0_ANALYZER_V2 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
-          +" configured_rows=165 distinct_tu=157 headers_unassessed=205 manifest_sha256="+manifest_pin["sha256"]
+          +" configured_rows=166 distinct_tu=158 headers_unassessed=205 manifest_sha256="+manifest_pin["sha256"]
           +" product_build=NO repository_coverage=UNASSESSED")
     # Log only the limited public typed route after the private receipt is durable.
     for r in route_records:

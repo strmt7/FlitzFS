@@ -115,7 +115,7 @@ def selected_bodies(material_gate, static_raw, root):
         total += len(body)
         need(total <= material_gate.MATERIAL_LIMIT)
         out[role] = body
-    need(len(out) == 469)
+    need(len(out) == 470 and len(out) == len(static["material"]))
     return out
 
 

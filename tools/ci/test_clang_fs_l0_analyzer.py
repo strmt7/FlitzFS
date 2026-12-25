@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(44196,"99e20bcd6f4eac240ab595ade38ca116956e8c38092c0275814a987fc9535c25")
+ACTOR_PIN=(44417,"bfa074e17bc787fba61177d654edc7536793bf6966afe449c1decb54e63a0f99")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -51,6 +51,34 @@ def main():
         need(a==r["argv"][:-6]+["-fno-caret-diagnostics"]+r["argv"][-6:]
              and d==r["argv"][:-6]+["-M","-MF",dep,"-MT",t,r["source"]] and "-fno-caret-diagnostics" not in d
              and t==f"flitz_clang_unit_{i:04d}" and "--analyze" not in d and "-c" not in d)
+    # Retain all historical 165-row controls; separately exercise the explicit
+    # prospective provision row and exact current 166-row shard enumeration.
+    provision=copy.deepcopy(next(r for r in policy if r[0]=="flitzfs_core" and r[1]=="src/new_file_writer.cpp"))
+    provision[1]="src/fixed_file_carrier_seed.cpp"
+    provision[3]="CMakeFiles/flitzfs_core.dir/src/fixed_file_carrier_seed.cpp.o"
+    current=sorted([*policy,provision])
+    current_rows=[]
+    for target,src,lang,obj,flags in sorted(current,key=lambda x:x[3]):
+        i=len(current_rows)
+        report=reports+f"/unit-{i:05d}.sarif"
+        current_rows.append({"source":source+"/"+src,"target":target,"object":build+"/"+obj,
+                             "directory":build,"report":report,
+                             "argv":[compiler[lang],*(x.replace("@SOURCE@",source) for x in flags),
+                                     "--analyze","-Xanalyzer","-analyzer-output=sarif","-o",report,source+"/"+src]})
+    current_pilot=m.select("pilot",current_rows,current,source,build)
+    need(len(current_pilot)==3 and {(current_rows[i]["target"],current_rows[i]["source"][len(source)+1:]) for i in current_pilot}==set(m.PILOT))
+    current_shards=[m.select(str(i),current_rows,current,source,build) for i in range(8)]
+    need([len(x) for x in current_shards]==[21]*7+[19]
+         and [i for x in current_shards for i in x]==list(range(166)))
+    for i,r in enumerate(current_rows):
+        dep=f"/fixture/work/unit-{i:05d}.d"
+        d,a,t=m.commands(r,i,dep,compiler)
+        need(a==r["argv"][:-6]+["-fno-caret-diagnostics"]+r["argv"][-6:]
+             and d==r["argv"][:-6]+["-M","-MF",dep,"-MT",t,r["source"]])
+    bad_current=copy.deepcopy(current)
+    next(r for r in bad_current if r[1]==provision[1])[1]="src/unenrolled.cpp"
+    need(refuse(lambda:m.select("pilot",current_rows,bad_current,source,build))==1)
+    print("CLANG_FS_L0_PROVISION_DELTA_SYNTHETIC rows=166 shards=8 last=19 pilot=3 command_rows=166 refused=1 compiler=NO analysis=NO coverage=UNASSESSED")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))
