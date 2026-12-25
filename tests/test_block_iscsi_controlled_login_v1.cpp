@@ -206,7 +206,36 @@ Bytes replace_field(const Bytes& data,std::string_view before,std::string_view a
   Bytes out(data.begin(),at);out.insert(out.end(),change.begin(),change.end());
   out.insert(out.end(),at+static_cast<std::ptrdiff_t>(needle.size()),data.end());return out;
 }
+void binary_boundaries(){
+  std::size_t positive=0,refused=0;
+  const auto reject=[&](l::View value,std::size_t lo,std::size_t hi){
+    require(!l::binary(value,lo,hi),"bounded hex refusal");++refused;
+  };
+  for(std::size_t n=1;n<=64;++n){
+    std::string text="0x";
+    for(std::size_t i=0;i<n;++i)text.push_back(i%2?'B':'a');
+    l::Binary expected;expected.length=(n+1)/2;
+    std::size_t first=0;
+    if(n%2){expected.data[0]=Byte{0x0a};first=1;}
+    for(std::size_t j=first;j<expected.length;++j)
+      expected.data[j]=n%2?Byte{0xba}:Byte{0xab};
+    require(l::binary(text,expected.length,expected.length)==expected,"bounded exact hex");
+    ++positive;
+    require(l::binary(text,1,32)==expected,"bounded maximum hex");
+    ++positive;
+    auto bad=text;bad[2]='z';reject(bad,1,32);
+    if(n>1){bad=text;bad.back()='z';reject(bad,1,32);}
+    reject(text,expected.length+1,32);
+    reject(text,0,expected.length-1);
+  }
+  reject("0x",0,32);
+  reject("0xa",0,0);
+  reject("0x"+std::string(65,'a'),0,32);
+  reject("0x"+std::string(66,'a'),0,32);
+  require(positive==128&&refused==259,"bounded hex exact census");
+}
 void grammar(){
+  binary_boundaries();
   using l::parse;
   const auto p=fields({"CHAP_C=0bASNFZ4mrze8BI0VniavN7w==","TargetAlias="});
   const auto parsed=parse(p);
@@ -457,8 +486,14 @@ void fragment_bounds(){
    a.bad(a.request(0x87,{}));require(!a.login.controlled_final(),"no excess transition");}
 }
 }
-int main(){
+int main(int argc,char** argv){
   try{
+    if(argc==2&&std::string_view(argv[1])=="--binary-boundaries"){
+      binary_boundaries();
+      std::cout<<"bounded controlled binary hex: valid=128; refused=259; lengths=1..64; no credentials or activation\n";
+      return 0;
+    }
+    require(argc==1,"controlled login argument");
     grammar();positive();bad_headers();bad_after_identity();bad_proofs();bad_operational();
     lifetimes();role_aliases();reentries();final_reentry();fragment_bounds();
     std::cout<<"bounded controlled iSCSI login: sessions=3; positive responses=16; grammar/binary=8/8; "
