@@ -110,11 +110,11 @@ jobs:
           & $git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\qualify_hosted_detached_group.py',32061,'c706b4159a40dc8947271d02aeb5a6dd06abf60a6066f70491fb7918391ec3c3',32632,'8cebf885f68c3612a1c8f37ceae65b7455a8292088ae75dc27b4f573293f1a19'),
+            @('tools\ci\qualify_hosted_detached_group.py',35894,'71bba7c5806cd8089dfff86a3f67822d1e8d7a50111e6edba07bfad01bcf4364',36568,'df391892fc1f8db49f4b733d8c8ad7cc6e0aaad676916e02db9f04bdf069a1aa'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
-            @('tests\test_fixed_file_carrier.cpp',95034,'8e2cf2036236ffe8ecc9225ff6f206a7f1c155e696dafac300a361b354064aee',96882,'ff59a336256dfb0b7f6ad352935f87a56544d398acb28d7343273b21a4da147f'),
+            @('tests\test_fixed_file_carrier.cpp',97230,'84a3569f638a5291ae22066ccaa9c87f5d955f4351b8fa40f2b1a6a9d0993184',99131,'c9e77ea5518806b23258979603b9d484464c582698958585d91144df07a12c3e'),
             @('tests\native_fs_fixture.hpp',13758,'4b7b93f23f38ad87083c24ed2d83007d1c09d63927b85cfb20bc443eb91a12bd',14023,'1f4c05398d0247983269e859bbb1fb6249f1fa96522a741c8ef7cf095eec8bfe'),
             @('src\fixed_file_carrier.hpp',27461,'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7',28040,'4e456b3f073adacd4539d2da0113a8e0b518333c4d4fcdab95ff4d93cc4f8860'),
             @('src\fixed_file_carrier_seed.cpp',34407,'583eeb8e0b0ed5586b5b8780e8c5bbf9994ace44875bc78eca627690df46f13f',35116,'835e21d356a103fb98209db204c812eaabd71652b0dbc4a348c7c26f9d08762c'),
