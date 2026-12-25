@@ -103,7 +103,7 @@ jobs:
           $pins = @(
             @('tools\ci\p0_dokan_fixed_vhd.ps1',34285,'b75bcde4767bfe2d55870244fccfe79a6fb26f617bbe9268e3bb50561e8b0064',34845,'d0b175fa1d7cdc1d2b96a0403c1d1073bf88b455f46344ae2fab9113e9d9ce15'),
             @('src\windows\fixed_carrier_dokan.hpp',37280,'bb0729ac5c1e3339d1e3ecae3d6f15d9f22d787c7bec97a503b69261240e2027',38079,'bff3f57e2e44aecbdacbe2c088d6c31f4b81b91d6155ae1635d83fa70cb6a571'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',42062,'cf1024dc913286e9d1bfa1c74042afebbc147a70491f558095b5cafcc4e9bc10',42854,'964c432f962542fe6bde79acf15c75ec8c3a6c877c627c1d3c32081b5b41166f'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',47691,'d775fc67d9e0ef0f48adc575c2c4fce6c10c187ca0f5be46df8fca1b3364d01b',48592,'8bb0abd1bcdf8b4b9ac7b72880a5031b069ad4744128a6e162d11804523c3768'),
             @('tests\hosted_fixed_vhd_matrix.hpp',37676,'294e8e8827e0bf6d5f474d358453f70a48023a5c02a546e43ec3475b9caaa820',38296,'8f8a711029a321a7d8a8210261f8dca5219e1f3dca678c33bc85fb86f0aa80ce'),
             @('CMakeLists.txt',134604,'125b964867420e8d0ce379269a26579351a07e94a3c074a8d1d04434e2841526',136537,'cc7a4c7e7e5c26c0f3f59af66ade598997ba2bf3a7b044144303cd6716aa0f92'),
             @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e'),

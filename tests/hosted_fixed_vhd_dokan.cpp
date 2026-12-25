@@ -81,6 +81,14 @@ class Handle final {
     if (valid()) CloseHandle(value_);
     value_=value;
   }
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+  void close_probe() {
+    need(valid(),"stock probe held handle");
+    const auto value=std::exchange(value_,INVALID_HANDLE_VALUE);
+    const auto closed=CloseHandle(value)!=FALSE;
+    status(closed?ERROR_SUCCESS:GetLastError(),"CloseHandle-stock-probe");
+  }
+#endif
  private: HANDLE value_;
 };
 
@@ -258,13 +266,20 @@ struct Seed {
   FixedCarrierBinding identity;
   std::string hash;
 };
-Seed import_seed(const fs::path& path,const fs::path& backing,const std::string& expected) {
+Seed import_seed(const fs::path& path,const fs::path& backing,const std::string& expected
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+                 ,const SeedStamp& proven
+#endif
+) {
   // The actual stock producer created the exact named synthetic file in this
   // fresh owned directory and fully detached it before this fixture runs.
   Handle source(CreateFileW(path.c_str(),GENERIC_READ|DELETE,0,nullptr,OPEN_EXISTING,
       FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
   need(source.valid(),"held synthetic seed");
   const auto pre=stamp(source.get());
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+  need(same(pre,proven),"exact stock probe seed identity before import");
+#endif
   auto io=std::make_shared<ObservedBacking>(new_store_file(backing,fixture_contract));
   auto writer=NativeFilesystemWriter::initialize_indexed(PagedObjectStoreWriter::create_mirrored(
           io,identity(),limits,encoding,PagedStoreBankLayout::compact));
@@ -308,24 +323,95 @@ FixedCarrierBinding cold_binding(const fs::path& backing,const FixedCarrierBindi
   return b;
 }
 
+// One exact stock VHD open request and identity check. The ARM64-only
+// differential and the existing carrier attach use this same implementation.
+void open_checked_vhd(Handle& handle,const fs::path& path,const GUID& id,bool read_only) {
+  VIRTUAL_STORAGE_TYPE type{VIRTUAL_STORAGE_TYPE_DEVICE_VHD,VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT};
+  OPEN_VIRTUAL_DISK_PARAMETERS open{};open.Version=OPEN_VIRTUAL_DISK_VERSION_1;
+  open.Version1.RWDepth=OPEN_VIRTUAL_DISK_RW_DEPTH_DEFAULT;
+  HANDLE h=INVALID_HANDLE_VALUE;
+  const auto access=static_cast<VIRTUAL_DISK_ACCESS_MASK>(VIRTUAL_DISK_ACCESS_GET_INFO|VIRTUAL_DISK_ACCESS_DETACH|
+       (read_only?VIRTUAL_DISK_ACCESS_ATTACH_RO:VIRTUAL_DISK_ACCESS_ATTACH_RW));
+  status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"OpenVirtualDisk");
+  handle.reset(h);
+  GET_VIRTUAL_DISK_INFO info{};info.Version=GET_VIRTUAL_DISK_INFO_IDENTIFIER;
+  ULONG extent=sizeof(info);
+  status(GetVirtualDiskInformation(handle.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-identifier");
+  need(IsEqualGUID(id,info.Identifier),"exact stock VHD identifier");
+  info={};info.Version=GET_VIRTUAL_DISK_INFO_SIZE;extent=sizeof(info);
+  status(GetVirtualDiskInformation(handle.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-size");
+  need(info.Size.VirtualSize==image_bytes&&info.Size.SectorSize==512,"exact stock VHD geometry");
+}
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+// An open-only control on the exact already-detached ordinary seed file.
+// Never AttachVirtualDisk, write, or rename the stock seed here.
+SeedStamp observe_stock_seed(const fs::path& path,const std::string& expected) {
+  Handle source(CreateFileW(path.c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,
+      FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
+  need(source.valid(),"held stock probe seed");
+  const auto pre=stamp(source.get());
+  Sha256 h;
+  for(std::uint64_t at=0;at<seed_bytes;){
+    const auto amount=static_cast<std::uint32_t>((std::min)(std::uint64_t(piece),seed_bytes-at));
+    Bytes bytes(amount);read_exact(source.get(),at,bytes);h.add(bytes);at+=amount;
+  }
+  need(h.final()==expected&&same(pre,stamp(source.get())),"exact full stock probe seed");
+  source.close_probe();
+  return pre;
+}
+SeedStamp probe_ordinary_stock_vhd(const fs::path& path,const GUID& id,const std::string& expected) {
+  phase="arm64-stock-seed-before-open";
+  const auto before=observe_stock_seed(path,expected);
+  phase="arm64-stock-seed-open-only";
+  Handle stock;
+  open_checked_vhd(stock,path,id,false);
+  stock.close_probe();
+  phase="arm64-stock-seed-after-open";
+  const auto after=observe_stock_seed(path,expected);
+  need(same(before,after),"unchanged ordinary stock VHD after open-only");
+  std::cout<<"H4_STOCK_SEED_OPEN state=PASS bytes="<<seed_bytes
+           <<" id_geometry=EXACT sha256="<<expected
+           <<" handle_retired=YES unchanged=YES attach=NO"<<std::endl;
+  return after;
+}
+
+// Metadata only on the exact owned mounted carrier root. Results do not
+// authorize a different path, flags, filesystem identity, or provider.
+void observe_carrier_volume(const fs::path& carrier) {
+  const auto parent=carrier.parent_path();
+  need(carrier.filename()==L"carrier.vhd"&&carrier.is_absolute()&&parent.filename()==L"mount-rw",
+       "exact ARM64 carrier metadata role");
+  const auto root=parent.native()+L"\\";
+  need(root.size()<512,"carrier metadata path bound");
+  std::array<wchar_t,512> observed{};
+  const auto path_ok=GetVolumePathNameW(root.c_str(),observed.data(),static_cast<DWORD>(observed.size()))!=FALSE;
+  const auto path_error=path_ok?ERROR_SUCCESS:GetLastError();
+  const auto path_end=std::find(observed.begin(),observed.end(),L'\0');
+  const auto root_exact=path_ok&&path_end!=observed.end()&&equal_path(root,
+       std::wstring_view(observed.data(),static_cast<std::size_t>(path_end-observed.begin())));
+  std::array<wchar_t,MAX_PATH+1> filesystem{};
+  DWORD maximum=0,flags=0;
+  const auto info_ok=GetVolumeInformationW(root.c_str(),nullptr,0,nullptr,&maximum,&flags,
+      filesystem.data(),static_cast<DWORD>(filesystem.size()))!=FALSE;
+  const auto info_error=info_ok?ERROR_SUCCESS:GetLastError();
+  const auto fs_end=std::find(filesystem.begin(),filesystem.end(),L'\0');
+  const auto fs_name=std::wstring_view(filesystem.data(),static_cast<std::size_t>(fs_end-filesystem.begin()));
+  const auto fs_kind=!info_ok||fs_end==filesystem.end()?"UNASSESSED":
+      equal_path(fs_name,L"FlitzCarrier")?"FLITZ_CARRIER":
+      equal_path(fs_name,L"NTFS")?"NTFS":equal_path(fs_name,L"ReFS")?"REFS":"OTHER";
+  const auto drive=GetDriveTypeW(root.c_str());
+  std::cout<<"H4_CARRIER_VOLUME path_ok="<<(path_ok?1:0)<<" path_error="<<path_error
+           <<" root_exact="<<(root_exact?1:0)<<" info_ok="<<(info_ok?1:0)
+           <<" info_error="<<info_error<<" filesystem="<<fs_kind
+           <<" flags="<<(info_ok?flags:0)<<" max_component="<<(info_ok?maximum:0)
+           <<" drive_type="<<drive<<std::endl;
+}
+#endif
+
 class ConnectedDisk final {
  public:
   ConnectedDisk(const fs::path& path,const GUID& id,bool read_only) {
-    VIRTUAL_STORAGE_TYPE type{VIRTUAL_STORAGE_TYPE_DEVICE_VHD,VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT};
-    OPEN_VIRTUAL_DISK_PARAMETERS open{};open.Version=OPEN_VIRTUAL_DISK_VERSION_1;
-    open.Version1.RWDepth=OPEN_VIRTUAL_DISK_RW_DEPTH_DEFAULT;
-    HANDLE h=INVALID_HANDLE_VALUE;
-    const auto access=static_cast<VIRTUAL_DISK_ACCESS_MASK>(VIRTUAL_DISK_ACCESS_GET_INFO|VIRTUAL_DISK_ACCESS_DETACH|
-         (read_only?VIRTUAL_DISK_ACCESS_ATTACH_RO:VIRTUAL_DISK_ACCESS_ATTACH_RW));
-    status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"OpenVirtualDisk");
-    handle_.reset(h);
-    GET_VIRTUAL_DISK_INFO info{};info.Version=GET_VIRTUAL_DISK_INFO_IDENTIFIER;
-    ULONG extent=sizeof(info);
-    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-identifier");
-    need(IsEqualGUID(id,info.Identifier),"exact stock VHD identifier");
-    info={};info.Version=GET_VIRTUAL_DISK_INFO_SIZE;extent=sizeof(info);
-    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-size");
-    need(info.Size.VirtualSize==image_bytes&&info.Size.SectorSize==512,"exact stock VHD geometry");
+    open_checked_vhd(handle_,path,id,read_only);
     ATTACH_VIRTUAL_DISK_PARAMETERS attach{};attach.Version=ATTACH_VIRTUAL_DISK_VERSION_1;
     const auto flags=static_cast<ATTACH_VIRTUAL_DISK_FLAG>(ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER|
          (read_only?ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY:0));
@@ -432,6 +518,22 @@ class Mount final {
       }
       need(!callback_.counters().lifecycle_fault,"exact mount role");
       std::cout<<"H2_PROVIDER_MOUNT phase="<<phase<<" state=PASS"<<std::endl;
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+      if(!read_only&&std::string_view(phase)=="h3-carrier-rw"){
+        const auto census=[&]{
+          return callback_.observe_open_audit([](std::size_t,const DokanFixedCarrier::OpenTrace&){});
+        };
+        const auto before=census();
+        observe_carrier_volume(file());
+        const auto after=census();
+        // These are bounded snapshots, not proof of attribution of a later
+        // callback to any particular asynchronous native request.
+        std::cout<<"H4_METADATA_CREATE_CENSUS before_reserved="<<before.reserved
+                 <<" before_complete="<<before.complete<<" before_limit="<<(before.limit?1:0)
+                 <<" after_reserved="<<after.reserved<<" after_complete="<<after.complete
+                 <<" after_limit="<<(after.limit?1:0)<<std::endl;
+      }
+#endif
     } catch (...) {
       if(instance_) unknown_retirement();
       throw;
@@ -654,8 +756,15 @@ int wmain(int argc,wchar_t** argv){
     need(GetDiskFreeSpaceExW(stage.c_str(),&available,nullptr,nullptr)&&available.QuadPart>=3ULL*1024*1024*1024,
          "bounded physical fixture reserve");
     need(store_zstd_available()&&store_zstd_version()==10600&&store_lz4_available(),"same qualified current codecs");
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+    const auto proven_seed=probe_ordinary_stock_vhd(seed,id,ascii(hashtext));
+#endif
     phase="import-stock-seed";
-    auto seeded=import_seed(seed,backing,ascii(hashtext));
+    auto seeded=import_seed(seed,backing,ascii(hashtext)
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+                            ,proven_seed
+#endif
+    );
     auto bind=cold_binding(backing,seeded.identity,&seeded.hash);
     need(bind.sequence==seeded.identity.sequence&&bind.generation==seeded.identity.generation,"exact initial cold");
     auto expected=initial_payload();
