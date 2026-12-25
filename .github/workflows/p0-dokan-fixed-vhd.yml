@@ -92,9 +92,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_dokan_fixed_vhd.ps1',33902,'b75c228e068763b3910990c72a1a4bd7f9bc0ee0a7f1c6dbeacf47b2e74216ba',34457,'3a2494594485507ed33d77157958cc60607cded023da92906bffba1a65bf214c'),
-            @('src\windows\fixed_carrier_dokan.hpp',27158,'c9957e1e4bb72d3970a7a3e7bd99243ad70b954e2921264dd91d670a8149411a',27758,'9c8da157a4d398b9f74327e80dac83cd7e0a7470b120c5838ad2df6db9ede30a'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',33797,'1092f3b389084190a1a1b10780bb75b9594206d90c2bbbdb95f90deae55ab7a1',34439,'dc4b77de0d74e8a1907aefe1867238d13c04e4fe477dc474d656fc3d954ceed7'),
-            @('CMakeLists.txt',133784,'57bdc5f8121afac572bc31745e475eb93d438656e562f207fe6e5f8071472193',135705,'48c32b9d9778b15ffa96ffee0486de74af5553a3b2690d6414c8516170d2b8e0'),
+            @('src\windows\fixed_carrier_dokan.hpp',31518,'a3ea57d0830125fe5662022a2609ddb198b567b4ffef3481f4d4cfa3753a6b87',32203,'8781a77f8560586bb745796556ef93eeca59b7f1c8a8319af5d755a0c0d62540'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',35539,'c1b0b8174074425c2c6c730473667d799110943bf651ad4b23c47fcffca9468f',36205,'6b878681f64f9f90a9346861f36081106b072528aa455aea33418945187f533c'),
+            @('CMakeLists.txt',134052,'9ace3980b7e4031b2ff87027880d24d49d3f7ad0319d96f23bbcff07fca3cc25',135977,'2f133068db5fa355ccc3df1c700957313a96bc6104963b72dd2200922f329f7e'),
             @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e')
           )
           foreach ($pin in $pins) {

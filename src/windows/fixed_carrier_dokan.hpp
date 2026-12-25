@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -53,6 +54,25 @@ class DokanFixedCarrier final {
     NTSTATUS status=STATUS_INTERNAL_ERROR;
     std::uint64_t sequence=0, generation=0;
   };
+  // One bounded, immutable create decision per admitted audit index. The
+  // observer copies only release-published complete rows even if retirement
+  // is unknown; no caller SIDs, names, process IDs or arbitrary strings.
+  enum class Requestor : std::uint32_t { unchecked, no_token, token_info, foreign, owner, system };
+  enum class OpenReason : std::uint32_t {
+    unknown_name, disposition, options, share, prior_context, delete_pending,
+    requestor, directory_mismatch, unsupported_access, write_protect,
+    append_without_write, unavailable, sharing, context_limit, granted, exception
+  };
+  struct OpenTrace {
+    std::uint32_t kind=0, access=0, mapped=0, options=0, share=0, disposition=0, flags=0;
+    bool mapped_valid=false;
+    Requestor requestor=Requestor::unchecked;
+    OpenReason reason=OpenReason::exception;
+    NTSTATUS status=STATUS_INTERNAL_ERROR;
+  };
+  struct OpenAuditSummary { std::size_t reserved=0, complete=0; bool limit=false; };
+  static constexpr std::size_t open_audit_capacity=256;
+
   struct Counters {
     std::uint64_t reads = 0, writes = 0, written = 0;
     std::uint64_t named_flush = 0, committed_flush = 0, failed_flush = 0;
@@ -168,6 +188,22 @@ class DokanFixedCarrier final {
     const std::lock_guard lock(mutex_);
     return {trace_.begin(),trace_.begin()+static_cast<std::ptrdiff_t>(trace_count_)};
   }
+  // Each index is published exactly once. Acquire reads establish the entire
+  // immutable row, including when some callbacks have not yet retired.
+  // Incomplete or saturated census can never be treated as normal retirement.
+  template<class Report>
+  OpenAuditSummary observe_open_audit(Report&& report) const {
+    OpenAuditSummary result;
+    result.reserved=open_reserved_.load(std::memory_order_acquire);
+    for (std::size_t i=0;i<result.reserved;++i) {
+      const auto& slot=open_audit_[i];
+      if (!slot.complete.load(std::memory_order_acquire)) continue;
+      report(i,slot.row);
+      ++result.complete;
+    }
+    result.limit=open_limit_.load(std::memory_order_acquire);
+    return result;
+  }
   std::size_t active_contexts() const {
     const std::lock_guard lock(mutex_);
     return static_cast<std::size_t>(std::ranges::count_if(contexts_, [](const Context& c) {
@@ -208,14 +244,35 @@ class DokanFixedCarrier final {
     return n <= target.size() && CopySid(static_cast<DWORD>(target.size()),target.data(),user->User.Sid);
   }
 
-  bool requestor(PDOKAN_FILE_INFO info) const noexcept {
+  Requestor requestor(PDOKAN_FILE_INFO info) const noexcept {
     const auto token = DokanOpenRequestorToken(info);
-    if (!token || token == INVALID_HANDLE_VALUE) return false;
+    if (!token || token == INVALID_HANDLE_VALUE) return Requestor::no_token;
     alignas(SID) Sid actual{};
     const auto ok = token_sid(token, actual);
     CloseHandle(token);
-    return ok && (EqualSid(actual.data(), const_cast<std::byte*>(owner_sid_.data())) ||
-                  EqualSid(actual.data(), const_cast<std::byte*>(system_sid_.data())));
+    if (!ok) return Requestor::token_info;
+    if (EqualSid(actual.data(), const_cast<std::byte*>(owner_sid_.data()))) return Requestor::owner;
+    if (EqualSid(actual.data(), const_cast<std::byte*>(system_sid_.data()))) return Requestor::system;
+    return Requestor::foreign;
+  }
+
+  std::size_t reserve_open_audit() noexcept {
+    auto index=open_reserved_.load(std::memory_order_relaxed);
+    for (;;) {
+      if (index==open_audit_capacity) {
+        open_limit_.store(true,std::memory_order_release);
+        return open_audit_capacity;
+      }
+      if (open_reserved_.compare_exchange_weak(index,index+1,std::memory_order_acq_rel,
+                                              std::memory_order_relaxed)) return index;
+    }
+  }
+  NTSTATUS finish_open_audit(std::size_t i,OpenTrace row,NTSTATUS status,OpenReason reason) noexcept {
+    row.status=status;row.reason=reason;
+    auto& slot=open_audit_[i];
+    slot.row=row;
+    slot.complete.store(true,std::memory_order_release);
+    return status;
   }
 
   static DokanFixedCarrier* owner(PDOKAN_FILE_INFO f) noexcept {
@@ -267,9 +324,20 @@ class DokanFixedCarrier final {
       PDOKAN_FILE_INFO f) noexcept {
     auto* a = owner(f);
     if (!a) return STATUS_INVALID_HANDLE;
+    const auto audit=a->reserve_open_audit();
+    if (audit==open_audit_capacity) return STATUS_INSUFFICIENT_RESOURCES;
+    OpenTrace row;
+    row.access=access;row.options=create_options;row.share=share;row.disposition=disposition;
+    row.flags=(f->PagingIo?1U:0U)|(f->SynchronousIo?2U:0U)|(f->Nocache?4U:0U)|
+        (f->WriteToEndOfFile?8U:0U)|(f->IsDirectory?16U:0U)|(f->DeletePending?32U:0U)|
+        (f->Context?64U:0U);
+    const auto done=[&](NTSTATUS status,OpenReason reason) noexcept {
+      return a->finish_open_audit(audit,row,status,reason);
+    };
     try {
       const auto k = kind(path);
-      if (k == Kind::unknown) return STATUS_OBJECT_NAME_NOT_FOUND;
+      row.kind=static_cast<std::uint32_t>(k);
+      if (k == Kind::unknown) return done(STATUS_OBJECT_NAME_NOT_FOUND,OpenReason::unknown_name);
       // NT FILE_OPEN (1); all create/overwrite/supersede dispositions refuse.
       // No FILE_DELETE_ON_CLOSE (0x1000), FILE_OPEN_BY_FILE_ID (0x2000),
       // FILE_OPEN_REPARSE_POINT (0x200000), or unrecognized create option.
@@ -277,24 +345,37 @@ class DokanFixedCarrier final {
           0x00000008U | 0x00000010U | 0x00000020U | 0x00000040U |
           0x00000080U | 0x00000100U | 0x00000200U | 0x00000400U |
           0x00000800U | 0x00004000U | 0x00008000U;
-      if (disposition != 1 || (create_options & ~options) || (share & ~share_mask) ||
-          f->Context || f->DeletePending || !a->requestor(f)) return STATUS_ACCESS_DENIED;
+      if (disposition != 1) return done(STATUS_ACCESS_DENIED,OpenReason::disposition);
+      if (create_options & ~options) return done(STATUS_ACCESS_DENIED,OpenReason::options);
+      if (share & ~share_mask) return done(STATUS_ACCESS_DENIED,OpenReason::share);
+      if (f->Context) return done(STATUS_ACCESS_DENIED,OpenReason::prior_context);
+      if (f->DeletePending) return done(STATUS_ACCESS_DENIED,OpenReason::delete_pending);
+      row.requestor=a->requestor(f);
+      if (row.requestor!=Requestor::owner && row.requestor!=Requestor::system)
+        return done(STATUS_ACCESS_DENIED,OpenReason::requestor);
       if ((k==Kind::root && (create_options & 0x40)) ||
           (k==Kind::file && ((create_options & 1) || f->IsDirectory)))
-        return k==Kind::root ? STATUS_FILE_IS_A_DIRECTORY : STATUS_NOT_A_DIRECTORY;
+        return done(k==Kind::root ? STATUS_FILE_IS_A_DIRECTORY : STATUS_NOT_A_DIRECTORY,
+                    OpenReason::directory_mismatch);
       GENERIC_MAPPING map{FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_GENERIC_EXECUTE, FILE_ALL_ACCESS};
       MapGenericMask(&access,&map);
+      row.mapped=access;row.mapped_valid=true;
       // Traversal of the one root directory is admitted; file execution
       // and destructive/security changes are never granted.
       const ACCESS_MASK allowed = permitted | (k==Kind::root ? FILE_TRAVERSE : 0U);
-      if ((access & ~allowed) || ((k==Kind::root || a->read_only_) && (access & writing)) ||
-          ((access & FILE_APPEND_DATA) && !(access & FILE_WRITE_DATA))) return STATUS_ACCESS_DENIED;
+      if (access & ~allowed) return done(STATUS_ACCESS_DENIED,OpenReason::unsupported_access);
+      if ((k==Kind::root || a->read_only_) && (access & writing))
+        return done(STATUS_ACCESS_DENIED,OpenReason::write_protect);
+      if ((access & FILE_APPEND_DATA) && !(access & FILE_WRITE_DATA))
+        return done(STATUS_ACCESS_DENIED,OpenReason::append_without_write);
       const std::lock_guard lock(a->mutex_);
-      if (!a->ready()) return STATUS_IO_DEVICE_ERROR;
+      if (!a->ready()) return done(STATUS_IO_DEVICE_ERROR,OpenReason::unavailable);
       for (const auto& c:a->contexts_)
-        if (c.id && c.kind==k && !shared(c,access,share)) return STATUS_SHARING_VIOLATION;
+        if (c.id && c.kind==k && !shared(c,access,share))
+          return done(STATUS_SHARING_VIOLATION,OpenReason::sharing);
       auto slot=std::ranges::find_if(a->contexts_,[](const Context& c){return !c.id;});
-      if (slot==a->contexts_.end() || !a->next_id_) return STATUS_INSUFFICIENT_RESOURCES;
+      if (slot==a->contexts_.end() || !a->next_id_)
+        return done(STATUS_INSUFFICIENT_RESOURCES,OpenReason::context_limit);
       slot->id=a->next_id_++;
       slot->kind=k;
       slot->access=access;
@@ -302,9 +383,9 @@ class DokanFixedCarrier final {
       slot->cleaned=false;
       f->Context=slot->id;
       f->IsDirectory=static_cast<UCHAR>(k==Kind::root);
-      return STATUS_SUCCESS;
+      return done(STATUS_SUCCESS,OpenReason::granted);
     } catch (...) {
-      return STATUS_IO_DEVICE_ERROR;
+      return done(STATUS_IO_DEVICE_ERROR,OpenReason::exception);
     }
   }
 
@@ -592,6 +673,10 @@ class DokanFixedCarrier final {
   // Finite hosted observation; reaching the cap refuses rather than drops evidence.
   std::vector<Trace> trace_;
   std::size_t trace_count_=0;
+  struct OpenAuditSlot { OpenTrace row{}; std::atomic<bool> complete{false}; };
+  std::array<OpenAuditSlot,open_audit_capacity> open_audit_{};
+  std::atomic<std::size_t> open_reserved_{0};
+  std::atomic<bool> open_limit_{false};
   // Synthetic outer mount-local timestamps, not the inner NTFS metadata.
   FILETIME creation_{}, access_time_{}, write_time_{};
   mutable std::mutex mutex_;

@@ -47,10 +47,13 @@ constexpr std::wstring_view guest_name=L"flitz-owned-baseline.bin";
 const char* phase="host";
 
 void need(bool good,const char* why) { if (!good) throw std::runtime_error(why); }
-void status(DWORD code,const char* why) {
+void status(DWORD code,const char* operation) {
+  // Every caller supplies one fixed Virtual Disk API role, never a path.
+  std::cout<<"H2_VIRTUAL_DISK phase="<<phase<<" operation="<<operation
+           <<" code="<<code<<std::endl;
   if(code!=ERROR_SUCCESS){
-    std::cerr<<"H2_WIN32_REFUSAL phase="<<phase<<" code="<<code<<"\n";
-    throw std::runtime_error(why);
+    std::cerr<<"H2_WIN32_REFUSAL phase="<<phase<<" operation="<<operation<<" code="<<code<<"\n";
+    throw std::runtime_error(operation);
   }
 }
 class Handle final {
@@ -302,23 +305,23 @@ class ConnectedDisk final {
     HANDLE h=INVALID_HANDLE_VALUE;
     const auto access=static_cast<VIRTUAL_DISK_ACCESS_MASK>(VIRTUAL_DISK_ACCESS_GET_INFO|VIRTUAL_DISK_ACCESS_DETACH|
          (read_only?VIRTUAL_DISK_ACCESS_ATTACH_RO:VIRTUAL_DISK_ACCESS_ATTACH_RW));
-    status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"open virtual disk");
+    status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"OpenVirtualDisk");
     handle_.reset(h);
     GET_VIRTUAL_DISK_INFO info{};info.Version=GET_VIRTUAL_DISK_INFO_IDENTIFIER;
     ULONG extent=sizeof(info);
-    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"VHD identity");
+    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-identifier");
     need(IsEqualGUID(id,info.Identifier),"exact stock VHD identifier");
     info={};info.Version=GET_VIRTUAL_DISK_INFO_SIZE;extent=sizeof(info);
-    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"VHD size");
+    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-size");
     need(info.Size.VirtualSize==image_bytes&&info.Size.SectorSize==512,"exact stock VHD geometry");
     ATTACH_VIRTUAL_DISK_PARAMETERS attach{};attach.Version=ATTACH_VIRTUAL_DISK_VERSION_1;
     const auto flags=static_cast<ATTACH_VIRTUAL_DISK_FLAG>(ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER|
          (read_only?ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY:0));
-    status(AttachVirtualDisk(handle_.get(),nullptr,flags,0,&attach,nullptr),"normal VHD attach");
+    status(AttachVirtualDisk(handle_.get(),nullptr,flags,0,&attach,nullptr),"AttachVirtualDisk");
     attached_=true;
     std::array<wchar_t,256> path_buffer{};
     ULONG bytes=sizeof(path_buffer);
-    status(GetVirtualDiskPhysicalPath(handle_.get(),&bytes,path_buffer.data()),"own physical path");
+    status(GetVirtualDiskPhysicalPath(handle_.get(),&bytes,path_buffer.data()),"GetVirtualDiskPhysicalPath");
     constexpr std::wstring_view prefix=L"\\\\.\\PhysicalDrive";
     std::wstring_view actual(path_buffer.data());
     need(actual.starts_with(prefix)&&actual.size()>prefix.size()&&actual.size()<=prefix.size()+10,"own disk role");
@@ -337,7 +340,7 @@ class ConnectedDisk final {
   DWORD disk()const noexcept{return disk_;}
   void detach(){
     need(attached_,"own attachment");
-    status(DetachVirtualDisk(handle_.get(),DETACH_VIRTUAL_DISK_FLAG_NONE,0),"normal own detach");
+    status(DetachVirtualDisk(handle_.get(),DETACH_VIRTUAL_DISK_FLAG_NONE,0),"DetachVirtualDisk");
     attached_=false;
     handle_.reset();
   }
@@ -416,6 +419,7 @@ class Mount final {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
       need(!callback_.counters().lifecycle_fault,"exact mount role");
+      std::cout<<"H2_PROVIDER_MOUNT phase="<<phase<<" state=PASS"<<std::endl;
     } catch (...) {
       if(instance_) unknown_retirement();
       throw;
@@ -431,6 +435,8 @@ class Mount final {
     need(DokanWaitForFileSystemClosed(instance_,30000)==WAIT_OBJECT_0&&!DokanIsFileSystemRunning(instance_),
         "known outer retirement");
     DokanCloseHandle(instance_);instance_=nullptr;
+    const auto open_audit=report_open_audit(role);
+    need(!open_audit.limit&&open_audit.complete==open_audit.reserved,"complete bounded create census");
     const auto c=callback_.counters();
     need(c.mounted&&c.unmounted&&!c.lifecycle_fault&&callback_.active_contexts()==0&&c.cleanup==c.close,
          "known callback lifetime");
@@ -451,7 +457,25 @@ class Mount final {
              <<" cleanup="<<c.cleanup<<" close="<<c.close<<"\n";
   }
  private:
-  [[noreturn]] static void unknown_retirement() noexcept {
+  // Only release-published immutable rows are copied. The unknown branch
+  // cannot wait on a callback, dereference a caller token, or claim completeness.
+  // Complete retirement still requires every allocated row and no overflow.
+  DokanFixedCarrier::OpenAuditSummary report_open_audit(const char* role) const {
+    const auto audit=callback_.observe_open_audit([&](std::size_t i,const DokanFixedCarrier::OpenTrace& t){
+      std::cout<<"H2_OPEN_AUDIT arm="<<role<<" index="<<i<<" kind="<<t.kind
+               <<" access="<<t.access<<" mapped="<<t.mapped<<" mapped_valid="<<(t.mapped_valid?1:0)
+               <<" options="<<t.options<<" share="<<t.share<<" disposition="<<t.disposition
+               <<" flags="<<t.flags<<" requestor="<<static_cast<std::uint32_t>(t.requestor)
+               <<" reason="<<static_cast<std::uint32_t>(t.reason)
+               <<" status="<<static_cast<std::uint32_t>(t.status)<<"\n";
+    });
+    std::cout<<"H2_OPEN_CENSUS arm="<<role<<" reserved="<<audit.reserved
+             <<" complete="<<audit.complete<<" limit="<<(audit.limit?1:0)<<std::endl;
+    return audit;
+  }
+  [[noreturn]] void unknown_retirement() noexcept {
+    try { (void)report_open_audit("unknown"); }
+    catch (...) { std::cerr<<"H2_OPEN_CENSUS arm=unknown state=UNASSESSED\n"; }
     std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=HOLD stage="<<phase<<" retirement=UNKNOWN\n";
     std::cerr.flush();std::cout.flush();
     ExitProcess(78);
