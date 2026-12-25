@@ -119,14 +119,26 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_v5(self):
+    def historical_v6(self):
         static = copy.deepcopy(self.static)
+        doc = copy.deepcopy(self.doc)
+        path = ".github/workflows/p0-fixed-carrier-seed-export-push.yml"
+        doc["rows"] = [row for row in doc["rows"] if row[0] != path]
+        doc["transition"] = {
+            "before_shape_sha256": "6ecca6a8bac2a15020994bd0008777cbb9f2931f63f2faa71f2a63001a22f46b",
+            "current_shape_sha256": "73dad37cffd86f247714ede8f08465efabe3b8b31dcb838fabc2f256df85422b",
+            "added": ["docs/STORE_PRIVACY_READINESS.md", M.H9B_HEADER_ADDITIONS[0]],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_v5(self):
+        doc, static = self.historical_v6()
         static["schema"] = "flitz-fs-clang-l0-material-enrollment-v5"
         del static["configuration"]["worker_transport_header_additions"]
         header = M.H9B_HEADER_ADDITIONS[0]
         for role in ("material", "conventional"):
             static[role] = [row for row in static[role] if row[0] != header]
-        doc = copy.deepcopy(self.doc)
         doc["rows"] = [row for row in doc["rows"] if row[0] not in {header, "docs/STORE_PRIVACY_READINESS.md"}]
         doc["transition"] = {
           "before_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
@@ -164,12 +176,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1920)
+        self.assertEqual(len(rows), 1921)
         self.assertEqual(len(static["material"]), 475)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 191)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1222)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1223)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -252,17 +264,19 @@ class RouteTests(unittest.TestCase):
     def test_exact_worker_transport_header_and_privacy_transition(self):
         old_doc, old_static = self.historical_v5()
         before = leaves_for(old_doc, old_static)
+        doc, static = self.historical_v6()
+        current = leaves_for(doc, static)
         header = M.H9B_HEADER_ADDITIONS[0]
         privacy = "docs/STORE_PRIVACY_READINESS.md"
         expected = sorted([header, privacy])
-        self.assertEqual(self.doc["transition"]["added"], expected)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+        self.assertEqual(doc["transition"]["added"], expected)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
                          R.digest(R.shape_bytes(shape(before))))
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
-                         R.digest(R.shape_bytes(shape(self.base))))
-        current = self.content_change(self.policy_role, "LICENSING.md",
-                                      "tools/ci/clang_fs_l0_material_enrollment.json")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(current))))
+        for path in (self.policy_role, "LICENSING.md", "tools/ci/clang_fs_l0_material_enrollment.json"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 5, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
         observed = {p: role for p, _, role in self.doc["rows"]}
@@ -271,6 +285,24 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(self.classify(self.content_change(header))["roster"], [[header, "MATERIAL"]])
         follow = self.classify(self.content_change(privacy))
         self.assertEqual((follow["decision"], follow["docs"], follow["selected"]), ("NOT_SELECTED", 1, 0))
+
+    def test_exact_seed_export_push_route_transition(self):
+        path = ".github/workflows/p0-fixed-carrier-seed-export-push.yml"
+        old_doc, old_static = self.historical_v6()
+        before = leaves_for(old_doc, old_static)
+        self.assertEqual(self.doc["transition"]["added"], [path])
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(before))))
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(self.base))))
+        current = self.content_change(self.policy_role, "LICENSING.md")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 3, True))
+        self.assertEqual([row for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"],
+                         [[path, "ENROLLED_TRANSITION"]])
+        self.assertEqual({p: role for p, _, role in self.doc["rows"]}[path], "OTHER_SELECTED")
+        follow = self.classify(self.content_change(path))
+        self.assertEqual((follow["decision"], follow["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))
