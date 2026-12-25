@@ -172,6 +172,244 @@ void h8_preflight_refusals(const fs::path& stage,const GUID& id,std::wstring_vie
   std::cout<<"H8_INERT_ADMISSION state=PASS cases=9 attempts=18 stock_api_observations=0"
            <<" sticky_unknown=YES mount=NO"<<std::endl;
 }
+// All observations below are authored values; none performs a native API,
+// process, transport, mount or storage operation. Only the exact state and
+// receipt admission logic is exercised. Native H8A arms remain separate.
+void h8b_inert_worker_retirement() {
+  using Phase=FixedCarrierRetirementPhase;
+  using Result=FixedCarrierRetirementResult;
+  using Mode=FixedCarrierRetirementMode;
+  using Fault=FixedCarrierRetirementFault;
+  using Drain=FixedCarrierRetirementDrain;
+  using Exit=FixedCarrierWorkerExit;
+  FixedCarrierRetirementBinding binding;
+  binding.lease.attempt[0]=std::byte{1};
+  binding.lease.worker=101;binding.lease.supervisor=102;binding.lease.backing=103;
+  binding.initial.image[0]=std::byte{2};binding.initial.inode=3;
+  binding.initial.sequence=7;binding.initial.generation=14;binding.initial.data_bytes=image_bytes;
+  binding.initial.trailer[0]=std::byte{3};
+  binding.disk.identifier=GUID{0x81724311U,0x5221U,0x3713U,{1,2,3,4,5,6,7,8}};
+  binding.disk.bytes=image_bytes;
+  Digest digest{},terminal{};digest[0]=std::byte{4};terminal[0]=std::byte{5};
+
+  // Each negative advances only the same preceding sequence of valid
+  // authored observations. It then verifies the exact sticky UNKNOWN
+  // result and refusal of a later otherwise-correct transition.
+  enum class Defect {
+    none, bad_lease, bad_geometry, bad_binding, bad_mode,
+    wrong_order, foreign_attach, wrong_attach_state, wrong_attach_disk, unbound_volume,
+    external_hold, duplicate_attach,
+    guest_live, wrong_frontier, rolled_frontier, half_advance, wrong_readonly, unknown_fault,
+    active_vhd, unclosed_vhd, bad_busy, bad_pending, bad_cleaned, bad_close,
+    drain_fault, drain_regression, drain_ceiling,
+    unconfirmed_remove, unconfirmed_wait, provider_running, unclosed_provider, still_mounted,
+    lifecycle_fault, cross_context, incomplete_audit, audit_limit,
+    nonzero_close, bad_checkpoint, fenced_healthy, wrong_receipt, fault_as_healthy,
+    missing_fault, wrong_fault_receipt, empty_receipt,
+    early_exit, forced_exit, cancelled_exit, bad_exit, foreign_worker, supervisor_live,
+    incomplete_transport, wrong_final_receipt, cold_not_independent, cold_unhealthy,
+    cold_pending, cold_partial, cold_future, cold_wrong_image, cold_wrong_footer, cold_wrong_digest
+  };
+  constexpr std::array negatives{
+    Defect::bad_lease,Defect::bad_geometry,Defect::bad_binding,Defect::bad_mode,
+    Defect::wrong_order,Defect::foreign_attach,Defect::wrong_attach_state,Defect::wrong_attach_disk,
+    Defect::unbound_volume,Defect::external_hold,Defect::duplicate_attach,Defect::guest_live,
+    Defect::wrong_frontier,Defect::rolled_frontier,
+    Defect::half_advance,Defect::wrong_readonly,Defect::unknown_fault,Defect::active_vhd,
+    Defect::unclosed_vhd,Defect::bad_busy,Defect::bad_pending,Defect::bad_cleaned,
+    Defect::bad_close,Defect::drain_fault,Defect::drain_regression,Defect::drain_ceiling,
+    Defect::unconfirmed_remove,Defect::unconfirmed_wait,Defect::provider_running,
+    Defect::unclosed_provider,Defect::still_mounted,Defect::lifecycle_fault,
+    Defect::cross_context,Defect::incomplete_audit,Defect::audit_limit,Defect::nonzero_close,
+    Defect::bad_checkpoint,Defect::fenced_healthy,Defect::wrong_receipt,Defect::fault_as_healthy,
+    Defect::missing_fault,Defect::wrong_fault_receipt,Defect::empty_receipt,Defect::early_exit,
+    Defect::forced_exit,Defect::cancelled_exit,Defect::bad_exit,Defect::foreign_worker,
+    Defect::supervisor_live,Defect::incomplete_transport,Defect::wrong_final_receipt,
+    Defect::cold_not_independent,Defect::cold_unhealthy,Defect::cold_pending,Defect::cold_partial,
+    Defect::cold_future,Defect::cold_wrong_image,Defect::cold_wrong_footer,Defect::cold_wrong_digest};
+  static_assert(negatives.size()==59);
+  const auto exercise=[&](Mode mode,Fault fault,Defect defect) {
+    auto admitted=binding;admitted.mode=mode;
+    if(defect==Defect::bad_lease)admitted.lease.supervisor=admitted.lease.worker;
+    if(defect==Defect::bad_geometry)admitted.disk.logical_sector=4096;
+    if(defect==Defect::bad_binding)admitted.initial.inode=0;
+    if(defect==Defect::bad_mode)admitted.mode=static_cast<Mode>(255);
+    FixedCarrierWorkerRetirement trial(admitted);
+    const auto lease=binding.lease;
+    const auto expect_unknown=[&] {
+      need(trial.phase()==Phase::unknown&&!trial.take_result(),"H8B unknown must retain custody");
+      need(trial.attached(lease,binding.disk,FixedVhdState::attached,true,true,false,false)==
+               Result::refused&&trial.phase()==Phase::unknown&&!trial.take_result(),
+           "H8B unknown cannot become successor");
+    };
+    if(trial.phase()==Phase::unknown){expect_unknown();return;}
+    const auto expected_refusal=[&] {
+      switch(defect){
+        case Defect::foreign_attach:case Defect::wrong_attach_state:case Defect::wrong_attach_disk:
+        case Defect::unbound_volume:return Phase::attached;
+        case Defect::guest_live:case Defect::wrong_frontier:case Defect::rolled_frontier:
+        case Defect::half_advance:case Defect::wrong_readonly:case Defect::unknown_fault:
+          return Phase::stop_requested;
+        case Defect::active_vhd:case Defect::unclosed_vhd:return Phase::vhd_retired;
+        case Defect::drain_regression:return Phase::drained;
+        case Defect::unconfirmed_remove:case Defect::unconfirmed_wait:case Defect::provider_running:
+        case Defect::unclosed_provider:case Defect::still_mounted:case Defect::lifecycle_fault:
+        case Defect::cross_context:case Defect::incomplete_audit:case Defect::audit_limit:
+          return Phase::provider_retired;
+        case Defect::nonzero_close:case Defect::bad_checkpoint:case Defect::fenced_healthy:
+        case Defect::wrong_receipt:case Defect::fault_as_healthy:case Defect::missing_fault:
+        case Defect::wrong_fault_receipt:case Defect::empty_receipt:return Phase::sealed;
+        case Defect::forced_exit:case Defect::cancelled_exit:case Defect::bad_exit:
+        case Defect::foreign_worker:case Defect::supervisor_live:case Defect::incomplete_transport:
+        case Defect::wrong_final_receipt:return Phase::worker_retired;
+        case Defect::cold_not_independent:case Defect::cold_unhealthy:case Defect::cold_pending:
+        case Defect::cold_partial:case Defect::cold_future:case Defect::cold_wrong_image:
+        case Defect::cold_wrong_footer:case Defect::cold_wrong_digest:return Phase::cold_verified;
+        default:return Phase::unknown;
+      }
+    };
+    const auto advanced=[&](Result value,Phase phase) {
+      if(value==Result::refused){
+        need(defect!=Defect::none&&expected_refusal()==phase,"H8B wrong negative stage or positive rejected");
+        expect_unknown();return false;
+      }
+      need(expected_refusal()!=phase,"H8B malformed observation advanced");
+      need(value==Result::advanced&&trial.phase()==phase,"H8B exact phase advancement");
+      if(phase!=Phase::cold_verified)need(!trial.take_result(),"H8B premature receipt");
+      return true;
+    };
+    FixedCarrierRetirementFrontier frontier{binding.initial,digest};
+    if(mode==Mode::read_write){frontier.accepted.sequence+=2;frontier.accepted.generation+=4;}
+    FixedCarrierWorkerExitEvidence exit{Exit::natural,0,true,true,true,terminal};
+    if(defect==Defect::wrong_order){
+      need(trial.native_retired(lease,binding.disk,FixedVhdState::retired,true)==Result::refused,
+           "H8B wrong order admitted");expect_unknown();return;
+    }
+    auto attached_lease=lease;
+    auto attached_disk=binding.disk;
+    if(defect==Defect::foreign_attach)++attached_lease.worker;
+    if(defect==Defect::wrong_attach_disk)++attached_disk.identifier.Data1;
+    if(!advanced(trial.attached(attached_lease,attached_disk,
+       defect==Defect::wrong_attach_state?FixedVhdState::open:FixedVhdState::attached,
+       defect!=Defect::unbound_volume,true,false,false),Phase::attached))return;
+    if(defect==Defect::external_hold){
+      need(trial.hold()==Result::refused,"H8B explicit external HOLD");
+      expect_unknown();return;
+    }
+    if(defect==Defect::duplicate_attach){
+      need(trial.attached(lease,binding.disk,FixedVhdState::attached,true,true,false,false)==
+           Result::refused,"H8B duplicate attach admitted");
+      expect_unknown();return;
+    }
+    auto proposed=frontier;
+    auto proposed_fault=fault;
+    if(defect==Defect::wrong_frontier)++proposed.accepted.inode;
+    if(defect==Defect::rolled_frontier)proposed.accepted.sequence=1;
+    if(defect==Defect::half_advance)proposed.accepted.generation=binding.initial.generation;
+    if(defect==Defect::wrong_readonly){++proposed.accepted.sequence;proposed.accepted.generation+=2;}
+    if(defect==Defect::unknown_fault)proposed_fault=static_cast<Fault>(255);
+    if(!advanced(trial.request_stop(lease,proposed,defect!=Defect::guest_live,proposed_fault),
+                 Phase::stop_requested))return;
+    if(!advanced(trial.native_retired(lease,binding.disk,
+       defect==Defect::active_vhd?FixedVhdState::attached:FixedVhdState::retired,
+       defect!=Defect::unclosed_vhd),Phase::vhd_retired))return;
+    if(defect==Defect::early_exit){
+      need(trial.worker_retired(lease,exit)==Result::refused,"H8B early natural exit admitted");
+      expect_unknown();return;
+    }
+
+    FixedCarrierDrainEvidence busy{};
+    if(defect==Defect::bad_busy)busy.active=1;
+    const auto busy_result=trial.drain(lease,busy);
+    if(busy_result==Result::refused){need(defect==Defect::bad_busy,"H8B unexpected busy refusal");expect_unknown();return;}
+    need(busy_result==Result::pending&&trial.phase()==Phase::vhd_retired,"H8B busy is not retirement");
+    if(defect==Defect::drain_ceiling) {
+      for(std::uint32_t i=1;i<FixedCarrierWorkerRetirement::maximum_drain_observations;++i)
+        need(trial.drain(lease,busy)==Result::pending,"H8B exact bounded pending");
+      need(trial.drain(lease,busy)==Result::refused,"H8B drain ceiling admitted");
+      expect_unknown();return;
+    }
+    FixedCarrierDrainEvidence waiting{Drain::pending,1,1,7,6,true,false,false};
+    if(defect==Defect::bad_pending){waiting.active=0;waiting.cleaned=0;waiting.cleanup=6;}
+    if(defect==Defect::bad_cleaned)waiting.cleaned=2;
+    if(defect==Defect::bad_close)waiting.close=8;
+    if(defect==Defect::drain_fault)waiting.fault=true;
+    const auto pending=trial.drain(lease,waiting);
+    const bool pending_defect=defect==Defect::bad_pending||defect==Defect::bad_cleaned||
+        defect==Defect::bad_close||defect==Defect::drain_fault;
+    if(pending==Result::refused){need(pending_defect,"H8B unexpected pending refusal");expect_unknown();return;}
+    need(!pending_defect,"H8B malformed pending advanced");
+    need(pending==Result::pending&&trial.phase()==Phase::vhd_retired&&!trial.take_result(),
+         "H8B pending cannot retire");
+    FixedCarrierDrainEvidence done{Drain::complete,0,0,7,7,true,false,false};
+    if(defect==Defect::drain_regression)done.cleanup=done.close=6;
+    if(!advanced(trial.drain(lease,done),Phase::drained))return;
+
+    FixedCarrierProviderRetirementEvidence stopped{true,true,true,true,true,true,false,false,0,7,7,7,7};
+    if(defect==Defect::unconfirmed_remove)stopped.remove_accepted=false;
+    if(defect==Defect::unconfirmed_wait)stopped.wait_signalled=false;
+    if(defect==Defect::provider_running)stopped.no_running=false;
+    if(defect==Defect::unclosed_provider)stopped.close_confirmed=false;
+    if(defect==Defect::still_mounted)stopped.unmounted=false;
+    if(defect==Defect::lifecycle_fault)stopped.lifecycle_fault=true;
+    if(defect==Defect::cross_context)++stopped.cleanup;
+    if(defect==Defect::incomplete_audit)--stopped.audit_complete;
+    if(defect==Defect::audit_limit)stopped.audit_limit=true;
+    if(!advanced(trial.provider_retired(lease,stopped),Phase::provider_retired))return;
+
+    FixedCarrierReceipt receipt{frontier.accepted.inode,frontier.accepted.sequence,
+        frontier.accepted.generation,frontier.accepted.generation-1,
+        fault==Fault::named_lower_refusal?4096U:0U};
+    if(defect==Defect::nonzero_close)receipt.transferred=1;
+    if(defect==Defect::bad_checkpoint)--receipt.checkpoint_generation;
+    if(defect==Defect::wrong_receipt||defect==Defect::wrong_fault_receipt)++receipt.sequence;
+    const auto terminal_digest=defect==Defect::empty_receipt?Digest{}:terminal;
+    const auto sealed=fault==Fault::named_lower_refusal&&defect!=Defect::fault_as_healthy?
+        trial.seal_fault(lease,receipt,true,defect!=Defect::missing_fault,terminal_digest):
+        trial.seal_healthy(lease,receipt,defect==Defect::fenced_healthy,terminal_digest);
+    if(!advanced(sealed,Phase::sealed))return;
+    if(defect==Defect::forced_exit)exit.kind=Exit::forced;
+    if(defect==Defect::cancelled_exit)exit.kind=Exit::cancelled;
+    if(defect==Defect::bad_exit)exit.exit_code=1;
+    if(defect==Defect::foreign_worker)exit.same_held_worker=false;
+    if(defect==Defect::supervisor_live)exit.supervisor_retired=false;
+    if(defect==Defect::incomplete_transport)exit.complete_transport=false;
+    if(defect==Defect::wrong_final_receipt)exit.final_receipt_digest[0]^=std::byte{1};
+    if(!advanced(trial.worker_retired(lease,exit),Phase::worker_retired))return;
+    FixedCarrierColdEvidence cold{frontier,true,true,true,true};
+    if(defect==Defect::cold_not_independent)cold.independent=false;
+    if(defect==Defect::cold_unhealthy)cold.mirrored_healthy=false;
+    if(defect==Defect::cold_pending)cold.no_pending_session=false;
+    if(defect==Defect::cold_partial)cold.all_bytes=false;
+    if(defect==Defect::cold_future)++cold.exact.accepted.generation;
+    if(defect==Defect::cold_wrong_image)cold.exact.accepted.image[0]^=std::byte{1};
+    if(defect==Defect::cold_wrong_footer)cold.exact.accepted.trailer[0]^=std::byte{1};
+    if(defect==Defect::cold_wrong_digest)cold.exact.digest[0]^=std::byte{1};
+    if(!advanced(trial.cold(lease,cold),Phase::cold_verified))return;
+    need(defect==Defect::none,"H8B negative reached a retired receipt");
+    const auto accepted=trial.take_result();
+    need(accepted&&accepted->lease==lease&&accepted->exact.digest==digest&&
+        accepted->exact.accepted.inode==frontier.accepted.inode&&
+        accepted->exact.accepted.sequence==frontier.accepted.sequence&&
+        accepted->exact.accepted.generation==frontier.accepted.generation&&
+        accepted->fault==fault&&accepted->final_receipt_digest==terminal&&
+        !trial.take_result()&&trial.worker_retired(lease,exit)==Result::refused&&
+        !trial.take_result(),"H8B exact one-shot retirement receipt, no replay");
+  };
+  exercise(Mode::read_write,Fault::none,Defect::none);
+  exercise(Mode::read_only,Fault::none,Defect::none);
+  exercise(Mode::read_write,Fault::named_lower_refusal,Defect::none);
+  for(const auto defect:negatives) {
+    const auto mode=defect==Defect::wrong_readonly?Mode::read_only:Mode::read_write;
+    const auto fault=(defect==Defect::fault_as_healthy||defect==Defect::missing_fault||
+                      defect==Defect::wrong_fault_receipt)?Fault::named_lower_refusal:Fault::none;
+    exercise(mode,fault,defect);
+  }
+  std::cout<<"H8B_INERT_WORKER_RETIREMENT state=PASS positive=3 refused="<<negatives.size()
+           <<" drain_cap="<<FixedCarrierWorkerRetirement::maximum_drain_observations
+           <<" sticky_unknown=YES one_shot=YES native_api=NO worker=NO storage=NO"
+             " auto_switch=NO"<<std::endl;
+}
 class Handle final {
  public:
   explicit Handle(HANDLE value=INVALID_HANDLE_VALUE):value_(value){}
@@ -1193,6 +1431,7 @@ int wmain(int argc,wchar_t** argv){
     need(store_zstd_available()&&store_zstd_version()==10600&&store_lz4_available(),"same qualified current codecs");
     phase="h8-inert-admission";
     h8_preflight_refusals(stage,id,volume,offset,length);
+    h8b_inert_worker_retirement();
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
     const auto proven_seed=probe_ordinary_stock_vhd(seed,id,ascii(hashtext));
 #endif

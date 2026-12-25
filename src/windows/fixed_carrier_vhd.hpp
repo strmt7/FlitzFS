@@ -14,6 +14,7 @@
 #include <virtdisk.h>
 #include <winioctl.h>
 
+#include "../fixed_file_carrier.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -26,6 +27,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 namespace flitzfs::detail {
 
@@ -309,5 +311,264 @@ inline void FixedVhdConnection::bind_ntfs(std::wstring_view path,std::uint64_t o
     throw;
   }
 }
+
+// A maintained, inert receipt gate for a separately owned resident carrier
+// worker. It never opens or signals a process, mounts, writes, releases a
+// reservation, or authenticates an observation. The enclosing supervisor
+// must bind all opaque lease tags to the same independently held objects.
+// In particular: a numeric PID, GUI lifetime, timeout, or receipt alone is
+// not an ownership proof. The actual worker process/transport is separate.
+enum class FixedCarrierRetirementPhase : std::uint8_t {
+  admitted, attached, stop_requested, vhd_retired, drained, provider_retired,
+  sealed, worker_retired, cold_verified, unknown
+};
+enum class FixedCarrierRetirementResult : std::uint8_t { advanced, pending, refused };
+enum class FixedCarrierRetirementMode : std::uint8_t { read_write, read_only };
+enum class FixedCarrierRetirementFault : std::uint8_t { none, named_lower_refusal };
+enum class FixedCarrierWorkerExit : std::uint8_t { natural, forced, cancelled, unknown };
+enum class FixedCarrierRetirementDrain : std::uint8_t { busy, pending, complete, refused };
+
+struct FixedCarrierWorkerLease {
+  StoreIdentity attempt{};
+  std::uint64_t worker=0, supervisor=0, backing=0;
+  bool operator==(const FixedCarrierWorkerLease&) const = default;
+};
+struct FixedCarrierRetirementBinding {
+  FixedCarrierWorkerLease lease;
+  FixedCarrierBinding initial;
+  FixedVhdGeometry disk;
+  FixedCarrierRetirementMode mode=FixedCarrierRetirementMode::read_write;
+};
+struct FixedCarrierRetirementFrontier {
+  FixedCarrierBinding accepted;
+  Digest digest{};
+};
+struct FixedCarrierDrainEvidence {
+  FixedCarrierRetirementDrain state=FixedCarrierRetirementDrain::busy;
+  std::uint64_t active=0, cleaned=0, cleanup=0, close=0;
+  bool mounted=false, unmounted=false, fault=false;
+};
+struct FixedCarrierProviderRetirementEvidence {
+  bool remove_accepted=false, wait_signalled=false, no_running=false, close_confirmed=false;
+  bool mounted=false, unmounted=false, lifecycle_fault=false, audit_limit=false;
+  std::uint64_t active=0, cleanup=0, close=0, audit_reserved=0, audit_complete=0;
+};
+struct FixedCarrierWorkerExitEvidence {
+  FixedCarrierWorkerExit kind=FixedCarrierWorkerExit::unknown;
+  std::uint32_t exit_code=0;
+  bool same_held_worker=false, supervisor_retired=false, complete_transport=false;
+  Digest final_receipt_digest{};
+};
+struct FixedCarrierColdEvidence {
+  FixedCarrierRetirementFrontier exact;
+  bool independent=false, mirrored_healthy=false, no_pending_session=false, all_bytes=false;
+};
+struct FixedCarrierRetiredCheckpoint {
+  FixedCarrierWorkerLease lease;
+  FixedCarrierRetirementFrontier exact;
+  FixedCarrierRetirementFault fault=FixedCarrierRetirementFault::none;
+  Digest final_receipt_digest{};
+};
+
+// No automatic cleanup and no successor in this attempt. Even a later
+// good observation cannot turn UNKNOWN into a retirement acknowledgement.
+// The external owner retains worker/backing custody unless retirement is
+// established independently; this object never itself releases custody.
+class FixedCarrierWorkerRetirement final {
+ public:
+  static constexpr std::uint32_t maximum_drain_observations=76;
+  explicit FixedCarrierWorkerRetirement(FixedCarrierRetirementBinding binding)
+      :binding_(std::move(binding)){
+    if(!valid(binding_.initial)||!nonzero(binding_.lease.attempt)||
+       !binding_.lease.worker||!binding_.lease.supervisor||!binding_.lease.backing||
+       binding_.lease.worker==binding_.lease.supervisor||
+       binding_.lease.worker==binding_.lease.backing||
+       binding_.lease.supervisor==binding_.lease.backing||
+       IsEqualGUID(binding_.disk.identifier,GUID_NULL)||
+       binding_.disk.bytes!=binding_.initial.data_bytes||binding_.disk.logical_sector!=512||
+       (binding_.mode!=FixedCarrierRetirementMode::read_write&&
+        binding_.mode!=FixedCarrierRetirementMode::read_only)) {
+      phase_=FixedCarrierRetirementPhase::unknown;
+    }
+  }
+  FixedCarrierWorkerRetirement(const FixedCarrierWorkerRetirement&)=delete;
+  FixedCarrierWorkerRetirement& operator=(const FixedCarrierWorkerRetirement&)=delete;
+  FixedCarrierWorkerRetirement(FixedCarrierWorkerRetirement&&)=delete;
+  FixedCarrierWorkerRetirement& operator=(FixedCarrierWorkerRetirement&&)=delete;
+
+  FixedCarrierRetirementPhase phase()const noexcept{return phase_;}
+  // Explicit uncertainty signal from the external supervisor (deadline,
+  // failed transport, authority loss, or other unknown observation).
+  FixedCarrierRetirementResult hold()noexcept{return refuse();}
+
+  FixedCarrierRetirementResult attached(const FixedCarrierWorkerLease& lease,
+      const FixedVhdGeometry& disk,FixedVhdState state,bool volume_bound,
+      bool provider_mounted,bool provider_unmounted,bool lifecycle_fault)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::admitted)||!same_disk(disk)||
+       state!=FixedVhdState::attached||!volume_bound||!provider_mounted||
+       provider_unmounted||lifecycle_fault)return refuse();
+    return advance(FixedCarrierRetirementPhase::attached);
+  }
+
+  FixedCarrierRetirementResult request_stop(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierRetirementFrontier& accepted,bool external_guest_quiesced,
+      FixedCarrierRetirementFault fault=FixedCarrierRetirementFault::none)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::attached)||!external_guest_quiesced||
+       !valid(accepted.accepted)||!nonzero(accepted.digest)||
+       !same_image(accepted.accepted,binding_.initial)||
+       accepted.accepted.sequence<binding_.initial.sequence||
+       accepted.accepted.generation<binding_.initial.generation||
+       ((accepted.accepted.sequence==binding_.initial.sequence)!=
+        (accepted.accepted.generation==binding_.initial.generation))||
+       (fault!=FixedCarrierRetirementFault::none&&fault!=FixedCarrierRetirementFault::named_lower_refusal)||
+       (binding_.mode==FixedCarrierRetirementMode::read_only&&
+        (fault!=FixedCarrierRetirementFault::none||!same(accepted.accepted,binding_.initial))))return refuse();
+    expected_=accepted;fault_=fault;
+    return advance(FixedCarrierRetirementPhase::stop_requested);
+  }
+
+  FixedCarrierRetirementResult native_retired(const FixedCarrierWorkerLease& lease,
+      const FixedVhdGeometry& disk,FixedVhdState state,bool checked_handle_close)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::stop_requested)||!same_disk(disk)||
+       state!=FixedVhdState::retired||!checked_handle_close)return refuse();
+    return advance(FixedCarrierRetirementPhase::vhd_retired);
+  }
+
+  FixedCarrierRetirementResult drain(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierDrainEvidence& evidence)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::vhd_retired)||
+       observations_>=maximum_drain_observations)return refuse();
+    ++observations_;
+    if(evidence.state==FixedCarrierRetirementDrain::busy){
+      if(evidence.active||evidence.cleaned||evidence.cleanup||evidence.close||
+         evidence.mounted||evidence.unmounted||evidence.fault)return refuse();
+      return FixedCarrierRetirementResult::pending;
+    }
+    if(!evidence.mounted||evidence.unmounted||evidence.fault||
+       evidence.active>128||evidence.cleaned>evidence.active||
+       evidence.close>evidence.cleanup||evidence.cleanup-evidence.close!=evidence.cleaned)
+      return refuse();
+    if(evidence.state==FixedCarrierRetirementDrain::pending){
+      if(!evidence.active||evidence.cleanup<drain_cleanup_||evidence.close<drain_close_)
+        return refuse();
+      drain_cleanup_=evidence.cleanup;drain_close_=evidence.close;
+      return FixedCarrierRetirementResult::pending;
+    }
+    if(evidence.state!=FixedCarrierRetirementDrain::complete||evidence.active||evidence.cleaned||
+       evidence.cleanup!=evidence.close||evidence.cleanup<drain_cleanup_||
+       evidence.close<drain_close_)return refuse();
+    drain_cleanup_=evidence.cleanup;drain_close_=evidence.close;
+    return advance(FixedCarrierRetirementPhase::drained);
+  }
+
+  FixedCarrierRetirementResult provider_retired(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierProviderRetirementEvidence& evidence)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::drained)||
+       !evidence.remove_accepted||!evidence.wait_signalled||!evidence.no_running||
+       !evidence.close_confirmed||!evidence.mounted||!evidence.unmounted||
+       evidence.lifecycle_fault||evidence.active||evidence.cleanup!=drain_cleanup_||
+       evidence.close!=drain_close_||!evidence.cleanup||evidence.audit_limit||
+       !evidence.audit_reserved||evidence.audit_reserved>256||evidence.audit_reserved!=evidence.audit_complete)
+      return refuse();
+    return advance(FixedCarrierRetirementPhase::provider_retired);
+  }
+
+  // Healthy mode needs the exact real close barrier. A failed named lower
+  // flush has no newly acknowledged close: the fault route binds only the
+  // previously accepted frontier and still requires independent cold proof.
+  FixedCarrierRetirementResult seal_healthy(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierReceipt& receipt,bool carrier_fenced,const Digest& immutable_receipt)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::provider_retired)||
+       fault_!=FixedCarrierRetirementFault::none||carrier_fenced||receipt.transferred||
+       !checkpoint(receipt)||!nonzero(immutable_receipt))return refuse();
+    terminal_digest_=immutable_receipt;
+    return advance(FixedCarrierRetirementPhase::sealed);
+  }
+  FixedCarrierRetirementResult seal_fault(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierReceipt& previously_accepted,bool carrier_fenced,
+      bool named_lower_refusal_observed,const Digest& immutable_receipt)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::provider_retired)||
+       fault_!=FixedCarrierRetirementFault::named_lower_refusal||!carrier_fenced||
+       !named_lower_refusal_observed||previously_accepted.transferred>FixedFileCarrier::maximum_write_bytes||
+       !checkpoint(previously_accepted)||
+       !nonzero(immutable_receipt))return refuse();
+    terminal_digest_=immutable_receipt;
+    return advance(FixedCarrierRetirementPhase::sealed);
+  }
+
+  FixedCarrierRetirementResult worker_retired(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierWorkerExitEvidence& evidence)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::sealed)||
+       evidence.kind!=FixedCarrierWorkerExit::natural||evidence.exit_code||
+       !evidence.same_held_worker||!evidence.supervisor_retired||!evidence.complete_transport||
+       evidence.final_receipt_digest!=terminal_digest_)return refuse();
+    return advance(FixedCarrierRetirementPhase::worker_retired);
+  }
+
+  FixedCarrierRetirementResult cold(const FixedCarrierWorkerLease& lease,
+      const FixedCarrierColdEvidence& evidence)noexcept {
+    if(!at(lease,FixedCarrierRetirementPhase::worker_retired)||!evidence.independent||
+       !evidence.mirrored_healthy||!evidence.no_pending_session||!evidence.all_bytes||
+       !same(evidence.exact.accepted,expected_.accepted)||
+       evidence.exact.digest!=expected_.digest)return refuse();
+    return advance(FixedCarrierRetirementPhase::cold_verified);
+  }
+
+  // Consume the verified result once. This typed receipt is not a new
+  // launch authority; a later selection needs a separate external admission.
+  std::optional<FixedCarrierRetiredCheckpoint> take_result()noexcept {
+    if(phase_!=FixedCarrierRetirementPhase::cold_verified||consumed_)return {};
+    consumed_=true;
+    return FixedCarrierRetiredCheckpoint{binding_.lease,expected_,fault_,terminal_digest_};
+  }
+
+ private:
+  template<class T> static bool nonzero(const T& bytes)noexcept {
+    return std::ranges::any_of(bytes,[](std::byte value){return value!=std::byte{};});
+  }
+  static bool valid(const FixedCarrierBinding& x)noexcept {
+    return nonzero(x.image)&&x.inode&&x.sequence&&x.generation>1&&
+       x.data_bytes>=FixedFileCarrier::minimum_data_bytes&&
+       x.data_bytes%FixedFileCarrier::trailer_bytes==0&&
+       x.data_bytes<=kNativeMaxFileBytes-FixedFileCarrier::trailer_bytes&&nonzero(x.trailer);
+  }
+  static bool same_image(const FixedCarrierBinding& a,const FixedCarrierBinding& b)noexcept {
+    return a.image==b.image&&a.inode==b.inode&&a.data_bytes==b.data_bytes&&a.trailer==b.trailer;
+  }
+  static bool same(const FixedCarrierBinding& a,const FixedCarrierBinding& b)noexcept {
+    return same_image(a,b)&&a.sequence==b.sequence&&a.generation==b.generation;
+  }
+  bool same_disk(const FixedVhdGeometry& disk)const noexcept {
+    return IsEqualGUID(disk.identifier,binding_.disk.identifier)&&
+        disk.bytes==binding_.disk.bytes&&disk.logical_sector==binding_.disk.logical_sector;
+  }
+  bool checkpoint(const FixedCarrierReceipt& x)const noexcept {
+    return x.inode==expected_.accepted.inode&&x.sequence==expected_.accepted.sequence&&
+        x.generation==expected_.accepted.generation&&x.checkpoint_generation&&
+        x.checkpoint_generation<(std::numeric_limits<std::uint64_t>::max)()&&
+        x.generation==x.checkpoint_generation+1;
+  }
+  bool at(const FixedCarrierWorkerLease& lease,FixedCarrierRetirementPhase phase)const noexcept {
+    return phase_==phase&&lease==binding_.lease;
+  }
+  FixedCarrierRetirementResult advance(FixedCarrierRetirementPhase phase)noexcept {
+    phase_=phase;return FixedCarrierRetirementResult::advanced;
+  }
+  FixedCarrierRetirementResult refuse()noexcept {
+    // Once a final successful receipt has been obtained it remains a
+    // historical fact, but any further transition is refused permanently.
+    if(phase_!=FixedCarrierRetirementPhase::cold_verified)phase_=FixedCarrierRetirementPhase::unknown;
+    return FixedCarrierRetirementResult::refused;
+  }
+
+  const FixedCarrierRetirementBinding binding_;
+  FixedCarrierRetirementPhase phase_=FixedCarrierRetirementPhase::admitted;
+  FixedCarrierRetirementFrontier expected_{};
+  FixedCarrierRetirementFault fault_=FixedCarrierRetirementFault::none;
+  Digest terminal_digest_{};
+  std::uint32_t observations_=0;
+  std::uint64_t drain_cleanup_=0,drain_close_=0;
+  bool consumed_=false;
+};
 
 } // namespace flitzfs::detail
