@@ -55,6 +55,9 @@ class Reader {
                                      std::uint64_t max_index_bytes = 32ULL * 1024ULL * 1024ULL);
   Reader(const Reader&) = delete;
   Reader& operator=(const Reader&) = delete;
+  // Transfers the verified backing and any decoded cache. The moved-from reader
+  // has zero-valued info and rejects read, verify and extraction, even empty
+  // requests, until assigned another reader. Self move-assignment retains ownership.
   Reader(Reader&&) noexcept;
   Reader& operator=(Reader&&) noexcept;
   ~Reader();

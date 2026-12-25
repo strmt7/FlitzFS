@@ -133,6 +133,32 @@ void compare_range(flitzfs::Reader& r, const std::vector<unsigned char>& source,
     require(std::to_integer<unsigned char>(result[i]) == source[static_cast<std::size_t>(offset) + i], "range contents");
 }
 
+void expect_moved_reader(flitzfs::Reader& reader, const fs::path& refused) {
+  const auto& info = reader.info();
+  require(info.chunk_bytes == 0 && info.logical_bytes == 0 && info.container_bytes == 0 &&
+          info.chunk_count == 0 && info.zstd_chunk_count == 0, "moved-from reader clears metadata");
+  const auto reject_moved = [&](const std::function<void()>& operation) {
+    try { operation(); }
+    catch (const std::runtime_error& error) {
+      require(std::string_view(error.what()) == "FlitzFS: moved-from container reader",
+              "moved-from reader refuses before other admission");
+      return;
+    }
+    throw std::runtime_error("TEST FAILED: moved-from reader admitted an operation");
+  };
+  require(!fs::exists(refused), "moved-from extraction output initially absent");
+  reject_moved([&] { (void)reader.read(0, 0); });
+  reject_moved([&] { (void)reader.read(0, 1); });
+  reject_moved([&] { reader.verify_all(); });
+  reject_moved([&] { reader.extract_new(refused); });
+  reject_moved([&] { reader.extract_new({}, 0); });
+  require(!fs::exists(refused), "moved-from extraction creates no output");
+}
+
+void assign_reader(flitzfs::Reader& destination, flitzfs::Reader& source) {
+  destination = std::move(source);
+}
+
 void check_index_windows(TempScope& tmp) {
   constexpr std::size_t chunk_bytes = 4096;
   constexpr std::size_t full_chunks = 8192;
@@ -219,10 +245,16 @@ void check_reused_workspaces(TempScope& tmp) {
       compare_range(reader, bytes, block * chunk,
                     static_cast<std::uint32_t>((std::min)(chunk, bytes.size() - block * chunk)));
     auto moved = std::move(reader);
+    expect_moved_reader(reader, tmp.name("move-ctor-refused-" + std::to_string(level)));
+    // The transferred last-chunk cache must remain coherent before a scrub.
+    compare_range(moved, bytes, 0, chunk);
     moved.verify_all();
     compare_range(moved, bytes, chunk - 5, 2u * chunk + 17u);
     auto assigned = flitzfs::Reader::open(archive);
     assigned = std::move(moved);
+    expect_moved_reader(moved, tmp.name("move-assign-refused-" + std::to_string(level)));
+    compare_range(assigned, bytes, 0, static_cast<std::uint32_t>(bytes.size()));
+    assign_reader(assigned, assigned);
     compare_range(assigned, bytes, 0, static_cast<std::uint32_t>(bytes.size()));
 
     // Poison compressed frame B after successfully reading compressed frame A.
@@ -264,6 +296,21 @@ int main() {
     r0.verify_all();
     require(r0.read(0, 0).empty(), "empty range");
     expect_failure([&] { (void)r0.read(0, 1); }, "empty range beyond EOF");
+    auto empty_moved = std::move(r0);
+    expect_moved_reader(r0, tmp.name("empty-move-ctor-refused"));
+    require(empty_moved.info().chunk_bytes == empty_info.chunk_bytes &&
+            empty_moved.info().container_bytes == empty_info.container_bytes &&
+            empty_moved.info().logical_bytes == 0, "empty verified container retains physical ownership");
+    empty_moved.verify_all();
+    require(empty_moved.read(0, 0).empty(), "moved-to empty range");
+    r0 = std::move(empty_moved);
+    expect_moved_reader(empty_moved, tmp.name("empty-move-assign-refused"));
+    require(r0.info().chunk_bytes == empty_info.chunk_bytes &&
+            r0.info().container_bytes == empty_info.container_bytes &&
+            r0.info().logical_bytes == 0, "moved-from reader can be reinitialized");
+    assign_reader(r0, r0);
+    r0.verify_all();
+    require(r0.read(0, 0).empty(), "self-moved valid empty range");
     r0.extract_new(empty_result);
     require(fs::file_size(empty_result) == 0, "empty extraction");
 
