@@ -6,6 +6,7 @@
 #include "native_security_fixture.hpp"
 #include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
+#include "store_codec.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -114,19 +115,19 @@ struct WireRecord {
   Bytes frame;
   std::span<const std::byte> encoded() const {return std::span<const std::byte>(frame).subspan(128);}
 };
-WireRecord checked_data(std::span<const std::byte> frame,const RawAudit& audit,const Record& original,
-    bool automatic) {
-  require(frame.size()==128ULL+original.info.stored_payload_bytes);
+WireRecord checked_data_parts(std::span<const std::byte> frame,const StoreIdentity& identity,
+    const StoreObjectInfo& info,std::span<const std::byte> expected_decoded,bool automatic) {
+  require(frame.size()==128ULL+info.stored_payload_bytes);
   const auto header=frame.first(128),payload=frame.subspan(128);
   const auto codec_code=little(header,12,4),logical=little(header,32,4),stored=little(header,36,4);
   require(magic(header,"FLTXDAT1") && little(header,8,4)==1 && codec_code<=3 &&
-      (automatic || codec_code==0) && little(header,16,8)==original.info.id &&
-      little(header,24,8)==original.info.generation &&
-      logical==original.info.logical_bytes && logical==original.bytes.size() &&
-      stored==original.info.stored_payload_bytes && stored==payload.size() && stored<=logical &&
-      field<16>(header,40)==audit.identity &&
+      (automatic || codec_code==0) && little(header,16,8)==info.id &&
+      little(header,24,8)==info.generation &&
+      logical==info.logical_bytes && logical==expected_decoded.size() &&
+      stored==info.stored_payload_bytes && stored==payload.size() && stored<=logical &&
+      field<16>(header,40)==identity &&
       detail::record_digest(header.first(96),payload)==field<32>(header,96));
-  const auto decoded=std::span<const std::byte>(original.bytes);
+  const auto decoded=expected_decoded;
   if(codec_code==0) {
     require(stored==logical && zero(header.subspan(56,40)) &&
         std::equal(decoded.begin(),decoded.end(),payload.begin(),payload.end()));
@@ -145,6 +146,10 @@ WireRecord checked_data(std::span<const std::byte> frame,const RawAudit& audit,c
   }
   return {static_cast<std::uint32_t>(codec_code),Bytes(frame.begin(),frame.end())};
 }
+WireRecord checked_data(std::span<const std::byte> frame,const RawAudit& audit,const Record& original,
+    bool automatic) {
+  return checked_data_parts(frame,audit.identity,original.info,original.bytes,automatic);
+}
 struct EncodedAudit {
   std::map<std::uint64_t,WireRecord> records;
   std::array<std::uint64_t,4> codecs{};
@@ -158,19 +163,23 @@ void add_encoded(EncodedAudit& result,std::uint64_t key,WireRecord record) {
 struct FlatRoot {
   std::uint64_t generation,checkpoint,physical,index,peer,length,count;
   Digest digest;
+  StoreIdentity identity;
+  std::uint64_t logical;
 };
-FlatRoot checked_flat_root(std::span<const std::byte> all,unsigned slot,const RawAudit& selected) {
+// Genuine raw selected metadata can be decoded without asking the stock flat
+// snapshot to open: its open() always verifies every reachable data payload.
+FlatRoot decode_flat_root(std::span<const std::byte> all,unsigned slot) {
+  require(slot<2);
   const auto root=part(all,static_cast<std::uint64_t>(slot)*kStoreCommitUnit,4096);
   require(magic(root,"FLTXR001") && little(root,8,4)==2 && little(root,12,4)==slot &&
-      field<16>(root,48)==selected.identity && zero(root.subspan(112,4096-32-112)) &&
+      zero(root.subspan(112,4096-32-112)) &&
       detail::record_digest(root.first(4096-32))==field<32>(root,4096-32));
-  const FlatRoot r{little(root,16,8),little(root,104,8),little(root,24,8),little(root,32,8),
-      little(root,96,8),little(root,40,4),little(root,44,4),field<32>(root,64)};
-  require(r.checkpoint==selected.checkpoint && r.checkpoint>0 &&
+  FlatRoot r{little(root,16,8),little(root,104,8),little(root,24,8),little(root,32,8),
+      little(root,96,8),little(root,40,4),little(root,44,4),field<32>(root,64),field<16>(root,48),0};
+  require(r.identity!=StoreIdentity{} && r.checkpoint>0 && r.checkpoint<0xffffffffffffffffULL &&
       (r.generation==r.checkpoint || r.generation==r.checkpoint+1) &&
-      r.generation%2==slot && r.physical==selected.physical && r.physical<=all.size() &&
-      r.count==selected.records.size() && r.count>0 && r.count<=64 &&
-      r.length==64+r.count*64 && r.length<=kStoreCommitUnit);
+      r.generation%2==slot && r.physical<=all.size() &&
+      r.count>0 && r.count<=64 && r.length==64+r.count*64 && r.length<=kStoreCommitUnit);
   const auto low=(std::min)(r.index,r.peer),high=(std::max)(r.index,r.peer);
   require(low>=2*kStoreCommitUnit && low%kStoreCommitUnit==0 && high%kStoreCommitUnit==0 &&
       high<=r.physical && high-low==kStoreCommitUnit && r.physical-high==kStoreCommitUnit &&
@@ -178,54 +187,83 @@ FlatRoot checked_flat_root(std::span<const std::byte> all,unsigned slot,const Ra
   const auto index=part(all,r.index,r.length);
   require(detail::record_digest(index)==r.digest && magic(index,"FLTXIDX1") &&
       little(index,8,4)==1 && little(index,12,4)==r.count && little(index,16,8)==r.generation &&
-      little(index,24,8)==selected.logical && field<16>(index,32)==selected.identity &&
-      zero(index.subspan(48,16)));
+      field<16>(index,32)==r.identity && zero(index.subspan(48,16)));
+  r.logical=little(index,24,8);return r;
+}
+template<class Selection>
+FlatRoot checked_flat_root(std::span<const std::byte> all,unsigned slot,const Selection& selected) {
+  const auto r=decode_flat_root(all,slot);
+  require(r.identity==selected.identity && r.checkpoint==selected.checkpoint &&
+      r.physical==selected.physical && r.count==selected.records.size() && r.logical==selected.logical);
   return r;
 }
-EncodedAudit flat_encoded(const Ram& backing,const RawAudit& raw,bool automatic) {
-  require(backing.durable_matches_live() && backing.extent()<=image_cap);
-  const auto all=std::span<const std::byte>(backing.stable);
-  const auto a=checked_flat_root(all,0,raw),b=checked_flat_root(all,1,raw);
-  require(a.generation!=b.generation && (std::max)(a.generation,b.generation)==raw.generation &&
-      raw.generation==raw.checkpoint+1 && a.checkpoint==b.checkpoint && a.index==b.peer && a.peer==b.index &&
-      a.length==b.length && a.count==b.count);
+FlatRoot selected_flat_pair(std::span<const std::byte> all,const FlatRoot& a,const FlatRoot& b) {
+  require(a.generation!=b.generation && a.checkpoint==b.checkpoint &&
+      (std::max)(a.generation,b.generation)==a.checkpoint+1 &&
+      a.identity==b.identity && a.physical==b.physical && a.logical==b.logical &&
+      a.index==b.peer && a.peer==b.index && a.length==b.length && a.count==b.count);
   const auto ax=part(all,a.index,a.length),bx=part(all,b.index,b.length);
   Bytes norm_a(ax.begin(),ax.end()),norm_b(bx.begin(),bx.end());
   std::fill_n(norm_a.begin()+16,8,std::byte{0});std::fill_n(norm_b.begin()+16,8,std::byte{0});
   require(norm_a==norm_b);
-  const auto& selected=a.generation==raw.generation?a:b;
+  return a.generation>b.generation?a:b;
+}
+// Actual selected metadata and physical frames are distinct from a fully decoded
+// RawAudit. Only the original full-audit path calls verify_all at this seam.
+const StoreObjectInfo& entry_info(const Record& record) {return record.info;}
+const StoreObjectInfo& entry_info(const StoreObjectInfo& info) {return info;}
+struct PhysicalFrame {
+  Bytes frame;
+  std::vector<Segment> primary,peer; // checked half-open actual ranges
+};
+struct PhysicalFrames {
+  std::map<std::uint64_t,PhysicalFrame> records;
+  std::uint64_t stored_one=0,selected_segments=0,metadata_records=0;
+};
+template<class Selection>
+PhysicalFrames flat_physical(const Ram& backing,const Selection& raw) {
+  require(backing.durable_matches_live() && backing.extent()<=image_cap);
+  const auto all=std::span<const std::byte>(backing.stable);
+  const auto a=checked_flat_root(all,0,raw),b=checked_flat_root(all,1,raw);
+  const auto selected=selected_flat_pair(all,a,b);
+  require(selected.generation==raw.generation && raw.generation==raw.checkpoint+1);
   const auto entries=part(all,selected.index,selected.length);
   const auto data_end=(std::min)(selected.index,selected.peer);
-  EncodedAudit result;std::uint64_t previous=0;std::vector<Segment> ranges;
+  PhysicalFrames result;std::uint64_t previous=0;std::vector<Segment> ranges;
   for(std::size_t i=0;i<selected.count;++i) {
     const auto row=entries.subspan(64+i*64,64);
     const auto key=little(row,0,8),generation=little(row,8,8),offset=little(row,16,8),
         logical=little(row,24,4),framed=little(row,28,4);
     require(key>previous && raw.records.contains(key) && offset>=2*kStoreCommitUnit &&
         offset<=data_end && framed>=128 && framed<=data_end-offset);
-    previous=key;const auto& decoded=raw.records.at(key);
-    require(generation==decoded.info.generation && logical==decoded.info.logical_bytes &&
-        framed==128ULL+decoded.info.stored_payload_bytes);
+    previous=key;const auto& info=entry_info(raw.records.at(key));
+    require(generation==info.generation && logical==info.logical_bytes &&
+        framed==128ULL+info.stored_payload_bytes);
     const auto bytes=part(all,offset,framed);
     require(field<32>(row,32)==field<32>(bytes,96));
-    add_encoded(result,key,checked_data(bytes,raw,decoded,automatic));
-    ranges.emplace_back(offset,offset+framed);++result.selected_segments;
+    const Segment range{offset,offset+framed};
+    require(result.records.emplace(key,PhysicalFrame{
+        Bytes(bytes.begin(),bytes.end()),{range},{}}).second);
+    result.stored_one+=framed-128;
+    ranges.push_back(range);++result.selected_segments;
   }
   nonoverlap(std::move(ranges));
   require(result.records.size()==raw.records.size() && result.stored_one==raw.stored);
   return result;
 }
-EncodedAudit paged_encoded(const std::shared_ptr<Ram>& backing,const RawAudit& raw,bool automatic) {
+template<class Selection>
+PhysicalFrames paged_physical(const std::shared_ptr<Ram>& backing,const Selection& raw,bool verify_payloads) {
   require(backing->durable_matches_live() && backing->extent()<=image_cap);
   const auto all=std::span<const std::byte>(backing->stable);
-  const auto snapshot=PagedObjectStoreSnapshot::open(backing,limits);snapshot.verify_all();
+  const auto snapshot=PagedObjectStoreSnapshot::open(backing,limits);
+  if(verify_payloads)snapshot.verify_all();
   const auto info=snapshot.info();
   require(info.mirrored_payloads && !info.degraded_roots && !info.degraded_metadata &&
-      !info.degraded_payloads && snapshot.identity()==raw.identity && info.generation==raw.generation &&
-      info.checkpoint_generation==raw.checkpoint && info.physical_end==raw.physical &&
-      info.objects==raw.records.size() && info.logical_bytes==raw.logical &&
-      info.stored_payload_bytes==raw.stored);
-  EncodedAudit result;std::vector<Segment> ranges;
+      (!verify_payloads || !info.degraded_payloads) && snapshot.identity()==raw.identity &&
+      info.generation==raw.generation && info.checkpoint_generation==raw.checkpoint &&
+      info.physical_end==raw.physical && info.objects==raw.records.size() &&
+      info.logical_bytes==raw.logical && info.stored_payload_bytes==raw.stored);
+  PhysicalFrames result;std::vector<Segment> ranges;
   const auto layout=detail::PagedPhysicalInspection::visit(snapshot,[&](const detail::PagedPhysicalRecord& record){
     require(record.primary && record.peer && record.primary!=record.peer &&
         record.stored_bytes<=kStoreMaxObjectBytes &&
@@ -233,6 +271,7 @@ EncodedAudit paged_encoded(const std::shared_ptr<Ram>& backing,const RawAudit& r
     const auto total=std::uint64_t{record.header_bytes}+record.stored_bytes;
     require(total && total<=image_cap);
     Bytes copies;require(total<=image_cap/2);copies.reserve(static_cast<std::size_t>(2*total));
+    std::vector<Segment> primary_ranges,peer_ranges;
     bool first=true,peer_first=false;
     detail::PagedPhysicalInspection::visit_record_ranges(record,[&](std::uint64_t at,std::uint64_t size){
       require(size && at<=raw.physical && size<=raw.physical-at && copies.size()<=2*total &&
@@ -240,16 +279,20 @@ EncodedAudit paged_encoded(const std::shared_ptr<Ram>& backing,const RawAudit& r
       if(first){require(at==record.primary);first=false;}
       if(copies.size()==total){require(at==record.peer);peer_first=true;}
       else if(copies.size()<total)require(size<=total-copies.size());
+      const Segment range{at,at+size};
+      (copies.size()<total?primary_ranges:peer_ranges).push_back(range);
       const auto bytes=part(all,at,size);copies.insert(copies.end(),bytes.begin(),bytes.end());
-      ranges.emplace_back(at,at+size);++result.selected_segments;
+      ranges.push_back(range);++result.selected_segments;
     });
     require(!first && peer_first && copies.size()==2*total);
     const auto first_copy=part(copies,0,total),peer_copy=part(copies,total,total);
     require(std::equal(first_copy.begin(),first_copy.end(),peer_copy.begin(),peer_copy.end()));
     if(!record.object_id){++result.metadata_records;return;}
-    const auto& decoded=raw.records.at(record.object_id);
-    require(record.stored_bytes==decoded.info.stored_payload_bytes);
-    add_encoded(result,record.object_id,checked_data(first_copy,raw,decoded,automatic));
+    const auto& object=entry_info(raw.records.at(record.object_id));
+    require(record.stored_bytes==object.stored_payload_bytes);
+    require(result.records.emplace(record.object_id,PhysicalFrame{
+        Bytes(first_copy.begin(),first_copy.end()),std::move(primary_ranges),std::move(peer_ranges)}).second);
+    result.stored_one+=record.stored_bytes;
   });
   require(layout.end==raw.physical && layout.root_region_bytes>0 && layout.root_region_bytes<=layout.end);
   for(const auto& range:ranges)require(range.first>=layout.root_region_bytes && range.second<=layout.end);
@@ -257,6 +300,20 @@ EncodedAudit paged_encoded(const std::shared_ptr<Ram>& backing,const RawAudit& r
   require(result.metadata_records && result.records.size()==raw.records.size() &&
       result.stored_one*2==raw.stored);
   return result;
+}
+EncodedAudit decoded_frames(const PhysicalFrames& physical,const RawAudit& raw,bool automatic) {
+  EncodedAudit result;
+  result.selected_segments=physical.selected_segments;result.metadata_records=physical.metadata_records;
+  for(const auto& [key,record]:physical.records)
+    add_encoded(result,key,checked_data(record.frame,raw,raw.records.at(key),automatic));
+  require(result.stored_one==physical.stored_one && result.records.size()==raw.records.size());
+  return result;
+}
+EncodedAudit flat_encoded(const Ram& backing,const RawAudit& raw,bool automatic) {
+  return decoded_frames(flat_physical(backing,raw),raw,automatic);
+}
+EncodedAudit paged_encoded(const std::shared_ptr<Ram>& backing,const RawAudit& raw,bool automatic) {
+  return decoded_frames(paged_physical(backing,raw,true),raw,automatic);
 }
 EncodedAudit encoded_audit(const std::shared_ptr<Ram>& b,NativeImageStorage storage,const RawAudit& raw,
     bool automatic) {
@@ -837,11 +894,427 @@ int conversion(std::string_view mode) {
       name,panel_bytes);
   return 0;
 }
+// V50d cross-actor private packet: complete old RAM image/selector plus selected
+// genuine frame ranges. This is test custody only, not a FlitzFS on-disk format.
+constexpr std::uint64_t transfer_image_cap=4ULL*1024*1024;
+constexpr std::uint64_t transfer_packet_cap=5ULL*1024*1024;
+constexpr std::uint64_t transfer_range_cap=32;
+struct SelectedMetadata {
+  StoreIdentity identity{};
+  std::uint64_t generation=0,checkpoint=0,physical=0,logical=0,stored=0;
+  std::map<std::uint64_t,StoreObjectInfo> records;
+};
+void enroll_metadata(SelectedMetadata& result,std::span<const StoreObjectInfo> entries,
+    std::uint64_t& previous) {
+  for(const auto& info:entries) {
+    require(info.id>previous && info.generation && info.generation<=result.generation &&
+        info.logical_bytes<=kStoreMaxObjectBytes && info.stored_payload_bytes<=info.logical_bytes &&
+        result.records.size()<64);
+    previous=info.id;require(result.records.emplace(info.id,info).second);
+  }
+}
+SelectedMetadata selected_metadata(const std::shared_ptr<Ram>& backing,NativeImageStorage storage) {
+  require(backing && backing->durable_matches_live() && backing->extent()<=transfer_image_cap);
+  SelectedMetadata result;std::uint64_t previous=0;
+  if(storage.kind==NativeImageKind::flat) {
+    require(!storage.maximum_physical_bytes);
+    // ObjectStoreSnapshot::open in the genuine stock source performs
+    // verify() over all payloads. The OFF negative must instead bind
+    // independently checked raw duplicate roots and the selected index.
+    const auto all=std::span<const std::byte>(backing->stable);
+    const auto selected=selected_flat_pair(all,decode_flat_root(all,0),decode_flat_root(all,1));
+    result.identity=selected.identity;result.generation=selected.generation;
+    result.checkpoint=selected.checkpoint;result.physical=selected.physical;
+    result.logical=selected.logical;
+    const auto entries=part(all,selected.index,selected.length);
+    const auto data_end=(std::min)(selected.index,selected.peer);
+    for(std::size_t i=0;i<selected.count;++i) {
+      const auto row=entries.subspan(64+i*64,64);
+      const auto key=little(row,0,8),generation=little(row,8,8),offset=little(row,16,8),
+          logical=little(row,24,4),framed=little(row,28,4);
+      require(key>previous && generation && generation<=result.generation &&
+          offset>=2*kStoreCommitUnit && offset<=data_end && framed>=128 && framed<=data_end-offset &&
+          logical<=kStoreMaxObjectBytes && framed-128<=logical);
+      const StoreObjectInfo info{key,generation,static_cast<std::uint32_t>(logical),
+          static_cast<std::uint32_t>(framed-128)};
+      enroll_metadata(result,std::span<const StoreObjectInfo>(&info,1),previous);
+      result.stored+=info.stored_payload_bytes;
+    }
+    require(result.records.size()==selected.count);
+    // The shared flat_physical path independently rejoins these exact
+    // ordered metadata rows to actual offsets, frame lengths and index
+    // record digests before any direct selected payload attempt.
+  }else{
+    require(storage.kind==NativeImageKind::paged && storage.maximum_physical_bytes==limits.maximum_physical_bytes);
+    const auto store=PagedObjectStoreSnapshot::open(backing,limits);
+    const auto s=store.info();
+    require(s.mirrored_payloads && !s.degraded_roots && !s.degraded_metadata);
+    result.identity=store.identity();result.generation=s.generation;result.checkpoint=s.checkpoint_generation;
+    result.physical=s.physical_end;result.logical=s.logical_bytes;result.stored=s.stored_payload_bytes;
+    for(unsigned pages=0;;) {
+      require(++pages<=23);
+      const auto page=store.list_page(previous,3);
+      if(page.empty())break;
+      require(page.size()<=3);enroll_metadata(result,page,previous);
+    }
+    require(result.records.size()==s.objects);
+  }
+  std::uint64_t logical=0,stored=0;
+  for(const auto& [key,info]:result.records) {
+    require(key==info.id);logical+=info.logical_bytes;stored+=info.stored_payload_bytes;
+  }
+  require(result.identity!=StoreIdentity{} && result.generation==result.checkpoint+1 &&
+      result.physical==backing->extent() && result.records.contains(1) &&
+      logical==result.logical &&
+      (storage.kind==NativeImageKind::flat?stored:2*stored)==result.stored);
+  // This inventory is not a decoded payload audit. The raw flat index
+  // and genuine paged load-only open are used only for selected metadata.
+  return result;
+}
+struct TransferMode {
+  std::string_view argument;
+  bool exporting,automatic,enabled,paged;
+};
+std::optional<TransferMode> transfer_mode(std::string_view argument) {
+  constexpr std::array<TransferMode,14> modes{{
+      {"--export-raw-flat-on",true,false,true,false},
+      {"--export-raw-flat-off",true,false,false,false},
+      {"--export-raw-paged-on",true,false,true,true},
+      {"--export-raw-paged-off",true,false,false,true},
+      {"--export-automatic-flat-on",true,true,true,false},
+      {"--export-automatic-paged-on",true,true,true,true},
+      {"--import-raw-flat-on",false,false,true,false},
+      {"--import-raw-flat-off",false,false,false,false},
+      {"--import-raw-paged-on",false,false,true,true},
+      {"--import-raw-paged-off",false,false,false,true},
+      {"--import-automatic-flat-on",false,true,true,false},
+      {"--import-automatic-flat-off",false,true,false,false},
+      {"--import-automatic-paged-on",false,true,true,true},
+      {"--import-automatic-paged-off",false,true,false,true}}};
+  for(const auto& mode:modes)if(mode.argument==argument)return mode;
+  return {};
+}
+NativeImageStorage transfer_storage(const TransferMode& mode) {
+  return mode.paged?NativeImageStorage{NativeImageKind::paged,limits.maximum_physical_bytes}:
+      NativeImageStorage{NativeImageKind::flat,0};
+}
+unsigned transfer_tag(const TransferMode& mode) {
+  return (mode.automatic?180U:160U)+(mode.paged?4U:0U);
+}
+std::uint64_t transfer_image_bytes(const TransferMode& mode) {
+  return mode.automatic?(mode.paged?491520U:2818048U):(mode.paged?876544U:3014656U);
+}
+struct TransferRow {
+  std::uint64_t block=0,key=0,generation=0;
+  std::uint32_t logical=0,stored=0,codec=0;
+  PhysicalFrame physical;
+};
+struct TransferPacket {
+  StoreIdentity volume{},image_id{};
+  std::uint64_t generation=0,checkpoint=0,sequence=0,floor_sequence=0,floor_checkpoint=0;
+  Bytes head_bytes,image_bytes;
+  std::vector<TransferRow> rows;
+};
+void transfer_packet_append(Bytes& out,std::span<const std::byte> bytes) {
+  require(out.size()<=transfer_packet_cap && bytes.size()<=transfer_packet_cap-out.size());
+  out.insert(out.end(),bytes.begin(),bytes.end());
+}
+void transfer_put(Bytes& out,std::uint64_t value,unsigned width) {
+  require((width==4 && value<=0xffffffffULL) || width==8);
+  require(out.size()<=transfer_packet_cap && width<=transfer_packet_cap-out.size());
+  for(unsigned i=0;i<width;++i)out.push_back(static_cast<std::byte>((value>>(8U*i))&255U));
+}
+void transfer_magic(Bytes& out,std::string_view value) {
+  for(const auto c:value) {
+    require(out.size()<transfer_packet_cap);
+    out.push_back(static_cast<std::byte>(static_cast<unsigned char>(c)));
+  }
+}
+void transfer_row_geometry(const TransferRow& row,const TransferMode& mode,std::size_t i) {
+  constexpr std::array<std::uint32_t,4> old_stored{4167,65536,1,46},old_codecs{1,0,3,1};
+  require(i<block_numbers.size() && row.block==block_numbers[i] &&
+      row.key==2U+i && row.generation==(mode.paged?11U:9U)+2U*i &&
+      row.logical==block_bytes && row.stored==(mode.automatic?old_stored[i]:block_bytes) &&
+      row.codec==(mode.automatic?old_codecs[i]:0U) &&
+      row.physical.frame.size()==128ULL+row.stored &&
+      !row.physical.primary.empty() && row.physical.primary.size()<=transfer_range_cap &&
+      row.physical.peer.size()<=transfer_range_cap &&
+      (mode.paged?!row.physical.peer.empty():
+          row.physical.primary.size()==1 && row.physical.peer.empty()));
+  const auto ranges=[&](const std::vector<Segment>& values) {
+    std::uint64_t total=0;
+    for(const auto& [at,end]:values) {
+      require(at<end && end<=transfer_image_bytes(mode) &&
+          total<=row.physical.frame.size() && end-at<=row.physical.frame.size()-total);
+      total+=end-at;
+    }
+    require(total==row.physical.frame.size());
+  };
+  ranges(row.physical.primary);
+  if(mode.paged)ranges(row.physical.peer);
+}
+void transfer_geometry(const TransferPacket& packet,const TransferMode& mode) {
+  const auto tag=transfer_tag(mode);
+  require(packet.volume==id(tag) && packet.image_id==id(tag+1) &&
+      packet.generation==(mode.paged?28U:26U) && packet.checkpoint==packet.generation-1U &&
+      packet.sequence==13 && packet.floor_sequence==2 && packet.floor_checkpoint==(mode.paged?5U:3U) &&
+      packet.head_bytes.size()==kVolumeHeadBytes && packet.image_bytes.size()==transfer_image_bytes(mode) &&
+      packet.image_bytes.size()<=transfer_image_cap && packet.rows.size()==block_numbers.size());
+  std::vector<Segment> ranges;
+  for(std::size_t i=0;i<packet.rows.size();++i) {
+    const auto& row=packet.rows[i];
+    transfer_row_geometry(row,mode,i);
+    // Check exact actual image partition against the complete selected frame,
+    // independently of the payload decoder and before lower image reads.
+    const auto join_ranges=[&](const std::vector<Segment>& rs) {
+      std::uint64_t at=0;
+      for(const auto& [start,end]:rs) {
+        const auto whole=part(packet.image_bytes,start,end-start);
+        const auto expected=part(row.physical.frame,at,end-start);
+        require(std::equal(whole.begin(),whole.end(),expected.begin(),expected.end()));
+        at+=end-start;ranges.emplace_back(start,end);
+      }
+      require(at==row.physical.frame.size());
+    };
+    join_ranges(row.physical.primary);
+    if(mode.paged)join_ranges(row.physical.peer);
+  }
+  nonoverlap(std::move(ranges));
+}
+Bytes transfer_encode(const TransferPacket& packet,const TransferMode& mode) {
+  transfer_geometry(packet,mode);
+  Bytes out;transfer_magic(out,"FLTZDPR1");
+  transfer_put(out,1,4);transfer_put(out,mode.paged?1U:0U,4);
+  transfer_put(out,mode.automatic?1U:0U,4);transfer_put(out,packet.rows.size(),4);
+  transfer_packet_append(out,packet.volume);transfer_packet_append(out,packet.image_id);
+  transfer_put(out,packet.generation,8);transfer_put(out,packet.checkpoint,8);
+  transfer_put(out,packet.sequence,8);transfer_put(out,packet.floor_sequence,8);
+  transfer_put(out,packet.floor_checkpoint,8);transfer_put(out,packet.image_bytes.size(),8);
+  transfer_put(out,packet.head_bytes.size(),8);transfer_put(out,transfer_storage(mode).maximum_physical_bytes,8);
+  transfer_put(out,0,8);require(out.size()==128);
+  transfer_packet_append(out,packet.head_bytes);transfer_packet_append(out,packet.image_bytes);
+  for(const auto& row:packet.rows) {
+    transfer_put(out,row.block,8);transfer_put(out,row.key,8);transfer_put(out,row.generation,8);
+    transfer_put(out,row.logical,4);transfer_put(out,row.stored,4);transfer_put(out,row.codec,4);
+    transfer_put(out,row.physical.primary.size(),4);transfer_put(out,row.physical.peer.size(),4);
+    transfer_put(out,row.physical.frame.size(),4);transfer_put(out,0,8);transfer_put(out,0,8);
+    for(const auto* ranges:{&row.physical.primary,&row.physical.peer})
+      for(const auto& [at,end]:*ranges){transfer_put(out,at,8);transfer_put(out,end-at,8);}
+    transfer_packet_append(out,row.physical.frame);
+  }
+  const auto digest=detail::record_digest(out);transfer_packet_append(out,digest);
+  return out;
+}
+struct TransferReader {
+  std::span<const std::byte> bytes;
+  std::uint64_t cursor=0;
+  std::span<const std::byte> take(std::uint64_t n) {
+    const auto result=part(bytes,cursor,n);cursor+=n;return result;
+  }
+  std::uint64_t value(unsigned width) {return little(take(width),0,width);}
+  Bytes owned(std::uint64_t n) {const auto v=take(n);return Bytes(v.begin(),v.end());}
+};
+TransferPacket transfer_parse(std::span<const std::byte> wire,const TransferMode& mode) {
+  require(wire.size()>=160 && wire.size()<=transfer_packet_cap &&
+      detail::record_digest(wire.first(wire.size()-32))==field<32>(wire,wire.size()-32));
+  TransferReader r{wire.first(wire.size()-32)};
+  require(magic(r.take(8),"FLTZDPR1") && r.value(4)==1 && r.value(4)==(mode.paged?1U:0U) &&
+      r.value(4)==(mode.automatic?1U:0U) && r.value(4)==block_numbers.size());
+  TransferPacket packet;
+  packet.volume=field<16>(r.take(16),0);packet.image_id=field<16>(r.take(16),0);
+  packet.generation=r.value(8);packet.checkpoint=r.value(8);packet.sequence=r.value(8);
+  packet.floor_sequence=r.value(8);packet.floor_checkpoint=r.value(8);
+  const auto image_size=r.value(8),head_size=r.value(8),capacity=r.value(8);
+  require(r.value(8)==0 && r.cursor==128 && capacity==transfer_storage(mode).maximum_physical_bytes &&
+      image_size==transfer_image_bytes(mode) && image_size<=transfer_image_cap && head_size==kVolumeHeadBytes);
+  packet.head_bytes=r.owned(head_size);packet.image_bytes=r.owned(image_size);
+  for(std::size_t i=0;i<block_numbers.size();++i) {
+    TransferRow row;
+    row.block=r.value(8);row.key=r.value(8);row.generation=r.value(8);
+    row.logical=static_cast<std::uint32_t>(r.value(4));row.stored=static_cast<std::uint32_t>(r.value(4));
+    row.codec=static_cast<std::uint32_t>(r.value(4));const auto primary=r.value(4),peer=r.value(4),framed=r.value(4);
+    require(r.value(8)==0 && r.value(8)==0 && primary && primary<=transfer_range_cap &&
+        peer<=transfer_range_cap && row.logical==block_bytes && row.stored<=row.logical &&
+        framed==128ULL+row.stored && framed<=128ULL+block_bytes);
+    const auto read_ranges=[&](std::uint64_t count,std::vector<Segment>& ranges) {
+      for(std::uint64_t j=0;j<count;++j) {
+        const auto offset=r.value(8),n=r.value(8);
+        require(n && offset<=image_size && n<=image_size-offset);
+        ranges.emplace_back(offset,offset+n);
+      }
+    };
+    read_ranges(primary,row.physical.primary);read_ranges(peer,row.physical.peer);
+    row.physical.frame=r.owned(framed);
+    transfer_row_geometry(row,mode,i);
+    packet.rows.push_back(std::move(row));
+  }
+  require(r.cursor==r.bytes.size());
+  transfer_geometry(packet,mode);return packet;
+}
+void transfer_emit(std::span<const std::byte> wire) {
+  require(wire.size()<=transfer_packet_cap);
+  const auto encoded=hex(wire);
+  require(std::fwrite(encoded.data(),1,encoded.size(),stdout)==encoded.size() &&
+      std::fputc('\n',stdout)!=EOF && std::fflush(stdout)==0);
+}
+Bytes transfer_input() {
+  const auto nibble=[](int c)->unsigned {
+    if(c>='0' && c<='9')return static_cast<unsigned>(c-'0');
+    require(c>='a' && c<='f');return static_cast<unsigned>(c-'a'+10);
+  };
+  Bytes out;
+  for(;;) {
+    const int first=std::fgetc(stdin);
+    if(first=='\n')break;
+    require(first!=EOF && out.size()<transfer_packet_cap);
+    const int second=std::fgetc(stdin);require(second!=EOF && second!='\n');
+    out.push_back(static_cast<std::byte>(nibble(first)*16U+nibble(second)));
+  }
+  require(!out.empty() && std::fgetc(stdin)==EOF && !std::ferror(stdin));
+  return out;
+}
+void transfer_export(const TransferMode& mode) {
+  require(mode.exporting && (!mode.automatic || mode.enabled));
+  const auto storage=transfer_storage(mode);
+  const auto tag=transfer_tag(mode);
+  const auto policy=mode.automatic?automatic_codec:StoreCompressionOptions{StoreCompressionMode::raw,1,false,false};
+  const auto panel=authored_panel();
+  const auto h=head(),b=image();const auto volume=id(tag),own_image=id(tag+1);
+  const auto known=seed(h,b,volume,own_image,storage,policy,panel);
+  const Preserved original_h(*h),original_b(*b);
+  const auto cold_h=head(h->stable),cold_b=image(b->stable);
+  require(separate(h,b) && separate(h,cold_h) && separate(h,cold_b) &&
+      separate(b,cold_h) && separate(b,cold_b) && separate(cold_h,cold_b));
+  const Preserved held_cold_h(*cold_h),held_cold_b(*cold_b);
+  const auto observed=audit(cold_h,cold_b,known.floor,known,panel,mode.automatic,true);
+  auto physical=mode.paged?paged_physical(cold_b,observed.raw,true):flat_physical(*cold_b,observed.raw);
+  TransferPacket packet{volume,own_image,observed.raw.generation,observed.raw.checkpoint,
+      observed.names.sequence,known.floor.namespace_sequence,known.floor.minimum_checkpoint,
+      cold_h->stable,cold_b->stable,{}};
+  for(const auto block:block_numbers) {
+    const auto key=observed.names.panel_objects.at(block);
+    const auto& record=observed.raw.records.at(key);const auto& encoded=observed.encoded.records.at(key);
+    require(physical.records.at(key).frame==encoded.frame);
+    packet.rows.push_back({block,key,record.info.generation,record.info.logical_bytes,
+        record.info.stored_payload_bytes,encoded.codec,std::move(physical.records.at(key))});
+  }
+  original_h.check(*h,false);original_b.check(*b,false);
+  held_cold_h.check(*cold_h,true);held_cold_b.check(*cold_b,true);
+  require(cold_h->stable==original_h.bytes && cold_b->stable==original_b.bytes);
+  const auto wire=transfer_encode(packet,mode);
+  transfer_emit(wire);
+}
+int transfer_import(const TransferMode& mode) {
+  require(!mode.exporting);
+  const auto wire=transfer_input();const auto wire_digest=hex(detail::record_digest(wire));
+  const auto packet=transfer_parse(wire,mode);
+  const auto storage=transfer_storage(mode);
+  const auto panel=authored_panel();
+  const auto h=head(packet.head_bytes),b=image(packet.image_bytes);require(separate(h,b));
+  const Preserved held_h(*h),held_b(*b);
+  const auto selector=NativeVolumeHeadView::inspect_selector(*h,packet.volume);
+  const auto& selected=selector.selection;
+  require(!selector.degraded && selected.volume_identity==packet.volume && selected.image_identity==packet.image_id &&
+      selected.storage==storage && selected.namespace_sequence==packet.floor_sequence &&
+      selected.minimum_checkpoint==packet.floor_checkpoint && selected.epoch==1 &&
+      selected.placement==NativeVolumePlacement::external && selected.parent_identity==StoreIdentity{} &&
+      !selected.parent_checkpoint && !selected.sealed_range);
+  const auto meta=selected_metadata(b,storage);
+  require(meta.identity==packet.image_id && meta.generation==packet.generation &&
+      meta.checkpoint==packet.checkpoint && meta.physical==packet.image_bytes.size() &&
+      meta.records.size()==(mode.paged?11U:5U));
+  const auto physical=mode.paged?paged_physical(b,meta,false):flat_physical(*b,meta);
+  const auto mode_name=mode.automatic?"automatic":"raw";
+  const auto actor=mode.enabled?"on":"off";
+  std::size_t direct_ok=0,direct_refused=0;
+  for(std::size_t i=0;i<packet.rows.size();++i) {
+    const auto& row=packet.rows[i];const auto& info=meta.records.at(row.key);
+    const auto& frame=physical.records.at(row.key);
+    require(info.id==row.key && info.generation==row.generation && info.logical_bytes==row.logical &&
+        info.stored_payload_bytes==row.stored && frame.frame==row.physical.frame &&
+        frame.primary==row.physical.primary && frame.peer==row.physical.peer);
+    // Authored padded panel is expected bytes for validation/comparison only.
+    // The following fresh actual decoder is the sole authority for a restore.
+    const auto expected=padded(panel.blocks[i]);
+    const auto checked=checked_data_parts(frame.frame,meta.identity,info,expected,mode.automatic);
+    require(checked.codec==row.codec && detail::store_codec_framing(row.codec,row.logical,row.stored));
+    detail::StoreCodecDecoder decoder;
+    Bytes actual;bool refused=false;
+    try{actual=decoder.decode(row.codec,checked.encoded(),row.logical);}
+    catch(const std::runtime_error& e) {
+      require(!mode.enabled && row.codec==detail::kStoreZstd &&
+          std::string_view(e.what())=="FlitzFS store codec: Zstandard recovery unavailable");
+      refused=true;
+    }
+    const bool expect_refused=!mode.enabled && mode.automatic && row.codec==detail::kStoreZstd;
+    require(refused==expect_refused);
+    std::string decoded;
+    if(refused) {
+      require(actual.empty() && decoder.peak_bytes()==0);++direct_refused;decoded="UNAVAILABLE";
+    }else{
+      require(actual==expected);++direct_ok;decoded=hex(detail::record_digest(actual));
+    }
+    const auto stored=hex(detail::record_digest(checked.encoded()));
+    const auto framed=hex(detail::record_digest(frame.frame));
+    std::printf("V50D_ROW %s %s %s block=%llu id=%llu gen=%llu logical=%u stored=%u codec=%u primary=%zu peer=%zu payload=%s frame=%s decoded=%s status=%s\n",
+        mode_name,kind(storage),actor,q(row.block),q(row.key),q(row.generation),
+        static_cast<unsigned>(row.logical),static_cast<unsigned>(row.stored),static_cast<unsigned>(row.codec),
+        frame.primary.size(),frame.peer.size(),stored.c_str(),framed.c_str(),decoded.c_str(),
+        refused?"ZSTD_UNAVAILABLE":"DECODED");
+  }
+  const bool whole_expected_refusal=!mode.enabled && mode.automatic;
+  std::uint64_t resolves=0;
+  bool whole_refused=false;std::string_view whole_status="RESTORED";
+  Bytes full;
+  try {
+    const auto view=NativeVolumeHeadView::open(h,packet.volume,[&](const StoreIdentity& wanted)->std::shared_ptr<StoreByteIo>{
+      ++resolves;return wanted==packet.image_id && resolves==1?b:nullptr;
+    });
+    require(!whole_expected_refusal && !view.info().degraded && view.info().selection==selected);
+    const auto& fs=view.filesystem();
+    require(healthy(fs) && fs.identity()==packet.image_id && fs.image_storage()==storage &&
+        fs.sequence()==packet.sequence && fs.storage_info().generation==packet.generation &&
+        fs.storage_info().checkpoint_generation==packet.checkpoint &&
+        fs.stat(panel_path).logical_bytes==panel_bytes);
+    full=fs.read(panel_path,0,static_cast<std::uint32_t>(panel_bytes+1));
+    require(full==panel.logical && fs.read(panel_path,panel_bytes,1).empty());
+  }catch(const NativeFsError& e) {
+    require(whole_expected_refusal && e.code()==Code::storage_failure);
+    const std::string_view message=e.what();
+    require(message=="native backing object verification failed" ||
+        message=="volume head/image read failed; no fallback");
+    whole_refused=true;
+    whole_status=message=="native backing object verification failed"?
+        "BACKING_OBJECT_STORAGE_FAILURE":"HEAD_IMAGE_STORAGE_FAILURE";
+  }
+  require(whole_refused==whole_expected_refusal && resolves==1 &&
+      direct_ok==(whole_expected_refusal?2U:4U) && direct_refused==(whole_expected_refusal?2U:0U));
+  require(whole_refused?full.empty():full==panel.logical);
+  held_h.check(*h,true);held_b.check(*b,true);
+  require(h->read_calls>held_h.read_calls && b->read_calls>held_b.read_calls);
+  std::printf("V50D_WHOLE %s %s %s packet=%s image=%zu head=%zu gen=%llu checkpoint=%llu floor_seq=%llu floor_checkpoint=%llu resolves=%llu direct_ok=%zu direct_refused=%zu whole=%s panel_bytes=%zu image_reads=%llu head_reads=%llu writes=0 flushes=0\n",
+      mode_name,kind(storage),actor,wire_digest.c_str(),packet.image_bytes.size(),packet.head_bytes.size(),
+      q(packet.generation),q(packet.checkpoint),q(packet.floor_sequence),q(packet.floor_checkpoint),
+      q(resolves),direct_ok,direct_refused,whole_status.data(),full.size(),
+      q(b->read_calls-held_b.read_calls),q(h->read_calls-held_h.read_calls));
+  if(!whole_refused) {
+    const auto payload=hex(full);
+    std::printf("V50D_PANEL %s %s %s %s\n",mode_name,kind(storage),actor,payload.c_str());
+  }
+  return 0;
+}
+int transfer(const TransferMode& mode) {
+  require(store_zstd_available()==mode.enabled && store_zstd_version()==(mode.enabled?10600U:0U) &&
+      !store_lz4_available());
+  if(mode.exporting){transfer_export(mode);return 0;}
+  return transfer_import(mode);
+}
 }
 int main(int argc,char** argv) {
   try {
     require(argc==2);
     const std::string_view mode=argv[1];
+    if(const auto selected=transfer_mode(mode))return transfer(*selected);
     if(mode=="--convert-automatic-on" || mode=="--convert-raw-on" || mode=="--convert-raw-off")
       return conversion(mode);
     const bool automatic=mode=="--automatic-on",enabled=automatic || mode=="--raw-on";
