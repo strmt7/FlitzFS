@@ -1,6 +1,6 @@
 name: Clang FS L0 configuration and selected analyzer
 
-# Manual or exactly reviewed singleton push calibration/configuration and pilot analyzer.
+# Manual or ordinary singleton push with exact enrolled material and selected pilot analyzer.
 # No product build/test/install, raw artifact upload or repository-wide clean claim.
 on:
   push:
@@ -136,8 +136,8 @@ jobs:
           assert sys.version_info[:3] == (3, 15, 3)
           assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
           paths = {
-              "tools/ci/clang_public_push_gate.py": (11966, "0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025"),
-              "tools/ci/test_clang_public_push_gate.py": (7972, "99b1cec7d855e5f5c5f77140671bd4b03519ef84d931057f51e011f4f438d319"),
+              "tools/ci/clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
+              "tools/ci/test_clang_public_push_gate.py": (10204, "f552b224ef4ee16032518a505f71140286db2b209063535438e4223ce7a6859f"),
           }
           bodies = {}
           for name, identity in paths.items():
@@ -157,7 +157,7 @@ jobs:
               exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
               try:
                   result = mod.verify_push(os.environ)
-                  marker = mod.approved_push_marker(result)
+                  marker = mod.current_push_marker(result)
               except mod.PushHold as error:
                   print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
                   raise SystemExit(78) from None
@@ -180,8 +180,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (40122, "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "d0e5b8a94f8e26ec38fdefbfb6f29098fd8135c65aa319ce642ba79825dfb481"),
+              "tools/ci/clang_known_calibration.py": (40122, "62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "a42a47afce74585aa1940cb1b24c3d5b5b87bf4eb90843fc3af8184d5d455853"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -208,7 +208,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 8793 and hashlib.sha256(raw).hexdigest() == "2c5c305bcab83ddabea9e0f0f652463747c8ac2bdfcca7df2c4c9c161074b149"
+          assert len(raw) == 9846 and hashlib.sha256(raw).hexdigest() == "c943f35d6d97c42c5a787613179e1353c23e5e6552e09d01bc31b1f829db4004"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
@@ -224,8 +224,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (34371, "52c39252a2f2c14cec4c388862f1863d7b0189a50dc711dfe4234dad8561af50"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (6348, "f283d8e323a1e39a841b02d60e93d6e85f27d548536d7c2bf8e4540f72644191"),
+              "tools/ci/clang_fs_l0_analyzer.py": (34371, "4392264e18bbda9cda24cf474c151b535601447b15a8b6031e70c12dcd53518a"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (6348, "f7c1493e4e69a564b68dac4d0677d796d1ff50be193114e16527734c4f9cfca7"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -260,7 +260,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 40122 and hashlib.sha256(raw).hexdigest() == "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"
+          assert len(raw) == 40122 and hashlib.sha256(raw).hexdigest() == "62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -278,7 +278,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 22369 and hashlib.sha256(raw).hexdigest() == "a60dd5551eae69d329a1032659948fad44b7adbe4ae7d172f943bf34fbe4218d"
+          assert len(raw) == 22398 and hashlib.sha256(raw).hexdigest() == "5b3e1ab5ef428a567f579b4e7188a334724ab7e2c043457974e061cf53b33c6d"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -299,7 +299,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 34371 and hashlib.sha256(raw).hexdigest() == "52c39252a2f2c14cec4c388862f1863d7b0189a50dc711dfe4234dad8561af50"
+          assert len(raw) == 34371 and hashlib.sha256(raw).hexdigest() == "4392264e18bbda9cda24cf474c151b535601447b15a8b6031e70c12dcd53518a"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY

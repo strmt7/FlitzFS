@@ -1,4 +1,4 @@
-"""Original exact public one-commit FS Clang pilot push gate; no scanner."""
+"""Exact public singleton FS Clang pilot admission; no scanner or material-coverage claim."""
 import hashlib
 import json
 import os
@@ -132,6 +132,49 @@ def approved_push_marker(receipt):
     return ("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed="
             +str(result["changed"])+" selection=pilot scanner=NO")
 
+def current_commit_join(current,previous,head,before,changed):
+    """Derive the complete native changed roster for a later ordinary push.
+
+    GitHub Actions' push event omits changed-file arrays. Actual Git reads
+    both commits and the complete unrenamed changed-name stream. Source
+    material and actor identities are independently checked downstream.
+    """
+    need(vid(head) and vid(before) and head!=before and native_commit(current)==head
+         and native_commit(previous)==before,"commit-identity")
+    tree,parents=commit_header(current)
+    old_tree,_=commit_header(previous)
+    need(parents==[before],"commit-parent")
+    need(type(changed) is bytes and 0<len(changed)<=16384 and changed.endswith(b"\0"),
+         "changed-format")
+    names=changed[:-1].split(b"\0")
+    need(len(names)==len(set(names)) and all(names),"changed-format")
+    try:
+        roster=tuple(sorted(name.decode("ascii","strict") for name in names))
+    except UnicodeError:
+        raise PushHold("changed-roster") from None
+    need(path_roster(roster)==set(names),"changed-roster")
+    triggers=tuple(p for p in roster if p in APPROVED_PATHS)
+    need(bool(triggers),"changed-exact")
+    return {"head":head,"before":before,"tree":tree,"before_tree":old_tree,
+            "changed":len(names),"roster":list(roster),"triggers":list(triggers),
+            "subject":"CURRENT_SINGLETON_MATERIAL_GATE_REQUIRED"}
+
+def current_push_marker(receipt):
+    need(type(receipt) is dict and type(receipt.get("result")) is dict,"changed-exact")
+    result=receipt["result"]
+    if result.get("subject") is None:
+        return approved_push_marker(receipt)
+    need(result.get("subject")=="CURRENT_SINGLETON_MATERIAL_GATE_REQUIRED"
+         and type(result.get("changed")) is int and type(result.get("roster")) in (tuple,list)
+         and result["changed"]==len(result["roster"]) and type(result.get("triggers")) in (tuple,list),
+         "changed-exact")
+    roster=tuple(result["roster"])
+    path_roster(roster)
+    triggers=tuple(p for p in roster if p in APPROVED_PATHS)
+    need(triggers and triggers==tuple(result["triggers"]),"changed-exact")
+    return ("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_CURRENT_SINGLETON changed="
+            +str(result["changed"])+" selection=pilot material=PENDING scanner=NO")
+
 def stamp(s):
     return s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_uid,s.st_nlink,s.st_mtime_ns,s.st_ctime_ns
 
@@ -223,7 +266,9 @@ def verify_push(environment):
             event=read_exact(path,CAP)
         except (OSError,PushHold):
             raise PushHold("event-extent") from None
-        claim=event_claim(strict_event(event),head,APPROVED_BEFORE)
+        parsed=strict_event(event)
+        before=parsed.get("before")
+        claim=event_claim(parsed,head,before)
         git=Path("/usr/bin/git")
         git_sha=tool(git)
         work=Path(tempfile.mkdtemp(prefix="flitz-clang-push-admission-",dir=temporary))
@@ -236,10 +281,13 @@ def verify_push(environment):
             return raw
         need(one("head",["rev-parse","--verify","HEAD"])==(head+"\n").encode("ascii"),"git-head")
         current=one("head-commit",["cat-file","commit",head])
-        previous=one("before-commit",["cat-file","commit",APPROVED_BEFORE])
+        previous=one("before-commit",["cat-file","commit",before])
         changed=one("changed",["diff-tree","--no-commit-id","--name-only","-z","-r","--no-renames",
-                               "--no-ext-diff","--no-textconv",APPROVED_BEFORE,head])
-        result=commit_join(current,previous,head,APPROVED_BEFORE,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
+                               "--no-ext-diff","--no-textconv",before,head])
+        if before==APPROVED_BEFORE:
+            result=commit_join(current,previous,head,before,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
+        else:
+            result=current_commit_join(current,previous,head,before,changed)
         need(read_exact(path,CAP)==event,"event-post")
         need(tool(git)==git_sha,"git-post")
         return {"schema":"flitz-fs-clang-public-push/1","claim":claim,"result":result,
