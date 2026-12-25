@@ -8,7 +8,7 @@ import sys
 import types
 
 GATE_BYTES = 16382
-GATE_SHA = "2a915cc05fe63b9d1f7f525ff8fa88200cfe9bd614b9f23f9044bc654c48b438"
+GATE_SHA = "8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"
 
 
 def need(ok):
@@ -40,10 +40,10 @@ def synthetic_capture(doc):
         rows.append({"source": source, "target": target, "object": output, "directory": build,
                      "report": report, "argv": argv})
     cfg = {"state": "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY",
-           "complete_repository_coverage": "UNASSESSED", "selected_targets": 106,
-           "selected_units": 164, "all_configured_targets": 106, "subject": subject,
+           "complete_repository_coverage": "UNASSESSED", "selected_targets": 107,
+           "selected_units": 165, "all_configured_targets": 107, "subject": subject,
            "admission": {"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
-                         "whole_repository_coverage": "UNASSESSED", "selected_units": 164,
+                         "whole_repository_coverage": "UNASSESSED", "selected_units": 165,
                          "rows": rows}}
     cap = {"state": "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY",
            "repository_coverage": "UNASSESSED", "configuration": cfg}
@@ -76,9 +76,9 @@ def main():
         material[path] = body
     capture, cache = synthetic_capture(doc)
     result = gate.verify_configured(capture, raw, cache, material)
-    need(result["selected_rows"] == 164 and result["selected_targets"] == 106
-         and result["source_material_bytes"] == 9604826 and result["selected_distinct_tu"] == 156
-         and result["not_configured_tu"] == 86 and result["headers_dependency_coverage_unassessed"] == 200
+    need(result["selected_rows"] == 165 and result["selected_targets"] == 107
+         and result["source_material_bytes"] == 9662701 and result["selected_distinct_tu"] == 157
+         and result["not_configured_tu"] == 86 and result["headers_dependency_coverage_unassessed"] == 201
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -141,7 +141,7 @@ def main():
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 442 and got["cmake"] == 6 and got["material"] == 461
+    need(got["conventional"] == 444 and got["cmake"] == 6 and got["material"] == 463
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -159,8 +159,8 @@ def main():
         else:
             raise AssertionError("admitted incompatible tracked tree")
     need(refused == 32)
-    print("CLANG_FS_L0_R5 actual_source_roles=461 synthetic_rows=164 synthetic_targets=106 "
-          "not_configured_tu=86 tracked_synthetic_source_roles=442 refused=32 configure=NO analysis=NO coverage=UNASSESSED")
+    print("CLANG_FS_L0_R6 actual_source_roles=463 synthetic_rows=165 synthetic_targets=107 "
+          "not_configured_tu=86 tracked_synthetic_source_roles=444 refused=32 configure=NO analysis=NO coverage=UNASSESSED")
 
 
 if __name__ == "__main__":

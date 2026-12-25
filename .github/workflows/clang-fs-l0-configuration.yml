@@ -1,14 +1,48 @@
-name: Clang FS L0 configuration custody
+name: Clang FS L0 configuration and selected analyzer
 
-# Manual public-hosted configuration only, after the same actual known cases.
-# No product build/test/install, source scan, artifact upload or clean claim.
+# Manual or exactly reviewed singleton push calibration/configuration and pilot analyzer.
+# No product build/test/install, raw artifact upload or repository-wide clean claim.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/clang-fs-l0-configuration.yml'
+      - '.github/workflows/clang-known-calibration.yml'
+      - 'LICENSING.md'
+      - 'tools/ci/clang_fs_l0_analyzer.py'
+      - 'tools/ci/clang_fs_l0_configure.py'
+      - 'tools/ci/clang_fs_l0_policy.json'
+      - 'tools/ci/clang_fs_l0_profile.py'
+      - 'tools/ci/clang_known_calibration.py'
+      - 'tools/ci/clang_l0_dependency_report.py'
+      - 'tools/ci/clang_public_push_gate.py'
+      - 'tools/ci/test_clang_fs_l0_analyzer.py'
+      - 'tools/ci/test_clang_fs_l0_profile.py'
+      - 'tools/ci/test_clang_known_calibration.py'
+      - 'tools/ci/test_clang_l0_dependency_report.py'
+      - 'tools/ci/test_clang_public_push_gate.py'
   workflow_dispatch:
     inputs:
       expected_head:
         description: Reviewed exact main commit
         required: true
         type: string
+      analysis_selection:
+        description: Optional exact portable selected analyzer cohort (off is configuration only)
+        required: true
+        type: choice
+        default: 'off'
+        options:
+          - 'off'
+          - 'pilot'
+          - '0'
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+          - '6'
+          - '7'
 
 permissions:
   contents: read
@@ -21,32 +55,38 @@ concurrency:
 
 jobs:
   calibration:
-    name: Clang 23.1.8 FS L0 configuration (Linux x64)
+    name: Clang 23.1.8 FS L0 configuration and optional analyzer (Linux x64)
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' &&
+      ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
           github.run_attempt == '1' &&
           github.event.repository.visibility == 'public' &&
           toJSON(github.event.repository.private) == 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 150
     steps:
       - name: Require reviewed exact head
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           ACTUAL_HEAD: ${{ github.sha }}
+          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && 'pilot' || inputs.analysis_selection }}
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
-            printf '%s\n' 'CLANG_FS_L0_CONFIG_R4 state=HOLD phase=head repository_coverage=UNASSESSED' >&2
+            printf '%s\n' 'CLANG_FS_L0_CONFIG_R5 state=HOLD phase=head repository_coverage=UNASSESSED' >&2
             exit 78
           fi
+          case "$ANALYSIS_SELECTION" in
+            off|pilot|0|1|2|3|4|5|6|7) ;;
+            *) printf '%s\n' 'CLANG_FS_L0_ANALYZER_R2 state=HOLD phase=selection repository_coverage=UNASSESSED' >&2; exit 78 ;;
+          esac
       - name: Checkout reviewed public calibration and configuration source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: ${{ github.event_name == 'push' && 2 || 1 }}
           persist-credentials: false
           clean: false
           set-safe-directory: false
@@ -63,6 +103,12 @@ jobs:
             /tools/ci/clang_fs_l0_policy.json
             /tools/ci/test_clang_fs_l0_profile.py
             /tools/ci/clang_fs_l0_configure.py
+            /tools/ci/clang_fs_l0_analyzer.py
+            /tools/ci/test_clang_fs_l0_analyzer.py
+            /tools/ci/clang_l0_dependency_report.py
+            /tools/ci/test_clang_l0_dependency_report.py
+            /tools/ci/clang_public_push_gate.py
+            /tools/ci/test_clang_public_push_gate.py
             /CMakeLists.txt
             /LICENSE
             /LICENSING.md
@@ -77,6 +123,50 @@ jobs:
         with:
           python-version: '3.15.3'
           check-latest: false
+      - name: Verify genuine approved singleton push before publisher acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          import types
+
+          assert sys.version_info[:3] == (3, 15, 3)
+          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+          paths = {
+              "tools/ci/clang_public_push_gate.py": (11567, "9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4"),
+              "tools/ci/test_clang_public_push_gate.py": (5326, "a6a2c149426f5c9f1f2686d2009a8520aea0cb7946740d4079c6043f1230a83e"),
+          }
+          bodies = {}
+          for name, identity in paths.items():
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+              raw = p.read_bytes()
+              assert (len(raw), hashlib.sha256(raw).hexdigest()) == identity
+              bodies[name] = raw
+          gate, test = paths
+          sys.argv = [test, gate]
+          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),
+               {"__name__": "__main__", "__file__": test})
+          if os.environ.get("GITHUB_EVENT_NAME") == "push":
+              mod = types.ModuleType("exact_first_party_public_push")
+              mod.__file__ = gate
+              sys.modules[mod.__name__] = mod
+              exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
+              try:
+                  result = mod.verify_push(os.environ)
+              except mod.PushHold as error:
+                  print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
+                  raise SystemExit(78) from None
+              assert result["result"]["changed"] == 15
+              print("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed=15 selection=pilot scanner=NO")
+          else:
+              assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+              print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
+          PY
       - name: Verify source and synthetic known-case report guards
         shell: bash
         run: |
@@ -91,8 +181,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (27834, "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"),
-              "tools/ci/test_clang_known_calibration.py": (10625, "958b4d3f11d096ba83b23e94673d7d3f32a3af21ffa430817c4971cf1bd19d36"),
+              "tools/ci/clang_known_calibration.py": (28422, "117db873f3c33cd7d1a497f3e08208d95dbd8f64cb1f4562c3bf6d59944ca135"),
+              "tools/ci/test_clang_known_calibration.py": (10625, "a5e7932c65dc607032136f3a39d94b582b764045c627a3233defd1ff4008f25c"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -119,10 +209,42 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 8793 and hashlib.sha256(raw).hexdigest() == "7ce9e9875c1ca4a3f28b8824d132c13f72d51c08ceea60a092cef1dcf3874313"
+          assert len(raw) == 8793 and hashlib.sha256(raw).hexdigest() == "74856518c5ed53ad2d4d9d564f9096d256fec9d787df5b4baa02ef15611e653c"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
+          PY
+      - name: Verify synthetic selected dependency and analyzer report boundaries
+        if: github.event_name == 'push' || inputs.analysis_selection != 'off'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+
+          files = {
+              "tools/ci/clang_fs_l0_analyzer.py": (23982, "f9a273b2cbe7909a1fd561c44a3397820c43a9931cfa7a9b062f85d72a2d5208"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (3887, "ac615a298552552612c2d5071d2af3e3a3117c68f14025fd14fd63bec8720078"),
+              "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
+              "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
+          }
+          for name, (size, digest) in files.items():
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+              raw = p.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest
+              compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          for name, args in (
+              ("tools/ci/test_clang_fs_l0_analyzer.py", ["tools/ci/clang_fs_l0_analyzer.py", "tools/ci/clang_fs_l0_policy.json"]),
+              ("tools/ci/test_clang_l0_dependency_report.py", ["tools/ci/clang_l0_dependency_report.py", "tools/ci/clang_sarif_observation.py"]),
+          ):
+              raw = Path(name).read_bytes()
+              assert (len(raw), hashlib.sha256(raw).hexdigest()) == files[name]
+              sys.argv = [name, *args]
+              exec(compile(raw, name, "exec", dont_inherit=True, optimize=0),
+                   {"__name__": "__main__", "__file__": name})
           PY
       - name: Verify publisher attestation and run four freestanding known cases
         shell: bash
@@ -139,14 +261,14 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 27834 and hashlib.sha256(raw).hexdigest() == "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"
+          assert len(raw) == 28422 and hashlib.sha256(raw).hexdigest() == "117db873f3c33cd7d1a497f3e08208d95dbd8f64cb1f4562c3bf6d59944ca135"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
       - name: Observe actual exact FS L0 CMake and compile-command configuration
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
         run: |
           set -euo pipefail
@@ -157,7 +279,28 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 20329 and hashlib.sha256(raw).hexdigest() == "612902fa38f6045c69608f111fc762c11194aa9a0859a7d48d3e14e148e14245"
+          assert len(raw) == 21157 and hashlib.sha256(raw).hexdigest() == "df697754c918d50c3d4390256fa26106f13441e0c2d757f5dcb3f5b5b0f1775e"
+          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
+               {"__name__": "__main__", "__file__": str(p)})
+          PY
+      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports
+        if: github.event_name == 'push' || inputs.analysis_selection != 'off'
+        timeout-minutes: 100
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && 'pilot' || inputs.analysis_selection }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          p = Path("tools/ci/clang_fs_l0_analyzer.py")
+          assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+          raw = p.read_bytes()
+          assert len(raw) == 23982 and hashlib.sha256(raw).hexdigest() == "f9a273b2cbe7909a1fd561c44a3397820c43a9931cfa7a9b062f85d72a2d5208"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY

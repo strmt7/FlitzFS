@@ -1,0 +1,441 @@
+"""First-party exact selected Clang analyzer lane, after genuine same-job L0 configuration.
+No product build, execution, install, upload or repository-wide coverage conclusion.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import signal
+import shutil
+import stat
+import subprocess
+import sys
+import time
+import types
+
+MIB=1024**2
+GIB=1024**3
+PINS={
+    "clang_fs_l0_configure.py":(21157,"df697754c918d50c3d4390256fa26106f13441e0c2d757f5dcb3f5b5b0f1775e"),
+    "clang_known_calibration.py":(28422,"117db873f3c33cd7d1a497f3e08208d95dbd8f64cb1f4562c3bf6d59944ca135"),
+    "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
+    "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
+    "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
+    "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
+    "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
+    "clang_fs_l0_profile.py":(16382,"8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"),
+    "clang_fs_l0_policy.json":(164932,"2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"),
+    "clang_public_push_gate.py":(11567,"9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4"),
+    "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
+}
+PILOT=(
+    ("flitzfs_blake3","third_party/blake3/c/blake3.c"),
+    ("flitzfs_block_iscsi_controlled_authority_tests","tests/test_block_iscsi_controlled_authority_v1.cpp"),
+    ("flitzfs_core","src/native_security.cpp"),
+)
+SELECTIONS=("pilot","0","1","2","3","4","5","6","7")
+PHASES=("host","source","calibration","retained-configuration","current-configuration",
+        "selection","dependency","analysis","producer","final-custody","receipt")
+phase="host"
+
+
+def need(ok):
+    if not ok:
+        raise ValueError("fixed selected analyzer admission")
+
+
+def mark(value):
+    global phase
+    need(value in PHASES)
+    phase=value
+
+
+def normalized(value):
+    return json.loads(json.dumps(value,sort_keys=True,separators=(",",":")))
+
+
+def below(value,root):
+    need(type(value) is str and type(root) is str and value.startswith(root+"/"))
+    rel=value[len(root)+1:]
+    need(re.fullmatch(r"[A-Za-z0-9._+@=,/-]+",rel) and all(x not in ("",".","..") for x in rel.split("/")))
+    return rel
+
+
+def select(selection,admission,policy,source,build):
+    # The existing profile gate independently proves all admission rows and
+    # semantic flags match the retained actual current configured graph.
+    need(selection in SELECTIONS and type(admission) is list and len(admission)==165
+         and type(policy) is list and len(policy)==165)
+    by_role={(p[0],p[1],p[3]) for p in policy}
+    need(len(by_role)==165)
+    actual=[(r["target"],below(r["source"],source),below(r["object"],build)) for r in admission]
+    need(len(set(actual))==165 and set(actual)==by_role and [r["object"] for r in admission]==sorted(r["object"] for r in admission))
+    if selection=="pilot":
+        out=[i for i,(target,src,_) in enumerate(actual) if (target,src) in PILOT]
+        need(len(out)==3 and {(actual[i][0],actual[i][1]) for i in out}==set(PILOT))
+    else:
+        shard=int(selection)
+        out=list(range(shard*21,min(shard*21+21,165)))
+        need(len(out)==(18 if shard==7 else 21))
+    return out
+
+
+def commands(row,i,dep,compiler):
+    need(type(i) is int and 0<=i<165 and type(row) is dict and set(row)=={"source","target","object","directory","report","argv"})
+    args=row["argv"]
+    lang="c" if row["source"].endswith(".c") else "cxx"
+    need(type(args) is list and len(args)>7 and args[0]==compiler[lang]
+         and args[-6:]==["--analyze","-Xanalyzer","-analyzer-output=sarif","-o",row["report"],row["source"]]
+         and dep.endswith(f"/unit-{i:05d}.d") and row["report"].endswith(f"/unit-{i:05d}.sarif"))
+    token=f"flitz_clang_unit_{i:04d}"
+    return [*args[:-6],"-M","-MF",dep,"-MT",token,row["source"]],list(args),token
+
+
+def local_command(cfg,argv,cwd,work,env,label,timeout,deadline):
+    need(type(argv) is list and all(type(a) is str and 0<len(a)<=4096 for a in argv)
+         and re.fullmatch(r"unit-[0-9]{5}-(?:dependency|analyze)",label)
+         and 0<timeout<=180 and time.monotonic()<deadline)
+    out,err=work/(label+".stdout"),work/(label+".stderr")
+    def limits():
+        resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+        resource.setrlimit(resource.RLIMIT_FSIZE,(32*MIB,32*MIB))
+        resource.setrlimit(resource.RLIMIT_AS,(5*GIB,5*GIB))
+        resource.setrlimit(resource.RLIMIT_CPU,(timeout,timeout))
+    with out.open("xb") as so,err.open("xb") as se:
+        try:
+            proc=subprocess.Popen(argv,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=so,stderr=se,
+                                  close_fds=True,start_new_session=True,preexec_fn=limits)
+        except (OSError,ValueError,subprocess.SubprocessError):
+            record={"argv":argv,"cwd":cwd,"label":label,"pid":None,"rc":None,"reason":"launch",
+                    "retired":False,"observer":[],"streams":"UNASSESSED"}
+            cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
+            need(False)
+        reason="natural";rc=None;observer=[]
+        try:
+            rc=proc.wait(timeout=max(0.1,min(timeout,deadline-time.monotonic())))
+        except subprocess.TimeoutExpired:
+            reason="timeout"
+        except OSError:
+            reason="wait-observation"
+        if reason!="natural":
+            try:
+                rc=proc.poll()
+            except OSError:
+                observer.append("poll-unconfirmed")
+            else:
+                if rc is None:
+                    try:
+                        os.killpg(proc.pid,signal.SIGKILL)
+                    except ProcessLookupError:
+                        observer.append("signal-original-absent")
+                    except OSError:
+                        observer.append("signal-unconfirmed")
+            try:
+                rc=proc.wait(timeout=10)
+            except (subprocess.TimeoutExpired,OSError):
+                observer.append("retirement-wait-unconfirmed")
+        retired=False
+        if rc is not None:
+            try:
+                os.killpg(proc.pid,0)
+            except ProcessLookupError:
+                retired=True
+            except OSError:
+                observer.append("group-observation-unconfirmed")
+    record={"argv":argv,"cwd":cwd,"label":label,"pid":proc.pid,"rc":rc,"reason":reason,
+            "retired":retired,"observer":observer}
+    if not retired:
+        record.update(reason="retirement",streams="UNASSESSED")
+        cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
+        need(False)
+    try:
+        out_identity=cfg.exact(out,32*MIB)
+        err_identity=cfg.exact(err,32*MIB)
+        record.update(stdout=out_identity,stderr=err_identity)
+    except (OSError,ValueError):
+        record.update(reason="stream-observation",streams="UNASSESSED")
+        cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
+        raise
+    cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
+    return record
+
+
+def dependency_observation(cfg,geo,raw,target,row,source,llvm,project_pins,llvm_pins):
+    tokens=geo.parse_dependencies(raw,target)
+    occurrence=[]
+    roles={}
+    absolute={}
+    for token in tokens:
+        requested=token if token.startswith("/") else row["directory"]+"/"+token
+        p=Path(requested).resolve(strict=True)
+        need(p.is_absolute() and p.is_file() and not p.is_symlink() and p.stat().st_size<=geo.FILE_LIMIT)
+        if p.is_relative_to(source):
+            name=p.relative_to(source).as_posix()
+            kind="project";pin=project_pins.get(name)
+            need(pin is not None)
+        elif p.is_relative_to(llvm):
+            name=p.relative_to(llvm).as_posix()
+            kind="llvm";pin=llvm_pins.get(name)
+            need(pin is not None)
+        else:
+            need(any(p.is_relative_to(Path(r)) for r in geo.SYSTEM_ROOTS))
+            st=p.stat()
+            need(st.st_uid==0 and stat.S_ISREG(st.st_mode) and not st.st_mode&0o022 and not os.access(p,os.W_OK))
+            kind="system";pin=None
+        identity=cfg.exact(p,geo.FILE_LIMIT)
+        need(pin is None or pin==identity)
+        key=str(p)
+        record={"kind":kind,"identity":identity}
+        need(key not in roles or roles[key]==record)
+        roles[key]=record
+        absolute[requested]=key
+        occurrence.append({"token":token,"requested":requested,"resolved":key})
+    joined=geo.dependency_join(raw,target,row["source"],row["directory"],{"project":str(source),"llvm":str(llvm)},
+                               occurrence,roles,project_pins,llvm_pins)
+    return {"join":joined,"occurrences":occurrence,"roles":roles,"requested":absolute}
+
+
+def recheck_dependencies(cfg,geo,dep):
+    for requested,canonical in dep["requested"].items():
+        need(str(Path(requested).resolve(strict=True))==canonical)
+    for name,row in dep["roles"].items():
+        p=Path(name)
+        if row["kind"]=="system":
+            st=p.stat()
+            need(st.st_uid==0 and not st.st_mode&0o022 and not os.access(p,os.W_OK))
+        need(cfg.exact(p,geo.FILE_LIMIT)==row["identity"])
+
+
+def report_bodies(cfg,geo,base,raw,banner,dep):
+    # Base producer envelope counts are preserved even if geometry admission
+    # holds; the caller records the base counts independently before this join.
+    base.report(raw,banner)
+    doc=json.loads(raw.decode("utf-8"),object_pairs_hook=base.unique,parse_constant=base.refuse_constant)
+    bodies={}
+    for entry in doc["runs"][0]["artifacts"]:
+        name=geo.file_uri(entry["location"]["uri"])
+        need(name not in bodies and name in dep["roles"])
+        pin,body=cfg.exact(Path(name),geo.FILE_LIMIT,True)
+        need(pin==dep["roles"][name]["identity"])
+        bodies[name]=body
+    return geo.report_join(raw,banner,dep["join"],bodies,base.report)
+
+
+def main():
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize
+         and sys.version_info[:3]==(3,15,3) and sys.platform=="linux" and os.uname().machine=="x86_64")
+    def field(name):
+        s=os.environ.get(name)
+        need(type(s) is str and 0<len(s)<=4096 and "\n" not in s and "\0" not in s)
+        return s
+    need(field("RUNNER_ENVIRONMENT")=="github-hosted" and field("RUNNER_ARCH")=="X64" and field("RUNNER_OS")=="Linux"
+         and field("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and field("GITHUB_EVENT_NAME") in ("workflow_dispatch","push")
+         and field("GITHUB_REF")=="refs/heads/main" and field("GITHUB_RUN_ATTEMPT")=="1"
+         and field("FLITZ_L0_PUBLIC")=="public:false" and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+         and field("GITHUB_WORKFLOW_REF")=="strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main")
+    head,run,selection=field("GITHUB_SHA"),field("GITHUB_RUN_ID"),field("FLITZ_ANALYSIS_SELECTION")
+    need(head==field("EXPECTED_HEAD")==field("GITHUB_WORKFLOW_SHA") and re.fullmatch(r"[0-9a-f]{40}",head)
+         and re.fullmatch(r"[0-9]{1,32}",run) and selection in SELECTIONS)
+    temp,src=map(Path,(field("RUNNER_TEMP"),field("GITHUB_WORKSPACE")))
+    need(temp.resolve(strict=True)==temp and src.resolve(strict=True)==src and not temp.is_relative_to(src)
+         and not src.is_relative_to(temp) and shutil.disk_usage(temp).free>=2*GIB)
+    cfgwork=temp/("flitz-clang-fs-l0-"+run)
+    known=temp/("flitz-clang-calibration-"+run)
+    work=temp/("flitz-clang-fs-l0-analysis-"+run)
+    need(not os.path.lexists(work))
+    work.mkdir(mode=0o700)
+    for name in ("home","tmp"):(work/name).mkdir(mode=0o700)
+    ci=src/"tools/ci"
+    mark("source")
+    def pin(name):
+        n,h=PINS[name]
+        p=ci/name
+        need(p.resolve(strict=True)==p and p.is_file() and not p.is_symlink())
+        b=p.read_bytes()
+        need(len(b)==n and hashlib.sha256(b).hexdigest()==h)
+        return b
+    def load(name):
+        b=pin(name)
+        m=types.ModuleType("exact_l0_analysis_"+name.replace(".","_"))
+        m.__file__=str(ci/name);sys.modules[m.__name__]=m
+        exec(compile(b,m.__file__,"exec",dont_inherit=True,optimize=0),m.__dict__)
+        return m
+    cfg=load("clang_fs_l0_configure.py")
+    push_admission=None
+    if field("GITHUB_EVENT_NAME")=="push":
+        need(selection=="pilot")
+        push_gate=load("clang_public_push_gate.py")
+        push_admission=push_gate.verify_push(os.environ)
+    cal=load("clang_known_calibration.py")
+    base=load("clang_sarif_observation.py")
+    guard=load("clang_compile_admission.py")
+    joiner=load("clang_cmake_roster.py")
+    capture=load("clang_configuration_capture.py")
+    profile_guard=load("clang_fs_l0_profile.py")
+    geo=load("clang_l0_dependency_report.py")
+    policy_raw=pin("clang_fs_l0_policy.json")
+    policy=profile_guard.load_policy(policy_raw)
+    mark("calibration")
+    prior,llvm,llvm_files,compiler,llvm_archive,llvm_bundle=cfg.previous_llvm(cal,base,known,head,run)
+    banner=cfg.retained_command(cal,known,"clang-c-version",prior["commands"][3]).decode("utf-8").splitlines()[0]
+    need(banner==cfg.retained_command(cal,known,"clang-cxx-version",prior["commands"][4]).decode("utf-8").splitlines()[0])
+    mark("retained-configuration")
+    config_pin,config_body=cfg.exact(cfgwork/"private-receipt.json",64*MIB,True)
+    receipt=json.loads(config_body.decode("utf-8"),object_pairs_hook=guard.no_duplicates,parse_constant=base.refuse_constant)
+    need(receipt["schema"]=="flitz-clang-fs-l0-configuration-private/1" and receipt["head"]==head
+         and receipt["run"]==run and receipt["coverage"]=="UNASSESSED" and receipt["compiler"]==compiler
+         and receipt["source_policy_commit"]==policy["sourceCommit"] and receipt["source_policy_tree"]==policy["sourceTree"]
+         and receipt["known_controls_receipt"]==cfg.exact(known/"private-receipt.json",32*MIB)
+         and tuple(receipt["cmake_release"])==cfg.CMAKE)
+    need(cfg.push_basis(push_admission)==cfg.push_basis(prior.get("push_admission"))==
+         cfg.push_basis(receipt.get("push_admission")))
+    names=("tracked-source-head","tracked-source-tree","cmake-version","make-version","configure",
+           "final-tracked-source-head","final-tracked-source-tree")
+    need(len(receipt["commands"])==len(names))
+    for label,row in zip(names,receipt["commands"],strict=True):cfg.retained_command(cal,cfgwork,label,row)
+    source=cfg.root(str(cfgwork/"source"));build=cfg.root(str(source/"build-portable"));reports=cfg.root(str(cfgwork/"reports"))
+    need(not any(reports.iterdir()))
+    cmake=Path(receipt["cmake_actor"]["path"]);cmake_root=cfg.root(str(cmake.parent.parent))
+    need(cmake_root.is_relative_to(cfgwork/"cmake") and cfg.exact(cmake,256*MIB)=={k:receipt["cmake_actor"][k] for k in ("bytes","sha256")})
+    cmake_files=cal.inventory(cmake_root,receipt["extraction"])
+    need(cmake_files==receipt["cmake_inventory"])
+    attempt=receipt["download"]["download_attempts"]
+    need(type(attempt) is int and 1<=attempt<=3)
+    cmake_archive=cfgwork/"cmake.tar.gz"
+    if attempt!=1:cmake_archive=cmake_archive.with_stem(f"{cmake_archive.stem}.attempt-{attempt}")
+    need(cfg.exact(cmake_archive,cfg.CMAKE[1])=={"bytes":cfg.CMAKE[1],"sha256":cfg.CMAKE[2]})
+    py=Path(sys.executable).resolve(strict=True)
+    need(receipt["python"]=={"path":str(py),**cfg.exact(py,128*MIB)}
+         and all(cfg.system_tool(n)==p for n,p in receipt["system"].items()) and cfg.system_tool("git")==receipt["tracked_git"])
+    mark("current-configuration")
+    material=cfg.source_bytes(src,policy)
+    need(cfg.source_bytes(source,policy)==material)
+    profile={"source_root":str(source),"build_root":str(build),"report_root":str(reports),"compiler":compiler,
+             "include_roots":[str(source/p) for p in policy["includes"]],"generator":"Unix Makefiles","configuration":"Release"}
+    current=capture.capture(profile,receipt["cmake_actor"],guard,joiner)
+    need(normalized(current)==receipt["configuration_capture"])
+    _,cache=cfg.exact(build/"CMakeCache.txt",MIB,True)
+    composition=profile_guard.verify_configured(current,policy_raw,cache,material)
+    need(composition==receipt["composition"] and composition["selected_rows"]==165 and composition["selected_distinct_tu"]==157)
+    env={"HOME":str(work/"home"),"TMPDIR":str(work/"tmp"),"PATH":"/usr/bin:/bin","LC_ALL":"C","LANG":"C",
+         "RUNNER_TRACKING_ID":field("RUNNER_TRACKING_ID"),"NO_COLOR":"1"}
+    metadata_commands=[]
+    deadline=time.monotonic()+95*60
+    tracked,tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-tracked",deadline)
+    need(tracked==receipt["tracked_source"]==receipt["tracked_source_final"])
+    rows=current["configuration"]["admission"]["rows"]
+    mark("selection")
+    indices=select(selection,rows,policy["configured"],str(source),str(build))
+    need(all(not os.path.lexists(r["object"]) for r in rows))
+    project_pins={n:{"bytes":b,"sha256":h} for n,b,h,_ in policy["material"]}
+    # Full LLVM inventory separately verified. Only admissible physically
+    # bounded regular source/header file identities are eligible dependencies.
+    # An actual reference to any excluded role is HOLD, never omitted.
+    llvm_pins={}
+    for n,p in llvm_files.items():
+        if "bytes" not in p or p["bytes"]>geo.FILE_LIMIT:continue
+        try:geo.path(n,absolute=False,canonical=True)
+        except ValueError:continue
+        llvm_pins[n]=p
+    need(llvm_pins)
+    unit_receipts=[]
+    for i in indices:
+        row=rows[i]
+        mark("dependency")
+        dep=work/f"unit-{i:05d}.d"
+        sarif=Path(row["report"])
+        need(not os.path.lexists(dep) and not os.path.lexists(sarif) and not os.path.lexists(row["object"])
+             and shutil.disk_usage(temp).free>=GIB)
+        dep_argv,scan_argv,target=commands(row,i,str(dep),compiler)
+        prefix=f"unit-{i:05d}"
+        result={"index":i,"target":row["target"],"source":row["source"],"object":row["object"],
+                "state":"HOLD","producer_findings":None}
+        first=local_command(cfg,dep_argv,row["directory"],work,env,prefix+"-dependency",60,deadline)
+        result["dependency_command"]=first
+        if first["reason"]!="natural":
+            cal.save_json(work/(prefix+".unit.json"),result)
+            need(False)
+        if first["rc"]!=0 or not dep.is_file():
+            cal.save_json(work/(prefix+".unit.json"),result)
+            unit_receipts.append(result)
+            continue
+        _,raw=cfg.exact(dep,geo.DEP_LIMIT,True)
+        observation=dependency_observation(cfg,geo,raw,target,row,source,llvm,project_pins,llvm_pins)
+        result["dependencies"]=observation
+        cal.save_json(work/(prefix+".dependency-roles.json"),observation)
+        recheck_dependencies(cfg,geo,observation)
+        mark("analysis")
+        second=local_command(cfg,scan_argv,row["directory"],work,env,prefix+"-analyze",180,deadline)
+        result["analyzer_command"]=second
+        recheck_dependencies(cfg,geo,observation)
+        need(cfg.exact(dep,geo.DEP_LIMIT)==observation["join"]["raw"] and not os.path.lexists(row["object"]))
+        if second["reason"]!="natural":
+            cal.save_json(work/(prefix+".unit.json"),result)
+            need(False)
+        if second["rc"]!=0 or not sarif.is_file():
+            cal.save_json(work/(prefix+".unit.json"),result)
+            unit_receipts.append(result)
+            continue
+        mark("producer")
+        ri,rb=cfg.exact(sarif,base.REPORT_LIMIT,True)
+        result["report"]=ri
+        result["diagnostics"]=sum(int(c[k]["bytes"]>0) for c in (first,second) for k in ("stdout","stderr"))
+        try:
+            counts=base.report(rb,banner)
+            result["producer_findings"]=counts["findings"]
+            result["base_report"]=counts
+            joined=report_bodies(cfg,geo,base,rb,banner,observation)
+            result["geometry"]=joined
+            if joined["state"]=="OBSERVED_PRODUCER_LOCATION_JOIN":
+                result["state"]="OBSERVED" if result["diagnostics"]==0 else "HOLD_DIAGNOSTICS"
+            else:
+                result["state"]="HOLD_INDEX_ORDER"
+        except (ValueError,TypeError,KeyError,UnicodeError):
+            result["state"]="HOLD_REPORT_SHAPE"
+        cal.save_json(work/(prefix+".unit.json"),result)
+        unit_receipts.append(result)
+    mark("final-custody")
+    need(len(unit_receipts)==len(indices) and all(not os.path.lexists(r["object"]) for r in rows)
+         and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
+         and cal.inventory(llvm,prior["extraction"])==llvm_files
+         and cal.inventory(cmake_root,receipt["extraction"])==cmake_files
+         and cfg.exact(llvm_archive,cal.LLVM[1])["sha256"]==cal.LLVM[2]
+         and cfg.exact(llvm_bundle,cal.LLVM_BUNDLE[1])["sha256"]==cal.LLVM_BUNDLE[2]
+         and cfg.exact(cmake_archive,cfg.CMAKE[1])["sha256"]==cfg.CMAKE[2]
+         and cfg.exact(cfgwork/"private-receipt.json",64*MIB)==config_pin
+         and normalized(capture.capture(profile,receipt["cmake_actor"],guard,joiner))==receipt["configuration_capture"]
+         and all(cfg.system_tool(n)==p for n,p in receipt["system"].items()))
+    for r in unit_receipts:
+        if "dependencies" in r:recheck_dependencies(cfg,geo,r["dependencies"])
+        if "report" in r:need(cfg.exact(Path(rows[r["index"]]["report"]),base.REPORT_LIMIT)==r["report"])
+    # No raw analyzer reports or per-source records leave the private job.
+    final_tracked,final_tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-final-tracked",deadline)
+    need(final_tracked==tracked and final_tree==tree and cfg.system_tool("git")==receipt["tracked_git"])
+    for name in PINS:pin(name)
+    mark("receipt")
+    attempted=sum("analyzer_command" in r for r in unit_receipts)
+    dependency_closed=sum("dependencies" in r for r in unit_receipts)
+    producer_reports=sum(r["producer_findings"] is not None for r in unit_receipts)
+    findings=sum(r["producer_findings"] for r in unit_receipts if r["producer_findings"] is not None)
+    held=sum(r["state"]!="OBSERVED" for r in unit_receipts)
+    diagnostics=sum(r.get("diagnostics",0)>0 for r in unit_receipts)
+    aggregate={"selected":len(indices),"analyzer_attempted":attempted,"dependency_closed":dependency_closed,
+               "producer_reports":producer_reports,"reported_findings":findings,"held":held,"diagnostic_units":diagnostics}
+    cal.save_json(work/"private-receipt.json",{"schema":"flitz-clang-fs-l0-analyzer-private/1","head":head,"run":run,
+        "selection":selection,"configuration_receipt":config_pin,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
+        "metadata":metadata_commands,"push_admission":push_admission,"product_build":False,"repository_coverage":"UNASSESSED"})
+    state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
+    print("CLANG_FS_L0_ANALYZER_R2 state="+state+" selection="+selection+" "
+          +" ".join(k+"="+str(v) for k,v in aggregate.items())
+          +" configured_rows=165 distinct_tu=157 headers_unassessed=201 product_build=NO repository_coverage=UNASSESSED")
+    if state=="HOLD_SELECTED":raise SystemExit(78)
+
+
+if __name__=="__main__":
+    try:main()
+    except Exception:
+        need(phase in PHASES)
+        print("CLANG_FS_L0_ANALYZER_R2 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
+        raise SystemExit(78) from None

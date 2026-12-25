@@ -7,9 +7,9 @@ import hashlib
 import json
 import re
 
-POLICY_BYTES = 164127
-POLICY_SHA = "432572ead555719ecb3c8f5f63d5fc892daaae74d5d16c677bc0aa3bfbf28ee4"
-POLICY_ROOT = "f108ab1ef624867c674d4171396a3863667090ba"
+POLICY_BYTES = 164932
+POLICY_SHA = "2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"
+POLICY_ROOT = "c181e8515398da4e73cd6d5e00c18e742b893877"
 SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
@@ -76,7 +76,7 @@ def load_policy(raw):
         "c1CompileDB", "material", "sourceCensus", "cmakeCensus", "includes",
         "configured", "options", "counts"
     } and doc["schema"] == "flitz-fs-clang-l0-expected-source-config-v1"
-         and doc["sourceCommit"] == "0b160ac9bcf3f69bbda3905debfe200e117384bb"
+         and doc["sourceCommit"] == "9947360755f99a8871ad0f60f6b4810b899aaf97"
          and doc["sourceTree"] == POLICY_ROOT, "exact policy subject")
     material = {}
     prior = ""
@@ -117,11 +117,11 @@ def load_policy(raw):
         selected.add((target, path))
         objects.add(obj)
     distinct = {path for target, path in selected}
-    need(len(material) == 461 and sum(x[0] for x in material.values()) == 9604826
-         and len(census) == 442 and sum(x == "potential-TU" for x in census.values()) == 242
-         and sum(x == "header" for x in census.values()) == 200
-         and len(selected) == 164 and len({target for target, path in selected}) == 106
-         and len(distinct) == 156 and len(set(census) - set(material)) == 1
+    need(len(material) == 463 and sum(x[0] for x in material.values()) == 9662701
+         and len(census) == 444 and sum(x == "potential-TU" for x in census.values()) == 243
+         and sum(x == "header" for x in census.values()) == 201
+         and len(selected) == 165 and len({target for target, path in selected}) == 107
+         and len(distinct) == 157 and len(set(census) - set(material)) == 1
          and len({path for path, kind in census.items() if kind == "potential-TU"} - distinct) == 86,
          "baseline conservation")
     return doc
@@ -241,16 +241,16 @@ def verify_configured(capture, policy, cache, source_material):
     No report, compiler execution, dependency traversal, or clean inference.
     """
     doc = load_policy(policy)
-    need(verify_material(source_material, doc["material"]) == 9604826, "source closure")
+    need(verify_material(source_material, doc["material"]) == 9662701, "source closure")
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")
     cfg = capture["configuration"]
     need(type(cfg) is dict and cfg.get("state") == "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY"
          and cfg.get("complete_repository_coverage") == "UNASSESSED"
-         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == 106
-         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == 164
-         and type(cfg.get("all_configured_targets")) is int and 106 <= cfg["all_configured_targets"] <= 4096,
+         and type(cfg.get("selected_targets")) is int and cfg["selected_targets"] == 107
+         and type(cfg.get("selected_units")) is int and cfg["selected_units"] == 165
+         and type(cfg.get("all_configured_targets")) is int and 107 <= cfg["all_configured_targets"] <= 4096,
          "actual selected configuration census")
     sub = cfg["subject"]
     need(type(sub) is dict and sub.keys() ==
@@ -268,7 +268,7 @@ def verify_configured(capture, policy, cache, source_material):
          == doc["includes"], "independent exact include root set")
     cache_identity = exact_cache(cache, source, build, compiler, doc["options"])
     exact_roles = set()
-    need(type(sub["expected"]) is list and len(sub["expected"]) == 164, "subject row census")
+    need(type(sub["expected"]) is list and len(sub["expected"]) == 165, "subject row census")
     for r in sub["expected"]:
         need(type(r) is dict and r.keys() == {"source", "output", "language", "target"},
              "subject row")
@@ -278,8 +278,8 @@ def verify_configured(capture, policy, cache, source_material):
     admitted = cfg["admission"]
     need(type(admitted) is dict and admitted.get("state") == "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION"
          and admitted.get("whole_repository_coverage") == "UNASSESSED"
-         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == 164
-         and type(admitted.get("rows")) is list and len(admitted["rows"]) == 164, "admitted row roster")
+         and type(admitted.get("selected_units")) is int and admitted["selected_units"] == 165
+         and type(admitted.get("rows")) is list and len(admitted["rows"]) == 165, "admitted row roster")
     actual = []
     actual_reports = set()
     for number, row in enumerate(admitted["rows"]):
@@ -310,7 +310,7 @@ def verify_configured(capture, policy, cache, source_material):
             else:
                 flags.append(arg)
         actual.append([row["target"], src, lang, obj, flags])
-    need(len(actual_reports) == 164 and sorted(actual) == doc["configured"],
+    need(len(actual_reports) == 165 and sorted(actual) == doc["configured"],
          "actual selected semantic command census")
     selected = {row[1] for row in actual}
     dispositions = {
@@ -319,13 +319,13 @@ def verify_configured(capture, policy, cache, source_material):
                  "NOT_CONFIGURED_IN_L0")
         for row in doc["sourceCensus"]
     }
-    need(len(dispositions) == 442 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 156
+    need(len(dispositions) == 444 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 157
          and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 86,
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
-            "source_material_roles": 461, "source_material_bytes": 9604826,
-            "cache": cache_identity, "selected_targets": 106, "selected_rows": 164,
-            "selected_distinct_tu": 156, "not_configured_tu": 86,
-            "headers_dependency_coverage_unassessed": 200,
+            "source_material_roles": 463, "source_material_bytes": 9662701,
+            "cache": cache_identity, "selected_targets": 107, "selected_rows": 165,
+            "selected_distinct_tu": 157, "not_configured_tu": 86,
+            "headers_dependency_coverage_unassessed": 201,
             "dispositions": dispositions, "actors_executed_by_this_gate": False,
             "analyzer_coverage": "UNASSESSED", "repository_coverage": "UNASSESSED"}
