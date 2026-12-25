@@ -42,6 +42,31 @@ if len(sys.argv)==2:
         (["C:\\ordinary-\u03a9", "1"],
          "unknown option: C:\\ordinary-\u03a9".encode("utf-8")),
     )
+    # Unicode line/control and directional code points are rendered as
+    # their UTF-8 bytes. Ordinary Greek and supplementary-plane text stays
+    # unchanged. Python's independent scalar encoder supplies the oracle.
+    controls = "".join(chr(value) for value in range(0x80, 0xA0)) + "\u2028\u2029"
+    direction = "\u061c\u200e\u200f" + "".join(chr(value) for value in range(0x202a, 0x202f))
+    direction += "".join(chr(value) for value in range(0x2066, 0x2070))
+    def escaped_utf8(value):
+        return "".join(f"\\x{byte:02X}" for byte in value.encode("utf-8")).encode("ascii")
+    visible = "\u039a\u03b1\u03bb\u03b7\u03bc\u03ad\u03c1\u03b1\U0001f642"
+    cases += (
+        (["--max-mib", "bad" + controls],
+         b"expected a nonnegative integer: bad" + escaped_utf8(controls)),
+        (["bad" + direction, "1"],
+         b"unknown option: bad" + escaped_utf8(direction)),
+        ([visible + "\\x0A", "1"],
+         b"unknown option: " + visible.encode("utf-8") + b"\\x5Cx0A"),
+    )
+    if sys.platform != "win32":
+        # POSIX argv can contain arbitrary byte strings. Retain the valid
+        # ASCII byte between malformed fragments; do not launder raw bytes.
+        cases += (
+            (["--max-mib", b"bad\xc0\xaf\xe0\x80\x80\xed\xa0\x80\xf4\x90\x80\x80\xe2(\xa1\xf0\x9f"],
+             b"expected a nonnegative integer: bad\\xC0\\xAF\\xE0\\x80\\x80\\xED\\xA0\\x80"
+             b"\\xF4\\x90\\x80\\x80\\xE2(\\xA1\\xF0\\x9F"),
+        )
     with tempfile.TemporaryDirectory(prefix="flitzfs-cli-diagnostic-") as work:
         for arguments, expected in cases:
             result = subprocess.run(
