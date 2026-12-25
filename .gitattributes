@@ -2,3 +2,7 @@
 third_party/winfsp-license.txt -text
 # Keep exact upstream component comment bytes intact on every checkout.
 third_party/codec-component-notices/*.txt -text
+include/flitz/research/aead_envelope_preflight.hpp text eol=lf
+tests/aead_envelope_preflight_tests.cpp text eol=lf
+tests/aead/CMakeLists.txt text eol=lf
+tests/aead/README.md text eol=lf

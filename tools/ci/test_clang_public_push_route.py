@@ -119,9 +119,28 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_v6(self):
+    def historical_c7(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v6"
+        del static["configuration"]["aead_structural_additions"]
+        material_paths = {path for path, _ in M.AEAD_STRUCTURAL_ADDITIONS}
+        for role in ("material", "conventional", "cmake"):
+            static[role] = [row for row in static[role] if row[0] not in material_paths]
+        added = material_paths | {"tests/aead/README.md", "tools/store_manifest_eligibility.py",
+                                  "tools/test_store_manifest_eligibility.py",
+                                  "docs/STORE_MANIFEST_ELIGIBILITY.md"}
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in added]
+        doc["transition"] = {
+            "before_shape_sha256": "73dad37cffd86f247714ede8f08465efabe3b8b31dcb838fabc2f256df85422b",
+            "current_shape_sha256": "fb56b9e9e8cf64ab0d912289a04c40c0ebabdbfedab5455387044f6fd819fc70",
+            "added": [".github/workflows/p0-fixed-carrier-seed-export-push.yml"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_v6(self):
+        doc, static = self.historical_c7()
         path = ".github/workflows/p0-fixed-carrier-seed-export-push.yml"
         doc["rows"] = [row for row in doc["rows"] if row[0] != path]
         doc["transition"] = {
@@ -176,12 +195,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1921)
-        self.assertEqual(len(static["material"]), 475)
+        self.assertEqual(len(rows), 1928)
+        self.assertEqual(len(static["material"]), 478)
         self.assertEqual(len(static["excluded"]), 3)
-        self.assertEqual(len(self.docs), 191)
+        self.assertEqual(len(self.docs), 192)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1223)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1226)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -290,19 +309,50 @@ class RouteTests(unittest.TestCase):
         path = ".github/workflows/p0-fixed-carrier-seed-export-push.yml"
         old_doc, old_static = self.historical_v6()
         before = leaves_for(old_doc, old_static)
-        self.assertEqual(self.doc["transition"]["added"], [path])
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+        doc, static = self.historical_c7()
+        current = leaves_for(doc, static)
+        self.assertEqual(doc["transition"]["added"], [path])
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
                          R.digest(R.shape_bytes(shape(before))))
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
-                         R.digest(R.shape_bytes(shape(self.base))))
-        current = self.content_change(self.policy_role, "LICENSING.md")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(current))))
+        for changed in (self.policy_role, "LICENSING.md"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 3, True))
         self.assertEqual([row for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"],
                          [[path, "ENROLLED_TRANSITION"]])
         self.assertEqual({p: role for p, _, role in self.doc["rows"]}[path], "OTHER_SELECTED")
         follow = self.classify(self.content_change(path))
         self.assertEqual((follow["decision"], follow["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
+
+    def test_exact_aead_and_msix_route_transition(self):
+        old_doc, old_static = self.historical_c7()
+        before = leaves_for(old_doc, old_static)
+        expected = sorted({path for path, _ in M.AEAD_STRUCTURAL_ADDITIONS} | {
+            "tests/aead/README.md", "tools/store_manifest_eligibility.py",
+            "tools/test_store_manifest_eligibility.py", "docs/STORE_MANIFEST_ELIGIBILITY.md",
+        })
+        self.assertEqual(self.doc["transition"]["added"], expected)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(before))))
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(self.base))))
+        current = self.content_change(self.policy_role, "LICENSING.md",
+                                      "tools/ci/clang_fs_l0_material_enrollment.json")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 10, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {p: role for p, _, role in self.doc["rows"]}
+        for path in expected:
+            role = ("MATERIAL" if path in dict(M.AEAD_STRUCTURAL_ADDITIONS) else
+                    "DOC_ONLY" if path == "docs/STORE_MANIFEST_ELIGIBILITY.md" else "OTHER_SELECTED")
+            self.assertEqual(roles[path], role)
+            change = self.classify(self.content_change(path))
+            if role == "DOC_ONLY":
+                self.assertEqual((change["decision"], change["docs"], change["selected"]), ("NOT_SELECTED", 1, 0))
+            else:
+                self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, role]]))
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))

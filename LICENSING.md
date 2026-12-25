@@ -471,3 +471,34 @@ grants, supplier notices and independent rights remain unchanged. The
 automatic authored synthetic CPU model does not activate a product,
 provider, native mount, owner host, distribution or retail entitlement;
 no supplier, operating system or generated output is relicensed.
+
+## Original optional authenticated-envelope structural preflight
+
+- `include/flitz/research/aead_envelope_preflight.hpp`
+- `tests/aead_envelope_preflight_tests.cpp`
+- `tests/aead/CMakeLists.txt`
+- `tests/aead/README.md`
+
+Only copyrightable original expression owned by the licensor is included.
+The scope is limited to this neutral bounded structural parser, synthetic
+fixture and local test-only registration/documentation. It does not
+designate an authentication or encryption implementation, shipping
+format, product feature, user-data operation, provider, key or nonce
+policy, package, release, commercial authorization or distribution
+entitlement. Prior grants, third-party terms and required notices remain
+intact. No compiler, standard library, Windows API, cryptographic provider
+or other supplier rights are granted.
+
+## Original raw Store manifest eligibility evidence
+
+Under the [Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+Efstratios Mitridis makes available only the newly authored copyrightable original
+expression he owns in `tools/store_manifest_eligibility.py`,
+`tools/test_store_manifest_eligibility.py`, `docs/STORE_MANIFEST_ELIGIBILITY.md`,
+and the corresponding original offline test routing changes.
+
+This scope excludes Microsoft, Python, Windows, MSIX, Store terms, referenced
+schemas, supplier code, generated binaries and any real package or manifest.
+Existing independent grants, notices, title, commercial authorization and
+release decisions are unchanged. The source control does not grant Store
+eligibility, runtime rights, package readiness or certification.

@@ -155,7 +155,8 @@ def validate_static(doc: dict) -> dict:
                            "flitz-fs-clang-l0-material-enrollment-v3",
                            "flitz-fs-clang-l0-material-enrollment-v4",
                            "flitz-fs-clang-l0-material-enrollment-v5",
-                           "flitz-fs-clang-l0-material-enrollment-v6")
+                           "flitz-fs-clang-l0-material-enrollment-v6",
+                           "flitz-fs-clang-l0-material-enrollment-v7")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -222,18 +223,24 @@ def validate_static(doc: dict) -> dict:
     provision = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v3",
                                   "flitz-fs-clang-l0-material-enrollment-v4",
                                   "flitz-fs-clang-l0-material-enrollment-v5",
-                                  "flitz-fs-clang-l0-material-enrollment-v6")
+                                  "flitz-fs-clang-l0-material-enrollment-v6",
+                                  "flitz-fs-clang-l0-material-enrollment-v7")
     h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
                                 "flitz-fs-clang-l0-material-enrollment-v5",
-                                "flitz-fs-clang-l0-material-enrollment-v6")
+                                "flitz-fs-clang-l0-material-enrollment-v6",
+                                "flitz-fs-clang-l0-material-enrollment-v7")
     standalone = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v5",
-                                  "flitz-fs-clang-l0-material-enrollment-v6")
-    worker_header = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v6"
+                                  "flitz-fs-clang-l0-material-enrollment-v6",
+                                  "flitz-fs-clang-l0-material-enrollment-v7")
+    worker_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v6",
+                                      "flitz-fs-clang-l0-material-enrollment-v7")
+    aead = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v7"
     cfg = _exact_shape(doc["configuration"], pin_names
                        | ({"configured_additions"} if provision else set())
                        | ({"header_additions"} if h8_header else set())
                        | ({"standalone_additions"} if standalone else set())
-                       | ({"worker_transport_header_additions"} if worker_header else set()),
+                       | ({"worker_transport_header_additions"} if worker_header else set())
+                       | ({"aead_structural_additions"} if aead else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -267,6 +274,16 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional for path in H9B_HEADER_ADDITIONS),
              "static worker transport header addition")
+    if aead:
+        need(cfg["aead_structural_additions"] == AEAD_STRUCTURAL_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and (cmake.get(path) == "100644" if kind == "cmake"
+                          else conventional.get(path) == (kind, "100644"))
+                     for path, kind in AEAD_STRUCTURAL_ADDITIONS),
+             "static AEAD structural addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in AEAD_STRUCTURAL_ADDITIONS), "static AEAD structural addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -396,6 +413,14 @@ STANDALONE_ADDITIONS = [
 ]
 
 
+# Separately enrolled neutral envelope preflight model; no top-level configuration.
+AEAD_STRUCTURAL_ADDITIONS = [
+    ["include/flitz/research/aead_envelope_preflight.hpp", "header"],
+    ["tests/aead/CMakeLists.txt", "cmake"],
+    ["tests/aead_envelope_preflight_tests.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -467,16 +492,18 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     header_delta = (len(static["configuration"].get("header_additions", []))
                     + len(static["configuration"].get("worker_transport_header_additions", [])))
     standalone = static["configuration"].get("standalone_additions", [])
-    standalone_tu = {p for p, k in standalone if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone if k == "header"}
-    standalone_cmake = {p for p, k in standalone if k == "cmake"}
+    aead = static["configuration"].get("aead_structural_additions", [])
+    standalone_tu = {p for p, k in standalone + aead if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
+         and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),
