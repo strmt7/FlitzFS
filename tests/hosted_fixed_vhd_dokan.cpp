@@ -1,4 +1,4 @@
-// Hosted H2/H3/H5/H6 only: real stock fixed VHD attachment over the fixed carrier.
+// Hosted H2/H3/H5/H6/H7 only: real stock fixed VHD attachment over the fixed carrier.
 // Never a normal CLI/storage or owner-host mount path.
 #include "windows/fixed_carrier_dokan.hpp"
 #include "store_file.hpp"
@@ -26,6 +26,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -56,11 +57,12 @@ const char* phase="host";
 bool matrix_suite=false;
 bool compaction_suite=false;
 bool seed_suite=false;
+bool h7_suite=false;
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
 std::wstring h6_volume_root;
 #endif
 const char* suite_tag() noexcept {
-  return seed_suite?"H6":compaction_suite?"H5":matrix_suite?"H3":"H2";
+  return h7_suite?"H7":seed_suite?"H6":compaction_suite?"H5":matrix_suite?"H3":"H2";
 }
 
 void need(bool good,const char* why) {
@@ -789,6 +791,12 @@ std::uint64_t number(std::wstring_view v){
   for(auto c:v){need(c>=L'0'&&c<=L'9',"geometry decimal");result=result*10+static_cast<unsigned>(c-L'0');}
   return result;
 }
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+class H6Progress;
+void h7_begin(H6Progress*,std::size_t);
+std::uint64_t h7_seed_allocation(H6Progress*);
+void h7_distinct_seed(H6Progress*,const FILE_ID_INFO&);
+#endif
 #include "hosted_fixed_vhd_matrix.hpp"
 
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
@@ -798,9 +806,14 @@ std::uint64_t number(std::wstring_view v){
 constexpr std::array<std::string_view,7> h6_phases{
   "source-preflight","target-admission","seed-api","independent-cold",
   "seed-retirement","matrix","complete"};
+constexpr std::array<std::string_view,13> h7_phases{
+  "source-preflight","target-admission","seed-api","independent-cold",
+  "seed-held","matrix","compaction-source","compaction-target-admission",
+  "compaction-copy","compaction-cold","compaction-guest","compaction-final","complete"};
 class H6Progress final {
  public:
-  explicit H6Progress(const fs::path& stage):stage_(stage),path_(stage/L"h6-phase-receipt.txt"),
+  explicit H6Progress(const fs::path& stage,bool h7):stage_(stage),
+      path_(stage/(h7?L"h7-phase-receipt.txt":L"h6-phase-receipt.txt")),h7_(h7),
       parent_(CreateFileW(stage.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,
                           nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr)){
     need(parent_.valid(),"H6 held exact synthetic parent");
@@ -820,18 +833,52 @@ class H6Progress final {
          "H6 same held synthetic parent");
   }
   void begin(std::size_t next) {
-    need(!terminal_&&next==next_&&next<h6_phases.size(),"H6 ordered phase");
-    const auto row=std::string("H6_PHASE ")+std::string(h6_phases[next])+"\n";
+    const auto names=h7_?std::span<const std::string_view>(h7_phases):
+                         std::span<const std::string_view>(h6_phases);
+    need(!terminal_&&next==next_&&next<names.size(),"ordered maintained seed phase");
+    const auto row=std::string(h7_?"H7_PHASE ":"H6_PHASE ")+std::string(names[next])+"\n";
     append(row);
     ++next_;
-    std::cout<<"H6_PHASE begin="<<h6_phases[next]<<std::endl;
+    std::cout<<(h7_?"H7_PHASE begin=":"H6_PHASE begin=")<<names[next]<<std::endl;
   }
   void result(bool pass) {
-    need(!terminal_&&(!pass||next_==h6_phases.size()),"H6 exact terminal phase");
-    append(pass?"H6_RESULT pass\n":"H6_RESULT hold\n");
+    need(!terminal_&&(!pass||next_==(h7_?h7_phases.size():h6_phases.size())),"exact maintained seed terminal phase");
+    const auto row=h7_?(pass?"H7_RESULT pass\n":"H7_RESULT hold\n"):
+                        (pass?"H6_RESULT pass\n":"H6_RESULT hold\n");
+    append(row);
     terminal_=true;
   }
   bool terminal()const noexcept{return terminal_;}
+  bool is_h7()const noexcept{return h7_;}
+  void retain_seed(Handle source,const fs::path& path,const H5BackingStamp& stamp,
+                   const std::string& expected) {
+    need(h7_&&!seed_hold_&&source.valid()&&path==stage_/L"authored-empty-fixed.vhd"&&
+         stamp.extent==seed_bytes&&h5_same_stamp(stamp,h5_stamp(source.get(),path)),
+         "H7 exact retained read-only stock seed");
+    seed_stamp_=stamp;seed_hash_=expected;
+    seed_hold_.emplace(std::move(source));
+    (void)seed_allocation();
+  }
+  std::uint64_t seed_allocation()const {
+    need(h7_&&seed_hold_&&seed_hold_->valid(),"H7 exact retained seed lifetime");
+    parent_exact();
+    return h7_file_allocation(seed_hold_->get(),stage_/L"authored-empty-fixed.vhd",seed_stamp_);
+  }
+  void distinct_seed(const FILE_ID_INFO& other)const {
+    need(h7_&&seed_hold_&&seed_hold_->valid()&&
+         other.VolumeSerialNumber==seed_stamp_.id.VolumeSerialNumber&&
+         !h5_same_id(seed_stamp_.id,other),"H7 exact distinct seed and other ordinary file");
+    (void)seed_allocation();
+  }
+  void verify_seed_final()const {
+    const auto allocated=seed_allocation();
+    need(h5_handle_hash(seed_hold_->get(),stage_/L"authored-empty-fixed.vhd",seed_stamp_)==seed_hash_,
+         "H7 exact complete unchanged stock seed");
+    parent_exact();
+    std::cout<<"H7_STOCK_SEED_FINAL state=PASS logical_bytes="<<seed_stamp_.extent
+             <<" allocated_bytes="<<allocated<<" sha256="<<seed_hash_
+             <<" retained=YES seed_delete=NO"<<std::endl;
+  }
  private:
   void verify()const {
     parent_exact();
@@ -862,12 +909,28 @@ class H6Progress final {
     verify();
   }
   const fs::path stage_,path_;
+  const bool h7_;
   Handle parent_,file_;
   FILE_ID_INFO parent_id_{},file_id_{};
+  std::optional<Handle> seed_hold_;
+  H5BackingStamp seed_stamp_{};
+  std::string seed_hash_;
   std::uint64_t extent_=0;
   std::size_t next_=0;
   bool terminal_=false;
 };
+void h7_begin(H6Progress* progress,std::size_t next) {
+  need(progress&&progress->is_h7(),"H7 exact local progress role");
+  progress->begin(next);
+}
+std::uint64_t h7_seed_allocation(H6Progress* progress) {
+  need(progress&&progress->is_h7(),"H7 exact stock seed role");
+  return progress->seed_allocation();
+}
+void h7_distinct_seed(H6Progress* progress,const FILE_ID_INFO& other) {
+  need(progress&&progress->is_h7(),"H7 exact stock seed role");
+  progress->distinct_seed(other);
+}
 
 H5BackingStamp h6_stamp(HANDLE h,const fs::path& path) {
   const auto current=h5_stamp(h,path);
@@ -958,7 +1021,8 @@ StoreIdentity h6_source_identity(const FILE_ID_INFO& id) {
 Seed h6_import_seed(const fs::path& path,const fs::path& backing,const std::string& expected,
                     H6Progress& progress) {
   phase="h6-seed-held-preflight";progress.begin(0);
-  Handle source(CreateFileW(path.c_str(),GENERIC_READ|DELETE,0,nullptr,OPEN_EXISTING,
+  // H7 never obtains DELETE authority to the retained stock seed.
+  Handle source(CreateFileW(path.c_str(),h7_suite?GENERIC_READ:(GENERIC_READ|DELETE),0,nullptr,OPEN_EXISTING,
       FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
   need(source.valid(),"H6 exclusive held synthetic seed");
   const auto pre=h6_stamp(source.get(),path);
@@ -1015,17 +1079,24 @@ Seed h6_import_seed(const fs::path& path,const fs::path& backing,const std::stri
   std::cout<<"H6_SEED_COLD state=PASS source_sha256="<<expected
            <<" independent=YES exact_checkpoint=YES"<<std::endl;
 
-  phase="h6-seed-retirement";progress.begin(4);
+  phase=h7_suite?"h7-seed-retention":"h6-seed-retirement";progress.begin(4);
   exact->verify_backing();exact.reset();
-  need(h5_same_stamp(pre,h6_stamp(source.get(),path)),"H6 same held singleton before synthetic retirement");
-  FILE_DISPOSITION_INFO removal{TRUE};
-  need(SetFileInformationByHandle(source.get(),FileDispositionInfo,&removal,sizeof(removal))!=FALSE,
-       "H6 exact owned synthetic seed retirement");
-  source.reset();
-  need(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND,
-       "H6 seed absent before mounting");
-  progress.parent_exact();
-  std::cout<<"H6_SEED_RETIREMENT state=PASS synthetic_only=YES"<<std::endl;
+  need(h5_same_stamp(pre,h6_stamp(source.get(),path)),"H6 same held singleton before synthetic retirement or retention");
+  if(h7_suite){
+    progress.retain_seed(std::move(source),path,pre,expected);
+    progress.parent_exact();
+    std::cout<<"H7_SEED_RETENTION state=PASS logical_bytes="<<seed_bytes
+             <<" allocated_bytes="<<progress.seed_allocation()<<" retained=YES seed_delete=NO"<<std::endl;
+  }else{
+    FILE_DISPOSITION_INFO removal{TRUE};
+    need(SetFileInformationByHandle(source.get(),FileDispositionInfo,&removal,sizeof(removal))!=FALSE,
+         "H6 exact owned synthetic seed retirement");
+    source.reset();
+    need(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND,
+         "H6 seed absent before mounting");
+    progress.parent_exact();
+    std::cout<<"H6_SEED_RETIREMENT state=PASS synthetic_only=YES"<<std::endl;
+  }
   return {cold,expected};
 }
 #endif
@@ -1039,11 +1110,13 @@ int wmain(int argc,wchar_t** argv){
     need(argc==7,"exact hosted argument count");
     const auto suite=std::wstring_view(argv[1]);
     need(suite==L"--hosted-owned-h2"||suite==L"--hosted-owned-h3"||
-         suite==L"--hosted-owned-h5"||suite==L"--hosted-owned-h6","exact hosted qualification suite");
-    compaction_suite=suite==L"--hosted-owned-h5";
-    seed_suite=suite==L"--hosted-owned-h6";
+         suite==L"--hosted-owned-h5"||suite==L"--hosted-owned-h6"||
+         suite==L"--hosted-owned-h7","exact hosted qualification suite");
+    h7_suite=suite==L"--hosted-owned-h7";
+    compaction_suite=suite==L"--hosted-owned-h5"||h7_suite;
+    seed_suite=suite==L"--hosted-owned-h6"||h7_suite;
     matrix_suite=suite==L"--hosted-owned-h3"||compaction_suite||seed_suite;
-    need(environment(L"FLITZ_P0_SUITE")== (seed_suite?L"h6":compaction_suite?L"h5":matrix_suite?L"h3":L"h2"),
+    need(environment(L"FLITZ_P0_SUITE")== (h7_suite?L"h7":seed_suite?L"h6":compaction_suite?L"h5":matrix_suite?L"h3":L"h2"),
          "exact dispatched qualification suite");
 #if defined(_M_ARM64EC)
 #error Hosted fixed carrier qualification excludes ARM64EC
@@ -1093,7 +1166,7 @@ int wmain(int argc,wchar_t** argv){
     Seed seeded;
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
     if(seed_suite){
-      h6_progress=std::make_unique<H6Progress>(stage);
+      h6_progress=std::make_unique<H6Progress>(stage,h7_suite);
       seeded=h6_import_seed(seed,backing,ascii(hashtext),*h6_progress);
     }else
 #endif
@@ -1136,12 +1209,23 @@ int wmain(int argc,wchar_t** argv){
         h6_progress->begin(5);
       }
 #endif
-      const auto result=run_matrix(stage,backing,volume,id,offset,length,bind);
+      const auto result=run_matrix(stage,backing,volume,id,offset,length,bind
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+                                   ,h6_progress.get()
+#endif
+      );
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
       if(seed_suite&&result==0){
-        h6_progress->begin(6);h6_progress->result(true);
-        std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H6 state=PASS maintained_seed=YES native_guest_matrix=YES"
-                 <<" no_autoswitch=YES physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
+        h6_progress->begin(h7_suite?12:6);
+        if(h7_suite)h6_progress->verify_seed_final();
+        h6_progress->result(true);
+        if(h7_suite)
+          std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H7 state=PASS maintained_seed=YES native_guest_matrix=YES"
+                   <<" retired_compaction=YES stock_seed_retained=YES backing_delete=NO no_autoswitch=YES"
+                   <<" physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
+        else
+          std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H6 state=PASS maintained_seed=YES native_guest_matrix=YES"
+                   <<" no_autoswitch=YES physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
       }
 #endif
       return result;

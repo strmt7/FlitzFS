@@ -2,7 +2,7 @@
 # driver-security change; only this fresh public hosted VM and synthetic VHD.
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$ExpectedHead,
-      [ValidateSet('h2','h3','h5','h6')][string]$QualificationSuite='h2')
+      [ValidateSet('h2','h3','h5','h6','h7')][string]$QualificationSuite='h2')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'Stop'
@@ -126,12 +126,13 @@ function PinRegular([string]$Path,[uint64]$Maximum) {
         return [pscustomobject]@{Bytes=$f.Length;SHA256=$digest;Stamp=$stamp}
     } finally { $f.Dispose() }
 }
-function H6Receipt([string]$Path,[int]$ExitCode) {
+function H6Receipt([string]$Path,[int]$ExitCode,[string]$Tag='H6') {
     # The direct native actor has returned. This local file is only bounded
     # typed progress from the exact synthetic stage, not a retirement ACK.
+    Require ($Tag -ceq 'H6' -or $Tag -ceq 'H7')
     if (-not [IO.File]::Exists($Path)) {
         Require ($ExitCode -ne 0)
-        [Console]::WriteLine("H6_LOCAL_RECEIPT state=ABSENT native_exit=$ExitCode terminal=UNASSESSED")
+        [Console]::WriteLine("${Tag}_LOCAL_RECEIPT state=ABSENT native_exit=$ExitCode terminal=UNASSESSED")
         return
     }
     $pin = PinRegular $Path 1024
@@ -155,15 +156,22 @@ function H6Receipt([string]$Path,[int]$ExitCode) {
     $lines = @($text.Substring(0,$text.Length-1).Split([char]10))
     $terminal = 'UNASSESSED'
     $count = $lines.Count
-    if ($lines[$count-1] -ceq 'H6_RESULT pass') {
+    if ($lines[$count-1] -ceq "${Tag}_RESULT pass") {
         $terminal = 'PASS'
         $count--
-    } elseif ($lines[$count-1] -ceq 'H6_RESULT hold') {
+    } elseif ($lines[$count-1] -ceq "${Tag}_RESULT hold") {
         $terminal = 'HOLD'
         $count--
     }
-    $expected = @('H6_PHASE source-preflight','H6_PHASE target-admission','H6_PHASE seed-api',
-                  'H6_PHASE independent-cold','H6_PHASE seed-retirement','H6_PHASE matrix','H6_PHASE complete')
+    $expected = if ($Tag -ceq 'H7') {
+        @('H7_PHASE source-preflight','H7_PHASE target-admission','H7_PHASE seed-api',
+          'H7_PHASE independent-cold','H7_PHASE seed-held','H7_PHASE matrix','H7_PHASE compaction-source',
+          'H7_PHASE compaction-target-admission','H7_PHASE compaction-copy','H7_PHASE compaction-cold',
+          'H7_PHASE compaction-guest','H7_PHASE compaction-final','H7_PHASE complete')
+    } else {
+        @('H6_PHASE source-preflight','H6_PHASE target-admission','H6_PHASE seed-api',
+          'H6_PHASE independent-cold','H6_PHASE seed-retirement','H6_PHASE matrix','H6_PHASE complete')
+    }
     Require ($count -ge 0 -and $count -le $expected.Count)
     for ($i=0; $i -lt $count; $i++) {
         Require ($lines[$i] -ceq $expected[$i])
@@ -173,7 +181,7 @@ function H6Receipt([string]$Path,[int]$ExitCode) {
     } else {
         Require ($terminal -cne 'PASS')
     }
-    [Console]::WriteLine("H6_LOCAL_RECEIPT state=EXACT phases=$count terminal=$terminal native_exit=$ExitCode bytes=$($pin.Bytes) sha256=$($pin.SHA256) retirement=UNASSESSED")
+    [Console]::WriteLine("${Tag}_LOCAL_RECEIPT state=EXACT phases=$count terminal=$terminal native_exit=$ExitCode bytes=$($pin.Bytes) sha256=$($pin.SHA256) retirement=UNASSESSED")
 }
 function RequireSigned([string]$Path,[string]$Role) {
     $sign = One (Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $Path)
@@ -264,7 +272,7 @@ function StockDriver {
              $driver.PathName -iin @('C:\Windows\System32\drivers\dokan2.sys','\SystemRoot\System32\drivers\dokan2.sys','System32\drivers\dokan2.sys'))
 }
 try {
-    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3' -or $QualificationSuite -ceq 'h5' -or $QualificationSuite -ceq 'h6') -and
+    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3' -or $QualificationSuite -ceq 'h5' -or $QualificationSuite -ceq 'h6' -or $QualificationSuite -ceq 'h7') -and
              $env:FLITZ_P0_SUITE -ceq $QualificationSuite -and
              $ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
              $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
@@ -582,12 +590,23 @@ try {
     $guid = ([Guid]$identifier).ToString('B')
     $offsetText = $offset.ToString([Globalization.CultureInfo]::InvariantCulture)
     $lengthText = $length.ToString([Globalization.CultureInfo]::InvariantCulture)
-    $nativeSuite = if ($QualificationSuite -ceq 'h6') { '--hosted-owned-h6' } elseif ($QualificationSuite -ceq 'h5') { '--hosted-owned-h5' } elseif ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
+    $nativeSuite = if ($QualificationSuite -ceq 'h7') { '--hosted-owned-h7' } elseif ($QualificationSuite -ceq 'h6') { '--hosted-owned-h6' } elseif ($QualificationSuite -ceq 'h5') { '--hosted-owned-h5' } elseif ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
     & $exe $nativeSuite $work $volumePath $guid $offsetText $lengthText
     $nativeExit = $LASTEXITCODE
+    if ($QualificationSuite -ceq 'h7') { H6Receipt ([IO.Path]::Combine($work,'h7-phase-receipt.txt')) $nativeExit 'H7' }
     if ($QualificationSuite -ceq 'h6') { H6Receipt ([IO.Path]::Combine($work,'h6-phase-receipt.txt')) $nativeExit }
     Require ($nativeExit -eq 0)
-    Require (-not (Test-Path -LiteralPath $vhdPath) -and
+    if ($QualificationSuite -ceq 'h7') {
+        # The maintained H7 native actor did not acquire DELETE access to the
+        # retained stock seed. Reopen this exact known detached file only
+        # after the native actor and its independent final hash have returned.
+        $retainedSeed = PinRegular $vhdPath (128*1024*1024)
+        Require ($retainedSeed.Bytes -eq ($virtualBytes+512) -and $retainedSeed.SHA256 -ceq $durableHash)
+        [Console]::WriteLine("H7_STOCK_SEED_OUTER state=PASS bytes=$($retainedSeed.Bytes) sha256=$($retainedSeed.SHA256) retained=YES delete=NO")
+    } else {
+        Require (-not (Test-Path -LiteralPath $vhdPath))
+    }
+    Require (
              (PinRegular $exe (64*1024*1024)).SHA256 -ceq $exePin.SHA256 -and
              (PinRegular $driverPath (16*1024*1024)).SHA256 -ceq $driverPin.SHA256 -and
              (PinRegular $dllPath (16*1024*1024)).SHA256 -ceq $dllPin.SHA256)

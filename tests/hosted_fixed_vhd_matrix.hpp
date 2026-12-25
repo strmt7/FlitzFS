@@ -534,7 +534,7 @@ void matrix_capabilities(const std::wstring& volume){
   need((flags&required)==required,"required inner NTFS feature declarations");
 }
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
-// H5 only: actual ordinary-file compaction after the entire existing H3
+// H5 and H7 only: actual ordinary-file compaction after the entire existing H3
 // matrix, fault receipt, cold reopen and provider lifetime have retired.
 // This is a bounded synthetic hosted fixture, not a physical allocation
 // or power-loss claim and never an in-place replacement.
@@ -587,6 +587,35 @@ bool h5_same_stamp(const H5BackingStamp& a,const H5BackingStamp& b){
          a.basic.ChangeTime.QuadPart==b.basic.ChangeTime.QuadPart&&
          a.basic.FileAttributes==b.basic.FileAttributes;
 }
+// H7 allocation is filesystem-reported FILE_STANDARD_INFO, not unique
+// physical clusters, reclaimable bytes or the volume's free-space delta.
+// The exact ordinary file handle and existing identity/EOF remain pinned.
+std::uint64_t h7_file_allocation(HANDLE h,const fs::path& path,const H5BackingStamp& admitted){
+  need(h5_same_stamp(admitted,h5_stamp(h,path)),"H7 exact held allocation precheck");
+  FILE_STANDARD_INFO standard{};
+  need(GetFileInformationByHandleEx(h,FileStandardInfo,&standard,static_cast<DWORD>(sizeof(standard)))&&
+       !standard.Directory&&!standard.DeletePending&&standard.NumberOfLinks==1&&
+       standard.EndOfFile.QuadPart>=0&&static_cast<std::uint64_t>(standard.EndOfFile.QuadPart)==admitted.extent&&
+       standard.AllocationSize.QuadPart>=0&&static_cast<std::uint64_t>(standard.AllocationSize.QuadPart)<=backing_limit,
+       "H7 exact file EOF and bounded filesystem allocation");
+  need(h5_same_stamp(admitted,h5_stamp(h,path)),"H7 exact held allocation postcheck");
+  return static_cast<std::uint64_t>(standard.AllocationSize.QuadPart);
+}
+std::uint64_t h7_target_allocation(const fs::path& path,const FILE_ID_INFO& expected,std::uint64_t extent){
+  Handle h(CreateFileW(path.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+       FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+  need(h.valid(),"H7 exact independent target metadata handle");
+  const auto admitted=h5_stamp(h.get(),path);
+  need(h5_same_id(expected,admitted.id)&&admitted.extent==extent,"H7 exact target identity and EOF");
+  return h7_file_allocation(h.get(),path,admitted);
+}
+std::uint64_t h7_available(HANDLE parent,const fs::path& stage,const FILE_ID_INFO& expected){
+  need(h5_same_id(expected,h5_directory_stamp(parent,stage)),"H7 held volume headroom precheck");
+  ULARGE_INTEGER available{};
+  need(GetDiskFreeSpaceExW(stage.c_str(),&available,nullptr,nullptr),"H7 exact parent volume caller headroom");
+  need(h5_same_id(expected,h5_directory_stamp(parent,stage)),"H7 held volume headroom postcheck");
+  return available.QuadPart;
+}
 std::string h5_handle_hash(HANDLE h,const fs::path& path,const H5BackingStamp& admitted){
   need(h5_same_stamp(admitted,h5_stamp(h,path)),"H5 unchanged held source before full read");
   Sha256 digest;
@@ -609,8 +638,10 @@ std::string h5_io_hash(const StoreByteIo& io,std::uint64_t extent){
 }
 void h5_compact_retired(const fs::path& stage,const fs::path& backing,const MatrixBackingInfo& original,
                        const std::wstring& volume,const GUID& id,std::uint64_t offset,std::uint64_t length,
-                       FixedCarrierBinding accepted,const MatrixExpected& ex,MatrixSids& sids){
+                       FixedCarrierBinding accepted,const MatrixExpected& ex,MatrixSids& sids,
+                       H6Progress* progress){
   phase="h5-retired-source";
+  if(h7_suite)h7_begin(progress,6);
   need(backing==stage/L"carrier.flfs","H5 exact owned source path");
   // Hold the exact ordinary stage directory without delete sharing for
   // the full operation; child creation and mount use the same parent.
@@ -650,6 +681,24 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
            <<" generation="<<accepted.generation<<" source_identity=EXACT"<<std::endl;
 
   phase="h5-explicit-target";
+  std::uint64_t source_allocation_before=0,seed_allocation_before=0,available_before=0;
+  if(h7_suite){
+    h7_begin(progress,7);
+    h7_distinct_seed(progress,source_stamp.id);
+    source_allocation_before=h7_file_allocation(held.get(),backing,source_stamp);
+    seed_allocation_before=h7_seed_allocation(progress);
+    available_before=h7_available(parent.get(),stage,parent_id);
+    // The existing source and stock seed already occupy this volume. Admit
+    // the entire explicit target ceiling plus conservative staging reserve
+    // on top of current free-to-caller space, never predicted savings.
+    need(available_before>=backing_limit+1024ULL*1024*1024,"H7 conservative coexistence headroom");
+    std::cout<<"H7_COMPACTION_HEADROOM role=pre-target available_to_caller="<<available_before
+             <<" retained_seed_logical="<<seed_bytes<<" retained_source_logical="<<source_stamp.extent
+             <<" seed_allocated="<<seed_allocation_before<<" source_allocated="<<source_allocation_before
+             <<" target_ceiling="<<backing_limit<<" reserve=1073741824"
+             <<" three_file_logical_ceiling="<<seed_bytes+source_stamp.extent+backing_limit
+             <<" volume_free_attribution=NO"<<std::endl;
+  }
   auto next=accepted;next.image=identity();
   need(next.image!=accepted.image&&next.generation<=(std::numeric_limits<std::uint64_t>::max)()-2,
        "H5 distinct target identity");
@@ -658,8 +707,26 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
   // Its native backing capacity admission is unchanged; no overwrite,
   // source repair, automatic deletion or external selection occurs.
   need(h5_same_id(parent_id,h5_directory_stamp(parent.get(),stage)),"H5 same held parent before target creation");
-  auto target=new_store_file(destination,fixture_contract);
+  std::shared_ptr<StoreByteIo> target;
+  if(h7_suite){
+    const auto admitted=volume_file_destination(destination);
+    need(!h6_volume_root.empty()&&equal_path(h6_volume_root,admitted.volume_root)&&
+         admitted.available_growth>=backing_limit&&admitted.geometry.maximum_extent>=backing_limit,
+         "H7 same qualified explicit destination volume and capacity");
+    target=new_volume_file(destination,fixture_contract,backing_limit,h6_volume_root);
+    need(bool(target),"H7 exact qualified target");
+    const auto profile=volume_file_profile(target.get());
+    const auto* dense=dynamic_cast<const DenseFileTailIo*>(target.get());
+    const auto empty_alloc=dense?dense->allocated_file_bytes(0):std::nullopt;
+    need(profile&&profile->maximum_extent>=backing_limit&&
+         profile->qualified_failure_unit_bytes==fixture_contract.write_failure_unit_bytes&&
+         !profile->isolated_sparse_ranges&&empty_alloc&&*empty_alloc<=backing_limit,
+         "H7 same ordinary persistent target profile");
+    std::cout<<"H7_COMPACTION_TARGET_ADMISSION state=PASS empty_eof=0 allocated_bytes="<<*empty_alloc
+             <<" cap="<<backing_limit<<" independent_target=YES"<<std::endl;
+  }else target=new_store_file(destination,fixture_contract);
   need(target&&target->extent()==0,"H5 new empty ordinary target");
+  if(h7_suite)h7_begin(progress,8);
   auto copy=FixedFileCarrier::compact_retired_healthy(source,target,internal_name,accepted,next.image,limits,encoding);
   const auto copied=copy->close();
   need(copied.inode==next.inode&&copied.sequence==next.sequence&&copied.generation==next.generation,
@@ -668,12 +735,36 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
   const auto target_extent=target->extent();
   need(target_extent>0&&target_extent<source_stamp.extent&&target_extent<=h5_backing_cap,
        "H5 bounded strictly smaller logical backing");
+  std::uint64_t target_allocation_live=0,target_allocation_cold=0,available_after_copy=0;
+  if(h7_suite){
+    const auto* dense=dynamic_cast<const DenseFileTailIo*>(target.get());
+    const auto allocated=dense?dense->allocated_file_bytes(target_extent):std::nullopt;
+    need(allocated&&*allocated<=backing_limit,"H7 exact held target allocation after copy");
+    target_allocation_live=*allocated;
+  }
   target.reset();
 
   phase="h5-target-independent-cold";
+  if(h7_suite)h7_begin(progress,9);
   const auto made=matrix_backing_filesystem(destination,"h5-target-before-mount");
   need(std::string_view(made.fs)==original.fs&&made.id.VolumeSerialNumber==source_stamp.id.VolumeSerialNumber&&
        !h5_same_id(made.id,source_stamp.id),"H5 distinct ordinary target on same backing volume");
+  if(h7_suite){
+    h7_distinct_seed(progress,made.id);
+    target_allocation_cold=h7_target_allocation(destination,made.id,target_extent);
+    available_after_copy=h7_available(parent.get(),stage,parent_id);
+    const auto source_allocation_cold=h7_file_allocation(held.get(),backing,source_stamp);
+    const auto seed_allocation_cold=h7_seed_allocation(progress);
+    std::cout<<"H7_COMPACTION_COEXISTENCE role=after-copy seed_eof="<<seed_bytes
+             <<" source_eof="<<source_stamp.extent<<" target_eof="<<target_extent
+             <<" two_file_logical="<<source_stamp.extent+target_extent
+             <<" three_file_logical="<<seed_bytes+source_stamp.extent+target_extent
+             <<" seed_allocated="<<seed_allocation_cold<<" source_allocated="<<source_allocation_cold
+             <<" target_allocated_live="<<target_allocation_live<<" target_allocated_cold="<<target_allocation_cold
+             <<" three_file_reported_allocation_sum="<<seed_allocation_cold+source_allocation_cold+target_allocation_cold
+             <<" available_to_caller="<<available_after_copy
+             <<" unique_physical_allocation=UNASSESSED free_space_reclaimed=UNASSESSED"<<std::endl;
+  }
   auto cold=cold_binding(destination,next,&image_digest);
   need(cold.sequence==next.sequence&&cold.generation==next.generation,"H5 exact target cold checkpoint");
   std::cout<<"H5_TARGET_COLD state=PASS logical_backing_bytes="<<target_extent
@@ -681,6 +772,7 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
            <<" independent=YES distinct_file=YES"<<std::endl;
 
   phase="h5-target-guest-cold";
+  if(h7_suite)h7_begin(progress,10);
   std::string guest_digest;
   {
     auto r=resume(destination,cold);auto& carrier=*r.carrier;
@@ -698,6 +790,7 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
          "H5 exact target guest retirement");
   }
   phase="h5-source-target-final";
+  if(h7_suite)h7_begin(progress,11);
   const auto final_target=matrix_backing_filesystem(destination,"h5-target-after-mount");
   need(std::string_view(made.fs)==final_target.fs&&h5_same_id(made.id,final_target.id),
        "H5 unchanged independent target identity");
@@ -712,15 +805,39 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
        h5_io_hash(*source,source_stamp.extent)==raw_source&&
        h5_handle_hash(held.get(),backing,source_stamp)==raw_source,
        "H5 complete unchanged retired source after target retirement");
-  std::cout<<"H5_REAL_COMPACTION state=PASS source_logical_bytes="<<source_stamp.extent
+  if(h7_suite){
+    const auto final_source_allocation=h7_file_allocation(held.get(),backing,source_stamp);
+    const auto final_seed_allocation=h7_seed_allocation(progress);
+    const auto final_target_allocation=h7_target_allocation(destination,final_target.id,target_extent);
+    const auto available_final=h7_available(parent.get(),stage,parent_id);
+    // Three files were actually observed together. The explicit destination
+    // cap is a conservative logical upper bound, not a physical peak sample.
+    std::cout<<"H7_COMPACTION_COEXISTENCE role=final seed_eof="<<seed_bytes
+             <<" source_eof="<<source_stamp.extent<<" target_eof="<<target_extent
+             <<" observed_peak_logical_at_least="<<seed_bytes+source_stamp.extent+target_extent
+             <<" logical_peak_ceiling="<<seed_bytes+source_stamp.extent+backing_limit
+             <<" seed_allocated="<<final_seed_allocation<<" source_allocated="<<final_source_allocation
+             <<" target_allocated="<<final_target_allocation
+             <<" three_file_reported_allocation_sum="<<final_seed_allocation+final_source_allocation+final_target_allocation
+             <<" available_to_caller="<<available_final
+             <<" unique_physical_allocation=UNASSESSED free_space_reclaimed=UNASSESSED"
+             <<" source_retained=YES target_retained=YES backing_delete=NO"<<std::endl;
+  }
+  std::cout<<(h7_suite?"H7_REAL_COMPACTION":"H5_REAL_COMPACTION")
+           <<" state=PASS source_logical_bytes="<<source_stamp.extent
            <<" target_logical_bytes="<<target_extent<<" saved_logical_bytes="<<source_stamp.extent-target_extent
            <<" source_sha256="<<raw_source<<" carrier_sha256="<<image_digest<<" guest_sha256="<<guest_digest
-           <<" source_unchanged=YES target_distinct=YES exact_retirement=YES auto_switch=NO"
-           <<" physical_allocation=UNASSESSED physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
+           <<" source_unchanged=YES target_distinct=YES exact_retirement=YES auto_switch=NO";
+  if(h7_suite)std::cout<<" stock_seed_retained=YES source_retained=YES target_retained=YES backing_delete=NO";
+  std::cout<<" physical_allocation=UNASSESSED physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
 }
 #endif
 int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring& volume,const GUID& id,
-               std::uint64_t offset,std::uint64_t length,FixedCarrierBinding bind){
+               std::uint64_t offset,std::uint64_t length,FixedCarrierBinding bind
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+               ,H6Progress* progress
+#endif
+               ){
   MatrixExpected ex;MatrixSids sids;
   phase="h3-backing-volume";const auto before_fs=matrix_backing_filesystem(backing,"before");
   phase="h3-carrier-rw";
@@ -802,7 +919,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
        std::memcmp(&before_fs.id.FileId,&after_fs.id.FileId,sizeof(before_fs.id.FileId))==0,
        "same exact backing file and filesystem before and after");
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
-  if(compaction_suite)h5_compact_retired(stage,backing,after_fs,volume,id,offset,length,accepted,ex,sids);
+  if(compaction_suite)h5_compact_retired(stage,backing,after_fs,volume,id,offset,length,accepted,ex,sids,progress);
 #endif
   DokanShutdown();
   std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<suite_tag()<<" state=PASS fixed_bytes="<<image_bytes
@@ -811,6 +928,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
            <<" backing_fs="<<after_fs.fs<<" backing_identity=YES verified_guest_bytes=11161602"
            <<" metadata_times=3 private_dacl=YES guest_flush=7 cold_sha256="<<first_digest
            <<" post_fault_sha256="<<fault_digest<<" lower_refusal=YES post_fault_cold=YES"
-           <<" seed_retired=YES codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
+           <<(h7_suite?" seed_retired=NO stock_seed_retained=YES":" seed_retired=YES")
+           <<" codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
   return 0;
 }
