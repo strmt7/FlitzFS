@@ -506,6 +506,233 @@ void advice_application_tests() {
   }
 }
 
+// Real maintained application controller/thread, authored observer only.
+// No selected path is opened, no separate resident process, driver/native
+// API, transport or backing authority is exercised by these route controls.
+struct FixedObserverControl {
+  std::atomic<FixedCarrierObserverState> state{FixedCarrierObserverState::starting};
+  std::atomic<HANDLE> wake{nullptr};
+  std::atomic<unsigned> factory{},begun{},retire{},disconnect{};
+  std::atomic<bool> begin_unknown{},retire_unknown{},bad_location{},early_retired{};
+  std::atomic<VolumeFileAction> last_action{VolumeFileAction::open_existing};
+  void change(FixedCarrierObserverState value) {
+    state=value;
+    const auto notification=wake.load();
+    require(notification && SetEvent(notification)!=FALSE,"Fixed observer fixture notification");
+  }
+};
+class FixtureFixedObserver final:public FixedCarrierObserver {
+ public:
+  explicit FixtureFixedObserver(FixedObserverControl& value):value_(value){}
+  ~FixtureFixedObserver() override {value_.wake=nullptr;++value_.disconnect;}
+  bool begin(HANDLE notify) noexcept override {
+    value_.wake=notify;++value_.begun;
+    value_.state=value_.early_retired.load()?FixedCarrierObserverState::retired:FixedCarrierObserverState::attached;
+    return !value_.begin_unknown.load();
+  }
+  bool request_retirement() noexcept override {
+    ++value_.retire;value_.state=FixedCarrierObserverState::retiring;
+    return !value_.retire_unknown.load();
+  }
+  FixedCarrierObserverSnapshot observe() override {
+    FixedCarrierObserverSnapshot row;row.state=value_.state.load();
+    if(row.state==FixedCarrierObserverState::attached)
+      row.volume_location=value_.bad_location.load()?L"C:\\not-a-volume":
+          L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\";
+    return row;
+  }
+ private:
+  FixedObserverControl& value_;
+};
+struct LegacyRouteControl {std::atomic<unsigned> factory{},attach{},detach{},discard{};};
+class FixtureLegacyAttachment final:public VolumeAttachment {
+ public:
+  FixtureLegacyAttachment(LegacyRouteControl& value,bool persistent):value_(value),persistent_(persistent){}
+  bool retains_volume() const noexcept override {return state_!=VolumeAttachmentState::empty;}
+  VolumeAttachmentView refresh() override {
+    VolumeAttachmentView row;row.state=state_;row.persistent=persistent_;
+    if(state_==VolumeAttachmentState::attached)row.location=L"legacy fixture";
+    return row;
+  }
+  void attach(HANDLE) override {++value_.attach;state_=VolumeAttachmentState::attached;}
+  void detach() override {++value_.detach;state_=VolumeAttachmentState::detached;}
+  void discard() override {++value_.discard;state_=VolumeAttachmentState::empty;}
+ private:
+  LegacyRouteControl& value_;
+  bool persistent_;
+  VolumeAttachmentState state_=VolumeAttachmentState::empty;
+};
+void fixed_observer_route_tests() {
+  struct Window {
+    HWND h=CreateWindowExW(0,L"STATIC",L"FlitzFS fixed observer route qualification",0,
+        0,0,0,0,HWND_MESSAGE,nullptr,GetModuleHandleW(nullptr),nullptr);
+    ~Window(){if(h)(void)DestroyWindow(h);}
+  } window;
+  require(window.h!=nullptr,"Fixed observer fixture window");
+  const auto good=std::filesystem::path(L"C:\\flitz-authored\\candidate.flfc");
+  const auto selected=[&](VolumeFileAction action=VolumeFileAction::open_existing) {
+    return VolumeCommand{VolumeCommandKind::attach_file,{},{},
+        VolumeFileRequest{action,good,VolumeFileKind::fixed_carrier}};
+  };
+  const auto legacy=[&] {
+    return VolumeCommand{VolumeCommandKind::attach_file,{},{},
+        VolumeFileRequest{VolumeFileAction::open_existing,L"C:\\flitz-authored\\old.flfs"}};
+  };
+  const auto factory=[&](FixedObserverControl& value) {
+    return [&value,&good](const VolumeFileRequest& request)->std::unique_ptr<FixedCarrierObserver> {
+      if(request.kind!=VolumeFileKind::fixed_carrier || request.path!=good)
+        throw std::runtime_error("Fixed observer received wrong explicit request");
+      ++value.factory;value.last_action=request.action;
+      return std::make_unique<FixtureFixedObserver>(value);
+    };
+  };
+  const auto wait_idle=[](VolumeController& controller) {
+    until([&]{return !controller.view().busy;},GetTickCount64()+10000);
+  };
+  const auto wait_state=[](VolumeController& controller,VolumeAttachmentState state) {
+    until([&]{const auto view=controller.view();return !view.busy && view.attachment.state==state;},
+        GetTickCount64()+10000);
+  };
+  constexpr std::array invalid_paths{
+    L"candidate.flfc",L"C:\\flitz-authored\\old.flfs",L"\\\\server\\share\\candidate.flfc",
+    L"\\\\?\\C:\\candidate.flfc",L"C:\\flitz-authored\\..\\candidate.flfc",
+    L"C:\\flitz-authored\\file:stream.flfc",L"C:/flitz-authored/candidate.flfc",
+    L"C:\\flitz-authored.\\candidate.flfc",L"C:\\\\candidate.flfc",
+    L"C:\\flitz-authored\\NUL.flfc",L"C:\\COM1\\candidate.flfc",L"C:\\flitz-authored\\aUx .flfc"};
+  {
+    LegacyRouteControl value;
+    VolumeController controller(window.h,std::make_unique<FixtureLegacyAttachment>(value,false),
+        [&](const VolumeFileRequest& request)->std::unique_ptr<VolumeAttachment> {
+          if(request.kind!=VolumeFileKind::legacy_volume)throw std::runtime_error("Legacy received a fixed request");
+          ++value.factory;return std::make_unique<FixtureLegacyAttachment>(value,true);
+        });
+    require(controller.view().can_select_file() && !controller.view().can_select_fixed_file(),
+        "Legacy capability changed");
+    require(!controller.submit(selected()) && value.factory.load()==0,"Fixed request fell through to legacy");
+    require(controller.submit(legacy()),"Legacy default request refused");
+    wait_state(controller,VolumeAttachmentState::attached);
+    require(!controller.view().attachment.fixed_carrier && value.factory.load()==1 && value.attach.load()==1,
+        "Legacy default request did not reach sole legacy route");
+    require(controller.submit({VolumeCommandKind::detach,{},{}}),"Legacy detach refused");
+    wait_state(controller,VolumeAttachmentState::detached);
+    require(controller.submit({VolumeCommandKind::discard,{},{}}),"Legacy close refused");
+    wait_state(controller,VolumeAttachmentState::empty);
+    require(value.detach.load()==1 && value.discard.load()==1,"Legacy route lifecycle changed");
+    require(controller.stop(false),"Legacy controller stop refused");
+    until([&]{return controller.view().stopped;},GetTickCount64()+10000);
+  }
+  {
+    FixedObserverControl value;
+    VolumeController controller(window.h,{},{},factory(value));
+    require(!controller.view().can_select_file() && controller.view().can_select_fixed_file(),
+        "Fixed file-only controller requires a legacy or memory attachment");
+    require(!controller.submit(legacy()),"Legacy request fell through to fixed observer");
+    for(const auto path:invalid_paths) {
+      auto bad=selected();bad.file->path=path;
+      require(!controller.submit(std::move(bad)),"Invalid fixed carrier syntax admitted");
+    }
+    auto bad_kind=selected();bad_kind.file->kind=static_cast<VolumeFileKind>(99);
+    require(!controller.submit(std::move(bad_kind)),"Invalid fixed carrier kind admitted");
+    auto bad_action=selected();bad_action.file->action=static_cast<VolumeFileAction>(99);
+    require(!controller.submit(std::move(bad_action)) && value.factory.load()==0,
+        "Invalid action reached fixed observer");
+    for(const auto action:{VolumeFileAction::open_existing,VolumeFileAction::create_new}) {
+      require(controller.submit(selected(action)),"Exact fixed file-only request refused");
+      wait_state(controller,VolumeAttachmentState::attached);
+      const auto view=controller.view();require(view.attachment.fixed_carrier && view.attachment.persistent &&
+          view.attachment.location==L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\" &&
+          view.attachment.backing_path==good.native() && !view.can_select_fixed_file() &&
+          value.last_action.load()==action,"Fixed attached observer projection mismatch");
+      require(!controller.submit(selected()) && !controller.submit({VolumeCommandKind::attach,{},{}}) &&
+          !controller.submit({VolumeCommandKind::discard,{},{}}) && !controller.stop(false),
+          "Active fixed carrier admitted implicit successor or release");
+      require(controller.submit({VolumeCommandKind::detach,{},{}}),"Fixed cooperative retirement request refused");
+      wait_state(controller,VolumeAttachmentState::blocked);
+      require(!controller.submit({VolumeCommandKind::detach,{},{}}) && !controller.stop(false) &&
+          !controller.submit(selected()),"Fixed retirement in flight admitted retry or successor");
+      value.change(FixedCarrierObserverState::retired);
+      wait_state(controller,VolumeAttachmentState::detached);
+      require(!controller.submit({VolumeCommandKind::attach,{},{}}) &&
+          controller.view().can_exit_without_discard(),"Fixed retired observer implicit remount");
+      if(action==VolumeFileAction::open_existing) {
+        require(controller.submit({VolumeCommandKind::discard,{},{}}),"Known retired observer close refused");
+        wait_state(controller,VolumeAttachmentState::unavailable);
+        require(value.disconnect.load()==1 && value.retire.load()==1 && controller.view().can_select_fixed_file(),
+            "Known retired observer close did not disconnect only");
+      } else {
+        require(controller.stop(true),"Known retired fixed observer exit refused");
+        until([&]{return controller.view().stopped;},GetTickCount64()+10000);
+        require(controller.view().message=="Local fixed carrier observer retired. Backing retained.",
+            "Public fixed stop(true) bypassed the normal observer retirement path");
+      }
+    }
+    require(value.factory.load()==2 && value.begun.load()==2 && value.retire.load()==2 &&
+        value.disconnect.load()==2,"Fixed positive route count mismatch");
+  }
+  // Three acquisition/retirement authority failures and one malformed
+  // location. Authored later "retired" input must not clear sticky UNKNOWN.
+  for(unsigned arm=0;arm<4;++arm) {
+    FixedObserverControl value;
+    value.begin_unknown=arm==0;value.retire_unknown=arm==1;
+    value.bad_location=arm==2;value.early_retired=arm==3;
+    {
+      VolumeController controller(window.h,{},{},factory(value));
+      require(controller.submit(selected()),"Fixed uncertain fixture request refused");
+      wait_idle(controller);
+      if(arm==1) {
+        require(controller.view().attachment.state==VolumeAttachmentState::attached &&
+            controller.submit({VolumeCommandKind::detach,{},{}}),"Fixed uncertain retirement request refused");
+      }
+      wait_state(controller,VolumeAttachmentState::blocked);
+      value.change(FixedCarrierObserverState::retired);
+      require(!controller.submit({VolumeCommandKind::detach,{},{}}) &&
+          !controller.submit({VolumeCommandKind::discard,{},{}}) &&
+          !controller.submit({VolumeCommandKind::attach,{},{}}) &&
+          !controller.submit(selected()) && !controller.stop(false),
+          "Sticky fixed unknown admitted retry, release or successor");
+      const auto view=controller.view();
+      require(view.attachment.fixed_carrier && view.attachment.retained() &&
+          view.attachment.state==VolumeAttachmentState::blocked && view.attachment.location.empty() &&
+          !view.attachment.mount_path_check_available && value.disconnect.load()==0,
+          "Fixed unknown did not retain observer with no usable mount location");
+      // Exceptional destruction joins only this local controller. The fake
+      // observer's destructor represents no worker stop or backing release.
+    }
+    require(value.factory.load()==1 && value.begun.load()==1 && value.retire.load()==(arm==1?1u:0u) &&
+        value.disconnect.load()==1,"Fixed unknown caused an extra retirement action");
+  }
+  {
+    FixedObserverControl value;
+    {
+      VolumeController controller(window.h,{},{},factory(value));
+      require(controller.submit(selected()),"Fixed stale-stop fixture request refused");
+      wait_state(controller,VolumeAttachmentState::attached);
+      require(controller.submit({VolumeCommandKind::detach,{},{}}),"Fixed stale-stop retirement request refused");
+      wait_state(controller,VolumeAttachmentState::blocked);
+      value.change(FixedCarrierObserverState::retired);
+      wait_state(controller,VolumeAttachmentState::detached);
+      // Change the authored observer without sending a wake. The public stop
+      // must either see that state already, or reobserve the stale GUI view
+      // on its local worker before disconnecting. No remote action is inferred.
+      value.state=FixedCarrierObserverState::unknown;
+      if(controller.stop(true))
+        until([&]{return controller.view().stopped;},GetTickCount64()+10000);
+      else {
+        value.change(FixedCarrierObserverState::unknown);
+        wait_state(controller,VolumeAttachmentState::blocked);
+      }
+      const auto view=controller.view();
+      require(view.attachment.fixed_carrier && view.attachment.state==VolumeAttachmentState::blocked &&
+          !view.can_exit_without_discard() && value.disconnect.load()==0 && value.retire.load()==1,
+          "Public fixed stop(true) cleared stale retirement authority");
+    }
+    require(value.disconnect.load()==1 && value.retire.load()==1,"Stale fixed stop caused a native action");
+  }
+  std::cout<<"FLITZ_FS_H9A_FILE_OBSERVER_ROUTE state=PASS legacy=1 fixed=2 invalid_syntax=12 invalid_enums=2 "
+      <<"sticky_unknown=4 stale_stop=1 no_fallback=YES no_implicit_remount=YES observer_disconnect_only=YES "
+      <<"resident_worker=NO transport=NO native_mount=NO file_io=NO\n";
+}
+
 void model_tests() {
   DWORD before=0,after=0;
   require(GetProcessHandleCount(GetCurrentProcess(),&before)!=FALSE,"Handle baseline");
@@ -2838,6 +3065,7 @@ int wmain(int argc,wchar_t** argv) {
       winfsp_credits_menu_tests();
       file_list_binding_tests();
       native_initialization();
+      fixed_observer_route_tests();
       for(unsigned cycle=0;cycle<3;++cycle)model_tests();
     }
     else if(argc==2 && std::wstring_view(argv[1])==L"--maintenance")maintenance_tests();

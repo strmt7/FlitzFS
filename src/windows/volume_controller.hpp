@@ -23,6 +23,7 @@ struct VolumeControllerView {
   std::uint64_t generation=0,content_generation=0;
   bool busy=false,stopping=false,stopped=false,notification_failed=false;
   bool file_selection_available=false;
+  bool fixed_file_selection_available=false;
   MaintenanceHostStatus maintenance_host=MaintenanceHostStatus::warming;
   bool maintenance_disabled=false;
   std::uint64_t maintenance_quanta=0,maintenance_elapsed_ns=0,maintenance_maximum_quantum_ns=0;
@@ -31,6 +32,11 @@ struct VolumeControllerView {
   bool can_select_file() const noexcept {
     return file_selection_available && idle() && !volume.ready &&
         attachment.state==VolumeAttachmentState::empty;
+  }
+  bool can_select_fixed_file() const noexcept {
+    return fixed_file_selection_available && idle() && !volume.ready &&
+        (attachment.state==VolumeAttachmentState::empty ||
+         attachment.state==VolumeAttachmentState::unavailable);
   }
   bool can_exit_without_discard() const noexcept {
     return !volume.ready && (!attachment.retained() ||
@@ -44,7 +50,9 @@ class VolumeController final {
  public:
   static constexpr UINT completion_message=WM_APP+41;
   using FileAttachmentFactory=std::function<std::unique_ptr<VolumeAttachment>(const VolumeFileRequest&)>;
-  explicit VolumeController(HWND,std::unique_ptr<VolumeAttachment> attachment={},FileAttachmentFactory={});
+  using FixedObserverFactory=std::function<std::unique_ptr<FixedCarrierObserver>(const VolumeFileRequest&)>;
+  explicit VolumeController(HWND,std::unique_ptr<VolumeAttachment> attachment={},FileAttachmentFactory={},
+      FixedObserverFactory={});
   ~VolumeController();
   bool submit(VolumeCommand);
   VolumeControllerView view() const;
@@ -64,9 +72,17 @@ class VolumeController final {
   void notify() noexcept;
   void refresh_attachment();
   VolumeAttachment* active_attachment() const noexcept;
+  VolumeAttachmentView fixed_attachment_view();
+  void reset_fixed_observer() noexcept;
+  void begin_fixed_observer(const VolumeFileRequest&);
+  void request_fixed_retirement() noexcept;
   HWND window_;mutable std::mutex mutex_;WakeEvent wake_;
   std::unique_ptr<VolumeAttachment> attachment_,selected_file_;
   FileAttachmentFactory make_file_attachment_;
+  FixedObserverFactory make_fixed_observer_;
+  std::unique_ptr<FixedCarrierObserver> fixed_observer_;
+  std::wstring fixed_backing_path_,fixed_volume_location_;
+  bool fixed_unknown_=false,fixed_retire_requested_=false,fixed_retired_=false;
   std::optional<VolumeCommand> command_;VolumeControllerView view_;
   bool stop_requested_=false,discard_on_stop_=false,notified_=false;
   std::atomic<bool> foreground_pending_{false};
