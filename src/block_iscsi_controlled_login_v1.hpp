@@ -158,10 +158,13 @@ inline std::optional<Binary> binary(View s,std::size_t lo,std::size_t hi) noexce
       out.data[j++]=static_cast<Byte>(v);
     }
     while(i<s.size()){
-      const int a=hex(s[i++]),b=hex(s[i++]);
+      if(s.size()-i<2||j>=out.length)return std::nullopt;
+      const int a=hex(s[i]),b=hex(s[i+1]);
       if(a<0||b<0)return std::nullopt;
+      i+=2;
       out.data[j++]=static_cast<Byte>((a<<4)|b);
     }
+    if(i!=s.size()||j!=out.length)return std::nullopt;
   }else if(kind=='b'||kind=='B'){
     if(s.size()%4||s.size()>4*((hi+2)/3))return std::nullopt;
     for(std::size_t i=0;i<s.size();i+=4){
