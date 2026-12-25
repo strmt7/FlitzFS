@@ -493,8 +493,24 @@ void failures(unsigned layout,std::uint32_t unit) {
   file_apply(writer,file_create("continued"));require(writer.snapshot().stat("continued").inode!=0,"foreground could not continue");
   std::cout<<"staged_faults layout="<<layout<<" unit="<<unit<<" cuts="<<cuts<<" modes=3\n";
 }
+void backing_budget_defaults(){
+  // Public detail type: inspect the actual default-initialized object as
+  // well as the existing explicit aggregate semantics, with no I/O.
+  detail::PagedBackingReadBudget empty;
+  const detail::PagedBackingReadBudget cap{17};
+  const detail::PagedBackingReadBudget consumed{17,5,true};
+  if(empty.maximum_bytes!=0 || empty.bytes!=0 || empty.exhausted ||
+      cap.maximum_bytes!=17 || cap.bytes!=0 || cap.exhausted ||
+      consumed.maximum_bytes!=17 || consumed.bytes!=5 || !consumed.exhausted)
+    throw std::runtime_error("paged backing read budget initialization");
 }
-int main(){try {
+}
+int main(int argc,char** argv){try {
+  backing_budget_defaults();
+  if(argc==2&&std::string_view(argv[1])=="--backing-budget-defaults"){
+    std::cout<<"PAGED_BACKING_READ_BUDGET default=0 explicit=17 full=17/5/true; no I/O\n";return 0;
+  }
+  if(argc!=1)throw std::runtime_error("staged paged rebuild argument");
   generic_maximum_and_empty();cancellation_and_owner();admission_and_read_failures();
   mirrored_rebuild_io(false);mirrored_rebuild_io(true);mirrored_rebuild_io(true,true);
   mirrored_rebuild_read_faults();mirrored_rebuild_read_faults(true);
