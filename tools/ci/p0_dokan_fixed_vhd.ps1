@@ -225,14 +225,85 @@ try {
     try { Require ($self.MainModule.FileName -ieq 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe') }
     finally { $self.Dispose() }
     $phase = 'stock-tool'
-    $systemModules = 'C:\Windows\System32\WindowsPowerShell\v1.0\Modules\'
+    $psRoot = 'C:\Windows\System32\WindowsPowerShell\v1.0'
+    $systemModules = $psRoot + '\Modules\'
+    # Process-local selector only. Ordinary stock modules, no alternate
+    # compatibility import, policy, trust, service or host state change.
+    $env:PSModulePath = $psRoot + '\Modules'
     foreach ($role in @('Hyper-V\New-VHD','Hyper-V\Mount-VHD','Hyper-V\Get-VHD','Hyper-V\Dismount-VHD',
                         'Storage\Get-Disk','Storage\Initialize-Disk','Storage\New-Partition','Storage\Get-Partition',
-                        'Storage\Format-Volume','Storage\Get-Volume','CimCmdlets\Get-CimInstance',
-                        'Microsoft.PowerShell.Security\Get-AuthenticodeSignature')) {
+                        'Storage\Format-Volume','Storage\Get-Volume')) {
+        $names = $role.Split('\')
+        $phase = 'stock-' + $names[0] + '-' + $names[1]
         $command = One (Get-Command -Name $role -ErrorAction Stop)
+        $observedPath = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
+        Require ($observedPath.Length -le 1024)
+        $observedPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedPath))
+        [Console]::WriteLine("H2_STOCK_COMMAND_OBSERVED role=$role type=$($command.CommandType) module_path_utf8_base64=$observedPath64")
+        # Same H1 module-root gate; additional fixed command/module identities.
         Require ($null -ne $command.Module -and
                  $command.Module.Path.StartsWith($systemModules,[StringComparison]::OrdinalIgnoreCase))
+        Require ($command.Name -ceq $names[1] -and $command.CommandType.ToString() -in @('Cmdlet','Function') -and
+                 $command.Module.Name -ieq $names[0])
+        $modulePin = PinRegular $command.Module.Path (16*1024*1024)
+        $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($command.Module.Path))
+        [Console]::WriteLine("H2_STOCK_COMMAND role=$role type=$($command.CommandType) module_path_utf8_base64=$modulePath64 module_sha256=$($modulePin.SHA256)")
+    }
+    # The previous actual held at the old blanket module-root predicate.
+    # These two specifically documented native stock cmdlets can originate
+    # from their Windows PowerShell module manifest or the named protected
+    # Microsoft GAC assembly. Do not admit any other command/module/assembly.
+    foreach ($spec in @(
+        @('CimCmdlets','Get-CimInstance','Microsoft.Management.Infrastructure.CimCmdlets.GetCimInstanceCommand','Microsoft.Management.Infrastructure.CimCmdlets'),
+        @('Microsoft.PowerShell.Security','Get-AuthenticodeSignature','Microsoft.PowerShell.Commands.GetAuthenticodeSignatureCommand','Microsoft.PowerShell.Security')
+    )) {
+        $moduleName = [string]$spec[0]
+        $commandName = [string]$spec[1]
+        $role = $moduleName + '\' + $commandName
+        $phase = 'stock-' + $moduleName + '-' + $commandName
+        $command = One (Get-Command -Name $role -ErrorAction Stop)
+        Require ($command -is [System.Management.Automation.CmdletInfo] -and
+                 $command.Name -ceq $commandName -and $command.CommandType.ToString() -ceq 'Cmdlet')
+        $implementation = $command.ImplementingType
+        $assembly = $implementation.Assembly
+        $identity = $assembly.GetName()
+        $publicKey = [BitConverter]::ToString($identity.GetPublicKeyToken()).Replace('-','').ToLowerInvariant()
+        $version = $identity.Version.ToString()
+        $assemblyPath = [string]$assembly.Location
+        $observedModule = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
+        $observed = "$($implementation.FullName)|$($identity.Name)|$version|$publicKey|$assemblyPath|$observedModule"
+        Require ($observed.Length -le 2048)
+        $observed64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observed))
+        [Console]::WriteLine("H2_STOCK_CMDLET_OBSERVED role=$role identity_utf8_base64=$observed64")
+        Require ($implementation.FullName -ceq $spec[2] -and $identity.Name -ceq $spec[3] -and
+                 $publicKey -ceq '31bf3856ad364e35' -and $version -cmatch '\A[0-9]{1,5}(?:\.[0-9]{1,5}){3}\z')
+        $moduleRoot = $systemModules + $moduleName + '\'
+        $gacSuffix = '\' + $identity.Name + '\v4.0_' + $version + '__' + $publicKey + '\' + $identity.Name + '.dll'
+        $allowedAssembly = @(
+            ($psRoot + '\' + $identity.Name + '.dll'),
+            ($moduleRoot + $identity.Name + '.dll'),
+            ($moduleRoot + $version + '\' + $identity.Name + '.dll'),
+            ('C:\Windows\Microsoft.NET\assembly\GAC_MSIL' + $gacSuffix),
+            ('C:\Windows\Microsoft.NET\assembly\GAC_64' + $gacSuffix)
+        )
+        Require ($assemblyPath -iin $allowedAssembly)
+        $assemblyPin = PinRegular $assemblyPath (16*1024*1024)
+        $assemblyOwner = [IO.FileInfo]::new($assemblyPath).GetAccessControl().GetOwner([Security.Principal.SecurityIdentifier]).Value
+        Require ($assemblyOwner -cin @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'))
+        $modulePath = ''
+        if ($null -ne $command.Module) {
+            Require ($command.Module.Name -ieq $moduleName)
+            $modulePath = [string]$command.Module.Path
+            Require ($modulePath -ieq $assemblyPath -or $modulePath -ieq ($psRoot+'\'+$moduleName+'.psd1') -or
+                     ($modulePath.StartsWith($moduleRoot,[StringComparison]::OrdinalIgnoreCase) -and
+                      [IO.Path]::GetFileName($modulePath) -ieq ($moduleName + '.psd1')))
+            $null = PinRegular $modulePath (16*1024*1024)
+        } else {
+            Require ($null -ne $command.PSSnapIn -and $command.PSSnapIn.Name -ieq $moduleName)
+        }
+        $assemblyPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($assemblyPath))
+        $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($modulePath))
+        [Console]::WriteLine("H2_STOCK_CMDLET role=$role type=$($implementation.FullName) assembly=$($identity.Name) version=$version public_key_token=$publicKey owner_sid=$assemblyOwner module_path_utf8_base64=$modulePath64 assembly_path_utf8_base64=$assemblyPath64 assembly_sha256=$($assemblyPin.SHA256)")
     }
     $phase = 'owned-file'
     OrdinaryDirectory $env:RUNNER_TEMP
