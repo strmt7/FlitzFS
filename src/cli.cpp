@@ -56,18 +56,65 @@ void report_cli_error(std::string_view text) {
     if (used == buffer.size()) flush();
     buffer[used++] = ch;
   };
-  for (std::size_t i = 0; i < text.size(); ++i) {
+  const auto escape = [&](unsigned char byte) {
+    append('\\');
+    append('x');
+    append(hex[byte >> 4U]);
+    append(hex[byte & 0x0FU]);
+  };
+  // Preserve ordinary well-formed UTF-8. Escape all bytes of line and
+  // directional controls, and recover from invalid UTF-8 one byte at a
+  // time so a subsequent valid character is never swallowed. This does
+  // not attempt identifier-confusable or general invisible-glyph filtering.
+  const auto unsafe_scalar = [](std::uint32_t scalar) noexcept {
+    return (scalar >= 0x80U && scalar <= 0x9FU) ||
+        scalar == 0x061CU || scalar == 0x200EU || scalar == 0x200FU ||
+        (scalar >= 0x2028U && scalar <= 0x202EU) ||
+        (scalar >= 0x2066U && scalar <= 0x206FU);
+  };
+  for (std::size_t i = 0; i < text.size();) {
     const auto byte = static_cast<unsigned char>(text[i]);
-    const bool marker = text.size() - i >= 4U && text[i] == '\\' &&
-        text[i + 1U] == 'x' && is_hex(text[i + 2U]) && is_hex(text[i + 3U]);
-    if (byte < 0x20U || byte == 0x7FU || marker) {
-      append('\\');
-      append('x');
-      append(hex[byte >> 4U]);
-      append(hex[byte & 0x0FU]);
-    } else {
-      append(text[i]);
+    if (byte < 0x80U) {
+      const bool marker = text.size() - i >= 4U && text[i] == '\\' &&
+          text[i + 1U] == 'x' && is_hex(text[i + 2U]) && is_hex(text[i + 3U]);
+      if (byte < 0x20U || byte == 0x7FU || marker) escape(byte);
+      else append(text[i]);
+      ++i;
+      continue;
     }
+    std::size_t length = 0;
+    std::uint32_t scalar = 0;
+    std::uint32_t minimum = 0;
+    if (byte >= 0xC2U && byte <= 0xDFU) {
+      length = 2; scalar = byte & 0x1FU; minimum = 0x80U;
+    } else if (byte >= 0xE0U && byte <= 0xEFU) {
+      length = 3; scalar = byte & 0x0FU; minimum = 0x800U;
+    } else if (byte >= 0xF0U && byte <= 0xF4U) {
+      length = 4; scalar = byte & 0x07U; minimum = 0x10000U;
+    }
+    bool valid = length != 0 && length <= text.size() - i;
+    if (valid) {
+      for (std::size_t j = 1; j < length; ++j) {
+        const auto continuation = static_cast<unsigned char>(text[i + j]);
+        if ((continuation & 0xC0U) != 0x80U) {
+          valid = false;
+          break;
+        }
+        scalar = (scalar << 6U) | (continuation & 0x3FU);
+      }
+      valid = valid && scalar >= minimum && scalar <= 0x10FFFFU &&
+          !(scalar >= 0xD800U && scalar <= 0xDFFFU);
+    }
+    if (!valid) {
+      escape(byte);
+      ++i;
+      continue;
+    }
+    for (std::size_t j = 0; j < length; ++j) {
+      if (unsafe_scalar(scalar)) escape(static_cast<unsigned char>(text[i + j]));
+      else append(text[i + j]);
+    }
+    i += length;
   }
   flush();
   std::cerr.put('\n');
