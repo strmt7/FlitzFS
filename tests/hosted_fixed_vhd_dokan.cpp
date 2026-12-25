@@ -375,6 +375,23 @@ SeedStamp probe_ordinary_stock_vhd(const fs::path& path,const GUID& id,const std
   return after;
 }
 
+// The stock kernel appends the write-protection attribute to the exact
+// provider's base flags for a read-only mount. Require the exact role,
+// never an arbitrary allowed-mask or a mutable mount policy.
+constexpr DWORD carrier_volume_flags(bool read_only) noexcept {
+  return (FILE_CASE_PRESERVED_NAMES|FILE_UNICODE_ON_DISK)|
+      (read_only?FILE_READ_ONLY_VOLUME:0U);
+}
+constexpr bool carrier_volume_flags_match(DWORD observed,bool read_only) noexcept {
+  return observed==carrier_volume_flags(read_only);
+}
+static_assert(carrier_volume_flags(false)==6U);
+static_assert(carrier_volume_flags(true)==524294U);
+static_assert(carrier_volume_flags_match(6U,false)&&carrier_volume_flags_match(524294U,true));
+static_assert(!carrier_volume_flags_match(6U,true)&&!carrier_volume_flags_match(524294U,false));
+static_assert(!carrier_volume_flags_match(7U,false)&&!carrier_volume_flags_match(524295U,true));
+static_assert(!carrier_volume_flags_match(0U,false)&&!carrier_volume_flags_match(0U,true));
+
 // Metadata only on the exact owned mounted carrier root. Results do not
 // authorize a different path, flags, filesystem identity, or provider.
 bool observe_carrier_volume(const fs::path& carrier,bool read_only,unsigned attempt) {
@@ -409,12 +426,13 @@ bool observe_carrier_volume(const fs::path& carrier,bool read_only,unsigned atte
   // Exact observed, real carrier volume declarations only. Never change
   // the provider's filesystem name/flags or use a different pathname.
   const auto ready=root_exact&&info_ok&&fs_end!=filesystem.end()&&equal_path(fs_name,L"FlitzCarrier")&&
-      flags==(FILE_CASE_PRESERVED_NAMES|FILE_UNICODE_ON_DISK)&&maximum==255&&drive==DRIVE_FIXED;
+      carrier_volume_flags_match(flags,read_only)&&maximum==255&&drive==DRIVE_FIXED;
   std::cout<<"H4_CARRIER_VOLUME phase="<<phase<<" attempt="<<attempt<<" ready="<<(ready?1:0)
            <<" path_ok="<<(path_ok?1:0)<<" path_error="<<path_error
            <<" root_exact="<<(root_exact?1:0)<<" info_ok="<<(info_ok?1:0)
            <<" info_error="<<info_error<<" filesystem="<<fs_kind
-           <<" flags="<<(info_ok?flags:0)<<" max_component="<<(info_ok?maximum:0)
+           <<" flags="<<(info_ok?flags:0)<<" expected_flags="<<carrier_volume_flags(read_only)
+           <<" max_component="<<(info_ok?maximum:0)
            <<" drive_type="<<drive<<std::endl;
   return ready;
 }
