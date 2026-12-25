@@ -364,3 +364,16 @@ dependencies, linked runtime material, packaging and distribution requirements.
 No Store package is presently designated by this notice, and no price,
 commercial-use authorization or downstream distribution entitlement is granted
 or proposed here.
+
+## Covered original fixed-carrier application observer clauses
+
+Only the new copyrightable original expression owned by Efstratios Mitridis
+in the fixed-carrier request and resident-observer clauses of
+`src/windows/volume_attachment.hpp`, `src/windows/volume_controller.hpp`,
+`src/windows/volume_controller.cpp`, and the corresponding authored controls
+in `tests/windows_volume_app_tests.cpp` has the limited notice scope above.
+This does not relicense existing application or native provider code, historical
+grants, Windows APIs, third-party components, transport or linked and combined
+works. All other applicable terms and prior AGPL grants remain unchanged.
+The observer route controls are not qualification of a resident process,
+native filesystem mount, installer, retail or Store distribution rights.
