@@ -1,5 +1,6 @@
 #include "block_iscsi_controlled_login_v1.hpp"
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -233,6 +234,89 @@ void binary_boundaries(){
   reject("0x"+std::string(65,'a'),0,32);
   reject("0x"+std::string(66,'a'),0,32);
   require(positive==128&&refused==259,"bounded hex exact census");
+}
+// Direct aggregate-boundary tests only. Malformed public count/extent values
+// exercise the guarded candidate; no malformed wire or provider admission.
+void aggregate_bounds(){
+  std::size_t fields_valid=0,fields_refused=0,text_valid=0,text_refused=0,
+    views_refused=0,negotiation_valid=0,negotiation_refused=0;
+  constexpr auto max_size=(std::numeric_limits<std::size_t>::max)();
+  constexpr std::array<std::size_t,2> bad_counts{l::field_cap+1,max_size};
+  constexpr std::array<std::size_t,2> bad_extents{l::text_cap+1,max_size};
+  {
+    const auto empty=l::parse(In{});
+    require(empty&&empty->count==0&&!empty->get("K0"),"empty bounded fields");++fields_valid;
+    Bytes full;
+    for(std::size_t i=0;i<l::field_cap;++i){
+      const auto item=fields({std::string("K")+std::to_string(i)+"=x"});
+      full.insert(full.end(),item.begin(),item.end());
+    }
+    {
+      const auto parsed=l::parse(full);
+      require(parsed&&parsed->count==l::field_cap&&parsed->get("K0")==l::View("x")&&
+        parsed->get("K31")==l::View("x")&&!parsed->get("Unknown"),"exact bounded fields");++fields_valid;
+    }
+    const auto extra=fields({"Extra=x"});full.insert(full.end(),extra.begin(),extra.end());
+    require(!l::parse(full),"field count beyond capacity");++fields_refused;
+  }
+  const auto parsed=l::parse(operational);
+  require(parsed&&parsed->count==14,"retained operational input");
+  for(const auto count:bad_counts){
+    auto forged=*parsed;forged.count=count;
+    require(!forged.get("HeaderDigest")&&!forged.get("Unknown"),"invalid aggregate field count");
+    ++fields_refused;
+  }
+  {
+    l::Text t;const auto want=fields({"A="});
+    require(t.view().empty()&&t.add("A","")&&t.used==want.size()&&
+      l::equal(t.view(),want),"empty text append");++text_valid;
+  }
+  for(const auto n:std::array<std::size_t,2>{3,4}){
+    l::Text t;t.used=l::text_cap-n;t.data.fill(Byte{0x5a});
+    auto want=t.data;const auto suffix=n==3?fields({"A="}):fields({"A=B"});
+    require(suffix.size()==n,"exact boundary suffix");
+    std::copy(suffix.begin(),suffix.end(),want.end()-static_cast<std::ptrdiff_t>(n));
+    require(t.add("A",n==3?"":"B")&&t.used==l::text_cap&&t.data==want&&
+      l::equal(t.view(),In(want)),"exact text capacity append");++text_valid;
+  }
+  for(const auto used:std::array<std::size_t,2>{l::text_cap-2,l::text_cap}){
+    l::Text t;t.used=used;t.data.fill(Byte{0x5a});const auto before=t.data;
+    require(l::equal(t.view(),In(before).first(used))&&!t.add("A","")&&
+      t.used==used&&t.data==before,"insufficient text extent unchanged");++text_refused;
+  }
+  for(const auto used:bad_extents){
+    l::Text t;t.used=used;t.data.fill(Byte{0x5a});const auto before=t.data;
+    require(t.view().empty()&&t.used==used&&t.data==before,"invalid extent view empty");++views_refused;
+    require(!t.add("A","")&&t.used==used&&t.data==before,"invalid extent text unchanged");++text_refused;
+    require(!t.add_number("A",1)&&t.used==used&&t.data==before,"invalid extent number unchanged");++text_refused;
+    require(!t.add_binary("A",target_challenge)&&t.used==used&&t.data==before,
+      "invalid extent binary unchanged");++text_refused;
+  }
+  for(const auto prefix:std::array<bool,2>{false,true}){
+    l::Text t;Bytes want;
+    if(prefix){require(t.add("Prior","x"),"valid existing text");want=fields({"Prior=x"});}
+    want.insert(want.end(),operational_result.begin(),operational_result.end());
+    std::array<Byte,l::text_cap> whole{};
+    require(want.size()<=whole.size(),"fixed expected operational extent");
+    std::copy(want.begin(),want.end(),whole.begin());
+    const auto choice=l::negotiate(*parsed,t);
+    require(choice&&choice->peer_receive==32768&&choice->time_wait==8&&choice->first_irrelevant&&
+      t.used==want.size()&&t.data==whole&&l::equal(t.view(),want),"exact operational output");
+    ++negotiation_valid;
+  }
+  for(const auto count:bad_counts){
+    auto forged=*parsed;forged.count=count;l::Text t;
+    require(t.add("Prior","x"),"valid existing text");const auto before=t;
+    require(!l::negotiate(forged,t)&&t.used==before.used&&t.data==before.data,
+      "invalid fields negotiation unchanged");++negotiation_refused;
+  }
+  for(const auto used:bad_extents){
+    l::Text t;t.used=used;t.data.fill(Byte{0x5a});const auto before=t;
+    require(!l::negotiate(*parsed,t)&&t.used==before.used&&t.data==before.data,
+      "invalid text negotiation unchanged");++negotiation_refused;
+  }
+  require(fields_valid==2&&fields_refused==3&&text_valid==3&&text_refused==8&&
+    views_refused==2&&negotiation_valid==2&&negotiation_refused==4,"aggregate exact census");
 }
 void grammar(){
   binary_boundaries();
@@ -488,13 +572,18 @@ void fragment_bounds(){
 }
 int main(int argc,char** argv){
   try{
+    if(argc==2&&std::string_view(argv[1])=="--aggregate-bounds"){
+      aggregate_bounds();
+      std::cout<<"bounded controlled aggregate invariants: fields=2/3; text=3/8; views=2; negotiation=2/4; no credentials or activation\n";
+      return 0;
+    }
     if(argc==2&&std::string_view(argv[1])=="--binary-boundaries"){
       binary_boundaries();
       std::cout<<"bounded controlled binary hex: valid=128; refused=259; lengths=1..64; no credentials or activation\n";
       return 0;
     }
     require(argc==1,"controlled login argument");
-    grammar();positive();bad_headers();bad_after_identity();bad_proofs();bad_operational();
+    grammar();aggregate_bounds();positive();bad_headers();bad_after_identity();bad_proofs();bad_operational();
     lifetimes();role_aliases();reentries();final_reentry();fragment_bounds();
     std::cout<<"bounded controlled iSCSI login: sessions=3; positive responses=16; grammar/binary=8/8; "
       "header/identity=20; later correlation=9; proof=9; negotiation=10; lifetime=10; roles=6; reentry=5; bounds=3; "
