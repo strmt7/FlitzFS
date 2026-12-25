@@ -127,6 +127,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-detached-group.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-vhd-baseline.yml",
       "100644",
       "OTHER_SELECTED"
@@ -6037,6 +6042,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "include/flitz/commerce/store_entitlement_gate.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "include/flitzfs/catalog.hpp",
       "100644",
       "MATERIAL"
@@ -7357,6 +7367,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tests/commerce/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/commerce/README.md",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tests/dense_file_fixture.hpp",
       "100644",
       "MATERIAL"
@@ -7693,6 +7713,11 @@
     ],
     [
       "tests/store_crash_probe.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/store_entitlement_gate_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -8727,6 +8752,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/qualify_hosted_detached_group.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/qualify_lz4_store_baseline.py",
       "100644",
       "OTHER_SELECTED"
@@ -9563,10 +9593,15 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475",
-    "current_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
+    "before_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
+    "current_shape_sha256": "6ecca6a8bac2a15020994bd0008777cbb9f2931f63f2faa71f2a63001a22f46b",
     "added": [
-      "src/windows/fixed_carrier_vhd.hpp"
+      ".github/workflows/p0-fixed-carrier-detached-group.yml",
+      "include/flitz/commerce/store_entitlement_gate.hpp",
+      "tests/commerce/CMakeLists.txt",
+      "tests/commerce/README.md",
+      "tests/store_entitlement_gate_tests.cpp",
+      "tools/ci/qualify_hosted_detached_group.py"
     ],
     "removed": [],
     "mode_changes": []
