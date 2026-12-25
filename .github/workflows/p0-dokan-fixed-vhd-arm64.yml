@@ -100,7 +100,7 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\prepare_hosted_arm64_cmake.py',10409,'b371cef1abf7f8a247cdd948bfd2e190f6c2e9b894bf3a1caf49f27abab49e45',10615,'f5afbf7901dc07700351a0a6c2f2ac8d4a2786bb0289330783a9439e7c740040'),
+            @('tools\ci\prepare_hosted_arm64_cmake.py',11502,'d3da7ce5d35d7880dce0595e258a55812582c2450707634e80b84238eee015a1',11724,'bec5872e0b838499604d82172cff3856f0987dbe33d93ee9177a75a5a737dd45'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
@@ -134,8 +134,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_dokan_fixed_vhd_arm64.ps1',49111,'0430651d11335607c0967b9e9e328f770150c7171128e8c90084667897053458',49904,'74d540b58d9eab63f34adbd9376aa9f82dbb0ba09ecc2938133d1353a4486fb4'),
-            @('tools\ci\build_windows_arm64_dokan.ps1',7322,'da606fbbe03dfa72cd2ef344d5fb9923b50146c209b3da2ef4dcdc7d4e802456',7433,'1618f662fa05e4856d07357c8a2be29da2c663e3b5c5c8ebb299e1614747ac38'),
-            @('tools\ci\prepare_hosted_arm64_cmake.py',10409,'b371cef1abf7f8a247cdd948bfd2e190f6c2e9b894bf3a1caf49f27abab49e45',10615,'f5afbf7901dc07700351a0a6c2f2ac8d4a2786bb0289330783a9439e7c740040'),
+            @('tools\ci\build_windows_arm64_dokan.ps1',7471,'a9ecd9b5ed14211dbe96f4406f498fc36502f7d58c29a78cbb469a6f8955e270',7585,'b73b91b4d29c76856af1cf00b833df93a6481b490388b6e69aee0a2ad913756a'),
+            @('tools\ci\prepare_hosted_arm64_cmake.py',11502,'d3da7ce5d35d7880dce0595e258a55812582c2450707634e80b84238eee015a1',11724,'bec5872e0b838499604d82172cff3856f0987dbe33d93ee9177a75a5a737dd45'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
