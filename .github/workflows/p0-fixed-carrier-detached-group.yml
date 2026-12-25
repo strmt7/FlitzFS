@@ -1,4 +1,4 @@
-name: P0 detached singleton carrier CPU group model (hosted only)
+name: P0 detached carrier CPU models (hosted only)
 
 "on":
   workflow_dispatch:
@@ -7,14 +7,22 @@ name: P0 detached singleton carrier CPU group model (hosted only)
         description: Exact independently verified current main commit containing this workflow
         required: true
         type: string
+      qualification_case:
+        description: Explicit single detached CPU qualification model (no provider or mount)
+        required: true
+        type: choice
+        default: group
+        options:
+          - group
+          - seed-export
 
 permissions:
   contents: read
 
 jobs:
   group:
-    name: P0 detached singleton CPU group (${{ matrix.arch }})
-    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && inputs.expected_head == github.sha }}
+    name: P0 detached carrier CPU model (${{ inputs.qualification_case }}, ${{ matrix.arch }})
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && inputs.expected_head == github.sha && (inputs.qualification_case == 'group' || inputs.qualification_case == 'seed-export') }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +39,7 @@ jobs:
       FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
       FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
       FLITZ_GROUP_ARCH: "${{ matrix.arch }}"
+      FLITZ_QUALIFICATION_CASE: "${{ inputs.qualification_case }}"
     steps:
       - name: Require exact owner public first-attempt free hosted context
         shell: pwsh
@@ -47,6 +56,7 @@ jobs:
               $env:GITHUB_RUN_ATTEMPT -cne '1' -or
               $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
               $env:FLITZ_GROUP_ARCH -cnotin @('X64','ARM64') -or
+              $env:FLITZ_QUALIFICATION_CASE -cnotin @('group','seed-export') -or
               $env:RUNNER_ARCH -cne $env:FLITZ_GROUP_ARCH -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
             throw 'hosted group entry refused'
           }
@@ -100,14 +110,15 @@ jobs:
           & $git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\qualify_hosted_detached_group.py',28390,'2e1f239027db2cc6083104d5c3c014a11da5924455df749234f4429aae66bbcd',28897,'118dc4d3fedb8913e6f10a0f2fd1a3fdf22ea21df86885117579e937ae108148'),
+            @('tools\ci\qualify_hosted_detached_group.py',30408,'ca595c59302966a8f0e1d3bb66a2b7aed6f2b52a22fc47a719fe567ea0e79139',30951,'3d321964dc39bbebdc5c726144bc0beeb52fee89b524f8147bff56c1475b0295'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
-            @('CMakeLists.txt',135220,'f15fdff30ff47b62708b406d0c424cbcbd5caccdb3153f75ee601422e6cc7959',137161,'36630bb0987f914664a82142e0ee83bb77be3c7ace8525a52d39c47926c12ec2'),
-            @('tests\test_fixed_file_carrier.cpp',80290,'776fabb3b123127d283e0d694cea2e57db7b7e10308aa247967d4bdf4d15a9c2',81894,'5a85c0e84a924eb35c1d2d5e84e7c7d610db5f2820926aeeef8237d828530023'),
+            @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
+            @('tests\test_fixed_file_carrier.cpp',95034,'8e2cf2036236ffe8ecc9225ff6f206a7f1c155e696dafac300a361b354064aee',96882,'ff59a336256dfb0b7f6ad352935f87a56544d398acb28d7343273b21a4da147f'),
             @('tests\native_fs_fixture.hpp',13758,'4b7b93f23f38ad87083c24ed2d83007d1c09d63927b85cfb20bc443eb91a12bd',14023,'1f4c05398d0247983269e859bbb1fb6249f1fa96522a741c8ef7cf095eec8bfe'),
-            @('src\fixed_file_carrier.hpp',23199,'9b956e711b4a2a310ade009d136aa9bbbb9180a3c3961c00192481926642ef2c',23696,'584ec6c5202887174b923d72be29bc85fd254789889c01a2371f61c6ac432036'),
-            @('src\fixed_file_carrier_seed.cpp',22139,'c37d008dc749cc8c62469218373514b9473ea5d26ef892a58a3613e51363b331',22610,'8454b766a958edc4db74796e212ec802b864c2d772416330c60c2ed0e6d65873'),
+            @('src\fixed_file_carrier.hpp',27461,'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7',28040,'4e456b3f073adacd4539d2da0113a8e0b518333c4d4fcdab95ff4d93cc4f8860'),
+            @('src\fixed_file_carrier_seed.cpp',34407,'583eeb8e0b0ed5586b5b8780e8c5bbf9994ace44875bc78eca627690df46f13f',35116,'835e21d356a103fb98209db204c812eaabd71652b0dbc4a348c7c26f9d08762c'),
+            @('include\flitzfs\object_store.hpp',20927,'e249089748968b42f274e746933fffa6a667d978a9e0e680c710a28fa2e2ca0d',21285,'7e5370bc847ee5a98d1cd6c9c49580901c6000219e6f6e043064c10035e2feb2'),
             @('src\native_maintenance.cpp',119319,'6b264ae389dd84a686c62703b6d71d96cc58743f8502eff49e4b3842a206fe01',121575,'85603dc1930523576a36747994eb74f7236b6a8eb9feefccd49fa4549bfe45f0'),
             @('include\flitzfs\native_maintenance.hpp',10864,'86f2669f3549fd03f9d7f86b040fd4d574865d1cacfa95f7c8f6529259a13fc9',11042,'1294898c1dc6386dfb24c4cd6e4116464ca728aaacea6f0d339ea3e8988851be'),
             @('src\native_session.cpp',147718,'6e5c6bb53100833487f7f8ca00bdd77b737884bbef7db94c60e24027ba0cf3b2',150331,'2ff0b3e9c2b6e36e938128ec2c5dde9b113590e09b5d0657ff90439f95124e0f'),
@@ -132,7 +143,7 @@ jobs:
           }
           python -I -S -B tools/ci/verify_blake3_sources.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build and execute only the exact native detached CPU group model
+      - name: Build and execute only the selected exact native detached CPU model
         shell: pwsh
         working-directory: p0-fixed-carrier-detached-group
         run: |

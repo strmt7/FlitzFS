@@ -9,6 +9,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -51,6 +52,45 @@ struct FixedCarrierProvisionReceipt {
   std::uint64_t source_revision = 0;
   Digest seed_digest{};
 };
+
+// An explicitly detached recovery export is never a premium entitlement.
+// These are separate caller-qualified owner and held backing identity
+// tokens, not paths, native handles, proof of physical distinctness or
+// authentication. The controller must keep the actual full identities and
+// source immutability, target exclusivity and retirement independently.
+struct FixedCarrierSeedExportAuthority {
+  StoreIdentity source_owner{}, target_owner{};
+  Digest source_backing{}, target_backing{};
+  std::uint64_t source_extent=0, source_revision=0, target_capacity=0;
+  Digest logical_digest{};
+};
+enum class FixedCarrierSeedExportState { fresh, pending_cold, verified, held };
+enum class FixedCarrierSeedExportFailure {
+  none, target_authority, source_preflight, capacity, transfer, barrier,
+  source_repeat, cold_authority, cold_verify
+};
+struct FixedCarrierSeedExportReceipt {
+  FixedCarrierBinding accepted;
+  FixedCarrierSeedExportAuthority authority;
+  Digest source_backing_digest{};
+  std::uint64_t target_extent=0, cold_revision=0;
+};
+// Internal raw export writer lease only. It admits the same existing
+// StoreByteIo process-local writer exclusion; it does not open/close an OS
+// file, assert physical durability or transfer external target authority.
+// Also used by the maintained synthetic active-lease refusal fixture.
+class FixedCarrierSeedExportWriter final {
+ public:
+  explicit FixedCarrierSeedExportWriter(std::shared_ptr<StoreByteIo> target);
+  FixedCarrierSeedExportWriter(const FixedCarrierSeedExportWriter&)=delete;
+  FixedCarrierSeedExportWriter& operator=(const FixedCarrierSeedExportWriter&)=delete;
+  FixedCarrierSeedExportWriter(FixedCarrierSeedExportWriter&&)=delete;
+  FixedCarrierSeedExportWriter& operator=(FixedCarrierSeedExportWriter&&)=delete;
+  ~FixedCarrierSeedExportWriter()noexcept;
+ private:
+  const std::shared_ptr<StoreByteIo> target_;
+};
+
 
 // Caller-owned, non-reentrant collector for actual serialized maintenance
 // opportunities. It must supply a fresh observation and its observation-time
@@ -155,6 +195,48 @@ class FixedFileCarrier final {
       std::shared_ptr<StoreByteIo> empty_target,
       FixedCarrierSeedBinding seed, StoreIdentity new_identity,
       PagedStoreLimits limits, StoreCompressionOptions encoding = {});
+
+  // Two-phase bounded raw seed export. Stage creates a full raw copy and
+  // obtains the ordinary target flush, but NEVER acknowledges cold success.
+  // The caller must retire the writer, keep the target (even on failure),
+  // and supply a separately admitted read-only cold view of the same target.
+  // Source remains read-only and held for the life of this one-shot object.
+  // No automatic cleanup, retry, mount, replacement or selection.
+  // One serialized controller thread owns the entire attempt, including
+  // state/failure inspection, stage, cold verification, receipt and destruction.
+  // The target lease excludes competing StoreByteIo writers; it does not make
+  // this object's state safe for concurrent calls.
+  static constexpr std::uint64_t maximum_seed_export_data_bytes=64ULL*1024*1024;
+  static constexpr std::uint64_t maximum_seed_export_backing_bytes=512ULL*1024*1024;
+  class SeedExport final {
+   public:
+    SeedExport(std::shared_ptr<const StoreByteIo> source, FixedCarrierBinding accepted,
+               FixedCarrierSeedExportAuthority authority, PagedStoreLimits limits);
+    SeedExport(const SeedExport&)=delete;
+    SeedExport& operator=(const SeedExport&)=delete;
+    SeedExport(SeedExport&&)=delete;
+    SeedExport& operator=(SeedExport&&)=delete;
+    FixedCarrierSeedExportState state()const noexcept{return state_;}
+    FixedCarrierSeedExportFailure failure()const noexcept{return failure_;}
+    void stage(std::shared_ptr<StoreByteIo> empty_target);
+    void verify_cold(std::shared_ptr<const StoreByteIo> cold_target,
+                     StoreIdentity target_owner, Digest target_backing,
+                     std::uint64_t cold_revision, bool known_writer_retired);
+    std::optional<FixedCarrierSeedExportReceipt> take_verified()noexcept;
+   private:
+    NativeFilesystemSnapshot open_source()const;
+    void source_exact()const;
+    const std::shared_ptr<const StoreByteIo> source_;
+    const FixedCarrierBinding accepted_;
+    const FixedCarrierSeedExportAuthority authority_;
+    const PagedStoreLimits limits_;
+    std::weak_ptr<StoreByteIo> writer_;
+    Digest source_raw_{};
+    std::uint64_t cold_revision_=0;
+    FixedCarrierSeedExportState state_=FixedCarrierSeedExportState::fresh;
+    FixedCarrierSeedExportFailure failure_=FixedCarrierSeedExportFailure::none;
+    bool consumed_=false;
+  };
 
   // Explicit detached CPU-only group optimization of an exact healthy,
   // ungrouped singleton carrier into two separately reserved empty backings.
