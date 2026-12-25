@@ -1,7 +1,7 @@
 # Input: staged SDK and pinned .ci-deps/zstd and .ci-deps/lz4 on Windows.
 # Output: native build; no downloads, driver installation or mount operations.
 [CmdletBinding()]
-param([switch]$BuildMountProbe, [switch]$BuildAttachmentProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures, [switch]$ExplorerApp)
+param([switch]$BuildMountProbe, [switch]$BuildAttachmentProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures, [switch]$ExplorerApp, [switch]$HostedDokanCarrier)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
@@ -20,6 +20,23 @@ if ($VolumeApp -and (-not $PortableCpu -or $RamHostProbe)) { throw 'Volume app q
 if ($RamHostProbe -and -not $PortableCpu) { throw 'RAM host probe requires portable CPU mode.' }
 if ($ExplorerApp -and (-not $PortableCpu -or $VolumeApp -or $RamHostProbe -or $FileBackedFixtures)) {
     throw 'Explorer app qualification requires its own portable CPU profile and in-memory fixtures.'
+}
+if ($HostedDokanCarrier) {
+    if (-not $PortableCpu -or $BuildMountProbe -or $BuildAttachmentProbe -or $BuildWriteProbe -or
+        $RamHostProbe -or $VolumeApp -or $FileBackedFixtures -or $ExplorerApp -or
+        $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+        $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or
+        $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd.yml@refs/heads/main' -or
+        $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:FLITZ_PUBLIC_REPO -cne 'false' -or
+        $env:FLITZFS_DOKAN_SDK -ine 'C:\Program Files\Dokan\DokanLibrary-2.3.1' -or
+        (Test-Path -LiteralPath 'build-hosted-dokan')) {
+        throw 'Hosted Dokan carrier profile refused'
+    }
+    $sourceDirectory = Join-Path $PSScriptRoot '../..'
+    $currentCommit = git -C $sourceDirectory rev-parse HEAD
+    if ($LASTEXITCODE -or $currentCommit -cne $taskSourceCommit) { throw 'Hosted Dokan source differs' }
+    git -C $sourceDirectory diff --quiet HEAD --
+    if ($LASTEXITCODE) { throw 'Hosted Dokan source modified' }
 }
 if ($ExplorerApp) {
     $sourceDirectory = Join-Path $PSScriptRoot '../..'
@@ -64,9 +81,13 @@ $probe = if ($BuildMountProbe) { 'ON' } else { 'OFF' }
 $writeProbe = if ($BuildWriteProbe) { 'ON' } else { 'OFF' }
 $native = if ($PortableCpu -and -not $ExplorerApp) { 'OFF' } else { 'ON' }
 $portable = if ($PortableCpu) { 'ON' } else { 'OFF' }
-$buildDirectory = if ($ExplorerApp) { 'build-explorer' } elseif ($PortableCpu) { 'build-portable' } else { 'build-native' }
+$buildDirectory = if ($HostedDokanCarrier) { 'build-hosted-dokan' } elseif ($ExplorerApp) { 'build-explorer' } elseif ($PortableCpu) { 'build-portable' } else { 'build-native' }
 $rootOptions = @("-DFLITZFS_BUILD_VOLUME_APP=$(if ($VolumeApp) { 'ON' } else { 'OFF' })")
 $rootOptions += "-DFLITZFS_REGISTER_INTEGRATION_FIXTURES=$(if ($FileBackedFixtures) { 'ON' } else { 'OFF' })"
+if ($HostedDokanCarrier) {
+    $rootOptions += @('-DFLITZFS_BUILD_HOSTED_DOKAN_CARRIER=ON', '-DFLITZFS_BUILD_TESTS=OFF',
+        "-DFLITZFS_DOKAN_SDK=$env:FLITZFS_DOKAN_SDK")
+}
 if ($native -eq 'ON') { $rootOptions += "-DFLITZFS_WINFSP_SDK=$env:FLITZFS_WINFSP_SDK" }
 if ($BuildAttachmentProbe) { $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON') }
 if ($ExplorerApp) {
@@ -85,7 +106,9 @@ cmake -S . -B $buildDirectory -A x64 "-DFLITZFS_PORTABLE_CPU=$portable" -DFLITZF
 if ($LASTEXITCODE) { throw 'Native configure failed' }
 # The gated mount job launches only this executable and its own children.
 # Ordinary/native qualification still builds/tests ALL targets separately.
-if ($ExplorerApp) {
+if ($HostedDokanCarrier) {
+    cmake --build $buildDirectory --config Release --target flitzfs_hosted_dokan_fixed_vhd --parallel 2 -- /nr:false
+} elseif ($ExplorerApp) {
     cmake --build $buildDirectory --config Release --target flitzfs_stage_volume_app flitzfs_volume_attachment_tests flitzfs_native_volume_file_tests --parallel 2 -- /nr:false
 } elseif ($VolumeApp) {
     cmake --build $buildDirectory --config Release --target flitzfs_volume_app flitzfs_volume_app_tests --parallel 2 -- /nr:false

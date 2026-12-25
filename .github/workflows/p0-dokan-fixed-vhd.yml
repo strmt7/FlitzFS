@@ -1,0 +1,118 @@
+name: P0 stock signed Dokan fixed VHD (hosted only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Exact independently verified current main commit containing this workflow
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  carrier:
+    name: P0 stock Dokan fixed compressed carrier
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+    steps:
+      - name: Require exact public first-attempt free hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or
+              $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_ARCH -cne 'X64' -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
+            throw 'hosted entry refused'
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-dokan-fixed-vhd'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout already exists' }
+      - name: Read exact dispatched source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-dokan-fixed-vhd
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Read exact current Zstandard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: p0-dokan-fixed-vhd/.ci-deps/zstd
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - name: Read exact current LZ4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
+          path: p0-dokan-fixed-vhd/.ci-deps/lz4
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15'
+          check-latest: true
+      - name: Stage existing exact CMake and verify selected digest source
+        working-directory: p0-dokan-fixed-vhd
+        shell: pwsh
+        run: |
+          python tools/ci/prepare_hosted_tools.py cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/ci/verify_blake3_sources.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify source and run isolated exact stock provider
+        shell: powershell
+        working-directory: p0-dokan-fixed-vhd
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-dokan-fixed-vhd'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',23163,'ad9393eff3b4e62f26bc780788735f1682d2ec25773e46f3d8913c4ae7e8c3e7',23566,'8f390e3f851bf0b8d0f23bdedabb8158b2598a1c8a411ae4ad53338ab5245cb9'),
+            @('src\windows\fixed_carrier_dokan.hpp',27158,'c9957e1e4bb72d3970a7a3e7bd99243ad70b954e2921264dd91d670a8149411a',27758,'9c8da157a4d398b9f74327e80dac83cd7e0a7470b120c5838ad2df6db9ede30a'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',32716,'6798995616fa5a69e7aaeba4dd69aaa1f0b72cd02f76b0b633ec1062ce5cfdc4',33339,'ea943d6b350c31c9ef85ef8a4ce256ba04a7801ec3bdccb686dd6a8136c96d2d'),
+            @('CMakeLists.txt',133784,'57bdc5f8121afac572bc31745e475eb93d438656e562f207fe6e5f8071472193',135705,'48c32b9d9778b15ffa96ffee0486de74af5553a3b2690d6414c8516170d2b8e0'),
+            @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'candidate role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'candidate bytes refused' }
+          }
+          $source = Join-Path $root 'tools\ci\p0_dokan_fixed_vhd.ps1'
+          foreach ($script in @($source,(Join-Path $root 'tools\ci\build_windows_native.ps1'))) {
+            $tokens = $null
+            $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$parseErrors)
+            if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
+          }
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
