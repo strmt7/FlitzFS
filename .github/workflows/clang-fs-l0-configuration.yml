@@ -224,8 +224,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (34371, "4392264e18bbda9cda24cf474c151b535601447b15a8b6031e70c12dcd53518a"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (6348, "f7c1493e4e69a564b68dac4d0677d796d1ff50be193114e16527734c4f9cfca7"),
+              "tools/ci/clang_fs_l0_analyzer.py": (40918, "a2ef2ef754aa46bb58f41e8764cf92dc11bb7c881115f06d70c5b346b24577b6"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (9969, "ed41e38e3728ccf954cab428465736e33b3ef32493a5f4d751c7c7a4ae9b0a1d"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -299,7 +299,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 34371 and hashlib.sha256(raw).hexdigest() == "4392264e18bbda9cda24cf474c151b535601447b15a8b6031e70c12dcd53518a"
+          assert len(raw) == 40918 and hashlib.sha256(raw).hexdigest() == "a2ef2ef754aa46bb58f41e8764cf92dc11bb7c881115f06d70c5b346b24577b6"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY

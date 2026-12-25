@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(34371,"4392264e18bbda9cda24cf474c151b535601447b15a8b6031e70c12dcd53518a")
+ACTOR_PIN=(40918,"a2ef2ef754aa46bb58f41e8764cf92dc11bb7c881115f06d70c5b346b24577b6")
 POLICY_PIN=(166481,"741fa473b1995fce377ff86f9606ec40103937b3445831d9fd765cb486832605")
 
 
@@ -102,6 +102,54 @@ def main():
     need(m.console_counts(b"1 warning generated.\n")["summary"]==1)
     need(m.console_counts(b"In file included from /fixture/source/main.cpp:0:\n")["other"]==1)
     need(m.console_counts(b"In file included from /fixture/source/main.cpp:1:\n")["include_context_candidate"]==1)
+    # Separate typed first-party location routing; no real source or SARIF.
+    approved="tests/routed.cpp";header="include/flitzfs/routed.hpp";vendor="third_party/routed.cpp"
+    nested="src/vendor/not_public.cpp";h={"bytes":7,"sha256":"a"*64}
+    pins={p:h for p in (approved,header,vendor,nested)}
+    census=[[header,"header",7,"b"*40],[approved,"potential-TU",7,"c"*40],
+            [vendor,"potential-TU",7,"d"*40],[nested,"potential-TU",7,"e"*40]]
+    dep={"roles":{source+"/"+p:{"kind":"project","identity":h} for p in pins}}
+    dep["roles"]["/fixture/system/header.h"]={"kind":"system","identity":h}
+    dep["roles"]["/fixture/llvm/header.h"]={"kind":"llvm","identity":h}
+    one=(source+"/"+approved,3,5,"core.NullDereference")
+    two=(source+"/"+header,1,2,"unix.Malloc")
+    hidden=[(source+"/"+vendor,1,1,"core.NullDereference"),(source+"/"+nested,1,1,"core.NullDereference"),
+            ("/fixture/system/header.h",1,1,"core.NullDereference"),("/fixture/llvm/header.h",1,1,"core.NullDereference")]
+    def route(candidates,observed=dep,project=pins,roster=census,count=None):
+        return m.public_finding_routes(candidates,observed,source,project,roster,
+                                       len(candidates) if count is None else count)
+    got=route([one,*hidden,two,one])
+    first={"source_role_index":0,"path":header,"line":1,"column":2,"rule":"unix.Malloc"}
+    second={"source_role_index":1,"path":approved,"line":3,"column":5,"rule":"core.NullDereference"}
+    need(got=={"state":"OBSERVED_TYPED_ROUTE","producer_findings":7,"withheld_by_policy":4,
+               "routes":[first,second,second]})
+    need(route([])=={"state":"OBSERVED_TYPED_ROUTE","producer_findings":0,"withheld_by_policy":0,"routes":[]})
+    need(route(hidden)["withheld_by_policy"]==4 and not route(hidden)["routes"])
+    need(route([one],count=2)["state"]=="HOLD_TYPED_ROUTE")
+    need(route([(one[0],True,5,one[3])])["state"]=="HOLD_TYPED_ROUTE")
+    need(route([(one[0],3,0,one[3])])["state"]=="HOLD_TYPED_ROUTE")
+    need(route([(one[0],3,5,"checker\\nraw")])["state"]=="HOLD_TYPED_ROUTE")
+    need(route([("/unobserved",3,5,one[3])])["state"]=="HOLD_TYPED_ROUTE")
+    need(route([one],project={approved:{"bytes":7,"sha256":"f"*64}})["state"]=="HOLD_TYPED_ROUTE")
+    need(route([one],roster=census[:1])["state"]=="HOLD_TYPED_ROUTE")
+    need(route([one],roster=[*census,census[1]])["state"]=="HOLD_TYPED_ROUTE")
+    changed=copy.deepcopy(dep);changed["roles"][one[0]]["kind"]="system"
+    need(route([one],observed=changed)["state"]=="HOLD_TYPED_ROUTE")
+    changed=copy.deepcopy(dep);changed["roles"][one[0]]["identity"]={"bytes":8,"sha256":"a"*64}
+    need(route([one],observed=changed,project={approved:changed["roles"][one[0]]["identity"]})["state"]=="HOLD_TYPED_ROUTE")
+    unsafe=source+"/tests/../bad.cpp";changed=copy.deepcopy(dep)
+    changed["roles"][unsafe]={"kind":"project","identity":h}
+    need(route([(unsafe,1,1,one[3])],observed=changed)["state"]=="HOLD_TYPED_ROUTE")
+    need(route([one],count=True)["state"]=="UNASSESSED")
+    big=route([one]*64)
+    need(len(big["routes"])==64 and route([one]*65)["state"]=="HOLD_UNIT_LIMIT")
+    records=[{"unit":1,**big},{"unit":2,**big}]
+    need(m.public_job_routes(records)==records)
+    records.append({"unit":3,**route([one])})
+    need(all(r["state"]=="HOLD_JOB_LIMIT" and not r["routes"] for r in m.public_job_routes(records)))
+    records.append({"unit":4,**m.route_hold("UNASSESSED")})
+    need(m.public_job_routes(records)[-1]==records[-1])
+    print("CLANG_FS_PUBLIC_FINDING_ROUTE_SYNTHETIC_R9 assertions=19 raw_report=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R6 assertions=11 raw_output=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")
 

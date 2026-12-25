@@ -295,6 +295,89 @@ def primary_candidates(geo,base,rb,observation,result):
         return [],{}
 
 
+
+# Private analyzer report bodies and messages remain private. Route only the
+# already-joined primary location of an enrolled public first-party source.
+# The receipt is not a scanner dismissal, coverage claim, or severity change.
+PUBLIC_ROUTE_UNIT_LIMIT=64
+PUBLIC_ROUTE_JOB_LIMIT=128
+PUBLIC_ROUTE_ROOTS=("src/","include/flitzfs/","tests/")
+PUBLIC_ROUTE_EXCLUDED=frozenset(("third_party","vendor","external","vendored"))
+
+
+def route_hold(state,expected=None):
+    need(state in ("UNASSESSED","HOLD_TYPED_ROUTE","HOLD_UNIT_LIMIT","HOLD_JOB_LIMIT"))
+    return {"state":state,"producer_findings":expected,"withheld_by_policy":None,"routes":[]}
+
+
+def public_finding_routes(candidates,observation,source_root,project_pins,census,expected):
+    """Pure bounded projection; preserve multiplicity and fail closed."""
+    if type(expected) is not int or expected<0:
+        return route_hold("UNASSESSED")
+    if expected>PUBLIC_ROUTE_UNIT_LIMIT:
+        return route_hold("HOLD_UNIT_LIMIT",expected)
+    try:
+        need(type(candidates) is list and len(candidates)==expected
+             and type(observation) is dict and type(observation.get("roles")) is dict
+             and type(source_root) is str and source_root.startswith("/") and not source_root.endswith("/")
+             and type(project_pins) is dict and type(census) is list and 0<len(census)<=1024)
+        by_name={}
+        for i,row in enumerate(census):
+            need(type(row) is list and len(row)==4 and type(row[0]) is str and row[0] not in by_name
+                 and row[1] in ("header","potential-TU") and type(row[2]) is int and row[2]>=0
+                 and type(row[3]) is str and re.fullmatch(r"[0-9a-f]{40}",row[3]))
+            by_name[row[0]]=(i,row[2])
+        roles=observation["roles"]
+        out=[]
+        withheld=0
+        for item in candidates:
+            need(type(item) is tuple and len(item)==4)
+            absolute,line,column,rule=item
+            need(type(absolute) is str and absolute.startswith("/") and len(absolute)<=4096
+                 and type(line) is int and 1<=line<=999999999
+                 and type(column) is int and 1<=column<=999999999
+                 and type(rule) is str and re.fullmatch(r"[A-Za-z0-9._-]{1,128}",rule))
+            role=roles.get(absolute)
+            need(type(role) is dict and set(role)=={"kind","identity"}
+                 and role["kind"] in ("project","llvm","system"))
+            identity=role["identity"]
+            need(type(identity) is dict and set(identity)=={"bytes","sha256"}
+                 and type(identity["bytes"]) is int and identity["bytes"]>=0
+                 and type(identity["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}",identity["sha256"]))
+            if role["kind"]!="project":
+                need(not absolute.startswith(source_root+"/"))
+                withheld+=1
+                continue
+            rel=below(absolute,source_root)
+            need(project_pins.get(rel)==identity)
+            # Other project roles (including vendor and build-system inputs)
+            # remain private even when the genuine analyzer reports them.
+            if (not rel.startswith(PUBLIC_ROUTE_ROOTS) or
+                    any(p in PUBLIC_ROUTE_EXCLUDED for p in rel.split("/"))):
+                withheld+=1
+                continue
+            need(len(rel)<=300 and re.fullmatch(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*",rel)
+                 and rel in by_name)
+            index,size=by_name[rel]
+            need(size==identity["bytes"])
+            out.append({"source_role_index":index,"path":rel,"line":line,"column":column,"rule":rule})
+        need(len(out)+withheld==expected)
+        out.sort(key=lambda r:(r["source_role_index"],r["line"],r["column"],r["rule"]))
+        return {"state":"OBSERVED_TYPED_ROUTE","producer_findings":expected,
+                "withheld_by_policy":withheld,"routes":out}
+    except (ValueError,TypeError,KeyError,IndexError):
+        return route_hold("HOLD_TYPED_ROUTE",expected)
+
+
+def public_job_routes(records):
+    """No prefix truncation if the job-wide coordinate bound is exceeded."""
+    need(type(records) is list and len(records)<=21)
+    if sum(len(r["routes"]) for r in records)>PUBLIC_ROUTE_JOB_LIMIT:
+        return [{"unit":r["unit"],**route_hold("HOLD_JOB_LIMIT",r["producer_findings"])}
+                if r["state"]=="OBSERVED_TYPED_ROUTE" else r for r in records]
+    return records
+
+
 def selected_include_context(cfg,cal,row,source,project_pins,observation):
     """Only physically joined project roles, exact admitted include roots."""
     paths={str(source/name) for name in project_pins}
@@ -594,11 +677,28 @@ def main():
                 cmd=r[field]
                 for stream in ("stdout","stderr"):
                     need(cfg.exact(work/(f"unit-{r['index']:05d}-"+label+"."+stream),32*MIB)==cmd[stream])
-    # No raw analyzer reports or per-source records leave the private job.
+    # No raw analyzer reports, messages, source excerpts, or absolute paths leave the private job.
     final_tracked,final_tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-final-tracked",deadline)
     need(final_tracked==tracked and final_tree==tree and cfg.system_tool("git")==receipt["tracked_git"])
     for name in PINS:pin(name)
     mark("receipt")
+    # Read only the already verified retained producer reports. Routing is a
+    # separate bounded projection after all existing final custody gates.
+    route_records=[]
+    for r in unit_receipts:
+        route=route_hold("UNASSESSED",r["producer_findings"])
+        if r["state"]=="OBSERVED":
+            try:
+                ident,body=cfg.exact(Path(rows[r["index"]]["report"]),base.REPORT_LIMIT,True)
+                need(ident==r["report"] and r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN")
+                candidates,aliases=primary_candidates(geo,base,body,r["dependencies"],r)
+                need(aliases)
+                route=public_finding_routes(candidates,r["dependencies"],str(source),project_pins,
+                                            policy["sourceCensus"],r["producer_findings"])
+            except (OSError,ValueError,TypeError,KeyError,UnicodeError,IndexError):
+                route=route_hold("HOLD_TYPED_ROUTE",r["producer_findings"])
+        route_records.append({"unit":r["index"],**route})
+    route_records=public_job_routes(route_records)
     attempted=sum("analyzer_command" in r for r in unit_receipts)
     dependency_closed=sum("dependencies" in r for r in unit_receipts)
     producer_reports=sum(r["producer_findings"] is not None for r in unit_receipts)
@@ -612,11 +712,24 @@ def main():
                                                  if r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN")}
     cal.save_json(work/"private-receipt.json",{"schema":"flitz-clang-fs-l0-analyzer-private/1","head":head,"run":run,
         "selection":selection,"configuration_receipt":config_pin,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
-        "metadata":metadata_commands,"push_admission":push_admission,"product_build":False,"repository_coverage":"UNASSESSED"})
+        "metadata":metadata_commands,"push_admission":push_admission,"public_finding_routes":route_records,
+        "product_build":False,"repository_coverage":"UNASSESSED"})
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
     print("CLANG_FS_L0_ANALYZER_R4 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
           +" configured_rows=165 distinct_tu=157 headers_unassessed=204 product_build=NO repository_coverage=UNASSESSED")
+    # Log only the limited public typed route after the private receipt is durable.
+    for r in route_records:
+        for location in r["routes"]:
+            print("CLANG_FS_PUBLIC_FINDING_R9 "+json.dumps({"unit":r["unit"],**location},
+                                                          sort_keys=True,separators=(",",":")))
+    route_summary={"observed_units":sum(r["state"]=="OBSERVED_TYPED_ROUTE" for r in route_records),
+                   "unassessed_units":sum(r["state"]=="UNASSESSED" for r in route_records),
+                   "held_units":sum(r["state"].startswith("HOLD_") for r in route_records),
+                   "routed":sum(len(r["routes"]) for r in route_records),
+                   "withheld_by_policy":sum(r["withheld_by_policy"] or 0 for r in route_records)}
+    print("CLANG_FS_PUBLIC_FINDING_ROUTE_R9 "+" ".join(k+"="+str(v) for k,v in route_summary.items())
+          +" raw_report=NO repository_coverage=UNASSESSED")
     if state=="HOLD_SELECTED":raise SystemExit(78)
 
 
