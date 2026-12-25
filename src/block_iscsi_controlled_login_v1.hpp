@@ -67,6 +67,7 @@ struct Fields {
   struct Pair {View key{},value{};};
   std::array<Pair,field_cap> rows{};std::size_t count=0;
   std::optional<View> get(View key) const noexcept{
+    if(count>rows.size())return std::nullopt;
     for(std::size_t i=0;i<count;++i)if(rows[i].key==key)return rows[i].value;
     return std::nullopt;
   }
@@ -186,9 +187,9 @@ inline std::optional<Binary> binary(View s,std::size_t lo,std::size_t hi) noexce
 }
 struct Text {
   std::array<Byte,text_cap> data{};std::size_t used=0;
-  In view() const noexcept{return In(data).first(used);}
+  In view() const noexcept{return used<=data.size()?In(data).first(used):In{};}
   bool add(View key,View value) noexcept{
-    if(!label(key)||key.size()+2>data.size()-used||
+    if(used>data.size()||!label(key)||key.size()+2>data.size()-used||
        value.size()>data.size()-used-key.size()-2)return false;
     auto copy=[&](View s){for(char c:s)data[used++]=static_cast<Byte>(c);};
     copy(key);data[used++]=static_cast<Byte>('=');copy(value);data[used++]=Byte{};
@@ -279,6 +280,7 @@ struct Selected {
   std::uint32_t peer_receive=0,time_wait=0;bool first_irrelevant=false;
 };
 inline std::optional<Selected> negotiate(const Fields& f,Text& out) noexcept{
+  if(f.count>f.rows.size()||out.used>out.data.size())return std::nullopt;
   constexpr std::array<View,13> keys{"HeaderDigest","DataDigest","MaxConnections",
     "InitialR2T","ImmediateData","MaxRecvDataSegmentLength","MaxBurstLength",
     "DefaultTime2Wait","DefaultTime2Retain","MaxOutstandingR2T","DataPDUInOrder",
