@@ -20,6 +20,11 @@ STANDALONE_AUTHORITY = (
     ("tests/store_entitlement_gate_tests.cpp", "potential-TU"),
 )
 WORKER_TRANSPORT_HEADER_AUTHORITY = ("src/windows/fixed_carrier_worker_transport.hpp",)
+AEAD_STRUCTURAL_AUTHORITY = (
+    ("include/flitz/research/aead_envelope_preflight.hpp", "header"),
+    ("tests/aead/CMakeLists.txt", "cmake"),
+    ("tests/aead_envelope_preflight_tests.cpp", "potential-TU"),
+)
 
 
 def need(ok, reason):
@@ -270,10 +275,12 @@ def verify_current_configured(capture, reference_raw, static_raw, observation, m
     static = material_gate.decode_static(static_raw)
     standalone = tuple(tuple(row) for row in static["configuration"].get("standalone_additions", []))
     worker_transport = tuple(static["configuration"].get("worker_transport_header_additions", []))
-    return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport)
+    aead = tuple(tuple(row) for row in static["configuration"].get("aead_structural_additions", []))
+    return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport, aead)
 
 
-def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=()):
+def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
+                       aead_authority=()):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -285,7 +292,11 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     need(worker_transport_authority in ((), WORKER_TRANSPORT_HEADER_AUTHORITY)
          and (not worker_transport_authority or standalone_authority == STANDALONE_AUTHORITY),
          "exact worker transport header authority")
-    expected_not_configured = 89 if standalone_authority else 88
+    need(aead_authority in ((), AEAD_STRUCTURAL_AUTHORITY)
+         and (not aead_authority or (standalone_authority == STANDALONE_AUTHORITY
+                                     and worker_transport_authority == WORKER_TRANSPORT_HEADER_AUTHORITY)),
+         "exact AEAD structural material authority")
+    expected_not_configured = 90 if aead_authority else 89 if standalone_authority else 88
     need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
          and configured_targets == 107 and counts["notConfiguredTU"] == expected_not_configured,
          "fixed historical or reviewed provision geometry")
@@ -294,27 +305,35 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        expected_material = 475 if worker_transport_authority else 474
-        expected_sources = 455 if worker_transport_authority else 454
-        expected_headers = 208 if worker_transport_authority else 207
-        expected_staged = 454 if worker_transport_authority else 453
+        if aead_authority:
+            expected_geometry = (478, 457, 248, 209, 456, 9, 7)
+        elif worker_transport_authority:
+            expected_geometry = (475, 455, 247, 208, 454, 8, 6)
+        else:
+            expected_geometry = (474, 454, 247, 207, 453, 8, 6)
+        actual_geometry = tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
+                                                       "stagedConventional", "cmakeRoles", "stagedCmake"))
         need(configured_rows == 166 and configured_tu == 158
-             and counts["material"] == expected_material and counts["sourceRoles"] == expected_sources
-             and counts["potentialTU"] == 247 and counts["headers"] == expected_headers
-             and counts["stagedConventional"] == expected_staged and counts["stagedConventionalMissing"] == 1
-             and counts["cmakeRoles"] == 8 and counts["stagedCmake"] == 6
+             and actual_geometry == expected_geometry and counts["stagedConventionalMissing"] == 1
              and all(path in enrolled and path not in configured
                      and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
                      for path, kind in standalone_authority), "standalone material-only geometry")
         if worker_transport_authority:
             need(all(path in enrolled and path not in configured and conventional.get(path) == "header"
                      for path in worker_transport_authority), "worker transport header material-only geometry")
+        if aead_authority:
+            need(all(path in enrolled and path not in configured
+                     and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
+                     for path, kind in aead_authority), "AEAD structural material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
     if not worker_transport_authority:
         need(not any(path in source_material for path in WORKER_TRANSPORT_HEADER_AUTHORITY),
              "worker transport header without exact authority")
+    if not aead_authority:
+        need(not any(path in source_material for path, _ in AEAD_STRUCTURAL_AUTHORITY),
+             "AEAD structural material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
