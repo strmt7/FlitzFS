@@ -129,6 +129,28 @@ class FixedFileCarrier final {
       std::shared_ptr<StoreByteIo> cold_source, std::shared_ptr<StoreByteIo> empty_target,
       std::string_view path, FixedCarrierBinding accepted, StoreIdentity new_identity,
       PagedStoreLimits limits, StoreCompressionOptions encoding = {}) {
+    return copy_retired_checkpoint(std::move(cold_source), std::move(empty_target), path,
+                                   std::move(accepted), new_identity, limits, encoding, false);
+  }
+
+  // Compact a previously accepted *healthy* retired source to a separately
+  // reserved empty candidate. This is the same fully checked copy path, not
+  // in-place garbage collection; the source and its accepted identity remain
+  // untouched. The controller must decide external selection separately.
+  // A degraded source requires the distinctly authorized degraded API.
+  static std::unique_ptr<FixedFileCarrier> compact_retired_healthy(
+      std::shared_ptr<StoreByteIo> cold_source, std::shared_ptr<StoreByteIo> empty_target,
+      std::string_view path, FixedCarrierBinding accepted, StoreIdentity new_identity,
+      PagedStoreLimits limits, StoreCompressionOptions encoding = {}) {
+    return copy_retired_checkpoint(std::move(cold_source), std::move(empty_target), path,
+                                   std::move(accepted), new_identity, limits, encoding, true);
+  }
+
+ private:
+  static std::unique_ptr<FixedFileCarrier> copy_retired_checkpoint(
+      std::shared_ptr<StoreByteIo> cold_source, std::shared_ptr<StoreByteIo> empty_target,
+      std::string_view path, FixedCarrierBinding accepted, StoreIdentity new_identity,
+      PagedStoreLimits limits, StoreCompressionOptions encoding, bool require_healthy) {
     if (!cold_source || !empty_target || cold_source == empty_target ||
         (!cold_source.owner_before(empty_target) && !empty_target.owner_before(cold_source)) ||
         !valid_binding(path, accepted) || new_identity == StoreIdentity{} ||
@@ -142,16 +164,19 @@ class FixedFileCarrier final {
     auto objects = PagedObjectStoreSnapshot::open(cold_source, limits);
     objects.verify_all();
     const auto replicas = objects.info();
+    const bool degraded = replicas.degraded_roots || replicas.degraded_metadata ||
+                          replicas.degraded_payloads;
     if (!replicas.mirrored_payloads || replicas.generation != accepted.generation ||
-        (!replicas.degraded_roots && !replicas.degraded_metadata && !replicas.degraded_payloads)) {
-      throw std::invalid_argument("fixed carrier requires exact degraded mirrored source");
+        degraded == require_healthy) {
+      throw std::invalid_argument(require_healthy ? "fixed carrier requires exact healthy mirrored source" :
+                                                   "fixed carrier requires exact degraded mirrored source");
     }
     const auto checkpoint = NativeFilesystemSnapshot::open(std::move(objects));
     if (checkpoint.needs_session_recovery()) {
       throw std::invalid_argument("fixed carrier copy-forward pending native lifetime");
     }
     checkpoint.verify_all();
-    verify_retired_binding(checkpoint, path, accepted, false);
+    verify_retired_binding(checkpoint, path, accepted, require_healthy);
 
     // The existing indexed compaction takes the frozen exclusive source
     // and target-writer leases, rechecks source identity/current checkpoint,
@@ -183,13 +208,15 @@ class FixedFileCarrier final {
       }
     }
     checkpoint.verify_all();
-    verify_retired_binding(checkpoint, path, accepted, false);
+    verify_retired_binding(checkpoint, path, accepted, require_healthy);
     if (cold_source->extent() != source_extent || cold_source->content_revision() != source_revision) {
       throw std::runtime_error("fixed carrier source changed during copy-forward");
     }
     return std::make_unique<FixedFileCarrier>(
         NativeFileSession::create(std::move(writer)), path, std::move(next));
   }
+
+ public:
 
   FixedFileCarrier(const FixedFileCarrier&) = delete;
   FixedFileCarrier& operator=(const FixedFileCarrier&) = delete;
