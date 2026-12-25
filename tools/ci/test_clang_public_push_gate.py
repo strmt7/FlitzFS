@@ -8,7 +8,7 @@ import sys
 import types
 import textwrap
 
-PIN=(14437,"6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f")
+PIN=(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f")
 
 def need(ok):
     if not ok:
@@ -19,27 +19,27 @@ def inline_join(raw):
     text=raw.decode("utf-8","strict")
     step="      - name: Verify genuine approved singleton push before publisher acquisition\n"
     end="      - name: Verify source and synthetic known-case report guards\n"
-    start="          python -I -B -S - <<'PY'\n"
+    start="          /usr/bin/python3 -I -B -S - <<'PY'\n"
     finish="          PY\n"
     need(text.count(step)==1 and text.count(end)==1)
     chunk=text.split(step,1)[1].split(end,1)[0]
     need(chunk.count(start)==1 and chunk.count(finish)==1)
     body=ast.parse(textwrap.dedent(chunk.split(start,1)[1].split(finish,1)[0]))
     expected=ast.parse('''if os.environ.get("GITHUB_EVENT_NAME") == "push":
-    mod = types.ModuleType("exact_first_party_public_push")
-    mod.__file__ = gate
-    sys.modules[mod.__name__] = mod
-    exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
     try:
-        result = mod.verify_push(os.environ)
-        marker = mod.current_push_marker(result)
+        result = mod.verify_push(os.environ, material_gate=material,
+                                 route_gate=route, static_raw=bodies[enrollment],
+                                 route_raw=bodies[route_policy])
+        marker = route.marker(result, mod)
     except mod.PushHold as error:
         print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
         raise SystemExit(78) from None
     print(marker)
+    write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
 else:
     assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
+    write_route("continue")
 ''').body[0]
     branches=[n for n in body.body if isinstance(n,ast.If)]
     need(len(branches)==1 and ast.dump(branches[0])==ast.dump(expected))

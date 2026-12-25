@@ -8,6 +8,7 @@ import resource
 import signal
 import stat
 import subprocess
+import sys
 import tempfile
 
 REPO="strmt7/FlitzFS"
@@ -34,7 +35,8 @@ REASONS=("environment","event-path","event-extent","event-json","event-context",
          "event-flags","event-singleton","source-root","git-tool","git-launch","git-timeout",
          "git-retirement","git-stream","git-result","git-head","commit-identity","commit-header",
          "commit-parent","commit-before-tree","changed-roster","changed-format","changed-exact",
-         "event-post","git-post","unexpected")
+         "event-post","git-post","route-policy","route-native","route-nonregular",
+         "route-material","route-shape","route-transition","route-output","unexpected")
 
 class PushHold(ValueError):
     def __init__(self,reason):
@@ -243,7 +245,7 @@ def git_command(git,args,workspace,home,work,label):
     return out,{"stdout_bytes":len(out),"stdout_sha256":hashlib.sha256(out).hexdigest(),
                 "stderr_bytes":0,"rc":rc,"retired":retired}
 
-def verify_push(environment):
+def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=None, route_raw=None):
     # This function is called only after exact first-party source admission
     # and before supplier token/download. It reads no user credentials.
     try:
@@ -251,6 +253,14 @@ def verify_push(environment):
             "RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","RUNNER_ARCH":"X64",
             "GITHUB_REPOSITORY":REPO,"GITHUB_REF":BRANCH,"GITHUB_EVENT_NAME":"push",
             "GITHUB_RUN_ATTEMPT":"1"}.items()),"environment")
+        route=(material_gate is not None, route_gate is not None,
+               static_raw is not None, route_raw is not None)
+        need(all(route) or not any(route),"route-policy")
+        dynamic=all(route)
+        if dynamic:
+            need(environment.get("GITHUB_ACTOR")==environment.get("GITHUB_TRIGGERING_ACTOR")=="strmt7"
+                 and "GH_TOKEN" not in environment and "GITHUB_TOKEN" not in environment,
+                 "environment")
         head=environment.get("GITHUB_SHA")
         need(vid(head) and head==environment.get("GITHUB_WORKFLOW_SHA"),"environment")
         temporary=Path(environment.get("RUNNER_TEMP",""))
@@ -284,15 +294,27 @@ def verify_push(environment):
         previous=one("before-commit",["cat-file","commit",before])
         changed=one("changed",["diff-tree","--no-commit-id","--name-only","-z","-r","--no-renames",
                                "--no-ext-diff","--no-textconv",before,head])
-        if before==APPROVED_BEFORE:
+        if dynamic:
+            # Two complete native tree rosters, not GitHub's truncated path
+            # filter or event arrays. The classifier independently verifies
+            # every directory identity and the exact leaf-diff roster.
+            current_tree=one("head-tree",["ls-tree","-r","-t","-z","--full-tree",head])
+            before_tree=one("before-tree",["ls-tree","-r","-t","-z","--full-tree",before])
+            result=route_gate.classify(current,previous,head,before,changed,
+                                       current_tree,before_tree,static_raw,route_raw,
+                                       material_gate,sys.modules[__name__])
+        elif before==APPROVED_BEFORE:
             result=commit_join(current,previous,head,before,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
         else:
             result=current_commit_join(current,previous,head,before,changed)
         need(read_exact(path,CAP)==event,"event-post")
         need(tool(git)==git_sha,"git-post")
-        return {"schema":"flitz-fs-clang-public-push/1","claim":claim,"result":result,
+        need(len(receipts)==(6 if dynamic else 4),"git-result")
+        return {"schema":"flitz-fs-clang-public-push/2" if dynamic else "flitz-fs-clang-public-push/1",
+                "claim":claim,"result":result,
                 "event_sha256":hashlib.sha256(event).hexdigest(),"git_sha256":git_sha,"commands":receipts,
-                "scope":"PILOT_ONLY_BEFORE_SUPPLIER","repository_coverage":"UNASSESSED"}
+                "scope":"NATIVE_ROUTE_ONLY_BEFORE_SUPPLIER" if dynamic else "PILOT_ONLY_BEFORE_SUPPLIER",
+                "repository_coverage":"UNASSESSED"}
     except PushHold:
         raise
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):

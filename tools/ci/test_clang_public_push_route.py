@@ -1,0 +1,279 @@
+"""Pure exact native route controls. No process, filesystem or Git command."""
+import copy
+import json
+import unittest
+
+G = None
+M = None
+R = None
+STATIC = None
+POLICY = None
+
+
+def encode(doc):
+    return json.dumps(doc, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+def leaves_for(doc, static):
+    fixed = {row[0]: row[3] for row in static["fixed"]}
+    excluded = {row[0]: row[3] for row in static["excluded"]}
+    return {p: (mode, "blob", fixed.get(p, excluded.get(p, M.native("blob", p.encode("ascii")))))
+            for p, mode, _ in doc["rows"]}
+
+
+def synthetic_tree(leaves):
+    children = {"": []}
+    native = dict(leaves)
+    for p, (mode, role, oid) in leaves.items():
+        parent, _, name = p.rpartition("/")
+        children.setdefault(parent, []).append((name.encode("ascii"), mode, oid))
+        while parent:
+            children.setdefault(parent, [])
+            parent = parent.rpartition("/")[0]
+    for folder in sorted((p for p in children if p), key=lambda p: (-p.count("/"), p)):
+        oid = M.canonical_tree(children[folder])
+        native[folder] = ("040000", "tree", oid)
+        parent, _, name = folder.rpartition("/")
+        children[parent].append((name.encode("ascii"), "040000", oid))
+    root = M.canonical_tree(children[""])
+    raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("ascii")
+                   for path, (mode, role, oid) in sorted(native.items()))
+    return raw, root
+
+
+def commit(root, parent=None):
+    raw = ("tree " + root + "\n" +
+           ("parent " + parent + "\n" if parent else "") +
+           "author Route Fixture <route@example.invalid> 1 +0000\n"
+           "committer Route Fixture <route@example.invalid> 1 +0000\n\n"
+           "authored synthetic native route\n").encode("ascii")
+    return raw, G.native_commit(raw)
+
+
+def changed_path(leaves, path, value=b"changed synthetic original"):
+    old = leaves[path]
+    leaves[path] = (old[0], old[1], M.native("blob", value + path.encode("ascii")))
+
+
+def shape(leaves):
+    return [[p, leaves[p][0], leaves[p][1]] for p in sorted(leaves)]
+
+
+class RouteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = json.loads(POLICY)
+        cls.static = json.loads(STATIC)
+        cls.base = leaves_for(cls.doc, cls.static)
+        cls.docs = [p for p, _, r in cls.doc["rows"] if r == "DOC_ONLY"]
+        cls.material = next(p for p, _, r in cls.doc["rows"] if r == "MATERIAL"
+                            and p not in {x[0] for x in cls.static["fixed"]})
+        cls.other = next(p for p, _, r in cls.doc["rows"] if r == "OTHER_SELECTED")
+        cls.policy_role = R.POLICY_ROLE
+        cls.gate_role = "tools/ci/clang_public_push_gate.py"
+        cls.fixed = cls.static["fixed"][0][0]
+        cls.excluded = cls.static["excluded"][0][0]
+
+    def classify(self, current, previous=None, doc=None, *, changed=None,
+                 current_tree=None, before_tree=None, wrong_parent=False, bad_head=False):
+        if previous is None:
+            previous = self.base
+        cr, ct = synthetic_tree(current)
+        pr, pt = synthetic_tree(previous)
+        pc, ph = commit(pt)
+        cc, ch = commit(ct, "1"*40 if wrong_parent else ph)
+        if changed is None:
+            changed = b"".join(p.encode("ascii")+b"\0" for p in sorted(
+                p for p in set(current)|set(previous) if current.get(p)!=previous.get(p)))
+        return R.classify(cc, pc, "2"*40 if bad_head else ch, ph, changed,
+                          cr if current_tree is None else current_tree,
+                          pr if before_tree is None else before_tree,
+                          STATIC, POLICY if doc is None else encode(doc), M, G)
+
+    def rejected(self, reason, action):
+        with self.assertRaises(G.PushHold) as caught:
+            action()
+        self.assertEqual(caught.exception.reason, reason)
+
+    def content_change(self, *paths):
+        current = dict(self.base)
+        for p in paths:
+            changed_path(current, p)
+        return current
+
+    def transition_doc(self, current, previous):
+        doc = copy.deepcopy(self.doc)
+        old_roles = {p: role for p, _, role in doc["rows"]}
+        doc["rows"] = [[p, current[p][0], old_roles.get(p, "OTHER_SELECTED")]
+                       for p in sorted(current)]
+        doc["transition"] = {
+            "before_shape_sha256": R.digest(R.shape_bytes(shape(previous))),
+            "current_shape_sha256": R.digest(R.shape_bytes(shape(current))),
+            "added": sorted(set(current)-set(previous)),
+            "removed": sorted(set(previous)-set(current)),
+            "mode_changes": [[p, previous[p][0],current[p][0]] for p in sorted(set(previous)&set(current))
+                             if previous[p][0]!=current[p][0]],
+        }
+        changed_path(current, self.policy_role)
+        return doc
+
+    def test_exact_real_policy_geometry(self):
+        rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
+        self.assertEqual(len(rows), 1910)
+        self.assertEqual(len(static["material"]), 469)
+        self.assertEqual(len(static["excluded"]), 3)
+        self.assertEqual(len(self.docs), 190)
+        self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1219)
+        self.assertEqual(transition["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(self.base))))
+
+    def test_exact_initial_policy_enrollment_transition(self):
+        before = dict(self.base)
+        for p in self.doc["transition"]["added"]:
+            del before[p]
+        current = self.content_change(self.gate_role, "LICENSING.md",
+                                      "tools/ci/test_clang_public_push_gate.py",
+                                      ".github/workflows/clang-fs-l0-configuration.yml")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",7,True))
+        self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),3)
+
+    def test_existing_readme_only_noop(self):
+        result = self.classify(self.content_change("README.md"))
+        self.assertEqual((result["decision"],result["docs"],result["selected"]),("NOT_SELECTED",1,0))
+        marker = R.marker({"result":result},G)
+        self.assertIn("state=NOT_SELECTED",marker)
+        self.assertIn("publisher=NO compiler=NO scanner=NO upload=NO",marker)
+        self.assertIn("repository_coverage=UNASSESSED",marker)
+        self.assertNotIn("CLEAN",marker)
+
+    def test_multiple_known_docs_noop(self):
+        result = self.classify(self.content_change("README.md", "docs/brand/flitzfs-cover-dark.svg"))
+        self.assertEqual((result["decision"],result["changed"],result["docs"]),("NOT_SELECTED",2,2))
+
+    def test_material_change_selected(self):
+        result = self.classify(self.content_change(self.material))
+        self.assertEqual(result["decision"],"PILOT")
+        self.assertEqual(result["roster"],[[self.material,"MATERIAL"]])
+
+    def test_cmake_change_selected(self):
+        result = self.classify(self.content_change("CMakeLists.txt"))
+        self.assertEqual(result["roster"],[["CMakeLists.txt","MATERIAL"]])
+        self.assertEqual(result["decision"],"PILOT")
+
+    def test_gate_change_selected(self):
+        result = self.classify(self.content_change(self.gate_role))
+        self.assertEqual(result["roster"],[[self.gate_role,"GATE_INPUT"]])
+
+    def test_other_path_conservative_selected(self):
+        result = self.classify(self.content_change(self.other))
+        self.assertEqual(result["roster"],[[self.other,"OTHER_SELECTED"]])
+        self.assertEqual(result["decision"],"PILOT")
+
+    def test_mixed_docs_and_selected(self):
+        result = self.classify(self.content_change("README.md", self.material))
+        self.assertEqual((result["decision"],result["docs"],result["selected"]),("PILOT",1,1))
+
+    def test_unknown_new_and_missing_path_hold(self):
+        current = dict(self.base)
+        current["docs/new-unenrolled.md"] = ("100644","blob",M.native("blob",b"new"))
+        self.rejected("route-shape",lambda:self.classify(current))
+        current = dict(self.base)
+        del current["README.md"]
+        self.rejected("route-shape",lambda:self.classify(current))
+
+    def test_explicit_new_doc_transition_is_never_noop(self):
+        current = dict(self.base)
+        path = "docs/new-enrolled.md"
+        current[path] = ("100644","blob",M.native("blob",b"new"))
+        doc = self.transition_doc(current,self.base)
+        for entry in doc["rows"]:
+            if entry[0] == path:
+                entry[2] = "DOC_ONLY"
+        result = self.classify(current,doc=doc)
+        self.assertEqual(result["decision"],"PILOT")
+        self.assertIn([path,"ENROLLED_TRANSITION"],result["roster"])
+
+    def test_explicit_removed_doc_transition_is_selected(self):
+        current = dict(self.base)
+        del current["README.md"]
+        doc = self.transition_doc(current,self.base)
+        result = self.classify(current,doc=doc)
+        self.assertEqual(result["decision"],"PILOT")
+        self.assertIn(["README.md","ENROLLED_REMOVAL"],result["roster"])
+
+    def test_explicit_mode_transition_is_selected(self):
+        current = dict(self.base)
+        current["README.md"] = ("100755","blob",current["README.md"][2])
+        doc = self.transition_doc(current,self.base)
+        for entry in doc["rows"]:
+            if entry[0] == "README.md":
+                entry[2] = "OTHER_SELECTED"
+        result = self.classify(current,doc=doc)
+        self.assertEqual(result["decision"],"PILOT")
+        self.assertIn(["README.md","ENROLLED_TRANSITION"],result["roster"])
+
+    def test_transition_requires_policy_change_and_exact_shape(self):
+        current = dict(self.base)
+        current["docs/new-enrolled.md"] = ("100644","blob",M.native("blob",b"new"))
+        doc = self.transition_doc(current,self.base)
+        current[self.policy_role] = self.base[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(current,doc=doc))
+        changed_path(current,self.policy_role)
+        doc["transition"]["before_shape_sha256"] = "0"*64
+        self.rejected("route-transition",lambda:self.classify(current,doc=doc))
+
+    def test_route_policy_not_source_enrollment(self):
+        current = dict(self.base)
+        current["src/new_unenrolled.cpp"] = ("100644","blob",M.native("blob",b"new"))
+        doc = self.transition_doc(current,self.base)
+        self.rejected("route-material",lambda:self.classify(current,doc=doc))
+
+    def test_fixed_vendor_and_excluded_native_locks(self):
+        self.rejected("route-material",lambda:self.classify(self.content_change(self.fixed)))
+        self.rejected("route-material",lambda:self.classify(self.content_change(self.excluded)))
+
+    def test_nonregular_native_mode_hold(self):
+        current = dict(self.base)
+        current["README.md"] = ("120000","blob",current["README.md"][2])
+        self.rejected("route-nonregular",lambda:self.classify(current))
+
+    def test_complete_native_tree_identity(self):
+        current = self.content_change("README.md")
+        raw, _ = synthetic_tree(current)
+        bad = b"\0".join(record for record in raw[:-1].split(b"\0")
+                         if not record.startswith(b"040000 tree ")) + b"\0"
+        self.rejected("route-native",lambda:self.classify(current,current_tree=bad))
+        prior, _ = synthetic_tree(self.base)
+        self.rejected("route-native",lambda:self.classify(current,before_tree=prior+b"x"))
+
+    def test_native_commit_and_parent_identity(self):
+        current = self.content_change("README.md")
+        self.rejected("commit-identity",lambda:self.classify(current,bad_head=True))
+        self.rejected("commit-parent",lambda:self.classify(current,wrong_parent=True))
+
+    def test_complete_changed_roster_identity(self):
+        current = self.content_change("README.md", self.material)
+        self.rejected("changed-exact",lambda:self.classify(current,changed=b"README.md\0"))
+        self.rejected("changed-format",lambda:self.classify(current,changed=b"README.md\0README.md\0"))
+        self.rejected("changed-roster",lambda:self.classify(current,changed=b"../outside\0"))
+
+    def test_docs_role_never_relabels_source_or_gate(self):
+        for p in (self.material,self.gate_role,"CMakeLists.txt"):
+            doc = copy.deepcopy(self.doc)
+            for entry in doc["rows"]:
+                if entry[0] == p:
+                    entry[2] = "DOC_ONLY"
+            self.rejected("route-policy",lambda:R.decode_policy(encode(doc),STATIC,M,G))
+
+    def test_marker_rejects_malformed_or_clean(self):
+        val = self.classify(self.content_change("README.md"))
+        for bad in ({"decision":"CLEAN"},{"selected":1},{"docs":True},{"shape_changed":1},
+                    {"roster":[["README.md","MATERIAL"]]},{"repository_coverage":"COMPLETE"}):
+            self.rejected("route-output",lambda:R.marker({"result":{**val,**bad}},G))
+
+    def test_changed_shape_never_hides_current_policy_pin(self):
+        doc = copy.deepcopy(self.doc)
+        doc["transition"]["current_shape_sha256"] = "0"*64
+        self.rejected("route-transition",lambda:self.classify(self.content_change("README.md"),doc=doc))

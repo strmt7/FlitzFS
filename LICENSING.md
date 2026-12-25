@@ -316,3 +316,23 @@ clean results, title to third-party source, or distribution rights.
 - [`tools/ci/clang_fs_l0_material_current.py`](tools/ci/clang_fs_l0_material_current.py)
 - [`tools/ci/clang_fs_l0_material_enrollment.json`](tools/ci/clang_fs_l0_material_enrollment.json)
 - [`tools/ci/test_clang_fs_l0_material.py`](tools/ci/test_clang_fs_l0_material.py)
+
+### Selected Clang owner-push route enrollment
+
+The copyright notice above also covers only the original Flitz-authored
+expression in the explicitly enrolled owner-push route classifier,
+its route-policy data and authored controls:
+
+- `tools/ci/clang_public_push_route.py`
+- `tools/ci/clang_public_push_route_policy.json`
+- `tools/ci/test_clang_public_push_route.py`
+
+This scope also covers only the new original-expression route binding in
+`tools/ci/clang_public_push_gate.py`, its maintained authored controls,
+and `.github/workflows/clang-fs-l0-configuration.yml`. The existing
+selected-material, compiler, diagnostic and optional SARIF gates remain
+separate. No additional grant, title claim or restriction applies to Git,
+Python, LLVM, SARIF specifications, actions, runner software, original
+third-party components, or any separate or historic rights and grants.
+The reviewed no-op route is not permission or evidence for a whole-repository
+clean claim.
