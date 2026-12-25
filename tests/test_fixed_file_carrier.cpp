@@ -10,6 +10,7 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -250,9 +251,263 @@ void barrier_failure(unsigned phase) {
   cold(ram, binding, expected);
 }
 
+// The prior controller is destroyed before copying only the modeled durable
+// bytes into a distinct cold backing. No volatile pre-cut bytes are resumed.
+std::shared_ptr<Ram> cold_backing(const Bytes& durable) {
+  auto ram = std::make_shared<Ram>(Ram::FlushMode::written_ranges);
+  ram->failure_unit = 4096;
+  ram->capacity = limits.maximum_physical_bytes;
+  ram->live = durable;
+  ram->stable = durable;
+  return ram;
+}
+
+void no_fenced_io(FixedFileCarrier& carrier, const std::shared_ptr<Ram>& ram,
+                  const Bytes& payload) {
+  require(carrier.fenced(), "interrupted carrier not fenced");
+  const auto calls = ram->calls;
+  const auto reads = ram->read_calls;
+  rejects<std::logic_error>([&] { (void)carrier.read(0, 0); }, "interrupted fenced read");
+  rejects<std::logic_error>([&] { (void)carrier.write(0, payload); }, "interrupted fenced write");
+  rejects<std::logic_error>([&] { (void)carrier.flush(); }, "interrupted fenced flush");
+  rejects<std::logic_error>([&] { (void)carrier.close(); }, "interrupted fenced close");
+  require(ram->calls == calls && ram->read_calls == reads, "interrupted carrier touched storage");
+}
+
+struct ColdObservation {
+  FixedCarrierBinding binding;
+  bool next = false;
+  bool healthy = false;
+};
+
+ColdObservation inspect_interrupted(const Bytes& durable, const FixedCarrierBinding& prior,
+                                    const FixedCarrierBinding& next, const Bytes& old_bytes,
+                                    const Bytes& new_bytes) {
+  const auto separate = cold_backing(durable);
+  auto paged = PagedObjectStoreSnapshot::open(separate, limits);
+  paged.verify_all();
+  const auto replicas = paged.info();
+  require(replicas.mirrored_payloads, "interrupted carrier lost mirrored capability");
+  auto snapshot = NativeFilesystemSnapshot::open(std::move(paged));
+  snapshot.verify_all();
+  const auto info = snapshot.storage_info();
+  const auto file = snapshot.stat(name);
+  require(snapshot.identity() == prior.image && file.inode == prior.inode &&
+              !file.directory && file.logical_bytes == old_bytes.size() &&
+              !snapshot.needs_session_recovery(),
+          "interrupted cold identity");
+  auto bytes = snapshot.read(name, 0, FixedFileCarrier::maximum_read_bytes);
+  const auto footer = snapshot.read(name, data_bytes, 512);
+  bytes.insert(bytes.end(), footer.begin(), footer.end());
+  require(bytes == old_bytes || bytes == new_bytes, "interrupted carrier mixed publication");
+  require(snapshot.read(neighbor, 0, 91) == data(91, 2318), "interrupted carrier neighbor");
+  require(std::ranges::equal(footer, prior.trailer), "interrupted carrier trailer");
+  const bool observed_next = bytes == new_bytes;
+  const auto accepted = observed_next ? next : prior;
+  require(snapshot.sequence() == accepted.sequence, "interrupted carrier namespace sequence");
+  const bool healthy = info.replicated_checkpoint && !info.degraded_root &&
+      !info.degraded_checkpoint && !replicas.degraded_roots &&
+      !replicas.degraded_metadata && !replicas.degraded_payloads &&
+      info.checkpoint_generation != 0 &&
+      info.checkpoint_generation < std::numeric_limits<std::uint64_t>::max() &&
+      info.generation == info.checkpoint_generation + 1;
+  if (healthy) {
+    require(info.generation == accepted.generation, "interrupted healthy checkpoint generation");
+  }
+  auto observed = accepted;
+  observed.generation = info.generation;
+  return {observed, observed_next, healthy};
+}
+
+void interrupted_recovery() {
+  auto source = prepare();
+  auto old_bytes = initial_bytes();
+  auto prior = source.binding;
+  const Bytes acknowledged(4096, std::byte{0x39});
+  {
+    FixedFileCarrier carrier(std::move(source.session), name, prior);
+    (void)carrier.write(0, acknowledged);
+    copy_into(old_bytes, 0, acknowledged);
+    const auto closed = carrier.close();
+    prior.generation = closed.generation;
+    prior.sequence = closed.sequence;
+  }
+  const auto baseline = source.ram->durable_bytes();
+  cold(source.ram, prior, old_bytes);
+  const auto offset = static_cast<std::uint64_t>(kNativeExtentBytes) - 4096;
+  const auto payload = data(8193, 2320);
+  auto new_bytes = old_bytes;
+  copy_into(new_bytes, offset, payload);
+  auto next = prior;
+  std::size_t steps = 0, writes = 0, flushes = 0;
+  {
+    auto probe = cold_backing(baseline);
+    auto carrier = FixedFileCarrier::resume_retired_healthy(probe, name, prior, limits, encoding);
+    const auto before_calls = probe->calls;
+    const auto before_writes = probe->writes;
+    const auto before_flushes = probe->flushes;
+    const auto ack = carrier->write(offset, payload);
+    steps = probe->calls - before_calls;
+    writes = probe->writes - before_writes;
+    flushes = probe->flushes - before_flushes;
+    require(steps > 0 && steps <= 128 && steps == writes + flushes &&
+                writes != 0 && flushes != 0 && ack.transferred == payload.size(),
+            "interrupted carrier complete bounded lower schedule");
+    require(ack.inode == prior.inode && ack.sequence > prior.sequence &&
+                ack.generation > prior.generation, "interrupted carrier successor receipt");
+    next.sequence = ack.sequence;
+    next.generation = ack.generation;
+    require(carrier->close().generation == next.generation, "interrupted carrier probe close");
+    carrier.reset();
+    cold(probe, next, new_bytes);
+  }
+
+  // Explicit authority negative controls on a distinct, already-cold image.
+  // Wrong payload/length/trailer/sequence cannot return a carrier or rewrite
+  // the backing. Healthy store fencing itself is allowed for later predicates.
+  for (unsigned defect = 0; defect < 6; ++defect) {
+    auto target = cold_backing(baseline);
+    auto binding = prior;
+    if (defect == 0) ++binding.generation;
+    if (defect == 1) binding.image[0] ^= std::byte{1};
+    if (defect == 2) ++binding.sequence;
+    if (defect == 3) ++binding.inode;
+    if (defect == 4) binding.trailer[0] ^= std::byte{1};
+    if (defect == 5) binding.data_bytes += 512;
+    const auto old_calls = target->writes;
+    if (defect <= 1) {
+      rejects<std::runtime_error>([&] {
+        (void)FixedFileCarrier::resume_retired_healthy(target, name, binding, limits, encoding);
+      }, "interrupted stale recovery authority");
+    } else {
+      rejects<std::invalid_argument>([&] {
+        (void)FixedFileCarrier::resume_retired_healthy(target, name, binding, limits, encoding);
+      }, "interrupted foreign recovery binding");
+    }
+    require(target->writes == old_calls && target->durable_bytes() == baseline,
+            "refused recovery rewrote backing");
+  }
+
+  // A genuinely persisted foreign unlink/disposition lifetime is not this
+  // carrier's recovery authority. Even exact current generation/identity
+  // must refuse it without native lifetime reconciliation or mutation.
+  FixedCarrierBinding pending{};
+  Bytes pending_bytes;
+  std::shared_ptr<Ram> pending_source;
+  std::size_t pending_calls = 0;
+  {
+    auto other = prepare();
+    pending = other.binding;
+    pending_source = other.ram;
+    const auto handle = other.session.open(neighbor, {true, true, true}, NativeOpenKind::file);
+    other.session.set_delete(handle, true);
+    const auto snapshot = other.session.snapshot();
+    require(snapshot.needs_session_recovery(), "interrupted recovery pending lifetime setup");
+    pending.sequence = snapshot.sequence();
+    pending.generation = snapshot.storage_info().generation;
+    pending_bytes = other.ram->durable_bytes();
+    pending_calls = other.ram->calls;
+  }
+  require(pending_source->calls == pending_calls && pending_source->durable_bytes() == pending_bytes,
+          "pending old context retirement rewrote backing");
+  {
+    auto target = cold_backing(pending_source->durable_bytes());
+    const auto before = target->durable_bytes();
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::resume_retired_healthy(target, name, pending, limits, encoding);
+    }, "interrupted pending lifetime recovery admitted");
+    require(target->writes == 0 && target->durable_bytes() == before,
+            "pending lifetime recovery mutated backing");
+    const auto snapshot = NativeFilesystemSnapshot::open(PagedObjectStoreSnapshot::open(target, limits));
+    require(snapshot.needs_session_recovery(), "pending lifetime recovery silently retired");
+  }
+
+  std::size_t old_count = 0, new_count = 0, healthy_count = 0, held_count = 0;
+  std::array<bool, 2> fresh_written{};
+  for (unsigned fault = 0; fault < 3; ++fault) {
+    for (std::size_t step = 0; step < steps; ++step) {
+      auto target = cold_backing(baseline);
+      auto carrier = FixedFileCarrier::resume_retired_healthy(target, name, prior, limits, encoding);
+      target->fail_at = target->calls + step;
+      target->failure = fault;
+      rejects<std::runtime_error>([&] { (void)carrier->write(offset, payload); },
+                                  "interrupted write acknowledged");
+      no_fenced_io(*carrier, target, payload);
+      const auto lower_calls = target->calls;
+      const auto durable = target->durable_bytes();
+      carrier.reset();
+      require(target->calls == lower_calls && target->durable_bytes() == durable,
+              "uncertain carrier destruction acknowledged I/O");
+
+      const auto observed = inspect_interrupted(durable, prior, next, old_bytes, new_bytes);
+      if (observed.next) ++new_count;
+      else ++old_count;
+      auto reopened = cold_backing(durable);
+      if (!observed.healthy) {
+        ++held_count;
+        rejects<std::runtime_error>([&] {
+          (void)FixedFileCarrier::resume_retired_healthy(
+              reopened, name, observed.binding, limits, encoding);
+        }, "degraded recovery admitted");
+        require(reopened->writes == 0 && reopened->durable_bytes() == durable,
+                "degraded recovery rewrote backing");
+        continue;
+      }
+
+      ++healthy_count;
+      // Exact old/new binding accepted by this test's independent complete
+      // cold oracle, not selected automatically by the recovery method.
+      auto fresh = FixedFileCarrier::resume_retired_healthy(
+          reopened, name, observed.binding, limits, encoding);
+      const auto& expected = observed.next ? new_bytes : old_bytes;
+      require(fresh->read(offset, static_cast<std::uint32_t>(payload.size())) ==
+                  Bytes(expected.begin() + static_cast<std::ptrdiff_t>(offset),
+                        expected.begin() + static_cast<std::ptrdiff_t>(offset + payload.size())) &&
+                  fresh->read(data_bytes, 512) == Bytes(expected.end() - 512, expected.end()) &&
+                  reopened->writes == 0 && reopened->durable_bytes() == durable,
+              "healthy recovery read or backing changed");
+      const auto which = observed.next ? 1U : 0U;
+      if (!fresh_written[which]) {
+        auto after = expected;
+        const Bytes update(4096, std::byte{0x17});
+        const auto ack = fresh->write(2 * kNativeExtentBytes, update);
+        copy_into(after, 2 * kNativeExtentBytes, update);
+        require(ack.transferred == update.size() && ack.sequence > observed.binding.sequence &&
+                    ack.generation > observed.binding.generation, "fresh recovery write receipt");
+        const auto closed = fresh->close();
+        fresh.reset();
+        auto accepted = observed.binding;
+        accepted.sequence = closed.sequence;
+        accepted.generation = closed.generation;
+        cold(reopened, accepted, after);
+        fresh_written[which] = true;
+      } else {
+        require(fresh->close().generation == observed.binding.generation, "recovery close receipt");
+        fresh.reset();
+        require(reopened->writes == 0 && reopened->durable_bytes() == durable,
+                "recovery no-dirty close rewrote backing");
+      }
+    }
+  }
+  require(old_count != 0 && new_count != 0 && healthy_count != 0 && held_count != 0 &&
+              old_count + new_count == 3 * steps && healthy_count + held_count == 3 * steps &&
+              fresh_written[0] && fresh_written[1],
+          "interrupted recovery coverage");
+  std::cout << "FLITZ_FS_FIXED_CARRIER_RECOVERY_R1 steps=" << steps
+            << " writes=" << writes << " flushes=" << flushes << " cuts=" << 3 * steps
+            << " old=" << old_count << " next=" << new_count
+            << " healthy=" << healthy_count << " held=" << held_count
+            << " authority_refusals=7 fresh_writes=2 no_ambiguous_ack=YES physical=NO\n";
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc == 2 && std::string_view(argv[1]) == "--interrupted-recovery") {
+    interrupted_recovery();
+    return std::cout.flush() ? 0 : 1;
+  }
+  if (argc != 1) return 2;
   normal();
   binding_refusals();
   barrier_failure(0);
