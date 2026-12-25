@@ -19,6 +19,7 @@ import sys
 import tarfile
 import time
 import types
+from collections import Counter
 from urllib.parse import unquote, urlsplit
 
 GIB = 1024**3
@@ -40,7 +41,7 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
-PUSH_GATE = (11347, "c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01")
+PUSH_GATE = (11470, "b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878")
 CASES = (
     ("known.c", b"int flitz_known_null(void) {\n    int *p = 0;\n    return *p;\n}\n", "c17", True),
     ("clean.c", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c17", False),
@@ -134,6 +135,7 @@ HOLD_LABELS = frozenset((
     "source commit claim",
     "stock LLVM asset",
     "stock disk admission",
+    "textminimal producer consistency",
     "unexpected object",
     "verified attestation census",
     "verified certificate/timestamp shape",
@@ -172,7 +174,7 @@ def mark_phase(phase):
     global CURRENT_PHASE
     need(type(phase) is str and phase in PHASES, "closed label")
     CURRENT_PHASE = phase
-    print("CLANG_CALIBRATION_R3 state=STARTED repository_coverage=UNASSESSED phase=" + phase, flush=True)
+    print("CLANG_CALIBRATION_R4 state=STARTED repository_coverage=UNASSESSED phase=" + phase, flush=True)
 
 
 def hold_marker(phase, error):
@@ -197,7 +199,7 @@ def hold_marker(phase, error):
         reason = "runtime-or-stock-guard"
     else:
         reason = "unexpected"
-    return ("CLANG_CALIBRATION_R3 state=HOLD repository_coverage=UNASSESSED phase=" +
+    return ("CLANG_CALIBRATION_R4 state=HOLD repository_coverage=UNASSESSED phase=" +
             phase + " reason=" + reason)
 
 
@@ -461,6 +463,61 @@ def actor_path(root, name, files):
     return alias
 
 
+def textminimal_join(raw, gate, banner, stdout, stderr, aliases):
+    """Private exact TextMinimal warning/SARIF producer consistency.
+
+    LLVM23.1.8 creates both consumers. The driver presentation switch disables
+    carets/snippets AND the compiler diagnostic summary, not warning headers.
+    Short and verbose descriptions can differ; require exact observed equality
+    here, not a coordinate-only guess. No exception includes producer text.
+    """
+    label = "textminimal producer consistency"
+    need(type(stdout) is bytes and not stdout and type(stderr) is bytes
+         and len(stderr) <= FILE_CAP and b"\0" not in stderr and b"\r" not in stderr
+         and type(aliases) is dict and 0 < len(aliases) <= 32768
+         and all(type(a) is str and type(b) is str and a.startswith("/") and b.startswith("/")
+                 and len(a) <= 4096 and len(b) <= 4096 for a,b in aliases.items()), label)
+    summary = gate.report(raw, banner)
+    doc = json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=gate.unique,
+                     parse_constant=gate.refuse_constant)
+    expected = Counter()
+    paths = set(aliases.values())
+    for item in doc["runs"][0]["results"]:
+        p = item["locations"][0]["physicalLocation"]
+        uri = urlsplit(p["artifactLocation"]["uri"])
+        decoded = unquote(uri.path, errors="strict")
+        region = p["region"]
+        rule = item["ruleId"]
+        message = item["message"]
+        need(uri.scheme == "file" and not uri.netloc and not uri.query and not uri.fragment
+             and decoded in paths and item["level"] == "warning"
+             and type(region.get("startLine")) is int and type(region.get("startColumn")) is int
+             and 1 <= region["startLine"] <= 999999999 and 1 <= region["startColumn"] <= 999999999
+             and type(rule) is str and re.fullmatch(r"[A-Za-z0-9._-]{1,128}", rule)
+             and type(message) is dict and set(message) == {"text"} and type(message["text"]) is str
+             and 0 < len(message["text"]) <= 4096 and message["text"].isprintable(), label)
+        expected[(decoded,region["startLine"],region["startColumn"],rule,message["text"])] += 1
+    need(sum(expected.values()) == summary["findings"] <= 65536, label)
+    actual = Counter()
+    if stderr:
+        value = stderr.decode("utf-8","strict")
+        need(value.endswith("\n"), label)
+        lines = value[:-1].split("\n")
+        need(len(lines) <= 65536, label)
+        pattern = re.compile(r"([^:\r\n]+):([1-9][0-9]{0,8}):([1-9][0-9]{0,8}): warning: (.+) \[([A-Za-z0-9._-]{1,128})\]")
+        for line in lines:
+            need(0 < len(line) <= 8448 and line.isprintable(), label)
+            h = pattern.fullmatch(line)
+            need(h is not None, label)
+            path,lin,col,message,rule = h.groups()
+            need(path in aliases and 0 < len(message) <= 4096, label)
+            actual[(aliases[path],int(lin),int(col),rule,message)] += 1
+    need(actual == expected, label)
+    return {"state":"OBSERVED_TEXTMINIMAL_SARIF_JOIN","warning_headers":sum(actual.values()),
+            "presentation":"NO_CARET_SUMMARY","stdout":gate.identity(stdout),
+            "stderr":gate.identity(stderr),"report":gate.identity(raw),"repository_coverage":"UNASSESSED"}
+
+
 def case_result(raw, gate, banner, source, positive):
     counts = gate.report(raw, banner)
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=gate.unique, parse_constant=gate.refuse_constant)
@@ -594,13 +651,15 @@ def main():
         argv = [aliases[actor], "-std=" + standard, "-Wall", "-Wextra", "-Wpedantic", "-O0", "-nostdinc"]
         if actor == "clang++":
             argv += ["-nostdinc++"]
-        argv += ["--analyze", "-Xanalyzer", "-analyzer-output=sarif", str(source), "-o", str(report)]
-        result, _, _ = command(argv, work, env, "case-" + str(i), deadline)
+        argv += ["-fno-caret-diagnostics", "--analyze", "-Xanalyzer", "-analyzer-output=sarif", str(source), "-o", str(report)]
+        result, sout, serr = command(argv, work, env, "case-" + str(i), deadline)
         receipt["commands"].append(result)
         need(result["rc"] == 0 and result["reason"] == "natural", "known case process")
         mark_phase("case-" + str(i) + "-report")
         raw_identity, raw = exact(report, FILE_CAP, True)
         counts = case_result(raw, gate, banners[actor], source, positive)
+        textual = textminimal_join(raw, gate, banners[actor], sout, serr, {str(source):str(source)})
+        need(textual["warning_headers"] == int(positive), "textminimal producer consistency")
         role = {"source": str(source), "target": "known-calibration", "object": str(work / ("never-built-" + str(i) + ".o")),
                 "report": str(report)}
         need(not os.path.lexists(Path(role["object"])), "unexpected object")
@@ -610,7 +669,7 @@ def main():
         report_bytes[role["report"]] = raw
         diagnostics += int(bool(result["stdout"]["bytes"] or result["stderr"]["bytes"]))
         receipt["cases"].append({"role": role, "source": gate.identity(body), "positive": positive,
-                                 "counts": counts, "report": raw_identity})
+                                 "counts": counts, "report": raw_identity, "textminimal": textual})
         need(exact(source, len(body)) == gate.identity(body), "known source changed")
     mark_phase("reconciliation")
     gate_receipt = gate.reconcile({"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
@@ -618,7 +677,8 @@ def main():
                                   report_rows, report_bytes, banners["clang"])
     counts = gate_receipt["summary"]
     need(counts["selected"] == counts["completed_reports"] == 4 and counts["reported_findings"] == 2
-         and counts["failed_or_held"] == 0 and counts["reports_with_diagnostics"] == diagnostics,
+         and counts["failed_or_held"] == 0 and counts["reports_with_diagnostics"] == diagnostics == 2
+         and sum(c["textminimal"]["warning_headers"] for c in receipt["cases"]) == 2,
          "known corpus report reconciliation")
     mark_phase("final-custody")
     need(inventory(llvm_root, extracted) == files and exact(archive, LLVM[1]) ==
@@ -627,8 +687,9 @@ def main():
     receipt["reports"] = gate_receipt
     mark_phase("private-receipt")
     save_json(work / "private-receipt.json", receipt)
-    print("CLANG_CALIBRATION_R3 reports=4 known_positive=2 known_clean=2 findings=2 "
-          f"diagnostic_reports={diagnostics} source_execution=NO repository_coverage=UNASSESSED")
+    print("CLANG_CALIBRATION_R4 reports=4 known_positive=2 known_clean=2 findings=2 "
+          f"diagnostic_reports={diagnostics} textminimal_joined=4 warning_headers=2 presentation=NO_CARET_SUMMARY "
+          "source_execution=NO repository_coverage=UNASSESSED")
 
 
 if __name__ == "__main__":

@@ -168,3 +168,10 @@ push admission are covered by the same original-only terms stated above.
 They do not grant rights to publisher diagnostics, source excerpts,
 reports, third-party material, or earlier independent grants. Raw
 diagnostic data is not licensed or published by this addition.
+
+The further original first-party TextMinimal and SARIF consistency join,
+its inert controls, exact source custody and presentation-only workflow
+changes are covered only by the same original-owner terms above. This
+addition does not change rights to LLVM, its source, binaries, diagnostics,
+reports, third-party material, prior work or historical grants. No report
+content, combined distribution right or repository coverage is conferred.

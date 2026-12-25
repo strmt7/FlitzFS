@@ -7,8 +7,8 @@ import subprocess
 import sys
 import types
 
-RUNNER_BYTES = 28422
-RUNNER_SHA = "70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"
+RUNNER_BYTES = 32178
+RUNNER_SHA = "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"
 REPORT_BYTES = 9569
 REPORT_SHA = "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"
 
@@ -136,7 +136,7 @@ def main():
         raise AssertionError("fixture refusal census")
     # Exact public diagnostic vocabulary remains value-free for every known
     # phase, every local guard and a foreign exception carrying opaque text.
-    prefix = "CLANG_CALIBRATION_R3 state=HOLD repository_coverage=UNASSESSED phase="
+    prefix = "CLANG_CALIBRATION_R4 state=HOLD repository_coverage=UNASSESSED phase="
     phases = (
         "runtime", "host-context", "run-identity", "owned-paths", "disk-admission", "provider-context",
         "private-stage", "reviewed-source", "stock-admission", "gh-download", "llvm-bundle-download",
@@ -146,7 +146,7 @@ def main():
         "case-2-run", "case-2-report", "case-3-run", "case-3-report", "reconciliation",
         "final-custody", "private-receipt",
     )
-    if set(phases) != m.PHASES or len(phases) != 33 or len(m.HOLD_LABELS) != 67:
+    if set(phases) != m.PHASES or len(phases) != 33 or len(m.HOLD_LABELS) != 68:
         raise AssertionError("diagnostic vocabulary census")
     secret = "OPAQUE-SECRET-LIKE-SYNTHETIC"
     diagnostics = 0
@@ -181,9 +181,37 @@ def main():
         if observed != prefix + "unclassified reason=" + reason or secret in observed:
             raise AssertionError("foreign diagnostic escaped fixed vocabulary")
         diagnostics += 1
-    if diagnostics != 111:
+    if diagnostics != 112:
         raise AssertionError("diagnostic control census")
-    print("CLANG_CALIBRATION_SHAPE_R3 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=111 attestation_argv=2 execution=NO coverage=UNASSESSED")
+    joined = raw_case(True)
+    physical(joined)["region"]["startColumn"] = 12
+    jraw = encode(joined)
+    known_line = b"/calibration/known.c:3:12: warning: synthetic-only [core.NullDereference]\n"
+    aliases = {str(source):str(source),"/calibration/alias.c":str(source)}
+    observed = m.textminimal_join(jraw, report, banner, b"", known_line, aliases)
+    if observed["warning_headers"] != 1 or observed["presentation"] != "NO_CARET_SUMMARY":
+        raise AssertionError("fabricated warning header equality")
+    if m.textminimal_join(encode(clean), report, banner, b"", b"", aliases)["warning_headers"] != 0:
+        raise AssertionError("fabricated negative report equality")
+    if m.textminimal_join(jraw, report, banner, b"", known_line.replace(b"known.c",b"alias.c"), aliases) != dict(observed, stderr=report.identity(known_line.replace(b"known.c",b"alias.c"))):
+        raise AssertionError("fabricated exact dependency alias")
+    bad_text = (b"", known_line+known_line, known_line+b"1 warning generated.\n",
+                known_line+b"  3 | excerpt\n", known_line+b"\n",
+                known_line.replace(b"3:12",b"4:12"), known_line.replace(b"3:12",b"3:13"),
+                known_line.replace(b"core.NullDereference",b"other.Rule"),
+                known_line.replace(b"synthetic-only",b"short-description differs"),
+                known_line.replace(b"warning:",b"note:"), known_line.replace(b"warning:",b"error:"),
+                known_line.replace(b"known.c",b"foreign.c"), known_line[:-1],
+                b"\x1b[31m"+known_line, b"\xff\n")
+    for value in bad_text:
+        refuse(lambda value=value: m.textminimal_join(jraw,report,banner,b"",value,aliases))
+    refuse(lambda:m.textminimal_join(jraw,report,banner,b"other stream",known_line,aliases))
+    refuse(lambda:m.textminimal_join(encode(clean),report,banner,b"",known_line,aliases))
+    refuse(lambda:m.textminimal_join(encode(positive),report,banner,b"",known_line,aliases))
+    if len(bad_text)+3 != 18:
+        raise AssertionError("textminimal control census")
+    print("CLANG_CALIBRATION_SHAPE_R4 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=112 attestation_argv=2 execution=NO coverage=UNASSESSED")
+    print("CLANG_TEXTMINIMAL_SYNTHETIC_R4 matched=3 refused=18 warning_preserved=YES summary_disabled=YES compiler=NO analysis=NO")
 
 
 if __name__ == "__main__":

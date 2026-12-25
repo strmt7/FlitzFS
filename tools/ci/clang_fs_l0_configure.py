@@ -18,15 +18,15 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (28422, "70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"),
+    "clang_known_calibration.py": (32178, "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16382, "8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"),
-    "clang_fs_l0_policy.json": (164932, "2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"),
-    "clang_public_push_gate.py": (11347, "c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01"),
+    "clang_fs_l0_profile.py": (16876, "6f73727c847cf5cf0e324d4a8c84535990cd36643fd812cc6b91295566afc88f"),
+    "clang_fs_l0_policy.json": (164976, "56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd"),
+    "clang_public_push_gate.py": (11470, "b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -177,15 +177,20 @@ def previous_llvm(cal, report, previous, head, run_id):
         expected = [compiler[lang], "-std=" + standard, "-Wall", "-Wextra", "-Wpedantic", "-O0", "-nostdinc"]
         if lang == "cxx":
             expected.append("-nostdinc++")
-        expected += ["--analyze", "-Xanalyzer", "-analyzer-output=sarif", str(source), "-o", str(output)]
+        expected += ["-fno-caret-diagnostics", "--analyze", "-Xanalyzer", "-analyzer-output=sarif", str(source), "-o", str(output)]
         need(prior["commands"][i+5]["argv"] == expected
              and case["role"]["source"] == str(source) and case["role"]["report"] == str(output)
              and case["positive"] is positive and case["report"] == ident
              and case["source"] == report.identity(body) and exact(source, len(body), True)[1] == body
              and case["counts"] == cal.case_result(raw, report, banners[lang], source, positive))
+        _, serr = exact(previous / ("case-" + str(i) + ".stderr"), cal.FILE_CAP, True)
+        textual = cal.textminimal_join(raw, report, banners[lang], raws["case-"+str(i)], serr, {str(source):str(source)})
+        need(case["textminimal"] == textual and textual["warning_headers"] == int(positive))
     summary = prior["reports"]["summary"]
     need(summary["selected"] == summary["completed_reports"] == 4
-         and summary["reported_findings"] == 2 and summary["failed_or_held"] == 0)
+         and summary["reported_findings"] == 2 and summary["failed_or_held"] == 0
+         and summary["reports_with_diagnostics"] == 2
+         and sum(c["textminimal"]["warning_headers"] for c in prior["cases"]) == 2)
     return prior, llvm, files, compiler, archive, bundle
 
 
@@ -279,7 +284,7 @@ def main():
     need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == 9662701)
+    need(profile_gate.verify_material(material, policy["material"]) == 9690750)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -381,7 +386,7 @@ def main():
                    "commands": commands, "configuration_capture": result, "composition": final,
                    "tracked_git": git, "tracked_source": tracked, "tracked_source_final": final_tracked,
                    "coverage": "UNASSESSED", "push_admission": push_admission})
-    print("CLANG_FS_L0_CONFIG_R5 state=OBSERVED source_roles=463 configured_rows=165 "
+    print("CLANG_FS_L0_CONFIG_R6 state=OBSERVED source_roles=463 configured_rows=165 "
           "configured_targets=107 distinct_tu=157 not_configured_tu=86 headers_unassessed=201 "
           "tracked_source_roles=444 tracked_cmake_roles=6 "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
@@ -391,6 +396,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        print("CLANG_FS_L0_CONFIG_R5 state=HOLD phase=" + phase
+        print("CLANG_FS_L0_CONFIG_R6 state=HOLD phase=" + phase
               + " repository_coverage=UNASSESSED", flush=True)
         raise SystemExit(78) from None
