@@ -260,3 +260,21 @@ obligations remain.
 
 - [`tools/ci/p0_fixed_vhd_baseline.ps1`](tools/ci/p0_fixed_vhd_baseline.ps1)
 - [`.github/workflows/p0-fixed-vhd-baseline.yml`](.github/workflows/p0-fixed-vhd-baseline.yml)
+
+## Covered standalone hosted Dokan fixed-carrier qualification source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included under the notice above. The original newly
+added opt-in hosted carrier clauses in the existing CMake and Windows native
+build scripts have the same scope; all other existing terms remain unchanged.
+This does not relicense Dokany LGPL/MIT SDK headers, ABI, unmodified installer,
+driver or library, Windows APIs or format facts, GitHub-hosted infrastructure,
+supplied software, synthetic data/evidence, historical grants, linked or
+third-party components, or the combined application. All applicable third-party
+and AGPL obligations remain. The isolated development qualification does not
+grant redistribution, Windows retail signing, or commercial clearance.
+
+- [`src/windows/fixed_carrier_dokan.hpp`](src/windows/fixed_carrier_dokan.hpp)
+- [`tests/hosted_fixed_vhd_dokan.cpp`](tests/hosted_fixed_vhd_dokan.cpp)
+- [`tools/ci/p0_dokan_fixed_vhd.ps1`](tools/ci/p0_dokan_fixed_vhd.ps1)
+- [`.github/workflows/p0-dokan-fixed-vhd.yml`](.github/workflows/p0-dokan-fixed-vhd.yml)

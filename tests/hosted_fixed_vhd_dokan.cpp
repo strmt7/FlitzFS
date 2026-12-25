@@ -1,0 +1,623 @@
+// Hosted H2 only: real stock fixed VHD attachment over the fixed carrier.
+// Never a normal CLI/storage or owner-host mount path.
+#include "windows/fixed_carrier_dokan.hpp"
+#include "store_file.hpp"
+#include <bcrypt.h>
+#include <objbase.h>
+#include <virtdisk.h>
+#include <winioctl.h>
+
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace {
+using namespace flitzfs;
+using namespace flitzfs::detail;
+namespace fs=std::filesystem;
+using Bytes=std::vector<std::byte>;
+
+constexpr std::uint64_t image_bytes=64ULL*1024*1024;
+constexpr std::uint64_t backing_limit=2ULL*1024*1024*1024;
+constexpr std::uint64_t seed_bytes=image_bytes+512;
+constexpr std::uint32_t piece=1024*1024;
+// Explicit test-only failure contract. Faults below are injected before an
+// ordinary backing operation. Real successful Win32 flushes are observed;
+// this is NOT a qualification of the physical medium's power-loss unit.
+constexpr StoreIoContract fixture_contract{4096,true,false,false};
+constexpr PagedStoreLimits limits{backing_limit};
+constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,6,true};
+constexpr std::string_view internal_name="carrier.vhd";
+constexpr std::wstring_view guest_name=L"flitz-owned-baseline.bin";
+const char* phase="host";
+
+void need(bool good,const char* why) { if (!good) throw std::runtime_error(why); }
+void status(DWORD code,const char* why) {
+  if(code!=ERROR_SUCCESS){
+    std::cerr<<"H2_WIN32_REFUSAL phase="<<phase<<" code="<<code<<"\n";
+    throw std::runtime_error(why);
+  }
+}
+class Handle final {
+ public:
+  explicit Handle(HANDLE value=INVALID_HANDLE_VALUE):value_(value){}
+  Handle(const Handle&)=delete;
+  Handle& operator=(const Handle&)=delete;
+  Handle(Handle&& other) noexcept:value_(std::exchange(other.value_,INVALID_HANDLE_VALUE)){}
+  ~Handle(){if(valid()) CloseHandle(value_);}
+  bool valid()const noexcept{return value_ && value_!=INVALID_HANDLE_VALUE;}
+  HANDLE get()const noexcept{return value_;}
+  void reset(HANDLE value=INVALID_HANDLE_VALUE) noexcept {
+    if (valid()) CloseHandle(value_);
+    value_=value;
+  }
+ private: HANDLE value_;
+};
+
+class Sha256 final {
+ public:
+  Sha256() {
+    check(BCryptOpenAlgorithmProvider(&algorithm_,BCRYPT_SHA256_ALGORITHM,nullptr,0));
+    try {
+      DWORD n=0,actual=0;
+      check(BCryptGetProperty(algorithm_,BCRYPT_OBJECT_LENGTH,reinterpret_cast<PUCHAR>(&n),sizeof(n),&actual,0));
+      need(actual==sizeof(n)&&n&&n<=65536,"sha object bound");
+      object_.resize(n);
+      check(BCryptCreateHash(algorithm_,&hash_,reinterpret_cast<PUCHAR>(object_.data()),n,nullptr,0,0));
+    } catch (...) { BCryptCloseAlgorithmProvider(algorithm_,0); algorithm_=nullptr; throw; }
+  }
+  Sha256(const Sha256&)=delete;
+  Sha256& operator=(const Sha256&)=delete;
+  ~Sha256(){if(hash_)BCryptDestroyHash(hash_);if(algorithm_)BCryptCloseAlgorithmProvider(algorithm_,0);}
+  void add(std::span<const std::byte> bytes){
+    need(bytes.size()<=piece,"hash chunk bound");
+    if(!bytes.empty())check(BCryptHashData(hash_,reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes.data())),
+          static_cast<ULONG>(bytes.size()),0));
+  }
+  std::string final(){
+    std::array<unsigned char,32> bytes{};
+    check(BCryptFinishHash(hash_,bytes.data(),static_cast<ULONG>(bytes.size()),0));
+    constexpr char hex[]="0123456789abcdef";
+    std::string result;result.reserve(64);
+    for(auto byte:bytes){result.push_back(hex[byte>>4]);result.push_back(hex[byte&15]);}
+    return result;
+  }
+ private:
+  static void check(NTSTATUS code){need(code>=0,"SHA256 unavailable");}
+  BCRYPT_ALG_HANDLE algorithm_=nullptr;
+  BCRYPT_HASH_HANDLE hash_=nullptr;
+  Bytes object_;
+};
+
+std::wstring environment(const wchar_t* name) {
+  std::array<wchar_t,2048> value{};
+  const auto n=GetEnvironmentVariableW(name,value.data(),static_cast<DWORD>(value.size()));
+  need(n && n<value.size(),"host environment role");
+  return std::wstring(value.data(),n);
+}
+bool equal_path(std::wstring_view a,std::wstring_view b) {
+  return CompareStringOrdinal(a.data(),static_cast<int>(a.size()),b.data(),static_cast<int>(b.size()),TRUE)==CSTR_EQUAL;
+}
+bool lowercase_digest(std::wstring_view s,std::size_t n) {
+  return s.size()==n && std::ranges::all_of(s,[](wchar_t c){return (c>=L'0'&&c<=L'9')||(c>=L'a'&&c<=L'f');});
+}
+std::string ascii(std::wstring_view s) {
+  std::string result;result.reserve(s.size());
+  for(auto c:s){need(c>0&&c<128,"ASCII bound");result.push_back(static_cast<char>(c));}
+  return result;
+}
+void ordinary_dir(const fs::path& path) {
+  need(path.is_absolute()&&equal_path(path.native(),fs::canonical(path).native()),"canonical ordinary directory");
+  auto p=path;
+  unsigned levels=0;
+  for(;;){
+    const DWORD a=GetFileAttributesW(p.c_str());
+    need(a!=INVALID_FILE_ATTRIBUTES&&(a&FILE_ATTRIBUTE_DIRECTORY)&&!(a&FILE_ATTRIBUTE_REPARSE_POINT),"directory containment");
+    need(++levels<=24,"directory depth");
+    const auto parent=p.parent_path();
+    if(parent==p)break;
+    need(!parent.empty(),"directory parent");
+    p=parent;
+  }
+}
+void read_exact(HANDLE h,std::uint64_t at,std::span<std::byte> bytes) {
+  need(at<=static_cast<std::uint64_t>((std::numeric_limits<LONGLONG>::max)())&&bytes.size()<=piece,"read extent");
+  LARGE_INTEGER pos{};pos.QuadPart=static_cast<LONGLONG>(at);
+  need(SetFilePointerEx(h,pos,nullptr,FILE_BEGIN)!=FALSE,"read position");
+  DWORD n=0;
+  need(ReadFile(h,bytes.data(),static_cast<DWORD>(bytes.size()),&n,nullptr)&&n==bytes.size(),"exact read");
+}
+void write_exact(HANDLE h,std::uint64_t at,std::span<const std::byte> bytes) {
+  need(at<=image_bytes&&bytes.size()<=piece,"write extent");
+  LARGE_INTEGER pos{};pos.QuadPart=static_cast<LONGLONG>(at);
+  need(SetFilePointerEx(h,pos,nullptr,FILE_BEGIN)!=FALSE,"write position");
+  DWORD n=0;need(WriteFile(h,bytes.data(),static_cast<DWORD>(bytes.size()),&n,nullptr)&&n==bytes.size(),"exact write");
+}
+
+struct SeedStamp {
+  BY_HANDLE_FILE_INFORMATION b{};
+  FILE_BASIC_INFO basic{};
+};
+SeedStamp stamp(HANDLE h) {
+  SeedStamp s;
+  need(GetFileType(h)==FILE_TYPE_DISK&&GetFileInformationByHandle(h,&s.b)&&
+       GetFileInformationByHandleEx(h,FileBasicInfo,&s.basic,sizeof(s.basic)),
+       "seed held metadata");
+  need(!(s.b.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
+      s.b.nNumberOfLinks==1&&((std::uint64_t(s.b.nFileSizeHigh)<<32U)|s.b.nFileSizeLow)==seed_bytes,
+      "seed held extent/identity");
+  return s;
+}
+bool same(const SeedStamp& a,const SeedStamp& b) {
+  return a.b.dwVolumeSerialNumber==b.b.dwVolumeSerialNumber&&a.b.nFileIndexHigh==b.b.nFileIndexHigh&&
+      a.b.nFileIndexLow==b.b.nFileIndexLow&&a.b.nFileSizeHigh==b.b.nFileSizeHigh&&
+      a.b.nFileSizeLow==b.b.nFileSizeLow&&a.b.nNumberOfLinks==b.b.nNumberOfLinks&&
+      a.b.dwFileAttributes==b.b.dwFileAttributes&&a.basic.CreationTime.QuadPart==b.basic.CreationTime.QuadPart&&
+      a.basic.LastWriteTime.QuadPart==b.basic.LastWriteTime.QuadPart&&a.basic.ChangeTime.QuadPart==b.basic.ChangeTime.QuadPart;
+}
+
+class ObservedBacking final : public StoreByteIo,public FixedCarrierFlushObservation {
+ public:
+  explicit ObservedBacking(std::shared_ptr<StoreByteIo> owned):owned_(std::move(owned)) {
+    need(bool(owned_),"owned backing");
+  }
+  std::uint64_t extent()const override{return owned_->extent();}
+  void read_exact(std::uint64_t at,std::span<std::byte> out)const override{owned_->read_exact(at,out);}
+  void write_exact(std::uint64_t at,std::span<const std::byte> in)override{
+    need(at<=backing_limit&&in.size()<=backing_limit-at,"fixture write capacity");
+    owned_->write_exact(at,in);
+  }
+  void admit_write(std::uint64_t end)override{
+    need(end<=backing_limit,"fixture physical capacity");
+    owned_->admit_write(end);
+  }
+  StoreIoContract contract()const noexcept override{return owned_->contract();}
+  void verify_backing()const override{owned_->verify_backing();}
+  std::uint64_t content_revision()const override{return owned_->content_revision();}
+  bool backing_degraded()const noexcept override{return owned_->backing_degraded();}
+  void flush()override{
+    if(inject_.exchange(false)){
+      refused_.fetch_add(1);throw std::runtime_error("controlled lower named barrier refusal before I/O");
+    }
+    owned_->flush();
+    successful_.fetch_add(1);
+  }
+  void before_named_flush()noexcept override{
+    if(pending_.exchange(false))inject_.store(true);
+  }
+  void arm_named_failure(){need(!pending_.exchange(true)&&!inject_.load(),"one controlled fault");}
+  std::uint64_t successful()const noexcept{return successful_.load();}
+  std::uint64_t refused()const noexcept{return refused_.load();}
+  bool fault_pending()const noexcept{return pending_.load()||inject_.load();}
+ private:
+  std::shared_ptr<StoreByteIo> owned_;
+  std::atomic<bool> pending_{false},inject_{false};
+  std::atomic<std::uint64_t> successful_{0},refused_{0};
+};
+
+NativeFileMutation create_file(){
+  NativeFileMutation op;op.operation=NativeFileOperation::create_file;op.path=internal_name;return op;
+}
+NativeFileMutation truncate_file(){
+  NativeFileMutation op;op.operation=NativeFileOperation::truncate;op.path=internal_name;op.size=seed_bytes;return op;
+}
+NativeFileMutation write_file(std::uint64_t at,Bytes bytes){
+  NativeFileMutation op;op.operation=NativeFileOperation::write;op.path=internal_name;op.offset=at;op.data=std::move(bytes);return op;
+}
+StoreIdentity identity(){
+  StoreIdentity id{};
+  need(BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(id.data()),static_cast<ULONG>(id.size()),
+      BCRYPT_USE_SYSTEM_PREFERRED_RNG)>=0&&!std::ranges::all_of(id,[](auto b){return b==std::byte{};}),"image identity");
+  return id;
+}
+FixedCarrierBinding binding(const NativeFilesystemSnapshot& snapshot,const std::array<std::byte,512>& footer) {
+  const auto file=snapshot.stat(internal_name);
+  need(!file.directory&&file.logical_bytes==seed_bytes,"carrier file identity");
+  return {snapshot.identity(),file.inode,snapshot.sequence(),snapshot.storage_info().generation,image_bytes,footer};
+}
+std::string complete_hash(const NativeFilesystemSnapshot& s) {
+  Sha256 h;
+  for(std::uint64_t at=0;at<seed_bytes;){
+    const auto amount=static_cast<std::uint32_t>((std::min)(std::uint64_t(piece),seed_bytes-at));
+    const auto raw=s.read(internal_name,at,amount);need(raw.size()==amount,"whole carrier read");
+    h.add(raw);at+=amount;
+  }
+  return h.final();
+}
+struct Seed {
+  FixedCarrierBinding identity;
+  std::string hash;
+};
+Seed import_seed(const fs::path& path,const fs::path& backing,const std::string& expected) {
+  // The actual stock producer created the exact named synthetic file in this
+  // fresh owned directory and fully detached it before this fixture runs.
+  Handle source(CreateFileW(path.c_str(),GENERIC_READ|DELETE,0,nullptr,OPEN_EXISTING,
+      FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
+  need(source.valid(),"held synthetic seed");
+  const auto pre=stamp(source.get());
+  auto io=std::make_shared<ObservedBacking>(new_store_file(backing,fixture_contract));
+  auto writer=NativeFilesystemWriter::initialize_indexed(PagedObjectStoreWriter::create_mirrored(
+          io,identity(),limits,encoding,PagedStoreBankLayout::compact));
+  const std::array initial{create_file(),truncate_file()};
+  writer.apply(initial);
+  Sha256 h;
+  for(std::uint64_t at=0;at<image_bytes;at+=piece){
+    Bytes bytes(piece);read_exact(source.get(),at,bytes);h.add(bytes);
+    if(!std::ranges::all_of(bytes,[](auto v){return v==std::byte{};})){
+      const std::array op{write_file(at,std::move(bytes))};writer.apply(op);
+    }
+  }
+  std::array<std::byte,512> footer{};
+  read_exact(source.get(),image_bytes,footer);h.add(footer);
+  const std::array tail{write_file(image_bytes,Bytes(footer.begin(),footer.end()))};writer.apply(tail);
+  auto snapshot=writer.snapshot();snapshot.verify_all();
+  const auto result=Seed{binding(snapshot,footer),complete_hash(snapshot)};
+  need(result.hash==expected&&h.final()==expected&&same(pre,stamp(source.get())),"seed full bytes");
+  // Only the same held, singleton synthetic seed may be deleted. No pathname
+  // deletion race and no retained uncompressed backing in the mounted arm.
+  FILE_DISPOSITION_INFO removal{TRUE};
+  need(SetFileInformationByHandle(source.get(),FileDispositionInfo,&removal,sizeof(removal))!=FALSE,"owned seed retirement");
+  source.reset();
+  need(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND,
+      "seed absent before mounting");
+  return result;
+}
+
+FixedCarrierBinding cold_binding(const fs::path& backing,const FixedCarrierBinding& previous,
+                                const std::string* expected=nullptr) {
+  auto s=PagedObjectStoreSnapshot::open(read_store_file(backing,backing_limit),limits);
+  auto info=s.info();
+  need(info.mirrored_payloads&&!info.degraded_roots&&!info.degraded_metadata&&!info.degraded_payloads,"mirrored cold health");
+  s.verify_all();
+  auto snapshot=NativeFilesystemSnapshot::open(std::move(s));snapshot.verify_all();
+  const auto b=binding(snapshot,previous.trailer);
+  need(b.image==previous.image&&b.inode==previous.inode&&b.sequence>=previous.sequence&&
+       b.generation>=previous.generation&&!snapshot.needs_session_recovery(),"cold authority");
+  need(std::ranges::equal(snapshot.read(internal_name,image_bytes,512),previous.trailer),"cold trailer");
+  if(expected)need(complete_hash(snapshot)==*expected,"cold whole carrier bytes");
+  return b;
+}
+
+class ConnectedDisk final {
+ public:
+  ConnectedDisk(const fs::path& path,const GUID& id,bool read_only) {
+    VIRTUAL_STORAGE_TYPE type{VIRTUAL_STORAGE_TYPE_DEVICE_VHD,VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT};
+    OPEN_VIRTUAL_DISK_PARAMETERS open{};open.Version=OPEN_VIRTUAL_DISK_VERSION_1;
+    open.Version1.RWDepth=OPEN_VIRTUAL_DISK_RW_DEPTH_DEFAULT;
+    HANDLE h=INVALID_HANDLE_VALUE;
+    const auto access=static_cast<VIRTUAL_DISK_ACCESS_MASK>(VIRTUAL_DISK_ACCESS_GET_INFO|VIRTUAL_DISK_ACCESS_DETACH|
+         (read_only?VIRTUAL_DISK_ACCESS_ATTACH_RO:VIRTUAL_DISK_ACCESS_ATTACH_RW));
+    status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"open virtual disk");
+    handle_.reset(h);
+    GET_VIRTUAL_DISK_INFO info{};info.Version=GET_VIRTUAL_DISK_INFO_IDENTIFIER;
+    ULONG extent=sizeof(info);
+    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"VHD identity");
+    need(IsEqualGUID(id,info.Identifier),"exact stock VHD identifier");
+    info={};info.Version=GET_VIRTUAL_DISK_INFO_SIZE;extent=sizeof(info);
+    status(GetVirtualDiskInformation(handle_.get(),&extent,&info,nullptr),"VHD size");
+    need(info.Size.VirtualSize==image_bytes&&info.Size.SectorSize==512,"exact stock VHD geometry");
+    ATTACH_VIRTUAL_DISK_PARAMETERS attach{};attach.Version=ATTACH_VIRTUAL_DISK_VERSION_1;
+    const auto flags=static_cast<ATTACH_VIRTUAL_DISK_FLAG>(ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER|
+         (read_only?ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY:0));
+    status(AttachVirtualDisk(handle_.get(),nullptr,flags,0,&attach,nullptr),"normal VHD attach");
+    attached_=true;
+    std::array<wchar_t,256> path_buffer{};
+    ULONG bytes=sizeof(path_buffer);
+    status(GetVirtualDiskPhysicalPath(handle_.get(),&bytes,path_buffer.data()),"own physical path");
+    constexpr std::wstring_view prefix=L"\\\\.\\PhysicalDrive";
+    std::wstring_view actual(path_buffer.data());
+    need(actual.starts_with(prefix)&&actual.size()>prefix.size()&&actual.size()<=prefix.size()+10,"own disk role");
+    std::uint64_t value=0;
+    for(auto c:actual.substr(prefix.size())){
+      need(c>=L'0'&&c<=L'9',"disk number");
+      value=value*10+static_cast<unsigned>(c-L'0');
+      need(value<=std::numeric_limits<DWORD>::max(),"disk number bound");
+    }
+    need(value>0,"not system disk zero");
+    disk_=static_cast<DWORD>(value);
+  }
+  ConnectedDisk(const ConnectedDisk&)=delete;
+  ConnectedDisk& operator=(const ConnectedDisk&)=delete;
+  ~ConnectedDisk()=default; // Nonpermanent attachment is owned by the handle.
+  DWORD disk()const noexcept{return disk_;}
+  void detach(){
+    need(attached_,"own attachment");
+    status(DetachVirtualDisk(handle_.get(),DETACH_VIRTUAL_DISK_FLAG_NONE,0),"normal own detach");
+    attached_=false;
+    handle_.reset();
+  }
+ private: Handle handle_; DWORD disk_=0; bool attached_=false;
+};
+
+// Deliberately no generic volume or drive enumeration.
+void bind_volume(const std::wstring& path,DWORD disk,std::uint64_t offset,std::uint64_t length) {
+  need(path.starts_with(L"\\\\?\\Volume{")&&path.size()==49&&path.substr(path.size()-2)==L"}\\","exact volume GUID path");
+  GUID volume_id{};
+  need(CLSIDFromString(path.substr(10,38).c_str(),&volume_id)==S_OK&&!IsEqualGUID(volume_id,GUID_NULL),"canonical volume GUID");
+  const auto no_slash=path.substr(0,path.size()-1);
+  const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(15);
+  for(;;){
+    Handle volume(CreateFileW(no_slash.c_str(),0,FILE_SHARE_READ|FILE_SHARE_WRITE,
+        nullptr,OPEN_EXISTING,0,nullptr));
+    if(volume.valid()){
+      VOLUME_DISK_EXTENTS extents{};DWORD got=0;
+      if(DeviceIoControl(volume.get(),IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,nullptr,0,
+              &extents,sizeof(extents),&got,nullptr)){
+        need(got>=sizeof(extents)&&extents.NumberOfDiskExtents==1&&extents.Extents[0].DiskNumber==disk&&
+             extents.Extents[0].StartingOffset.QuadPart>=0&&extents.Extents[0].ExtentLength.QuadPart>0&&
+             static_cast<std::uint64_t>(extents.Extents[0].StartingOffset.QuadPart)==offset&&
+             static_cast<std::uint64_t>(extents.Extents[0].ExtentLength.QuadPart)==length,"exact attached synthetic volume extent");
+        std::array<wchar_t,128> label{},filesystem{};
+        need(GetVolumeInformationW(path.c_str(),label.data(),static_cast<DWORD>(label.size()),nullptr,nullptr,nullptr,
+             filesystem.data(),static_cast<DWORD>(filesystem.size()))&&std::wstring_view(label.data())==L"FLITZP0"&&
+             std::wstring_view(filesystem.data())==L"NTFS","exact inner NTFS volume");
+        return;
+      }
+    }
+    need(std::chrono::steady_clock::now()<until,"bound volume publication");
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  }
+}
+Bytes initial_payload(){
+  Bytes b(69633);
+  for(std::size_t i=0;i<b.size();++i)b[i]=static_cast<std::byte>((i*73+19)&255U);
+  for(std::size_t i=0;i<4097;++i)b[65529+i]=static_cast<std::byte>((i*11+57)&255U);
+  return b;
+}
+void verify_guest(HANDLE h,const Bytes& expected){
+  LARGE_INTEGER size{};need(GetFileSizeEx(h,&size)&&size.QuadPart==static_cast<LONGLONG>(expected.size()),"guest exact extent");
+  Bytes bytes(expected.size());read_exact(h,0,bytes);need(bytes==expected,"guest complete readback");
+}
+Handle guest_open(const std::wstring& volume,bool write){
+  const auto path=volume+std::wstring(guest_name);
+  // Handle is address-bound to the exact volume already admitted. No file
+  // creation, truncation, arbitrary name, raw disk write, or path fallback.
+  Handle file(CreateFileW(path.c_str(),GENERIC_READ|(write?GENERIC_WRITE:0),FILE_SHARE_READ,
+      nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT|(write?FILE_FLAG_WRITE_THROUGH:0),nullptr));
+  if(!file.valid())return file;
+  std::array<wchar_t,256> final_name{};
+  const auto n=GetFinalPathNameByHandleW(file.get(),final_name.data(),static_cast<DWORD>(final_name.size()),
+                                        FILE_NAME_NORMALIZED|VOLUME_NAME_GUID);
+  BY_HANDLE_FILE_INFORMATION info{};
+  need(n&&n<final_name.size()&&equal_path(std::wstring_view(final_name.data(),n),path)&&
+       GetFileType(file.get())==FILE_TYPE_DISK&&GetFileInformationByHandle(file.get(),&info)&&
+       info.nNumberOfLinks==1&&!(info.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)),
+       "exact held guest file");
+  return file;
+}
+
+class Mount final {
+ public:
+  Mount(FixedFileCarrier& carrier,ObservedBacking& backing,const fs::path& directory,bool read_only=false)
+      : callback_(carrier,directory.native(),backing,read_only),options_(callback_.options()),operations_(callback_.operations()),
+        directory_(directory) {
+    need(fs::create_directory(directory)&&fs::is_empty(directory),"fresh mount directory");
+    const auto rc=DokanCreateFileSystem(&options_,&operations_,&instance_);
+    try {
+      need(rc==DOKAN_SUCCESS&&instance_&&DokanIsFileSystemRunning(instance_),"normal Dokan mount");
+      const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+      while(!callback_.counters().mounted){
+        need(std::chrono::steady_clock::now()<until&&DokanIsFileSystemRunning(instance_),"mount callback publication");
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+      need(!callback_.counters().lifecycle_fault,"exact mount role");
+    } catch (...) {
+      if(instance_) unknown_retirement();
+      throw;
+    }
+  }
+  Mount(const Mount&)=delete;
+  Mount& operator=(const Mount&)=delete;
+  ~Mount() { if(instance_) unknown_retirement(); } // Unknown lifetime: no callback object release.
+  fs::path file()const {return directory_/L"carrier.vhd";}
+  DokanFixedCarrier::Counters counters()const{return callback_.counters();}
+  void retire(const char* role){
+    need(instance_&&DokanRemoveMountPoint(directory_.c_str()),"normal exact outer unmount");
+    need(DokanWaitForFileSystemClosed(instance_,30000)==WAIT_OBJECT_0&&!DokanIsFileSystemRunning(instance_),
+        "known outer retirement");
+    DokanCloseHandle(instance_);instance_=nullptr;
+    const auto c=callback_.counters();
+    need(c.mounted&&c.unmounted&&!c.lifecycle_fault&&callback_.active_contexts()==0&&c.cleanup==c.close,
+         "known callback lifetime");
+    for(const auto& t:callback_.trace()){
+      if(t.operation=='W'&&t.status==STATUS_SUCCESS){
+        need(t.offset>=0&&t.transferred==t.requested&&
+             static_cast<std::uint64_t>(t.offset)<=image_bytes&&t.requested<=image_bytes-static_cast<std::uint64_t>(t.offset),
+             "actual admitted write geometry");
+        if(t.requested)need((static_cast<std::uint64_t>(t.offset)+t.requested-1)/kNativeExtentBytes-
+            static_cast<std::uint64_t>(t.offset)/kNativeExtentBytes+1<=kNativeMaxDirtyExtents,"actual dirty extent admission");
+      }
+      std::cout<<"H2_TRACE arm="<<role<<" op="<<t.operation<<" offset="<<t.offset<<" length="<<t.requested
+               <<" flags="<<t.flags<<" status="<<static_cast<std::uint32_t>(t.status)
+               <<" transferred="<<t.transferred<<" sequence="<<t.sequence<<" generation="<<t.generation<<"\n";
+    }
+    std::cout<<"H2_RETIRED arm="<<role<<" read="<<c.reads<<" write="<<c.writes<<" bytes="<<c.written
+             <<" named="<<c.named_flush<<" committed="<<c.committed_flush<<" failed="<<c.failed_flush
+             <<" cleanup="<<c.cleanup<<" close="<<c.close<<"\n";
+  }
+ private:
+  [[noreturn]] static void unknown_retirement() noexcept {
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=HOLD stage="<<phase<<" retirement=UNKNOWN\n";
+    std::cerr.flush();std::cout.flush();
+    ExitProcess(78);
+  }
+  DokanFixedCarrier callback_;
+  DOKAN_OPTIONS options_;
+  DOKAN_OPERATIONS operations_;
+  const fs::path directory_;
+  DOKAN_HANDLE instance_=nullptr;
+};
+struct Resumed {
+  std::shared_ptr<ObservedBacking> backing;
+  NativeFileSession session;
+};
+Resumed resume(const fs::path& p,const FixedCarrierBinding& bind){
+  auto backing=std::make_shared<ObservedBacking>(reopen_store_file_for_hosted_test(p,fixture_contract));
+  auto writer=NativeFilesystemWriter::resume_closed_session(
+      PagedObjectStoreWriter::resume_healthy(backing,bind.image,bind.generation,limits,encoding));
+  return {backing,NativeFileSession::create(std::move(writer))};
+}
+std::uint64_t number(std::wstring_view v){
+  need(!v.empty()&&v.size()<=12,"geometry decimal");
+  std::uint64_t result=0;
+  for(auto c:v){need(c>=L'0'&&c<=L'9',"geometry decimal");result=result*10+static_cast<unsigned>(c-L'0');}
+  return result;
+}
+} // namespace
+
+int wmain(int argc,wchar_t** argv){
+  try{
+    need(argc==7&&std::wstring_view(argv[1])==L"--hosted-owned-h2","exact hosted invocation");
+    const auto head=environment(L"FLITZ_EXPECTED_HEAD");
+    need(lowercase_digest(head,40)&&environment(L"GITHUB_SHA")==head&&environment(L"GITHUB_WORKFLOW_SHA")==head&&
+         environment(L"GITHUB_ACTIONS")==L"true"&&environment(L"GITHUB_REPOSITORY")==L"strmt7/FlitzFS"&&
+         environment(L"GITHUB_REF")==L"refs/heads/main"&&environment(L"GITHUB_EVENT_NAME")==L"workflow_dispatch"&&
+         environment(L"GITHUB_WORKFLOW_REF")==L"strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd.yml@refs/heads/main"&&
+         environment(L"RUNNER_OS")==L"Windows"&&environment(L"RUNNER_ARCH")==L"X64"&&
+         environment(L"RUNNER_ENVIRONMENT")==L"github-hosted"&&environment(L"GITHUB_RUN_ATTEMPT")==L"1"&&
+         environment(L"FLITZ_PUBLIC_REPO")==L"false"&&sizeof(void*)==8,"exact free hosted context");
+    const fs::path stage(argv[2]),temp(environment(L"RUNNER_TEMP"));
+    ordinary_dir(temp);ordinary_dir(stage);
+    need(equal_path(stage.parent_path().native(),temp.native())&&stage.filename().native().starts_with(L"flitz-p0-dokan-"),
+        "exact fresh synthetic stage");
+    const std::wstring volume(argv[3]),id_text(argv[4]);
+    GUID id{};
+    need(CLSIDFromString(id_text.c_str(),&id)==S_OK&&!IsEqualGUID(id,GUID_NULL),"stock VHD ID");
+    const auto offset=number(argv[5]);const auto length=number(argv[6]);
+    need(offset>0&&offset<image_bytes&&length>0&&length<=image_bytes-offset,"partition bounds");
+    const auto hashtext=environment(L"FLITZ_H2_SEED_SHA256");
+    need(lowercase_digest(hashtext,64),"seed identity");
+    const auto seed=stage/L"authored-empty-fixed.vhd",backing=stage/L"carrier.flfs";
+    need(!fs::exists(backing)&&!fs::exists(stage/L"mount-rw")&&!fs::exists(stage/L"mount-cold")&&
+         !fs::exists(stage/L"mount-fault")&&!fs::exists(stage/L"mount-post-fault"),"no old backing or mount");
+    ULARGE_INTEGER available{};
+    need(GetDiskFreeSpaceExW(stage.c_str(),&available,nullptr,nullptr)&&available.QuadPart>=3ULL*1024*1024*1024,
+         "bounded physical fixture reserve");
+    need(store_zstd_available()&&store_zstd_version()==10600&&store_lz4_available(),"same qualified current codecs");
+    phase="import-stock-seed";
+    auto seeded=import_seed(seed,backing,ascii(hashtext));
+    auto bind=cold_binding(backing,seeded.identity,&seeded.hash);
+    need(bind.sequence==seeded.identity.sequence&&bind.generation==seeded.identity.generation,"exact initial cold");
+    auto expected=initial_payload();
+    phase="ordinary-stock-dokan-api";
+    const auto dll=GetModuleHandleW(L"dokan2.dll");
+    std::array<wchar_t,256> dll_path{};
+    const auto dll_len=dll?GetModuleFileNameW(dll,dll_path.data(),static_cast<DWORD>(dll_path.size())):0;
+    need(dll_len&&dll_len<dll_path.size()&&equal_path(std::wstring_view(dll_path.data(),dll_len),
+         L"C:\\Windows\\System32\\dokan2.dll"),"exact normally loaded stock Dokan DLL");
+    need(DokanVersion()==231,"exact stock Dokan DLL");
+    DokanInit();
+    need(DokanDriverVersion()==231,"exact running stock Dokan driver");
+    phase="carrier-rw";
+    {
+      auto r=resume(backing,bind);
+      FixedFileCarrier carrier(std::move(r.session),internal_name,bind);
+      Mount mount(carrier,*r.backing,stage/L"mount-rw");
+      ConnectedDisk disk(mount.file(),id,false);
+      bind_volume(volume,disk.disk(),offset,length);
+      {
+        auto file=guest_open(volume,true);need(file.valid(),"owned guest open");
+        verify_guest(file.get(),expected);
+        const auto guest_flush=[&](unsigned index) {
+          const auto before=mount.counters();
+          const auto lower_before=r.backing->successful();
+          const auto ok=FlushFileBuffers(file.get())!=FALSE;
+          const auto error=ok?ERROR_SUCCESS:GetLastError();
+          const auto after=mount.counters();
+          const auto lower_after=r.backing->successful();
+          std::cout<<"H2_GUEST_FLUSH index="<<index<<" guest="<<(ok?1:0)<<" error="<<error
+                   <<" named_before="<<before.committed_flush<<" named_after="<<after.committed_flush
+                   <<" lower_before="<<lower_before<<" lower_after="<<lower_after<<"\n";
+          need(ok&&after.committed_flush>before.committed_flush&&lower_after>lower_before&&
+               after.failed_flush==before.failed_flush,"explicit guest flush must reach a successful named lower barrier");
+        };
+        Bytes patch(4096,std::byte{0x61});
+        write_exact(file.get(),17,patch);
+        guest_flush(1);
+        std::ranges::copy(patch,expected.begin()+17);
+        std::fill(patch.begin(),patch.end(),std::byte{0x83});
+        write_exact(file.get(),65520,patch);
+        guest_flush(2);
+        std::ranges::copy(patch,expected.begin()+65520);
+        verify_guest(file.get(),expected);
+      }
+      disk.detach();
+      mount.retire("rw");
+      const auto counts=mount.counters();
+      need(counts.writes>0&&counts.committed_flush>0&&!counts.failed_flush&&r.backing->successful()>0,"actual named lower barrier");
+      const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+    }
+    phase="cold-compressed-reopen";
+    const auto cold=cold_binding(backing,bind);
+    need(cold.sequence==bind.sequence&&cold.generation==bind.generation,"exact retired generation");
+    {
+      auto r=resume(backing,cold);
+      FixedFileCarrier carrier(std::move(r.session),internal_name,cold);
+      Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
+      ConnectedDisk disk(mount.file(),id,true);
+      bind_volume(volume,disk.disk(),offset,length);
+      {auto file=guest_open(volume,false);need(file.valid(),"cold guest open");verify_guest(file.get(),expected);}
+      disk.detach();mount.retire("cold");
+      need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only guest did not mutate");
+      const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+    }
+    phase="guest-visible-lower-refusal";
+    {
+      auto r=resume(backing,bind);
+      FixedFileCarrier carrier(std::move(r.session),internal_name,bind);
+      Mount mount(carrier,*r.backing,stage/L"mount-fault");
+      ConnectedDisk disk(mount.file(),id,false);
+      bind_volume(volume,disk.disk(),offset,length);
+      bool guest_refused=false;
+      {
+        auto file=guest_open(volume,true);need(file.valid(),"fault guest open");verify_guest(file.get(),expected);
+        Bytes patch(4096,std::byte{0x49});
+        write_exact(file.get(),32761,patch);
+        std::ranges::copy(patch,expected.begin()+32761);
+        verify_guest(file.get(),expected);
+        r.backing->arm_named_failure();
+        // An explicit guest flush with a real controlled failure at the
+        // next named outer callback must fail. Success/absence is HOLD.
+        guest_refused=FlushFileBuffers(file.get())==FALSE;
+      }
+      need(guest_refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&carrier.fenced()&&
+          mount.counters().failed_flush==1,"failed lower named flush must reach guest");
+      disk.detach();mount.retire("fault");
+      // Fenced carrier cannot issue a close acknowledgement.
+    }
+    phase="cold-after-fault";
+    const auto recovered=cold_binding(backing,bind);
+    need(recovered.image==bind.image&&recovered.inode==bind.inode,"post-fault compressed identity");
+    {
+      auto r=resume(backing,recovered);
+      FixedFileCarrier carrier(std::move(r.session),internal_name,recovered);
+      Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
+      ConnectedDisk disk(mount.file(),id,true);
+      bind_volume(volume,disk.disk(),offset,length);
+      {auto file=guest_open(volume,false);need(file.valid(),"post-fault guest open");verify_guest(file.get(),expected);}
+      disk.detach();mount.retire("post-fault");
+      need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only post-fault");
+      (void)carrier.close();
+    }
+    DokanShutdown();
+    Sha256 payload_hash;payload_hash.add(expected);
+    std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=PASS fixed_bytes="<<image_bytes
+             <<" guest_payload_sha256="<<payload_hash.final()<<" guest_flush=2 cold=YES lower_refusal=YES post_fault_cold=YES"
+             <<" seed_retired=YES codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
+    return 0;
+  }catch(const std::exception&){
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=HOLD stage="<<phase<<"\n";
+    return 78;
+  }
+}

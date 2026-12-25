@@ -50,6 +50,14 @@ if(FLITZFS_BUILD_BLOCK_RESEARCH AND (FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4))
   message(FATAL_ERROR "Block protocol research requires FLITZFS_WITH_ZSTD=OFF and FLITZFS_WITH_LZ4=OFF")
 endif()
 option(FLITZFS_BUILD_FIXED_CARRIER_RESEARCH "Build isolated fixed-file compressed carrier tests (no mount)" OFF)
+option(FLITZFS_BUILD_HOSTED_DOKAN_CARRIER "Build explicit hosted-only stock Dokan fixed VHD qualification" OFF)
+set(FLITZFS_DOKAN_SDK "" CACHE PATH "Exact separately admitted stock Dokan 2.3.1 SDK")
+if(FLITZFS_BUILD_HOSTED_DOKAN_CARRIER)
+  if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
+     NOT FLITZFS_PORTABLE_CPU OR NOT FLITZFS_REQUIRE_ZSTD OR NOT FLITZFS_REQUIRE_LZ4)
+    message(FATAL_ERROR "Hosted Dokan carrier requires the explicit Windows x64 static-runtime codec profile")
+  endif()
+endif()
 if(FLITZFS_BUILD_FIXED_CARRIER_RESEARCH AND NOT FLITZFS_BUILD_TESTS)
   message(FATAL_ERROR "Fixed carrier research requires FLITZFS_BUILD_TESTS")
 endif()
@@ -373,6 +381,28 @@ endfunction()
 
 add_executable(flitzfs src/cli.cpp)
 target_link_libraries(flitzfs PRIVATE flitzfs_core)
+
+# Intentionally not CTest, installed, or a default mount/provider. Only the
+# exact manual hosted qualification actor may invoke the synthetic fixture.
+if(FLITZFS_BUILD_HOSTED_DOKAN_CARRIER)
+  if(FLITZFS_BUILD_WINFSP OR FLITZFS_BUILD_VOLUME_APP OR FLITZFS_BUILD_EXPLORER_APP OR
+     FLITZFS_BUILD_MOUNT_PROBE OR FLITZFS_BUILD_WRITE_PROBE OR FLITZFS_BUILD_NATIVE_WRITE_CONTROL OR
+     NOT IS_ABSOLUTE "${FLITZFS_DOKAN_SDK}")
+    message(FATAL_ERROR "Hosted Dokan carrier requires no WinFsp/other provider and an explicit stock SDK")
+  endif()
+  foreach(name IN ITEMS include/dokan/dokan.h include/dokan/fileinfo.h include/dokan/public.h lib/dokan2.lib)
+    if(NOT EXISTS "${FLITZFS_DOKAN_SDK}/${name}" OR
+       IS_DIRECTORY "${FLITZFS_DOKAN_SDK}/${name}" OR
+       IS_SYMLINK "${FLITZFS_DOKAN_SDK}/${name}")
+      message(FATAL_ERROR "Missing exact stock Dokan SDK role")
+    endif()
+  endforeach()
+  add_executable(flitzfs_hosted_dokan_fixed_vhd tests/hosted_fixed_vhd_dokan.cpp)
+  target_include_directories(flitzfs_hosted_dokan_fixed_vhd PRIVATE src "${FLITZFS_DOKAN_SDK}/include")
+  target_link_libraries(flitzfs_hosted_dokan_fixed_vhd PRIVATE flitzfs_core
+     "${FLITZFS_DOKAN_SDK}/lib/dokan2.lib" virtdisk advapi32 bcrypt ole32 uuid)
+endif()
+
 if(MINGW)
   target_link_options(flitzfs PRIVATE -municode)
 endif()
