@@ -1,0 +1,81 @@
+name: P0 fixed VHD baseline (hosted only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Exact independently verified current main commit containing this workflow
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: P0 stock fixed VHD, no supplier
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha }}
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+    steps:
+      - name: Require exact first-attempt public hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or
+              $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_ARCH -cne 'X64' -or
+              $env:FLITZ_PUBLIC_REPO -cne 'false') { throw 'hosted entry refused' }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-fixed-vhd-baseline'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout destination already exists' }
+      - name: Read exact dispatched source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-fixed-vhd-baseline
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          fetch-tags: false
+          show-progress: false
+          lfs: false
+          submodules: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /tools/ci/p0_fixed_vhd_baseline.ps1
+      - name: Verify source and run only synthetic stock fixed VHD baseline
+        shell: powershell
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-fixed-vhd-baseline'
+          $source = Join-Path $root 'tools\ci\p0_fixed_vhd_baseline.ps1'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          $role = Get-Item -LiteralPath $source
+          if ($role.PSIsContainer -or ($role.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'source refused'
+          }
+          $digest = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+          if (-not (($role.Length -eq 11647 -and $digest -ceq 'd500a561fd20cee3710b778fa698f21bb05068f2e2d6f29bfbeed87404d6aced') -or
+                    ($role.Length -eq 11866 -and $digest -ceq 'e326d1d84c1e7f025b7a908938989ea3e4b70e6b7530b48bb9ccdcabe5857f90'))) {
+            throw 'source bytes refused'
+          }
+          $tokens = $null
+          $parseErrors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$parseErrors)
+          if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
