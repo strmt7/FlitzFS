@@ -377,10 +377,16 @@ SeedStamp probe_ordinary_stock_vhd(const fs::path& path,const GUID& id,const std
 
 // Metadata only on the exact owned mounted carrier root. Results do not
 // authorize a different path, flags, filesystem identity, or provider.
-void observe_carrier_volume(const fs::path& carrier) {
+bool observe_carrier_volume(const fs::path& carrier,bool read_only,unsigned attempt) {
   const auto parent=carrier.parent_path();
-  need(carrier.filename()==L"carrier.vhd"&&carrier.is_absolute()&&parent.filename()==L"mount-rw",
-       "exact ARM64 carrier metadata role");
+  const auto arm=std::string_view(phase);
+  const auto expected=
+      arm=="h3-carrier-rw"&&!read_only?L"mount-rw":
+      arm=="h3-carrier-cold"&&read_only?L"mount-cold":
+      arm=="h3-guest-visible-lower-refusal"&&!read_only?L"mount-fault":
+      arm=="h3-cold-after-fault"&&read_only?L"mount-post-fault":L"";
+  need(*expected&&attempt>0&&attempt<=20&&carrier.filename()==L"carrier.vhd"&&carrier.is_absolute()&&
+       parent.filename()==expected,"exact ARM64 carrier metadata role");
   const auto root=parent.native()+L"\\";
   need(root.size()<512,"carrier metadata path bound");
   std::array<wchar_t,512> observed{};
@@ -400,11 +406,17 @@ void observe_carrier_volume(const fs::path& carrier) {
       equal_path(fs_name,L"FlitzCarrier")?"FLITZ_CARRIER":
       equal_path(fs_name,L"NTFS")?"NTFS":equal_path(fs_name,L"ReFS")?"REFS":"OTHER";
   const auto drive=GetDriveTypeW(root.c_str());
-  std::cout<<"H4_CARRIER_VOLUME path_ok="<<(path_ok?1:0)<<" path_error="<<path_error
+  // Exact observed, real carrier volume declarations only. Never change
+  // the provider's filesystem name/flags or use a different pathname.
+  const auto ready=root_exact&&info_ok&&fs_end!=filesystem.end()&&equal_path(fs_name,L"FlitzCarrier")&&
+      flags==(FILE_CASE_PRESERVED_NAMES|FILE_UNICODE_ON_DISK)&&maximum==255&&drive==DRIVE_FIXED;
+  std::cout<<"H4_CARRIER_VOLUME phase="<<phase<<" attempt="<<attempt<<" ready="<<(ready?1:0)
+           <<" path_ok="<<(path_ok?1:0)<<" path_error="<<path_error
            <<" root_exact="<<(root_exact?1:0)<<" info_ok="<<(info_ok?1:0)
            <<" info_error="<<info_error<<" filesystem="<<fs_kind
            <<" flags="<<(info_ok?flags:0)<<" max_component="<<(info_ok?maximum:0)
            <<" drive_type="<<drive<<std::endl;
+  return ready;
 }
 #endif
 
@@ -519,19 +531,51 @@ class Mount final {
       need(!callback_.counters().lifecycle_fault,"exact mount role");
       std::cout<<"H2_PROVIDER_MOUNT phase="<<phase<<" state=PASS"<<std::endl;
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
-      if(!read_only&&std::string_view(phase)=="h3-carrier-rw"){
+      {
         const auto census=[&]{
           return callback_.observe_open_audit([](std::size_t,const DokanFixedCarrier::OpenTrace&){});
         };
         const auto before=census();
-        observe_carrier_volume(file());
+        // Mount callback publication by itself did not prove that the
+        // native volume namespace was ready for the fourth ARM64 open.
+        // Observe only the exact existing mount root; one ordinary
+        // OpenVirtualDisk follows in ConnectedDisk, never a retry.
+        const auto start=std::chrono::steady_clock::now(),until=start+std::chrono::seconds(2);
+        unsigned attempts=0;bool ready=false;
+        const char* cause="metadata-not-ready";
+        while(attempts<20&&std::chrono::steady_clock::now()<until){
+          if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
+            cause="provider-lifetime";break;
+          }
+          ++attempts;
+          const auto observed=observe_carrier_volume(file(),read_only,attempts);
+          const auto now=std::chrono::steady_clock::now();
+          if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
+            cause="provider-lifetime";break;
+          }
+          if(now>=until){cause="deadline";break;}
+          if(observed){ready=true;cause="exact-volume";break;}
+          if(attempts<20)
+            std::this_thread::sleep_until((std::min)(until,now+std::chrono::milliseconds(100)));
+        }
         const auto after=census();
-        // These are bounded snapshots, not proof of attribution of a later
-        // callback to any particular asynchronous native request.
-        std::cout<<"H4_METADATA_CREATE_CENSUS before_reserved="<<before.reserved
+        // These are bounded snapshots, not attribution of a later
+        // asynchronous callback to one particular native request.
+        std::cout<<"H4_METADATA_CREATE_CENSUS phase="<<phase<<" before_reserved="<<before.reserved
                  <<" before_complete="<<before.complete<<" before_limit="<<(before.limit?1:0)
                  <<" after_reserved="<<after.reserved<<" after_complete="<<after.complete
                  <<" after_limit="<<(after.limit?1:0)<<std::endl;
+        if(before.limit||after.limit){ready=false;cause="audit-limit";}
+        if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
+          ready=false;cause="provider-lifetime";
+        }
+        const auto finished=std::chrono::steady_clock::now();
+        if(finished>=until){ready=false;cause="deadline";}
+        const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(finished-start).count();
+        std::cout<<"H4_CARRIER_VOLUME_READY phase="<<phase<<" state="<<(ready?"PASS":"HOLD")
+                 <<" cause="<<cause<<" attempts="<<attempts<<" elapsed_ms="<<elapsed<<std::endl;
+        need(ready&&DokanIsFileSystemRunning(instance_)&&!callback_.counters().lifecycle_fault,
+             "exact ARM64 carrier volume ready before native open");
       }
 #endif
     } catch (...) {
