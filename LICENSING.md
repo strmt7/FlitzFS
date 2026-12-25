@@ -442,3 +442,19 @@ source, dependency or historical license or independently granted right.
 The engineering document is not a consumer privacy policy, a statement of
 legal compliance, or an authorization to distribute, sign, publish or release
 an application or activate commerce.
+
+## Original detached free seed export research
+
+Only copyrightable original expression owned by the licensor in the
+detached raw seed export additions to `src/fixed_file_carrier.hpp`,
+`src/fixed_file_carrier_seed.cpp`, `include/flitzfs/object_store.hpp`,
+`tests/test_fixed_file_carrier.cpp`, the opt-in CMake registration and the
+corresponding owner-manual detached CPU qualification source and workflow
+pin changes is covered by the existing Flitz Noncommercial Source License.
+The research contract keeps data recovery and verified export independent
+of a premium entitlement; it is not a production feature activation or a
+commercial distribution grant. Existing independent rights, source and
+supplier notices, prior grants and release decisions remain unchanged.
+No native file retirement, physical identity or power-loss claim is made by
+the portable model, and no stock tools, codec sources or generated outputs
+are relicensed.

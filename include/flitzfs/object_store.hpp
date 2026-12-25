@@ -43,7 +43,7 @@ bool valid_store_io_contract(StoreIoContract contract) noexcept;
 // Positional exact I/O; implementations throw on any short/failed operation.
 // One control thread owns writes and reclamation. Independent captures can
 // share exact reads only when the backing explicitly supports that access.
-namespace detail {class ProtectedStripeImage;}
+namespace detail {class ProtectedStripeImage;class FixedCarrierSeedExportWriter;}
 class StoreByteIo {
  public:
   /// Release the backing provider.
@@ -88,6 +88,7 @@ class StoreByteIo {
   friend class NativeHybridBacking;
   friend class OptimizationStateWriter;
   friend class detail::ProtectedStripeImage;
+  friend class detail::FixedCarrierSeedExportWriter;
   bool acquire_writer() noexcept {
     return allows_writer() && acquire_exclusive_use();
   }

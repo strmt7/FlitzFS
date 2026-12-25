@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact owner-manual stock Windows x64/ARM64 detached carrier CPU group model only."""
+"""Exact owner-manual stock Windows x64/ARM64 detached carrier CPU models only."""
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -29,7 +29,16 @@ MARKER = (b"FLITZ_FS_FIXED_CARRIER_DETACHED_GROUP_R1 inode_count=1 related=8 gro
           b"source_extent=1376256 baseline=1204224 workspace=1351680 compacted=286720 groups=1 "
           b"minimum_saved=909312 authority_refusals=18 held=2 positive_cold=3 held_cold=1 fresh_writes=1 "
           b"source_unchanged=YES full_metadata=YES same_inode=YES auto_switch=NO source_deleted=NO native=NO physical=NO\n")
+EXPORT_MARKER = (b"FLITZ_FS_FIXED_CARRIER_SEED_EXPORT_R1 raw_bytes=4195328 raw_writes=6 barriers=1 cold_reads=6 "
+                 b"verified=1 authority_refusals=22 partial_holds=2 cold_holds=7 source_unchanged=YES "
+                 b"recovery_entitlement_required=NO one_shot=YES explicit_target=YES auto_switch=NO "
+                 b"source_deleted=NO native=NO physical=NO\n")
+QUALIFICATION_CASES = {
+    "group": ("--group-detached", MARKER, "GROUP_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_GROUP"),
+    "seed-export": ("--export-seed", EXPORT_MARKER, "SEED_EXPORT_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_EXPORT"),
+}
 STAGE = "initial"
+RESULT_ROLE = "FLITZ_FS_HOSTED_DETACHED_MODEL"
 HELPER = {( 23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
           ( 24276, "8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a")}
 MIB = 1024**2
@@ -330,23 +339,45 @@ def unique_library(directory,name):
     data=held_bytes(path,128*MIB,role="configure")
     return path,(len(data),digest(data))
 
-def direct_fixture(exe,work,expected_machine,exe_pin):
-    # This one authored process has no mount, user file or descendant
+def selected_case(value):
+    need(type(value) is str and value in QUALIFICATION_CASES)
+    return QUALIFICATION_CASES[value]
+
+def qualification_controls():
+    need(selected_case("group")==("--group-detached",MARKER,"GROUP_FIXTURE_DIRECT","FLITZ_FS_HOSTED_DETACHED_GROUP"))
+    need(selected_case("seed-export")==("--export-seed",EXPORT_MARKER,"SEED_EXPORT_FIXTURE_DIRECT",
+                                       "FLITZ_FS_HOSTED_DETACHED_EXPORT"))
+    refused=0
+    for value in (None,"","GROUP","seed_export","seed-export\n","group ","--export-seed",1):
+        try:
+            selected_case(value)
+        except RuntimeError:
+            refused+=1
+        else:
+            raise RuntimeError("unknown qualification case admitted")
+    need(refused==8)
+
+def direct_fixture(exe,work,expected_machine,exe_pin,case):
+    # One selected authored process has no mount, user file or descendant
     # authority. Natural exact direct rc=0 and dual EOF required, not a
     # process-tree claim; no late signal or successor on uncertain outcome.
-    rc,stdout,stderr=bounded_direct([str(exe),"--group-detached"],work,900,4096)
+    argument,expected,direct_role,_=selected_case(case)
+    rc,stdout,stderr=bounded_direct([str(exe),argument],work,900,4096)
     out_bytes,err_bytes=len(stdout),len(stderr)
-    print(f"GROUP_FIXTURE_DIRECT rc={rc} dual_eof=YES stdout_bytes={out_bytes} stdout_sha256={digest(stdout)} "
+    print(f"{direct_role} rc={rc} dual_eof=YES stdout_bytes={out_bytes} stdout_sha256={digest(stdout)} "
           f"stderr_bytes={err_bytes} stderr_sha256={digest(stderr)} process_tree=UNASSESSED",flush=True)
     need(native_pe(exe,64*MIB,expected_machine,role="group-exe")==exe_pin)
     if rc!=0 or stderr:
         # Fixed authored runtime-error text only; no arbitrary external
         # diagnostic, path or supplier stdout is included in this receipt.
-        if len(stderr)<=256 and re.fullmatch(rb"(?:terminate called after throwing an instance of 'std::runtime_error'\r?\n  what\(\):  )?detached group [a-z -]+\r?\n",stderr):
+        prefix=rb"detached group " if case=="group" else rb"(?:seed export|export) "
+        if len(stderr)<=256 and re.fullmatch(
+                rb"(?:terminate called after throwing an instance of 'std::runtime_error'\r?\n  what\(\):  )?"
+                +prefix+rb"[a-z -]+\r?\n",stderr):
             print(stderr.decode("ascii").strip(),flush=True)
         raise RuntimeError("direct fixture result HOLD")
-    need(stdout in (MARKER,MARKER.replace(b"\n",b"\r\n")) and out_bytes==len(stdout))
-    print(MARKER.decode("ascii"),end="",flush=True)
+    need(stdout in (expected,expected.replace(b"\n",b"\r\n")) and out_bytes==len(stdout))
+    print(expected.decode("ascii"),end="",flush=True)
 
 def owner_context(environment):
     return environment.get("GITHUB_ACTOR")=="strmt7" and environment.get("GITHUB_TRIGGERING_ACTOR")=="strmt7"
@@ -362,10 +393,13 @@ def owner_controls():
         need(not owner_context(environment))
 
 def main():
-    global STAGE
+    global STAGE, RESULT_ROLE
     e=os.environ;head=e.get("FLITZ_EXPECTED_HEAD","");arch=e.get("FLITZ_GROUP_ARCH","")
     owner_controls()
     need(owner_context(e))
+    qualification_controls()
+    case=e.get("FLITZ_QUALIFICATION_CASE","")
+    RESULT_ROLE=selected_case(case)[3]
     need(arch in PROFILES and e.get("RUNNER_ARCH")==arch)
     platform_name,machine,python_arches,prefix,archive_bytes,archive_sha=PROFILES[arch]
     need(sys.platform=="win32" and platform.machine().lower() in python_arches)
@@ -377,6 +411,7 @@ def main():
         e.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and e.get("GITHUB_RUN_ATTEMPT")=="1" and
         e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("FLITZ_PUBLIC_REPO")=="false")
     print("GROUP_OWNER_CONTEXT state=PASS positive=1 negative=8",flush=True)
+    print(f"DETACHED_QUALIFICATION_CASE state=PASS case={case} positive=2 negative=8",flush=True)
     STAGE="exact-source"
     checkout=normal_directory(Path(e["GITHUB_WORKSPACE"]).resolve(strict=True)/"p0-fixed-carrier-detached-group")
     src=Path(__file__).resolve(strict=True)
@@ -443,7 +478,7 @@ def main():
     # No existing mount/vendor directory or build target is selected. Every
     # generated directory is fresh within this exact checkout; nothing is removed.
     zbuild=checkout/".ci-deps/zstd-group-build";lbuild=checkout/".ci-deps/lz4-group-build"
-    build=checkout/"build-detached-group"
+    build=checkout/("build-detached-group" if case=="group" else "build-detached-seed-export")
     need(all(not os.path.lexists(p) for p in (zbuild,lbuild,build)))
     runtime=["-DCMAKE_POLICY_DEFAULT_CMP0091=NEW","-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
     STAGE="static-zstd"
@@ -463,7 +498,7 @@ def main():
     run_cmake(["--build",str(lbuild),"--config","Release","--target","lz4_static","--parallel","2","--","/nr:false"])
     llib,lpin=unique_library(lbuild,"lz4.lib")
     lh=normal_directory(checkout/".ci-deps/lz4/lib")
-    STAGE="exact-group-build"
+    STAGE="exact-group-build" if case=="group" else "exact-seed-export-build"
     run_cmake(["-S",".","-B",str(build),"-A",platform_name,"-DFLITZFS_PORTABLE_CPU=ON",
         "-DFLITZFS_REQUIRE_LZ4=ON","-DFLITZFS_WITH_LZ4=ON","-DFLITZFS_LZ4_INCLUDE="+str(lh),"-DFLITZFS_LZ4_LIBRARY="+str(llib),
         "-DFLITZFS_REQUIRE_ZSTD=ON","-DFLITZFS_WITH_ZSTD=ON","-DFLITZFS_ZSTD_INCLUDE="+str(zh),"-DFLITZFS_ZSTD_LIBRARY="+str(zlib),
@@ -484,10 +519,11 @@ def main():
     need(unique_library(zbuild,"zstd_static.lib")== (zlib,zpin) and unique_library(lbuild,"lz4.lib")== (llib,lpin))
     source_identity(git,checkout,head)
     need(held_bytes(src,MIB,role="helper")==source_pin and held_bytes(path,MIB)==raw)
-    STAGE="group-model"
-    fresh=Path(tempfile.mkdtemp(prefix="flitzfs-detached-group-model-",dir=temporary)).resolve()
+    STAGE="group-model" if case=="group" else "seed-export-model"
+    prefix="flitzfs-detached-group-model-" if case=="group" else "flitzfs-detached-seed-export-model-"
+    fresh=Path(tempfile.mkdtemp(prefix=prefix,dir=temporary)).resolve()
     need(fresh.parent==temporary and not list(fresh.iterdir()))
-    direct_fixture(exe,fresh,machine,exe_pin)
+    direct_fixture(exe,fresh,machine,exe_pin,case)
     need(not list(fresh.iterdir()))
     verify_platform(build,platform_name,True,True)
     need(unique_library(zbuild,"zstd_static.lib")== (zlib,zpin) and unique_library(lbuild,"lz4.lib")== (llib,lpin))
@@ -496,12 +532,12 @@ def main():
     source_identity(git,checkout,head)
     need(held_bytes(git,64*MIB,role="git")==git_pin)
     need(held_bytes(src,MIB,role="helper")==source_pin and held_bytes(path,MIB)==raw)
-    print(f"FLITZ_FS_HOSTED_DETACHED_GROUP state=PASS arch={arch} source=EXACT native_model=YES "
+    print(f"{RESULT_ROLE} state=PASS arch={arch} source=EXACT native_model=YES "
           "owner_host=NO provider=NO native_mount=NO physical=NO retail=UNASSESSED",flush=True)
 
 if __name__=="__main__":
     try:
         main()
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:
-        print(f"FLITZ_FS_HOSTED_DETACHED_GROUP state=HOLD stage={STAGE} type={type(error).__name__}",flush=True)
+        print(f"{RESULT_ROLE} state=HOLD stage={STAGE} type={type(error).__name__}",flush=True)
         raise SystemExit(78) from None

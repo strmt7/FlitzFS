@@ -952,6 +952,10 @@ if(FLITZFS_BUILD_TESTS)
       COMMAND flitzfs_fixed_file_carrier_tests --provision-seed)
     set_tests_properties(bounded_fixed_file_carrier_seed_provision_v1 PROPERTIES
       TIMEOUT 300 LABELS fixed-carrier-research RUN_SERIAL TRUE)
+    add_test(NAME bounded_fixed_file_carrier_seed_export_v1
+      COMMAND flitzfs_fixed_file_carrier_tests --export-seed)
+    set_tests_properties(bounded_fixed_file_carrier_seed_export_v1 PROPERTIES
+      TIMEOUT 600 LABELS fixed-carrier-research RUN_SERIAL TRUE)
     add_test(NAME bounded_fixed_file_carrier_detached_group_v1
       COMMAND flitzfs_fixed_file_carrier_tests --group-detached)
     set_tests_properties(bounded_fixed_file_carrier_detached_group_v1 PROPERTIES

@@ -193,6 +193,244 @@ FixedCarrierProvisionReceipt FixedFileCarrier::provision_verified_seed(
   return {accepted, seed.source, seed.revision, checked};
 }
 
+
+
+FixedCarrierSeedExportWriter::FixedCarrierSeedExportWriter(std::shared_ptr<StoreByteIo> target)
+    :target_(std::move(target)){
+  if(!target_||!target_->acquire_writer())
+    throw std::invalid_argument("export target writer lease unavailable");
+  try{
+    if(target_->extent()!=0||!valid_store_io_contract(target_->contract())||
+       target_->backing_degraded())
+      throw std::invalid_argument("export target not an admitted empty writer");
+  }catch(...){target_->release_writer();throw;}
+}
+FixedCarrierSeedExportWriter::~FixedCarrierSeedExportWriter()noexcept {
+  target_->release_writer();
+}
+
+namespace {
+
+// Even a future snapshot implementation cannot obtain a writer through this
+// read-only adapter. External held-object authority is independently required.
+class ImmutableExportBacking final:public StoreByteIo {
+ public:
+  ImmutableExportBacking(std::shared_ptr<const StoreByteIo> source,std::uint64_t extent,
+                         std::uint64_t revision)
+      :source_(std::move(source)),extent_(extent),revision_(revision){}
+  std::uint64_t extent()const override{exact();return extent_;}
+  std::uint64_t content_revision()const override{exact();return revision_;}
+  StoreIoContract contract()const noexcept override{return {};}
+  bool backing_degraded()const noexcept override{return source_->backing_degraded();}
+  void verify_backing()const override{exact();source_->verify_backing();exact();}
+  void read_exact(std::uint64_t at,std::span<std::byte> out)const override{
+    exact();
+    if(at>extent_||out.size()>extent_-at)throw std::out_of_range("export source range");
+    source_->read_exact(at,out);exact();
+  }
+  void write_exact(std::uint64_t,std::span<const std::byte>)override{deny();}
+  void admit_write(std::uint64_t)override{deny();}
+  void flush()override{deny();}
+ protected:
+  bool allows_writer()const noexcept override{return false;}
+ private:
+  [[noreturn]] static void deny(){throw std::logic_error("export source is read-only");}
+  void exact()const{
+    if(source_->extent()!=extent_||source_->content_revision()!=revision_||
+       source_->backing_degraded())throw std::runtime_error("export source continuity");
+  }
+  const std::shared_ptr<const StoreByteIo> source_;
+  const std::uint64_t extent_,revision_;
+};
+
+bool export_identity(const Digest& value)noexcept {
+  return std::ranges::any_of(value,[](std::byte b){return b!=std::byte{};});
+}
+
+template<class A,class B>
+bool same_export_owner(const A& a,const B& b)noexcept {
+  return !a.owner_before(b)&&!b.owner_before(a);
+}
+
+Digest export_raw_digest(const StoreByteIo& source,std::uint64_t extent,std::uint64_t revision) {
+  const auto exact=[&]{
+    if(source.extent()!=extent||source.content_revision()!=revision||source.backing_degraded())
+      throw std::runtime_error("export raw source changed");
+  };
+  source.verify_backing();exact();
+  WholeSeedDigest digest;std::vector<std::byte> buffer(FixedFileCarrier::seed_piece_bytes);
+  for(std::uint64_t at=0;at<extent;){
+    const auto n=static_cast<std::size_t>((std::min)(
+        std::uint64_t{FixedFileCarrier::seed_piece_bytes},extent-at));
+    auto bytes=std::span(buffer).first(n);
+    exact();source.read_exact(at,bytes);exact();digest.add(bytes);at+=n;
+  }
+  source.verify_backing();exact();return digest.finish();
+}
+
+template<class Visitor>
+Digest export_logical(const NativeFilesystemSnapshot& snapshot,const FixedCarrierBinding& accepted,
+                      Visitor&& visit) {
+  WholeSeedDigest digest;
+  for(std::uint64_t at=0;at<accepted.data_bytes;){
+    const auto n=static_cast<std::uint32_t>((std::min)(
+        std::uint64_t{FixedFileCarrier::seed_piece_bytes},accepted.data_bytes-at));
+    const auto bytes=snapshot.read(FixedFileCarrier::seed_file_name,at,n);
+    if(bytes.size()!=n)throw std::runtime_error("export logical extent");
+    digest.add(bytes);visit(at,std::span<const std::byte>(bytes));at+=n;
+  }
+  const auto tail=snapshot.read(FixedFileCarrier::seed_file_name,accepted.data_bytes,
+      static_cast<std::uint32_t>(FixedFileCarrier::trailer_bytes));
+  if(!std::ranges::equal(tail,accepted.trailer))throw std::runtime_error("export logical trailer");
+  digest.add(tail);visit(accepted.data_bytes,std::span<const std::byte>(tail));
+  return digest.finish();
+}
+
+} // namespace
+
+FixedFileCarrier::SeedExport::SeedExport(std::shared_ptr<const StoreByteIo> source,
+    FixedCarrierBinding accepted,FixedCarrierSeedExportAuthority authority,PagedStoreLimits limits)
+    :source_(std::move(source)),accepted_(std::move(accepted)),authority_(std::move(authority)),
+     limits_(limits) {
+  if(!source_||!valid_binding(seed_file_name,accepted_)||
+     accepted_.data_bytes>maximum_seed_export_data_bytes||
+     !limits_.maximum_physical_bytes||limits_.maximum_physical_bytes>maximum_seed_export_backing_bytes||
+     !authority_.source_extent||authority_.source_extent>limits_.maximum_physical_bytes||
+     !authority_.source_revision||!nonzero(authority_.source_owner)||!nonzero(authority_.target_owner)||
+     authority_.source_owner==authority_.target_owner||!export_identity(authority_.source_backing)||
+     !export_identity(authority_.target_backing)||authority_.source_backing==authority_.target_backing||
+     !export_identity(authority_.logical_digest))
+    throw std::invalid_argument("export exact detached authority");
+}
+
+void FixedFileCarrier::SeedExport::source_exact()const {
+  source_->verify_backing();
+  if(source_->extent()!=authority_.source_extent||source_->content_revision()!=authority_.source_revision||
+     source_->backing_degraded())throw std::runtime_error("export held source continuity");
+}
+
+NativeFilesystemSnapshot FixedFileCarrier::SeedExport::open_source()const {
+  source_exact();
+  auto read_only=std::make_shared<ImmutableExportBacking>(
+      source_,authority_.source_extent,authority_.source_revision);
+  auto objects=PagedObjectStoreSnapshot::open(std::move(read_only),limits_);
+  objects.verify_all();
+  const auto mirror=objects.info();
+  if(!mirror.mirrored_payloads||mirror.degraded_roots||mirror.degraded_metadata||
+     mirror.degraded_payloads||mirror.generation!=accepted_.generation)
+    throw std::invalid_argument("export exact healthy mirror");
+  auto snapshot=NativeFilesystemSnapshot::open(std::move(objects));
+  snapshot.verify_all();verify_retired_binding(snapshot,seed_file_name,accepted_,true);
+  const auto root=snapshot.stat("");
+  if(!root.directory||!root.inode)throw std::invalid_argument("export singleton root");
+  const auto children=snapshot.list_inode_page(root.inode,{},2);
+  if(children.next||children.entries.size()!=1||children.entries.front().path!=seed_file_name||
+     children.entries.front().directory||children.entries.front().inode!=accepted_.inode)
+    throw std::invalid_argument("export exact singleton");
+  source_exact();return snapshot;
+}
+
+void FixedFileCarrier::SeedExport::stage(std::shared_ptr<StoreByteIo> empty_target) {
+  using State=FixedCarrierSeedExportState;
+  using Failure=FixedCarrierSeedExportFailure;
+  if(state_!=State::fresh)throw std::logic_error("export attempt already used");
+  state_=State::held;failure_=Failure::target_authority;
+  if(!empty_target||source_==empty_target||same_export_owner(source_,empty_target))
+    throw std::invalid_argument("export distinct empty target");
+  // No target metadata or I/O before the exact existing writer lease. The
+  // lease constructor checks empty extent, contract and backing health only
+  // after exclusive admission; another writer cannot be observed speculatively.
+  FixedCarrierSeedExportWriter writer_lease(empty_target);
+  const auto total=accepted_.data_bytes+trailer_bytes;
+  failure_=Failure::capacity;
+  if(authority_.target_capacity<total)throw std::invalid_argument("export raw target capacity");
+  failure_=Failure::source_preflight;
+  source_raw_=export_raw_digest(*source_,authority_.source_extent,authority_.source_revision);
+  {
+    const auto source=open_source();
+    if(export_logical(source,accepted_,[](auto,std::span<const std::byte>){})!=authority_.logical_digest)
+      throw std::invalid_argument("export previously accepted logical digest");
+  }
+  failure_=Failure::capacity;
+  empty_target->admit_write(total);
+  if(empty_target->extent()!=0||empty_target->backing_degraded())
+    throw std::runtime_error("export target changed during admission");
+  // The weak owner must expire before independent cold admission. This is
+  // not native handle closure or physical identity evidence by itself.
+  writer_=empty_target;
+  failure_=Failure::transfer;
+  {
+    const auto source=open_source();
+    const auto digest=export_logical(source,accepted_,[&](std::uint64_t at,std::span<const std::byte> bytes){
+      source_exact();
+      if(empty_target->extent()!=at||bytes.size()>total-at)
+        throw std::runtime_error("export target write frontier");
+      empty_target->write_exact(at,bytes);
+      if(empty_target->extent()!=at+bytes.size()||empty_target->backing_degraded())
+        throw std::runtime_error("export target write extent");
+      source_exact();
+    });
+    if(digest!=authority_.logical_digest||empty_target->extent()!=total)
+      throw std::runtime_error("export written logical digest");
+  }
+  failure_=Failure::barrier;
+  empty_target->flush();empty_target->verify_backing();
+  if(empty_target->extent()!=total||empty_target->backing_degraded())
+    throw std::runtime_error("export target barrier extent");
+  failure_=Failure::source_repeat;
+  {
+    const auto source=open_source();
+    if(export_logical(source,accepted_,[](auto,std::span<const std::byte>){})!=authority_.logical_digest||
+       export_raw_digest(*source_,authority_.source_extent,authority_.source_revision)!=source_raw_)
+      throw std::runtime_error("export source changed after write");
+  }
+  source_exact();failure_=Failure::none;state_=State::pending_cold;
+}
+
+void FixedFileCarrier::SeedExport::verify_cold(std::shared_ptr<const StoreByteIo> cold_target,
+    StoreIdentity target_owner,Digest target_backing,std::uint64_t cold_revision,
+    bool known_writer_retired) {
+  using State=FixedCarrierSeedExportState;
+  using Failure=FixedCarrierSeedExportFailure;
+  if(state_!=State::pending_cold)throw std::logic_error("export no pending cold candidate");
+  state_=State::held;failure_=Failure::cold_authority;
+  if(!known_writer_retired||!writer_.expired()||!cold_target||
+     same_export_owner(writer_,cold_target)||source_==cold_target||same_export_owner(source_,cold_target)||
+     target_owner!=authority_.target_owner||target_backing!=authority_.target_backing||!cold_revision)
+    throw std::invalid_argument("export cold target authority");
+  const auto total=accepted_.data_bytes+trailer_bytes;
+  const auto cold_exact=[&]{
+    cold_target->verify_backing();
+    if(cold_target->extent()!=total||cold_target->content_revision()!=cold_revision||
+       cold_target->backing_degraded())throw std::runtime_error("export cold target changed");
+  };
+  failure_=Failure::cold_verify;cold_exact();
+  {
+    const auto source=open_source();WholeSeedDigest cold_digest;
+    std::vector<std::byte> buffer(seed_piece_bytes);
+    const auto logical=export_logical(source,accepted_,[&](std::uint64_t at,std::span<const std::byte> bytes){
+      cold_exact();source_exact();
+      auto restored=std::span(buffer).first(bytes.size());
+      cold_target->read_exact(at,restored);cold_exact();source_exact();
+      if(!std::ranges::equal(restored,bytes))throw std::runtime_error("export independent cold bytes");
+      cold_digest.add(restored);
+    });
+    if(logical!=authority_.logical_digest||cold_digest.finish()!=authority_.logical_digest)
+      throw std::runtime_error("export independent cold digest");
+  }
+  if(export_raw_digest(*source_,authority_.source_extent,authority_.source_revision)!=source_raw_)
+    throw std::runtime_error("export final source changed");
+  source_exact();cold_exact();cold_revision_=cold_revision;
+  failure_=Failure::none;state_=State::verified;
+}
+
+std::optional<FixedCarrierSeedExportReceipt> FixedFileCarrier::SeedExport::take_verified()noexcept {
+  if(state_!=FixedCarrierSeedExportState::verified||consumed_)return {};
+  consumed_=true;
+  return FixedCarrierSeedExportReceipt{accepted_,authority_,source_raw_,
+      accepted_.data_bytes+trailer_bytes,cold_revision_};
+}
+
 // Use the already maintained NativeGroupMaintenance CPU path on a detached
 // candidate only. No replacement compression or provider-specific rules.
 FixedCarrierGroupedCopyReceipt FixedFileCarrier::group_retired_healthy(
