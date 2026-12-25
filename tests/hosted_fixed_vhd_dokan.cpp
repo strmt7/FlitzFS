@@ -430,6 +430,36 @@ class Mount final {
   ~Mount() { if(instance_) unknown_retirement(); } // Unknown lifetime: no callback object release.
   fs::path file()const {return directory_/L"carrier.vhd";}
   DokanFixedCarrier::Counters counters()const{return callback_.counters();}
+  // Select an exact previously acknowledged checkpoint, not whatever
+  // happens to be cold-readable after the sole controlled named failure.
+  // Call only after known detach and callback retirement. The trace is
+  // serialized with all carrier write/flush operations.
+  FixedCarrierBinding retired_fault_checkpoint(FixedCarrierBinding accepted) const {
+    const auto c=callback_.counters();
+    need(!instance_&&c.mounted&&c.unmounted&&!c.lifecycle_fault&&c.failed_flush==1&&
+         callback_.active_contexts()==0&&c.cleanup==c.close,"known retired fault authority");
+    const auto original=accepted;
+    bool failed=false, wrote=false;
+    for (const auto& t:callback_.trace()) {
+      if (t.operation!='W'&&t.operation!='F') continue;
+      if (t.status!=STATUS_SUCCESS) {
+        need(t.operation=='F'&&!failed&&t.status==STATUS_IO_DEVICE_ERROR&&
+             t.sequence==0&&t.generation==0,"only the intended failed named barrier");
+        failed=true;
+        continue;
+      }
+      need(!failed&&t.sequence>=accepted.sequence&&t.generation>=accepted.generation&&
+           t.transferred==t.requested,"ordered exact prior carrier receipt");
+      if (t.operation=='W'&&t.requested) wrote=true;
+      accepted.sequence=t.sequence;
+      accepted.generation=t.generation;
+    }
+    need(failed&&wrote&&accepted.sequence>original.sequence&&accepted.generation>original.generation,
+         "prior successful patch checkpoint before failed barrier");
+    std::cout<<"H2_FAULT_ACCEPTED sequence="<<accepted.sequence<<" generation="<<accepted.generation
+             <<" prior_receipt=YES failed_named_barrier=YES"<<std::endl;
+    return accepted;
+  }
   void retire(const char* role){
     need(instance_&&DokanRemoveMountPoint(directory_.c_str()),"normal exact outer unmount");
     need(DokanWaitForFileSystemClosed(instance_,30000)==WAIT_OBJECT_0&&!DokanIsFileSystemRunning(instance_),
@@ -488,13 +518,15 @@ class Mount final {
 };
 struct Resumed {
   std::shared_ptr<ObservedBacking> backing;
-  NativeFileSession session;
+  std::unique_ptr<FixedFileCarrier> carrier;
 };
 Resumed resume(const fs::path& p,const FixedCarrierBinding& bind){
   auto backing=std::make_shared<ObservedBacking>(reopen_store_file_for_hosted_test(p,fixture_contract));
-  auto writer=NativeFilesystemWriter::resume_closed_session(
-      PagedObjectStoreWriter::resume_healthy(backing,bind.image,bind.generation,limits,encoding));
-  return {backing,NativeFileSession::create(std::move(writer))};
+  // Use the independently qualified exact retired-checkpoint admission. It
+  // verifies the indexed native identity/sequence/inode/footer under the
+  // exclusive writer lease before any general native resume; no repair.
+  auto carrier=FixedFileCarrier::resume_retired_healthy(backing,internal_name,bind,limits,encoding);
+  return {std::move(backing),std::move(carrier)};
 }
 std::uint64_t number(std::wstring_view v){
   need(!v.empty()&&v.size()<=12,"geometry decimal");
@@ -565,7 +597,7 @@ int wmain(int argc,wchar_t** argv){
     phase="carrier-rw";
     {
       auto r=resume(backing,bind);
-      FixedFileCarrier carrier(std::move(r.session),internal_name,bind);
+      auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-rw");
       ConnectedDisk disk(mount.file(),id,false);
       bind_volume(volume,disk.disk(),offset,length);
@@ -606,7 +638,7 @@ int wmain(int argc,wchar_t** argv){
     need(cold.sequence==bind.sequence&&cold.generation==bind.generation,"exact retired generation");
     {
       auto r=resume(backing,cold);
-      FixedFileCarrier carrier(std::move(r.session),internal_name,cold);
+      auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
       ConnectedDisk disk(mount.file(),id,true);
       bind_volume(volume,disk.disk(),offset,length);
@@ -616,9 +648,10 @@ int wmain(int argc,wchar_t** argv){
       const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
     }
     phase="guest-visible-lower-refusal";
+    auto fault_accepted=bind;
     {
       auto r=resume(backing,bind);
-      FixedFileCarrier carrier(std::move(r.session),internal_name,bind);
+      auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-fault");
       ConnectedDisk disk(mount.file(),id,false);
       bind_volume(volume,disk.disk(),offset,length);
@@ -637,14 +670,17 @@ int wmain(int argc,wchar_t** argv){
       need(guest_refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&carrier.fenced()&&
           mount.counters().failed_flush==1,"failed lower named flush must reach guest");
       disk.detach();mount.retire("fault");
+      fault_accepted=mount.retired_fault_checkpoint(bind);
       // Fenced carrier cannot issue a close acknowledgement.
     }
     phase="cold-after-fault";
-    const auto recovered=cold_binding(backing,bind);
-    need(recovered.image==bind.image&&recovered.inode==bind.inode,"post-fault compressed identity");
+    const auto recovered=cold_binding(backing,fault_accepted);
+    need(recovered.image==fault_accepted.image&&recovered.inode==fault_accepted.inode&&
+         recovered.sequence==fault_accepted.sequence&&recovered.generation==fault_accepted.generation,
+         "exact post-fault previously acknowledged cold checkpoint");
     {
       auto r=resume(backing,recovered);
-      FixedFileCarrier carrier(std::move(r.session),internal_name,recovered);
+      auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
       ConnectedDisk disk(mount.file(),id,true);
       bind_volume(volume,disk.disk(),offset,length);
