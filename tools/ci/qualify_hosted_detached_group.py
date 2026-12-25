@@ -33,6 +33,58 @@ EXPORT_MARKER = (b"FLITZ_FS_FIXED_CARRIER_SEED_EXPORT_R1 raw_bytes=4195328 raw_w
                  b"verified=1 authority_refusals=22 partial_holds=2 cold_holds=7 source_unchanged=YES "
                  b"recovery_entitlement_required=NO one_shot=YES explicit_target=YES auto_switch=NO "
                  b"source_deleted=NO native=NO physical=NO\n")
+EXPORT_PHASES = (
+    "prepare-bytes",
+    "provision-source",
+    "provision-observe",
+    "constructor-zero-owner",
+    "constructor-same-owner",
+    "constructor-same-backing",
+    "constructor-zero-revision",
+    "constructor-zero-digest",
+    "constructor-source-capacity",
+    "constructor-data-geometry",
+    "missing-source",
+    "missing-target",
+    "same-target",
+    "shared-owner",
+    "active-lease-acquire",
+    "active-lease-conflict",
+    "active-lease-sticky",
+    "alias-census",
+    "nonempty-target",
+    "invalid-target-contract",
+    "authority-capacity",
+    "provider-capacity",
+    "wrong-sequence",
+    "wrong-trailer",
+    "wrong-logical-digest",
+    "source-read-refused",
+    "source-read-drift",
+    "degraded-prepare",
+    "degraded-observe",
+    "degraded-refuse",
+    "partial-write",
+    "partial-barrier",
+    "cold-writer-live-stage",
+    "cold-writer-live-verify",
+    "cold-unknown-close-stage",
+    "cold-unknown-close-verify",
+    "cold-wrong-owner-stage",
+    "cold-wrong-owner-verify",
+    "cold-wrong-backing-stage",
+    "cold-wrong-backing-verify",
+    "cold-wrong-revision-stage",
+    "cold-wrong-revision-verify",
+    "cold-corrupt-stage",
+    "cold-corrupt-verify",
+    "cold-source-drift-stage",
+    "cold-source-drift-verify",
+    "positive-stage",
+    "positive-cold",
+    "positive-one-shot",
+    "complete-census",
+)
 QUALIFICATION_CASES = {
     "group": ("--group-detached", MARKER, "GROUP_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_GROUP"),
     "seed-export": ("--export-seed", EXPORT_MARKER, "SEED_EXPORT_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_EXPORT"),
@@ -359,6 +411,42 @@ def qualification_controls():
             raise RuntimeError("unknown qualification case admitted")
     need(refused==8)
 
+def export_progress(raw):
+    # Accept only an exact complete prefix of the closed authored phase
+    # grammar, in one newline convention. Never print arbitrary child text.
+    if type(raw) is not bytes:
+        return None
+    for newline in (b"\n", b"\r\n"):
+        prefix=b""
+        if raw==prefix:
+            return 0,False
+        for index,name in enumerate(EXPORT_PHASES,1):
+            prefix+=b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+newline
+            if raw==prefix:
+                return index,False
+        marker=EXPORT_MARKER.replace(b"\n",newline)
+        if raw==prefix+marker:
+            return len(EXPORT_PHASES),True
+    return None
+
+def export_progress_controls():
+    need(len(EXPORT_PHASES)==50 and len(set(EXPORT_PHASES))==50)
+    positives=0
+    for newline in (b"\n",b"\r\n"):
+        lines=[b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+newline for name in EXPORT_PHASES]
+        for count in range(len(lines)+1):
+            need(export_progress(b"".join(lines[:count]))==(count,False))
+            positives+=1
+        completed=b"".join(lines)+EXPORT_MARKER.replace(b"\n",newline)
+        need(export_progress(completed)==(len(lines),True) and len(completed)<=4096)
+        positives+=1
+    line=lambda name:b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+b"\n"
+    first,second=line(EXPORT_PHASES[0]),line(EXPORT_PHASES[1])
+    refused=(first[:-1],second,first+first,first+second.replace(b"\n",b"\r\n"),
+             first+b"unexpected\n",EXPORT_MARKER,first+EXPORT_MARKER,first+b"\n",None)
+    need(positives==104 and all(export_progress(value) is None for value in refused))
+    print("SEED_EXPORT_PROGRESS_CONTROLS state=PASS positive=104 negative=9",flush=True)
+
 def direct_fixture(exe,work,expected_machine,exe_pin,case):
     # One selected authored process has no mount, user file or descendant
     # authority. Natural exact direct rc=0 and dual EOF required, not a
@@ -369,6 +457,17 @@ def direct_fixture(exe,work,expected_machine,exe_pin,case):
     print(f"{direct_role} rc={rc} dual_eof=YES stdout_bytes={out_bytes} stdout_sha256={digest(stdout)} "
           f"stderr_bytes={err_bytes} stderr_sha256={digest(stderr)} process_tree=UNASSESSED",flush=True)
     need(native_pe(exe,64*MIB,expected_machine,role="group-exe")==exe_pin)
+    progress=None
+    if case=="seed-export":
+        progress=export_progress(stdout)
+        if progress is None:
+            print("SEED_EXPORT_PROGRESS state=UNASSESSED",flush=True)
+        else:
+            count,marker=progress
+            last=EXPORT_PHASES[count-1] if count else "none"
+            following=EXPORT_PHASES[count] if count<len(EXPORT_PHASES) else "none"
+            print(f"SEED_EXPORT_PROGRESS state=EXACT_PREFIX completed={count} last={last} next={following} "
+                  f"complete_marker={'YES' if marker else 'NO'}",flush=True)
     if rc!=0 or stderr:
         # Fixed authored runtime-error text only; no arbitrary external
         # diagnostic, path or supplier stdout is included in this receipt.
@@ -378,7 +477,10 @@ def direct_fixture(exe,work,expected_machine,exe_pin,case):
                 +prefix+rb"[a-z -]+\r?\n",stderr):
             print(stderr.decode("ascii").strip(),flush=True)
         raise RuntimeError("direct fixture result HOLD")
-    need(stdout in (expected,expected.replace(b"\n",b"\r\n")) and out_bytes==len(stdout))
+    if case=="seed-export":
+        need(progress==(len(EXPORT_PHASES),True) and out_bytes==len(stdout))
+    else:
+        need(stdout in (expected,expected.replace(b"\n",b"\r\n")) and out_bytes==len(stdout))
     print(expected.decode("ascii"),end="",flush=True)
 
 def owner_context(environment):
@@ -425,6 +527,7 @@ def main():
     qualification_context_controls()
     case=e.get("FLITZ_QUALIFICATION_CASE","")
     RESULT_ROLE=selected_case(case)[3]
+    if case=="seed-export":export_progress_controls()
     checkout_role=qualification_context(e,case)
     need(checkout_role is not None)
     need(arch in PROFILES and e.get("RUNNER_ARCH")==arch)

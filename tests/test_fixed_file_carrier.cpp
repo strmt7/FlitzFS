@@ -1571,12 +1571,19 @@ void provision_seed() {
 }
 
 void export_seed() {
+  // Authored, bounded diagnostics only. A complete flush precedes the
+  // next admitted operation. Do not catch or downgrade native fast-fail.
+  const auto phase=[](std::string_view name){
+    std::cout<<"FLITZ_FS_SEED_EXPORT_PHASE "<<name<<'\n'<<std::flush;
+    require(static_cast<bool>(std::cout),"seed export phase stream");
+  };
   using Export=FixedFileCarrier::SeedExport;
   using State=FixedCarrierSeedExportState;
   using Failure=FixedCarrierSeedExportFailure;
   constexpr auto seed_data=data_bytes+512;
   constexpr auto total=seed_data+FixedFileCarrier::trailer_bytes;
   constexpr auto piece=FixedFileCarrier::seed_piece_bytes;
+  phase("prepare-bytes");
   Bytes original(static_cast<std::size_t>(total));
   copy_into(original,piece-19,data(65541,7112));
   copy_into(original,3ULL*piece+4099,data(32777,7113));
@@ -1587,9 +1594,11 @@ void export_seed() {
   auto native=std::make_shared<Ram>(Ram::FlushMode::written_ranges);
   native->failure_unit=4096;native->capacity=limits.maximum_physical_bytes;
   const auto seed_owner=identity();auto image_owner=seed_owner;image_owner[2]=std::byte{91};
+  phase("provision-source");
   const auto provision=FixedFileCarrier::provision_verified_seed(seed,native,
       FixedCarrierSeedBinding{seed_owner,17,seed_data,trailer,record_digest(original)},
       image_owner,limits,encoding);
+  phase("provision-observe");
   const auto accepted=provision.accepted;
   const auto native_bytes=native->durable_bytes();
   require(!native_bytes.empty()&&native->durable_matches_live()&&seed->bytes()==original&&
@@ -1627,23 +1636,34 @@ void export_seed() {
     require(input->reads==0,"export invalid constructor read source");
     unmodified(input);++admission;
   };
+  phase("constructor-zero-owner");
   auto bad=authority;bad.source_owner={};denied_constructor(accepted,bad);
+  phase("constructor-same-owner");
   bad=authority;bad.target_owner=bad.source_owner;denied_constructor(accepted,bad);
+  phase("constructor-same-backing");
   bad=authority;bad.target_backing=bad.source_backing;denied_constructor(accepted,bad);
+  phase("constructor-zero-revision");
   bad=authority;bad.source_revision=0;denied_constructor(accepted,bad);
+  phase("constructor-zero-digest");
   bad=authority;bad.logical_digest={};denied_constructor(accepted,bad);
+  phase("constructor-source-capacity");
   bad=authority;bad.source_extent=limits.maximum_physical_bytes+1;denied_constructor(accepted,bad);
+  phase("constructor-data-geometry");
   auto wrong=accepted;wrong.data_bytes=data_bytes-512;denied_constructor(wrong,authority);
   {
     auto input=source();auto target=blank();
+    phase("missing-source");
     rejects<std::invalid_argument>([&]{Export attempt({},accepted,authority,limits);},
         "export missing source constructed");++admission;
+    phase("missing-target");
     Export no_target(input,accepted,authority,limits);
     rejects<std::invalid_argument>([&]{no_target.stage({});},"export missing target");
     no_retry(no_target,target);++admission;
+    phase("same-target");
     Export same(input,accepted,authority,limits);
     rejects<std::invalid_argument>([&]{same.stage(input);},"export same target");
     no_retry(same,target);++admission;
+    phase("shared-owner");
     Export shared(input,accepted,authority,limits);
     auto alias=std::shared_ptr<StoreByteIo>(input,target.get());
     rejects<std::invalid_argument>([&]{shared.stage(alias);},"export same owner alias");
@@ -1668,21 +1688,25 @@ void export_seed() {
        protected:
         bool allows_writer()const noexcept override{++lease_gates;return true;}
       };
+      phase("active-lease-acquire");
       auto active=std::make_shared<LeaseProbe>();
       FixedCarrierSeedExportWriter owned(active);
       require(active->lease_gates==1&&active->metadata==3&&active->io==0,
           "export active writer exact admitted observations");
+      phase("active-lease-conflict");
       Export conflict(input,accepted,authority,limits);
       rejects<std::invalid_argument>([&]{conflict.stage(active);},"export active target writer lease");
       require(conflict.failure()==Failure::target_authority&&active->lease_gates==2&&
           active->metadata==3&&active->io==0&&input->reads==0,
           "export active writer observed target without lease");
+      phase("active-lease-sticky");
       rejects<std::logic_error>([&]{conflict.stage(active);},"export active writer held successor");
       no_retry(conflict,target);
       require(active->lease_gates==2&&active->metadata==3&&active->io==0,
           "export active writer held successor observed target");
       ++admission;
     }
+    phase("alias-census");
     require(input->reads==0&&target->calls==0&&target->extent()==0,"export early alias/source reads");
     unmodified(input);
   }
@@ -1697,37 +1721,49 @@ void export_seed() {
     no_retry(attempt,target);unmodified(input);++admission;
   };
   {
+    phase("nonempty-target");
     auto target=blank();target->live.resize(1);
     denied_stage(accepted,authority,source(),target);
+    phase("invalid-target-contract");
     target=blank();target->failure_unit=0;
     denied_stage(accepted,authority,source(),target);
+    phase("authority-capacity");
     bad=authority;bad.target_capacity=total-1;
     denied_stage(accepted,bad,source(),blank());
+    phase("provider-capacity");
     target=blank();target->capacity=total-1;
     denied_stage(accepted,authority,source(),target);
+    phase("wrong-sequence");
     wrong=accepted;++wrong.sequence;
     denied_stage(wrong,authority,source(),blank());
+    phase("wrong-trailer");
     wrong=accepted;wrong.trailer[0]^=std::byte{1};
     denied_stage(wrong,authority,source(),blank());
+    phase("wrong-logical-digest");
     bad=authority;bad.logical_digest[0]^=std::byte{1};
     denied_stage(accepted,bad,source(),blank());
+    phase("source-read-refused");
     auto input=source();input->refuse_read=1;
     denied_stage(accepted,authority,input,blank());
+    phase("source-read-drift");
     input=source();input->drift_read=1;
     denied_stage(accepted,authority,input,blank());
   }
   // Real modeled healthy-mirror boundary, not a synthetic boolean waiver.
   {
+    phase("degraded-prepare");
     auto damaged=native_bytes;
     const auto at=accepted.generation%2==0?4096U:0U;
     require(at+4096U<=damaged.size(),"export degraded root geometry");
     std::ranges::fill(std::span(damaged).subspan(at,4096U),std::byte{});
     auto independent=cold_backing(damaged);
+    phase("degraded-observe");
     auto objects=PagedObjectStoreSnapshot::open(independent,limits);
     objects.verify_all();
     require(objects.info().mirrored_payloads&&objects.info().degraded_roots&&
         objects.info().generation==accepted.generation,"export degraded exact source fixture");
     auto input=std::make_shared<ProvisionSeed>(damaged);
+    phase("degraded-refuse");
     auto pin=authority;pin.source_extent=damaged.size();
     auto target=blank();Export attempt(input,accepted,pin,limits);
     rejects<std::exception>([&]{attempt.stage(target);},"export degraded source admitted");
@@ -1736,6 +1772,7 @@ void export_seed() {
     no_retry(attempt,target);++admission;
   }
   for(const auto cut:{std::size_t{0},std::size_t{6}}){
+    phase(cut==0?"partial-write":"partial-barrier");
     auto input=source();auto target=blank();
     target->fail_at=cut;target->failure=cut==0?1:0;
     Export attempt(input,accepted,authority,limits);
@@ -1751,8 +1788,19 @@ void export_seed() {
   // real file retirement, native mount, or power-loss claim is made.
   enum class ColdCase { writer_live, unknown_close, wrong_owner, wrong_backing,
                         wrong_revision, corrupt, source_drift };
+  constexpr std::array<std::pair<std::string_view,std::string_view>,7> cold_phases{{
+    {"cold-writer-live-stage","cold-writer-live-verify"},
+    {"cold-unknown-close-stage","cold-unknown-close-verify"},
+    {"cold-wrong-owner-stage","cold-wrong-owner-verify"},
+    {"cold-wrong-backing-stage","cold-wrong-backing-verify"},
+    {"cold-wrong-revision-stage","cold-wrong-revision-verify"},
+    {"cold-corrupt-stage","cold-corrupt-verify"},
+    {"cold-source-drift-stage","cold-source-drift-verify"}}};
   for(const auto defect:{ColdCase::writer_live,ColdCase::unknown_close,ColdCase::wrong_owner,
       ColdCase::wrong_backing,ColdCase::wrong_revision,ColdCase::corrupt,ColdCase::source_drift}){
+    const auto phase_index=static_cast<std::size_t>(defect);
+    require(phase_index<cold_phases.size(),"seed export phase index");
+    phase(cold_phases[phase_index].first);
     auto input=source();auto target=blank();
     Export attempt(input,accepted,authority,limits);
     attempt.stage(target);
@@ -1767,6 +1815,7 @@ void export_seed() {
     const auto owner=defect==ColdCase::wrong_owner?original_owner:target_owner;
     const auto backing=defect==ColdCase::wrong_backing?source_backing:target_backing;
     const auto revision=defect==ColdCase::wrong_revision?18U:17U;
+    phase(cold_phases[phase_index].second);
     rejects<std::exception>([&]{attempt.verify_cold(reader,owner,backing,revision,
         defect!=ColdCase::unknown_close);},"export wrong independent cold accepted");
     auto unused=blank();no_retry(attempt,unused);
@@ -1776,6 +1825,7 @@ void export_seed() {
     unmodified(input);++cold_holds;
   }
 
+  phase("positive-stage");
   auto input=source();auto target=blank();Export attempt(input,accepted,authority,limits);
   attempt.stage(target);
   require(attempt.state()==State::pending_cold&&attempt.failure()==Failure::none&&!attempt.take_verified()&&
@@ -1783,6 +1833,7 @@ void export_seed() {
       target->durable_matches_live(),"export exact staged raw target");
   const auto durable=target->durable_bytes();target.reset();
   auto reader=std::make_shared<ProvisionSeed>(durable);
+  phase("positive-cold");
   attempt.verify_cold(reader,target_owner,target_backing,17,true);
   const auto receipt=attempt.take_verified();
   require(attempt.state()==State::verified&&attempt.failure()==Failure::none&&receipt&&
@@ -1795,6 +1846,7 @@ void export_seed() {
       receipt->source_backing_digest==record_digest(native_bytes)&&receipt->target_extent==total&&
       receipt->cold_revision==17&&!attempt.take_verified()&&reader->bytes()==original&&
       reader->mutation_attempts==0&&reader->reads==6,"export exact one-shot verified cold receipt");
+  phase("positive-one-shot");
   auto extra=blank();
   rejects<std::logic_error>([&]{attempt.stage(extra);},"verified export allowed successor");
   rejects<std::logic_error>([&]{attempt.verify_cold(reader,target_owner,target_backing,17,true);},
@@ -1802,6 +1854,7 @@ void export_seed() {
   require(extra->calls==0&&attempt.state()==State::verified&&!attempt.take_verified(),
       "verified export historical receipt changed");
   unmodified(input);
+  phase("complete-census");
   require(admission==22&&partial==2&&cold_holds==7,"export complete refusal census");
   std::cout<<"FLITZ_FS_FIXED_CARRIER_SEED_EXPORT_R1 raw_bytes="<<total
            <<" raw_writes=6 barriers=1 cold_reads=6 verified=1 authority_refusals="<<admission
