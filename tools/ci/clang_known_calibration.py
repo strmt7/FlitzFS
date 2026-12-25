@@ -41,13 +41,28 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
-PUSH_GATE = (11823, "863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e")
+PUSH_GATE = (11966, "0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025")
 CASES = (
     ("known.c", b"int flitz_known_null(void) {\n    int *p = 0;\n    return *p;\n}\n", "c17", True),
     ("clean.c", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c17", False),
     ("known.cpp", b"int flitz_known_null() {\n    int *p = nullptr;\n    return *p;\n}\n", "c++20", True),
     ("clean.cpp", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c++20", False),
+    ("nested-known.cpp", b'#include "nested-known-outer.hpp"\nint flitz_known_nested() { return flitz_nested_null(); }\n', "c++20", True),
+    ("nested-clean.cpp", b'#include "nested-clean-outer.hpp"\nint flitz_clean_nested(int x) { return flitz_nested_clean(x); }\n', "c++20", False),
 )
+NESTED_HEADERS = {
+    "nested-known.cpp": (
+        ("nested-known-outer.hpp", b'#include "nested-known-inner.hpp"\n'),
+        ("nested-known-inner.hpp", b"inline int flitz_nested_null() {\n    int *p = nullptr;\n    return *p;\n}\n"),
+    ),
+    "nested-clean.cpp": (
+        ("nested-clean-outer.hpp", b'#include "nested-clean-inner.hpp"\n'),
+        ("nested-clean-inner.hpp", b"inline int flitz_nested_clean(int x) {\n    const int *p = &x;\n    return *p;\n}\n"),
+    ),
+}
+KNOWN_NESTED_POSITIVE = "nested-known.cpp"
+INCLUDE_HEADER = re.compile(r"In file included from ([^:\r\n]+):([1-9][0-9]{0,8}):")
+DIRECT_INCLUDE = re.compile(rb'[ \t]*#[ \t]*include[ \t]+"([A-Za-z0-9._+@=,/-]+)"[ \t]*(?://[^\r\n]*)?')
 
 
 # Public progress and terminal diagnostics are restricted to original fixed
@@ -84,6 +99,10 @@ PHASES = frozenset((
     "case-2-report",
     "case-3-run",
     "case-3-report",
+    "case-4-run",
+    "case-4-report",
+    "case-5-run",
+    "case-5-report",
     "reconciliation",
     "final-custody",
     "private-receipt",
@@ -174,7 +193,7 @@ def mark_phase(phase):
     global CURRENT_PHASE
     need(type(phase) is str and phase in PHASES, "closed label")
     CURRENT_PHASE = phase
-    print("CLANG_CALIBRATION_R4 state=STARTED repository_coverage=UNASSESSED phase=" + phase, flush=True)
+    print("CLANG_CALIBRATION_R6 state=STARTED repository_coverage=UNASSESSED phase=" + phase, flush=True)
 
 
 def hold_marker(phase, error):
@@ -199,7 +218,7 @@ def hold_marker(phase, error):
         reason = "runtime-or-stock-guard"
     else:
         reason = "unexpected"
-    return ("CLANG_CALIBRATION_R4 state=HOLD repository_coverage=UNASSESSED phase=" +
+    return ("CLANG_CALIBRATION_R6 state=HOLD repository_coverage=UNASSESSED phase=" +
             phase + " reason=" + reason)
 
 
@@ -463,13 +482,70 @@ def actor_path(root, name, files):
     return alias
 
 
-def textminimal_join(raw, gate, banner, stdout, stderr, aliases):
+def known_material(work, name, body):
+    """Original authored case sources only, including exact nested headers."""
+    role = {str(work/name):body}
+    for leaf, content in NESTED_HEADERS.get(name, ()):
+        need(str(work/leaf) not in role, "known source changed")
+        role[str(work/leaf)] = content
+    return role
+
+
+def include_context(main, bodies, all_paths, roots):
+    label = "textminimal producer consistency"
+    def abs_path(path):
+        return (type(path) is str and path.startswith("/") and len(path) <= 4096
+                and re.fullmatch(r"/[A-Za-z0-9._+@=,/-]+", path) is not None
+                and all(part not in ("", ".", "..") for part in path[1:].split("/")))
+    need(type(bodies) is dict and type(all_paths) is set and type(roots) is list
+         and abs_path(main) and main in bodies and 0 < len(bodies) <= 32768
+         and 0 < len(all_paths) <= 32768 and set(bodies) <= all_paths
+         and all(abs_path(path) for path in all_paths)
+         and all(abs_path(path) for path in roots) and len(roots) <= 64
+         and len(set(roots)) == len(roots)
+         and all(type(body) is bytes and 0 < len(body) <= FILE_CAP for body in bodies.values())
+         and sum(map(len, bodies.values())) <= 64*MIB, label)
+    return {"main":main,"bodies":bodies,"all_paths":all_paths,"roots":roots}
+
+
+def verify_include_chain(context, frames, warning_path):
+    """Require ordered direct project include edges, never discard unknown text.
+
+    The exact LLVM text renderer recursively prints parent include locations
+    before the warning. Only a source-bound, unambiguous quoted include in
+    the physically enrolled closure is accepted; no macro/module/system
+    stack, unobserved path, arbitrary context, or ambiguous resolution.
+    """
+    label = "textminimal producer consistency"
+    need(type(context) is dict and set(context) == {"main","bodies","all_paths","roots"}, label)
+    ctx = include_context(context["main"],context["bodies"],context["all_paths"],context["roots"])
+    need(type(frames) is list and 0 < len(frames) <= 64 and frames[0][0] == ctx["main"], label)
+    paths = [path for path, number in frames] + [warning_path]
+    need(len(paths) == len(set(paths)) and all(path in ctx["bodies"] for path in paths), label)
+    for (parent, number), child in zip(frames,paths[1:],strict=True):
+        lines = ctx["bodies"][parent].split(b"\n")
+        need(type(number) is int and 1 <= number <= len(lines), label)
+        line = lines[number-1]
+        if line.endswith(b"\r"):
+            line = line[:-1]
+        match = DIRECT_INCLUDE.fullmatch(line)
+        need(match is not None, label)
+        relative = match[1].decode("ascii","strict")
+        need(not relative.startswith("/") and all(part not in ("", ".", "..") for part in relative.split("/")), label)
+        options = {str(Path(parent).parent/relative), *(str(Path(root)/relative) for root in ctx["roots"])}
+        present = options & ctx["all_paths"]
+        need(present == {child}, label)
+    return True
+
+
+def textminimal_join(raw, gate, banner, stdout, stderr, aliases, context=None):
     """Private exact TextMinimal warning/SARIF producer consistency.
 
     LLVM23.1.8 creates both consumers. The driver presentation switch disables
-    carets/snippets AND the compiler diagnostic summary, not warning headers.
-    Short and verbose descriptions can differ; require exact observed equality
-    here, not a coordinate-only guess. No exception includes producer text.
+    carets/snippets AND the compiler diagnostic summary, not warning headers
+    or source inclusion frames. The original warning/checker/message and
+    coordinate multiset remains exact; only separately verified inclusion
+    context is admitted. No exception includes producer text.
     """
     label = "textminimal producer consistency"
     need(type(stdout) is bytes and not stdout and type(stderr) is bytes
@@ -499,6 +575,14 @@ def textminimal_join(raw, gate, banner, stdout, stderr, aliases):
         expected[(decoded,region["startLine"],region["startColumn"],rule,message["text"])] += 1
     need(sum(expected.values()) == summary["findings"] <= 65536, label)
     actual = Counter()
+    include_frames = 0
+    include_chains = 0
+    reused_context = 0
+    pending = []
+    active = None
+    if context is not None:
+        context = include_context(context["main"],context["bodies"],context["all_paths"],context["roots"])
+        need(set(context["bodies"]) <= paths, label)
     if stderr:
         value = stderr.decode("utf-8","strict")
         need(value.endswith("\n"), label)
@@ -507,18 +591,41 @@ def textminimal_join(raw, gate, banner, stdout, stderr, aliases):
         pattern = re.compile(r"([^:\r\n]+):([1-9][0-9]{0,8}):([1-9][0-9]{0,8}): warning: (.+) \[([A-Za-z0-9._-]{1,128})\]")
         for line in lines:
             need(0 < len(line) <= 8448 and line.isprintable(), label)
+            frame = INCLUDE_HEADER.fullmatch(line)
+            if frame is not None:
+                need(context is not None and frame[1] in aliases and len(pending) < 64, label)
+                pending.append((aliases[frame[1]],int(frame[2])))
+                continue
             h = pattern.fullmatch(line)
             need(h is not None, label)
             path,lin,col,message,rule = h.groups()
             need(path in aliases and 0 < len(message) <= 4096, label)
-            actual[(aliases[path],int(lin),int(col),rule,message)] += 1
-    need(actual == expected, label)
+            canonical = aliases[path]
+            if pending:
+                need(verify_include_chain(context,pending,canonical), label)
+                include_frames += len(pending)
+                include_chains += 1
+                active = canonical
+                pending = []
+            elif context is not None:
+                if canonical == context["main"]:
+                    active = None
+                else:
+                    # LLVM suppresses repeated include stacks at the same
+                    # inclusion location; only a previously verified same-role
+                    # context may support a subsequent exact warning header.
+                    need(active == canonical, label)
+                    reused_context += 1
+            actual[(canonical,int(lin),int(col),rule,message)] += 1
+    need(not pending and actual == expected, label)
     return {"state":"OBSERVED_TEXTMINIMAL_SARIF_JOIN","warning_headers":sum(actual.values()),
+            "include_context_frames":include_frames,"include_context_chains":include_chains,
+            "reused_include_context":reused_context,
             "presentation":"NO_CARET_SUMMARY","stdout":gate.identity(stdout),
             "stderr":gate.identity(stderr),"report":gate.identity(raw),"repository_coverage":"UNASSESSED"}
 
 
-def case_result(raw, gate, banner, source, positive):
+def case_result(raw, gate, banner, source, positive, material=None):
     counts = gate.report(raw, banner)
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=gate.unique, parse_constant=gate.refuse_constant)
     run = doc["runs"][0]
@@ -527,22 +634,52 @@ def case_result(raw, gate, banner, source, positive):
         need(counts["findings"] == counts["rules"] == counts["artifacts"] == 0 and not results,
              "clean control has findings or artifacts")
         return counts
-    need(counts["findings"] == counts["rules"] == counts["artifacts"] == 1 and len(results) == 1
+    nested = source.name == KNOWN_NESTED_POSITIVE
+    need(counts["findings"] == counts["rules"] == 1 and len(results) == 1
+         and (1 <= counts["artifacts"] <= len(material) if nested and type(material) is dict else counts["artifacts"] == 1)
          and results[0]["ruleId"] == "core.NullDereference", "known null dereference absent")
     physical = results[0]["locations"][0]["physicalLocation"]
     need(type(physical["region"]["startLine"]) is int and physical["region"]["startLine"] == 3,
          "known finding location")
     artifact = physical["artifactLocation"]
     uri = artifact["uri"]
-    location = run["artifacts"][0]["location"]
-    need(type(uri) is str and location["uri"] == uri, "known artifact URI")
-    if "index" in artifact:
-        need(type(artifact["index"]) is int and artifact["index"] == 0, "finding artifact index")
-    if "index" in location:
-        need(type(location["index"]) is int and location["index"] == 0, "artifact index")
+    if nested:
+        need(type(material) is dict and str(source) in material, "known finding source")
+        expected = source.parent/"nested-known-inner.hpp"
+        artifacts = {}
+        names = set()
+        indices = set()
+        for row in run["artifacts"]:
+            location = row["location"]
+            link = location["uri"]
+            parsed = urlsplit(link)
+            name = unquote(parsed.path,errors="strict")
+            need(parsed.scheme == "file" and not parsed.netloc and not parsed.query and not parsed.fragment
+                 and name in material and name not in names and link==Path(name).as_uri()
+                 and link not in artifacts, "known artifact URI")
+            names.add(name)
+            if "index" in location:
+                index = location["index"]
+                need(type(index) is int and 0 <= index < counts["artifacts"] and index not in indices, "artifact index")
+                indices.add(index)
+            artifacts[link] = location
+        need(uri in artifacts and (not indices or len(indices)==counts["artifacts"]), "known artifact URI")
+        location = artifacts[uri]
+        if "index" in artifact:
+            need(type(artifact["index"]) is int and artifact["index"] == location.get("index"), "finding artifact index")
+        else:
+            need("index" not in location, "finding artifact index")
+    else:
+        expected = source
+        location = run["artifacts"][0]["location"]
+        need(type(uri) is str and location["uri"] == uri, "known artifact URI")
+        if "index" in artifact:
+            need(type(artifact["index"]) is int and artifact["index"] == 0, "finding artifact index")
+        if "index" in location:
+            need(type(location["index"]) is int and location["index"] == 0, "artifact index")
     parsed = urlsplit(uri)
     need(parsed.scheme == "file" and not parsed.netloc and not parsed.query and not parsed.fragment
-         and Path(unquote(parsed.path)) == source, "known finding source")
+         and Path(unquote(parsed.path)) == expected, "known finding source")
     return counts
 
 
@@ -602,7 +739,7 @@ def main():
     archive, llvm_download = fetch(stock, work, "llvm.tar.zst", LLVM)
     mark_phase("gh-extract")
     gh, gh_roles = extract_gh(stock, gh_archive, work)
-    receipt = {"schema": "flitz-clang-calibration-private/1", "head": head, "run": run_id, "attempt": 1,
+    receipt = {"schema": "flitz-clang-calibration-private/2", "head": head, "run": run_id, "attempt": 1,
                "gh_release": GH, "llvm_release": LLVM, "gh_files": gh_roles, "downloads": [gh_download,bundle_download,llvm_download],
                "commands": [], "cases": [], "coverage": "UNASSESSED", "push_admission": push_receipt}
     mark_phase("gh-version")
@@ -644,7 +781,9 @@ def main():
     for i, (name, body, standard, positive) in enumerate(CASES):
         mark_phase("case-" + str(i) + "-run")
         source = work / name
-        save(source, body)
+        materials = known_material(work,name,body)
+        for path,content in materials.items():
+            save(Path(path),content)
         actor = "clang" if name.endswith(".c") else "clang++"
         report = work / ("case-" + str(i) + ".sarif")
         need(not os.path.lexists(report), "fresh SARIF role")
@@ -657,9 +796,13 @@ def main():
         need(result["rc"] == 0 and result["reason"] == "natural", "known case process")
         mark_phase("case-" + str(i) + "-report")
         raw_identity, raw = exact(report, FILE_CAP, True)
-        counts = case_result(raw, gate, banners[actor], source, positive)
-        textual = textminimal_join(raw, gate, banners[actor], sout, serr, {str(source):str(source)})
-        need(textual["warning_headers"] == int(positive), "textminimal producer consistency")
+        counts = case_result(raw, gate, banners[actor], source, positive, materials)
+        context = include_context(str(source),materials,set(materials),[])
+        textual = textminimal_join(raw, gate, banners[actor], sout, serr, {p:p for p in materials}, context)
+        need(textual["warning_headers"] == int(positive)
+             and textual["include_context_frames"] == (2 if name == KNOWN_NESTED_POSITIVE else 0)
+             and textual["include_context_chains"] == int(name == KNOWN_NESTED_POSITIVE)
+             and not textual["reused_include_context"], "textminimal producer consistency")
         role = {"source": str(source), "target": "known-calibration", "object": str(work / ("never-built-" + str(i) + ".o")),
                 "report": str(report)}
         need(not os.path.lexists(Path(role["object"])), "unexpected object")
@@ -668,17 +811,19 @@ def main():
                             "stdout": result["stdout"], "stderr": result["stderr"], "raw": raw_identity})
         report_bytes[role["report"]] = raw
         diagnostics += int(bool(result["stdout"]["bytes"] or result["stderr"]["bytes"]))
+        material_receipt = {p:gate.identity(b) for p,b in materials.items()}
         receipt["cases"].append({"role": role, "source": gate.identity(body), "positive": positive,
-                                 "counts": counts, "report": raw_identity, "textminimal": textual})
-        need(exact(source, len(body)) == gate.identity(body), "known source changed")
+                                 "materials":material_receipt,"counts": counts, "report": raw_identity, "textminimal": textual})
+        need(all(exact(Path(p),len(b)) == material_receipt[p] for p,b in materials.items()), "known source changed")
     mark_phase("reconciliation")
     gate_receipt = gate.reconcile({"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
                                    "selected_units": len(selected), "rows": selected},
                                   report_rows, report_bytes, banners["clang"])
     counts = gate_receipt["summary"]
-    need(counts["selected"] == counts["completed_reports"] == 4 and counts["reported_findings"] == 2
-         and counts["failed_or_held"] == 0 and counts["reports_with_diagnostics"] == diagnostics == 2
-         and sum(c["textminimal"]["warning_headers"] for c in receipt["cases"]) == 2,
+    need(counts["selected"] == counts["completed_reports"] == 6 and counts["reported_findings"] == 3
+         and counts["failed_or_held"] == 0 and counts["reports_with_diagnostics"] == diagnostics == 3
+         and sum(c["textminimal"]["warning_headers"] for c in receipt["cases"]) == 3
+         and sum(c["textminimal"]["include_context_frames"] for c in receipt["cases"]) == 2,
          "known corpus report reconciliation")
     mark_phase("final-custody")
     need(inventory(llvm_root, extracted) == files and exact(archive, LLVM[1]) ==
@@ -687,8 +832,8 @@ def main():
     receipt["reports"] = gate_receipt
     mark_phase("private-receipt")
     save_json(work / "private-receipt.json", receipt)
-    print("CLANG_CALIBRATION_R4 reports=4 known_positive=2 known_clean=2 findings=2 "
-          f"diagnostic_reports={diagnostics} textminimal_joined=4 warning_headers=2 presentation=NO_CARET_SUMMARY "
+    print("CLANG_CALIBRATION_R6 reports=6 known_positive=3 known_clean=3 findings=3 "
+          f"diagnostic_reports={diagnostics} textminimal_joined=6 warning_headers=3 include_context_frames=2 presentation=NO_CARET_SUMMARY "
           "source_execution=NO repository_coverage=UNASSESSED")
 
 

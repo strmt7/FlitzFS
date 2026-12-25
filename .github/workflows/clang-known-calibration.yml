@@ -1,6 +1,6 @@
 name: Clang known-case calibration
 
-# This public-hosted manual lane qualifies only four authored analyzer cases.
+# This public-hosted manual lane qualifies only six authored analyzer cases, including nested headers.
 # No source-scan, CodeQL substitute, release artifact or clean-repository claim.
 on:
   workflow_dispatch:
@@ -74,8 +74,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (32178, "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"),
-              "tools/ci/test_clang_known_calibration.py": (12810, "09a6ee90bb93c57d156b8f2a568cd473393191da8f6ee3f31f4e18b2c0b48b3e"),
+              "tools/ci/clang_known_calibration.py": (40122, "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "d0e5b8a94f8e26ec38fdefbfb6f29098fd8135c65aa319ce642ba79825dfb481"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -90,7 +90,7 @@ jobs:
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
-      - name: Verify publisher attestation and run four freestanding known cases
+      - name: Verify publisher attestation and run six exact known cases including nested headers
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,7 +105,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 32178 and hashlib.sha256(raw).hexdigest() == "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"
+          assert len(raw) == 40122 and hashlib.sha256(raw).hexdigest() == "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
