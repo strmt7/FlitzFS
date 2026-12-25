@@ -4,6 +4,7 @@
 #include "new_file_writer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <exception>
@@ -26,6 +27,51 @@
 #endif
 
 namespace {
+// Render the complete exception at its terminal boundary, without changing
+// arguments, paths or failure classes. Preserve ordinary UTF-8 bytes and
+// escape both ASCII controls and literal \xHH markers exactly once.
+void report_cli_error(std::string_view text) {
+  constexpr std::size_t maximum = 1024U * 1024U;
+  constexpr char hex[] = "0123456789ABCDEF";
+  const auto is_hex = [](char ch) noexcept {
+    return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F') ||
+           (ch >= 'a' && ch <= 'f');
+  };
+  std::cerr << "ERROR: ";
+  if (text.size() > maximum) {
+    std::cerr << "[over-budget diagnostic text omitted]\n";
+    return;
+  }
+  // No allocation in the exception path, and bounded writes instead of a
+  // separate unit-buffered stream flush for each input byte.
+  std::array<char, 4096> buffer{};
+  std::size_t used = 0;
+  const auto flush = [&] {
+    if (used != 0) {
+      std::cerr.write(buffer.data(), static_cast<std::streamsize>(used));
+      used = 0;
+    }
+  };
+  const auto append = [&](char ch) {
+    if (used == buffer.size()) flush();
+    buffer[used++] = ch;
+  };
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    const auto byte = static_cast<unsigned char>(text[i]);
+    const bool marker = text.size() - i >= 4U && text[i] == '\\' &&
+        text[i + 1U] == 'x' && is_hex(text[i + 2U]) && is_hex(text[i + 3U]);
+    if (byte < 0x20U || byte == 0x7FU || marker) {
+      append('\\');
+      append('x');
+      append(hex[byte >> 4U]);
+      append(hex[byte & 0x0FU]);
+    } else {
+      append(text[i]);
+    }
+  }
+  flush();
+  std::cerr.put('\n');
+}
 // Windows argv is converted from UTF-16 once; paths must then be interpreted as
 // UTF-8 rather than through the machine's active ANSI code page.
 // POSIX native filenames retain their original bytes, including non-UTF-8 names.
@@ -401,7 +447,7 @@ int run_cli(int argc, const char* const* argv) {
     usage();
     return 2;
   } catch (const std::exception& e) {
-    std::cerr << "ERROR: " << e.what() << "\n";
+    report_cli_error(e.what());
     return 1;
   }
 }
@@ -429,7 +475,7 @@ int wmain(int argc, wchar_t** argv) {
     for (const auto& argument : arguments) pointers.push_back(argument.c_str());
     return run_cli(argc, pointers.data());
   } catch (const std::exception& error) {
-    std::cerr << "ERROR: " << error.what() << "\n";
+    report_cli_error(error.what());
     return 1;
   }
 }
