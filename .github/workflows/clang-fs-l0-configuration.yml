@@ -11,9 +11,12 @@ on:
       - 'LICENSING.md'
       - 'tools/ci/clang_fs_l0_analyzer.py'
       - 'tools/ci/clang_fs_l0_configure.py'
+      - 'tools/ci/clang_fs_l0_policy.json'
+      - 'tools/ci/clang_fs_l0_profile.py'
       - 'tools/ci/clang_known_calibration.py'
       - 'tools/ci/clang_public_push_gate.py'
       - 'tools/ci/test_clang_fs_l0_analyzer.py'
+      - 'tools/ci/test_clang_fs_l0_profile.py'
       - 'tools/ci/test_clang_known_calibration.py'
       - 'tools/ci/test_clang_public_push_gate.py'
   workflow_dispatch:
@@ -70,12 +73,12 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
-            printf '%s\n' 'CLANG_FS_L0_CONFIG_R5 state=HOLD phase=head repository_coverage=UNASSESSED' >&2
+            printf '%s\n' 'CLANG_FS_L0_CONFIG_R6 state=HOLD phase=head repository_coverage=UNASSESSED' >&2
             exit 78
           fi
           case "$ANALYSIS_SELECTION" in
             off|pilot|0|1|2|3|4|5|6|7) ;;
-            *) printf '%s\n' 'CLANG_FS_L0_ANALYZER_R3 state=HOLD phase=selection repository_coverage=UNASSESSED' >&2; exit 78 ;;
+            *) printf '%s\n' 'CLANG_FS_L0_ANALYZER_R4 state=HOLD phase=selection repository_coverage=UNASSESSED' >&2; exit 78 ;;
           esac
       - name: Checkout reviewed public calibration and configuration source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -132,8 +135,8 @@ jobs:
           assert sys.version_info[:3] == (3, 15, 3)
           assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
           paths = {
-              "tools/ci/clang_public_push_gate.py": (11347, "c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01"),
-              "tools/ci/test_clang_public_push_gate.py": (5326, "b0129463673837958c1ff1ab10466e17bfde1881c6653542806a38ab07d434ea"),
+              "tools/ci/clang_public_push_gate.py": (11470, "b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878"),
+              "tools/ci/test_clang_public_push_gate.py": (5326, "35db81649c6ca4aa5a34fcc415642ecd4f286d2157214bf6905ae86ee2f5bb09"),
           }
           bodies = {}
           for name, identity in paths.items():
@@ -157,7 +160,7 @@ jobs:
                   print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
                   raise SystemExit(78) from None
               assert result["result"]["changed"] == 10
-              print("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed=10 selection=pilot scanner=NO")
+              print("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed=13 selection=pilot scanner=NO")
           else:
               assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
               print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
@@ -176,8 +179,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (28422, "70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"),
-              "tools/ci/test_clang_known_calibration.py": (10625, "3854085d232fb0a6984bdc5e442c2570356b7181cd573403d6d1ce546dc675b2"),
+              "tools/ci/clang_known_calibration.py": (32178, "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"),
+              "tools/ci/test_clang_known_calibration.py": (12810, "45096b7ade6cb8a7d80dc7cab05189d26b7b6ac1ba3633aa73eb3e4f043dbd31"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -204,7 +207,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 8793 and hashlib.sha256(raw).hexdigest() == "74856518c5ed53ad2d4d9d564f9096d256fec9d787df5b4baa02ef15611e653c"
+          assert len(raw) == 8793 and hashlib.sha256(raw).hexdigest() == "7d5b226938f498b2de136b644fef7dfe23d40fc63f906810b12c2715902a36c5"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
@@ -220,8 +223,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (30283, "2f2b48f31bc03d01acb237c9cf1259625a6a03e739bbcc9af925a4738f9bc098"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (5765, "13dbd6a32cb7ad11ccb96146501bd423f6faa5a33595cb390ba73bf227c644bf"),
+              "tools/ci/clang_fs_l0_analyzer.py": (32901, "263ef85f9d424dc84a5788e3478b0b702ef819ac74256e04b7c7d1f9555b46da"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (5970, "0698a8a463ea5b8ba7263a8a84d9630b1ee1dc7a0b62aae0b10774a539cbf1a2"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -256,7 +259,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 28422 and hashlib.sha256(raw).hexdigest() == "70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"
+          assert len(raw) == 32178 and hashlib.sha256(raw).hexdigest() == "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -274,7 +277,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 21157 and hashlib.sha256(raw).hexdigest() == "472c492d8bb106076b8efb62341eb929d49f1c075417cc14bf4f17fa75b56bc3"
+          assert len(raw) == 21622 and hashlib.sha256(raw).hexdigest() == "3cd7bde0575f70cbc1ebd98d8822f4811c55764936aef7815eb0e8af1c5cce0c"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -295,7 +298,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 30283 and hashlib.sha256(raw).hexdigest() == "2f2b48f31bc03d01acb237c9cf1259625a6a03e739bbcc9af925a4738f9bc098"
+          assert len(raw) == 32901 and hashlib.sha256(raw).hexdigest() == "263ef85f9d424dc84a5788e3478b0b702ef819ac74256e04b7c7d1f9555b46da"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY

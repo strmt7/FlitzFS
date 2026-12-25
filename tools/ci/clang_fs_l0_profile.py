@@ -7,9 +7,9 @@ import hashlib
 import json
 import re
 
-POLICY_BYTES = 164932
-POLICY_SHA = "2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"
-POLICY_ROOT = "c181e8515398da4e73cd6d5e00c18e742b893877"
+POLICY_BYTES = 164976
+POLICY_SHA = "56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd"
+POLICY_ROOT = "e9cc2ab17890f909be91345d293e814bc380c8b8"
 SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
@@ -76,7 +76,7 @@ def load_policy(raw):
         "c1CompileDB", "material", "sourceCensus", "cmakeCensus", "includes",
         "configured", "options", "counts"
     } and doc["schema"] == "flitz-fs-clang-l0-expected-source-config-v1"
-         and doc["sourceCommit"] == "9947360755f99a8871ad0f60f6b4810b899aaf97"
+         and doc["sourceCommit"] == "75c2be55164a46545aec42fffd0d4d165fc69518"
          and doc["sourceTree"] == POLICY_ROOT, "exact policy subject")
     material = {}
     prior = ""
@@ -117,7 +117,12 @@ def load_policy(raw):
         selected.add((target, path))
         objects.add(obj)
     distinct = {path for target, path in selected}
-    need(len(material) == 463 and sum(x[0] for x in material.values()) == 9662701
+    need(type(doc["counts"]) is dict and type(doc["counts"].get("material")) is int
+         and type(doc["counts"].get("materialBytes")) is int
+         and doc["counts"]["material"] == len(material)
+         and doc["counts"]["materialBytes"] == sum(x[0] for x in material.values()),
+         "policy material conservation")
+    need(len(material) == 463 and sum(x[0] for x in material.values()) == 9690750
          and len(census) == 444 and sum(x == "potential-TU" for x in census.values()) == 243
          and sum(x == "header" for x in census.values()) == 201
          and len(selected) == 165 and len({target for target, path in selected}) == 107
@@ -241,7 +246,9 @@ def verify_configured(capture, policy, cache, source_material):
     No report, compiler execution, dependency traversal, or clean inference.
     """
     doc = load_policy(policy)
-    need(verify_material(source_material, doc["material"]) == 9662701, "source closure")
+    actual_material_bytes = verify_material(source_material, doc["material"])
+    need(actual_material_bytes == doc["counts"]["materialBytes"]
+         and len(source_material) == doc["counts"]["material"], "source closure")
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")
@@ -323,7 +330,7 @@ def verify_configured(capture, policy, cache, source_material):
          and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 86,
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
-            "source_material_roles": 463, "source_material_bytes": 9662701,
+            "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
             "cache": cache_identity, "selected_targets": 107, "selected_rows": 165,
             "selected_distinct_tu": 157, "not_configured_tu": 86,
             "headers_dependency_coverage_unassessed": 201,

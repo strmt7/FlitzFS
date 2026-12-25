@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(30283,"2f2b48f31bc03d01acb237c9cf1259625a6a03e739bbcc9af925a4738f9bc098")
-POLICY_PIN=(164932,"2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b")
+ACTOR_PIN=(32901,"263ef85f9d424dc84a5788e3478b0b702ef819ac74256e04b7c7d1f9555b46da")
+POLICY_PIN=(164976,"56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd")
 
 
 def need(ok):
@@ -48,7 +48,8 @@ def main():
     for i,r in enumerate(rows):
         dep=f"/fixture/work/unit-{i:05d}.d"
         d,a,t=m.commands(r,i,dep,compiler)
-        need(a==r["argv"] and d==a[:-6]+["-M","-MF",dep,"-MT",t,r["source"]]
+        need(a==r["argv"][:-6]+["-fno-caret-diagnostics"]+r["argv"][-6:]
+             and d==r["argv"][:-6]+["-M","-MF",dep,"-MT",t,r["source"]] and "-fno-caret-diagnostics" not in d
              and t==f"flitz_clang_unit_{i:04d}" and "--analyze" not in d and "-c" not in d)
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
@@ -62,7 +63,7 @@ def main():
         else:changed.pop()
         bad+=refuse(lambda changed=changed:m.select("pilot",changed,policy,source,build))
     i=pilot[0];dep=f"/fixture/work/unit-{i:05d}.d"
-    for mutation in ("compiler","mode","output","source","extra","index","deps"):
+    for mutation in ("compiler","mode","output","source","extra","index","deps","presentation"):
         r=copy.deepcopy(rows[i]);j=i;d=dep
         if mutation=="compiler":r["argv"][0]="/foreign/bin/clang"
         elif mutation=="mode":r["argv"][-6]="-c"
@@ -70,9 +71,10 @@ def main():
         elif mutation=="source":r["argv"][-1]="/foreign.cpp"
         elif mutation=="extra":r["foreign"]=True
         elif mutation=="index":j=-1
+        elif mutation=="presentation":r["argv"].insert(-6,"-fno-caret-diagnostics")
         else:d="/fixture/work/wrong.d"
         bad+=refuse(lambda r=r,j=j,d=d:m.commands(r,j,d,compiler))
-    need(bad==21)
+    need(bad==22)
     candidate=("/fixture/source/file.cpp",3,5,"core.NullDereference")
     alias={"/work/link.cpp":candidate[0]}
     console=(b"/fixture/source/file.cpp:3:5: warning: authored [core.NullDereference]\n"
@@ -96,8 +98,8 @@ def main():
     need(m.console_counts(b"")["other"]==0)
     need(m.console_counts(b"/out:1:1: warning: inert [core.NullDereference]\n",[candidate],alias)["coord_rule_candidate"]==0)
     need(m.console_counts(b"1 warning generated.\n")["summary"]==1)
-    print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R3 assertions=9 raw_output=NO compiler=NO analysis=NO")
-    print("CLANG_FS_L0_ANALYZER_SELECTION_R3 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=21 compiler=NO analysis=NO coverage=UNASSESSED")
+    print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R4 assertions=9 raw_output=NO compiler=NO analysis=NO")
+    print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")
 
 
 if __name__=="__main__":

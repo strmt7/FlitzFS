@@ -18,16 +18,16 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(21157,"472c492d8bb106076b8efb62341eb929d49f1c075417cc14bf4f17fa75b56bc3"),
-    "clang_known_calibration.py":(28422,"70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"),
+    "clang_fs_l0_configure.py":(21622,"3cd7bde0575f70cbc1ebd98d8822f4811c55764936aef7815eb0e8af1c5cce0c"),
+    "clang_known_calibration.py":(32178,"9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(16382,"8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"),
-    "clang_fs_l0_policy.json":(164932,"2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"),
-    "clang_public_push_gate.py":(11347,"c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01"),
+    "clang_fs_l0_profile.py":(16876,"6f73727c847cf5cf0e324d4a8c84535990cd36643fd812cc6b91295566afc88f"),
+    "clang_fs_l0_policy.json":(164976,"56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd"),
+    "clang_public_push_gate.py":(11470,"b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -88,9 +88,10 @@ def commands(row,i,dep,compiler):
     lang="c" if row["source"].endswith(".c") else "cxx"
     need(type(args) is list and len(args)>7 and args[0]==compiler[lang]
          and args[-6:]==["--analyze","-Xanalyzer","-analyzer-output=sarif","-o",row["report"],row["source"]]
+         and "-fno-caret-diagnostics" not in args
          and dep.endswith(f"/unit-{i:05d}.d") and row["report"].endswith(f"/unit-{i:05d}.sarif"))
     token=f"flitz_clang_unit_{i:04d}"
-    return [*args[:-6],"-M","-MF",dep,"-MT",token,row["source"]],list(args),token
+    return [*args[:-6],"-M","-MF",dep,"-MT",token,row["source"]], [*args[:-6],"-fno-caret-diagnostics",*args[-6:]],token
 
 
 def local_command(cfg,argv,cwd,work,env,label,timeout,deadline):
@@ -292,6 +293,23 @@ def primary_candidates(geo,base,rb,observation,result):
         return [],{}
 
 
+def selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation):
+    """Both genuine retired stream pairs are retained, never omit a warning."""
+    streams={}
+    for label,field in (("dependency","dependency_command"),("analyze","analyzer_command")):
+        command=result[field]
+        need(command["reason"]=="natural" and command["rc"]==0 and command["retired"] is True)
+        for stream in ("stdout","stderr"):
+            ident,body=cfg.exact(work/(prefix+"-"+label+"."+stream),32*MIB,True)
+            need(ident==command[stream])
+            streams[(label,stream)]=body
+    need(not streams[("dependency","stdout")] and not streams[("dependency","stderr")])
+    aliases={**{p:p for p in observation["roles"]},**observation["requested"]}
+    joined=cal.textminimal_join(rb,base,banner,streams[("analyze","stdout")],streams[("analyze","stderr")],aliases)
+    need(joined["warning_headers"]==result["producer_findings"])
+    return joined
+
+
 def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observation=None,rb=None):
     if selection!="pilot":
         return
@@ -322,7 +340,7 @@ def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observ
                     pass
             command["streams"][stream]={"bytes":bcount,**summary}
         details[label]=command
-        fields=(["CLANG_FS_L0_PILOT_DIAGNOSTIC_R3","role="+str(role),"index="+str(index),
+        fields=(["CLANG_FS_L0_PILOT_DIAGNOSTIC_R4","role="+str(role),"index="+str(index),
                  "command="+label,"rc="+str(command["rc"]),"retired="+str(command["retired"]),"reason="+command["reason"]])
         for stream in ("stdout","stderr"):
             fields.extend(stream+"_"+k+"="+str(command["streams"][stream][k]) for k in ("bytes","classification",*DIAG_KEYS))
@@ -331,8 +349,14 @@ def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observ
     geom=result.get("geometry",{})
     geometry=geom.get("state") if geom.get("state") in ("OBSERVED_PRODUCER_LOCATION_JOIN","HOLD_INDEX_ORDER_DISAGREEMENT") else "UNASSESSED"
     findings=result["producer_findings"] if type(result["producer_findings"]) is int else -1
-    print("CLANG_FS_L0_PILOT_UNIT_R3 role="+str(role)+" index="+str(index)+" state="+state+
+    print("CLANG_FS_L0_PILOT_UNIT_R4 role="+str(role)+" index="+str(index)+" state="+state+
           " producer_findings="+str(findings)+" geometry="+geometry+" candidate_coord_rule_matches_are_not_equivalence=YES",flush=True)
+    textual=result.get("textminimal",{})
+    tstate=textual.get("state") if textual.get("state") in ("OBSERVED_TEXTMINIMAL_SARIF_JOIN","HOLD_TEXTMINIMAL_CONSISTENCY") else "UNASSESSED"
+    twarnings=textual.get("warning_headers") if type(textual.get("warning_headers")) is int else -1
+    print("CLANG_FS_L0_TEXTMINIMAL_R4 role="+str(role)+" index="+str(index)+" state="+tstate+
+          " warning_headers="+str(twarnings)+" reported_findings="+str(findings)+
+          " presentation=NO_CARET_SUMMARY finding_suppression=NO",flush=True)
     result["pilot_diagnostic_observation"]={"role":role,"commands":details,"geometry":geometry,
                                             "candidate_coordinates_not_equivalence":True}
 
@@ -507,7 +531,12 @@ def main():
             joined=report_bodies(cfg,geo,base,rb,banner,observation)
             result["geometry"]=joined
             if joined["state"]=="OBSERVED_PRODUCER_LOCATION_JOIN":
-                result["state"]="OBSERVED" if result["diagnostics"]==0 else "HOLD_DIAGNOSTICS"
+                try:
+                    result["textminimal"]=selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation)
+                    result["state"]="OBSERVED"
+                except (OSError,ValueError,TypeError,KeyError,UnicodeError,IndexError):
+                    result["textminimal"]={"state":"HOLD_TEXTMINIMAL_CONSISTENCY","warning_headers":None}
+                    result["state"]="HOLD_DIAGNOSTICS"
             else:
                 result["state"]="HOLD_INDEX_ORDER"
         except (ValueError,TypeError,KeyError,UnicodeError):
@@ -529,6 +558,11 @@ def main():
     for r in unit_receipts:
         if "dependencies" in r:recheck_dependencies(cfg,geo,r["dependencies"])
         if "report" in r:need(cfg.exact(Path(rows[r["index"]]["report"]),base.REPORT_LIMIT)==r["report"])
+        for label,field in (("dependency","dependency_command"),("analyze","analyzer_command")):
+            if field in r:
+                cmd=r[field]
+                for stream in ("stdout","stderr"):
+                    need(cfg.exact(work/(f"unit-{r['index']:05d}-"+label+"."+stream),32*MIB)==cmd[stream])
     # No raw analyzer reports or per-source records leave the private job.
     final_tracked,final_tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-final-tracked",deadline)
     need(final_tracked==tracked and final_tree==tree and cfg.system_tool("git")==receipt["tracked_git"])
@@ -541,12 +575,15 @@ def main():
     held=sum(r["state"]!="OBSERVED" for r in unit_receipts)
     diagnostics=sum(r.get("diagnostics",0)>0 for r in unit_receipts)
     aggregate={"selected":len(indices),"analyzer_attempted":attempted,"dependency_closed":dependency_closed,
-               "producer_reports":producer_reports,"reported_findings":findings,"held":held,"diagnostic_units":diagnostics}
+               "producer_reports":producer_reports,"reported_findings":findings,"held":held,"diagnostic_units":diagnostics,
+               "textminimal_joined":sum(r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN" for r in unit_receipts),
+               "textminimal_warning_headers":sum(r["textminimal"]["warning_headers"] for r in unit_receipts
+                                                 if r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN")}
     cal.save_json(work/"private-receipt.json",{"schema":"flitz-clang-fs-l0-analyzer-private/1","head":head,"run":run,
         "selection":selection,"configuration_receipt":config_pin,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
         "metadata":metadata_commands,"push_admission":push_admission,"product_build":False,"repository_coverage":"UNASSESSED"})
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
-    print("CLANG_FS_L0_ANALYZER_R3 state="+state+" selection="+selection+" "
+    print("CLANG_FS_L0_ANALYZER_R4 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
           +" configured_rows=165 distinct_tu=157 headers_unassessed=201 product_build=NO repository_coverage=UNASSESSED")
     if state=="HOLD_SELECTED":raise SystemExit(78)
@@ -556,5 +593,5 @@ if __name__=="__main__":
     try:main()
     except Exception:
         need(phase in PHASES)
-        print("CLANG_FS_L0_ANALYZER_R3 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
+        print("CLANG_FS_L0_ANALYZER_R4 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
         raise SystemExit(78) from None
