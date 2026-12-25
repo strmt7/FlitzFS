@@ -61,7 +61,7 @@ class DokanFixedCarrier final {
   enum class OpenReason : std::uint32_t {
     unknown_name, disposition, options, share, prior_context, delete_pending,
     requestor, directory_mismatch, unsupported_access, write_protect,
-    append_without_write, unavailable, sharing, context_limit, granted, exception
+    append_without_write, unavailable, sharing, context_limit, granted, exception, retiring
   };
   struct OpenTrace {
     std::uint32_t kind=0, access=0, mapped=0, options=0, share=0, disposition=0, flags=0;
@@ -92,6 +92,17 @@ class DokanFixedCarrier final {
     bool mounted = false, unmounted = false, lifecycle_fault = false;
     std::uint64_t lifecycle_fault_count=0;
     LifecycleFault first_lifecycle_fault{};
+  };
+
+  // A retired virtual-disk caller may stop new grants while remaining kernel
+  // references naturally finish their admitted callback lifetimes. No wait
+  // holds the callback mutex, and the snapshot does not manufacture a close.
+  enum class DrainState : std::uint32_t { busy, pending, complete, refused };
+  struct DrainSnapshot {
+    DrainState state=DrainState::busy;
+    std::size_t active=0, cleaned=0;
+    std::uint64_t cleanup=0, close=0;
+    bool mounted=false, unmounted=false, fault=false;
   };
 
   explicit DokanFixedCarrier(FixedFileCarrier& carrier, std::wstring owned_mount,
@@ -218,6 +229,31 @@ class DokanFixedCarrier final {
     result.limit=open_limit_.load(std::memory_order_acquire);
     return result;
   }
+  // Only after the fixture's exact guest detach. The latch serializes with
+  // open admission, never with the caller's sleep or a forced context release.
+  DrainSnapshot begin_or_poll_retirement() {
+    std::unique_lock lock(mutex_,std::try_to_lock);
+    if (!lock.owns_lock()) return {};
+    DrainSnapshot result;
+    result.mounted=counters_.mounted;
+    result.unmounted=counters_.unmounted;
+    result.fault=counters_.lifecycle_fault;
+    result.cleanup=counters_.cleanup;
+    result.close=counters_.close;
+    for (const auto& c:contexts_) if (c.id) {
+      ++result.active;
+      if (c.cleaned) ++result.cleaned;
+    }
+    if (!result.mounted || result.unmounted || result.fault) {
+      result.state=DrainState::refused;
+      return result;
+    }
+    draining_=true;
+    result.state=(!result.active && result.cleanup==result.close)?
+        DrainState::complete:DrainState::pending;
+    return result;
+  }
+
   std::size_t active_contexts() const {
     const std::lock_guard lock(mutex_);
     return static_cast<std::size_t>(std::ranges::count_if(contexts_, [](const Context& c) {
@@ -437,6 +473,7 @@ class DokanFixedCarrier final {
         return done(STATUS_ACCESS_DENIED,OpenReason::append_without_write);
       const std::lock_guard lock(a->mutex_);
       if (!a->ready()) return done(STATUS_IO_DEVICE_ERROR,OpenReason::unavailable);
+      if (a->draining_) return done(STATUS_IO_DEVICE_ERROR,OpenReason::retiring);
       for (const auto& c:a->contexts_)
         if (c.id && c.kind==k && !shared(c,access,share))
           return done(STATUS_SHARING_VIOLATION,OpenReason::sharing);
@@ -746,6 +783,7 @@ class DokanFixedCarrier final {
   std::array<Context,128> contexts_{};
   ULONG64 next_id_=1;
   Counters counters_{};
+  bool draining_=false; // Guarded by mutex_; affects new CreateFile grants only.
   // Finite hosted observation; reaching the cap refuses rather than drops evidence.
   std::vector<Trace> trace_;
   std::size_t trace_count_=0;
