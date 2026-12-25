@@ -18,6 +18,10 @@
 #include <map>
 #include <numeric>
 #include <random>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <stdexcept>
 
 namespace {
 using namespace native_fixture;
@@ -28,6 +32,26 @@ constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
 
 void require(bool ok,const char* message) {
   if(!ok)throw std::runtime_error(message);
+}
+template<class Integer>
+std::uint32_t checked_read_size(Integer value) {
+  if(!std::in_range<std::uint32_t>(value))throw std::out_of_range("fixture read size");
+  return static_cast<std::uint32_t>(value);
+}
+void strict_read_size_geometry() {
+  constexpr auto max=(std::numeric_limits<std::uint32_t>::max)();
+  require(checked_read_size(std::uint64_t{0})==0,"zero read size");
+  require(checked_read_size(std::uint32_t{1})==1,"one read size");
+  require(checked_read_size(std::size_t{17})==17,"size_t read size");
+  require(checked_read_size(std::uint64_t{max})==max,"maximum read size");
+  const auto refused=[](auto value) {
+    try {(void)checked_read_size(value);}
+    catch(const std::out_of_range&) {return true;}
+    return false;
+  };
+  require(refused(std::uint64_t{max}+1),"oversized read size accepted");
+  require(refused((std::numeric_limits<std::uint64_t>::max)()),"wide read size accepted");
+  require(refused(std::int64_t{-1}),"negative read size accepted");
 }
 template<class Operation>
 void refuses(NativeFsErrorCode code,const Operation& operation) {
@@ -295,7 +319,7 @@ void indexed_reopen_checks_batched_replicas() {
   IndexedVolumeBuilder builder(PagedObjectStoreWriter::create_mirrored(image,identity(),limits,raw),
       1,4,{true,first.size()+second.size()},2);
   const std::array<IndexedInodeInput,3> inodes{{
-      {1,0,0,1,1,true,""},{2,1,first.size(),1,1,false,"first"},{3,1,second.size(),1,1,false,"second"}}};
+      {1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},{2,1,first.size(),1,1,false,"first",std::nullopt,std::nullopt,std::nullopt},{3,1,second.size(),1,1,false,"second",std::nullopt,std::nullopt,std::nullopt}}};
   const std::array<IndexedExtentInput,2> extents{{{2,0,first},{3,0,second}}};
   builder.append(std::span(inodes).first(1));
   builder.append(std::span(inodes).subspan(1),extents);
@@ -327,8 +351,8 @@ void indexed_reopen_checks_batched_replicas() {
         image->corrupted_read_start<=first_in_bank,
         "decoded audit lost verified survivors or accepted a degraded run");
     image->corrupt_read_offset=Ram::no_read_fault;
-    require(snapshot.read_inode(2,0,first.size())==first &&
-        snapshot.read_inode(3,0,second.size())==second,
+    require(snapshot.read_inode(2,0,checked_read_size(first.size()))==first &&
+        snapshot.read_inode(3,0,checked_read_size(second.size()))==second,
         "degraded decoded audit changed the recoverable files");
   };
   verify_before_fences(0);
@@ -351,8 +375,8 @@ void indexed_reopen_checks_batched_replicas() {
     snapshot.verify_all();
     image->corrupt_read_offset=Ram::no_read_fault;
     require(snapshot.storage_info().degraded_checkpoint && image->corrupted_read_start<=first_inode+bank &&
-        image->write_bytes==writes && snapshot.read_inode(2,0,first.size())==first &&
-        snapshot.read_inode(3,0,second.size())==second,
+        image->write_bytes==writes && snapshot.read_inode(2,0,checked_read_size(first.size()))==first &&
+        snapshot.read_inode(3,0,checked_read_size(second.size()))==second,
         "namespace run accepted a failed observation or lost checked inode content");
   }
 
@@ -382,7 +406,7 @@ void indexed_reopen_checks_batched_replicas() {
   image->corrupt_read_offset=Ram::no_read_fault;
   const auto session=NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,raw);
   const auto restored=NativeFilesystemSnapshot::open_image(image,source.image_storage());
-  require(restored.read_inode(2,0,first.size())==first && restored.read_inode(3,0,second.size())==second,
+  require(restored.read_inode(2,0,checked_read_size(first.size()))==first && restored.read_inode(3,0,checked_read_size(second.size()))==second,
       "failed batched replica check changed the recoverable files");
 }
 
@@ -465,8 +489,8 @@ void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
   const NativeImageStorage storage{indexed.kind,ram->capacity};
   IndexedVolumeBuilder builder(PagedObjectStoreWriter::create_mirrored(ram,identity(),image_limits,raw),
       2,sparse+1,{true,files*17},(reopen_only || files>1024)?2:1);
-  const std::array<IndexedInodeInput,2> root{{{1,0,0,1,1,true,""},
-      {2,1,0,2,2,true,"Data"}}};
+  const std::array<IndexedInodeInput,2> root{{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},
+      {2,1,0,2,2,true,"Data",std::nullopt,std::nullopt,std::nullopt}}};
   builder.append(root);
   refuses(NativeFsErrorCode::storage_failure,[&]{(void)NativeFilesystemSnapshot::open_image(ram,storage);});
   for(unsigned first=0;first<files;first+=batch) {
@@ -476,12 +500,12 @@ void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
     contents.reserve(batch);inodes.reserve(batch);extents.reserve(batch);
     for(unsigned i=first;i<(std::min)(first+batch,files);++i) {
       contents.push_back(payload(i));const auto inode=std::uint64_t{3}+i;
-      inodes.push_back({inode,2,contents.back().size(),2,2,false,file(i)});
+      inodes.push_back({inode,2,contents.back().size(),2,2,false,file(i),std::nullopt,std::nullopt,std::nullopt});
       extents.push_back({inode,0,contents.back()});
     }
     builder.append(inodes,extents);
   }
-  const IndexedInodeInput large{sparse,2,sparse_size,2,2,false,"z-sparse"};
+  const IndexedInodeInput large{sparse,2,sparse_size,2,2,false,"z-sparse",std::nullopt,std::nullopt,std::nullopt};
   const auto a=payload(7001),b=payload(7002),c=payload(7003);
   const std::array<IndexedExtentInput,3> sparse_extents{{{sparse,127,a},{sparse,128,b},{sparse,last_block,c}}};
   builder.append({&large,1},sparse_extents);
@@ -614,8 +638,8 @@ void indexed_unreachable_name_page() {
   const auto with_orphan=NativeFilesystemSnapshot::open_image(image,indexed);
   refuses(NativeFsErrorCode::corrupt,[&]{NativeNameIndex(protected_objects).verify_all();});
   refuses(NativeFsErrorCode::corrupt,[&]{with_orphan.verify_all();});
-  require(original.read("document",0,contents.size())==contents &&
-      with_orphan.read("document",0,contents.size())==contents,"orphan changed selected payload bytes");
+  require(original.read("document",0,checked_read_size(contents.size()))==contents &&
+      with_orphan.read("document",0,checked_read_size(contents.size()))==contents,"orphan changed selected payload bytes");
   std::cout<<"indexed_name_page_inventory protected_orphan_refused=1 earlier_snapshot_exact=1\n";
 }
 
@@ -741,9 +765,9 @@ void indexed_overwrite_checks_existing_extent() {
       file_apply(writer,file_write("data",replacement.size(),suffix));
       auto grown=replacement;
       grown.insert(grown.end(),suffix.begin(),suffix.end());
-      require(retained.read("data",0,grown.size())==original &&
-          replaced.read("data",0,grown.size())==replacement &&
-          writer.snapshot().read("data",0,grown.size())==grown,
+      require(retained.read("data",0,checked_read_size(grown.size()))==original &&
+          replaced.read("data",0,checked_read_size(grown.size()))==replacement &&
+          writer.snapshot().read("data",0,checked_read_size(grown.size()))==grown,
           "indexed overwrite or extent growth changed retained or current bytes");
       writer.snapshot().verify_all();
       continue;
@@ -1626,8 +1650,8 @@ void indexed_directory_moves() {
   auto old_medium=empty(),medium=empty();
   IndexedVolumeBuilder legacy(PagedObjectStoreWriter::create_mirrored(old_medium,identity(),limits,raw),
       1,files+4,{true,0},2);
-  const std::array<IndexedInodeInput,3> dirs{{{1,0,0,1,1,true,""},{2,1,0,1,1,true,"tree"},
-      {3,2,0,1,1,true,"branch"}}};
+  const std::array<IndexedInodeInput,3> dirs{{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},{2,1,0,1,1,true,"tree",std::nullopt,std::nullopt,std::nullopt},
+      {3,2,0,1,1,true,"branch",std::nullopt,std::nullopt,std::nullopt}}};
   legacy.append(dirs);
   auto modern=new_writer(medium);
   modern.apply(std::array{file_create("tree",true),file_create("tree/branch",true)});
@@ -1635,7 +1659,7 @@ void indexed_directory_moves() {
     std::vector<IndexedInodeInput> inodes;
     std::vector<NativeFileMutation> create;
     for(unsigned i=first;i<first+batch;++i) {
-      inodes.push_back({i+4,3,i?0:contents.size(),1,1,false,file(i)});
+      inodes.push_back({i+4,3,i?0:contents.size(),1,1,false,file(i),std::nullopt,std::nullopt,std::nullopt});
       create.push_back(file_create(from_path(i)));
     }
     if(!first) {
@@ -1715,8 +1739,8 @@ void indexed_directory_moves() {
   auto unreachable=empty();
   IndexedVolumeBuilder cyclic(PagedObjectStoreWriter::create_mirrored(unreachable,identity(),limits,raw),
       1,4,{true,0},2);
-  const std::array<IndexedInodeInput,3> island{{{1,0,0,1,1,true,""},{2,3,0,1,1,true,"left"},
-      {3,2,0,1,1,true,"right"}}};
+  const std::array<IndexedInodeInput,3> island{{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},{2,3,0,1,1,true,"left",std::nullopt,std::nullopt,std::nullopt},
+      {3,2,0,1,1,true,"right",std::nullopt,std::nullopt,std::nullopt}}};
   cyclic.append(island);
   refuses(Error::corrupt,[&]{(void)cyclic.finish();});
 }
@@ -1729,9 +1753,9 @@ void indexed_directory_backfill() {
   auto medium=empty();
   IndexedVolumeBuilder legacy(PagedObjectStoreWriter::create_mirrored(medium,identity(),limits,raw),
       1,files+5,{true,0},2);
-  std::vector<IndexedInodeInput> inodes{{1,0,0,1,1,true,""},{2,1,0,1,1,true,"old"},
-      {3,2,0,1,1,true,"nested"},{files+4,3,contents.size(),1,1,false,"member"}};
-  for(unsigned i=0;i<files;++i)inodes.push_back({i+4,2,0,1,1,false,file(i)});
+  std::vector<IndexedInodeInput> inodes{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},{2,1,0,1,1,true,"old",std::nullopt,std::nullopt,std::nullopt},
+      {3,2,0,1,1,true,"nested",std::nullopt,std::nullopt,std::nullopt},{files+4,3,contents.size(),1,1,false,"member",std::nullopt,std::nullopt,std::nullopt}};
+  for(unsigned i=0;i<files;++i)inodes.push_back({i+4,2,0,1,1,false,file(i),std::nullopt,std::nullopt,std::nullopt});
   const IndexedExtentInput extent{files+4,0,contents};
   legacy.append(inodes,{&extent,1});
   const auto before=legacy.finish();
@@ -1770,7 +1794,7 @@ void indexed_directory_backfill() {
   auto power_source=empty();
   IndexedVolumeBuilder root_only(PagedObjectStoreWriter::create_mirrored(power_source,identity(),limits,raw),
       1,3,{true,0},2);
-  const std::array<IndexedInodeInput,2> small{{{1,0,0,1,1,true,""},{2,1,contents.size(),1,1,false,"data"}}};
+  const std::array<IndexedInodeInput,2> small{{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},{2,1,contents.size(),1,1,false,"data",std::nullopt,std::nullopt,std::nullopt}}};
   const IndexedExtentInput root_extent{2,0,contents};
   root_only.append(small,{&root_extent,1});
   const auto selected=root_only.finish().storage_info();
@@ -1816,7 +1840,7 @@ void indexed_windows_names() {
   root.sequence=2;
   root.next_inode=3;
   root.name_profile=kIndexedOrdinalNames;
-  IndexedInodeInput inode{2,1,0,2,2,false,"Readme"};
+  IndexedInodeInput inode{2,1,0,2,2,false,"Readme",std::nullopt,std::nullopt,std::nullopt};
   auto inode_frame=encode_indexed_inode(inode,root);
   require(decode_indexed_inode_frame(inode_frame,2,root).inode.name==inode.name,"valid stored inode name changed");
   inode_frame.back()=std::byte{'/'};
@@ -2545,7 +2569,7 @@ void indexed_inode_page_inventory() {
   const auto current=PagedObjectStoreSnapshot::open(backing,limits);
   require(!current.stat(page),"retiring the final row left an empty inode page");
   writer.snapshot().verify_all();
-  require(pinned.read("one",0,one.size())==one && pinned.read("two",0,two.size())==two,
+  require(pinned.read("one",0,checked_read_size(one.size()))==one && pinned.read("two",0,checked_read_size(two.size()))==two,
       "reclaiming an inode page changed a pinned view");
 }
 
@@ -2700,9 +2724,9 @@ void indexed_packed_inode_migration() {
       refuses(Error::storage_failure,[&]{(void)interrupted.advance_packed_inode_migration(0,8*kStoreCommitUnit);});
       require(interrupted.poisoned(),"interrupted packed inode writer accepted further operations");
       const auto recovered=image(candidate->stable,unit);
-      const bool migrated=PagedObjectStoreSnapshot::open(recovered,limits).stat(packed).has_value();
-      verify(recovered,migrated);
-      if(migrated)++complete;
+      const bool recovered_migration=PagedObjectStoreSnapshot::open(recovered,limits).stat(packed).has_value();
+      verify(recovered,recovered_migration);
+      if(recovered_migration)++complete;
       else ++previous;
     }
     require(previous && complete,"packed migration faults did not reach both checkpoints");
@@ -2865,8 +2889,8 @@ void indexed_head_independent_sequence() {
   IndexedVolumeBuilder builder(PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw),
       native_sequence,3,{true,0},2);
   const auto contents=payload(763);
-  const std::array<IndexedInodeInput,2> inodes{{{1,0,0,1,1,true,""},
-      {2,1,contents.size(),native_sequence,native_sequence,false,"picked"}}};
+  const std::array<IndexedInodeInput,2> inodes{{{1,0,0,1,1,true,"",std::nullopt,std::nullopt,std::nullopt},
+      {2,1,contents.size(),native_sequence,native_sequence,false,"picked",std::nullopt,std::nullopt,std::nullopt}}};
   const IndexedExtentInput extent{2,0,contents};
   builder.append(inodes,{&extent,1});
   const auto source=builder.finish();
@@ -3654,7 +3678,7 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
     const auto parent=separator==std::string::npos?std::string{}:path_id.substr(0,separator);
     const auto leaf=separator==std::string::npos?path_id:path_id.substr(separator+1);
     const bool root=path_id.empty();
-    directory_batch.push_back({key,root?0:directories.at(parent),0,root?1U:2U,2,true,leaf});
+    directory_batch.push_back({key,root?0:directories.at(parent),0,root?1U:2U,2,true,leaf,std::nullopt,std::nullopt,std::nullopt});
     if(directory_batch.size()==32) {
       builder.append(directory_batch);
       directory_batch.clear();
@@ -3677,7 +3701,7 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
     const auto parent=separator==std::string::npos?std::string{}:file.path.substr(0,separator);
     const auto leaf=separator==std::string::npos?file.path:file.path.substr(separator+1);
     const auto id=inode++;
-    inode_batch.push_back({id,directories.at(parent),file.bytes,2,2,false,leaf});
+    inode_batch.push_back({id,directories.at(parent),file.bytes,2,2,false,leaf,std::nullopt,std::nullopt,std::nullopt});
     const auto& payload=payloads.emplace_back(corpus.read(file));
     for(std::size_t first=0;first<payload.size();first+=kNativeExtentBytes) {
       auto bytes=std::span(payload).subspan(first,(std::min<std::size_t>)(payload.size()-first,kNativeExtentBytes));
@@ -3692,7 +3716,7 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
       [&](const NativeFilesystemSnapshot& restored) {
     for(const auto& file:files) {
       require(restored.stat(file.path).logical_bytes==file.bytes &&
-          restored.read(file.path,0,static_cast<std::size_t>(file.bytes))==
+          restored.read(file.path,0,checked_read_size(file.bytes))==
               corpus.read(file),
           "CPython source file differs after indexed reopen");
     }
@@ -4106,6 +4130,11 @@ void profile_named_inline(const std::filesystem::path& path,NamedInlineProfile m
 
 int main(int argc,char** argv) {
   try {
+    if(argc==2 && std::string_view(argv[1])=="--strict-fixture-geometry") {
+      strict_read_size_geometry();
+      std::cout<<"PASS: indexed strict fixture geometry read_sizes=4 refused=3\n";
+      return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--inline-small-files"){
       indexed_session_lifetimes(NativeIndexedDataLayout::inline_small_files);
       indexed_inline_transitions();

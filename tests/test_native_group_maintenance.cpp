@@ -23,12 +23,75 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+#include <utility>
 namespace {
 using namespace flitzfs;using namespace native_fixture;
 using Phase=NativeMaintenancePhase;using Defer=NativeMaintenanceDeferral;
 unsigned checks=0,faults=0;
 void require(bool value,const char* why){++checks;if(!value)throw std::runtime_error(why);}
 template<class F>void rejects(F&& action,const char* why){++checks;try{action();}catch(const std::exception&){return;}throw std::runtime_error(why);}
+template<class Integer>
+std::uint32_t checked_read_size(Integer value) {
+  if(!std::in_range<std::uint32_t>(value))throw std::out_of_range("fixture read size");
+  return static_cast<std::uint32_t>(value);
+}
+unsigned fixture_seed(unsigned base,unsigned stride,std::size_t index) {
+  constexpr auto max=(std::numeric_limits<unsigned>::max)();
+  if(!stride || index>(max-base)/stride)throw std::out_of_range("fixture seed");
+  return base+stride*static_cast<unsigned>(index);
+}
+unsigned checked_fault_count(unsigned current,std::size_t old_selected,std::size_t new_selected) {
+  constexpr auto max=(std::numeric_limits<unsigned>::max)();
+  const auto remaining=max-current;
+  if(old_selected>remaining)throw std::out_of_range("fixture old fault count");
+  const auto old_count=static_cast<unsigned>(old_selected);
+  if(new_selected>remaining-old_count)throw std::out_of_range("fixture new fault count");
+  return current+old_count+static_cast<unsigned>(new_selected);
+}
+void strict_read_size_geometry() {
+  constexpr auto max=(std::numeric_limits<std::uint32_t>::max)();
+  require(checked_read_size(std::uint64_t{0})==0,"zero read size");
+  require(checked_read_size(std::uint32_t{1})==1,"one read size");
+  require(checked_read_size(std::size_t{17})==17,"size_t read size");
+  require(checked_read_size(std::uint64_t{max})==max,"maximum read size");
+  const auto refused=[](auto value) {
+    try {(void)checked_read_size(value);}
+    catch(const std::out_of_range&) {return true;}
+    return false;
+  };
+  require(refused(std::uint64_t{max}+1),"oversized read size accepted");
+  require(refused((std::numeric_limits<std::uint64_t>::max)()),"wide read size accepted");
+  require(refused(std::int64_t{-1}),"negative read size accepted");
+}
+void strict_fixture_geometry() {
+  strict_read_size_geometry();
+  constexpr auto max=(std::numeric_limits<unsigned>::max)();
+  const auto refused=[](const auto& operation) {
+    try {operation();}
+    catch(const std::out_of_range&) {return true;}
+    return false;
+  };
+  require(fixture_seed(46273,307,5)==47808,"short family seed");
+  require(fixture_seed(947320,17,2)==947354,"cross window seed");
+  require(fixture_seed(974113,53,1)==974166,"retained peer seed");
+  require(fixture_seed(33109,83,2)==33275,"cross window pack seed");
+  require(fixture_seed(72727,1,1)==72728,"displaced candidate seed");
+  constexpr auto last=(max-7)/2;
+  require(fixture_seed(7,2,last)==max,"largest stepped seed");
+  require(fixture_seed(max,1,0)==max,"largest base seed");
+  require(refused([&]{(void)fixture_seed(7,2,std::size_t{last}+1);}),"stepped seed overflow accepted");
+  require(refused([]{(void)fixture_seed(1,0,0);}),"zero seed stride accepted");
+  require(checked_fault_count(0,0,0)==0,"zero fault sum");
+  require(checked_fault_count(7,2,3)==12,"ordinary fault sum");
+  require(checked_fault_count(max-3,1,2)==max,"largest fault sum");
+  require(refused([&]{(void)checked_fault_count(max,1,0);}),"old fault count overflow accepted");
+  unsigned observed=max-1;
+  require(refused([&]{observed=checked_fault_count(observed,1,1);}) && observed==max-1,
+      "new fault count overflow changed the incumbent");
+}
 StoreIdentity id(unsigned n){auto result=identity();result[0]=static_cast<std::byte>(n);return result;}
 auto ram(std::uint32_t unit){auto result=std::make_shared<Ram>();result->failure_unit=unit;return result;}
 Bytes family(unsigned n){auto bytes=data(kNativeExtentBytes,714);if(n){bytes[n*719%bytes.size()]^=std::byte{41};bytes[(n*1409+170)%bytes.size()]^=std::byte{77};}return bytes;}
@@ -63,8 +126,12 @@ struct Fixture {
   auto step(NativeGroupMaintenance& controller){const auto observed=clock.next();return controller.advance(observed,clock.now);}
   auto finish(NativeGroupMaintenance& controller){for(unsigned i=0;i<6000;++i){const auto result=step(controller);
     require(result.phase!=Phase::failed,"controller failed");if(result.phase==Phase::idle)return result;}throw std::runtime_error("controller did not quiesce");}
-  void verify(unsigned count){const auto snapshot=session->snapshot();for(unsigned i=0;i<count;++i)
-    require(snapshot.read("f"+std::to_string(i),0,kNativeExtentBytes)==family(i),"automatic grouping changed bytes");snapshot.verify_all();}
+  void verify(unsigned count){const auto snapshot=session->snapshot();
+    for(unsigned i=0;i<count;++i) {
+      require(snapshot.read("f"+std::to_string(i),0,kNativeExtentBytes)==family(i),"automatic grouping changed bytes");
+    }
+    snapshot.verify_all();
+  }
 };
 
 void indexed_group_geometry_floor() {
@@ -376,7 +443,7 @@ void indexed_byte_plane_recovery() {
     }
   }
   require(old_selected && new_selected,"byte-plane cuts missed one verified checkpoint");
-  faults+=old_selected+new_selected;
+  faults=checked_fault_count(faults,old_selected,new_selected);
 
   const auto altered=[&](std::byte feature) {
     auto changed=image(target->stable,unit);
@@ -638,7 +705,7 @@ void indexed_assembled_prefix(bool subset=false,bool require_alternate=true) {
       require(reader->read(name(file),0,kNativeExtentBytes)==files[file],"assembled prefix changed a revision");
       const auto offset=file?file*section-8:0;
       const auto expected=std::span(files[file]).subspan(offset,32);
-      require(std::ranges::equal(reader->read(name(file),offset,expected.size()),expected),
+      require(std::ranges::equal(reader->read(name(file),offset,checked_read_size(expected.size())),expected),
           "assembled prefix changed a small CPU range");
     }
   }
@@ -684,7 +751,7 @@ void indexed_prefix_bank_boundary() {
     snapshot->verify_all();
     for(std::size_t file=0;file<files.size();++file)
       require(snapshot->read(name(file),0,kNativeExtentBytes)==files[file],"Prefix bank comparison changed file bytes");
-    require(snapshot->read("incumbent",0,unrelated.size())==unrelated,"Prefix comparison changed the unrelated file");
+    require(snapshot->read("incumbent",0,checked_read_size(unrelated.size()))==unrelated,"Prefix comparison changed the unrelated file");
   }
   std::cout<<"prefix_bank settled="<<target->extent()<<" selector="<<f.head->extent()
       <<" prefixes="<<progress.prefixed_zstd_members<<" cpu_exact=1 retained_snapshot_exact=1\n";
@@ -725,8 +792,8 @@ void indexed_relocation_reuses_samples() {
   retained.verify_all();active.verify_all();
   for(unsigned file=0;file<count;++file) {
     const auto original=data(kNativeExtentBytes,4117+file);
-    require(retained.read(name(file),0,original.size())==original &&
-        active.read(name(file),0,original.size())==(file?original:changed),"Relocation sample reuse changed file bytes");
+    require(retained.read(name(file),0,checked_read_size(original.size()))==original &&
+        active.read(name(file),0,checked_read_size(original.size()))==(file?original:changed),"Relocation sample reuse changed file bytes");
   }
 }
 
@@ -1299,7 +1366,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     for(std::size_t i=0;i<inputs.size();++i) {
       const auto path=name(i);
       require(snapshot.stat(path).logical_bytes==inputs[i].size() &&
-          snapshot.read(path,0,inputs[i].size())==inputs[i],"similarity packing changed file bytes");
+          snapshot.read(path,0,checked_read_size(inputs[i].size()))==inputs[i],"similarity packing changed file bytes");
     }
   };
   const auto check_image=[&](const std::shared_ptr<Ram>& backing) {
@@ -1308,7 +1375,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     for(std::size_t i=0;i<inputs.size();++i) {
       const auto length=(std::min)(std::size_t{128},inputs[i].size());
       const auto offset=(inputs[i].size()-length)/2;
-      require(reader.read(name(i),offset,length)==Bytes(inputs[i].begin()+offset,inputs[i].begin()+offset+length),
+      require(reader.read(name(i),offset,checked_read_size(length))==Bytes(inputs[i].begin()+offset,inputs[i].begin()+offset+length),
           "short CPU range changed after packing");
     }
     const auto small_reads=backing->read_bytes-read_start;
@@ -1387,12 +1454,12 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
       NativeGroupMaintenance groups(*cold_first.session,maintenance);
       progress=finish_groups(cold_first,groups,"cold_then_group");
     }
-    const auto read_bytes=cold_first.image->read_bytes-read_start,write_bytes=cold_first.image->write_bytes-write_start;
+    const auto read_bytes=cold_first.image->read_bytes-read_start,cold_first_write_bytes=cold_first.image->write_bytes-write_start;
     cold_first.session.reset();
     const auto source=NativeFilesystemSnapshot::open_image(cold_first.image,storage);
     const auto [bytes,range_bytes]=settled_image(source,6,"cold_then_group");
     std::cout<<"cold_order arm=cold_then_group settled="<<bytes<<" selector="<<cold_first.head->extent()
-        <<" source_read_bytes="<<read_bytes<<" target_write_bytes="<<write_bytes
+        <<" source_read_bytes="<<read_bytes<<" target_write_bytes="<<cold_first_write_bytes
         <<" range_read_bytes="<<range_bytes<<" groups="<<progress.published_groups<<" cpu_exact=1\n";
   }
   const auto resolve=[&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?f.image:nullptr;};
@@ -1436,7 +1503,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
       for(std::size_t i=0;i<inputs.size();++i) {
         const auto length=(std::min)(std::size_t{128},inputs[i].size());
         const auto offset=(inputs[i].size()-length)/2;
-        require(recovered.read(name(i),offset,length)==Bytes(inputs[i].begin()+offset,inputs[i].begin()+offset+length),
+        require(recovered.read(name(i),offset,checked_read_size(length))==Bytes(inputs[i].begin()+offset,inputs[i].begin()+offset+length),
             "grouped seal changed a range");
       }
     });
@@ -1566,7 +1633,7 @@ void indexed_ordinal_lane_admission() {
       "cancelled ordinal controller retained its grant");
   const auto verified=NativeFilesystemSnapshot::open_image(f.image,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
   verified.verify_all();
-  for(unsigned i=0;i<inputs.size();++i)require(verified.read("lane-"+std::to_string(i),0,inputs[i].size())==inputs[i],
+  for(unsigned i=0;i<inputs.size();++i)require(verified.read("lane-"+std::to_string(i),0,checked_read_size(inputs[i].size()))==inputs[i],
       "ordinal pressure and reset changed input");
   std::cout<<"ordinal_admission tight_physical="<<tight<<" samples="<<finished.ordinal_lane_samples
       <<" postings="<<finished.ordinal_lane_postings<<" nominations="<<finished.ordinal_lane_groups
@@ -1600,7 +1667,7 @@ void indexed_ordinal_owner_shed() {
   require(done.published_groups && !done.ordinal_lane_retained_samples,"ordinary group did not finish after owner shed");
   const auto verified=NativeFilesystemSnapshot::open_image(f.image,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
   verified.verify_all();
-  for(unsigned i=0;i<inputs.size();++i)require(verified.read("owner-"+std::to_string(i),0,inputs[i].size())==inputs[i],
+  for(unsigned i=0;i<inputs.size();++i)require(verified.read("owner-"+std::to_string(i),0,checked_read_size(inputs[i].size()))==inputs[i],
       "owner shed changed selected input");
   std::cout<<"ordinal_owner_shed active_members="<<members<<" published="<<done.published_groups
       <<" retained=0 cpu_exact=1\n";
@@ -1613,7 +1680,7 @@ void profile_short_pack_family(bool regression=false) {
   std::array<Bytes,members> inputs;
   for(std::size_t i=0;i<members;++i) {
     auto& bytes=inputs[i];
-    bytes=data(9*1024+113*i,46273+307*i);
+    bytes=data(9*1024+113*i,fixture_seed(46273,307,i));
     std::copy(common.begin(),common.end(),bytes.begin()+223+149*i);
     bytes.back()=std::byte{0x82};
   }
@@ -1668,7 +1735,7 @@ void profile_cross_window_short_families(bool regression=false) {
   inputs.push_back(std::move(related));
   inputs.push_back(data(24*1024,33211)); // The size-only lookup prefers this unrelated extent.
   for(std::size_t i=2;i+1<files;++i) {
-    auto& payload=inputs.emplace_back(data(kNativeExtentBytes,947320+17*i));
+    auto& payload=inputs.emplace_back(data(kNativeExtentBytes,fixture_seed(947320,17,i)));
     payload.back()=std::byte{0x86};
   }
   inputs.push_back(std::move(query));
@@ -1681,7 +1748,7 @@ void profile_retained_short_peer() {
   inputs.reserve(first_window+2);
   inputs.push_back(uneven_short_pack_file(1,1));
   for(std::size_t i=1;i<first_window;++i) {
-    auto& bytes=inputs.emplace_back(data(kNativeExtentBytes,974113+53*i));
+    auto& bytes=inputs.emplace_back(data(kNativeExtentBytes,fixture_seed(974113,53,i)));
     bytes.back()=std::byte{0x81};
   }
   inputs.push_back(uneven_short_pack_file(0,1));
@@ -1755,7 +1822,7 @@ void shifted_fragment_discovery() {
     (void)NativeFilesystemWriter::compact(current,backing,id(2),policy);
     const auto reader=NativeFilesystemSnapshot::open_image(backing,storage);
     reader.verify_all();
-    require(reader.read("left",0,left.size())==left && reader.read("right",0,right.size())==right,
+    require(reader.read("left",0,checked_read_size(left.size()))==left && reader.read("right",0,checked_read_size(right.size()))==right,
         "shifted fragment changed CPU recovery bytes");
     return backing->extent();
   };
@@ -1873,7 +1940,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     checked.verify_all();
     for(const auto& file:cohort) {
       require(checked.stat(file.path).logical_bytes==file.bytes.size() &&
-          checked.read(file.path,0,file.bytes.size())==file.bytes,"pair oracle CPU reopen differs");
+          checked.read(file.path,0,checked_read_size(file.bytes.size()))==file.bytes,"pair oracle CPU reopen differs");
     }
   };
   const auto check_ranges=[&](const auto& read) {
@@ -2202,9 +2269,9 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
           } else switched=lane->session->publish_idle_recompression().has_value();
         });
         lane.reset();
-        const auto open=[&](const std::shared_ptr<Ram>& selector,const std::shared_ptr<Ram>& old_image,
+        const auto open=[&](const std::shared_ptr<Ram>& selector_image,const std::shared_ptr<Ram>& old_image,
             const std::shared_ptr<Ram>& new_image) {
-          return NativeVolumeHeadView::open(selector,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
+          return NativeVolumeHeadView::open(selector_image,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
             if(key==id(1))return old_image;
             return key==id(5)?new_image:nullptr;
           });
@@ -2224,16 +2291,16 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
         if(switched)source.reset();else target.reset();
         require(retired.expired(),"opportunity replay retained an inactive RAM image");
         const auto& backing=switched?target:source;
-        const auto sample=[&](std::string_view access,const auto& read,const Ram& sampled,const Ram& selector) {
+        const auto sample=[&](std::string_view access,const auto& read,const Ram& sampled,const Ram& sampled_selector) {
           for(unsigned pass=0;pass<3;++pass) {
-            const auto reads=sampled.read_bytes+selector.read_bytes;
-            const auto calls=sampled.read_calls+selector.read_calls;
+            const auto reads=sampled.read_bytes+sampled_selector.read_bytes;
+            const auto calls=sampled.read_calls+sampled_selector.read_calls;
             check_ranges(read);
             if(pass!=1)std::cout<<"packing_opportunity_access arm="<<arm<<" access="<<access<<" warm="<<(pass==2)
-                <<" read_bytes="<<sampled.read_bytes+selector.read_bytes-reads
-                <<" read_calls="<<sampled.read_calls+selector.read_calls-calls<<" cpu_exact=1\n";
+                <<" read_bytes="<<sampled.read_bytes+sampled_selector.read_bytes-reads
+                <<" read_calls="<<sampled.read_calls+sampled_selector.read_calls-calls<<" cpu_exact=1\n";
           }
-          require(!sampled.write_bytes && !selector.write_bytes,"opportunity replay range wrote storage");
+          require(!sampled.write_bytes && !sampled_selector.write_bytes,"opportunity replay range wrote storage");
         };
         {
           const auto durable_head=image(head->stable,unit);
@@ -2381,14 +2448,14 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
           const auto reopened=NativeVolumeHeadView::open(durable_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
             return key==selected.image_identity?durable:nullptr;
           });
-          const auto& view=reopened.filesystem();
-          const auto final_groups=view.shared_base_info();
+          const auto& final_view=reopened.filesystem();
+          const auto final_groups=final_view.shared_base_info();
           const auto final_range_start=durable->read_bytes;
           verify_rewrite_ranges([&](std::size_t i,std::size_t at,std::uint32_t length) {
-            return view.read(cohort[i].path,at,length);
+            return final_view.read(cohort[i].path,at,length);
           },current);
           const auto final_ranges=durable->read_bytes-final_range_start;
-          verify_rewrite(view,current);
+          verify_rewrite(final_view,current);
           require(!durable->write_bytes && !durable->flushes && !durable_head->write_bytes && !durable_head->flushes,
               "short packing rewrite independent open wrote");
           std::cout<<(repeat_rewrites?"packing_evolution":"packing_rewrite")<<" arm="<<arm;
@@ -2578,7 +2645,7 @@ std::uint64_t indexed_cross_window_pack(bool replace_retained,bool compare) {
   originals.reserve(count);
   for(std::size_t i=0;i<count;++i) {
     auto bytes=i==0?uneven_short_pack_file(0,1):
-        i+1==count?uneven_short_pack_file(1,1):data(kNativeExtentBytes,33109+83*i);
+        i+1==count?uneven_short_pack_file(1,1):data(kNativeExtentBytes,fixture_seed(33109,83,i));
     bytes.back()=std::byte{0x67};
     put(*f.session,path(i),bytes);
     originals.push_back(std::move(bytes));
@@ -2688,7 +2755,7 @@ void indexed_packing_affinity_fit() {
     const auto checked=NativeFilesystemSnapshot::open_image(image(volume.image->stable,4096),storage);
     checked.verify_all();
     for(std::size_t i=0;i<files.size();++i)
-      require(checked.read("width-"+std::to_string(i),0,files[i].size())==files[i],
+      require(checked.read("width-"+std::to_string(i),0,checked_read_size(files[i].size()))==files[i],
           "packing geometry changed file bytes");
   }
 }
@@ -3078,12 +3145,12 @@ void indexed_changed_extent_discovery() {
   for(unsigned i=0;i<unrelated;++i) {
     auto bytes=independent(i);
     if(i<edits)bytes.front()=std::byte{37};
-    require(snapshot.read(name(i),0,bytes.size())==bytes,"discovery changed an unrelated file");
+    require(snapshot.read(name(i),0,checked_read_size(bytes.size()))==bytes,"discovery changed an unrelated file");
   }
   for(unsigned i=0;i<originals;++i)
     require(snapshot.read("f"+std::to_string(i),0,kNativeExtentBytes)==family(i),"extended group changed an original file");
-  require(snapshot.read("incoming",0,expected.size())==expected &&
-      snapshot.read("unmatched",0,unmatched.size())==unmatched,"discovery changed updated logical bytes");
+  require(snapshot.read("incoming",0,checked_read_size(expected.size()))==expected &&
+      snapshot.read("unmatched",0,checked_read_size(unmatched.size()))==unmatched,"discovery changed updated logical bytes");
   std::cout<<"changed_extent_discovery files="<<unrelated+originals+2
       <<" initial_visits="<<unchanged<<" matched_visits="<<work
       <<" unmatched_visits="<<unmatched_visits<<" overflow_visits="<<overflow_visits
@@ -3272,9 +3339,9 @@ void batched_indexed_maintenance(BatchOutcome outcome) {
     const auto unchanged=[&](std::span<const NativeSharedBaseSearchWindow> submitted,bool foreground_busy,Defer expected) {
       auto observed=f.clock.next();
       observed.foreground_pending=foreground_busy;
-      const auto writes=f.image->calls, reads=f.image->read_calls;
+      const auto writes=f.image->calls, pending_reads=f.image->read_calls;
       require(controller.advance(observed,f.clock.now,{0,nullptr,true,{},submitted}).deferral==expected &&
-          f.image->calls==writes && f.image->read_calls==reads,"pending adviser changed a protected group");
+          f.image->calls==writes && f.image->read_calls==pending_reads,"pending adviser changed a protected group");
     };
     if(!full_overlap)unchanged(staged.last(1),false,Defer::other_maintenance);
     unchanged(prefix,true,Defer::foreground);
@@ -3365,7 +3432,7 @@ void indexed_batch_across_scan_windows() {
   const auto snapshot=f.session->snapshot();
   snapshot.verify_all();
   for(std::size_t i=0;i<originals.size();++i)
-    require(snapshot.read("f"+std::to_string(i),0,originals[i].size())==originals[i],
+    require(snapshot.read("f"+std::to_string(i),0,checked_read_size(originals[i].size()))==originals[i],
         "cross-window retirement changed acknowledged data");
   std::cout<<"indexed batch scan windows="<<families<<" admitted members="<<members
       <<" source extents="<<progress.sampled_extents<<" retired under memory pressure\n";
@@ -3452,7 +3519,7 @@ void indexed_batch_reclaims_append_space() {
   const auto snapshot=f.session->snapshot();
   snapshot.verify_all();
   for(std::size_t i=0;i<original.size();++i)
-    require(snapshot.read("f"+std::to_string(i),0,original[i].size())==original[i],
+    require(snapshot.read("f"+std::to_string(i),0,checked_read_size(original[i].size()))==original[i],
         "Reclamation or resumed compression changed acknowledged bytes");
   std::cout<<"indexed capacity shortfall="<<space.compression_shortfall_bytes
       <<" free_before="<<space.free_bytes<<" source_unchanged=true resumed=true\n";
@@ -3514,7 +3581,7 @@ void indexed_partial_overlap_preserves_candidates() {
     auto verified=NativeFilesystemSnapshot::open_image(compacted,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
     verified.verify_all();
     for(std::size_t i=0;i<original.size();++i)
-      require(verified.read("f"+std::to_string(i),0,original[i].size())==original[i],"Overlap fixture changed source bytes");
+      require(verified.read("f"+std::to_string(i),0,checked_read_size(original[i].size()))==original[i],"Overlap fixture changed source bytes");
     return compacted->extent();
   };
   const auto cpu=compare(false),batched=compare(true);
@@ -3859,11 +3926,18 @@ void admission() {
   const auto reads=f.image->read_calls,calls=f.image->calls;
   for(unsigned variant=0;variant<12;++variant) {
     auto o=f.clock.next();const auto now=f.clock.now;
-    if(variant==0)o.valid=false;if(variant==1)o.captured_ms=now+1;if(variant==2)o.captured_ms=now-251;
-    if(variant==3)o.physical_total=0;if(variant==4)o.physical_available=o.physical_total+1;
-    if(variant==5)o.commit_limit=0;if(variant==6)o.commit_available=o.commit_limit+1;
-    if(variant==7)o.cpu_total_ticks=0;if(variant==8)o.cpu_busy_ticks=1001;
-    if(variant==9)o.cpu_window_ms=0;if(variant==10)o.cpu_window_ms=2001;if(variant==11)o.captured_ms=0;
+    if(variant==0) {o.valid=false;}
+    if(variant==1) {o.captured_ms=now+1;}
+    if(variant==2) {o.captured_ms=now-251;}
+    if(variant==3) {o.physical_total=0;}
+    if(variant==4) {o.physical_available=o.physical_total+1;}
+    if(variant==5) {o.commit_limit=0;}
+    if(variant==6) {o.commit_available=o.commit_limit+1;}
+    if(variant==7) {o.cpu_total_ticks=0;}
+    if(variant==8) {o.cpu_busy_ticks=1001;}
+    if(variant==9) {o.cpu_window_ms=0;}
+    if(variant==10) {o.cpu_window_ms=2001;}
+    if(variant==11) {o.captured_ms=0;}
     require(controller.advance(o,now).deferral==Defer::observation,"bad observation admitted");
   }
   auto o=f.clock.next();o.foreground_pending=true;require(controller.advance(o,f.clock.now).deferral==Defer::foreground,"foreground queue ignored");
@@ -4447,7 +4521,7 @@ void indexed_catalog_displaced_candidate() {
       old.representative.revision<latest.representative.revision,"expected a newer nomination for the same key");
   for(auto index:{std::size_t{0},originals.size()-1}) {
     auto& [name,bytes]=originals[index];
-    bytes=data(kNativeExtentBytes,72727+index);
+    bytes=data(kNativeExtentBytes,fixture_seed(72727,1,index));
     const auto handle=seed.session->open(name,{true,true,false});
     seed.session->write(handle,0,bytes);seed.session->cleanup(handle,false);seed.session->close(handle);
   }
@@ -4704,8 +4778,8 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
       const auto& expected=stale && name=="earlier"?replacement:bytes;
       for(std::size_t at=0;at<bytes.size();at+=kNativeExtentBytes) {
         const auto length=(std::min)(std::size_t{kNativeExtentBytes},bytes.size()-at);
-        const auto prior=before.read(name,at,length);
-        const auto recovered=reopened.read(name,at,length);
+        const auto prior=before.read(name,at,checked_read_size(length));
+        const auto recovered=reopened.read(name,at,checked_read_size(length));
         require(std::ranges::equal(prior,std::span(bytes).subspan(at,length)) &&
             std::ranges::equal(recovered,std::span(expected).subspan(at,length)),"shifted discovery changed file bytes");
       }
@@ -5177,8 +5251,8 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
       const auto key=fingerprint_base+2*group;
       require(checked.find(0,key)==feature(group,true),"packed catalog lost its latest binding");
       if(group%4==0) {
-        const auto alternate=checked.next_alternate(0,key);
-        require(alternate && alternate->representative==feature(group,false),"packed catalog lost its older binding");
+        const auto packed_alternate=checked.next_alternate(0,key);
+        require(packed_alternate && packed_alternate->representative==feature(group,false),"packed catalog lost its older binding");
       }
     }
     std::cout<<"coherence_packed_catalog objects="<<checked.info().objects
@@ -5246,7 +5320,7 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
     f.session->cleanup(file,false);
     f.session->close(file);
   }
-  const auto resolve=[&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?f.image:nullptr;};
+  const auto resolve=[&](const auto& selection_key)->std::shared_ptr<StoreByteIo>{return selection_key==id(1)?f.image:nullptr;};
   const auto compacted_bytes=[&](unsigned identity) {
     const auto closed=NativeVolumeHeadView::open(f.head,id(90),resolve);
     auto output=ram(4096);
@@ -5350,13 +5424,13 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
           backing->read_calls==catalog_reads && f.image->read_calls==image_reads,
           "foreground or busy CPU census construction was admitted");
       if(owner_shed) {
-        const auto before=controller.progress();
+        const auto before_shed=controller.progress();
         controller.release_optional_discovery_hints();controller.release_optional_discovery_hints();
         const auto shed=controller.progress();
         require(!shed.coherence_census_bytes && !shed.coherence_census_demand &&
-            shed.coherence_catalog_bytes==before.coherence_catalog_bytes && shed.coherence_census_steps==step_count &&
-            shed.phase==before.phase && shed.deferral==before.deferral && shed.sampled_extents==before.sampled_extents &&
-            shed.coherence_lookups==before.coherence_lookups && backing->read_calls==catalog_reads &&
+            shed.coherence_catalog_bytes==before_shed.coherence_catalog_bytes && shed.coherence_census_steps==step_count &&
+            shed.phase==before_shed.phase && shed.deferral==before_shed.deferral && shed.sampled_extents==before_shed.sampled_extents &&
+            shed.coherence_lookups==before_shed.coherence_lookups && backing->read_calls==catalog_reads &&
             f.image->read_calls==image_reads,"optional owner shed changed the catalog, group or provider work");
       }else {
         auto low=f.clock.next();low.physical_available=1;
@@ -6148,6 +6222,12 @@ void indexed_scan_checkpoint_faults() {
 }
 }
 int main(int argc,char** argv){try{
+  if(argc==2 && std::string_view(argv[1])=="--strict-fixture-geometry") {
+    strict_fixture_geometry();
+    require(checks==21 && faults==0,"strict geometry census");
+    std::cout<<"PASS: group strict fixture geometry read_sizes=4 refused=3 seeds=7 refused=2 fault_sums=3 refused=2\n";
+    return 0;
+  }
   if(argc==2 && std::string_view(argv[1])=="--indexed-cold-copy") {
     indexed_cold_batch_copy();
     indexed_byte_plane_recovery();
