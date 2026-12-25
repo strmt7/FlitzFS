@@ -8,7 +8,7 @@ import sys
 import types
 
 GATE_BYTES = 16876
-GATE_SHA = "6f73727c847cf5cf0e324d4a8c84535990cd36643fd812cc6b91295566afc88f"
+GATE_SHA = "dba77409aa91e468692ae41b1720740aac20695fee8c87bc0911dd5080a8abde"
 
 
 def need(ok):
@@ -77,7 +77,7 @@ def main():
     capture, cache = synthetic_capture(doc)
     result = gate.verify_configured(capture, raw, cache, material)
     need(result["selected_rows"] == 165 and result["selected_targets"] == 107
-         and result["source_material_bytes"] == 9690750 and result["selected_distinct_tu"] == 157
+         and result["source_material_bytes"] == 9703684 and result["selected_distinct_tu"] == 157
          and result["not_configured_tu"] == 86 and result["headers_dependency_coverage_unassessed"] == 201
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")

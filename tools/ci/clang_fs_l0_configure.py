@@ -1,6 +1,6 @@
 """First-party, manual public-hosted FlitzFS L0 configuration custody only.
 
-The same job must first qualify the exact LLVM release on four known cases.
+The same job must first qualify the exact LLVM release on six known cases, including two nested-header controls.
 This step checks actual source/configuration roles, not analyzer coverage.
 No product build/test/install, source upload or raw receipt publication.
 """
@@ -18,15 +18,15 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (32178, "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"),
+    "clang_known_calibration.py": (40122, "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16876, "6f73727c847cf5cf0e324d4a8c84535990cd36643fd812cc6b91295566afc88f"),
-    "clang_fs_l0_policy.json": (164976, "56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd"),
-    "clang_public_push_gate.py": (11823, "863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e"),
+    "clang_fs_l0_profile.py": (16876, "dba77409aa91e468692ae41b1720740aac20695fee8c87bc0911dd5080a8abde"),
+    "clang_fs_l0_policy.json": (165011, "262796c9344263905e178375806b87ddae321dd2c3a3a981ebea333a6a02e910"),
+    "clang_public_push_gate.py": (11966, "0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -129,15 +129,16 @@ def push_basis(receipt):
 
 
 def previous_llvm(cal, report, previous, head, run_id):
-    """Same-job exact four actual controls and both attestation receipts."""
+    """Same-job exact six actual controls and both attestation receipts."""
     prior = json_role(previous / "private-receipt.json", 32*MIB)
-    need(prior["schema"] == "flitz-clang-calibration-private/1"
+    need(prior["schema"] == "flitz-clang-calibration-private/2"
          and prior["head"] == head and prior["run"] == run_id and prior["attempt"] == 1
          and prior["coverage"] == "UNASSESSED"
          and tuple(prior["llvm_release"]) == cal.LLVM and tuple(prior["gh_release"]) == cal.GH)
+    need(len(cal.CASES)==6)
     names = ("gh-version", "attestation-online", "attestation-bundle",
-             "clang-c-version", "clang-cxx-version", "case-0", "case-1", "case-2", "case-3")
-    need(type(prior["commands"]) is list and len(prior["commands"]) == len(names))
+             "clang-c-version", "clang-cxx-version", *(f"case-{i}" for i in range(len(cal.CASES))))
+    need(type(prior["commands"]) is list and len(prior["commands"]) == len(names)==11)
     raws = {name: retained_command(cal, previous, name, row)
             for name, row in zip(names, prior["commands"])}
     a, b = prior["commands"][1:3]
@@ -168,7 +169,7 @@ def previous_llvm(cal, report, previous, head, run_id):
         banner = raws[name].decode("utf-8").splitlines()[0]
         need(re.fullmatch(r"clang version 23\.1\.8(?: [\x20-\x7e]+)?", banner))
         banners[lang] = banner
-    need(banners["c"] == banners["cxx"] and len(prior["cases"]) == 4)
+    need(banners["c"] == banners["cxx"] and len(prior["cases"]) == 6)
     for i, (name, body, standard, positive) in enumerate(cal.CASES):
         case = prior["cases"][i]
         source, output = previous / name, previous / ("case-" + str(i) + ".sarif")
@@ -178,19 +179,27 @@ def previous_llvm(cal, report, previous, head, run_id):
         if lang == "cxx":
             expected.append("-nostdinc++")
         expected += ["-fno-caret-diagnostics", "--analyze", "-Xanalyzer", "-analyzer-output=sarif", str(source), "-o", str(output)]
+        materials=cal.known_material(previous,name,body)
+        identities={p:report.identity(b) for p,b in materials.items()}
         need(prior["commands"][i+5]["argv"] == expected
              and case["role"]["source"] == str(source) and case["role"]["report"] == str(output)
              and case["positive"] is positive and case["report"] == ident
-             and case["source"] == report.identity(body) and exact(source, len(body), True)[1] == body
-             and case["counts"] == cal.case_result(raw, report, banners[lang], source, positive))
+             and case["source"] == report.identity(body) and case["materials"]==identities
+             and all(exact(Path(p),len(b),True)==(identities[p],b) for p,b in materials.items())
+             and case["counts"] == cal.case_result(raw, report, banners[lang], source, positive, materials))
         _, serr = exact(previous / ("case-" + str(i) + ".stderr"), cal.FILE_CAP, True)
-        textual = cal.textminimal_join(raw, report, banners[lang], raws["case-"+str(i)], serr, {str(source):str(source)})
-        need(case["textminimal"] == textual and textual["warning_headers"] == int(positive))
+        context=cal.include_context(str(source),materials,set(materials),[])
+        textual = cal.textminimal_join(raw,report,banners[lang],raws["case-"+str(i)],serr,{p:p for p in materials},context)
+        need(case["textminimal"] == textual and textual["warning_headers"] == int(positive)
+             and textual["include_context_frames"]==(2 if name==cal.KNOWN_NESTED_POSITIVE else 0)
+             and textual["include_context_chains"]==int(name==cal.KNOWN_NESTED_POSITIVE)
+             and not textual["reused_include_context"])
     summary = prior["reports"]["summary"]
-    need(summary["selected"] == summary["completed_reports"] == 4
-         and summary["reported_findings"] == 2 and summary["failed_or_held"] == 0
-         and summary["reports_with_diagnostics"] == 2
-         and sum(c["textminimal"]["warning_headers"] for c in prior["cases"]) == 2)
+    need(summary["selected"] == summary["completed_reports"] == 6
+         and summary["reported_findings"] == 3 and summary["failed_or_held"] == 0
+         and summary["reports_with_diagnostics"] == 3
+         and sum(c["textminimal"]["warning_headers"] for c in prior["cases"]) == 3
+         and sum(c["textminimal"]["include_context_frames"] for c in prior["cases"]) == 2)
     return prior, llvm, files, compiler, archive, bundle
 
 
@@ -284,7 +293,7 @@ def main():
     need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == 9690750)
+    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9703684)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)

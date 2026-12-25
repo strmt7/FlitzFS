@@ -175,3 +175,5 @@ changes are covered only by the same original-owner terms above. This
 addition does not change rights to LLVM, its source, binaries, diagnostics,
 reports, third-party material, prior work or historical grants. No report
 content, combined distribution right or repository coverage is conferred.
+
+The subsequent exact include-context diagnostic join, nested authored known-case controls, and corresponding current source-policy and workflow verification changes are covered only to the extent of original expression owned by Efstratios Mitridis in the same explicitly listed Clang development roles. LLVM publisher code, third-party notices, historical and prior independent grants, diagnostic text, analyzer outputs and source-data evidence are excluded. This does not grant combined distribution rights.

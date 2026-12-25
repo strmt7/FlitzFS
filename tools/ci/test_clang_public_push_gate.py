@@ -8,7 +8,7 @@ import sys
 import types
 import textwrap
 
-PIN=(11823,"863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e")
+PIN=(11966,"0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025")
 
 def need(ok):
     if not ok:
@@ -134,7 +134,7 @@ def main():
     inline_join(raw)
     need(mod.approved_push_marker({"result":want})==
          "CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed="+str(len(paths))+" selection=pilot scanner=NO")
-    for wrong in ({"result":{"changed":10}},{"result":{"changed":13}},
+    for wrong in ({"result":{"changed":10}},{"result":{"changed":len(paths)+1}},
                   {"result":{"changed":True}},{"result":{}},{}):
         refuse("changed-exact",lambda wrong=wrong:mod.approved_push_marker(wrong))
     inline_refused=0

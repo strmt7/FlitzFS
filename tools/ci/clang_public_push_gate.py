@@ -12,16 +12,20 @@ import tempfile
 
 REPO="strmt7/FlitzFS"
 BRANCH="refs/heads/main"
-APPROVED_BEFORE="f6d343938c25c52e1738c9c195eb04cb95528d0e"
-APPROVED_BEFORE_TREE="9c1a6104993ceff3b38cd6157d066943c6b6b6f1"
+APPROVED_BEFORE="19f543962c2b7acb6c08a9cc9161d509294966ee"
+APPROVED_BEFORE_TREE="c6d58f4128fd1d13dabfc28a6886a510d6e38cdc"
 APPROVED_PATHS=(
     ".github/workflows/clang-fs-l0-configuration.yml",
     ".github/workflows/clang-known-calibration.yml",
+    "LICENSING.md",
     "tools/ci/clang_fs_l0_analyzer.py",
     "tools/ci/clang_fs_l0_configure.py",
+    "tools/ci/clang_fs_l0_policy.json",
+    "tools/ci/clang_fs_l0_profile.py",
     "tools/ci/clang_known_calibration.py",
     "tools/ci/clang_public_push_gate.py",
     "tools/ci/test_clang_fs_l0_analyzer.py",
+    "tools/ci/test_clang_fs_l0_profile.py",
     "tools/ci/test_clang_known_calibration.py",
     "tools/ci/test_clang_public_push_gate.py",
 )

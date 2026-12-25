@@ -7,8 +7,8 @@ import subprocess
 import sys
 import types
 
-RUNNER_BYTES = 32178
-RUNNER_SHA = "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"
+RUNNER_BYTES = 40122
+RUNNER_SHA = "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"
 REPORT_BYTES = 9569
 REPORT_SHA = "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"
 
@@ -136,17 +136,18 @@ def main():
         raise AssertionError("fixture refusal census")
     # Exact public diagnostic vocabulary remains value-free for every known
     # phase, every local guard and a foreign exception carrying opaque text.
-    prefix = "CLANG_CALIBRATION_R4 state=HOLD repository_coverage=UNASSESSED phase="
+    prefix = "CLANG_CALIBRATION_R6 state=HOLD repository_coverage=UNASSESSED phase="
     phases = (
         "runtime", "host-context", "run-identity", "owned-paths", "disk-admission", "provider-context",
         "private-stage", "reviewed-source", "stock-admission", "gh-download", "llvm-bundle-download",
         "llvm-download", "gh-extract", "gh-version", "attestation-online", "attestation-bundle",
         "verified-inputs", "llvm-extract", "llvm-inventory", "actor-identity", "clang-c-version",
         "clang-cxx-version", "case-0-run", "case-0-report", "case-1-run", "case-1-report",
-        "case-2-run", "case-2-report", "case-3-run", "case-3-report", "reconciliation",
+        "case-2-run", "case-2-report", "case-3-run", "case-3-report", "case-4-run", "case-4-report",
+        "case-5-run", "case-5-report", "reconciliation",
         "final-custody", "private-receipt",
     )
-    if set(phases) != m.PHASES or len(phases) != 33 or len(m.HOLD_LABELS) != 68:
+    if set(phases) != m.PHASES or len(phases) != 37 or len(m.HOLD_LABELS) != 68:
         raise AssertionError("diagnostic vocabulary census")
     secret = "OPAQUE-SECRET-LIKE-SYNTHETIC"
     diagnostics = 0
@@ -181,7 +182,7 @@ def main():
         if observed != prefix + "unclassified reason=" + reason or secret in observed:
             raise AssertionError("foreign diagnostic escaped fixed vocabulary")
         diagnostics += 1
-    if diagnostics != 112:
+    if diagnostics != 116:
         raise AssertionError("diagnostic control census")
     joined = raw_case(True)
     physical(joined)["region"]["startColumn"] = 12
@@ -210,8 +211,59 @@ def main():
     refuse(lambda:m.textminimal_join(encode(positive),report,banner,b"",known_line,aliases))
     if len(bad_text)+3 != 18:
         raise AssertionError("textminimal control census")
-    print("CLANG_CALIBRATION_SHAPE_R4 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=112 attestation_argv=2 execution=NO coverage=UNASSESSED")
-    print("CLANG_TEXTMINIMAL_SYNTHETIC_R4 matched=3 refused=18 warning_preserved=YES summary_disabled=YES compiler=NO analysis=NO")
+    nested_main = "/calibration/nested-known.cpp"
+    nested_outer = "/calibration/nested-known-outer.hpp"
+    nested_inner = "/calibration/nested-known-inner.hpp"
+    nested_source = Path(nested_main)
+    material = m.known_material(nested_source.parent,nested_source.name,m.CASES[4][1])
+    context = m.include_context(nested_main,material,set(material),[])
+    alias = {p:p for p in material}
+    nested = raw_case(True)
+    nested_uri = "file://"+nested_inner
+    physical(nested)["artifactLocation"]["uri"] = nested_uri
+    physical(nested)["region"]["startColumn"] = 12
+    nested["runs"][0]["artifacts"][0]["location"]["uri"] = nested_uri
+    nr = encode(nested)
+    head1 = ("In file included from "+nested_main+":1:\n").encode()
+    head2 = ("In file included from "+nested_outer+":1:\n").encode()
+    warning = (nested_inner+":3:12: warning: synthetic-only [core.NullDereference]\n").encode()
+    correct = head1+head2+warning
+    observed_nested = m.textminimal_join(nr,report,banner,b"",correct,alias,context)
+    if (observed_nested["warning_headers"],observed_nested["include_context_frames"],
+        observed_nested["include_context_chains"],observed_nested["reused_include_context"]) != (1,2,1,0):
+        raise AssertionError("exact nested include context")
+    if m.case_result(nr,report,banner,nested_source,True,material)["findings"]!=1:
+        raise AssertionError("nested known geometry")
+    blank = m.textminimal_join(encode(clean),report,banner,b"",b"",alias,context)
+    if blank["warning_headers"] or blank["include_context_frames"]:
+        raise AssertionError("negative nested context")
+    duplicate = copy.deepcopy(nested)
+    duplicate["runs"][0]["results"].append(copy.deepcopy(duplicate["runs"][0]["results"][0]))
+    again = m.textminimal_join(encode(duplicate),report,banner,b"",correct+warning,alias,context)
+    if (again["warning_headers"],again["include_context_frames"],again["reused_include_context"]) != (2,2,1):
+        raise AssertionError("exact repeated context")
+    rejected = (
+        warning,head1+warning,head2+head1+warning,head1+head2,correct+head1,
+        correct.replace(b":1:\n",b":2:\n",1),
+        correct.replace(b"nested-known-outer.hpp:1:",b"foreign.hpp:1:"),
+        correct.replace(b"synthetic-only",b"distinct verbose message"),
+        correct+b"1 warning generated.\n",
+        correct.replace(b"In file included from",b"In included file",1),
+        head1+head2+head2+warning,
+    )
+    for value in rejected:
+        refuse(lambda value=value:m.textminimal_join(nr,report,banner,b"",value,alias,context))
+    refuse(lambda:m.textminimal_join(nr,report,banner,b"",correct,alias))
+    refuse(lambda:m.textminimal_join(encode(clean),report,banner,b"",correct,alias,context))
+    bad = dict(material);bad[nested_main] = b"#include MACRO\n"
+    refuse(lambda:m.textminimal_join(nr,report,banner,b"",correct,alias,m.include_context(nested_main,bad,set(bad),[])))
+    ambiguous = set(material)|{"/other/nested-known-outer.hpp"}
+    refuse(lambda:m.textminimal_join(nr,report,banner,b"",correct,alias,m.include_context(nested_main,material,ambiguous,["/other"])))
+    refuse(lambda:m.case_result(nr,report,banner,nested_source,True,{}))
+    if len(rejected)+5 != 16:
+        raise AssertionError("nested include control census")
+    print("CLANG_CALIBRATION_SHAPE_R6 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=116 attestation_argv=2 execution=NO coverage=UNASSESSED")
+    print("CLANG_TEXTMINIMAL_SYNTHETIC_R6 matched=3 refused=18 warning_preserved=YES summary_disabled=YES nested_matched=4 nested_refused=16 compiler=NO analysis=NO")
 
 
 if __name__ == "__main__":

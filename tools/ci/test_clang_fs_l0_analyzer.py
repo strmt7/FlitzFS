@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(32901,"fadab68ef18dacd6246756ac1bfc3843c36d28b630b4d3290c991cc7b26419b2")
-POLICY_PIN=(164976,"56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd")
+ACTOR_PIN=(34371,"52c39252a2f2c14cec4c388862f1863d7b0189a50dc711dfe4234dad8561af50")
+POLICY_PIN=(165011,"262796c9344263905e178375806b87ddae321dd2c3a3a981ebea333a6a02e910")
 
 
 def need(ok):
@@ -86,10 +86,12 @@ def main():
              b"/fixture/source/file.cpp:9:3: fatal error: inert fatal\n"
              b"/fixture/source/file.cpp:2:1: remark: inert remark\n"
              b" 3 | source excerpt never emitted\n    | ^~~\n4 warnings generated.\n\n"
+             b"In file included from /fixture/source/main.cpp:1:\n"
+             b"In file included from /fixture/source/outer.hpp:1:\n"
              b"other text never emitted\n")
     got=m.console_counts(console,[candidate],alias)
     need(got=={"classification":"OBSERVED_TYPED_LINES","blank":1,"warning":4,"error":1,"fatal":1,
-               "note":1,"remark":1,"summary":1,"excerpt":2,"other":1,"coord_rule_candidate":1})
+               "note":1,"remark":1,"summary":1,"excerpt":2,"other":1,"include_context_candidate":2,"coord_rule_candidate":1})
     need(m.console_counts(console,[candidate,candidate],alias)["coord_rule_candidate"]==2)
     need(m.console_counts(console,[],alias)["coord_rule_candidate"]==0)
     need(m.console_counts(b"\xff")["classification"]=="UNASSESSED")
@@ -98,7 +100,9 @@ def main():
     need(m.console_counts(b"")["other"]==0)
     need(m.console_counts(b"/out:1:1: warning: inert [core.NullDereference]\n",[candidate],alias)["coord_rule_candidate"]==0)
     need(m.console_counts(b"1 warning generated.\n")["summary"]==1)
-    print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R4 assertions=9 raw_output=NO compiler=NO analysis=NO")
+    need(m.console_counts(b"In file included from /fixture/source/main.cpp:0:\n")["other"]==1)
+    need(m.console_counts(b"In file included from /fixture/source/main.cpp:1:\n")["include_context_candidate"]==1)
+    print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R6 assertions=11 raw_output=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")
 
 

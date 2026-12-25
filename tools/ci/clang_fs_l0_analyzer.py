@@ -18,16 +18,16 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(21622,"34a3cecd37b3074d599c94c31b4e5c9a28a871edf3fd317407da978391d3a4db"),
-    "clang_known_calibration.py":(32178,"7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"),
+    "clang_fs_l0_configure.py":(22369,"a60dd5551eae69d329a1032659948fad44b7adbe4ae7d172f943bf34fbe4218d"),
+    "clang_known_calibration.py":(40122,"7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(16876,"6f73727c847cf5cf0e324d4a8c84535990cd36643fd812cc6b91295566afc88f"),
-    "clang_fs_l0_policy.json":(164976,"56a79d92d5b9f5d9e718141c6a7720dbd48073fe2d7d41917a159c9e112728fd"),
-    "clang_public_push_gate.py":(11823,"863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e"),
+    "clang_fs_l0_profile.py":(16876,"dba77409aa91e468692ae41b1720740aac20695fee8c87bc0911dd5080a8abde"),
+    "clang_fs_l0_policy.json":(165011,"262796c9344263905e178375806b87ddae321dd2c3a3a981ebea333a6a02e910"),
+    "clang_public_push_gate.py":(11966,"0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -227,7 +227,7 @@ def report_bodies(cfg,geo,base,raw,banner,dep):
 # Public diagnostic observations use only the fixed integer class census
 # below. The native SARIF and raw terminal bytes stay private. Exact
 # coordinate+checker candidates are observations, not semantic equivalence.
-DIAG_KEYS=("blank","warning","error","fatal","note","remark","summary","excerpt","other","coord_rule_candidate")
+DIAG_KEYS=("blank","warning","error","fatal","note","remark","summary","excerpt","other","include_context_candidate","coord_rule_candidate")
 DIAG_LIMIT=65536
 CONSOLE_HEADER=re.compile(r"([^:\r\n]+):([1-9][0-9]{0,8}):([1-9][0-9]{0,8}): (fatal error|warning|error|note|remark): (.*)")
 CONSOLE_CHECKER=re.compile(r" \[([A-Za-z0-9._-]{1,128})\]$")
@@ -267,7 +267,9 @@ def console_counts(raw,expected=(),aliases=None):
                     counts["coord_rule_candidate"]+=1
                     remaining[key]-=1
             continue
-        if re.fullmatch(r"[0-9]+ (?:warning|warnings|error|errors) generated\.",line):
+        if re.fullmatch(r"In file included from [^:\r\n]+:[1-9][0-9]{0,8}:",line):
+            counts["include_context_candidate"]+=1
+        elif re.fullmatch(r"[0-9]+ (?:warning|warnings|error|errors) generated\.",line):
             counts["summary"]+=1
         elif re.match(r"^\s*(?:[0-9]+\s*)?\|",line):
             counts["excerpt"]+=1
@@ -293,7 +295,34 @@ def primary_candidates(geo,base,rb,observation,result):
         return [],{}
 
 
-def selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation):
+def selected_include_context(cfg,cal,row,source,project_pins,observation):
+    """Only physically joined project roles, exact admitted include roots."""
+    paths={str(source/name) for name in project_pins}
+    bodies={}
+    for name,role in observation["roles"].items():
+        if role["kind"]!="project":continue
+        need(name in paths)
+        ident,body=cfg.exact(Path(name),cal.FILE_CAP,True)
+        need(ident==role["identity"])
+        bodies[name]=body
+    args=row["argv"][1:-6]
+    includes=[]
+    i=0
+    while i<len(args):
+        arg=args[i]
+        if arg=="-I":
+            need(i+1<len(args))
+            q=Path(args[i+1])
+            need(q.is_absolute() and q.resolve(strict=True)==q and q.is_relative_to(source) and q.is_dir())
+            includes.append(str(q))
+            i+=2
+        else:
+            need(not arg.startswith(("-I","-isystem","-iquote","-idirafter","-include","-imacros","-F","-fmodule")))
+            i+=1
+    return cal.include_context(row["source"],bodies,paths,includes)
+
+
+def selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation,row,source,project_pins):
     """Both genuine retired stream pairs are retained, never omit a warning."""
     streams={}
     for label,field in (("dependency","dependency_command"),("analyze","analyzer_command")):
@@ -305,7 +334,8 @@ def selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation):
             streams[(label,stream)]=body
     need(not streams[("dependency","stdout")] and not streams[("dependency","stderr")])
     aliases={**{p:p for p in observation["roles"]},**observation["requested"]}
-    joined=cal.textminimal_join(rb,base,banner,streams[("analyze","stdout")],streams[("analyze","stderr")],aliases)
+    context=selected_include_context(cfg,cal,row,source,project_pins,observation)
+    joined=cal.textminimal_join(rb,base,banner,streams[("analyze","stdout")],streams[("analyze","stderr")],aliases,context)
     need(joined["warning_headers"]==result["producer_findings"])
     return joined
 
@@ -340,7 +370,7 @@ def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observ
                     pass
             command["streams"][stream]={"bytes":bcount,**summary}
         details[label]=command
-        fields=(["CLANG_FS_L0_PILOT_DIAGNOSTIC_R4","role="+str(role),"index="+str(index),
+        fields=(["CLANG_FS_L0_PILOT_DIAGNOSTIC_R6","role="+str(role),"index="+str(index),
                  "command="+label,"rc="+str(command["rc"]),"retired="+str(command["retired"]),"reason="+command["reason"]])
         for stream in ("stdout","stderr"):
             fields.extend(stream+"_"+k+"="+str(command["streams"][stream][k]) for k in ("bytes","classification",*DIAG_KEYS))
@@ -349,13 +379,14 @@ def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observ
     geom=result.get("geometry",{})
     geometry=geom.get("state") if geom.get("state") in ("OBSERVED_PRODUCER_LOCATION_JOIN","HOLD_INDEX_ORDER_DISAGREEMENT") else "UNASSESSED"
     findings=result["producer_findings"] if type(result["producer_findings"]) is int else -1
-    print("CLANG_FS_L0_PILOT_UNIT_R4 role="+str(role)+" index="+str(index)+" state="+state+
+    print("CLANG_FS_L0_PILOT_UNIT_R6 role="+str(role)+" index="+str(index)+" state="+state+
           " producer_findings="+str(findings)+" geometry="+geometry+" candidate_coord_rule_matches_are_not_equivalence=YES",flush=True)
     textual=result.get("textminimal",{})
     tstate=textual.get("state") if textual.get("state") in ("OBSERVED_TEXTMINIMAL_SARIF_JOIN","HOLD_TEXTMINIMAL_CONSISTENCY") else "UNASSESSED"
     twarnings=textual.get("warning_headers") if type(textual.get("warning_headers")) is int else -1
-    print("CLANG_FS_L0_TEXTMINIMAL_R4 role="+str(role)+" index="+str(index)+" state="+tstate+
-          " warning_headers="+str(twarnings)+" reported_findings="+str(findings)+
+    tframes=textual.get("include_context_frames") if type(textual.get("include_context_frames")) is int else -1
+    print("CLANG_FS_L0_TEXTMINIMAL_R6 role="+str(role)+" index="+str(index)+" state="+tstate+
+          " warning_headers="+str(twarnings)+" include_frames="+str(tframes)+" reported_findings="+str(findings)+
           " presentation=NO_CARET_SUMMARY finding_suppression=NO",flush=True)
     result["pilot_diagnostic_observation"]={"role":role,"commands":details,"geometry":geometry,
                                             "candidate_coordinates_not_equivalence":True}
@@ -532,7 +563,7 @@ def main():
             result["geometry"]=joined
             if joined["state"]=="OBSERVED_PRODUCER_LOCATION_JOIN":
                 try:
-                    result["textminimal"]=selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation)
+                    result["textminimal"]=selected_textminimal(cfg,cal,base,rb,banner,work,prefix,result,observation,row,source,project_pins)
                     result["state"]="OBSERVED"
                 except (OSError,ValueError,TypeError,KeyError,UnicodeError,IndexError):
                     result["textminimal"]={"state":"HOLD_TEXTMINIMAL_CONSISTENCY","warning_headers":None}
