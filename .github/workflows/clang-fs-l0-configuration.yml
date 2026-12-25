@@ -2,6 +2,7 @@ name: Clang FS L0 configuration and selected analyzer
 
 # Manual or ordinary singleton push with exact enrolled material and selected pilot analyzer.
 # No product build/test/install, raw artifact upload or repository-wide clean claim.
+# Only an explicitly completed owner manual pilot may upload its scoped typed SARIF.
 on:
   push:
     branches: [main]
@@ -19,6 +20,8 @@ on:
       - 'tools/ci/test_clang_fs_l0_profile.py'
       - 'tools/ci/test_clang_known_calibration.py'
       - 'tools/ci/test_clang_public_push_gate.py'
+      - 'tools/ci/flitz_selected_sarif.py'
+      - 'tools/ci/test_flitz_selected_sarif.py'
   workflow_dispatch:
     inputs:
       expected_head:
@@ -60,10 +63,12 @@ jobs:
           github.ref == 'refs/heads/main' &&
           github.run_attempt == '1' &&
           github.event.repository.visibility == 'public' &&
-          toJSON(github.event.repository.private) == 'false' }}
+          toJSON(github.event.repository.private) == 'false' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+            github.actor == 'strmt7' && github.triggering_actor == 'strmt7') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
-    steps:
+    steps: &calibration_steps
       - name: Require reviewed exact head
         shell: bash
         env:
@@ -108,6 +113,8 @@ jobs:
             /tools/ci/test_clang_l0_dependency_report.py
             /tools/ci/clang_public_push_gate.py
             /tools/ci/test_clang_public_push_gate.py
+            /tools/ci/flitz_selected_sarif.py
+            /tools/ci/test_flitz_selected_sarif.py
             /CMakeLists.txt
             /LICENSE
             /LICENSING.md
@@ -303,3 +310,179 @@ jobs:
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
+      - name: Project only completed owner manual pilot first-party findings
+        id: selected_sarif
+        if: >-
+          ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+              github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+        timeout-minutes: 5
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+          FLITZ_ANALYSIS_SELECTION: ${{ inputs.analysis_selection }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import resource
+          import stat
+          import subprocess
+          import sys
+
+          assert sys.version_info[:3] == (3, 15, 3)
+          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+          assert os.environ["GITHUB_ACTOR"] == os.environ["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
+          assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+          assert os.environ["FLITZ_ANALYSIS_SELECTION"] == "pilot"
+          head = os.environ["GITHUB_SHA"]
+          run = os.environ["GITHUB_RUN_ID"]
+          assert re.fullmatch(r"[0-9a-f]{40}", head) and head == os.environ["EXPECTED_HEAD"]
+          assert re.fullmatch(r"[0-9]{1,32}", run)
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          temp = Path(os.environ["RUNNER_TEMP"])
+          assert workspace.resolve(strict=True) == workspace and temp.resolve(strict=True) == temp
+          assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
+          roles = {
+              "tools/ci/flitz_selected_sarif.py": (16635, "f002acf7b31fb1707567c60dc844d77825bc344d0a2764872f077b9c3d434e3c", "c7ddba523b47563937cb5ad7d039e109dff367a5"),
+              "tools/ci/test_flitz_selected_sarif.py": (9538, "929ca983079b5742915302ee8b533230e5af23c037a1984e9a069a2881781b1c", "4c8e9cfc12efe11756feb9452757a46b0d17b10b"),
+              "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
+              "tools/ci/clang_fs_l0_analyzer.py": (40918, "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906", "771b8cba7e76927e55d901d99dae94d4b6f061ff"),
+          }
+          actor, test = tuple(roles)[:2]
+          tests = (
+              "test_closed_extent_and_json_refusals",
+              "test_complete_zero_is_real_selected_empty",
+              "test_exact_multiplicity_and_outside_scope",
+              "test_exact_source_and_geometry_before_result",
+              "test_exact_utf8_crlf_geometry_not_splitlines",
+              "test_fs_exact_completed_actual_route_shape",
+              "test_never_upload_partial_or_held_route",
+          )
+
+          def stamp(info):
+              return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+                      info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+          def read_role(path, maximum, expected=None):
+              assert path.is_absolute() and path.resolve(strict=True) == path
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+              assert 0 <= before.st_size <= maximum
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
+                  raw = stream.read(before.st_size + 1)
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
+              assert len(raw) == before.st_size and stamp(path.lstat()) == stamp(before)
+              if expected is not None:
+                  native = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw,
+                                        usedforsecurity=False).hexdigest()
+                  assert (len(raw), hashlib.sha256(raw).hexdigest(), native) == expected
+              return raw, stamp(before)
+
+          original = {name: read_role(workspace / name, pin[0], pin) for name, pin in roles.items()}
+          stage = temp / ("flitz-selected-first-party-sarif-" + run)
+          os.umask(0o077)
+          stage.mkdir(mode=0o700)
+          (stage / "tools/ci").mkdir(parents=True, mode=0o700)
+          for name in ("tools/__init__.py", "tools/ci/__init__.py", actor, test):
+              raw = original[name][0] if name in original else b""
+              with (stage / name).open("xb") as stream:
+                  assert stream.write(raw) == len(raw)
+          for name in ("home", "tmp"):
+              (stage / name).mkdir(mode=0o700)
+          private = {name: read_role(stage / name, len(raw), roles.get(name))
+                     for name, raw in (("tools/__init__.py", b""), ("tools/ci/__init__.py", b""),
+                                       (actor, original[actor][0]), (test, original[test][0]))}
+          assert all(private[name][0] == b"" for name in ("tools/__init__.py", "tools/ci/__init__.py"))
+          assert all(private[name][0] == original[name][0] for name in (actor, test))
+
+          def check_sources():
+              assert all(read_role(workspace / name, pin[0], pin) == original[name] for name, pin in roles.items())
+              assert all(read_role(stage / name, len(value[0]), roles.get(name)) == value
+                         for name, value in private.items())
+              assert not list((stage / "home").iterdir()) and not list((stage / "tmp").iterdir())
+              assert {p.relative_to(stage).as_posix() for p in (stage / "tools").rglob("*")} == {
+                  "tools/__init__.py", "tools/ci", "tools/ci/__init__.py", actor, test
+              }
+
+          required = ("PATH", "GITHUB_REPOSITORY", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR",
+                      "GITHUB_REF", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+                      "GITHUB_EVENT_NAME", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA",
+                      "GITHUB_WORKSPACE", "RUNNER_ENVIRONMENT", "RUNNER_OS", "RUNNER_ARCH",
+                      "RUNNER_TEMP", "EXPECTED_HEAD", "FLITZ_L0_PUBLIC", "FLITZ_ANALYSIS_SELECTION")
+          env = {name: os.environ[name] for name in required}
+          if "LD_LIBRARY_PATH" in os.environ:
+              env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+          env.update(HOME=str(stage / "home"), TMPDIR=str(stage / "tmp"), LC_ALL="C.UTF-8", LANG="C.UTF-8")
+          _, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+          assert hard == resource.RLIM_INFINITY or hard >= 1024 * 1024
+          resource.setrlimit(resource.RLIMIT_FSIZE, (1024 * 1024, hard))
+          python = str(Path(sys.executable).resolve(strict=True))
+
+          def run_direct(label, suffix):
+              check_sources()
+              stdout, stderr = stage / (label + ".stdout"), stage / (label + ".stderr")
+              with stdout.open("xb") as out, stderr.open("xb") as err:
+                  result = subprocess.run([python, "-I", "-B", "-S", *suffix], stdin=subprocess.DEVNULL,
+                                          stdout=out, stderr=err, cwd=stage, env=env, check=False)
+              assert result.returncode == 0
+              check_sources()
+              return read_role(stdout, 65536)[0], read_role(stderr, 65536)[0]
+
+          out, err = run_direct("pure", ["-m", "unittest", "discover", "-v", "-s", str(stage / "tools/ci"),
+                                        "-p", Path(test).name, "-t", str(stage)])
+          assert not out
+          assert tuple(line.split(b" ", 1)[0].decode("ascii") for line in err.splitlines()
+                       if line.startswith(b"test_") and line.endswith(b" ... ok")) == tests
+          assert re.search(rb"(?m)^Ran 7 tests in [0-9.]+s$", err) and err.rstrip().endswith(b"OK")
+          out, err = run_direct("project", [str(stage / actor)])
+          assert not err
+          match = re.fullmatch(rb"FLITZ_SELECTED_FIRST_PARTY_SARIF_READY category=flitz-clang-fs-l0-pilot-first-party-v1 "
+                               rb"selected=3 results=([0-9]+) outside_scope=([0-9]+) bytes=([0-9]+) "
+                               rb"sha256=([0-9a-f]{64}) repository_coverage=UNASSESSED\n", out)
+          assert match
+          sarif = temp / ("flitz-clang-fs-l0-analysis-" + run) / "selected-first-party.sarif"
+          raw = read_role(sarif, 1024 * 1024)[0]
+          assert len(raw) == int(match[3]) and hashlib.sha256(raw).hexdigest().encode() == match[4]
+          doc = json.loads(raw)
+          assert len(doc["runs"]) == 1 and len(doc["runs"][0]["results"]) == int(match[1])
+          check_sources()
+          print("FLITZ_SELECTED_FIRST_PARTY_SARIF_PURE tests=7 source_closure=EXACT")
+          print(out.decode("ascii").rstrip())
+          PY
+      - name: Upload the sole completed selected first-party third-party SARIF
+        if: >-
+          ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+              github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+              steps.selected_sarif.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7 MIT wrapper only
+        with:
+          sarif_file: ${{ runner.temp }}/flitz-clang-fs-l0-analysis-${{ github.run_id }}/selected-first-party.sarif
+          checkout_path: ${{ runner.temp }}/flitz-clang-fs-l0-${{ github.run_id }}/source
+          ref: ${{ github.ref }}
+          sha: ${{ github.sha }}
+          category: flitz-clang-fs-l0-pilot-first-party-v1
+          wait-for-processing: true
+
+  manual-selected-upload:
+    name: Clang selected owner manual pilot plus first-party SARIF (Linux x64)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+      security-events: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps

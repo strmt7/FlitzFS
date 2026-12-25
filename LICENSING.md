@@ -278,3 +278,19 @@ grant redistribution, Windows retail signing, or commercial clearance.
 - [`tests/hosted_fixed_vhd_dokan.cpp`](tests/hosted_fixed_vhd_dokan.cpp)
 - [`tools/ci/p0_dokan_fixed_vhd.ps1`](tools/ci/p0_dokan_fixed_vhd.ps1)
 - [`.github/workflows/p0-dokan-fixed-vhd.yml`](.github/workflows/p0-dokan-fixed-vhd.yml)
+
+## Covered standalone selected first-party Clang SARIF projection source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files and the newly added selected SARIF workflow clauses is
+included under the notice above. This does not relicense SARIF or Git formats,
+LLVM/Clang, the MIT GitHub third-party upload action, GitHub-hosted
+infrastructure, publisher components, historical or derived source, prior grants,
+test data or observed findings, linked components, or combined works. All
+applicable third-party obligations and prior AGPL grants remain unchanged.
+The selected pilot qualification does not represent whole repository coverage,
+CodeQL equivalence, a clean repository, or third-party distribution rights.
+
+- [`tools/ci/flitz_selected_sarif.py`](tools/ci/flitz_selected_sarif.py)
+- [`tools/ci/test_flitz_selected_sarif.py`](tools/ci/test_flitz_selected_sarif.py)
+- [`.github/workflows/clang-fs-l0-configuration.yml`](.github/workflows/clang-fs-l0-configuration.yml) (new selected SARIF clauses only)
