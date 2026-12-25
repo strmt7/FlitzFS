@@ -514,15 +514,30 @@ int wmain(int argc,wchar_t** argv){
     auto bind=cold_binding(backing,seeded.identity,&seeded.hash);
     need(bind.sequence==seeded.identity.sequence&&bind.generation==seeded.identity.generation,"exact initial cold");
     auto expected=initial_payload();
-    phase="ordinary-stock-dokan-api";
+    // SDK library API and kernel wire protocol have independent versions.
+    // These are exact release compile-time constants, not a version range.
+    static_assert(DOKAN_VERSION==231);
+    static_assert(DOKAN_DRIVER_VERSION==0x0000190);
+    phase="ordinary-stock-dokan-api-path";
     const auto dll=GetModuleHandleW(L"dokan2.dll");
     std::array<wchar_t,256> dll_path{};
     const auto dll_len=dll?GetModuleFileNameW(dll,dll_path.data(),static_cast<DWORD>(dll_path.size())):0;
-    need(dll_len&&dll_len<dll_path.size()&&equal_path(std::wstring_view(dll_path.data(),dll_len),
-         L"C:\\Windows\\System32\\dokan2.dll"),"exact normally loaded stock Dokan DLL");
-    need(DokanVersion()==231,"exact stock Dokan DLL");
+    const auto exact_dll=dll_len&&dll_len<dll_path.size()&&equal_path(
+        std::wstring_view(dll_path.data(),dll_len),L"C:\\Windows\\System32\\dokan2.dll");
+    std::cout<<"H2_DOKAN_LOADED role=stock-dokan2-dll observed="<<(dll?1:0)
+             <<" path_exact="<<(exact_dll?1:0)<<" path_chars="<<dll_len<<std::endl;
+    need(exact_dll,"exact normally loaded stock Dokan DLL");
+    phase="ordinary-stock-dokan-api-dll-version";
+    const auto dll_version=DokanVersion();
+    std::cout<<"H2_DOKAN_DLL_API actual="<<dll_version<<" expected="<<DOKAN_VERSION<<std::endl;
+    need(dll_version==DOKAN_VERSION,"exact stock Dokan DLL API");
+    phase="ordinary-stock-dokan-api-driver-init";
     DokanInit();
-    need(DokanDriverVersion()==231,"exact running stock Dokan driver");
+    phase="ordinary-stock-dokan-api-driver-protocol";
+    const auto driver_protocol=DokanDriverVersion();
+    std::cout<<"H2_DOKAN_DRIVER_PROTOCOL actual="<<driver_protocol
+             <<" expected="<<DOKAN_DRIVER_VERSION<<std::endl;
+    need(driver_protocol==DOKAN_DRIVER_VERSION,"exact running stock Dokan driver protocol");
     phase="carrier-rw";
     {
       auto r=resume(backing,bind);
