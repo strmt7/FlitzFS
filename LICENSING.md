@@ -237,3 +237,14 @@ grants remain unchanged.
 - [`tools/ci/test_legacy_codec_cross_observer.py`](tools/ci/test_legacy_codec_cross_observer.py)
 - [`tools/dev/legacy_codec_cross/CMakeLists.txt`](tools/dev/legacy_codec_cross/CMakeLists.txt)
 - [`tools/dev/legacy_codec_cross/README.md`](tools/dev/legacy_codec_cross/README.md)
+
+## Covered standalone fixed-file carrier source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included under the notice above. This does not relicense
+existing or derived native filesystem and object-store code, published format
+facts or trailer data, historical grants, linked or third-party components, or
+the combined application. All applicable third-party and AGPL obligations remain.
+
+- [`src/fixed_file_carrier.hpp`](src/fixed_file_carrier.hpp)
+- [`tests/test_fixed_file_carrier.cpp`](tests/test_fixed_file_carrier.cpp)
