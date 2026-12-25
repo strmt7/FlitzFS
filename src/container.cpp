@@ -189,8 +189,22 @@ struct Reader::DecodeState {
 
 Reader::Reader(ReadOnlyFile file, ContainerInfo info, std::vector<Entry> entries)
   : file_(std::move(file)), info_(info), entries_(std::move(entries)) {}
-Reader::Reader(Reader&&) noexcept = default;
-Reader& Reader::operator=(Reader&&) noexcept = default;
+Reader::Reader(Reader&& other) noexcept
+  : file_(std::move(other.file_)), info_(std::exchange(other.info_, ContainerInfo{})),
+    entries_(std::move(other.entries_)), decode_state_(std::move(other.decode_state_)),
+    cached_index_(std::exchange(other.cached_index_, static_cast<std::size_t>(-1))),
+    cached_chunk_(std::move(other.cached_chunk_)) {}
+Reader& Reader::operator=(Reader&& other) noexcept {
+  if (this != &other) {
+    file_ = std::move(other.file_);
+    info_ = std::exchange(other.info_, ContainerInfo{});
+    entries_ = std::move(other.entries_);
+    decode_state_ = std::move(other.decode_state_);
+    cached_index_ = std::exchange(other.cached_index_, static_cast<std::size_t>(-1));
+    cached_chunk_ = std::move(other.cached_chunk_);
+  }
+  return *this;
+}
 Reader::~Reader() = default;
 
 namespace {
@@ -411,6 +425,9 @@ void Reader::read_chunk(std::size_t index) {
 }
 
 std::vector<std::byte> Reader::read(std::uint64_t offset, std::uint32_t length) {
+  // A verified container, even an empty logical one, has both a header and footer.
+  // ReadOnlyFile transfers the handle and resets the source's physical size to zero.
+  if (!file_.size()) fail("moved-from container reader");
   if (length > kMaxSingleReadBytes) fail("read request exceeds 4 MiB budget");
   if (offset > info_.logical_bytes || length > info_.logical_bytes - offset)
     fail("read exceeds logical end of container");
@@ -433,6 +450,7 @@ std::vector<std::byte> Reader::read(std::uint64_t offset, std::uint32_t length) 
 }
 
 void Reader::verify_all() {
+  if (!file_.size()) fail("moved-from container reader");
   // Always touch the backing payloads rather than relying on the small read cache.
   cached_index_ = static_cast<std::size_t>(-1);
   cached_chunk_.clear();
@@ -442,6 +460,7 @@ void Reader::verify_all() {
 }
 
 void Reader::extract_new(const std::filesystem::path& output, std::uint64_t max_output_bytes) {
+  if (!file_.size()) fail("moved-from container reader");
   if (max_output_bytes == 0 || max_output_bytes > kMaxExplicitInputBytes ||
       info_.logical_bytes > max_output_bytes) fail("extraction exceeds configured size budget");
   detail::ensure_capacity_for_new_file(output, info_.logical_bytes);
