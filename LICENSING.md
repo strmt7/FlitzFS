@@ -222,3 +222,18 @@ remain unchanged.
 - [`src/lz4_version.hpp`](src/lz4_version.hpp)
 - [`tools/ci/historical_codec_build.py`](tools/ci/historical_codec_build.py)
 - [`tools/ci/test_historical_codec_build.py`](tools/ci/test_historical_codec_build.py)
+
+## Covered additive legacy codec cross-transfer qualification source
+
+Only copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not grant new rights over historical
+or derived source, formats, protocol or codec facts, prior grants, test data
+or evidence, publisher components, linked components, third-party material,
+or combined works. All applicable third-party obligations and prior AGPL
+grants remain unchanged.
+
+- [`tools/ci/run_legacy_codec_cross_transfer.py`](tools/ci/run_legacy_codec_cross_transfer.py)
+- [`tools/ci/legacy_codec_cross_observer.py`](tools/ci/legacy_codec_cross_observer.py)
+- [`tools/ci/test_legacy_codec_cross_observer.py`](tools/ci/test_legacy_codec_cross_observer.py)
+- [`tools/dev/legacy_codec_cross/CMakeLists.txt`](tools/dev/legacy_codec_cross/CMakeLists.txt)
+- [`tools/dev/legacy_codec_cross/README.md`](tools/dev/legacy_codec_cross/README.md)
