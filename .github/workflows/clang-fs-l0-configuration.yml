@@ -90,6 +90,7 @@ jobs:
           set-safe-directory: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/workflows/clang-fs-l0-configuration.yml
             /tools/ci/prepare_hosted_tools.py
             /tools/ci/clang_sarif_observation.py
             /tools/ci/clang_known_calibration.py
@@ -135,8 +136,8 @@ jobs:
           assert sys.version_info[:3] == (3, 15, 3)
           assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
           paths = {
-              "tools/ci/clang_public_push_gate.py": (11470, "b293bce93597f3c1a3a2a082fb1453a81b5bbd03e76dfeb82d824e1ecd379878"),
-              "tools/ci/test_clang_public_push_gate.py": (5326, "35db81649c6ca4aa5a34fcc415642ecd4f286d2157214bf6905ae86ee2f5bb09"),
+              "tools/ci/clang_public_push_gate.py": (11823, "863bce2a68c563e159ebc0ec5ef630f670bb4a1989b7975533251e4e022fbb3e"),
+              "tools/ci/test_clang_public_push_gate.py": (7962, "ee5b9b6db7a709cc3a67b08a8ead03acfb6f2a35c8f60da99cb60ea85fa07505"),
           }
           bodies = {}
           for name, identity in paths.items():
@@ -146,7 +147,7 @@ jobs:
               assert (len(raw), hashlib.sha256(raw).hexdigest()) == identity
               bodies[name] = raw
           gate, test = paths
-          sys.argv = [test, gate]
+          sys.argv = [test, gate, ".github/workflows/clang-fs-l0-configuration.yml"]
           exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": test})
           if os.environ.get("GITHUB_EVENT_NAME") == "push":
@@ -156,11 +157,11 @@ jobs:
               exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
               try:
                   result = mod.verify_push(os.environ)
+                  marker = mod.approved_push_marker(result)
               except mod.PushHold as error:
                   print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
                   raise SystemExit(78) from None
-              assert result["result"]["changed"] == 10
-              print("CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed=13 selection=pilot scanner=NO")
+              print(marker)
           else:
               assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
               print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
@@ -179,8 +180,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (32178, "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"),
-              "tools/ci/test_clang_known_calibration.py": (12810, "45096b7ade6cb8a7d80dc7cab05189d26b7b6ac1ba3633aa73eb3e4f043dbd31"),
+              "tools/ci/clang_known_calibration.py": (32178, "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"),
+              "tools/ci/test_clang_known_calibration.py": (12810, "09a6ee90bb93c57d156b8f2a568cd473393191da8f6ee3f31f4e18b2c0b48b3e"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -223,8 +224,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (32901, "263ef85f9d424dc84a5788e3478b0b702ef819ac74256e04b7c7d1f9555b46da"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (5970, "0698a8a463ea5b8ba7263a8a84d9630b1ee1dc7a0b62aae0b10774a539cbf1a2"),
+              "tools/ci/clang_fs_l0_analyzer.py": (32901, "fadab68ef18dacd6246756ac1bfc3843c36d28b630b4d3290c991cc7b26419b2"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (5970, "52b6b9d36dad2d97317475b922bdeeaf70119fe11e37bf8f6f7643047fc67f08"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -259,7 +260,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 32178 and hashlib.sha256(raw).hexdigest() == "9bec8d5013da556b6b442f13d9c34779786309523d1823a8f5f6c81d535aa06e"
+          assert len(raw) == 32178 and hashlib.sha256(raw).hexdigest() == "7578d64dec48a6ea7e829bccce97cb7fa9fe85889cc0b297146f60af8520ecd2"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -277,7 +278,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 21622 and hashlib.sha256(raw).hexdigest() == "3cd7bde0575f70cbc1ebd98d8822f4811c55764936aef7815eb0e8af1c5cce0c"
+          assert len(raw) == 21622 and hashlib.sha256(raw).hexdigest() == "34a3cecd37b3074d599c94c31b4e5c9a28a871edf3fd317407da978391d3a4db"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -298,7 +299,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 32901 and hashlib.sha256(raw).hexdigest() == "263ef85f9d424dc84a5788e3478b0b702ef819ac74256e04b7c7d1f9555b46da"
+          assert len(raw) == 32901 and hashlib.sha256(raw).hexdigest() == "fadab68ef18dacd6246756ac1bfc3843c36d28b630b4d3290c991cc7b26419b2"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
