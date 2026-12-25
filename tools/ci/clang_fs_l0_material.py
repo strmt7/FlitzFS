@@ -1,0 +1,398 @@
+"""Pure exact native Git source enrollment and manifest construction, FS L0 v2.
+
+No subprocess, filesystem, network, compiler or source execution. Caller separately
+qualifies actual immutable checkout, held file reads, and profile/event authority.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import PurePosixPath
+
+MIB = 1024 * 1024
+TREE_LIMIT = 4 * MIB
+ROW_LIMIT = 8192
+COMMIT_LIMIT = MIB
+ROLE_LIMIT = 16 * MIB
+MATERIAL_LIMIT = 32 * MIB
+SHA1 = re.compile(r"[0-9a-f]{40}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+ENROLLED_PATH = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
+NATIVE_ROW = re.compile(
+    rb"(040000|100644|100755|120000|160000) (tree|blob|commit) ([a-f0-9]{40})"
+)
+REGULAR = frozenset(("100644", "100755"))
+TU = frozenset((".c", ".cc", ".cpp", ".cxx", ".c++", ".cu", ".hip"))
+HEADER = frozenset((".h", ".hh", ".hpp", ".hxx", ".h++", ".cuh"))
+MODE_KIND = {"040000": "tree", "100644": "blob", "100755": "blob",
+             "120000": "blob", "160000": "commit"}
+
+
+def need(ok: bool, why: str) -> None:
+    if not ok:
+        raise ValueError(why)
+
+
+def oid(value: str) -> bool:
+    return type(value) is str and SHA1.fullmatch(value) is not None
+
+
+def strong(value: str) -> bool:
+    return type(value) is str and SHA256.fullmatch(value) is not None
+
+
+def digest(raw: bytes) -> str:
+    need(type(raw) is bytes, "raw body")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def native(role: str, raw: bytes) -> str:
+    need(role in ("blob", "tree", "commit") and type(raw) is bytes, "native role")
+    return hashlib.sha1(role.encode("ascii") + b" " + str(len(raw)).encode("ascii")
+                        + b"\0" + raw, usedforsecurity=False).hexdigest()
+
+
+def enrolled_path(path: str) -> str:
+    need(type(path) is str and 0 < len(path) <= 1024
+         and ENROLLED_PATH.fullmatch(path) is not None
+         and all(part not in ("", ".", "..") for part in path.split("/")),
+         "enrolled path grammar")
+    return path
+
+
+def raw_path(body: bytes) -> str:
+    need(type(body) is bytes and 0 < len(body) <= 4096, "tree path extent")
+    try:
+        path = body.decode("utf-8", "strict")
+    except UnicodeError as error:
+        raise ValueError("tree path encoding") from error
+    need(not any(ord(ch) < 32 or ord(ch) == 127 for ch in path)
+         and all(part not in ("", ".", "..") for part in path.split("/")),
+         "tree path grammar")
+    need(path.encode("utf-8") == body, "tree path roundtrip")
+    return path
+
+
+def kinds(path: str) -> tuple[str | None, bool]:
+    leaf = PurePosixPath(path)
+    ext = leaf.suffix.lower()
+    conventional = "potential-TU" if ext in TU else "header" if ext in HEADER else None
+    return conventional, leaf.name.lower() == "cmakelists.txt" or ext == ".cmake"
+
+
+def canonical_tree(children: list[tuple[bytes, str, str]]) -> str:
+    """Canonical native tree serialization, including directory sort sentinel."""
+    need(type(children) is list and len(children) <= ROW_LIMIT, "tree child roster")
+    names = set()
+    rows = []
+    for name, mode, native_id in children:
+        need(type(name) is bytes and name and b"/" not in name
+             and b"\0" not in name and name not in names and mode in MODE_KIND
+             and oid(native_id), "tree child geometry")
+        names.add(name)
+        sort_name = name + (b"/" if mode == "040000" else b"")
+        raw = mode.lstrip("0").encode("ascii") + b" " + name + b"\0" + bytes.fromhex(native_id)
+        rows.append((sort_name, raw))
+    raw = b"".join(row for _, row in sorted(rows))
+    return native("tree", raw)
+
+
+def verify_native_commit(raw: bytes, head: str, tree: str) -> None:
+    """Bind the byte exact commit to expected native HEAD/root (not author authority)."""
+    need(oid(head) and oid(tree) and type(raw) is bytes
+         and 0 < len(raw) <= COMMIT_LIMIT and native("commit", raw) == head,
+         "native commit identity")
+    header, sep, _ = raw.partition(b"\n\n")
+    lines = header.split(b"\n")
+    root = b"tree " + tree.encode("ascii")
+    need(sep and len(lines) >= 3 and lines[0] == root
+         and sum(line.startswith(b"tree ") for line in lines) == 1,
+         "native commit root")
+
+
+def parse_native_tree(raw: bytes, tree: str) -> dict[str, tuple[str, str, str]]:
+    """Validate complete recursive ls-tree -r -t -z --full-tree native roster."""
+    need(oid(tree) and type(raw) is bytes and 0 < len(raw) <= TREE_LIMIT
+         and raw.endswith(b"\0"), "native tree extent")
+    rows = raw[:-1].split(b"\0")
+    need(0 < len(rows) <= ROW_LIMIT, "native tree roster")
+    files: dict[str, tuple[str, str, str]] = {}
+    children: dict[str, list[tuple[bytes, str, str]]] = {"": []}
+    for record in rows:
+        meta, sep, body = record.partition(b"\t")
+        m = NATIVE_ROW.fullmatch(meta)
+        need(bool(sep and m), "native tree row")
+        mode, role, native_id = (x.decode("ascii") for x in m.groups())
+        need(MODE_KIND[mode] == role, "native mode/type")
+        path = raw_path(body)
+        need(path not in files, "native duplicate path")
+        files[path] = (mode, role, native_id)
+        parent, _, name = path.rpartition("/")
+        children.setdefault(parent, []).append((name.encode("utf-8"), mode, native_id))
+        if role == "tree":
+            children.setdefault(path, [])
+    # Every explicit directory and every parent must have exactly one native
+    # row. An omitted directory cannot be reconstructed by path inference.
+    need(set(children) == {""} | {p for p, r in files.items() if r[1] == "tree"},
+         "native directory closure")
+    for parent, items in children.items():
+        expected = tree if not parent else files[parent][2]
+        need(canonical_tree(items) == expected, "native subtree identity")
+    return files
+
+
+def _exact_shape(value: object, fields: set[str], why: str) -> dict:
+    need(type(value) is dict and set(value) == fields, why)
+    return value
+
+
+def validate_static(doc: dict) -> dict:
+    """Return exact reviewed static rosters; body hashes are not current authority."""
+    _exact_shape(doc, {"schema", "material", "conventional", "cmake",
+                       "excluded", "fixed", "configuration"}, "static policy shape")
+    need(doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v2"
+         and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
+                                                 "excluded", "fixed")),
+         "static policy schema")
+    material = {}
+    for row in doc["material"]:
+        need(type(row) is list and len(row) == 4, "static material row")
+        path, kind, mode, rule = row
+        enrolled_path(path)
+        need(path not in material and type(mode) is str and mode in REGULAR
+             and type(kind) is str and kind in ("potential-TU", "header", "cmake", "explicit-material")
+             and type(rule) is str and rule in ("current-native-body", "fixed-body"), "static material authority")
+        conventional, cmake = kinds(path)
+        actual_kind = conventional or ("cmake" if cmake else "explicit-material")
+        need(kind == actual_kind, "static material kind")
+        material[path] = (kind, mode, rule)
+    need(0 < len(material) <= 1024 and list(material) == sorted(material), "static material order")
+    conventional = {}
+    for row in doc["conventional"]:
+        need(type(row) is list and len(row) == 3, "static conventional row")
+        path, kind, mode = row
+        enrolled_path(path)
+        need(path not in conventional and kinds(path)[0] == kind
+             and kind in ("potential-TU", "header") and type(mode) is str and mode in REGULAR,
+             "static conventional authority")
+        conventional[path] = (kind, mode)
+    cmake = {}
+    for row in doc["cmake"]:
+        need(type(row) is list and len(row) == 2, "static CMake row")
+        path, mode = row
+        enrolled_path(path)
+        need(path not in cmake and kinds(path)[1] and type(mode) is str and mode in REGULAR, "static CMake authority")
+        cmake[path] = mode
+    need(list(conventional) == sorted(conventional) and list(cmake) == sorted(cmake),
+         "static census order")
+    excluded = {}
+    for row in doc["excluded"]:
+        need(type(row) is list and len(row) == 4, "static excluded row")
+        path, kind, mode, native_id = row
+        enrolled_path(path)
+        need(path not in excluded and path not in material and type(mode) is str and mode in REGULAR and oid(native_id)
+             and (conventional.get(path) == (kind, mode)
+                  or (kind == "cmake" and cmake.get(path) == mode)),
+             "static excluded authority")
+        excluded[path] = (kind, mode, native_id)
+    need(list(excluded) == sorted(excluded)
+         and set(excluded) == (set(conventional) | set(cmake)) - set(material)
+         and all(conventional.get(p) == (k, m) for p, (k, m, _) in material.items()
+                 if k in ("potential-TU", "header"))
+         and all(cmake.get(p) == m for p, (k, m, _) in material.items() if k == "cmake"),
+         "static census conservation")
+    fixed = {}
+    for row in doc["fixed"]:
+        need(type(row) is list and len(row) == 4, "static fixed row")
+        path, size, sha, native_id = row
+        enrolled_path(path)
+        need(path not in fixed and path in material and material[path][2] == "fixed-body"
+             and type(size) is int and 0 < size <= ROLE_LIMIT and strong(sha) and oid(native_id),
+             "static fixed authority")
+        fixed[path] = (size, sha, native_id)
+    need(list(fixed) == sorted(fixed)
+         and set(fixed) == {p for p, r in material.items() if r[2] == "fixed-body"},
+         "static fixed closure")
+    cfg = _exact_shape(doc["configuration"], {"reference_sha256", "options_sha256",
+                                               "selection_sha256"}, "static configuration authority")
+    need(all(strong(v) for v in cfg.values()), "static configuration pins")
+    return {"material": material, "conventional": conventional, "cmake": cmake,
+            "excluded": excluded, "fixed": fixed, "configuration": cfg}
+
+
+def _no_duplicates(pairs):
+    out = {}
+    for key, value in pairs:
+        need(key not in out, "duplicate JSON key")
+        out[key] = value
+    return out
+
+
+def _bad_number(_):
+    raise ValueError("noninteger JSON number")
+
+
+def decode_static(raw: bytes) -> dict:
+    need(type(raw) is bytes and 0 < len(raw) <= MIB, "static policy extent")
+    doc = json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=_no_duplicates,
+                     parse_float=_bad_number, parse_constant=_bad_number)
+    return validate_static(doc)
+
+
+def canonical_json(doc: dict) -> bytes:
+    return (json.dumps(doc, sort_keys=True, ensure_ascii=True, separators=(",", ":"),
+                       allow_nan=False) + "\n").encode("ascii")
+
+
+def build_manifest(static_raw: bytes, commit_raw: bytes, tree_raw: bytes,
+                   head: str, tree: str, bodies: dict[str, bytes]) -> bytes:
+    """Bind exact already-held admitted body bytes to native commit and static role roster."""
+    policy = decode_static(static_raw)
+    verify_native_commit(commit_raw, head, tree)
+    native_rows = parse_native_tree(tree_raw, tree)
+    conventional = {}
+    cmake = {}
+    for path, (mode, role, _) in native_rows.items():
+        if role == "tree":
+            continue
+        kind, cm = kinds(path)
+        if kind is not None:
+            enrolled_path(path)
+            conventional[path] = (kind, mode)
+        if cm:
+            enrolled_path(path)
+            cmake[path] = mode
+    need(conventional == policy["conventional"] and cmake == policy["cmake"],
+         "current complete conventional/CMake census")
+    for p, (_, mode, native_id) in policy["excluded"].items():
+        need(native_rows.get(p) == (mode, "blob", native_id), "excluded role native lock")
+    need(type(bodies) is dict and set(bodies) == set(policy["material"]), "selected body closure")
+    total = 0
+    material = []
+    for path, (kind, mode, _) in policy["material"].items():
+        row = native_rows.get(path)
+        need(row is not None and row[:2] == (mode, "blob"), "selected native path/mode")
+        raw = bodies[path]
+        need(type(raw) is bytes and 0 < len(raw) <= ROLE_LIMIT, "selected body extent")
+        total += len(raw)
+        need(total <= MATERIAL_LIMIT, "selected aggregate extent")
+        sha = digest(raw)
+        native_id = native("blob", raw)
+        need(native_id == row[2], "selected native body identity")
+        if path in policy["fixed"]:
+            need(policy["fixed"][path] == (len(raw), sha, native_id), "fixed body lock")
+        material.append([path, kind, mode, len(raw), sha, native_id])
+    excluded = [[p, *r] for p, r in policy["excluded"].items()]
+    return canonical_json({
+        "schema": "flitz-fs-clang-l0-current-material-v2",
+        "scope": "immutable-selected-material-only", "repositoryCoverage": "UNASSESSED",
+        "head": head, "tree": tree, "commitSha256": digest(commit_raw),
+        "treeRosterSha256": digest(tree_raw), "staticPolicySha256": digest(static_raw),
+        "material": material, "excludedMetadataOnly": excluded,
+        "counts": {"material": len(material), "materialBytes": total,
+                   "treeRows": len(native_rows), "conventional": len(conventional),
+                   "cmake": len(cmake), "excludedMetadataOnly": len(excluded)},
+        "configuration": policy["configuration"],
+    })
+
+
+def verify_manifest(raw: bytes, static_raw: bytes, commit_raw: bytes, tree_raw: bytes,
+                    head: str, tree: str, bodies: dict[str, bytes]) -> None:
+    need(type(raw) is bytes and 0 < len(raw) <= 2 * MIB
+         and raw == build_manifest(static_raw, commit_raw, tree_raw, head, tree, bodies),
+         "exact current manifest recomputation")
+
+
+# The exact selected cohort geometry reviewed against the historical
+# configuration reference; no current source-byte hashes enter this authority.
+SELECTION_REFERENCE = {
+    "pilot": [
+        ["flitzfs_blake3", "third_party/blake3/c/blake3.c"],
+        ["flitzfs_block_iscsi_controlled_authority_tests",
+         "tests/test_block_iscsi_controlled_authority_v1.cpp"],
+        ["flitzfs_core", "src/native_security.cpp"],
+    ],
+    "selections": ["pilot", "0", "1", "2", "3", "4", "5", "6", "7"],
+    "shards": {"size": 21, "rows": 165, "last": 18},
+}
+
+
+def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
+                           commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
+                           bodies: dict[str, bytes]) -> dict:
+    """Derive the historical profile shape from one verified actual material manifest.
+
+    The caller must separately authenticate the exact fixed v1 reference.
+    Nothing from the current checkout can replace its configured command graph,
+    selected options, selected cohorts, or explicit enrollment.
+    """
+    verify_manifest(manifest_raw, static_raw, commit_raw, tree_raw, head, tree, bodies)
+    static = decode_static(static_raw)
+    need(type(reference) is dict and reference.get("schema")
+         == "flitz-fs-clang-l0-expected-source-config-v1", "historical reference schema")
+    keys = ("configured", "includes", "c1Commit", "c1Tree", "c1CompileDB")
+    fixed_reference = {key: reference[key] for key in keys}
+    need(digest(canonical_json(fixed_reference)) == static["configuration"]["reference_sha256"]
+         and type(reference["options"]) is dict
+         and digest(canonical_json(list(reference["options"].items())))
+         == static["configuration"]["options_sha256"]
+         and digest(canonical_json(SELECTION_REFERENCE))
+         == static["configuration"]["selection_sha256"], "fixed configuration authority")
+    manifest = json.loads(manifest_raw.decode("ascii"), object_pairs_hook=_no_duplicates,
+                          parse_float=_bad_number, parse_constant=_bad_number)
+    # Whole manifest equality was just proved against the independently
+    # enrolled current tree and actual byte bodies. Only its admitted rows
+    # become current selected physical material.
+    observed = {row[0]: (row[3], row[4], row[5]) for row in manifest["material"]}
+    old_source = {p: (kind, extent, native_id)
+                  for p, kind, extent, native_id in reference["sourceCensus"]}
+    old_cmake = {p: (extent, native_id) for p, extent, native_id in reference["cmakeCensus"]}
+    conventional = []
+    cmake = []
+    for path, (kind, _) in static["conventional"].items():
+        if path in observed:
+            size, _, native_id = observed[path]
+        else:
+            old_kind, size, native_id = old_source[path]
+            need(old_kind == kind and static["excluded"][path][2] == native_id
+                 and type(size) is int and 0 < size <= ROLE_LIMIT, "excluded source reference")
+        conventional.append([path, kind, size, native_id])
+    for path in static["cmake"]:
+        if path in observed:
+            size, _, native_id = observed[path]
+        else:
+            size, native_id = old_cmake[path]
+            need(static["excluded"][path][2] == native_id and type(size) is int
+                 and 0 < size <= ROLE_LIMIT, "excluded CMake reference")
+        cmake.append([path, size, native_id])
+    configured = reference["configured"]
+    selected = {row[1] for row in configured}
+    need(len(configured) == 165 and len({row[0] for row in configured}) == 107
+         and len(selected) == 157
+         and all(p in observed and static["conventional"][p][0] == "potential-TU" for p in selected),
+         "fixed configured role authority")
+    potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
+    headers = set(static["conventional"]) - potential
+    need(len(potential) == 245 and len(headers) == 205 and len(potential - selected) == 88
+         and len(observed) == 469 and len(conventional) == 450 and len(cmake) == 7,
+         "current reviewed role conservation")
+    return {
+        "schema": reference["schema"],
+        "status": "Exact current immutable selected native material with historical fixed configuration reference.",
+        "sourceCommit": head, "sourceTree": tree,
+        "c1Commit": reference["c1Commit"], "c1Tree": reference["c1Tree"],
+        "c1CompileDB": reference["c1CompileDB"],
+        "material": [[path, *pins] for path, pins in observed.items()],
+        "sourceCensus": conventional, "cmakeCensus": cmake,
+        "includes": reference["includes"], "configured": configured, "options": reference["options"],
+        "counts": {
+            "material": len(observed), "materialBytes": manifest["counts"]["materialBytes"],
+            "sourceRoles": len(conventional), "potentialTU": len(potential), "headers": len(headers),
+            "configuredRows": len(configured), "configuredTargets": 107,
+            "configuredDistinctTU": len(selected), "notConfiguredTU": len(potential - selected),
+            "stagedConventional": len(set(static["conventional"]) & set(observed)),
+            "stagedConventionalMissing": len(set(static["conventional"]) - set(observed)),
+            "cmakeRoles": len(cmake), "stagedCmake": len(set(static["cmake"]) & set(observed)),
+        },
+    }

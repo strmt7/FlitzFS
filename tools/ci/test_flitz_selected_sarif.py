@@ -217,6 +217,43 @@ class SelectedFirstPartySarifTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 candidate.fs_projection(receipt, policy, source, HEAD, RUN)
 
+    def test_fs_dynamic_current_manifest_receipt_binding(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp).resolve()
+            for name, *_ in ROWS:
+                p = source / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(BODY)
+            pin = lambda byte, digest: {"bytes": byte, "sha256": digest * 64}
+            current = {"manifest": pin(12, "a"), "policy": pin(22, "b"),
+                       "initial": pin(32, "c"), "configuration": pin(42, "d"),
+                       "tree": "2" * 40}
+            receipt = self.fs_receipt(source)
+            receipt.update(schema="flitz-clang-fs-l0-analyzer-private/2",
+                           material_manifest=current["manifest"], current_policy=current["policy"],
+                           initial_material_receipt=current["initial"],
+                           configuration_receipt=current["configuration"], current_tree=current["tree"])
+            policy = {"sourceCensus": ROWS, "sourceCommit": HEAD, "sourceTree": current["tree"]}
+            doc, bodies = candidate.fs_projection(receipt, policy, source, HEAD, RUN, current=current)
+            self.assertEqual(len(doc["runs"][0]["results"]), 2)
+            self.assertEqual(set(bodies), {ROWS[0][0], ROWS[1][0]})
+            self.assertEqual(doc["runs"][0]["properties"]["materialManifestSHA256"], "a" * 64)
+            self.assertEqual(doc["runs"][0]["properties"]["sourceCommit"], HEAD)
+            self.assertEqual(doc["runs"][0]["properties"]["sourceTree"], current["tree"])
+            for key, value in (("material_manifest", pin(12, "f")),
+                               ("current_policy", pin(22, "f")),
+                               ("initial_material_receipt", pin(32, "f")),
+                               ("configuration_receipt", pin(42, "f")),
+                               ("current_tree", "3" * 40),
+                               ("schema", "flitz-clang-fs-l0-analyzer-private/1")):
+                changed = copy.deepcopy(receipt)
+                changed[key] = value
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    candidate.fs_projection(changed, policy, source, HEAD, RUN, current=current)
+            with self.assertRaises(ValueError):
+                candidate.fs_projection(receipt, {**policy, "sourceCommit": "3" * 40},
+                                        source, HEAD, RUN, current=current)
+
 
 if __name__ == "__main__":
     unittest.main()

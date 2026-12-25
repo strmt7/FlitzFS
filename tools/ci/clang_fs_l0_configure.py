@@ -24,7 +24,10 @@ PINS = {
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16919, "2a708a223df8f4500a1b512519e0e137d2c86129886c50d978bc2dabe0c9091e"),
+    "clang_fs_l0_profile.py": (18279, "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
+    "clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
+    "clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
+    "clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
 }
@@ -225,27 +228,10 @@ def system_tool(name):
     return {"path": str(resolved), **exact(resolved, 128*MIB)}
 
 
-def tracked_source(cal, gate, policy, git, source, head, work, env, commands, label, deadline):
-    # All selected native paths/objects join the independently enrolled policy.
-    # No -l or blob reads: sparse promisor checkout must not lazily fetch.
-    git_env = dict(env, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
-                   GIT_NO_REPLACE_OBJECTS="1", GIT_OPTIONAL_LOCKS="0",
-                   GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
-    prefix = [git["path"], "-C", source]
-    cmd, out, err = cal.command([*prefix, "rev-parse", "HEAD", "HEAD^{tree}"],
-                                work, git_env, label + "-head", deadline)
-    commands.append(cmd)
-    need(cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True and not err
-         and re.fullmatch(rb"[0-9a-f]{40}\n[0-9a-f]{40}\n", out))
-    actual_head, actual_tree = out.decode("ascii").splitlines()
-    need(actual_head == head)
-    cmd, tree, err = cal.command([*prefix, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
-                                 work, git_env, label + "-tree", deadline)
-    commands.append(cmd)
-    need(cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True and not err)
-    actual = gate.verify_tracked_tree(tree, policy)
-    return {"head": actual_head, "tree": actual_tree, "summary": actual}, tree
-
+def tracked_source(cal, observer, material_gate, static_raw, git, source, head, work, env,
+                   commands, label, deadline):
+    return observer.native_observation(cal, material_gate, static_raw, git, source, head,
+                                       work, env, commands, label, deadline)
 
 def main():
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
@@ -255,6 +241,7 @@ def main():
          and field("RUNNER_OS") == "Linux" and field("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
          and field("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push") and field("GITHUB_REF") == "refs/heads/main"
          and field("GITHUB_RUN_ATTEMPT") == "1" and field("FLITZ_L0_PUBLIC") == "public:false"
+         and field("GITHUB_ACTOR") == field("GITHUB_TRIGGERING_ACTOR") == "strmt7"
          and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ)
     head, run_id = field("GITHUB_SHA"), field("GITHUB_RUN_ID")
     need(re.fullmatch(r"[0-9a-f]{40}", head) and head == field("EXPECTED_HEAD") == field("GITHUB_WORKFLOW_SHA")
@@ -280,7 +267,10 @@ def main():
     capture = module(ci / "clang_configuration_capture.py", "flitz_l0_capture")
     profile_gate = module(ci / "clang_fs_l0_profile.py", "flitz_l0_profile")
     policy_raw = pin(ci / "clang_fs_l0_policy.json")
-    policy = profile_gate.load_policy(policy_raw)
+    reference = profile_gate.load_policy(policy_raw)
+    material_gate = module(ci / "clang_fs_l0_material.py", "flitz_l0_material")
+    observer = module(ci / "clang_fs_l0_material_current.py", "flitz_l0_material_current")
+    static_raw = pin(ci / "clang_fs_l0_material_enrollment.json")
     push_admission = None
     if field("GITHUB_EVENT_NAME") == "push":
         push_gate = module(ci / "clang_public_push_gate.py", "exact_configure_push")
@@ -292,13 +282,7 @@ def main():
         cal, report, previous, head, run_id)
     need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
-    material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9840538)
-    for name, body in material.items():
-        p = source / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        save(p, body)
-    need(source_bytes(source, policy) == material)
+    initial, initial_receipt = observer.read_initial(material_gate, static_raw, src, temporary, head, run_id)
     env = {"HOME": str(work / "home"), "TMPDIR": str(work / "tmp"),
            "PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C",
            "RUNNER_TRACKING_ID": field("RUNNER_TRACKING_ID"), "NO_COLOR": "1"}
@@ -306,8 +290,21 @@ def main():
     commands = []
     mark("tracked-source")
     git = system_tool("git")
-    tracked, tree_raw = tracked_source(cal, profile_gate, policy, git, src, head, work, env, commands,
-                                       "tracked-source", deadline)
+    need(git == observer.protected_git())
+    tracked = tracked_source(cal, observer, material_gate, static_raw, git, src, head, work, env, commands,
+                             "tracked-source", deadline)
+    need(observer.same_observation(initial, tracked))
+    policy = profile_gate.derive_current_policy(policy_raw, static_raw, tracked, material_gate)
+    material = tracked["bodies"]
+    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"])
+    for name, body in material.items():
+        p = source / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        save(p, body)
+    need(observer.selected_bodies(material_gate, static_raw, source) == source_bytes(source, policy) == material)
+    save(work / "current-manifest.json", tracked["manifest"])
+    derived_policy_raw = material_gate.canonical_json(policy)
+    save(work / "current-policy.json", derived_policy_raw)
     mark("cmake-download")
     archive, downloaded = cal.fetch(stock, work, "cmake.tar.gz", CMAKE)
     mark("cmake-extract")
@@ -365,10 +362,17 @@ def main():
     result = capture.capture(profile, {"path": str(cmake), **exact_cmake}, guard, joiner)
     mark("profile")
     _, cache = exact(build / "CMakeCache.txt", MIB, True)
-    final = profile_gate.verify_configured(result, policy_raw, cache, source_bytes(source, policy))
+    stage_material = observer.selected_bodies(material_gate, static_raw, source)
+    need(stage_material == material)
+    final = profile_gate.verify_current_configured(
+        result, policy_raw, static_raw, {**tracked, "bodies": stage_material}, material_gate, cache)
     need(final["state"] == "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
     mark("final-custody")
     need(source_bytes(src, policy) == source_bytes(source, policy) == material
+         and observer.selected_bodies(material_gate, static_raw, src)
+             == observer.selected_bodies(material_gate, static_raw, source) == material
+         and exact(work / "current-manifest.json", 2*MIB) == observer.identity(tracked["manifest"])
+         and exact(work / "current-policy.json", MIB) == observer.identity(derived_policy_raw)
          and cal.inventory(llvm, prior["extraction"]) == llvm_files
          and cal.inventory(cmake_root, extracted) == cmake_files
          and exact(llvm_archive, cal.LLVM[1])["sha256"] == cal.LLVM[2]
@@ -379,25 +383,35 @@ def main():
     for name in PINS:
         pin(ci / name)
     mark("final-tracked-source")
-    final_tracked, final_tree_raw = tracked_source(cal, profile_gate, policy, git, src, head, work, env,
-                                                   commands, "final-tracked-source", deadline)
-    need(final_tracked == tracked and final_tree_raw == tree_raw and system_tool("git") == git)
+    final_tracked = tracked_source(cal, observer, material_gate, static_raw, git, src, head, work, env,
+                                   commands, "final-tracked-source", deadline)
+    initial_final, final_initial_receipt = observer.read_initial(
+        material_gate, static_raw, src, temporary, head, run_id)
+    need(observer.same_observation(final_tracked, tracked)
+         and observer.same_observation(initial_final, tracked)
+         and final_initial_receipt == initial_receipt and system_tool("git") == git)
     # Each config reply was re-read by capture. Preserve complete private
     # material/provision/profile/receipts, no public logs of source or paths.
     mark("receipt")
     cal.save_json(work / "private-receipt.json",
-                  {"schema": "flitz-clang-fs-l0-configuration-private/1", "head": head, "run": run_id,
+                  {"schema": "flitz-clang-fs-l0-configuration-private/2", "head": head, "run": run_id,
                    "source_policy_commit": policy["sourceCommit"], "source_policy_tree": policy["sourceTree"],
+                   "historical_policy_commit": reference["sourceCommit"], "historical_policy_tree": reference["sourceTree"],
+                   "initial_material_receipt": initial_receipt,
+                   "material_manifest": observer.identity(tracked["manifest"]),
+                   "current_policy": observer.identity(derived_policy_raw),
                    "known_controls_receipt": exact(previous / "private-receipt.json", 32*MIB),
                    "cmake_release": CMAKE, "download": downloaded, "extraction": extracted,
                    "cmake_inventory": cmake_files, "cmake_actor": {"path": str(cmake), **exact_cmake},
                    "compiler": compiler, "system": system, "python": {"path": str(py), **python_id},
                    "commands": commands, "configuration_capture": result, "composition": final,
-                   "tracked_git": git, "tracked_source": tracked, "tracked_source_final": final_tracked,
+                   "tracked_git": git, "tracked_source": observer.observation_identity(tracked),
+                   "tracked_source_final": observer.observation_identity(final_tracked),
                    "coverage": "UNASSESSED", "push_admission": push_admission})
-    print("CLANG_FS_L0_CONFIG_R6 state=OBSERVED source_roles=468 configured_rows=165 "
-          "configured_targets=107 distinct_tu=157 not_configured_tu=88 headers_unassessed=204 "
-          "tracked_source_roles=449 tracked_cmake_roles=7 "
+    print("CLANG_FS_L0_CONFIG_V2 state=OBSERVED source_roles=469 configured_rows=165 "
+          "configured_targets=107 distinct_tu=157 not_configured_tu=88 headers_unassessed=205 "
+          "tracked_source_roles=450 tracked_cmake_roles=7 "
+          "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 
 
@@ -405,6 +419,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        print("CLANG_FS_L0_CONFIG_R6 state=HOLD phase=" + phase
+        print("CLANG_FS_L0_CONFIG_V2 state=HOLD phase=" + phase
               + " repository_coverage=UNASSESSED", flush=True)
         raise SystemExit(78) from None

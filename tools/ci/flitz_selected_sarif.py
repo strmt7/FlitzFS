@@ -6,6 +6,7 @@ import os
 import re
 import stat
 import sys
+import types
 from pathlib import Path, PurePosixPath
 
 CAP = 64 * 1024 * 1024
@@ -19,6 +20,12 @@ FS_PILOT = {
 }
 FS_PUBLIC_ROOTS = ("src/", "include/flitzfs/", "tests/")
 EXCLUDED = frozenset(("third_party", "vendor", "external", "vendored"))
+CURRENT_MODULES = {
+    "clang_fs_l0_profile.py": (18279, "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
+    "clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
+    "clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
+    "clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
+}
 
 
 def need(ok):
@@ -227,9 +234,22 @@ def sarif_projection(category, version, selected, route_records, census, roots):
     return doc
 
 
-def fs_projection(receipt, policy, source, expected_head, expected_run, read=read_role):
-    """Join the exact completed FS L0 pilot private receipt to its canonical material."""
-    need(type(receipt) is dict and receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/1")
+def fs_projection(receipt, policy, source, expected_head, expected_run, read=read_role, current=None):
+    """Join the completed pilot to canonical material; v1 is historical pure controls only."""
+    need(type(receipt) is dict)
+    if current is None:
+        need(receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/1")
+    else:
+        need(type(current) is dict and set(current) ==
+             {"manifest", "policy", "initial", "configuration", "tree"}
+             and receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/2"
+             and receipt.get("material_manifest") == current["manifest"]
+             and receipt.get("current_policy") == current["policy"]
+             and receipt.get("initial_material_receipt") == current["initial"]
+             and receipt.get("configuration_receipt") == current["configuration"]
+             and receipt.get("current_tree") == current["tree"]
+             and type(policy) is dict and policy.get("sourceCommit") == expected_head
+             and policy.get("sourceTree") == current["tree"])
     need(
         hex_string(expected_head, 40)
         and receipt.get("head") == expected_head
@@ -326,6 +346,11 @@ def fs_projection(receipt, policy, source, expected_head, expected_run, read=rea
         and aggregate["reported_findings"] == aggregate["textminimal_warning_headers"] == total
     )
     doc = sarif_projection(FS_CATEGORY, "23.1.8", indices, routes, census, FS_PUBLIC_ROOTS)
+    if current is not None:
+        prop = doc["runs"][0]["properties"]
+        prop["materialManifestSHA256"] = current["manifest"]["sha256"]
+        prop["sourceCommit"] = expected_head
+        prop["sourceTree"] = current["tree"]
     return doc, material
 
 
@@ -339,6 +364,7 @@ def main():
         and env.get("RUNNER_OS") == "Linux"
         and env.get("RUNNER_ARCH") == "X64"
         and env.get("GITHUB_RUN_ATTEMPT") == "1"
+        and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR") == "strmt7"
         and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
         and env.get("FLITZ_ANALYSIS_SELECTION") == "pilot"
         and env.get("FLITZ_L0_PUBLIC") == "public:false"
@@ -362,14 +388,67 @@ def main():
         and not workspace.is_relative_to(temp)
     )
     work = temp / ("flitz-clang-fs-l0-analysis-" + run)
-    canonical = temp / ("flitz-clang-fs-l0-" + run) / "source"
+    configure = temp / ("flitz-clang-fs-l0-" + run)
+    canonical = configure / "source"
     need(work.resolve(strict=True) == work and canonical.resolve(strict=True) == canonical)
+    ci = workspace / "tools/ci"
+
+    def pinned(name):
+        p = ci / name
+        size, sha = CURRENT_MODULES[name]
+        raw, stamp = read_role(p, size)
+        need(len(raw) == size and hashlib.sha256(raw).hexdigest() == sha)
+        return raw, stamp
+
+    def load(name):
+        raw, _ = pinned(name)
+        obj = types.ModuleType("exact_sarif_" + name.replace(".", "_"))
+        obj.__file__ = str(ci / name)
+        sys.modules[obj.__name__] = obj
+        exec(compile(raw, obj.__file__, "exec", dont_inherit=True, optimize=0), obj.__dict__)
+        return obj
+
+    material_gate = load("clang_fs_l0_material.py")
+    observer = load("clang_fs_l0_material_current.py")
+    profile = load("clang_fs_l0_profile.py")
+    static_raw, _ = pinned("clang_fs_l0_material_enrollment.json")
+    reference_file = ci / "clang_fs_l0_policy.json"
+    reference = read_role(reference_file, 166483)
+    profile.load_policy(reference[0])
+    initial, initial_pin = observer.read_initial(material_gate, static_raw, workspace, temp, head, run)
+    current_policy = profile.derive_current_policy(reference[0], static_raw, initial, material_gate)
+    need(observer.selected_bodies(material_gate, static_raw, canonical) == initial["bodies"])
     receipt_file = work / "private-receipt.json"
-    policy_file = workspace / "tools/ci/clang_fs_l0_policy.json"
+    config_file = configure / "private-receipt.json"
+    manifest_file = configure / "current-manifest.json"
+    policy_file = configure / "current-policy.json"
     receipt = read_role(receipt_file)
-    policy = read_role(policy_file)
-    doc, material = fs_projection(json_body(receipt[0]), json_body(policy[0]), canonical, head, run)
-    need(read_role(receipt_file) == receipt and read_role(policy_file) == policy)
+    config = read_role(config_file)
+    manifest = read_role(manifest_file, 2 * 1024 * 1024)
+    policy = read_role(policy_file, 1024 * 1024)
+    config_doc = json_body(config[0])
+    binding = {"manifest": observer.identity(manifest[0]), "policy": observer.identity(policy[0]),
+               "initial": initial_pin, "configuration": observer.identity(config[0]),
+               "tree": initial["tree"]}
+    need(manifest[0] == initial["manifest"] and policy[0] == material_gate.canonical_json(current_policy)
+         and config_doc.get("schema") == "flitz-clang-fs-l0-configuration-private/2"
+         and config_doc.get("head") == head and config_doc.get("run") == run
+         and config_doc.get("source_policy_commit") == head
+         and config_doc.get("source_policy_tree") == binding["tree"]
+         and config_doc.get("initial_material_receipt") == initial_pin
+         and config_doc.get("material_manifest") == binding["manifest"]
+         and config_doc.get("current_policy") == binding["policy"]
+         and config_doc.get("tracked_source") == config_doc.get("tracked_source_final")
+             == observer.observation_identity(initial))
+    doc, material = fs_projection(json_body(receipt[0]), current_policy, canonical, head, run, current=binding)
+    final, final_pin = observer.read_initial(material_gate, static_raw, workspace, temp, head, run)
+    need(observer.same_observation(initial, final) and final_pin == initial_pin
+         and observer.selected_bodies(material_gate, static_raw, canonical) == initial["bodies"]
+         and read_role(receipt_file) == receipt and read_role(config_file) == config
+         and read_role(manifest_file, 2 * 1024 * 1024) == manifest
+         and read_role(policy_file, 1024 * 1024) == policy and read_role(reference_file, 166483) == reference)
+    for name in CURRENT_MODULES:
+        pinned(name)
     for name, old in material.items():
         need(read_role(canonical / name, len(old[0])) == old)
     # This file is the sole, explicitly named SARIF output. Never upload a directory or an incomplete receipt.
@@ -392,6 +471,8 @@ def main():
         + str(len(raw))
         + " sha256="
         + hashlib.sha256(raw).hexdigest()
+        + " material_manifest_sha256="
+        + binding["manifest"]["sha256"]
         + " repository_coverage=UNASSESSED",
         flush=True,
     )

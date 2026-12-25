@@ -18,14 +18,17 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(22398,"75574b5d63bd1eaea00fda897c78b956a850521352ec45b28751e8c3eb922b2b"),
+    "clang_fs_l0_configure.py":(23793,"0f57371767387aa0e3be2e67ee42fea870e624b085d71eb411b61dccbecf8571"),
     "clang_known_calibration.py":(40122,"62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(16919,"2a708a223df8f4500a1b512519e0e137d2c86129886c50d978bc2dabe0c9091e"),
+    "clang_fs_l0_profile.py":(18279,"e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
+    "clang_fs_l0_material.py":(19253,"17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
+    "clang_fs_l0_material_current.py":(13333,"b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
+    "clang_fs_l0_material_enrollment.json":(67897,"63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(14437,"6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
@@ -485,7 +488,8 @@ def main():
     need(field("RUNNER_ENVIRONMENT")=="github-hosted" and field("RUNNER_ARCH")=="X64" and field("RUNNER_OS")=="Linux"
          and field("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and field("GITHUB_EVENT_NAME") in ("workflow_dispatch","push")
          and field("GITHUB_REF")=="refs/heads/main" and field("GITHUB_RUN_ATTEMPT")=="1"
-         and field("FLITZ_L0_PUBLIC")=="public:false" and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+         and field("FLITZ_L0_PUBLIC")=="public:false"
+         and field("GITHUB_ACTOR")==field("GITHUB_TRIGGERING_ACTOR")=="strmt7" and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
          and field("GITHUB_WORKFLOW_REF")=="strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main")
     head,run,selection=field("GITHUB_SHA"),field("GITHUB_RUN_ID"),field("FLITZ_ANALYSIS_SELECTION")
     need(head==field("EXPECTED_HEAD")==field("GITHUB_WORKFLOW_SHA") and re.fullmatch(r"[0-9a-f]{40}",head)
@@ -528,7 +532,12 @@ def main():
     profile_guard=load("clang_fs_l0_profile.py")
     geo=load("clang_l0_dependency_report.py")
     policy_raw=pin("clang_fs_l0_policy.json")
-    policy=profile_guard.load_policy(policy_raw)
+    reference=profile_guard.load_policy(policy_raw)
+    material_gate=load("clang_fs_l0_material.py")
+    observer=load("clang_fs_l0_material_current.py")
+    static_raw=pin("clang_fs_l0_material_enrollment.json")
+    need(list(PILOT)==[tuple(x) for x in material_gate.SELECTION_REFERENCE["pilot"]]
+         and list(SELECTIONS)==material_gate.SELECTION_REFERENCE["selections"])
     mark("calibration")
     prior,llvm,llvm_files,compiler,llvm_archive,llvm_bundle=cfg.previous_llvm(cal,base,known,head,run)
     banner=cfg.retained_command(cal,known,"clang-c-version",prior["commands"][3]).decode("utf-8").splitlines()[0]
@@ -536,15 +545,18 @@ def main():
     mark("retained-configuration")
     config_pin,config_body=cfg.exact(cfgwork/"private-receipt.json",64*MIB,True)
     receipt=json.loads(config_body.decode("utf-8"),object_pairs_hook=guard.no_duplicates,parse_constant=base.refuse_constant)
-    need(receipt["schema"]=="flitz-clang-fs-l0-configuration-private/1" and receipt["head"]==head
+    need(receipt["schema"]=="flitz-clang-fs-l0-configuration-private/2" and receipt["head"]==head
          and receipt["run"]==run and receipt["coverage"]=="UNASSESSED" and receipt["compiler"]==compiler
-         and receipt["source_policy_commit"]==policy["sourceCommit"] and receipt["source_policy_tree"]==policy["sourceTree"]
+         and receipt["source_policy_commit"]==head
+         and receipt["historical_policy_commit"]==reference["sourceCommit"]
+         and receipt["historical_policy_tree"]==reference["sourceTree"]
          and receipt["known_controls_receipt"]==cfg.exact(known/"private-receipt.json",32*MIB)
          and tuple(receipt["cmake_release"])==cfg.CMAKE)
     need(cfg.push_basis(push_admission)==cfg.push_basis(prior.get("push_admission"))==
          cfg.push_basis(receipt.get("push_admission")))
-    names=("tracked-source-head","tracked-source-tree","cmake-version","make-version","configure",
-           "final-tracked-source-head","final-tracked-source-tree")
+    names=("tracked-source-format","tracked-source-head","tracked-source-commit","tracked-source-tree",
+           "cmake-version","make-version","configure","final-tracked-source-format",
+           "final-tracked-source-head","final-tracked-source-commit","final-tracked-source-tree")
     need(len(receipt["commands"])==len(names))
     for label,row in zip(names,receipt["commands"],strict=True):cfg.retained_command(cal,cfgwork,label,row)
     source=cfg.root(str(cfgwork/"source"));build=cfg.root(str(source/"build-portable"));reports=cfg.root(str(cfgwork/"reports"))
@@ -562,21 +574,32 @@ def main():
     need(receipt["python"]=={"path":str(py),**cfg.exact(py,128*MIB)}
          and all(cfg.system_tool(n)==p for n,p in receipt["system"].items()) and cfg.system_tool("git")==receipt["tracked_git"])
     mark("current-configuration")
-    material=cfg.source_bytes(src,policy)
-    need(cfg.source_bytes(source,policy)==material)
+    initial,initial_receipt=observer.read_initial(material_gate,static_raw,src,temp,head,run)
+    need(initial_receipt==receipt["initial_material_receipt"])
+    env={"HOME":str(work/"home"),"TMPDIR":str(work/"tmp"),"PATH":"/usr/bin:/bin","LC_ALL":"C","LANG":"C",
+         "RUNNER_TRACKING_ID":field("RUNNER_TRACKING_ID"),"NO_COLOR":"1"}
+    metadata_commands=[]
+    deadline=time.monotonic()+95*60
+    tracked=cfg.tracked_source(cal,observer,material_gate,static_raw,receipt["tracked_git"],src,head,
+                               work,env,metadata_commands,"analysis-tracked",deadline)
+    need(observer.same_observation(initial,tracked)
+         and observer.observation_identity(tracked)==receipt["tracked_source"]==receipt["tracked_source_final"]
+         and tracked["tree"]==receipt["source_policy_tree"])
+    policy=profile_guard.derive_current_policy(policy_raw,static_raw,tracked,material_gate)
+    material=tracked["bodies"]
+    manifest_pin,manifest_raw=cfg.exact(cfgwork/"current-manifest.json",2*MIB,True)
+    derived_pin,derived_raw=cfg.exact(cfgwork/"current-policy.json",MIB,True)
+    need(manifest_raw==tracked["manifest"] and manifest_pin==receipt["material_manifest"]
+         and derived_raw==material_gate.canonical_json(policy) and derived_pin==receipt["current_policy"])
+    need(observer.selected_bodies(material_gate,static_raw,source)
+         ==cfg.source_bytes(source,policy)==material)
     profile={"source_root":str(source),"build_root":str(build),"report_root":str(reports),"compiler":compiler,
              "include_roots":[str(source/p) for p in policy["includes"]],"generator":"Unix Makefiles","configuration":"Release"}
     current=capture.capture(profile,receipt["cmake_actor"],guard,joiner)
     need(normalized(current)==receipt["configuration_capture"])
     _,cache=cfg.exact(build/"CMakeCache.txt",MIB,True)
-    composition=profile_guard.verify_configured(current,policy_raw,cache,material)
+    composition=profile_guard.verify_current_configured(current,policy_raw,static_raw,tracked,material_gate,cache)
     need(composition==receipt["composition"] and composition["selected_rows"]==165 and composition["selected_distinct_tu"]==157)
-    env={"HOME":str(work/"home"),"TMPDIR":str(work/"tmp"),"PATH":"/usr/bin:/bin","LC_ALL":"C","LANG":"C",
-         "RUNNER_TRACKING_ID":field("RUNNER_TRACKING_ID"),"NO_COLOR":"1"}
-    metadata_commands=[]
-    deadline=time.monotonic()+95*60
-    tracked,tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-tracked",deadline)
-    need(tracked==receipt["tracked_source"]==receipt["tracked_source_final"])
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
     indices=select(selection,rows,policy["configured"],str(source),str(build))
@@ -661,6 +684,10 @@ def main():
     mark("final-custody")
     need(len(unit_receipts)==len(indices) and all(not os.path.lexists(r["object"]) for r in rows)
          and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
+         and observer.selected_bodies(material_gate,static_raw,src)
+             ==observer.selected_bodies(material_gate,static_raw,source)==material
+         and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
+         and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin
          and cal.inventory(llvm,prior["extraction"])==llvm_files
          and cal.inventory(cmake_root,receipt["extraction"])==cmake_files
          and cfg.exact(llvm_archive,cal.LLVM[1])["sha256"]==cal.LLVM[2]
@@ -678,8 +705,12 @@ def main():
                 for stream in ("stdout","stderr"):
                     need(cfg.exact(work/(f"unit-{r['index']:05d}-"+label+"."+stream),32*MIB)==cmd[stream])
     # No raw analyzer reports, messages, source excerpts, or absolute paths leave the private job.
-    final_tracked,final_tree=cfg.tracked_source(cal,profile_guard,policy,receipt["tracked_git"],src,head,work,env,metadata_commands,"analysis-final-tracked",deadline)
-    need(final_tracked==tracked and final_tree==tree and cfg.system_tool("git")==receipt["tracked_git"])
+    final_tracked=cfg.tracked_source(cal,observer,material_gate,static_raw,receipt["tracked_git"],src,head,
+                                    work,env,metadata_commands,"analysis-final-tracked",deadline)
+    initial_final,final_initial_receipt=observer.read_initial(material_gate,static_raw,src,temp,head,run)
+    need(observer.same_observation(final_tracked,tracked)
+         and observer.same_observation(initial_final,tracked)
+         and final_initial_receipt==initial_receipt and cfg.system_tool("git")==receipt["tracked_git"])
     for name in PINS:pin(name)
     mark("receipt")
     # Read only the already verified retained producer reports. Routing is a
@@ -710,14 +741,17 @@ def main():
                "textminimal_joined":sum(r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN" for r in unit_receipts),
                "textminimal_warning_headers":sum(r["textminimal"]["warning_headers"] for r in unit_receipts
                                                  if r.get("textminimal",{}).get("state")=="OBSERVED_TEXTMINIMAL_SARIF_JOIN")}
-    cal.save_json(work/"private-receipt.json",{"schema":"flitz-clang-fs-l0-analyzer-private/1","head":head,"run":run,
-        "selection":selection,"configuration_receipt":config_pin,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
+    cal.save_json(work/"private-receipt.json",{"schema":"flitz-clang-fs-l0-analyzer-private/2","head":head,"run":run,
+        "selection":selection,"configuration_receipt":config_pin,"material_manifest":manifest_pin,
+        "current_policy":derived_pin,"current_tree":tracked["tree"],
+        "initial_material_receipt":initial_receipt,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
         "metadata":metadata_commands,"push_admission":push_admission,"public_finding_routes":route_records,
         "product_build":False,"repository_coverage":"UNASSESSED"})
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
-    print("CLANG_FS_L0_ANALYZER_R4 state="+state+" selection="+selection+" "
+    print("CLANG_FS_L0_ANALYZER_V2 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
-          +" configured_rows=165 distinct_tu=157 headers_unassessed=204 product_build=NO repository_coverage=UNASSESSED")
+          +" configured_rows=165 distinct_tu=157 headers_unassessed=205 manifest_sha256="+manifest_pin["sha256"]
+          +" product_build=NO repository_coverage=UNASSESSED")
     # Log only the limited public typed route after the private receipt is durable.
     for r in route_records:
         for location in r["routes"]:
@@ -737,5 +771,5 @@ if __name__=="__main__":
     try:main()
     except Exception:
         need(phase in PHASES)
-        print("CLANG_FS_L0_ANALYZER_R4 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
+        print("CLANG_FS_L0_ANALYZER_V2 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
         raise SystemExit(78) from None
