@@ -73,11 +73,25 @@ class DokanFixedCarrier final {
   struct OpenAuditSummary { std::size_t reserved=0, complete=0; bool limit=false; };
   static constexpr std::size_t open_audit_capacity=256;
 
+  enum class LifecycleSite : std::uint32_t { none, trace_limit, cleanup, close, mounted, unmounted };
+  enum class LifecycleReason : std::uint32_t {
+    none, trace_limit, missing_context, delete_pending, unknown_kind, context_kind,
+    duplicate_cleanup, close_before_cleanup, mount_order, mount_path, unmount_order, other
+  };
+  struct LifecycleFault {
+    LifecycleSite site=LifecycleSite::none;
+    LifecycleReason reason=LifecycleReason::none;
+    std::uint64_t admitted_context=0;
+    std::uint32_t path_kind=0, stored_kind=0, flags=0;
+    bool context_present=false, known_context=false, cleaned=false;
+  };
   struct Counters {
     std::uint64_t reads = 0, writes = 0, written = 0;
     std::uint64_t named_flush = 0, committed_flush = 0, failed_flush = 0;
     std::uint64_t cleanup = 0, close = 0;
     bool mounted = false, unmounted = false, lifecycle_fault = false;
+    std::uint64_t lifecycle_fault_count=0;
+    LifecycleFault first_lifecycle_fault{};
   };
 
   explicit DokanFixedCarrier(FixedFileCarrier& carrier, std::wstring owned_mount,
@@ -294,11 +308,48 @@ class DokanFixedCarrier final {
     if (i == contexts_.end() || (i->cleaned && !paging)) return nullptr;
     return &*i;
   }
+  // Caller already owns the callback mutex. Keep only the first fixed
+  // typed fault and a saturating count; no allocation, path, token, or
+  // unknown Context value is published. The existing refusal stays sticky.
+  void lifecycle_fault(LifecycleSite site,LifecycleReason reason,Kind k,
+                       PDOKAN_FILE_INFO f) noexcept {
+    counters_.lifecycle_fault=true;
+    if(counters_.lifecycle_fault_count!=(std::numeric_limits<std::uint64_t>::max)())
+      ++counters_.lifecycle_fault_count;
+    if(counters_.first_lifecycle_fault.site!=LifecycleSite::none)return;
+    auto& out=counters_.first_lifecycle_fault;
+    out.site=site;out.path_kind=static_cast<std::uint32_t>(k);
+    if(f){
+      out.context_present=f->Context!=0;
+      out.flags=(f->PagingIo?1U:0U)|(f->SynchronousIo?2U:0U)|(f->Nocache?4U:0U)|
+          (f->WriteToEndOfFile?8U:0U)|(f->IsDirectory?16U:0U)|(f->DeletePending?32U:0U);
+      if(f->Context){
+        const auto i=std::ranges::find_if(contexts_,[&](const Context& c){return c.id==f->Context;});
+        if(i!=contexts_.end()){
+          out.known_context=true;out.admitted_context=i->id;
+          out.stored_kind=static_cast<std::uint32_t>(i->kind);out.cleaned=i->cleaned;
+        }
+      }
+    }
+    if(reason==LifecycleReason::other && (site==LifecycleSite::cleanup||site==LifecycleSite::close)){
+      if(!out.context_present)reason=LifecycleReason::missing_context;
+      else if(f->DeletePending)reason=LifecycleReason::delete_pending;
+      else if(k==Kind::unknown)reason=LifecycleReason::unknown_kind;
+      else if(!out.known_context)reason=LifecycleReason::missing_context;
+      else if(out.stored_kind!=out.path_kind)reason=LifecycleReason::context_kind;
+      else if(site==LifecycleSite::cleanup&&out.cleaned)reason=LifecycleReason::duplicate_cleanup;
+      else if(site==LifecycleSite::close&&!out.cleaned)reason=LifecycleReason::close_before_cleanup;
+    }
+    out.reason=reason;
+  }
   bool ready() const {
     return !counters_.lifecycle_fault && !counters_.unmounted && !carrier_.fenced();
   }
   Trace* trace_begin(char operation,LONGLONG offset,DWORD length,PDOKAN_FILE_INFO f) noexcept {
-    if (trace_count_==trace_.size()) { counters_.lifecycle_fault=true; return nullptr; }
+    if (trace_count_==trace_.size()) {
+      lifecycle_fault(LifecycleSite::trace_limit,LifecycleReason::trace_limit,Kind::file,f);
+      return nullptr;
+    }
     auto& t=trace_[trace_count_++];
     t.operation=operation;
     t.offset=offset;
@@ -411,7 +462,10 @@ class DokanFixedCarrier final {
     try {
       const std::lock_guard lock(a->mutex_);
       auto* c=a->entry(f,kind(path));
-      if (!c) { a->counters_.lifecycle_fault=true; return; }
+      if (!c) {
+        a->lifecycle_fault(LifecycleSite::cleanup,LifecycleReason::other,kind(path),f);
+        return;
+      }
       // A late legitimate paging operation may follow Cleanup. Preserve the
       // original grant/share/identity until the distinct final Close.
       c->cleaned=true;
@@ -424,7 +478,10 @@ class DokanFixedCarrier final {
     try {
       const std::lock_guard lock(a->mutex_);
       auto* c=a->entry(f,kind(path),true);
-      if (!c || !c->cleaned) { a->counters_.lifecycle_fault=true; return; }
+      if (!c || !c->cleaned) {
+        a->lifecycle_fault(LifecycleSite::close,LifecycleReason::other,kind(path),f);
+        return;
+      }
       *c={};
       f->Context=0;
       ++a->counters_.close;
@@ -644,7 +701,9 @@ class DokanFixedCarrier final {
       if (a->counters_.mounted || a->counters_.unmounted ||
           (CompareStringOrdinal(path,-1,a->owned_mount_.c_str(),-1,TRUE)!=CSTR_EQUAL &&
            CompareStringOrdinal(path,-1,(a->owned_mount_+L"\\").c_str(),-1,TRUE)!=CSTR_EQUAL)) {
-        a->counters_.lifecycle_fault=true;
+        a->lifecycle_fault(LifecycleSite::mounted,
+            (a->counters_.mounted||a->counters_.unmounted)?LifecycleReason::mount_order:LifecycleReason::mount_path,
+            Kind::unknown,f);
         return STATUS_IO_DEVICE_ERROR;
       }
       a->counters_.mounted=true;
@@ -656,7 +715,8 @@ class DokanFixedCarrier final {
     if (!a) return STATUS_INVALID_PARAMETER;
     try {
       const std::lock_guard lock(a->mutex_);
-      if (!a->counters_.mounted || a->counters_.unmounted) a->counters_.lifecycle_fault=true;
+      if (!a->counters_.mounted || a->counters_.unmounted)
+        a->lifecycle_fault(LifecycleSite::unmounted,LifecycleReason::unmount_order,Kind::unknown,f);
       a->counters_.unmounted=true;
       return a->counters_.lifecycle_fault?STATUS_IO_DEVICE_ERROR:STATUS_SUCCESS;
     } catch (...) { return STATUS_IO_DEVICE_ERROR; }
