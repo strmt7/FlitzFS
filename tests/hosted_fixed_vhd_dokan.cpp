@@ -14,7 +14,7 @@
 #include <guiddef.h>
 #include <winioctl.h>
 #include <aclapi.h>
-#include "windows/fixed_carrier_vhd.hpp"
+#include "windows/fixed_carrier_bridge.hpp"
 
 #include <array>
 #include <atomic>
@@ -700,92 +700,7 @@ SeedStamp probe_ordinary_stock_vhd(const fs::path& path,const GUID& id,const std
   return after;
 }
 
-// The stock kernel appends the write-protection attribute to the exact
-// provider's base flags for a read-only mount. Require the exact role,
-// never an arbitrary allowed-mask or a mutable mount policy.
-constexpr DWORD carrier_volume_flags(bool read_only) noexcept {
-  return (FILE_CASE_PRESERVED_NAMES|FILE_UNICODE_ON_DISK)|
-      (read_only?FILE_READ_ONLY_VOLUME:0U);
-}
-constexpr bool carrier_volume_flags_match(DWORD observed,bool read_only) noexcept {
-  return observed==carrier_volume_flags(read_only);
-}
-static_assert(carrier_volume_flags(false)==6U);
-static_assert(carrier_volume_flags(true)==524294U);
-static_assert(carrier_volume_flags_match(6U,false)&&carrier_volume_flags_match(524294U,true));
-static_assert(!carrier_volume_flags_match(6U,true)&&!carrier_volume_flags_match(524294U,false));
-static_assert(!carrier_volume_flags_match(7U,false)&&!carrier_volume_flags_match(524295U,true));
-static_assert(!carrier_volume_flags_match(0U,false)&&!carrier_volume_flags_match(0U,true));
-
-// Metadata only on the exact owned mounted carrier root. Results do not
-// authorize a different path, flags, filesystem identity, or provider.
-bool observe_carrier_volume(const fs::path& carrier,bool read_only,unsigned attempt) {
-  const auto parent=carrier.parent_path();
-  const auto arm=std::string_view(phase);
-  const auto expected=
-      arm=="h3-carrier-rw"&&!read_only?L"mount-rw":
-      arm=="h3-carrier-cold"&&read_only?L"mount-cold":
-      arm=="h3-guest-visible-lower-refusal"&&!read_only?L"mount-fault":
-      arm=="h3-cold-after-fault"&&read_only?L"mount-post-fault":L"";
-  need(*expected&&attempt>0&&attempt<=20&&carrier.filename()==L"carrier.vhd"&&carrier.is_absolute()&&
-       parent.filename()==expected,"exact ARM64 carrier metadata role");
-  const auto root=parent.native()+L"\\";
-  need(root.size()<512,"carrier metadata path bound");
-  std::array<wchar_t,512> observed{};
-  const auto path_ok=GetVolumePathNameW(root.c_str(),observed.data(),static_cast<DWORD>(observed.size()))!=FALSE;
-  const auto path_error=path_ok?ERROR_SUCCESS:GetLastError();
-  const auto path_end=std::find(observed.begin(),observed.end(),L'\0');
-  const auto root_exact=path_ok&&path_end!=observed.end()&&equal_path(root,
-       std::wstring_view(observed.data(),static_cast<std::size_t>(path_end-observed.begin())));
-  std::array<wchar_t,MAX_PATH+1> filesystem{};
-  DWORD maximum=0,flags=0;
-  const auto info_ok=GetVolumeInformationW(root.c_str(),nullptr,0,nullptr,&maximum,&flags,
-      filesystem.data(),static_cast<DWORD>(filesystem.size()))!=FALSE;
-  const auto info_error=info_ok?ERROR_SUCCESS:GetLastError();
-  const auto fs_end=std::find(filesystem.begin(),filesystem.end(),L'\0');
-  const auto fs_name=std::wstring_view(filesystem.data(),static_cast<std::size_t>(fs_end-filesystem.begin()));
-  const auto fs_kind=!info_ok||fs_end==filesystem.end()?"UNASSESSED":
-      equal_path(fs_name,L"FlitzCarrier")?"FLITZ_CARRIER":
-      equal_path(fs_name,L"NTFS")?"NTFS":equal_path(fs_name,L"ReFS")?"REFS":"OTHER";
-  const auto drive=GetDriveTypeW(root.c_str());
-  // Exact observed, real carrier volume declarations only. Never change
-  // the provider's filesystem name/flags or use a different pathname.
-  const auto ready=root_exact&&info_ok&&fs_end!=filesystem.end()&&equal_path(fs_name,L"FlitzCarrier")&&
-      carrier_volume_flags_match(flags,read_only)&&maximum==255&&drive==DRIVE_FIXED;
-  std::cout<<"H4_CARRIER_VOLUME phase="<<phase<<" attempt="<<attempt<<" ready="<<(ready?1:0)
-           <<" path_ok="<<(path_ok?1:0)<<" path_error="<<path_error
-           <<" root_exact="<<(root_exact?1:0)<<" info_ok="<<(info_ok?1:0)
-           <<" info_error="<<info_error<<" filesystem="<<fs_kind
-           <<" flags="<<(info_ok?flags:0)<<" expected_flags="<<carrier_volume_flags(read_only)
-           <<" max_component="<<(info_ok?maximum:0)
-           <<" drive_type="<<drive<<std::endl;
-  return ready;
-}
 #endif
-
-// The original hosted actor keeps ownership of the exact provider
-// mount/callback lifetime. The maintained internal control owns only the
-// stock nonpermanent VHD handle and bound volume, with no raw disk access.
-class ConnectedDisk final {
- public:
-  ConnectedDisk(const fs::path& path,const GUID& id,bool read_only)
-      :connection_(path,FixedVhdRole::carrier,{id,image_bytes,512},read_only,vhd_observer){
-    connection_.open();connection_.attach();
-    need(connection_.state()==FixedVhdState::attached,"exact stock VHD attachment");
-  }
-  ConnectedDisk(const ConnectedDisk&)=delete;
-  ConnectedDisk& operator=(const ConnectedDisk&)=delete;
-  ~ConnectedDisk()=default;
-  void bind(const std::wstring& path,std::uint64_t offset,std::uint64_t length){
-    connection_.bind_ntfs(path,offset,length,L"FLITZP0");
-    need(connection_.state()==FixedVhdState::attached,"exact bound stock VHD attachment");
-  }
-  void detach(){
-    connection_.detach();
-    need(connection_.state()==FixedVhdState::retired,"exact explicit stock VHD retirement");
-  }
- private: FixedVhdConnection connection_;
-};
 
 Bytes initial_payload(){
   Bytes b(69633);
@@ -815,124 +730,144 @@ Handle guest_open(const std::wstring& volume,bool write){
   return file;
 }
 
+// Hosted-only observer around the maintained local bridge. The fixture
+// has one known worker image; it may end that image on unknown native
+// lifetime, never a user GUI or an owner process.
 class Mount final {
  public:
-  Mount(FixedFileCarrier& carrier,ObservedBacking& backing,const fs::path& directory,bool read_only=false)
-      : callback_(carrier,directory.native(),backing,read_only),options_(callback_.options()),operations_(callback_.operations()),
-        directory_(directory) {
-    need(fs::create_directory(directory)&&fs::is_empty(directory),"fresh mount directory");
-    const auto rc=DokanCreateFileSystem(&options_,&operations_,&instance_);
+  Mount(std::shared_ptr<ObservedBacking> backing,FixedCarrierBinding accepted,
+        const fs::path& directory,bool read_only=false)
+      :bridge_(std::move(backing),accepted,limits,encoding,directory,role(directory,read_only)){
     try {
-      need(rc==DOKAN_SUCCESS&&instance_&&DokanIsFileSystemRunning(instance_),"normal Dokan mount");
-      const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(10);
-      while(!callback_.counters().mounted){
-        need(std::chrono::steady_clock::now()<until&&DokanIsFileSystemRunning(instance_),"mount callback publication");
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-      }
-      need(!callback_.counters().lifecycle_fault,"exact mount role");
+      bridge_.start_provider();
       std::cout<<"H2_PROVIDER_MOUNT phase="<<phase<<" state=PASS"<<std::endl;
-#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
-      {
-        const auto census=[&]{
-          return callback_.observe_open_audit([](std::size_t,const DokanFixedCarrier::OpenTrace&){});
-        };
-        const auto before=census();
-        // Mount callback publication by itself did not prove that the
-        // native volume namespace was ready for the fourth ARM64 open.
-        // Observe only the exact existing mount root; one ordinary
-        // OpenVirtualDisk follows in ConnectedDisk, never a retry.
-        const auto start=std::chrono::steady_clock::now(),until=start+std::chrono::seconds(2);
-        unsigned attempts=0;bool ready=false;
-        const char* cause="metadata-not-ready";
-        while(attempts<20&&std::chrono::steady_clock::now()<until){
-          if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
-            cause="provider-lifetime";break;
-          }
-          ++attempts;
-          const auto observed=observe_carrier_volume(file(),read_only,attempts);
-          const auto now=std::chrono::steady_clock::now();
-          if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
-            cause="provider-lifetime";break;
-          }
-          if(now>=until){cause="deadline";break;}
-          if(observed){ready=true;cause="exact-volume";break;}
-          if(attempts<20)
-            std::this_thread::sleep_until((std::min)(until,now+std::chrono::milliseconds(100)));
-        }
-        const auto after=census();
-        // These are bounded snapshots, not attribution of a later
-        // asynchronous callback to one particular native request.
-        std::cout<<"H4_METADATA_CREATE_CENSUS phase="<<phase<<" before_reserved="<<before.reserved
-                 <<" before_complete="<<before.complete<<" before_limit="<<(before.limit?1:0)
-                 <<" after_reserved="<<after.reserved<<" after_complete="<<after.complete
-                 <<" after_limit="<<(after.limit?1:0)<<std::endl;
-        if(before.limit||after.limit){ready=false;cause="audit-limit";}
-        if(!DokanIsFileSystemRunning(instance_)||callback_.counters().lifecycle_fault){
-          ready=false;cause="provider-lifetime";
-        }
-        const auto finished=std::chrono::steady_clock::now();
-        if(finished>=until){ready=false;cause="deadline";}
-        const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(finished-start).count();
-        std::cout<<"H4_CARRIER_VOLUME_READY phase="<<phase<<" state="<<(ready?"PASS":"HOLD")
-                 <<" cause="<<cause<<" attempts="<<attempts<<" elapsed_ms="<<elapsed<<std::endl;
-        need(ready&&DokanIsFileSystemRunning(instance_)&&!callback_.counters().lifecycle_fault,
-             "exact ARM64 carrier volume ready before native open");
-      }
-#endif
+      bridge_.prepare_namespace([](const FixedCarrierLocalVolumeObservation& v){
+        std::cout<<"H4_CARRIER_VOLUME phase="<<phase<<" attempt="<<v.attempt<<" ready="<<(v.ready?1:0)
+                 <<" path_ok="<<(v.path_ok?1:0)<<" path_error="<<v.path_error
+                 <<" root_exact="<<(v.root_exact?1:0)<<" info_ok="<<(v.info_ok?1:0)
+                 <<" info_error="<<v.info_error<<" filesystem="<<v.filesystem
+                 <<" flags="<<v.flags<<" expected_flags="<<v.expected_flags
+                 <<" max_component="<<v.maximum<<" drive_type="<<v.drive<<std::endl;
+      },[](const FixedCarrierLocalReadyObservation& r){
+        std::cout<<"H4_METADATA_CREATE_CENSUS phase="<<phase<<" before_reserved="<<r.before.reserved
+                 <<" before_complete="<<r.before.complete<<" before_limit="<<(r.before.limit?1:0)
+                 <<" after_reserved="<<r.after.reserved<<" after_complete="<<r.after.complete
+                 <<" after_limit="<<(r.after.limit?1:0)<<std::endl;
+        std::cout<<"H4_CARRIER_VOLUME_READY phase="<<phase<<" state="<<(r.ready?"PASS":"HOLD")
+                 <<" cause="<<r.cause<<" attempts="<<r.attempts<<" elapsed_ms="<<r.elapsed_ms<<std::endl;
+      });
     } catch (...) {
-      if(instance_) unknown_retirement();
+      if(bridge_.requires_retention())unknown_retirement();
       throw;
     }
   }
+  static void verify_pre_admission(const std::shared_ptr<ObservedBacking>& backing,
+                                   FixedCarrierBinding accepted,const fs::path& stage){
+    unsigned refused=0;
+    const auto test=[&](std::shared_ptr<ObservedBacking> source,const fs::path& directory,
+                       FixedCarrierLocalRole requested,std::string_view expected){
+      try{
+        FixedCarrierLocalBridge rejected(std::move(source),accepted,limits,encoding,directory,requested);
+      }catch(const std::runtime_error& error){
+        need(std::string_view(error.what())==expected,"exact bridge pre-admission refusal");
+        ++refused;return;
+      }
+      throw std::runtime_error("bridge pre-admission accepted");
+    };
+    constexpr auto lexical="exact owned bridge directory role";
+    test({},stage/L"mount-rw",FixedCarrierLocalRole::rw,lexical);
+    test(backing,stage/L"not-carrier",FixedCarrierLocalRole::rw,lexical);
+    test(backing,stage/L"mount-rw",FixedCarrierLocalRole::cold,lexical);
+    test(backing,fs::path(L"mount-rw"),FixedCarrierLocalRole::rw,lexical);
+    test(backing,stage/L"mount-rw",static_cast<FixedCarrierLocalRole>(255),lexical);
+    const auto control=stage/L"bridge-admission-control",present=control/L"mount-rw";
+    need(fs::create_directory(control)&&fs::create_directory(present)&&fs::is_empty(present),
+         "fresh bridge authored existing-leaf control");
+    test(backing,present,FixedCarrierLocalRole::rw,"fresh bridge leaf required");
+    need(fs::is_empty(present),"existing bridge control unchanged");
+    const auto absent=stage/L"bridge-admission-absent";
+    need(!fs::exists(absent),"absent bridge authored parent control");
+    test(backing,absent/L"mount-rw",FixedCarrierLocalRole::rw,"exact bridge ordinary parent ancestors");
+    need(!fs::exists(absent),"absent bridge parent unchanged");
+    need(refused==7,"exact bridge pre-admission census");
+    std::cout<<"H9_LOCAL_BRIDGE_ADMISSION state=PASS refused=7 provider_calls=NO backing_admission=NO"<<std::endl;
+  }
   Mount(const Mount&)=delete;
   Mount& operator=(const Mount&)=delete;
-  ~Mount() { if(instance_) unknown_retirement(); } // Unknown lifetime: no callback object release.
-  fs::path file()const {return directory_/L"carrier.vhd";}
-  DokanFixedCarrier::Counters counters()const{return callback_.counters();}
-  // Select an exact previously acknowledged checkpoint, not whatever
-  // happens to be cold-readable after the sole controlled named failure.
-  // Call only after known detach and callback retirement. The trace is
-  // serialized with all carrier write/flush operations.
-  FixedCarrierBinding retired_fault_checkpoint(FixedCarrierBinding accepted) const {
-    const auto c=callback_.counters();
-    need(!instance_&&c.mounted&&c.unmounted&&!c.lifecycle_fault&&c.failed_flush==1&&
-         callback_.active_contexts()==0&&c.cleanup==c.close,"known retired fault authority");
-    const auto original=accepted;
-    bool failed=false, wrote=false;
-    for (const auto& t:callback_.trace()) {
-      if (t.operation!='W'&&t.operation!='F') continue;
-      if (t.status!=STATUS_SUCCESS) {
-        need(t.operation=='F'&&!failed&&t.status==STATUS_IO_DEVICE_ERROR&&
-             t.sequence==0&&t.generation==0,"only the intended failed named barrier");
-        failed=true;
-        continue;
-      }
-      need(!failed&&t.sequence>=accepted.sequence&&t.generation>=accepted.generation&&
-           t.transferred==t.requested,"ordered exact prior carrier receipt");
-      if (t.operation=='W'&&t.requested) wrote=true;
-      accepted.sequence=t.sequence;
-      accepted.generation=t.generation;
-    }
-    need(failed&&wrote&&accepted.sequence>original.sequence&&accepted.generation>original.generation,
-         "prior successful patch checkpoint before failed barrier");
+  ~Mount(){if(bridge_.requires_retention())unknown_retirement();}
+  DokanFixedCarrier::Counters counters()const{return bridge_.counters();}
+  bool fenced()const{return bridge_.fenced();}
+
+  void attach(const GUID& id){
+    privilege("before-attach");
+    bridge_.attach_native({id,image_bytes,512},vhd_observer,[](const FixedCarrierLocalLowerObservation& v){
+      std::cout<<"H9_LOCAL_LOWER phase="<<phase<<" state="<<(v.admitted?"PASS":"HOLD")
+               <<" root_exact="<<(v.root_exact?1:0)<<" drive_type="<<v.drive
+               <<" volume_observed="<<(v.volume_observed?1:0)<<" carrier_fs="<<(v.carrier_filesystem?1:0)
+               <<" volume_flags="<<v.volume_flags<<" expected_flags="<<v.expected_flags
+               <<" role_flags_exact="<<(v.role_flags_exact?1:0)
+               <<" volume_compressed="<<((v.volume_flags&FILE_VOLUME_IS_COMPRESSED)?1:0)
+               <<" supports_encryption="<<((v.volume_flags&FILE_SUPPORTS_ENCRYPTION)?1:0)
+               <<" supports_file_compression="<<((v.volume_flags&FILE_FILE_COMPRESSION)?1:0)
+               <<" attributes_observed="<<(v.attributes_observed?1:0)<<" attributes="<<v.attributes
+               <<" path_error="<<v.path_error<<" identity_error="<<v.identity_error<<" close_error="<<v.close_error
+               <<" file_compressed="<<((v.attributes&FILE_ATTRIBUTE_COMPRESSED)?1:0)
+               <<" file_encrypted="<<((v.attributes&FILE_ATTRIBUTE_ENCRYPTED)?1:0)
+               <<" identity_exact="<<(v.identity_exact?1:0)<<" handle_retired="<<(v.handle_retired?1:0)
+               <<" policy_change=NO"<<std::endl;
+    });
+    privilege("after-attach");
+  }
+  void bind(const std::wstring& path,std::uint64_t offset,std::uint64_t length){
+    bridge_.bind_native(path,offset,length,L"FLITZP0");
+  }
+  void assign_letter(){
+    bridge_.assign_fixture_letter(letter_observation);
+    std::cout<<"H9_LOCAL_DRIVE state=ASSIGNED letter=R drive=FIXED volume=EXACT prior_mapping=ABSENT"<<std::endl;
+  }
+  bool exact_letter()const{return bridge_.fixture_letter_exact();}
+  void remove_letter(){
+    bridge_.remove_fixture_letter(letter_observation);
+    std::cout<<"H9_LOCAL_DRIVE state=REMOVED letter=R drive=ABSENT volume=EXACT foreign_mapping=NO"<<std::endl;
+  }
+  void detach(){bridge_.detach_native();}
+  FixedCarrierReceipt close_carrier(){
+    const auto receipt=bridge_.seal_healthy();
+    std::cout<<"H9_LOCAL_BRIDGE arm="<<arm_name(bridge_.role())
+             <<" state=SEALED mode=healthy native_retired=YES provider_retired=YES carrier_close=YES parent_retired=YES"
+             <<" cold_receipt=UNASSESSED worker_retirement=UNASSESSED"<<std::endl;
+    return receipt;
+  }
+  FixedCarrierBinding retired_fault_checkpoint(){
+    const auto accepted=bridge_.seal_fault_checkpoint();
     std::cout<<"H2_FAULT_ACCEPTED sequence="<<accepted.sequence<<" generation="<<accepted.generation
              <<" prior_receipt=YES failed_named_barrier=YES"<<std::endl;
+    std::cout<<"H9_LOCAL_BRIDGE arm="<<arm_name(bridge_.role())
+             <<" state=SEALED mode=fault native_retired=YES provider_retired=YES carrier_close=NO parent_retired=YES"
+             <<" cold_receipt=UNASSESSED worker_retirement=UNASSESSED"<<std::endl;
     return accepted;
   }
   void retire(const char* role){
-    await_callback_drain(role);
-    need(instance_&&DokanRemoveMountPoint(directory_.c_str()),"normal exact outer unmount");
-    need(DokanWaitForFileSystemClosed(instance_,30000)==WAIT_OBJECT_0&&!DokanIsFileSystemRunning(instance_),
-        "known outer retirement");
-    DokanCloseHandle(instance_);instance_=nullptr;
-    const auto open_audit=report_open_audit(role);
-    need(!open_audit.limit&&open_audit.complete==open_audit.reserved,"complete bounded create census");
-    const auto c=callback_.counters();
+    bridge_.retire_provider([&](const FixedCarrierLocalDrainObservation& r){
+      using State=DokanFixedCarrier::DrainState;
+      const auto& last=r.snapshot;
+      std::cout<<(matrix_suite?"H3_DRAIN":"H2_DRAIN")<<" arm="<<role
+               <<" result="<<r.result<<" cause="<<r.cause<<" attempts="<<r.attempts
+               <<" elapsed_ms="<<r.elapsed_ms<<" sample_valid="<<(last.state!=State::busy?1:0)
+               <<" sample_state="<<static_cast<std::uint32_t>(last.state)
+               <<" active="<<last.active<<" cleaned="<<last.cleaned
+               <<" cleanup="<<last.cleanup<<" close="<<last.close
+               <<" mounted="<<(last.mounted?1:0)<<" unmounted="<<(last.unmounted?1:0)
+               <<" fault="<<(last.fault?1:0)<<std::endl;
+    });
+    const auto audit=report_open_audit(role);
+    need(!audit.limit&&audit.complete==audit.reserved,"complete bounded create census");
+    const auto c=bridge_.counters();
     if(matrix_suite){
       const auto& f=c.first_lifecycle_fault;
       std::cout<<"H3_LIFETIME arm="<<role<<" mounted="<<(c.mounted?1:0)<<" unmounted="<<(c.unmounted?1:0)
                <<" fault="<<(c.lifecycle_fault?1:0)<<" fault_count="<<c.lifecycle_fault_count
-               <<" active="<<callback_.active_contexts()<<" cleanup="<<c.cleanup<<" close="<<c.close
+               <<" active="<<bridge_.active_contexts()<<" cleanup="<<c.cleanup<<" close="<<c.close
                <<" first_site="<<static_cast<std::uint32_t>(f.site)
                <<" first_reason="<<static_cast<std::uint32_t>(f.reason)
                <<" context_present="<<(f.context_present?1:0)<<" known_context="<<(f.known_context?1:0)
@@ -940,16 +875,9 @@ class Mount final {
                <<" stored_kind="<<f.stored_kind<<" cleaned="<<(f.cleaned?1:0)
                <<" flags="<<f.flags<<std::endl;
     }
-    need(c.mounted&&c.unmounted&&!c.lifecycle_fault&&callback_.active_contexts()==0&&c.cleanup==c.close,
+    need(c.mounted&&c.unmounted&&!c.lifecycle_fault&&bridge_.active_contexts()==0&&c.cleanup==c.close,
          "known callback lifetime");
-    for(const auto& t:callback_.trace()){
-      if(t.operation=='W'&&t.status==STATUS_SUCCESS){
-        need(t.offset>=0&&t.transferred==t.requested&&
-             static_cast<std::uint64_t>(t.offset)<=image_bytes&&t.requested<=image_bytes-static_cast<std::uint64_t>(t.offset),
-             "actual admitted write geometry");
-        if(t.requested)need((static_cast<std::uint64_t>(t.offset)+t.requested-1)/kNativeExtentBytes-
-            static_cast<std::uint64_t>(t.offset)/kNativeExtentBytes+1<=kNativeMaxDirtyExtents,"actual dirty extent admission");
-      }
+    for(const auto& t:bridge_.trace()){
       std::cout<<"H2_TRACE arm="<<role<<" op="<<t.operation<<" offset="<<t.offset<<" length="<<t.requested
                <<" flags="<<t.flags<<" status="<<static_cast<std::uint32_t>(t.status)
                <<" transferred="<<t.transferred<<" sequence="<<t.sequence<<" generation="<<t.generation<<"\n";
@@ -959,57 +887,43 @@ class Mount final {
              <<" cleanup="<<c.cleanup<<" close="<<c.close<<"\n";
   }
  private:
-  // DetachVirtualDisk and our virtual disk handle close have returned before
-  // each caller reaches this method. The tagged stock Dokany CloseFile is
-  // deferred until its context references and events end, so device unmount
-  // alone cannot establish that all admitted contexts received CloseFile.
-  // Leave the provider running for those callbacks and refuse new grants.
-  void await_callback_drain(const char* role){
-    need(instance_!=nullptr,"known mount handle for retirement");
-    using State=DokanFixedCarrier::DrainState;
-    const auto start=std::chrono::steady_clock::now();
-    const auto until=start+std::chrono::seconds(30);
-    DokanFixedCarrier::DrainSnapshot last{};
-    std::uint32_t attempts=0;
-    const auto report=[&](const char* result,const char* cause){
-      const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(
-          std::chrono::steady_clock::now()-start).count();
-      std::cout<<(matrix_suite?"H3_DRAIN":"H2_DRAIN")<<" arm="<<role
-               <<" result="<<result<<" cause="<<cause<<" attempts="<<attempts
-               <<" elapsed_ms="<<elapsed<<" sample_valid="<<(last.state!=State::busy?1:0)
-               <<" sample_state="<<static_cast<std::uint32_t>(last.state)
-               <<" active="<<last.active<<" cleaned="<<last.cleaned
-               <<" cleanup="<<last.cleanup<<" close="<<last.close
-               <<" mounted="<<(last.mounted?1:0)<<" unmounted="<<(last.unmounted?1:0)
-               <<" fault="<<(last.fault?1:0)<<std::endl;
-    };
-    const auto hold=[&](const char* cause){
-      report("HOLD",cause);
-      unknown_retirement(); // No callback object destruction or successor.
-    };
-    while(attempts<601){
-      if(std::chrono::steady_clock::now()>=until) hold("deadline");
-      if(!DokanIsFileSystemRunning(instance_)) hold("provider-not-running");
-      ++attempts;
-      last=callback_.begin_or_poll_retirement();
-      if(attempts==1) report("OBSERVED","initial");
-      if(last.state==State::refused) hold("lifecycle");
-      if(std::chrono::steady_clock::now()>=until) hold("deadline");
-      if(last.state==State::complete){
-        if(!DokanIsFileSystemRunning(instance_)) hold("provider-not-running");
-        report("PASS","all-contexts-closed");
-        return;
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    }
-    hold("attempt-limit");
+  static void letter_observation(const FixedCarrierLocalLetterObservation& v){
+    std::cout<<"H9_LOCAL_DRIVE_OBSERVATION operation="<<v.operation<<" state="<<(v.exact?"EXACT":"HOLD")
+             <<" drive_type="<<v.drive<<" dos_chars="<<v.dos_chars<<" dos_error="<<v.dos_error
+             <<" volume_named="<<(v.volume_named?1:0)<<" volume_error="<<v.volume_error
+             <<" volume_exact="<<(v.volume_exact?1:0)<<" sole_target="<<(v.sole_target?1:0)
+             <<" api_called="<<(v.api_called?1:0)<<" api_success="<<(v.api_success?1:0)
+             <<" operation_error="<<v.operation_error<<std::endl;
   }
-
+  static const char* arm_name(FixedCarrierLocalRole value)noexcept {
+    switch(value){
+      case FixedCarrierLocalRole::rw:return "rw";
+      case FixedCarrierLocalRole::cold:return "cold";
+      case FixedCarrierLocalRole::fault:return "fault";
+      case FixedCarrierLocalRole::post_fault:return "post-fault";
+      case FixedCarrierLocalRole::compacted:return "compacted";
+    }
+    return "unknown";
+  }
+  static FixedCarrierLocalRole role(const fs::path& directory,bool read_only){
+    constexpr std::array roles{FixedCarrierLocalRole::rw,FixedCarrierLocalRole::cold,FixedCarrierLocalRole::fault,
+        FixedCarrierLocalRole::post_fault,FixedCarrierLocalRole::compacted};
+    for(const auto value:roles)
+      if(directory.filename().native()==fixed_carrier_local_directory(value)&&
+         read_only==fixed_carrier_local_read_only(value))return value;
+    throw std::invalid_argument("exact hosted bridge role");
+  }
+  static void privilege(const char* when){
+    const auto p=fixed_carrier_manage_volume_privilege();
+    std::cout<<"H9_LOCAL_BRIDGE_PRIVILEGE phase="<<phase<<" when="<<when
+             <<" state="<<(p.observed?"OBSERVED":"UNASSESSED")<<" manage_volume_present="<<(p.present?1:0)
+             <<" manage_volume_enabled="<<(p.enabled?1:0)<<" adjustment=NO"<<std::endl;
+  }
   // Only release-published immutable rows are copied. The unknown branch
   // cannot wait on a callback, dereference a caller token, or claim completeness.
   // Complete retirement still requires every allocated row and no overflow.
   DokanFixedCarrier::OpenAuditSummary report_open_audit(const char* role) const {
-    const auto audit=callback_.observe_open_audit([&](std::size_t i,const DokanFixedCarrier::OpenTrace& t){
+    const auto audit=bridge_.observe_open_audit([&](std::size_t i,const DokanFixedCarrier::OpenTrace& t){
       std::cout<<"H2_OPEN_AUDIT arm="<<role<<" index="<<i<<" kind="<<t.kind
                <<" access="<<t.access<<" mapped="<<t.mapped<<" mapped_valid="<<(t.mapped_valid?1:0)
                <<" options="<<t.options<<" share="<<t.share<<" disposition="<<t.disposition
@@ -1029,15 +943,12 @@ class Mount final {
     std::cerr.flush();std::cout.flush();
     ExitProcess(78);
   }
-  DokanFixedCarrier callback_;
-  DOKAN_OPTIONS options_;
-  DOKAN_OPERATIONS operations_;
-  const fs::path directory_;
-  DOKAN_HANDLE instance_=nullptr;
+  FixedCarrierLocalBridge bridge_;
 };
+
 struct Resumed {
   std::shared_ptr<ObservedBacking> backing;
-  std::unique_ptr<FixedFileCarrier> carrier;
+  FixedCarrierBinding accepted;
 };
 Resumed resume(const fs::path& p,const FixedCarrierBinding& bind){
   std::shared_ptr<StoreByteIo> lower;
@@ -1049,11 +960,9 @@ Resumed resume(const fs::path& p,const FixedCarrierBinding& bind){
 #endif
     lower=reopen_store_file_for_hosted_test(p,fixture_contract);
   auto backing=std::make_shared<ObservedBacking>(std::move(lower));
-  // Use the independently qualified exact retired-checkpoint admission. It
-  // verifies the indexed native identity/sequence/inode/footer under the
-  // exclusive writer lease before any general native resume; no repair.
-  auto carrier=FixedFileCarrier::resume_retired_healthy(backing,internal_name,bind,limits,encoding);
-  return {std::move(backing),std::move(carrier)};
+  // The maintained bridge performs exact retired-checkpoint resume and
+  // owns the carrier/backing/callback lifetime from that admission.
+  return {std::move(backing),bind};
 }
 std::uint64_t number(std::wstring_view v){
   need(!v.empty()&&v.size()<=12,"geometry decimal");
@@ -1506,10 +1415,9 @@ int wmain(int argc,wchar_t** argv){
     phase="carrier-rw";
     {
       auto r=resume(backing,bind);
-      auto& carrier=*r.carrier;
-      Mount mount(carrier,*r.backing,stage/L"mount-rw");
-      ConnectedDisk disk(mount.file(),id,false);
-      disk.bind(volume,offset,length);
+      Mount mount(r.backing,r.accepted,stage/L"mount-rw");
+      mount.attach(id);
+      mount.bind(volume,offset,length);
       {
         auto file=guest_open(volume,true);need(file.valid(),"owned guest open");
         verify_guest(file.get(),expected);
@@ -1536,34 +1444,32 @@ int wmain(int argc,wchar_t** argv){
         std::ranges::copy(patch,expected.begin()+65520);
         verify_guest(file.get(),expected);
       }
-      disk.detach();
+      mount.detach();
       mount.retire("rw");
       const auto counts=mount.counters();
       need(counts.writes>0&&counts.committed_flush>0&&!counts.failed_flush&&r.backing->successful()>0,"actual named lower barrier");
-      const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+      const auto closed=mount.close_carrier();bind.sequence=closed.sequence;bind.generation=closed.generation;
     }
     phase="cold-compressed-reopen";
     const auto cold=cold_binding(backing,bind);
     need(cold.sequence==bind.sequence&&cold.generation==bind.generation,"exact retired generation");
     {
       auto r=resume(backing,cold);
-      auto& carrier=*r.carrier;
-      Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
-      ConnectedDisk disk(mount.file(),id,true);
-      disk.bind(volume,offset,length);
+      Mount mount(r.backing,r.accepted,stage/L"mount-cold",true);
+      mount.attach(id);
+      mount.bind(volume,offset,length);
       {auto file=guest_open(volume,false);need(file.valid(),"cold guest open");verify_guest(file.get(),expected);}
-      disk.detach();mount.retire("cold");
+      mount.detach();mount.retire("cold");
       need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only guest did not mutate");
-      const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+      const auto closed=mount.close_carrier();bind.sequence=closed.sequence;bind.generation=closed.generation;
     }
     phase="guest-visible-lower-refusal";
     auto fault_accepted=bind;
     {
       auto r=resume(backing,bind);
-      auto& carrier=*r.carrier;
-      Mount mount(carrier,*r.backing,stage/L"mount-fault");
-      ConnectedDisk disk(mount.file(),id,false);
-      disk.bind(volume,offset,length);
+      Mount mount(r.backing,r.accepted,stage/L"mount-fault");
+      mount.attach(id);
+      mount.bind(volume,offset,length);
       bool guest_refused=false;
       {
         auto file=guest_open(volume,true);need(file.valid(),"fault guest open");verify_guest(file.get(),expected);
@@ -1576,10 +1482,10 @@ int wmain(int argc,wchar_t** argv){
         // next named outer callback must fail. Success/absence is HOLD.
         guest_refused=FlushFileBuffers(file.get())==FALSE;
       }
-      need(guest_refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&carrier.fenced()&&
+      need(guest_refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&mount.fenced()&&
           mount.counters().failed_flush==1,"failed lower named flush must reach guest");
-      disk.detach();mount.retire("fault");
-      fault_accepted=mount.retired_fault_checkpoint(bind);
+      mount.detach();mount.retire("fault");
+      fault_accepted=mount.retired_fault_checkpoint();
       // Fenced carrier cannot issue a close acknowledgement.
     }
     phase="cold-after-fault";
@@ -1589,14 +1495,13 @@ int wmain(int argc,wchar_t** argv){
          "exact post-fault previously acknowledged cold checkpoint");
     {
       auto r=resume(backing,recovered);
-      auto& carrier=*r.carrier;
-      Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
-      ConnectedDisk disk(mount.file(),id,true);
-      disk.bind(volume,offset,length);
+      Mount mount(r.backing,r.accepted,stage/L"mount-post-fault",true);
+      mount.attach(id);
+      mount.bind(volume,offset,length);
       {auto file=guest_open(volume,false);need(file.valid(),"post-fault guest open");verify_guest(file.get(),expected);}
-      disk.detach();mount.retire("post-fault");
+      mount.detach();mount.retire("post-fault");
       need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only post-fault");
-      (void)carrier.close();
+      (void)mount.close_carrier();
     }
     DokanShutdown();
     Sha256 payload_hash;payload_hash.add(expected);

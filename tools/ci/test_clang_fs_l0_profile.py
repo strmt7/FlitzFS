@@ -9,12 +9,12 @@ import re
 import sys
 import types
 
-GATE_BYTES = 22841
-GATE_SHA = "8595655441a06ce22dad86ec720c7f5aa5e7ec26e0514997a21d2092321795f9"
-MATERIAL_PIN = (27273, "732249d20565ec7e8c8d093324e8767ae88672f42767a75dc0e7cc3c6e606d45")
-OBSERVER_PIN = (13881, "9900b6822a5f23b65a8c56b8f4a753f03a8edc6b06770755e456ecabfe1d4014")
-ENROLLMENT_PIN = (70026, "01c087e5a7177eca35ef833c5fa1ae87cbdd6a3a0a5168eb421ed14eca791fde")
-CALIBRATION_PIN = (41810, "b4cd7b503a7762ae78bd27f846f43e8f90a6f56a0700d1dbce9ad38bea364ad5")
+GATE_BYTES = 23901
+GATE_SHA = "bb327da6a958949142e72c7c508ccd21ce5d2e3ae816fa902627c42a92a6228e"
+MATERIAL_PIN = (28595, "698f937e68b951cdefb4030ef276fccb080ae46ab467037f46437dcfc1adb9c0")
+OBSERVER_PIN = (13967, "0bc742094f08236a736ccb1d7b543b87119928761fec7cef289497173cb91832")
+ENROLLMENT_PIN = (70233, "e1b9a77caf852a010cdaa5922043bbd604a36ebe507e2af6ecd32e41b76f27b9")
+CALIBRATION_PIN = (41810, "def3d18e994a0bf4081acb0754ae1b908b8742c08e019e422a971b344ee51c00")
 
 
 def need(ok):
@@ -83,8 +83,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     need(result["selected_rows"] == 166 and result["selected_targets"] == 107
          and result["source_material_bytes"] == doc["counts"]["materialBytes"]
          and result["selected_distinct_tu"] == 158
-         and result["not_configured_tu"] == 90 and result["headers_dependency_coverage_unassessed"] == 209
-         and result["source_material_roles"] == 478
+         and result["not_configured_tu"] == 90 and result["headers_dependency_coverage_unassessed"] == 210
+         and result["source_material_roles"] == 479
          and result["dispositions"]["tests/store_entitlement_gate_tests.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["dispositions"]["include/flitz/commerce/store_entitlement_gate.hpp"]
              == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
@@ -95,6 +95,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
          and result["dispositions"]["include/flitz/research/aead_envelope_preflight.hpp"]
              == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
          and "tests/aead/CMakeLists.txt" not in result["dispositions"]
+         and result["dispositions"]["src/windows/fixed_carrier_bridge.hpp"]
+             == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -192,15 +194,35 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
         body = material[path]
         reject(m={**material, path: bytes([body[0] ^ 1]) + body[1:]})
         reject_forged_source(path)
-    need(refused == 46)
+    bridge = "src/windows/fixed_carrier_bridge.hpp"
+    need(gate.BRIDGE_HEADER_AUTHORITY == (bridge,))
+    reject(m={k:v for k,v in material.items() if k != bridge})
+    body = material[bridge]
+    reject(m={**material, bridge: bytes([body[0] ^ 1]) + body[1:]})
+    reject_forged_source(bridge)
+    need(refused == 49)
 
-    # Reconstruct the preceding v6, v5 and v4 composition geometries from
-    # current held bodies. This is synthetic projection, not historical custody.
-    preceding_v6 = copy.deepcopy(doc)
-    preceding_v6["material"] = [row for row in doc["material"] if row[0] not in aead_paths]
-    preceding_v6["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] not in aead_paths]
-    preceding_v6["cmakeCensus"] = [row for row in doc["cmakeCensus"] if row[0] not in aead_paths]
-    preceding_v6_material = {k:v for k,v in material.items() if k not in aead_paths}
+    # Reconstruct the preceding v7, v6, v5 and v4 composition geometries
+    # from current held bodies. This is synthetic projection, not historical custody.
+    preceding_v7 = copy.deepcopy(doc)
+    preceding_v7["material"] = [row for row in doc["material"] if row[0] != bridge]
+    preceding_v7["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] != bridge]
+    preceding_v7_material = {k:v for k,v in material.items() if k != bridge}
+    preceding_v7["counts"].update(material=478, materialBytes=sum(len(v) for v in preceding_v7_material.values()),
+                                  sourceRoles=457, potentialTU=248, headers=209, notConfiguredTU=90,
+                                  stagedConventional=456, cmakeRoles=9, stagedCmake=7)
+    previous_v7 = gate._verify_configured(capture, preceding_v7, cache, preceding_v7_material,
+                                         gate.STANDALONE_AUTHORITY, gate.WORKER_TRANSPORT_HEADER_AUTHORITY,
+                                         gate.AEAD_STRUCTURAL_AUTHORITY)
+    need(previous_v7["source_material_roles"] == 478 and previous_v7["not_configured_tu"] == 90
+         and previous_v7["headers_dependency_coverage_unassessed"] == 209
+         and previous_v7["selected_distinct_tu"] == 158 and bridge not in previous_v7["dispositions"])
+
+    preceding_v6 = copy.deepcopy(preceding_v7)
+    preceding_v6["material"] = [row for row in preceding_v7["material"] if row[0] not in aead_paths]
+    preceding_v6["sourceCensus"] = [row for row in preceding_v7["sourceCensus"] if row[0] not in aead_paths]
+    preceding_v6["cmakeCensus"] = [row for row in preceding_v7["cmakeCensus"] if row[0] not in aead_paths]
+    preceding_v6_material = {k:v for k,v in preceding_v7_material.items() if k not in aead_paths}
     preceding_v6["counts"].update(material=475, materialBytes=sum(len(v) for v in preceding_v6_material.values()),
                                   sourceRoles=455, potentialTU=247, headers=208, notConfiguredTU=89,
                                   stagedConventional=454, cmakeRoles=8, stagedCmake=6)
@@ -239,7 +261,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     for authority in ((), gate.STANDALONE_AUTHORITY[:-1]):
         try:
             gate._verify_configured(capture, doc, cache, material, authority,
-                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY, gate.AEAD_STRUCTURAL_AUTHORITY)
+                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY, gate.AEAD_STRUCTURAL_AUTHORITY,
+                                    gate.BRIDGE_HEADER_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -247,7 +270,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     for authority in ((), ("foreign/worker.hpp",), (*gate.WORKER_TRANSPORT_HEADER_AUTHORITY, "foreign/worker.hpp")):
         try:
             gate._verify_configured(capture, doc, cache, material, gate.STANDALONE_AUTHORITY, authority,
-                                    gate.AEAD_STRUCTURAL_AUTHORITY)
+                                    gate.AEAD_STRUCTURAL_AUTHORITY, gate.BRIDGE_HEADER_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -265,7 +288,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                       (*gate.AEAD_STRUCTURAL_AUTHORITY, ("foreign/aead.hpp", "header"))):
         try:
             gate._verify_configured(capture, doc, cache, material, gate.STANDALONE_AUTHORITY,
-                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY, authority)
+                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY, authority,
+                                    gate.BRIDGE_HEADER_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -278,7 +302,24 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
         refused += 1
     else:
         raise AssertionError("admitted v7 authority in preceding v6 geometry")
-    need(refused == 58)
+    for authority in ((), ("foreign/bridge.hpp",), (*gate.BRIDGE_HEADER_AUTHORITY, "foreign/bridge.hpp")):
+        try:
+            gate._verify_configured(capture, doc, cache, material, gate.STANDALONE_AUTHORITY,
+                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY, gate.AEAD_STRUCTURAL_AUTHORITY,
+                                    authority)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible bridge header authority")
+    try:
+        gate._verify_configured(capture, preceding_v7, cache, preceding_v7_material,
+                                gate.STANDALONE_AUTHORITY, gate.WORKER_TRANSPORT_HEADER_AUTHORITY,
+                                gate.AEAD_STRUCTURAL_AUTHORITY, gate.BRIDGE_HEADER_AUTHORITY)
+    except ValueError:
+        refused += 1
+    else:
+        raise AssertionError("admitted v8 authority in preceding v7 geometry")
+    need(refused == 65)
 
     # Fabricated tracked-tree records use actual independently enrolled source
     # identities. This tests the metadata join, not a live Git process.
@@ -289,7 +330,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 457 and got["cmake"] == 9 and got["material"] == 478
+    need(got["conventional"] == 458 and got["cmake"] == 9 and got["material"] == 479
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -306,6 +347,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     for path in sorted(aead_paths):
         bad.extend((tracked.replace(rows[path], b"", 1),
                     tracked.replace(rows[path], rows[path].replace(b"100644 ", b"120000 ", 1), 1)))
+    bad.extend((tracked.replace(rows[bridge], b"", 1),
+                tracked.replace(rows[bridge], rows[bridge].replace(b"100644 ", b"120000 ", 1), 1)))
     for candidate in bad:
         try:
             gate.verify_tracked_tree(candidate, doc)
@@ -313,7 +356,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             refused += 1
         else:
             raise AssertionError("admitted incompatible tracked tree")
-    need(refused == 77)
+    need(refused == 86)
     return doc
 
 
@@ -356,9 +399,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=478 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=457 cmake=9 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=90 refused=77"
+          + " material=479 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=458 cmake=9 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=90 refused=86"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

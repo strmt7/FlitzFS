@@ -353,7 +353,31 @@ void matrix_create(const MatrixPaths& paths,MatrixExpected& ex,MatrixSids& sids,
     need(id.serial==ex.top.serial,"same guest volume");
     write_exact(h.get(),0,body);matrix_verify(h.get(),body);matrix_flush(h.get(),mount,backing,++index);
   };
-  phase="h3-multifile";regular(paths.alpha(),ex.alpha,ex.alpha_id);
+  phase="h3-multifile";
+  {
+    // The existing first real guest write and named flush now go through
+    // the one exact admitted local drive letter, not a second file or
+    // a synthetic read receipt. Its final held path remains the same GUID.
+    need(mount.exact_letter(),"exact local drive before guest create");
+    const auto letter=MatrixPaths(L"R:\\").alpha();
+    {
+      Handle alpha(CreateFileW(letter.c_str(),rw,FILE_SHARE_READ,nullptr,CREATE_NEW,
+                              FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_WRITE_THROUGH,nullptr));
+      need(alpha.valid(),"exact local drive guest create");
+      ex.alpha_id=matrix_id(alpha.get(),MatrixKind::regular,paths.alpha());
+      need(ex.alpha_id.serial==ex.top.serial&&mount.exact_letter(),"exact local drive file identity");
+      write_exact(alpha.get(),0,ex.alpha);matrix_verify(alpha.get(),ex.alpha);
+      matrix_flush(alpha.get(),mount,backing,++index);
+    }
+    {
+      auto same=matrix_open(paths.alpha(),GENERIC_READ,OPEN_EXISTING);
+      matrix_id_equal(same.get(),paths.alpha(),ex.alpha_id);
+      matrix_verify(same.get(),ex.alpha);
+    }
+    need(mount.exact_letter(),"exact local drive after guest write and independent GUID read");
+    std::cout<<"H9_LOCAL_DRIVE_FILE state=PASS letter=R bytes="<<ex.alpha.size()
+             <<" actual_write=YES actual_flush=YES independent_guid_read=YES same_file=YES"<<std::endl;
+  }
   phase="h3-mapped-pattern";
   {
     auto h=matrix_open(paths.pattern(),rw,CREATE_NEW);ex.pattern_id=matrix_id(h.get(),MatrixKind::regular,paths.pattern());
@@ -775,17 +799,17 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
   if(h7_suite)h7_begin(progress,10);
   std::string guest_digest;
   {
-    auto r=resume(destination,cold);auto& carrier=*r.carrier;
-    Mount mount(carrier,*r.backing,mountpoint,true);
-    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
+    auto r=resume(destination,cold);
+    Mount mount(r.backing,r.accepted,mountpoint,true);
+    mount.attach(id);mount.bind(volume,offset,length);
     matrix_capabilities(volume);
     guest_digest=matrix_cold(volume,ex,sids);
     need(guest_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
          "H5 exact compacted cold guest matrix");
     std::cout<<"H5_GUEST_COLD verified_bytes=11161602 sha256="<<guest_digest<<std::endl;
-    disk.detach();mount.retire("h5-target-cold");
+    mount.detach();mount.retire("h5-target-cold");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H5 read-only guest did not mutate");
-    const auto retired=carrier.close();
+    const auto retired=mount.close_carrier();
     need(retired.inode==next.inode&&retired.sequence==next.sequence&&retired.generation==next.generation,
          "H5 exact target guest retirement");
   }
@@ -842,35 +866,38 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
   phase="h3-backing-volume";const auto before_fs=matrix_backing_filesystem(backing,"before");
   phase="h3-carrier-rw";
   {
-    auto r=resume(backing,bind);auto& carrier=*r.carrier;
-    Mount mount(carrier,*r.backing,stage/L"mount-rw");
-    ConnectedDisk disk(mount.file(),id,false);disk.bind(volume,offset,length);matrix_capabilities(volume);
+    auto r=resume(backing,bind);
+    Mount::verify_pre_admission(r.backing,r.accepted,stage);
+    Mount mount(r.backing,r.accepted,stage/L"mount-rw");
+    mount.attach(id);mount.bind(volume,offset,length);matrix_capabilities(volume);
+    mount.assign_letter();
     matrix_create(MatrixPaths(volume),ex,sids,mount,*r.backing);
-    disk.detach();mount.retire("h3-rw");
+    mount.remove_letter();
+    mount.detach();mount.retire("h3-rw");
     need(mount.counters().writes>0&&mount.counters().committed_flush>=7&&!mount.counters().failed_flush,
          "H3 actual named lower success");
-    const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+    const auto closed=mount.close_carrier();bind.sequence=closed.sequence;bind.generation=closed.generation;
   }
   phase="h3-carrier-cold";std::string first_digest;
   {
     const auto cold=cold_binding(backing,bind);
     need(cold.sequence==bind.sequence&&cold.generation==bind.generation,"H3 exact accepted cold checkpoint");
-    auto r=resume(backing,cold);auto& carrier=*r.carrier;
-    Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
-    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
+    auto r=resume(backing,cold);
+    Mount mount(r.backing,r.accepted,stage/L"mount-cold",true);
+    mount.attach(id);mount.bind(volume,offset,length);
     first_digest=matrix_cold(volume,ex,sids);
     need(first_digest=="ea6d8d599cdf094c7469cb1167538174d53e3c847fa91b2281ee974b86c0ab83",
          "exact first complete cold matrix digest");
     std::cout<<"H3_COLD_COMPLETE arm=first verified_bytes=11161602 sha256="<<first_digest<<std::endl;
-    disk.detach();mount.retire("h3-cold");
+    mount.detach();mount.retire("h3-cold");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H3 read-only guest did not mutate");
-    const auto closed=carrier.close();bind.sequence=closed.sequence;bind.generation=closed.generation;
+    const auto closed=mount.close_carrier();bind.sequence=closed.sequence;bind.generation=closed.generation;
   }
   phase="h3-guest-visible-lower-refusal";auto accepted=bind;
   {
-    auto r=resume(backing,bind);auto& carrier=*r.carrier;
-    Mount mount(carrier,*r.backing,stage/L"mount-fault");
-    ConnectedDisk disk(mount.file(),id,false);disk.bind(volume,offset,length);
+    auto r=resume(backing,bind);
+    Mount mount(r.backing,r.accepted,stage/L"mount-fault");
+    mount.attach(id);mount.bind(volume,offset,length);
     const MatrixPaths paths(volume);bool refused=false;DWORD error=ERROR_SUCCESS;
     {
       auto top=matrix_directory(paths.top);matrix_id_equal(top.get(),paths.top,ex.top,MatrixKind::directory);
@@ -882,31 +909,31 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
       refused=FlushFileBuffers(h.get())==FALSE;error=refused?GetLastError():ERROR_SUCCESS;
     }
     std::cout<<"H3_GUEST_FAULT refused="<<(refused?1:0)<<" error="<<error<<std::endl;
-    need(refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&carrier.fenced()&&
+    need(refused&&r.backing->refused()==1&&!r.backing->fault_pending()&&mount.fenced()&&
          mount.counters().failed_flush==1,"H3 failed named lower flush reaches guest");
-    disk.detach();mount.retire("h3-fault");accepted=mount.retired_fault_checkpoint(bind);
+    mount.detach();mount.retire("h3-fault");accepted=mount.retired_fault_checkpoint();
   }
   phase="h3-cold-after-fault";std::string fault_digest;
   {
     const auto cold=cold_binding(backing,accepted);
     need(cold.image==accepted.image&&cold.inode==accepted.inode&&cold.sequence==accepted.sequence&&
          cold.generation==accepted.generation,"H3 exact post-fault previously acknowledged checkpoint");
-    auto r=resume(backing,cold);auto& carrier=*r.carrier;
-    Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
-    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
+    auto r=resume(backing,cold);
+    Mount mount(r.backing,r.accepted,stage/L"mount-post-fault",true);
+    mount.attach(id);mount.bind(volume,offset,length);
     fault_digest=matrix_cold(volume,ex,sids);
     need(fault_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
          "exact post-fault complete cold matrix digest");
     std::cout<<"H3_COLD_COMPLETE arm=post-fault verified_bytes=11161602 sha256="<<fault_digest<<std::endl;
-    disk.detach();mount.retire("h3-post-fault");
+    mount.detach();mount.retire("h3-post-fault");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H3 post-fault read-only guest");
 #if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
-    const auto closed=carrier.close();
+    const auto closed=mount.close_carrier();
     if(compaction_suite)
       need(closed.inode==accepted.inode&&closed.sequence==accepted.sequence&&closed.generation==accepted.generation,
            "H5 exact retired source after post-fault guest detach");
 #else
-    (void)carrier.close();
+    (void)mount.close_carrier();
 #endif
   }
   // Two independent authored-byte aggregate calculations over ten complete

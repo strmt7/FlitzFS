@@ -428,12 +428,18 @@ try {
              $env:FLITZ_P0_SUITE -ceq $QualificationSuite -and
              $ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
              $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
-             $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+             ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -or
+              ($env:GITHUB_EVENT_NAME -ceq 'push' -and $QualificationSuite -ceq 'h3' -and
+               $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7')) -and
+             $env:GITHUB_REF -ceq 'refs/heads/main' -and
              $env:GITHUB_SHA -ceq $ExpectedHead -and $env:GITHUB_WORKFLOW_SHA -ceq $ExpectedHead -and
              $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main' -and
              $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
              $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'ARM64' -and $env:PROCESSOR_ARCHITECTURE -ceq 'ARM64' -and
              [Environment]::Is64BitProcess -and $PSVersionTable.PSVersion.Major -eq 5 -and $env:windir -ieq 'C:\Windows')
+    if ($env:GITHUB_EVENT_NAME -ceq 'push') {
+        [Console]::WriteLine('P0_BRIDGE_PUSH_CONTEXT state=PASS arch=ARM64 suite=h3 owner=YES attempt=1 immutable_head=YES')
+    }
     $self = [Diagnostics.Process]::GetCurrentProcess()
     try { Require ($self.MainModule.FileName -ieq 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe') }
     finally { $self.Dispose() }
