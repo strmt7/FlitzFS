@@ -1,4 +1,4 @@
-// Hosted H2 only: real stock fixed VHD attachment over the fixed carrier.
+// Hosted H2/H3 only: real stock fixed VHD attachment over the fixed carrier.
 // Never a normal CLI/storage or owner-host mount path.
 #include "windows/fixed_carrier_dokan.hpp"
 #include "store_file.hpp"
@@ -10,11 +10,16 @@
 #undef INITGUID
 #include <guiddef.h>
 #include <winioctl.h>
+#include <aclapi.h>
 
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <exception>
+#include <algorithm>
+#include <cstddef>
+#include <cstring>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -45,8 +50,15 @@ constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,6,tru
 constexpr std::string_view internal_name="carrier.vhd";
 constexpr std::wstring_view guest_name=L"flitz-owned-baseline.bin";
 const char* phase="host";
+bool matrix_suite=false;
 
-void need(bool good,const char* why) { if (!good) throw std::runtime_error(why); }
+void need(bool good,const char* why) {
+  if(!good){
+    // Fixed call-site reasons only; never paths, token identity or exception text.
+    if(matrix_suite)std::cerr<<"H3_CHECK_REFUSED phase="<<phase<<" check=\""<<why<<"\""<<std::endl;
+    throw std::runtime_error(why);
+  }
+}
 void status(DWORD code,const char* operation) {
   // Every caller supplies one fixed Virtual Disk API role, never a path.
   std::cout<<"H2_VIRTUAL_DISK phase="<<phase<<" operation="<<operation
@@ -506,7 +518,8 @@ class Mount final {
   [[noreturn]] void unknown_retirement() noexcept {
     try { (void)report_open_audit("unknown"); }
     catch (...) { std::cerr<<"H2_OPEN_CENSUS arm=unknown state=UNASSESSED\n"; }
-    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=HOLD stage="<<phase<<" retirement=UNKNOWN\n";
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<(matrix_suite?"H3":"H2")
+             <<" state=HOLD stage="<<phase<<" retirement=UNKNOWN\n";
     std::cerr.flush();std::cout.flush();
     ExitProcess(78);
   }
@@ -534,11 +547,16 @@ std::uint64_t number(std::wstring_view v){
   for(auto c:v){need(c>=L'0'&&c<=L'9',"geometry decimal");result=result*10+static_cast<unsigned>(c-L'0');}
   return result;
 }
+#include "hosted_fixed_vhd_matrix.hpp"
 } // namespace
 
 int wmain(int argc,wchar_t** argv){
   try{
-    need(argc==7&&std::wstring_view(argv[1])==L"--hosted-owned-h2","exact hosted invocation");
+    need(argc==7,"exact hosted argument count");
+    const auto suite=std::wstring_view(argv[1]);
+    need(suite==L"--hosted-owned-h2"||suite==L"--hosted-owned-h3","exact hosted qualification suite");
+    matrix_suite=suite==L"--hosted-owned-h3";
+    need(environment(L"FLITZ_P0_SUITE")== (matrix_suite?L"h3":L"h2"),"exact dispatched qualification suite");
     const auto head=environment(L"FLITZ_EXPECTED_HEAD");
     need(lowercase_digest(head,40)&&environment(L"GITHUB_SHA")==head&&environment(L"GITHUB_WORKFLOW_SHA")==head&&
          environment(L"GITHUB_ACTIONS")==L"true"&&environment(L"GITHUB_REPOSITORY")==L"strmt7/FlitzFS"&&
@@ -594,6 +612,7 @@ int wmain(int argc,wchar_t** argv){
     std::cout<<"H2_DOKAN_DRIVER_PROTOCOL actual="<<driver_protocol
              <<" expected="<<DOKAN_DRIVER_VERSION<<std::endl;
     need(driver_protocol==DOKAN_DRIVER_VERSION,"exact running stock Dokan driver protocol");
+    if(matrix_suite)return run_matrix(stage,backing,volume,id,offset,length,bind);
     phase="carrier-rw";
     {
       auto r=resume(backing,bind);
@@ -696,7 +715,7 @@ int wmain(int argc,wchar_t** argv){
              <<" seed_retired=YES codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
     return 0;
   }catch(const std::exception&){
-    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_H2 state=HOLD stage="<<phase<<"\n";
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<(matrix_suite?"H3":"H2")<<" state=HOLD stage="<<phase<<"\n";
     return 78;
   }
 }

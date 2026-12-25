@@ -1167,7 +1167,7 @@ struct NativeFilesystemSnapshot::Impl {
   std::optional<detail::IndexedVolumeView> indexed;
   std::shared_ptr<detail::ProtectedStripeImage> sealed;
   std::uint64_t sealed_limit=0;
-  std::shared_ptr<const void> enumeration_owner=std::make_shared<const unsigned char>(0);
+  std::shared_ptr<const void> enumeration_owner=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
   explicit Impl(detail::NativeObjectSnapshot snapshot):objects(std::move(snapshot)) {
     const auto root=object_bytes(objects,kNamespaceObject,kMetadataCap);
     if(detail::indexed_volume_root(root)) {
@@ -1864,7 +1864,7 @@ NativeFilesystemWriter::SharedBaseWork NativeFilesystemWriter::prepare_shared_ba
     }
     if(p->state.total_members<2)p->retire(NativeSharedBasePhase::declined);
     else {
-      p->reservation=std::make_shared<const unsigned char>(0);
+      p->reservation=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
       if(p->indexed) {
         std::erase_if(owner.indexed_work,[](const auto& watch){return watch.preparation.expired();});
         owner.indexed_work.push_back({p->indexed});

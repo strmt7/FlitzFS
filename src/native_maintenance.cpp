@@ -36,6 +36,7 @@ using XorReferencePlane=std::array<std::uint64_t,anchor_match::xor_plane_bytes/s
 using XorReferenceSample=std::array<XorReferencePlane,xor_reference_tiles*xor_planes>;
 using XorReferenceOrder=std::array<std::uint64_t,3>;
 static_assert(kOptimizationGroupBands==positional_bands+detail::kNativeGroupShiftFeatures);
+static_assert(kOptimizationGroupBands<=(std::numeric_limits<std::uint32_t>::max)());
 static_assert(std::tuple_size_v<detail::NativeGroupDeltaSignatures> == kCoherenceModularWidths);
 // Charge extra history for its retained entry, bucket membership, and the
 // overlapping controller, publisher and verifier copies of checkpoint rows.
@@ -1046,7 +1047,9 @@ struct NativeGroupMaintenance::Impl {
           const auto preferred=detail::coherence_shift_band(feature.bands);
           auto band=preferred;
           if(query>shifted_query) {
-            band=positional_bands+query-shifted_query-1;
+            // The loop bounds query-shifted_query to 1..kNativeGroupShiftFeatures;
+            // the result is in [positional_bands,kOptimizationGroupBands).
+            band=static_cast<std::uint32_t>(positional_bands+query-shifted_query-1);
             if(band==preferred)band.reset();
           }
           if(band && band!=primary)key={*band,feature.bands[*band]};
@@ -1937,7 +1940,7 @@ NativeGroupMaintenance::NativeGroupMaintenance(NativeFileSession& session,Native
     throw NativeFsError(NativeFsErrorCode::invalid_operation,"invalid maintenance policy");
   const auto source=session.maintenance_source().lock();
   if(!source || !source->active.expired())throw NativeFsError(NativeFsErrorCode::invalid_operation,"maintenance controller already owned");
-  auto p=std::make_unique<Impl>(source,policy);p->reservation=std::make_shared<const unsigned char>(0);
+  auto p=std::make_unique<Impl>(source,policy);p->reservation=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
   source->active=p->reservation;impl_=std::move(p);
 }
 NativeGroupMaintenance::NativeGroupMaintenance(NativeGroupMaintenance&&) noexcept=default;

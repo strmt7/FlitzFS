@@ -7,6 +7,14 @@ name: P0 stock signed Dokan fixed VHD (hosted only)
         description: Exact independently verified current main commit containing this workflow
         required: true
         type: string
+      qualification_suite:
+        description: H2 fixed carrier baseline or H3 bounded guest NTFS matrix
+        required: true
+        default: h2
+        type: choice
+        options:
+          - h2
+          - h3
 
 permissions:
   contents: read
@@ -14,12 +22,13 @@ permissions:
 jobs:
   carrier:
     name: P0 stock Dokan fixed compressed carrier
-    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha }}
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && (inputs.qualification_suite == 'h2' || inputs.qualification_suite == 'h3') }}
     runs-on: windows-2025
     timeout-minutes: 25
     env:
       FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
       FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+      FLITZ_P0_SUITE: "${{ inputs.qualification_suite }}"
     steps:
       - name: Require exact public first-attempt free hosted context
         shell: pwsh
@@ -29,6 +38,7 @@ jobs:
           if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
               $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
               $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              ($env:FLITZ_P0_SUITE -cne 'h2' -and $env:FLITZ_P0_SUITE -cne 'h3') -or
               $env:GITHUB_RUN_ATTEMPT -cne '1' -or
               $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
               $env:RUNNER_ARCH -cne 'X64' -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
@@ -91,11 +101,16 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_dokan_fixed_vhd.ps1',33902,'b75c228e068763b3910990c72a1a4bd7f9bc0ee0a7f1c6dbeacf47b2e74216ba',34457,'3a2494594485507ed33d77157958cc60607cded023da92906bffba1a65bf214c'),
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',34285,'b75bcde4767bfe2d55870244fccfe79a6fb26f617bbe9268e3bb50561e8b0064',34845,'d0b175fa1d7cdc1d2b96a0403c1d1073bf88b455f46344ae2fab9113e9d9ce15'),
             @('src\windows\fixed_carrier_dokan.hpp',32610,'dde32c9c0f46fdb59f15a6f2425731f2c645590b3e3240b0d4404202db56ef3b',33311,'0987c42c0ff417876ca2238fd3408600f3d021c0eb99b926d5d92f4e9f26dd30'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',37457,'68e985edaf03258ec0b46bd583383cfe79701f65943856f9a9e964a882c433f9',38159,'b570afa3629f4caff20a941baafd6f8b809c852b3db49cd97393a89c76082b89'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',38233,'2fb446cc5844717ecc74af00ced8ac087dd254f87fdeac02a286f62683525796',38954,'165a832d167e579f38674be7f938ac35da52713e322bcb06e0b21a0abf2e7078'),
+            @('tests\hosted_fixed_vhd_matrix.hpp',37164,'4f7a9ca4de16b1a3591ff6f52a96e51ae4a8d0cf2b90b2b33ebf2f9e07c4d68c',37776,'b0ff36486b88184cf6270d50a62e1c5cd8f6ad6eb1856bcd85b42e883e2dabda'),
             @('CMakeLists.txt',134052,'9ace3980b7e4031b2ff87027880d24d49d3f7ad0319d96f23bbcff07fca3cc25',135977,'2f133068db5fa355ccc3df1c700957313a96bc6104963b72dd2200922f329f7e'),
-            @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e')
+            @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e'),
+            @('src\native_filesystem.cpp',185100,'2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',188375,'0d0a9b7fb738d2a7b23c62da777e754fdddc64d6aa36423dbfcef66a46b5446d'),
+            @('src\paged_store.cpp',229439,'5471a40c992acdbb01c2f3ccb0e2958abc81d9b7e5940f73e803701b3f3cedd0',233971,'4d04477ca20b5499391128f571688917e228126c977a37a8863708464d65055f'),
+            @('src\native_maintenance.cpp',117714,'d099da37c26723083ae71f065ce3e70ca6a0f825dea1c753d4c8d4e257b3be82',119944,'c781358485b08ff1d1fe1b631e20a73bb4645908f598ac6a68a7684494a17e62'),
+            @('include\flitzfs\gpu_anchor_match.hpp',10883,'53cc99e2109ac90f85c7cf47906390c872846f87efc27de722c942897af5011c',11148,'1e1d61428d5ebe44224ce32c495acd9ffd8e368f88cac888c7245fdc8335dd1a')
           )
           foreach ($pin in $pins) {
             $p = Join-Path $root $pin[0]
@@ -114,5 +129,5 @@ jobs:
             $null = [System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$parseErrors)
             if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
           }
-          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD -QualificationSuite $env:FLITZ_P0_SUITE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

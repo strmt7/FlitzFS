@@ -195,10 +195,11 @@ FLITZFS_ANCHOR_INLINE u64 seed(const u8* bytes,u32 at) {
     u64 value;
     std::memcpy(&value,bytes+at,sizeof(value));
     return value;
+  }else {
+    u64 value=0;
+    for(u32 i=0;i<seed_bytes;++i)value|=static_cast<u64>(bytes[at+i])<<(8*i);
+    return value;
   }
-  u64 value=0;
-  for(u32 i=0;i<seed_bytes;++i)value|=static_cast<u64>(bytes[at+i])<<(8*i);
-  return value;
 #endif
 }
 
