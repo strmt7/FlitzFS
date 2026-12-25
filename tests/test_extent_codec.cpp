@@ -24,8 +24,8 @@ void roundtrip(const Block& b) {
   auto output=std::span<std::byte>(guarded).subspan(16,b.plain.size());
   decode_extent(b.kind,b.fill,b.encoded,output);
   require(std::equal(output.begin(),output.end(),b.plain.begin(),b.plain.end()),"independent extent codec whole-block parity");
-  require(std::all_of(guarded.begin(),guarded.begin()+16,[](auto b){return b==std::byte{0xa7};}) &&
-      std::all_of(guarded.end()-16,guarded.end(),[](auto b){return b==std::byte{0xa7};}),"extent decoder changed guard bytes");
+  require(std::all_of(guarded.begin(),guarded.begin()+16,[](auto guard_byte){return guard_byte==std::byte{0xa7};}) &&
+      std::all_of(guarded.end()-16,guarded.end(),[](auto guard_byte){return guard_byte==std::byte{0xa7};}),"extent decoder changed guard bytes");
 #ifdef FLITZFS_NATIVE_ORACLE
   if(b.kind!=0) {
     Bytes reference(b.plain.size());
