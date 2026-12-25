@@ -128,7 +128,7 @@ struct PagedObjectDifference {
   std::uint64_t object_work_bytes=0,backing_read_bytes=0;
 };
 struct PagedBackingReadBudget {
-  std::uint64_t maximum_bytes;
+  std::uint64_t maximum_bytes=0;
   std::uint64_t bytes=0;
   bool exhausted=false;
 };
@@ -481,7 +481,7 @@ class PagedObjectStoreWriter final {
       PagedStoreBankLayout=PagedStoreBankLayout::separate,
       std::optional<PagedStoreMirroredLayout> exact_layout={});
   struct RebuildColdEncoding {
-    std::uint64_t after_generation,first_object,past_last_object;
+    std::uint64_t after_generation=0,first_object=0,past_last_object=0;
     std::function<bool(std::uint64_t)> reserve_writes;
     // Exact current native occupied-image publication boundary; zero disables
     // the optional small-coarse no-gain proof.
@@ -494,7 +494,7 @@ class PagedObjectStoreWriter final {
       std::optional<RebuildColdEncoding> cold={},
       std::optional<detail::PagedInodeProjection> projection={}) const;
   struct RebuildRetention {
-    std::size_t maximum_object_bytes;
+    std::size_t maximum_object_bytes=0;
     std::function<bool(std::uint64_t,std::span<const std::byte>)> keep;
     std::function<bool(std::uint64_t)> charge;
   };
