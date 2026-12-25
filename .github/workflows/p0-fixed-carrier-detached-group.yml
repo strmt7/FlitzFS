@@ -110,7 +110,7 @@ jobs:
           & $git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\qualify_hosted_detached_group.py',30408,'ca595c59302966a8f0e1d3bb66a2b7aed6f2b52a22fc47a719fe567ea0e79139',30951,'3d321964dc39bbebdc5c726144bc0beeb52fee89b524f8147bff56c1475b0295'),
+            @('tools\ci\qualify_hosted_detached_group.py',32061,'c706b4159a40dc8947271d02aeb5a6dd06abf60a6066f70491fb7918391ec3c3',32632,'8cebf885f68c3612a1c8f37ceae65b7455a8292088ae75dc27b4f573293f1a19'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),

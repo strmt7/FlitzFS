@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact owner-manual stock Windows x64/ARM64 detached carrier CPU models only."""
+"""Exact owner-authorized stock Windows x64/ARM64 detached carrier CPU models only."""
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -37,6 +37,8 @@ QUALIFICATION_CASES = {
     "group": ("--group-detached", MARKER, "GROUP_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_GROUP"),
     "seed-export": ("--export-seed", EXPORT_MARKER, "SEED_EXPORT_FIXTURE_DIRECT", "FLITZ_FS_HOSTED_DETACHED_EXPORT"),
 }
+MANUAL_WORKFLOW = "strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-detached-group.yml@refs/heads/main"
+PUSH_WORKFLOW = "strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-seed-export-push.yml@refs/heads/main"
 STAGE = "initial"
 RESULT_ROLE = "FLITZ_FS_HOSTED_DETACHED_MODEL"
 HELPER = {( 23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
@@ -392,14 +394,39 @@ def owner_controls():
         if trigger is not None:environment["GITHUB_TRIGGERING_ACTOR"]=trigger
         need(not owner_context(environment))
 
+def qualification_context(environment,case):
+    event=environment.get("GITHUB_EVENT_NAME")
+    workflow=environment.get("GITHUB_WORKFLOW_REF")
+    if event=="workflow_dispatch" and workflow==MANUAL_WORKFLOW and case in ("group","seed-export"):
+        return "p0-fixed-carrier-detached-group"
+    if event=="push" and workflow==PUSH_WORKFLOW and case=="seed-export":
+        return "p0-fixed-carrier-seed-export-push"
+    return None
+
+def qualification_context_controls():
+    def context(event,workflow,case):
+        return qualification_context({"GITHUB_EVENT_NAME":event,"GITHUB_WORKFLOW_REF":workflow},case)
+    need(context("workflow_dispatch",MANUAL_WORKFLOW,"group")=="p0-fixed-carrier-detached-group")
+    need(context("workflow_dispatch",MANUAL_WORKFLOW,"seed-export")=="p0-fixed-carrier-detached-group")
+    need(context("push",PUSH_WORKFLOW,"seed-export")=="p0-fixed-carrier-seed-export-push")
+    for event,workflow,case in (
+            ("push",PUSH_WORKFLOW,"group"),("push",MANUAL_WORKFLOW,"seed-export"),
+            ("workflow_dispatch",PUSH_WORKFLOW,"seed-export"),("workflow_dispatch",MANUAL_WORKFLOW,"foreign"),
+            ("pull_request",PUSH_WORKFLOW,"seed-export"),(None,PUSH_WORKFLOW,"seed-export"),
+            ("push",PUSH_WORKFLOW+"\n","seed-export"),("push",PUSH_WORKFLOW,"seed-export\n")):
+        need(context(event,workflow,case) is None)
+
 def main():
     global STAGE, RESULT_ROLE
     e=os.environ;head=e.get("FLITZ_EXPECTED_HEAD","");arch=e.get("FLITZ_GROUP_ARCH","")
     owner_controls()
     need(owner_context(e))
     qualification_controls()
+    qualification_context_controls()
     case=e.get("FLITZ_QUALIFICATION_CASE","")
     RESULT_ROLE=selected_case(case)[3]
+    checkout_role=qualification_context(e,case)
+    need(checkout_role is not None)
     need(arch in PROFILES and e.get("RUNNER_ARCH")==arch)
     platform_name,machine,python_arches,prefix,archive_bytes,archive_sha=PROFILES[arch]
     need(sys.platform=="win32" and platform.machine().lower() in python_arches)
@@ -407,13 +434,14 @@ def main():
     need(re.fullmatch(r"[a-f0-9]{40}",head) is not None and
         e.get("GITHUB_SHA")==head and e.get("GITHUB_WORKFLOW_SHA")==head and
         e.get("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and e.get("GITHUB_REF")=="refs/heads/main" and
-        e.get("GITHUB_WORKFLOW_REF")=="strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-detached-group.yml@refs/heads/main" and
-        e.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and e.get("GITHUB_RUN_ATTEMPT")=="1" and
+        e.get("GITHUB_RUN_ATTEMPT")=="1" and
         e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("FLITZ_PUBLIC_REPO")=="false")
     print("GROUP_OWNER_CONTEXT state=PASS positive=1 negative=8",flush=True)
     print(f"DETACHED_QUALIFICATION_CASE state=PASS case={case} positive=2 negative=8",flush=True)
+    print(f"DETACHED_QUALIFICATION_CONTEXT state=PASS event={e['GITHUB_EVENT_NAME']} case={case} "
+          "positive=3 negative=8",flush=True)
     STAGE="exact-source"
-    checkout=normal_directory(Path(e["GITHUB_WORKSPACE"]).resolve(strict=True)/"p0-fixed-carrier-detached-group")
+    checkout=normal_directory(Path(e["GITHUB_WORKSPACE"]).resolve(strict=True)/checkout_role)
     src=Path(__file__).resolve(strict=True)
     need(src==checkout/"tools/ci/qualify_hosted_detached_group.py" and Path.cwd().resolve()==checkout)
     python=native_pe(Path(sys.executable).resolve(strict=True),64*MIB,machine,single=False)

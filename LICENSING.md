@@ -458,3 +458,16 @@ supplier notices, prior grants and release decisions remain unchanged.
 No native file retirement, physical identity or power-loss claim is made by
 the portable model, and no stock tools, codec sources or generated outputs
 are relicensed.
+
+## Original detached seed export automatic qualification
+
+Only copyrightable original expression owned by the licensor in the
+fixed owner-push detached seed export qualification handling in
+`tools/ci/qualify_hosted_detached_group.py`,
+`.github/workflows/p0-fixed-carrier-seed-export-push.yml` and the
+corresponding original manual workflow source pin is covered by the
+existing Flitz Noncommercial Source License. Prior source and historical
+grants, supplier notices and independent rights remain unchanged. The
+automatic authored synthetic CPU model does not activate a product,
+provider, native mount, owner host, distribution or retail entitlement;
+no supplier, operating system or generated output is relicensed.

@@ -132,6 +132,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-seed-export-push.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-vhd-baseline.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9603,11 +9608,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "6ecca6a8bac2a15020994bd0008777cbb9f2931f63f2faa71f2a63001a22f46b",
-    "current_shape_sha256": "73dad37cffd86f247714ede8f08465efabe3b8b31dcb838fabc2f256df85422b",
+    "before_shape_sha256": "73dad37cffd86f247714ede8f08465efabe3b8b31dcb838fabc2f256df85422b",
+    "current_shape_sha256": "fb56b9e9e8cf64ab0d912289a04c40c0ebabdbfedab5455387044f6fd819fc70",
     "added": [
-      "docs/STORE_PRIVACY_READINESS.md",
-      "src/windows/fixed_carrier_worker_transport.hpp"
+      ".github/workflows/p0-fixed-carrier-seed-export-push.yml"
     ],
     "removed": [],
     "mode_changes": []
