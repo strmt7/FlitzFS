@@ -189,3 +189,23 @@ third-party obligations and prior AGPL grants remain unchanged.
 
 - [`.github/workflows/p0-hosted-metadata-only.yml`](.github/workflows/p0-hosted-metadata-only.yml)
 - [`tools/ci/p0_hosted_metadata_only.ps1`](tools/ci/p0_hosted_metadata_only.ps1)
+
+## Original shared native current-main source receipt
+
+The newly authored, copyrightable original expression owned by Efstratios
+Mitridis in the following exact shared development files is covered by the
+project's existing original-owner licensing terms:
+
+- `.github/workflows/flitz-security-coverage-receipt.yml`
+- `tools/ci/flitz_native_coverage_hosted.py`
+- `tools/ci/flitz_security_coverage.py`
+- `tools/ci/test_flitz_security_coverage.py`
+- `tools/ci/test_flitz_native_coverage_hosted.py`
+
+This addition does not relicense pre-existing or derived material, Git or
+GitHub publisher source, tools, binaries, Actions or runner services, standard
+or protocol facts, source identities, notices, test data, evidence, historical
+or independent grants, linked or combined works, or any third-party material.
+Existing independently applicable AGPL and other third-party terms remain.
+No title, combined distribution, commercial tool eligibility, scanner coverage
+or right to distribute third-party artifacts is implied by this source receipt.
