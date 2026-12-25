@@ -51,6 +51,10 @@ constexpr std::string_view internal_name="carrier.vhd";
 constexpr std::wstring_view guest_name=L"flitz-owned-baseline.bin";
 const char* phase="host";
 bool matrix_suite=false;
+bool compaction_suite=false;
+const char* suite_tag() noexcept {
+  return compaction_suite?"H5":matrix_suite?"H3":"H2";
+}
 
 void need(bool good,const char* why) {
   if(!good){
@@ -741,7 +745,7 @@ class Mount final {
   [[noreturn]] void unknown_retirement() noexcept {
     try { (void)report_open_audit("unknown"); }
     catch (...) { std::cerr<<"H2_OPEN_CENSUS arm=unknown state=UNASSESSED\n"; }
-    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<(matrix_suite?"H3":"H2")
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<suite_tag()
              <<" state=HOLD stage="<<phase<<" retirement=UNKNOWN\n";
     std::cerr.flush();std::cout.flush();
     ExitProcess(78);
@@ -777,13 +781,16 @@ int wmain(int argc,wchar_t** argv){
   try{
     need(argc==7,"exact hosted argument count");
     const auto suite=std::wstring_view(argv[1]);
-    need(suite==L"--hosted-owned-h2"||suite==L"--hosted-owned-h3","exact hosted qualification suite");
-    matrix_suite=suite==L"--hosted-owned-h3";
-    need(environment(L"FLITZ_P0_SUITE")== (matrix_suite?L"h3":L"h2"),"exact dispatched qualification suite");
+    need(suite==L"--hosted-owned-h2"||suite==L"--hosted-owned-h3"||
+         suite==L"--hosted-owned-h5","exact hosted qualification suite");
+    compaction_suite=suite==L"--hosted-owned-h5";
+    matrix_suite=suite==L"--hosted-owned-h3"||compaction_suite;
+    need(environment(L"FLITZ_P0_SUITE")== (compaction_suite?L"h5":matrix_suite?L"h3":L"h2"),
+         "exact dispatched qualification suite");
 #if defined(_M_ARM64EC)
 #error Hosted fixed carrier qualification excludes ARM64EC
 #elif defined(_M_ARM64) && !defined(_M_X64)
-    need(matrix_suite,"native ARM64 hosted qualification is H3 only");
+    need(matrix_suite&&!compaction_suite,"native ARM64 hosted qualification is H3 only");
     constexpr auto hosted_workflow=L"strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main";
     constexpr auto hosted_arch=L"ARM64";
 #elif defined(_M_X64) && !defined(_M_ARM64)
@@ -814,6 +821,9 @@ int wmain(int argc,wchar_t** argv){
     const auto seed=stage/L"authored-empty-fixed.vhd",backing=stage/L"carrier.flfs";
     need(!fs::exists(backing)&&!fs::exists(stage/L"mount-rw")&&!fs::exists(stage/L"mount-cold")&&
          !fs::exists(stage/L"mount-fault")&&!fs::exists(stage/L"mount-post-fault"),"no old backing or mount");
+    if(compaction_suite)
+      need(!fs::exists(stage/L"compacted.flfs")&&!fs::exists(stage/L"mount-compacted"),
+           "no old compaction target or mount");
     ULARGE_INTEGER available{};
     need(GetDiskFreeSpaceExW(stage.c_str(),&available,nullptr,nullptr)&&available.QuadPart>=3ULL*1024*1024*1024,
          "bounded physical fixture reserve");
@@ -957,7 +967,7 @@ int wmain(int argc,wchar_t** argv){
              <<" seed_retired=YES codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
     return 0;
   }catch(const std::exception&){
-    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<(matrix_suite?"H3":"H2")<<" state=HOLD stage="<<phase<<"\n";
+    std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<suite_tag()<<" state=HOLD stage="<<phase<<"\n";
     return 78;
   }
 }

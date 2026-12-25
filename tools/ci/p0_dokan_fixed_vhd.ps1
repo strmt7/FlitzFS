@@ -2,7 +2,7 @@
 # driver-security change; only this fresh public hosted VM and synthetic VHD.
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$ExpectedHead,
-      [ValidateSet('h2','h3')][string]$QualificationSuite='h2')
+      [ValidateSet('h2','h3','h5')][string]$QualificationSuite='h2')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'Stop'
@@ -533,7 +533,7 @@ try {
     $guid = ([Guid]$identifier).ToString('B')
     $offsetText = $offset.ToString([Globalization.CultureInfo]::InvariantCulture)
     $lengthText = $length.ToString([Globalization.CultureInfo]::InvariantCulture)
-    $nativeSuite = if ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
+    $nativeSuite = if ($QualificationSuite -ceq 'h5') { '--hosted-owned-h5' } elseif ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
     & $exe $nativeSuite $work $volumePath $guid $offsetText $lengthText
     Require ($LASTEXITCODE -eq 0)
     Require (-not (Test-Path -LiteralPath $vhdPath) -and
