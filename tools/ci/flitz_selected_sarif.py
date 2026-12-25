@@ -21,10 +21,10 @@ FS_PILOT = {
 FS_PUBLIC_ROOTS = ("src/", "include/flitzfs/", "tests/")
 EXCLUDED = frozenset(("third_party", "vendor", "external", "vendored"))
 CURRENT_MODULES = {
-    "clang_fs_l0_profile.py": (18279, "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
-    "clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
-    "clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
-    "clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
+    "clang_fs_l0_profile.py": (18814, "61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"),
+    "clang_fs_l0_material.py": (21195, "6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96"),
+    "clang_fs_l0_material_current.py": (13373, "d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e"),
+    "clang_fs_l0_material_enrollment.json": (68337, "55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497"),
 }
 
 
@@ -267,7 +267,7 @@ def fs_projection(receipt, policy, source, expected_head, expected_run, read=rea
         type(indices) is list
         and len(indices) == 3
         and indices == sorted(set(indices))
-        and all(exact_int(index, 0, 164) for index in indices)
+        and all(exact_int(index, 0, 165) for index in indices)
     )
     need(type(units) is list and len(units) == 3 and type(routes) is list and len(routes) == 3)
     census = source_census(policy["sourceCensus"], 40)

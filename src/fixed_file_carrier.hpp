@@ -1,6 +1,7 @@
 #pragma once
 
 #include "flitzfs/native_session.hpp"
+#include "record_digest.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -27,6 +28,24 @@ struct FixedCarrierBinding {
   std::uint64_t generation = 0;
   std::uint64_t data_bytes = 0;
   std::array<std::byte, 512> trailer{};
+};
+
+// Source identity is independently admitted by the caller, not derived from
+// a path or asserted by the backing. Digest is the ordinary, unkeyed BLAKE3
+// of the complete fixed seed (payload and opaque trailer), not authentication.
+struct FixedCarrierSeedBinding {
+  StoreIdentity source{};
+  std::uint64_t revision = 0;
+  std::uint64_t data_bytes = 0;
+  std::array<std::byte, 512> trailer{};
+  Digest digest{};
+};
+
+struct FixedCarrierProvisionReceipt {
+  FixedCarrierBinding accepted;
+  StoreIdentity source{};
+  std::uint64_t source_revision = 0;
+  Digest seed_digest{};
 };
 
 struct FixedCarrierReceipt {
@@ -85,6 +104,30 @@ class FixedFileCarrier final {
       throw;
     }
   }
+
+  // This is the one fixed internal name, not a host pathname.
+  static constexpr std::string_view seed_file_name = "carrier.vhd";
+  static constexpr std::uint32_t seed_piece_bytes = 1024U * 1024;
+  static_assert(seed_piece_bytes % kNativeExtentBytes == 0 &&
+                seed_piece_bytes / kNativeExtentBytes <= kNativeMaxDirtyExtents);
+
+  // The trusted controller separately admits source identity and a strict
+  // read-only, immutable backing pin (including a nonzero continuity
+  // revision), validated trailer, physically disjoint empty target with
+  // exclusive writer ownership, and worst-case physical capacity including
+  // mirror/metadata/history reserves. Pointer identity and a declared cap
+  // alone cannot establish that external authority or physical durability.
+  //
+  // Fully verify the source before the first target mutation, then create
+  // only the fixed native file in a new mirrored indexed image. Verify an
+  // independent cold target with complete byte and standard BLAKE3 parity.
+  // Never write/delete the seed, mount, select or activate a target, or retry
+  // an interrupted publication. A failed candidate is held, not erased.
+  static FixedCarrierProvisionReceipt provision_verified_seed(
+      std::shared_ptr<const StoreByteIo> immutable_seed,
+      std::shared_ptr<StoreByteIo> empty_target,
+      FixedCarrierSeedBinding seed, StoreIdentity new_identity,
+      PagedStoreLimits limits, StoreCompressionOptions encoding = {});
 
   // Explicit admission of a *previously accepted exact* healthy checkpoint.
   // The caller must independently prove retirement of the previous provider,

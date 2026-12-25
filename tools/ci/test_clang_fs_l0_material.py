@@ -122,21 +122,23 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def test_current_profile_preserves_reference_graph_and_accounts_for_h3(self):
+    def test_current_profile_preserves_reference_graph_and_enrolls_provision(self):
         args = self.compose_fixture()
         doc = M.compose_current_policy(*args)
         self.assertEqual(doc["sourceCommit"], args[5])
         self.assertEqual(doc["sourceTree"], args[6])
-        self.assertEqual(doc["configured"], args[0]["configured"])
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual(len(args[0]["configured"]), 165)
+        self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 469)
-        self.assertEqual(doc["counts"]["sourceRoles"], 450)
-        self.assertEqual(doc["counts"]["potentialTU"], 245)
+        self.assertEqual(doc["counts"]["material"], 470)
+        self.assertEqual(doc["counts"]["sourceRoles"], 451)
+        self.assertEqual(doc["counts"]["potentialTU"], 246)
         self.assertEqual(doc["counts"]["headers"], 205)
-        self.assertEqual(doc["counts"]["configuredRows"], 165)
+        self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
-        self.assertEqual(doc["counts"]["configuredDistinctTU"], 157)
+        self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
         self.assertEqual(doc["counts"]["notConfiguredTU"], 88)
         self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
         self.assertEqual(doc["counts"]["stagedCmake"], 5)
@@ -164,9 +166,9 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 469)
-        self.assertEqual(len(p["conventional"]), 450)
-        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 245)
+        self.assertEqual(len(p["material"]), 470)
+        self.assertEqual(len(p["conventional"]), 451)
+        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 246)
         self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 205)
         self.assertEqual(len(p["cmake"]), 7)
         self.assertEqual(len(p["fixed"]), 18)
@@ -178,6 +180,26 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(p["material"]["tests/hosted_fixed_vhd_matrix.hpp"],
                          ("header", "100644", "current-native-body"))
         self.assertTrue(all(r[1] == "100644" for r in p["material"].values()))
+
+    def test_provision_explicit_graph_delta_only(self):
+        static = json.loads(REAL_STATIC)
+        addition = M.PROVISION_ADDITIONS[0]
+        self.assertEqual(static["configuration"]["configured_additions"], [addition])
+        self.assertEqual(M.decode_static(REAL_STATIC)["material"][addition[1]],
+                         ("potential-TU", "100644", "current-native-body"))
+        for change in ("missing", "extra", "flags", "target", "path", "object"):
+            bad = copy.deepcopy(static)
+            rows = bad["configuration"]["configured_additions"]
+            if change == "missing":
+                rows.clear()
+            elif change == "extra":
+                rows.append(copy.deepcopy(rows[0]))
+            elif change == "flags":
+                rows[0][4].append("-Wno-everything")
+            else:
+                rows[0][{"target": 0, "path": 1, "object": 3}[change]] = "foreign"
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "static configured addition"):
+                M.decode_static(json.dumps(bad).encode())
 
     def test_exact_manifest_and_excluded_unassessed(self):
         raw = self.build()

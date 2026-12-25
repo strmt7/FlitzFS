@@ -9,12 +9,12 @@ import re
 import sys
 import types
 
-GATE_BYTES = 18279
-GATE_SHA = "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"
-MATERIAL_PIN = (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d")
-OBSERVER_PIN = (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817")
-ENROLLMENT_PIN = (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b")
-CALIBRATION_PIN = (41810, "ca6cd6b71930f54a7dfa217c1462f238e84220529bc9b55862b55f7b08f2f8da")
+GATE_BYTES = 18814
+GATE_SHA = "61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"
+MATERIAL_PIN = (21195, "6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96")
+OBSERVER_PIN = (13373, "d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e")
+ENROLLMENT_PIN = (68337, "55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497")
+CALIBRATION_PIN = (41810, "d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e")
 
 
 def need(ok):
@@ -56,9 +56,9 @@ def synthetic_capture(doc):
                      "report": report, "argv": argv})
     cfg = {"state": "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY",
            "complete_repository_coverage": "UNASSESSED", "selected_targets": 107,
-           "selected_units": 165, "all_configured_targets": 107, "subject": subject,
+           "selected_units": 166, "all_configured_targets": 107, "subject": subject,
            "admission": {"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
-                         "whole_repository_coverage": "UNASSESSED", "selected_units": 165,
+                         "whole_repository_coverage": "UNASSESSED", "selected_units": 166,
                          "rows": rows}}
     cap = {"state": "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY",
            "repository_coverage": "UNASSESSED", "configuration": cfg}
@@ -80,9 +80,9 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
     capture, cache = synthetic_capture(doc)
     result = gate.verify_current_configured(capture, raw, static_raw, obs, material_gate, cache)
-    need(result["selected_rows"] == 165 and result["selected_targets"] == 107
+    need(result["selected_rows"] == 166 and result["selected_targets"] == 107
          and result["source_material_bytes"] == doc["counts"]["materialBytes"]
-         and result["selected_distinct_tu"] == 157
+         and result["selected_distinct_tu"] == 158
          and result["not_configured_tu"] == 88 and result["headers_dependency_coverage_unassessed"] == 205
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
@@ -152,7 +152,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 450 and got["cmake"] == 7 and got["material"] == 469
+    need(got["conventional"] == 451 and got["cmake"] == 7 and got["material"] == 470
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -212,9 +212,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=469 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=450 cmake=7 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=165 synthetic_targets=107 not_configured_tu=88 refused=35"
+          + " material=470 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=451 cmake=7 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=88 refused=35"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

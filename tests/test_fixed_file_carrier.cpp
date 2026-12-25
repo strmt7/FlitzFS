@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -903,6 +904,297 @@ void healthy_compaction() {
             << " cold=4 fresh_writes=1 source_unchanged=YES explicit_target=YES auto_switch=NO physical=NO\n";
 }
 
+// Read-only synthetic source model. A failed read or an externally changed
+// continuity revision is observed without ever granting a writer to this seed.
+class ProvisionSeed final : public StoreByteIo {
+ public:
+  explicit ProvisionSeed(Bytes body) : body_(std::move(body)) {}
+  const Bytes& bytes() const noexcept { return body_; }
+  std::uint64_t extent() const override { return body_.size(); }
+  std::uint64_t content_revision() const override { return revision; }
+  StoreIoContract contract() const noexcept override { return {}; }
+  void read_exact(std::uint64_t at, std::span<std::byte> out) const override {
+    ++reads;
+    if (reads == refuse_read || out.size() > FixedFileCarrier::seed_piece_bytes ||
+        at > body_.size() || out.size() > body_.size() - at) {
+      throw std::runtime_error("controlled seed read refusal");
+    }
+    std::ranges::copy(std::span<const std::byte>(body_).subspan(
+        static_cast<std::size_t>(at), out.size()), out.begin());
+    if (reads == drift_read) ++revision;
+  }
+  void write_exact(std::uint64_t, std::span<const std::byte>) override {
+    ++mutation_attempts;
+    throw std::logic_error("seed is read only");
+  }
+  void flush() override {
+    ++mutation_attempts;
+    throw std::logic_error("seed is read only");
+  }
+  void admit_write(std::uint64_t) override {
+    ++mutation_attempts;
+    throw std::logic_error("seed is read only");
+  }
+  mutable std::uint64_t revision = 17, reads = 0;
+  std::uint64_t drift_read = 0, refuse_read = 0;
+  std::uint64_t mutation_attempts = 0;
+ protected:
+  bool allows_writer() const noexcept override { return false; }
+ private:
+  Bytes body_;
+};
+
+void provision_seed() {
+  // 4 MiB plus one sector tests a partial final data piece; the opaque
+  // trailer is separate. Authored sparse zeros and mixed incompressible
+  // data cross two exact piece boundaries. No VHD grammar or real disk.
+  constexpr auto seed_data = data_bytes + 512;
+  constexpr auto total = seed_data + FixedFileCarrier::trailer_bytes;
+  constexpr auto piece = FixedFileCarrier::seed_piece_bytes;
+  constexpr std::uint64_t reads_per_pass = 6;
+  Bytes original(static_cast<std::size_t>(total));
+  const auto pattern = data(65539, 2481);
+  copy_into(original, piece - 11, pattern);
+  copy_into(original, 3ULL * piece + 4093, data(32773, 2482));
+  copy_into(original, seed_data - 512, data(512, 2483));
+  const auto trailer = synthetic_trailer();
+  copy_into(original, seed_data, trailer);
+  const auto source_id = identity();
+  auto target_id = source_id;
+  target_id[1] = std::byte{148};
+  const auto expected = FixedCarrierSeedBinding{
+      source_id, 17, seed_data, trailer, record_digest(original)};
+  const auto blank = [&] {
+    auto backing = std::make_shared<Ram>(Ram::FlushMode::written_ranges);
+    backing->failure_unit = 4096;
+    backing->capacity = limits.maximum_physical_bytes;
+    return backing;
+  };
+  const auto seed = [&] { return std::make_shared<ProvisionSeed>(original); };
+  std::size_t admitted_refusals = 0, partial_holds = 0;
+  const auto reject_early = [&](FixedCarrierSeedBinding pin, StoreIdentity id,
+                                PagedStoreLimits cap = limits) {
+    auto input = seed();
+    auto target = blank();
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, pin, id, cap, encoding);
+    }, "wrong seed authority admitted");
+    require(target->extent() == 0 && target->calls == 0 && input->bytes() == original &&
+                input->mutation_attempts == 0 && input->revision == expected.revision,
+            "early seed refusal modified storage");
+    ++admitted_refusals;
+  };
+  {
+    auto input = seed();
+    auto target = blank();
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed({}, target, expected, target_id, limits, encoding);
+    }, "missing seed admitted");
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, {}, expected, target_id, limits, encoding);
+    }, "missing target admitted");
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, input, expected, target_id, limits, encoding);
+    }, "same seed/target admitted");
+    auto alias = std::shared_ptr<StoreByteIo>(input, target.get());
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, alias, expected, target_id, limits, encoding);
+    }, "shared seed/target owner admitted");
+    require(target->extent() == 0 && target->calls == 0 && input->reads == 0 &&
+                input->mutation_attempts == 0 && input->bytes() == original,
+            "missing/alias seed refusal touched storage");
+    admitted_refusals += 4;
+  }
+  reject_early(expected, {});
+  reject_early(expected, source_id);
+  auto wrong = expected;
+  wrong.source = {};
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.revision = 0;
+  reject_early(wrong, target_id);
+  wrong = expected;
+  ++wrong.revision;
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.data_bytes = data_bytes - 512;
+  reject_early(wrong, target_id);
+  wrong = expected;
+  ++wrong.data_bytes;
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.data_bytes += 512;
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.trailer.fill(std::byte{});
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.trailer[0] ^= std::byte{1};
+  reject_early(wrong, target_id);
+  wrong = expected;
+  wrong.digest[0] ^= std::byte{1};
+  reject_early(wrong, target_id);
+  reject_early(expected, target_id, PagedStoreLimits{2 * total - 1});
+  {
+    auto input = seed();
+    auto target = blank();
+    target->live.resize(1);
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, expected, target_id, limits, encoding);
+    }, "nonempty seed target admitted");
+    require(target->extent() == 1 && target->calls == 0 && input->reads == 0,
+            "nonempty target refusal touched storage");
+    ++admitted_refusals;
+    target = blank();
+    target->failure_unit = 0;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, expected, target_id, limits, encoding);
+    }, "unknown target contract admitted");
+    require(target->extent() == 0 && target->calls == 0 && input->reads == 0,
+            "unqualified target refusal touched storage");
+    ++admitted_refusals;
+    target = blank();
+    target->capacity = 1;
+    rejects<std::runtime_error>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, expected, target_id, limits, encoding);
+    }, "target full reservation refusal");
+    require(target->extent() == 0 && target->calls == 0 && input->reads == reads_per_pass &&
+                input->mutation_attempts == 0 && input->bytes() == original,
+            "reservation refusal changed source or target");
+    ++admitted_refusals;
+  }
+  {
+    auto input = seed();
+    auto target = blank();
+    input->refuse_read = 1;
+    rejects<std::runtime_error>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, expected, target_id, limits, encoding);
+    }, "early source read refusal");
+    require(target->extent() == 0 && target->calls == 0 && input->reads == 1 &&
+                input->mutation_attempts == 0 && input->bytes() == original,
+            "source read refusal mutated target");
+    ++admitted_refusals;
+    input = seed();
+    input->drift_read = reads_per_pass;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(input, target, expected, target_id, limits, encoding);
+    }, "early source continuity refusal");
+    require(target->extent() == 0 && target->calls == 0 && input->reads == reads_per_pass &&
+                input->revision == expected.revision + 1 && input->mutation_attempts == 0 &&
+                input->bytes() == original, "source revision refusal mutated target");
+    ++admitted_refusals;
+  }
+
+  auto input = seed();
+  auto target = blank();
+  auto provisioned = FixedFileCarrier::provision_verified_seed(
+      input, target, expected, target_id, limits, encoding);
+  const auto successful_calls = target->calls;
+  const auto successful_flushes = target->flushes;
+  auto accepted = provisioned.accepted;
+  require(provisioned.source == source_id && provisioned.source_revision == expected.revision &&
+              provisioned.seed_digest == expected.digest && accepted.image == target_id &&
+              accepted.data_bytes == seed_data && accepted.trailer == trailer &&
+              input->reads == 3 * reads_per_pass && input->mutation_attempts == 0 &&
+              input->bytes() == original && input->revision == expected.revision &&
+              target->durable_matches_live() && successful_flushes > 0,
+          "complete independently pinned seed provision");
+  const auto verify_cold = [&](const FixedCarrierBinding& binding, const Bytes& bytes) {
+    auto objects = PagedObjectStoreSnapshot::open(image(target->durable_bytes(), 4096), limits);
+    objects.verify_all();
+    const auto mirror = objects.info();
+    require(mirror.mirrored_payloads && !mirror.degraded_roots && !mirror.degraded_metadata &&
+                !mirror.degraded_payloads && mirror.generation == binding.generation,
+            "seed independent durable target mirror");
+    auto cold = NativeFilesystemSnapshot::open(std::move(objects));
+    cold.verify_all();
+    const auto children = cold.list();
+    require(cold.identity() == binding.image && cold.sequence() == binding.sequence &&
+                !cold.needs_session_recovery() && children.size() == 1 &&
+                children.front().inode == binding.inode && children.front().path == name &&
+                children.front().logical_bytes == bytes.size() && !children.front().directory,
+            "seed independent durable target identity");
+    for (std::uint64_t at = 0; at < bytes.size();) {
+      const auto n = static_cast<std::uint32_t>((std::min)(
+          std::uint64_t{piece}, bytes.size() - at));
+      require(std::ranges::equal(cold.read(name, at, n),
+                  std::span<const std::byte>(bytes).subspan(static_cast<std::size_t>(at), n)),
+              "seed independent durable complete bytes");
+      at += n;
+    }
+  };
+  verify_cold(accepted, original);
+
+  // The target may be held after any uncertain operation. No acknowledgement,
+  // automatic removal, retry, or selection is allowed. All source mutation
+  // attempts remain zero; only the injected external revision can advance.
+  for (const auto drift : {reads_per_pass + 1, 2 * reads_per_pass + 1}) {
+    auto changed = seed();
+    auto held = blank();
+    changed->drift_read = drift;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(changed, held, expected, target_id, limits, encoding);
+    }, "source drift after target publication acknowledged");
+    require(changed->reads == drift && changed->revision == expected.revision + 1 &&
+                changed->bytes() == original && changed->mutation_attempts == 0 &&
+                held->extent() != 0 && held->calls > 0,
+            "source drift erased candidate or retried");
+    ++partial_holds;
+  }
+  {
+    auto held = blank();
+    held->fail_at = 0;
+    held->failure = 1;
+    auto stable = seed();
+    rejects<std::exception>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(stable, held, expected, target_id, limits, encoding);
+    }, "partial target write acknowledged");
+    require(held->calls == 1 && held->writes == 1 && held->flushes == 0 &&
+                held->extent() != 0 && !held->durable_bytes().empty() &&
+                stable->reads == reads_per_pass && stable->mutation_attempts == 0 &&
+                stable->bytes() == original, "partial target write retried or erased");
+    ++partial_holds;
+    held = blank();
+    stable = seed();
+    held->fail_at = successful_calls - 1;
+    rejects<std::exception>([&] {
+      (void)FixedFileCarrier::provision_verified_seed(stable, held, expected, target_id, limits, encoding);
+    }, "final lower barrier failure acknowledged");
+    require(held->calls == successful_calls && held->flushes == successful_flushes &&
+                held->extent() != 0 && stable->reads == 2 * reads_per_pass &&
+                stable->mutation_attempts == 0 && stable->bytes() == original,
+            "final lower barrier failure retried or erased");
+    ++partial_holds;
+  }
+
+  // This is a separate explicit selection of the accepted new backing by
+  // the test owner, not an automatic selection by the provisioning API.
+  auto carrier = FixedFileCarrier::resume_retired_healthy(target, name, accepted, limits, encoding);
+  const auto update = data(8193, 2484);
+  const auto at = 2ULL * piece - 4096;
+  const auto written = carrier->write(at, update);
+  const auto closed = carrier->close();
+  require(written.transferred == update.size() && closed.inode == accepted.inode &&
+              closed.sequence == written.sequence && closed.generation == written.generation &&
+              closed.sequence > accepted.sequence && closed.generation > accepted.generation,
+          "explicit provision target fresh write/close");
+  carrier.reset();
+  accepted.sequence = closed.sequence;
+  accepted.generation = closed.generation;
+  auto updated = original;
+  copy_into(updated, at, update);
+  verify_cold(accepted, updated);
+  require(input->bytes() == original && input->mutation_attempts == 0 &&
+              input->revision == expected.revision && admitted_refusals == 21 && partial_holds == 4,
+          "provision refusal census or seed changed");
+  std::cout << "FLITZ_FS_FIXED_CARRIER_SEED_PROVISION_R1 seed_bytes=" << total
+            << " source_passes=3 reads_per_pass=" << reads_per_pass
+            << " authority_refusals=" << admitted_refusals
+            << " partial_holds=" << partial_holds
+            << " cold=2 fresh_writes=1 source_unchanged=YES standard_blake3=YES"
+               " auto_switch=NO source_deleted=NO native=NO physical=NO\n";
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -916,6 +1208,10 @@ int main(int argc, char** argv) {
   }
   if (argc == 2 && std::string_view(argv[1]) == "--compact-healthy") {
     healthy_compaction();
+    return std::cout.flush() ? 0 : 1;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "--provision-seed") {
+    provision_seed();
     return std::cout.flush() ? 0 : 1;
   }
   if (argc != 1) return 2;

@@ -247,6 +247,7 @@ facts or trailer data, historical grants, linked or third-party components, or
 the combined application. All applicable third-party and AGPL obligations remain.
 
 - [`src/fixed_file_carrier.hpp`](src/fixed_file_carrier.hpp)
+- [`src/fixed_file_carrier_seed.cpp`](src/fixed_file_carrier_seed.cpp)
 - [`tests/test_fixed_file_carrier.cpp`](tests/test_fixed_file_carrier.cpp)
 
 ## Covered standalone hosted fixed-VHD baseline source

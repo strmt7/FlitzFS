@@ -155,7 +155,7 @@ target_sources(flitzfs_core PRIVATE src/paged_store.cpp src/native_name_index.cp
 target_sources(flitzfs_core PRIVATE src/native_maintenance.cpp src/native_lz4_decode.cpp
   src/native_lz4_decode_wire.cpp src/native_group_read.cpp src/native_group_read_wire.cpp)
 target_sources(flitzfs_core PRIVATE src/native_group_lz4.cpp src/native_group_anchor.cpp)
-target_sources(flitzfs_core PRIVATE src/new_file_writer.cpp)
+target_sources(flitzfs_core PRIVATE src/new_file_writer.cpp src/fixed_file_carrier_seed.cpp)
 target_sources(flitzfs_core PRIVATE src/uniform_lz4_batch.cpp)
 target_compile_features(flitzfs_core PUBLIC cxx_std_20)
 target_include_directories(flitzfs_core PRIVATE third_party/blake3/c)
@@ -947,6 +947,10 @@ if(FLITZFS_BUILD_TESTS)
     add_test(NAME bounded_fixed_file_carrier_healthy_compaction_v1
       COMMAND flitzfs_fixed_file_carrier_tests --compact-healthy)
     set_tests_properties(bounded_fixed_file_carrier_healthy_compaction_v1 PROPERTIES
+      TIMEOUT 300 LABELS fixed-carrier-research RUN_SERIAL TRUE)
+    add_test(NAME bounded_fixed_file_carrier_seed_provision_v1
+      COMMAND flitzfs_fixed_file_carrier_tests --provision-seed)
+    set_tests_properties(bounded_fixed_file_carrier_seed_provision_v1 PROPERTIES
       TIMEOUT 300 LABELS fixed-carrier-research RUN_SERIAL TRUE)
   endif()
   add_executable(flitzfs_native_session_tests tests/test_native_session.cpp)

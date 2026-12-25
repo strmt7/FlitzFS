@@ -18,20 +18,20 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (41810, "ca6cd6b71930f54a7dfa217c1462f238e84220529bc9b55862b55f7b08f2f8da"),
+    "clang_known_calibration.py": (41810, "d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (18279, "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"),
-    "clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
-    "clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
-    "clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
+    "clang_fs_l0_profile.py": (18814, "61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"),
+    "clang_fs_l0_material.py": (21195, "6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96"),
+    "clang_fs_l0_material_current.py": (13373, "d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e"),
+    "clang_fs_l0_material_enrollment.json": (68337, "55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
-    "clang_public_push_route_policy.json": (200690, "2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b"),
+    "clang_public_push_route_policy.json": (200669, "7b4e0813f039ba7843a3dfac5ca586dc1cbb9004fd36d653fbb24f379768ffcb"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -416,9 +416,9 @@ def main():
                    "tracked_git": git, "tracked_source": observer.observation_identity(tracked),
                    "tracked_source_final": observer.observation_identity(final_tracked),
                    "coverage": "UNASSESSED", "push_admission": push_admission})
-    print("CLANG_FS_L0_CONFIG_V2 state=OBSERVED source_roles=469 configured_rows=165 "
-          "configured_targets=107 distinct_tu=157 not_configured_tu=88 headers_unassessed=205 "
-          "tracked_source_roles=450 tracked_cmake_roles=7 "
+    print("CLANG_FS_L0_CONFIG_V2 state=OBSERVED source_roles=470 configured_rows=166 "
+          "configured_targets=107 distinct_tu=158 not_configured_tu=88 headers_unassessed=205 "
+          "tracked_source_roles=451 tracked_cmake_roles=7 "
           "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 

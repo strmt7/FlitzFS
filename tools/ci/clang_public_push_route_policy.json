@@ -6382,6 +6382,11 @@
       "MATERIAL"
     ],
     [
+      "src/fixed_file_carrier_seed.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/folded_checkpoint.hpp",
       "100644",
       "MATERIAL"
@@ -9553,12 +9558,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "1eb4e65cc76466a0fa1468265670d3eef659de45bfe6910f3913233055e2cc22",
-    "current_shape_sha256": "62d85066ee8c675cf8d1f7acab241501f1e3048fdcb68c3f12f9454893423973",
+    "before_shape_sha256": "62d85066ee8c675cf8d1f7acab241501f1e3048fdcb68c3f12f9454893423973",
+    "current_shape_sha256": "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475",
     "added": [
-      "tools/ci/clang_public_push_route.py",
-      "tools/ci/clang_public_push_route_policy.json",
-      "tools/ci/test_clang_public_push_route.py"
+      "src/fixed_file_carrier_seed.cpp"
     ],
     "removed": [],
     "mode_changes": []
