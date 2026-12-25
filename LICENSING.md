@@ -279,6 +279,10 @@ grant redistribution, Windows retail signing, or commercial clearance.
 - [`tools/ci/p0_dokan_fixed_vhd.ps1`](tools/ci/p0_dokan_fixed_vhd.ps1)
 - [`.github/workflows/p0-dokan-fixed-vhd.yml`](.github/workflows/p0-dokan-fixed-vhd.yml)
 - [`tests/hosted_fixed_vhd_matrix.hpp`](tests/hosted_fixed_vhd_matrix.hpp)
+- [`tools/ci/p0_dokan_fixed_vhd_arm64.ps1`](tools/ci/p0_dokan_fixed_vhd_arm64.ps1)
+- [`tools/ci/build_windows_arm64_dokan.ps1`](tools/ci/build_windows_arm64_dokan.ps1)
+- [`tools/ci/prepare_hosted_arm64_cmake.py`](tools/ci/prepare_hosted_arm64_cmake.py)
+- [`.github/workflows/p0-dokan-fixed-vhd-arm64.yml`](.github/workflows/p0-dokan-fixed-vhd-arm64.yml)
 
 ## Covered standalone selected first-party Clang SARIF projection source
 
