@@ -2,7 +2,7 @@
 # driver-security change; only this fresh public hosted VM and synthetic VHD.
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$ExpectedHead,
-      [ValidateSet('h2','h3','h5')][string]$QualificationSuite='h2')
+      [ValidateSet('h2','h3','h5','h6')][string]$QualificationSuite='h2')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'Stop'
@@ -126,6 +126,55 @@ function PinRegular([string]$Path,[uint64]$Maximum) {
         return [pscustomobject]@{Bytes=$f.Length;SHA256=$digest;Stamp=$stamp}
     } finally { $f.Dispose() }
 }
+function H6Receipt([string]$Path,[int]$ExitCode) {
+    # The direct native actor has returned. This local file is only bounded
+    # typed progress from the exact synthetic stage, not a retirement ACK.
+    if (-not [IO.File]::Exists($Path)) {
+        Require ($ExitCode -ne 0)
+        [Console]::WriteLine("H6_LOCAL_RECEIPT state=ABSENT native_exit=$ExitCode terminal=UNASSESSED")
+        return
+    }
+    $pin = PinRegular $Path 1024
+    $f = [IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+    try {
+        Require ($f.Length -eq $pin.Bytes -and $f.Length -gt 0 -and $f.Length -le 1024)
+        $bytes = New-Object byte[] ([int]$f.Length)
+        $at = 0
+        while ($at -lt $bytes.Length) {
+            $n = $f.Read($bytes,$at,$bytes.Length-$at)
+            Require ($n -gt 0 -and $n -le $bytes.Length-$at)
+            $at += $n
+        }
+        Require ($f.ReadByte() -eq -1 -and $f.Length -eq $bytes.Length -and
+                 (HashBytes $bytes) -ceq $pin.SHA256)
+    } finally { $f.Dispose() }
+    $again = PinRegular $Path 1024
+    Require ($again.Bytes -eq $pin.Bytes -and $again.SHA256 -ceq $pin.SHA256 -and $again.Stamp -ceq $pin.Stamp)
+    $text = [Text.Encoding]::ASCII.GetString($bytes)
+    Require ($text.EndsWith([string][char]10,[StringComparison]::Ordinal))
+    $lines = @($text.Substring(0,$text.Length-1).Split([char]10))
+    $terminal = 'UNASSESSED'
+    $count = $lines.Count
+    if ($lines[$count-1] -ceq 'H6_RESULT pass') {
+        $terminal = 'PASS'
+        $count--
+    } elseif ($lines[$count-1] -ceq 'H6_RESULT hold') {
+        $terminal = 'HOLD'
+        $count--
+    }
+    $expected = @('H6_PHASE source-preflight','H6_PHASE target-admission','H6_PHASE seed-api',
+                  'H6_PHASE independent-cold','H6_PHASE seed-retirement','H6_PHASE matrix','H6_PHASE complete')
+    Require ($count -ge 0 -and $count -le $expected.Count)
+    for ($i=0; $i -lt $count; $i++) {
+        Require ($lines[$i] -ceq $expected[$i])
+    }
+    if ($ExitCode -eq 0) {
+        Require ($terminal -ceq 'PASS' -and $count -eq $expected.Count)
+    } else {
+        Require ($terminal -cne 'PASS')
+    }
+    [Console]::WriteLine("H6_LOCAL_RECEIPT state=EXACT phases=$count terminal=$terminal native_exit=$ExitCode bytes=$($pin.Bytes) sha256=$($pin.SHA256) retirement=UNASSESSED")
+}
 function RequireSigned([string]$Path,[string]$Role) {
     $sign = One (Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $Path)
     Require ($sign.Status.ToString() -ceq 'Valid' -and $null -ne $sign.SignerCertificate)
@@ -215,7 +264,7 @@ function StockDriver {
              $driver.PathName -iin @('C:\Windows\System32\drivers\dokan2.sys','\SystemRoot\System32\drivers\dokan2.sys','System32\drivers\dokan2.sys'))
 }
 try {
-    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3' -or $QualificationSuite -ceq 'h5') -and
+    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3' -or $QualificationSuite -ceq 'h5' -or $QualificationSuite -ceq 'h6') -and
              $env:FLITZ_P0_SUITE -ceq $QualificationSuite -and
              $ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
              $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
@@ -533,9 +582,11 @@ try {
     $guid = ([Guid]$identifier).ToString('B')
     $offsetText = $offset.ToString([Globalization.CultureInfo]::InvariantCulture)
     $lengthText = $length.ToString([Globalization.CultureInfo]::InvariantCulture)
-    $nativeSuite = if ($QualificationSuite -ceq 'h5') { '--hosted-owned-h5' } elseif ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
+    $nativeSuite = if ($QualificationSuite -ceq 'h6') { '--hosted-owned-h6' } elseif ($QualificationSuite -ceq 'h5') { '--hosted-owned-h5' } elseif ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
     & $exe $nativeSuite $work $volumePath $guid $offsetText $lengthText
-    Require ($LASTEXITCODE -eq 0)
+    $nativeExit = $LASTEXITCODE
+    if ($QualificationSuite -ceq 'h6') { H6Receipt ([IO.Path]::Combine($work,'h6-phase-receipt.txt')) $nativeExit }
+    Require ($nativeExit -eq 0)
     Require (-not (Test-Path -LiteralPath $vhdPath) -and
              (PinRegular $exe (64*1024*1024)).SHA256 -ceq $exePin.SHA256 -and
              (PinRegular $driverPath (16*1024*1024)).SHA256 -ceq $driverPin.SHA256 -and

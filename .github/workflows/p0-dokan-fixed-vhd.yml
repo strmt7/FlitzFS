@@ -8,7 +8,7 @@ name: P0 stock signed Dokan fixed VHD (hosted only)
         required: true
         type: string
       qualification_suite:
-        description: H2 fixed baseline, H3 bounded guest NTFS matrix, or H5 real retired compaction
+        description: H2 fixed baseline, H3 bounded guest NTFS matrix, H5 real retired compaction, or H6 maintained seed integration
         required: true
         default: h2
         type: choice
@@ -16,6 +16,7 @@ name: P0 stock signed Dokan fixed VHD (hosted only)
           - h2
           - h3
           - h5
+          - h6
 
 permissions:
   contents: read
@@ -23,7 +24,7 @@ permissions:
 jobs:
   carrier:
     name: P0 stock Dokan fixed compressed carrier
-    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && (inputs.qualification_suite == 'h2' || inputs.qualification_suite == 'h3' || inputs.qualification_suite == 'h5') }}
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && (inputs.qualification_suite == 'h2' || inputs.qualification_suite == 'h3' || inputs.qualification_suite == 'h5' || inputs.qualification_suite == 'h6') }}
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -39,7 +40,7 @@ jobs:
           if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
               $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
               $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
-              ($env:FLITZ_P0_SUITE -cne 'h2' -and $env:FLITZ_P0_SUITE -cne 'h3' -and $env:FLITZ_P0_SUITE -cne 'h5') -or
+              ($env:FLITZ_P0_SUITE -cne 'h2' -and $env:FLITZ_P0_SUITE -cne 'h3' -and $env:FLITZ_P0_SUITE -cne 'h5' -and $env:FLITZ_P0_SUITE -cne 'h6') -or
               $env:GITHUB_RUN_ATTEMPT -cne '1' -or
               $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
               $env:RUNNER_ARCH -cne 'X64' -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
@@ -102,13 +103,18 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_dokan_fixed_vhd.ps1',34387,'6990fd23a247572ef7ad236f82981fead606fb735b656ecbd7517488ca6c894c',34947,'068ae6e86a7b0b100b45b9138f4156b08b1708917f8236a250dbb509639b0b3b'),
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',36970,'3058fc51e4398f29436b22d6231a65097ecc8b28cd71dda5902a0a7bf636c9d1',37581,'c0dada8305017de18e408349f7668f0945949ef16a02fdc9cbbe86be59678c53'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',51921,'213f6a48f63acc4a2cb85e55b1f02eb5b79e877681c077d40c4dcb778c0cb380',52894,'db30b86fd2bbd38d421a9be91a49cf6c463a71b9a76ba59966db19a3ebe413c7'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',67049,'09de28a14e3fea89ce43ff05c6b648d1131d46c263b89bede15c2ce1b9a2cf7e',68308,'2abc1181191c4f9a4f23af55ec385b849b617ec769022bf4c1b5cffd3618bc35'),
             @('tests\hosted_fixed_vhd_matrix.hpp',49580,'739c092b9faa8fc823c136dea68dc7a376952e2bfeeee142f11a4c2df7440f3b',50396,'a669b9cec574eaac3afd94b6defd18f287a0a7b224bd779e4b8be2125bd1ec86'),
             @('src\fixed_file_carrier.hpp',20827,'27ff381a60ef5900f0f8283bf2995ef25e45f7101dda50adb97b2f714ee2d212',21276,'d1ecd89fe137f526f203a0091c00a45510d2698b24854c7a0c38881fcdd42184'),
             @('src\fixed_file_carrier_seed.cpp',8634,'bd1b0a89057d8a7761636621c2dbe8c789e43326e1971723d0a5b1272b3e01c8',8829,'6dd20137fa60b7434a68f5cf764a524d6e85d0f1ff547f9d1ed843518fc227ae'),
-            @('CMakeLists.txt',134910,'143a9e8dcc0c32af9d7b108cf22ae46151aef9f63bea2d9a2eff32314be56f0a',136847,'caab8de777f3a5a2449685c6c931bfced23755a01dbaf9d1a7f2afa501731ce5'),
+            @('src\store_file.cpp',37197,'6220f9f7b5048109e06b03a5dbc1c39e8bdde1513773cd5d4ea749dc73b92dd6',37981,'79c9c2b8374056ad30a2568f9c75cd9539ebf65d7994e96e28a121c2c4b17567'),
+            @('src\store_file.hpp',4828,'8d4ad6d75c91bba44f8379535355f90beed83fe8a82ce94762593c92e90dde49',4922,'e31b0b59e11210469fdbc6676fdacfc44569a20a534eacf111e50929b7da5e0f'),
+            @('include\flitzfs\object_store.hpp',20839,'ac139289c6eaa68d0d957b4d3bd6d95457334d2c574cfc71642c5342ec9059ed',21196,'153d18d8ac7a375a4c82301255b14b14ba05bcd590fdc063314bb8a9e1356288'),
+            @('src\record_digest.hpp',344,'dbde2f3e8f2618a066ae352a61c1f30e5c3f8abf5731cc083740119177866dfe',355,'56d0004bec8ceb5829218a2c7858029d8b05d59967dad038009af8096f8b4686'),
+            @('src\record_digest.cpp',561,'b68ca2a3b9da77944069f9f93deb553d6b5dadbe91c5f07cdf19599249c3c238',575,'94890dd139f77e01bdaebcd59fe8ec7f71239e4c6103e412de0c09231590b134'),
+            @('CMakeLists.txt',134946,'020511c6260652c43965ef4a2884e325a43327cb3e6e0c7481bee8e5c59ed094',136883,'0f87e8759da80e4b8a53306840cc8b1cba8a0e710ba5f82fdc126e9ef17118f8'),
             @('tools\ci\build_windows_native.ps1',9670,'ddc58161bb654db17ef86ecfb10ff133efd87f2ef8b564208a465e0f2ddd7fc1',9798,'ef2d57a7dc84fdf3b575edea214f83a6f02c79fcb13aa43cd81f3cee2273190e'),
             @('src\native_filesystem.cpp',185100,'2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',188375,'0d0a9b7fb738d2a7b23c62da777e754fdddc64d6aa36423dbfcef66a46b5446d'),
             @('src\paged_store.cpp',229439,'5471a40c992acdbb01c2f3ccb0e2958abc81d9b7e5940f73e803701b3f3cedd0',233971,'4d04477ca20b5499391128f571688917e228126c977a37a8863708464d65055f'),

@@ -1,7 +1,10 @@
-// Hosted H2/H3 only: real stock fixed VHD attachment over the fixed carrier.
+// Hosted H2/H3/H5/H6 only: real stock fixed VHD attachment over the fixed carrier.
 // Never a normal CLI/storage or owner-host mount path.
 #include "windows/fixed_carrier_dokan.hpp"
 #include "store_file.hpp"
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+#include "blake3.h"
+#endif
 #include <bcrypt.h>
 #include <objbase.h>
 // This sole hosted fixture TU instantiates the SDK's named vendor GUID.
@@ -52,8 +55,12 @@ constexpr std::wstring_view guest_name=L"flitz-owned-baseline.bin";
 const char* phase="host";
 bool matrix_suite=false;
 bool compaction_suite=false;
+bool seed_suite=false;
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+std::wstring h6_volume_root;
+#endif
 const char* suite_tag() noexcept {
-  return compaction_suite?"H5":matrix_suite?"H3":"H2";
+  return seed_suite?"H6":compaction_suite?"H5":matrix_suite?"H3":"H2";
 }
 
 void need(bool good,const char* why) {
@@ -761,7 +768,15 @@ struct Resumed {
   std::unique_ptr<FixedFileCarrier> carrier;
 };
 Resumed resume(const fs::path& p,const FixedCarrierBinding& bind){
-  auto backing=std::make_shared<ObservedBacking>(reopen_store_file_for_hosted_test(p,fixture_contract));
+  std::shared_ptr<StoreByteIo> lower;
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+  if(seed_suite){
+    need(!h6_volume_root.empty(),"H6 exact admitted backing volume");
+    lower=reopen_volume_file(p,fixture_contract,backing_limit,h6_volume_root);
+  }else
+#endif
+    lower=reopen_store_file_for_hosted_test(p,fixture_contract);
+  auto backing=std::make_shared<ObservedBacking>(std::move(lower));
   // Use the independently qualified exact retired-checkpoint admission. It
   // verifies the indexed native identity/sequence/inode/footer under the
   // exclusive writer lease before any general native resume; no repair.
@@ -775,22 +790,265 @@ std::uint64_t number(std::wstring_view v){
   return result;
 }
 #include "hosted_fixed_vhd_matrix.hpp"
+
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+// H6 is a separate hosted-only route through the maintained seed API.
+// The private receipt contains fixed role names only; it is not a mount
+// retirement acknowledgement, storage barrier or exported raw diagnostic.
+constexpr std::array<std::string_view,7> h6_phases{
+  "source-preflight","target-admission","seed-api","independent-cold",
+  "seed-retirement","matrix","complete"};
+class H6Progress final {
+ public:
+  explicit H6Progress(const fs::path& stage):stage_(stage),path_(stage/L"h6-phase-receipt.txt"),
+      parent_(CreateFileW(stage.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                          nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr)){
+    need(parent_.valid(),"H6 held exact synthetic parent");
+    parent_id_=h5_directory_stamp(parent_.get(),stage_);
+    need(parent_id_.VolumeSerialNumber&&std::ranges::any_of(parent_id_.FileId.Identifier,[](auto b){return b!=0;}),
+         "H6 full ordinary parent identity");
+    file_.reset(CreateFileW(path_.c_str(),GENERIC_WRITE|FILE_READ_ATTRIBUTES,0,nullptr,CREATE_NEW,
+                            FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+    need(file_.valid()&&GetFileInformationByHandleEx(file_.get(),FileIdInfo,&file_id_,
+                            static_cast<DWORD>(sizeof(file_id_)))&&
+         file_id_.VolumeSerialNumber&&std::ranges::any_of(file_id_.FileId.Identifier,[](auto b){return b!=0;}),
+         "H6 fresh receipt identity");
+    verify();
+  }
+  void parent_exact()const {
+    need(parent_.valid()&&h5_same_id(parent_id_,h5_directory_stamp(parent_.get(),stage_)),
+         "H6 same held synthetic parent");
+  }
+  void begin(std::size_t next) {
+    need(!terminal_&&next==next_&&next<h6_phases.size(),"H6 ordered phase");
+    const auto row=std::string("H6_PHASE ")+std::string(h6_phases[next])+"\n";
+    append(row);
+    ++next_;
+    std::cout<<"H6_PHASE begin="<<h6_phases[next]<<std::endl;
+  }
+  void result(bool pass) {
+    need(!terminal_&&(!pass||next_==h6_phases.size()),"H6 exact terminal phase");
+    append(pass?"H6_RESULT pass\n":"H6_RESULT hold\n");
+    terminal_=true;
+  }
+  bool terminal()const noexcept{return terminal_;}
+ private:
+  void verify()const {
+    parent_exact();
+    FILE_ID_INFO id{};FILE_STANDARD_INFO standard{};FILE_ATTRIBUTE_TAG_INFO attr{};
+    std::array<wchar_t,2048> name{};
+    const auto n=GetFinalPathNameByHandleW(file_.get(),name.data(),static_cast<DWORD>(name.size()),
+        FILE_NAME_OPENED|VOLUME_NAME_DOS);
+    const auto wanted=L"\\\\?\\"+path_.native();
+    need(n&&n<name.size()&&equal_path(std::wstring_view(name.data(),n),wanted)&&
+         GetFileType(file_.get())==FILE_TYPE_DISK&&
+         GetFileInformationByHandleEx(file_.get(),FileIdInfo,&id,static_cast<DWORD>(sizeof(id)))&&
+         GetFileInformationByHandleEx(file_.get(),FileStandardInfo,&standard,static_cast<DWORD>(sizeof(standard)))&&
+         GetFileInformationByHandleEx(file_.get(),FileAttributeTagInfo,&attr,static_cast<DWORD>(sizeof(attr)))&&
+         h5_same_id(file_id_,id)&&id.VolumeSerialNumber==parent_id_.VolumeSerialNumber&&
+         !standard.Directory&&!standard.DeletePending&&standard.NumberOfLinks==1&&
+         !(attr.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
+         standard.EndOfFile.QuadPart>=0&&static_cast<std::uint64_t>(standard.EndOfFile.QuadPart)==extent_,
+         "H6 exact private receipt continuity");
+  }
+  void append(std::string_view row) {
+    need(!row.empty()&&row.size()<=128&&extent_<=1024&&row.size()<=1024-extent_,
+         "H6 bounded private receipt");
+    verify();
+    DWORD n=0;
+    need(WriteFile(file_.get(),row.data(),static_cast<DWORD>(row.size()),&n,nullptr)&&
+         n==row.size()&&FlushFileBuffers(file_.get()),"H6 local typed receipt");
+    extent_+=row.size();
+    verify();
+  }
+  const fs::path stage_,path_;
+  Handle parent_,file_;
+  FILE_ID_INFO parent_id_{},file_id_{};
+  std::uint64_t extent_=0;
+  std::size_t next_=0;
+  bool terminal_=false;
+};
+
+H5BackingStamp h6_stamp(HANDLE h,const fs::path& path) {
+  const auto current=h5_stamp(h,path);
+  need(current.extent==seed_bytes&&current.id.VolumeSerialNumber&&
+       std::ranges::any_of(current.id.FileId.Identifier,[](auto b){return b!=0;}),
+       "H6 full ordinary seed identity");
+  return current;
+}
+
+void h6_read_held(HANDLE h,std::uint64_t at,std::span<std::byte> bytes){read_exact(h,at,bytes);}
+
+// A read-only adapter for one caller-owned, non-shared exact source handle.
+// Token 1 identifies this admitted lifetime, not a general Windows revision.
+// Every call re-observes the complete held stamp; no successor after drift.
+class H6HeldSeed final : public StoreByteIo {
+ public:
+  H6HeldSeed(HANDLE handle,fs::path path,H5BackingStamp stamp)
+      :handle_(handle),path_(std::move(path)),stamp_(stamp){verify_backing();}
+  std::uint64_t extent()const override{verify_backing();return stamp_.extent;}
+  std::uint64_t content_revision()const override{verify_backing();return 1;}
+  StoreIoContract contract()const noexcept override{return {};}
+  void verify_backing()const override{
+    need(h5_same_stamp(stamp_,h6_stamp(handle_,path_)),"H6 unchanged held seed");
+  }
+  void read_exact(std::uint64_t at,std::span<std::byte> bytes)const override{
+    need(!bytes.empty()&&bytes.size()<=piece&&at<=seed_bytes&&bytes.size()<=seed_bytes-at&&
+         reads_<expected_reads&&read_bytes_<=expected_bytes&&bytes.size()<=expected_bytes-read_bytes_,
+         "H6 fixed source read bound");
+    verify_backing();
+    h6_read_held(handle_,at,bytes);
+    verify_backing();
+    ++reads_;read_bytes_+=bytes.size();
+  }
+  void write_exact(std::uint64_t,std::span<const std::byte>)override{
+    throw std::runtime_error("H6 held seed is read-only");
+  }
+  void admit_write(std::uint64_t)override{throw std::runtime_error("H6 held seed is read-only");}
+  void flush()override{throw std::runtime_error("H6 held seed is read-only");}
+  std::uint64_t reads()const noexcept{return reads_;}
+  std::uint64_t read_bytes()const noexcept{return read_bytes_;}
+  static constexpr std::uint64_t expected_reads=3*(image_bytes/piece+1);
+  static constexpr std::uint64_t expected_bytes=3*seed_bytes;
+ protected:
+  bool allows_writer()const noexcept override{return false;}
+ private:
+  const HANDLE handle_;
+  const fs::path path_;
+  const H5BackingStamp stamp_;
+  mutable std::uint64_t reads_=0,read_bytes_=0;
+};
+static_assert(H6HeldSeed::expected_reads==195&&H6HeldSeed::expected_bytes==201328128);
+
+Digest h6_seed_digest(HANDLE h,const fs::path& path,const H5BackingStamp& admitted,
+                      const std::string& expected,std::array<std::byte,512>& footer) {
+  need(h5_same_stamp(admitted,h6_stamp(h,path)),"H6 same held seed before prehash");
+  Sha256 sha;blake3_hasher b3{};
+  blake3_hasher_init(&b3);
+  Bytes bytes(piece);
+  for(std::uint64_t at=0;at<image_bytes;at+=piece){
+    need(h5_same_stamp(admitted,h6_stamp(h,path)),"H6 same held seed before chunk");
+    read_exact(h,at,bytes);sha.add(bytes);
+    blake3_hasher_update(&b3,bytes.data(),bytes.size());
+    need(h5_same_stamp(admitted,h6_stamp(h,path)),"H6 same held seed after chunk");
+  }
+  read_exact(h,image_bytes,footer);sha.add(footer);
+  blake3_hasher_update(&b3,footer.data(),footer.size());
+  need(h5_same_stamp(admitted,h6_stamp(h,path))&&sha.final()==expected&&
+       std::ranges::any_of(footer,[](auto b){return b!=std::byte{};}),"H6 exact stock seed SHA and trailer");
+  Digest digest{};
+  static_assert(BLAKE3_OUT_LEN==32);
+  blake3_hasher_finalize(&b3,reinterpret_cast<std::uint8_t*>(digest.data()),digest.size());
+  return digest;
+}
+StoreIdentity h6_source_identity(const FILE_ID_INFO& id) {
+  // Domain-separate the full ordinary Windows file identity; no raw identity
+  // is printed. The full held ID and stamp, not this token alone, are checked.
+  constexpr std::array<std::byte,8> domain{
+    std::byte{0x46},std::byte{0x4c},std::byte{0x54},std::byte{0x5a},
+    std::byte{0x48},std::byte{0x36},std::byte{0x53},std::byte{0x31}};
+  std::array<std::byte,24> data{};
+  for(unsigned i=0;i<8;++i)data[i]=static_cast<std::byte>((id.VolumeSerialNumber>>(i*8U))&255U);
+  for(std::size_t i=0;i<16;++i)data[i+8]=static_cast<std::byte>(id.FileId.Identifier[i]);
+  const auto digest=record_digest(domain,data);
+  StoreIdentity out{};std::copy_n(digest.begin(),out.size(),out.begin());
+  need(std::ranges::any_of(out,[](auto b){return b!=std::byte{};}),"H6 source token");
+  return out;
+}
+Seed h6_import_seed(const fs::path& path,const fs::path& backing,const std::string& expected,
+                    H6Progress& progress) {
+  phase="h6-seed-held-preflight";progress.begin(0);
+  Handle source(CreateFileW(path.c_str(),GENERIC_READ|DELETE,0,nullptr,OPEN_EXISTING,
+      FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
+  need(source.valid(),"H6 exclusive held synthetic seed");
+  const auto pre=h6_stamp(source.get(),path);
+  std::array<std::byte,512> footer{};
+  const auto digest=h6_seed_digest(source.get(),path,pre,expected,footer);
+  const auto seed_id=h6_source_identity(pre.id),target_id=identity();
+  need(seed_id!=target_id,"H6 distinct source and target identity");
+  auto exact=std::make_shared<H6HeldSeed>(source.get(),path,pre);
+  const FixedCarrierSeedBinding seed{seed_id,exact->content_revision(),image_bytes,footer,digest};
+  progress.parent_exact();exact->verify_backing();
+  std::cout<<"H6_SEED_PREFLIGHT state=PASS bytes="<<seed_bytes
+           <<" source_sha256="<<expected<<" standard_blake3=YES exact_held=YES"<<std::endl;
+
+  phase="h6-seed-target-admission";progress.begin(1);
+  const auto destination=volume_file_destination(backing);
+  need(!destination.volume_root.empty()&&destination.available_growth>=backing_limit&&
+       destination.geometry.maximum_extent>=backing_limit,"H6 explicit persistent backing capacity");
+  h6_volume_root=destination.volume_root;
+  progress.parent_exact();exact->verify_backing();
+  auto lower=new_volume_file(backing,fixture_contract,backing_limit,h6_volume_root);
+  const auto profile=volume_file_profile(lower.get());
+  need(lower&&lower->extent()==0&&profile&&profile->maximum_extent>=backing_limit&&
+       profile->qualified_failure_unit_bytes==fixture_contract.write_failure_unit_bytes&&
+       !profile->isolated_sparse_ranges,"H6 qualified new exclusive volume backing");
+  auto target=std::make_shared<ObservedBacking>(std::move(lower));
+  std::cout<<"H6_TARGET_ADMISSION state=PASS cap="<<backing_limit
+           <<" logical_sector="<<profile->logical_sector_bytes
+           <<" atomicity_sector="<<profile->physical_atomicity_bytes
+           <<" effective_atomicity_sector="<<profile->effective_atomicity_bytes
+           <<" physical_power_loss=UNASSESSED"<<std::endl;
+
+  phase="h6-seed-maintained-api";progress.begin(2);
+  const auto receipt=FixedFileCarrier::provision_verified_seed(exact,target,seed,target_id,limits,encoding);
+  need(receipt.accepted.image==target_id&&receipt.accepted.inode&&receipt.accepted.sequence&&
+       receipt.accepted.generation&&receipt.accepted.data_bytes==image_bytes&&receipt.accepted.trailer==footer&&
+       receipt.source==seed.source&&receipt.source_revision==seed.revision&&receipt.seed_digest==digest&&exact->reads()==H6HeldSeed::expected_reads&&
+       exact->read_bytes()==H6HeldSeed::expected_bytes&&target.use_count()==1&&exact.use_count()==1,
+       "H6 exact maintained provision receipt");
+  const auto target_extent=target->extent();
+  need(target_extent&&target_extent<seed_bytes&&target_extent<=backing_limit,
+       "H6 bounded compressed logical target");
+  exact->verify_backing();target.reset();
+  std::cout<<"H6_SEED_API state=PASS source_passes=3 reads="<<exact->reads()
+           <<" read_bytes="<<exact->read_bytes()<<" target_logical_bytes="<<target_extent
+           <<" source_unchanged=YES auto_switch=NO physical_allocation=UNASSESSED"<<std::endl;
+
+  phase="h6-seed-independent-cold";progress.begin(3);
+  const auto cold=cold_binding(backing,receipt.accepted,&expected);
+  need(cold.image==receipt.accepted.image&&cold.inode==receipt.accepted.inode&&
+       cold.sequence==receipt.accepted.sequence&&cold.generation==receipt.accepted.generation&&
+       cold.data_bytes==receipt.accepted.data_bytes&&cold.trailer==receipt.accepted.trailer,
+       "H6 exact independent retired carrier");
+  exact->verify_backing();progress.parent_exact();
+  std::cout<<"H6_SEED_COLD state=PASS source_sha256="<<expected
+           <<" independent=YES exact_checkpoint=YES"<<std::endl;
+
+  phase="h6-seed-retirement";progress.begin(4);
+  exact->verify_backing();exact.reset();
+  need(h5_same_stamp(pre,h6_stamp(source.get(),path)),"H6 same held singleton before synthetic retirement");
+  FILE_DISPOSITION_INFO removal{TRUE};
+  need(SetFileInformationByHandle(source.get(),FileDispositionInfo,&removal,sizeof(removal))!=FALSE,
+       "H6 exact owned synthetic seed retirement");
+  source.reset();
+  need(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND,
+       "H6 seed absent before mounting");
+  progress.parent_exact();
+  std::cout<<"H6_SEED_RETIREMENT state=PASS synthetic_only=YES"<<std::endl;
+  return {cold,expected};
+}
+#endif
 } // namespace
 
 int wmain(int argc,wchar_t** argv){
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+  std::unique_ptr<H6Progress> h6_progress;
+#endif
   try{
     need(argc==7,"exact hosted argument count");
     const auto suite=std::wstring_view(argv[1]);
     need(suite==L"--hosted-owned-h2"||suite==L"--hosted-owned-h3"||
-         suite==L"--hosted-owned-h5","exact hosted qualification suite");
+         suite==L"--hosted-owned-h5"||suite==L"--hosted-owned-h6","exact hosted qualification suite");
     compaction_suite=suite==L"--hosted-owned-h5";
-    matrix_suite=suite==L"--hosted-owned-h3"||compaction_suite;
-    need(environment(L"FLITZ_P0_SUITE")== (compaction_suite?L"h5":matrix_suite?L"h3":L"h2"),
+    seed_suite=suite==L"--hosted-owned-h6";
+    matrix_suite=suite==L"--hosted-owned-h3"||compaction_suite||seed_suite;
+    need(environment(L"FLITZ_P0_SUITE")== (seed_suite?L"h6":compaction_suite?L"h5":matrix_suite?L"h3":L"h2"),
          "exact dispatched qualification suite");
 #if defined(_M_ARM64EC)
 #error Hosted fixed carrier qualification excludes ARM64EC
 #elif defined(_M_ARM64) && !defined(_M_X64)
-    need(matrix_suite&&!compaction_suite,"native ARM64 hosted qualification is H3 only");
+    need(matrix_suite&&!compaction_suite&&!seed_suite,"native ARM64 hosted qualification is H3 only");
     constexpr auto hosted_workflow=L"strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main";
     constexpr auto hosted_arch=L"ARM64";
 #elif defined(_M_X64) && !defined(_M_ARM64)
@@ -832,11 +1090,18 @@ int wmain(int argc,wchar_t** argv){
     const auto proven_seed=probe_ordinary_stock_vhd(seed,id,ascii(hashtext));
 #endif
     phase="import-stock-seed";
-    auto seeded=import_seed(seed,backing,ascii(hashtext)
+    Seed seeded;
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+    if(seed_suite){
+      h6_progress=std::make_unique<H6Progress>(stage);
+      seeded=h6_import_seed(seed,backing,ascii(hashtext),*h6_progress);
+    }else
+#endif
+      seeded=import_seed(seed,backing,ascii(hashtext)
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
                             ,proven_seed
 #endif
-    );
+      );
     auto bind=cold_binding(backing,seeded.identity,&seeded.hash);
     need(bind.sequence==seeded.identity.sequence&&bind.generation==seeded.identity.generation,"exact initial cold");
     auto expected=initial_payload();
@@ -864,7 +1129,23 @@ int wmain(int argc,wchar_t** argv){
     std::cout<<"H2_DOKAN_DRIVER_PROTOCOL actual="<<driver_protocol
              <<" expected="<<DOKAN_DRIVER_VERSION<<std::endl;
     need(driver_protocol==DOKAN_DRIVER_VERSION,"exact running stock Dokan driver protocol");
-    if(matrix_suite)return run_matrix(stage,backing,volume,id,offset,length,bind);
+    if(matrix_suite){
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+      if(seed_suite){
+        need(bool(h6_progress),"H6 exact local progress role");
+        h6_progress->begin(5);
+      }
+#endif
+      const auto result=run_matrix(stage,backing,volume,id,offset,length,bind);
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+      if(seed_suite&&result==0){
+        h6_progress->begin(6);h6_progress->result(true);
+        std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H6 state=PASS maintained_seed=YES native_guest_matrix=YES"
+                 <<" no_autoswitch=YES physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
+      }
+#endif
+      return result;
+    }
     phase="carrier-rw";
     {
       auto r=resume(backing,bind);
@@ -967,6 +1248,11 @@ int wmain(int argc,wchar_t** argv){
              <<" seed_retired=YES codecs=ZSTD160_LZ41120 physical_power_loss=UNASSESSED retail=UNASSESSED\n";
     return 0;
   }catch(const std::exception&){
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+    if(h6_progress&&!h6_progress->terminal()){
+      try{h6_progress->result(false);}catch(const std::exception&){}
+    }
+#endif
     std::cerr<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<suite_tag()<<" state=HOLD stage="<<phase<<"\n";
     return 78;
   }

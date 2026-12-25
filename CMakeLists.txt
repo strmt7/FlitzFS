@@ -398,8 +398,8 @@ if(FLITZFS_BUILD_HOSTED_DOKAN_CARRIER)
     endif()
   endforeach()
   add_executable(flitzfs_hosted_dokan_fixed_vhd tests/hosted_fixed_vhd_dokan.cpp)
-  target_include_directories(flitzfs_hosted_dokan_fixed_vhd PRIVATE src "${FLITZFS_DOKAN_SDK}/include")
-  target_link_libraries(flitzfs_hosted_dokan_fixed_vhd PRIVATE flitzfs_core
+  target_include_directories(flitzfs_hosted_dokan_fixed_vhd PRIVATE src third_party/blake3/c "${FLITZFS_DOKAN_SDK}/include")
+  target_link_libraries(flitzfs_hosted_dokan_fixed_vhd PRIVATE flitzfs_core flitzfs_blake3
      "${FLITZFS_DOKAN_SDK}/lib/dokan2.lib" virtdisk advapi32 bcrypt ole32 uuid)
 endif()
 
