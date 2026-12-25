@@ -276,6 +276,7 @@ and AGPL obligations remain. The isolated development qualification does not
 grant redistribution, Windows retail signing, or commercial clearance.
 
 - [`src/windows/fixed_carrier_dokan.hpp`](src/windows/fixed_carrier_dokan.hpp)
+- [`src/windows/fixed_carrier_vhd.hpp`](src/windows/fixed_carrier_vhd.hpp)
 - [`tests/hosted_fixed_vhd_dokan.cpp`](tests/hosted_fixed_vhd_dokan.cpp)
 - [`tools/ci/p0_dokan_fixed_vhd.ps1`](tools/ci/p0_dokan_fixed_vhd.ps1)
 - [`.github/workflows/p0-dokan-fixed-vhd.yml`](.github/workflows/p0-dokan-fixed-vhd.yml)

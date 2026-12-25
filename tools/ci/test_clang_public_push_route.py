@@ -75,7 +75,8 @@ class RouteTests(unittest.TestCase):
         cls.excluded = cls.static["excluded"][0][0]
 
     def classify(self, current, previous=None, doc=None, *, changed=None,
-                 current_tree=None, before_tree=None, wrong_parent=False, bad_head=False):
+                 current_tree=None, before_tree=None, wrong_parent=False, bad_head=False,
+                 static_raw=None):
         if previous is None:
             previous = self.base
         cr, ct = synthetic_tree(current)
@@ -88,7 +89,8 @@ class RouteTests(unittest.TestCase):
         return R.classify(cc, pc, "2"*40 if bad_head else ch, ph, changed,
                           cr if current_tree is None else current_tree,
                           pr if before_tree is None else before_tree,
-                          STATIC, POLICY if doc is None else encode(doc), M, G)
+                          STATIC if static_raw is None else static_raw,
+                          POLICY if doc is None else encode(doc), M, G)
 
     def rejected(self, reason, action):
         with self.assertRaises(G.PushHold) as caught:
@@ -119,8 +121,8 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1911)
-        self.assertEqual(len(static["material"]), 470)
+        self.assertEqual(len(rows), 1912)
+        self.assertEqual(len(static["material"]), 471)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 190)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
@@ -129,16 +131,50 @@ class RouteTests(unittest.TestCase):
                          R.digest(R.shape_bytes(shape(self.base))))
 
     def test_exact_provision_policy_enrollment_transition(self):
+        # Reconstruct the historical explicit v3 policy from the current v4
+        # fixture, removing exactly the later separately enrolled H8A header.
+        header = M.H8_HEADER_ADDITIONS[0]
+        seed = M.PROVISION_ADDITIONS[0][1]
+        static = copy.deepcopy(self.static)
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v3"
+        del static["configuration"]["header_additions"]
+        for role in ("material", "conventional"):
+            static[role] = [row for row in static[role] if row[0] != header]
+        doc = copy.deepcopy(self.doc)
+        doc["rows"] = [row for row in doc["rows"] if row[0] != header]
+        current = leaves_for(doc, static)
+        before = dict(current)
+        del before[seed]
+        doc["transition"] = {
+            "before_shape_sha256": R.digest(R.shape_bytes(shape(before))),
+            "current_shape_sha256": R.digest(R.shape_bytes(shape(current))),
+            "added": [seed], "removed": [], "mode_changes": [],
+        }
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
+                         "62d85066ee8c675cf8d1f7acab241501f1e3048fdcb68c3f12f9454893423973")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
+                         "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475")
+        for path in (self.gate_role, "LICENSING.md", self.policy_role,
+                     "tools/ci/test_clang_public_push_gate.py", ".github/workflows/clang-fs-l0-configuration.yml"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
+        self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",6,True))
+        self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),1)
+        self.assertIn([seed, "ENROLLED_TRANSITION"], result["roster"])
+
+    def test_exact_h8_header_policy_enrollment_transition(self):
+        header = M.H8_HEADER_ADDITIONS[0]
         before = dict(self.base)
-        for p in self.doc["transition"]["added"]:
-            del before[p]
+        self.assertEqual(self.doc["transition"]["added"], [header])
+        del before[header]
         current = self.content_change(self.gate_role, "LICENSING.md", self.policy_role,
-                                      "tools/ci/test_clang_public_push_gate.py",
+                                      "tools/ci/test_clang_public_push_route.py",
                                       ".github/workflows/clang-fs-l0-configuration.yml")
         result = self.classify(current, before)
         self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",6,True))
         self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),1)
-        self.assertIn(["src/fixed_file_carrier_seed.cpp", "ENROLLED_TRANSITION"], result["roster"])
+        self.assertIn([header, "ENROLLED_TRANSITION"], result["roster"])
+        self.assertEqual(self.classify(self.content_change(header))["roster"], [[header, "MATERIAL"]])
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))

@@ -74,8 +74,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (41810, "d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "cd0dda175a8e806144215ab6bb9f4076052b9257a796402f09d1fdd9ccde3e0d"),
+              "tools/ci/clang_known_calibration.py": (41810, "ec43c70f7097372142d36096a4136fbc1eb327e2899d23e7a4cffb40e0c45c9f"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "ddc2ac8ecb72887dcd09c063d49a1fdc37192b52d3bdfad9051a8224a6abb407"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -105,7 +105,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e"
+          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "ec43c70f7097372142d36096a4136fbc1eb327e2899d23e7a4cffb40e0c45c9f"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
