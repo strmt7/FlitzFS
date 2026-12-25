@@ -1,12 +1,14 @@
-# Explicit stock Dokan H2 hosted qualification. No owner OS action or
+# Explicit stock Dokan H2/H3 hosted qualification. No owner OS action or
 # driver-security change; only this fresh public hosted VM and synthetic VHD.
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$ExpectedHead)
+param([Parameter(Mandatory=$true)][string]$ExpectedHead,
+      [ValidateSet('h2','h3')][string]$QualificationSuite='h2')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $phase = 'entry'
+$suiteTag = $QualificationSuite.ToUpperInvariant()
 $failure = $null
 $failureCode = 0
 $vhdPath = $null
@@ -213,7 +215,9 @@ function StockDriver {
              $driver.PathName -iin @('C:\Windows\System32\drivers\dokan2.sys','\SystemRoot\System32\drivers\dokan2.sys','System32\drivers\dokan2.sys'))
 }
 try {
-    Require ($ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
+    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3') -and
+             $env:FLITZ_P0_SUITE -ceq $QualificationSuite -and
+             $ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
              $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
              $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
              $env:GITHUB_SHA -ceq $ExpectedHead -and $env:GITHUB_WORKFLOW_SHA -ceq $ExpectedHead -and
@@ -529,7 +533,8 @@ try {
     $guid = ([Guid]$identifier).ToString('B')
     $offsetText = $offset.ToString([Globalization.CultureInfo]::InvariantCulture)
     $lengthText = $length.ToString([Globalization.CultureInfo]::InvariantCulture)
-    & $exe '--hosted-owned-h2' $work $volumePath $guid $offsetText $lengthText
+    $nativeSuite = if ($QualificationSuite -ceq 'h3') { '--hosted-owned-h3' } else { '--hosted-owned-h2' }
+    & $exe $nativeSuite $work $volumePath $guid $offsetText $lengthText
     Require ($LASTEXITCODE -eq 0)
     Require (-not (Test-Path -LiteralPath $vhdPath) -and
              (PinRegular $exe (64*1024*1024)).SHA256 -ceq $exePin.SHA256 -and
@@ -549,7 +554,7 @@ try {
     }
 }
 if ($null -ne $failure -or $phase -cne 'complete') {
-    [Console]::WriteLine("FLITZ_P0_DOKAN_H2_OUTER state=HOLD stage=$failure hresult=$failureCode")
+    [Console]::WriteLine("FLITZ_P0_DOKAN_${suiteTag}_OUTER state=HOLD stage=$failure hresult=$failureCode")
     exit 78
 }
-[Console]::WriteLine('FLITZ_P0_DOKAN_H2_OUTER state=PASS source=EXACT normal_stock=YES no_owner_host=YES retail=UNASSESSED')
+[Console]::WriteLine("FLITZ_P0_DOKAN_${suiteTag}_OUTER state=PASS source=EXACT normal_stock=YES no_owner_host=YES retail=UNASSESSED")

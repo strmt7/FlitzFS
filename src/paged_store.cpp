@@ -1946,7 +1946,7 @@ struct PagedObjectStoreWriter::Impl {
   detail::StoreCodecEncoder encoder;
   std::uint64_t append_floor=0,obsolete_bytes=0;
   bool poisoned=false;
-  std::shared_ptr<const void> owner=std::make_shared<const unsigned char>(0);
+  std::shared_ptr<const void> owner=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
   std::shared_ptr<PagedReaderPins> readers;
   mutable std::weak_ptr<const void> pending_rebuild;
   mutable std::shared_ptr<PayloadRepairQueue> payload_repairs;
@@ -1964,7 +1964,7 @@ struct PagedObjectStoreWriter::Impl {
 struct PagedObjectStoreWriter::Rewrite::Impl {
   State original;
   std::weak_ptr<const void> owner;
-  std::shared_ptr<const void> reservation=std::make_shared<const unsigned char>(0);
+  std::shared_ptr<const void> reservation=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
   std::unique_ptr<PagedObjectStoreWriter::Impl> target;
   Rebuild build;
   Bytes replacement;
