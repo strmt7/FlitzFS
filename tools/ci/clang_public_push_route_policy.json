@@ -892,6 +892,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/STORE_PRIVACY_READINESS.md",
+      "100644",
+      "DOC_ONLY"
+    ],
+    [
       "docs/STORE_RESUME_AND_INTERRUPTION.md",
       "100644",
       "DOC_ONLY"
@@ -6847,6 +6852,11 @@
       "MATERIAL"
     ],
     [
+      "src/windows/fixed_carrier_worker_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/windows/gpu_budget.cpp",
       "100644",
       "MATERIAL"
@@ -9593,15 +9603,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
-    "current_shape_sha256": "6ecca6a8bac2a15020994bd0008777cbb9f2931f63f2faa71f2a63001a22f46b",
+    "before_shape_sha256": "6ecca6a8bac2a15020994bd0008777cbb9f2931f63f2faa71f2a63001a22f46b",
+    "current_shape_sha256": "73dad37cffd86f247714ede8f08465efabe3b8b31dcb838fabc2f256df85422b",
     "added": [
-      ".github/workflows/p0-fixed-carrier-detached-group.yml",
-      "include/flitz/commerce/store_entitlement_gate.hpp",
-      "tests/commerce/CMakeLists.txt",
-      "tests/commerce/README.md",
-      "tests/store_entitlement_gate_tests.cpp",
-      "tools/ci/qualify_hosted_detached_group.py"
+      "docs/STORE_PRIVACY_READINESS.md",
+      "src/windows/fixed_carrier_worker_transport.hpp"
     ],
     "removed": [],
     "mode_changes": []

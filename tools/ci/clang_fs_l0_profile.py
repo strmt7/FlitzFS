@@ -19,6 +19,7 @@ STANDALONE_AUTHORITY = (
     ("tests/commerce/CMakeLists.txt", "cmake"),
     ("tests/store_entitlement_gate_tests.cpp", "potential-TU"),
 )
+WORKER_TRANSPORT_HEADER_AUTHORITY = ("src/windows/fixed_carrier_worker_transport.hpp",)
 
 
 def need(ok, reason):
@@ -268,10 +269,11 @@ def verify_current_configured(capture, reference_raw, static_raw, observation, m
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
     static = material_gate.decode_static(static_raw)
     standalone = tuple(tuple(row) for row in static["configuration"].get("standalone_additions", []))
-    return _verify_configured(capture, doc, cache, observation["bodies"], standalone)
+    worker_transport = tuple(static["configuration"].get("worker_transport_header_additions", []))
+    return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport)
 
 
-def _verify_configured(capture, doc, cache, source_material, standalone_authority=()):
+def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=()):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -280,6 +282,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     configured_tu = counts["configuredDistinctTU"]
     configured_targets = counts["configuredTargets"]
     need(standalone_authority in ((), STANDALONE_AUTHORITY), "exact standalone material authority")
+    need(worker_transport_authority in ((), WORKER_TRANSPORT_HEADER_AUTHORITY)
+         and (not worker_transport_authority or standalone_authority == STANDALONE_AUTHORITY),
+         "exact worker transport header authority")
     expected_not_configured = 89 if standalone_authority else 88
     need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
          and configured_targets == 107 and counts["notConfiguredTU"] == expected_not_configured,
@@ -289,17 +294,27 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
+        expected_material = 475 if worker_transport_authority else 474
+        expected_sources = 455 if worker_transport_authority else 454
+        expected_headers = 208 if worker_transport_authority else 207
+        expected_staged = 454 if worker_transport_authority else 453
         need(configured_rows == 166 and configured_tu == 158
-             and counts["material"] == 474 and counts["sourceRoles"] == 454
-             and counts["potentialTU"] == 247 and counts["headers"] == 207
-             and counts["stagedConventional"] == 453 and counts["stagedConventionalMissing"] == 1
+             and counts["material"] == expected_material and counts["sourceRoles"] == expected_sources
+             and counts["potentialTU"] == 247 and counts["headers"] == expected_headers
+             and counts["stagedConventional"] == expected_staged and counts["stagedConventionalMissing"] == 1
              and counts["cmakeRoles"] == 8 and counts["stagedCmake"] == 6
              and all(path in enrolled and path not in configured
                      and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
                      for path, kind in standalone_authority), "standalone material-only geometry")
+        if worker_transport_authority:
+            need(all(path in enrolled and path not in configured and conventional.get(path) == "header"
+                     for path in worker_transport_authority), "worker transport header material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
+    if not worker_transport_authority:
+        need(not any(path in source_material for path in WORKER_TRANSPORT_HEADER_AUTHORITY),
+             "worker transport header without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")

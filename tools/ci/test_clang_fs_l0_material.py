@@ -122,8 +122,17 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def historical_v4(self):
+    def historical_v5(self):
         prior = json.loads(REAL_STATIC)
+        path = M.H9B_HEADER_ADDITIONS[0]
+        prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v5"
+        del prior["configuration"]["worker_transport_header_additions"]
+        for role in ("material", "conventional"):
+            prior[role] = [row for row in prior[role] if row[0] != path]
+        return prior
+
+    def historical_v4(self):
+        prior = self.historical_v5()
         paths = {path for path, _ in M.STANDALONE_ADDITIONS}
         prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v4"
         del prior["configuration"]["standalone_additions"]
@@ -141,10 +150,10 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 474)
-        self.assertEqual(doc["counts"]["sourceRoles"], 454)
+        self.assertEqual(doc["counts"]["material"], 475)
+        self.assertEqual(doc["counts"]["sourceRoles"], 455)
         self.assertEqual(doc["counts"]["potentialTU"], 247)
-        self.assertEqual(doc["counts"]["headers"], 207)
+        self.assertEqual(doc["counts"]["headers"], 208)
         self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
         self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
@@ -158,6 +167,14 @@ class MaterialTests(unittest.TestCase):
         for path, kind in M.STANDALONE_ADDITIONS:
             roster = doc["cmakeCensus"] if kind == "cmake" else doc["sourceCensus"]
             self.assertEqual(sum(row[0] == path for row in roster), 1)
+
+    def test_historical_v5_graph_and_material_counts_are_unchanged(self):
+        args = self.compose_fixture(self.historical_v5())
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual([doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                         "headers", "configuredRows", "configuredTargets", "configuredDistinctTU",
+                         "notConfiguredTU", "cmakeRoles")], [474, 454, 247, 207, 166, 107, 158, 89, 8])
 
     def test_historical_v4_graph_and_material_counts_are_unchanged(self):
         args = self.compose_fixture(self.historical_v4())
@@ -197,7 +214,7 @@ class MaterialTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "manifest recomputation"):
             M.compose_current_policy(*args[:2], args[2] + b"\n", *args[3:])
         for path in ("tests/hosted_fixed_vhd_matrix.hpp", M.H8_HEADER_ADDITIONS[0],
-                     *(p for p, _ in M.STANDALONE_ADDITIONS)):
+                     M.H9B_HEADER_ADDITIONS[0], *(p for p, _ in M.STANDALONE_ADDITIONS)):
             bodies = dict(args[-1])
             bodies.pop(path)
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "body closure"):
@@ -205,10 +222,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 474)
-        self.assertEqual(len(p["conventional"]), 454)
+        self.assertEqual(len(p["material"]), 475)
+        self.assertEqual(len(p["conventional"]), 455)
         self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 247)
-        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 207)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 208)
         self.assertEqual(len(p["cmake"]), 8)
         self.assertEqual(len(p["fixed"]), 18)
         self.assertEqual(set(p["excluded"]), {
@@ -221,6 +238,9 @@ class MaterialTests(unittest.TestCase):
         self.assertTrue(all(r[1] == "100644" for r in p["material"].values()))
         self.assertEqual(p["configuration"]["header_additions"], M.H8_HEADER_ADDITIONS)
         self.assertEqual(p["material"][M.H8_HEADER_ADDITIONS[0]],
+                         ("header", "100644", "current-native-body"))
+        self.assertEqual(p["configuration"]["worker_transport_header_additions"], M.H9B_HEADER_ADDITIONS)
+        self.assertEqual(p["material"][M.H9B_HEADER_ADDITIONS[0]],
                          ("header", "100644", "current-native-body"))
 
     def test_h8_explicit_header_only_delta(self):
@@ -248,8 +268,8 @@ class MaterialTests(unittest.TestCase):
                 M.decode_static(json.dumps(bad).encode())
 
     def test_standalone_explicit_material_delta_only(self):
-        static = json.loads(REAL_STATIC)
-        p = M.decode_static(REAL_STATIC)
+        static = self.historical_v5()
+        p = M.decode_static(json.dumps(static).encode())
         self.assertEqual(p["configuration"]["standalone_additions"], M.STANDALONE_ADDITIONS)
         for path, kind in M.STANDALONE_ADDITIONS:
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
@@ -277,6 +297,34 @@ class MaterialTests(unittest.TestCase):
                 with self.subTest(path=path, change=change), self.assertRaisesRegex(
                         ValueError, "static standalone addition"):
                     M.decode_static(json.dumps(bad).encode())
+
+    def test_worker_transport_explicit_header_only_delta(self):
+        static = json.loads(REAL_STATIC)
+        path = M.H9B_HEADER_ADDITIONS[0]
+        for kind in ("missing", "extra", "wrong", "both-rows-missing", "both-modes-wrong", "v5-claim"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"]
+            if kind == "missing":
+                cfg["worker_transport_header_additions"].clear()
+            elif kind == "extra":
+                cfg["worker_transport_header_additions"].append("include/foreign.hpp")
+            elif kind == "wrong":
+                cfg["worker_transport_header_additions"][0] = "include/foreign.hpp"
+            elif kind == "both-rows-missing":
+                for role in ("material", "conventional"):
+                    bad[role] = [row for row in bad[role] if row[0] != path]
+            elif kind == "both-modes-wrong":
+                for role in ("material", "conventional"):
+                    next(row for row in bad[role] if row[0] == path)[2] = "100755"
+            else:
+                bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v5"
+                del cfg["worker_transport_header_additions"]
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "static worker transport header addition"):
+                M.decode_static(json.dumps(bad).encode())
+        args = self.compose_fixture()
+        doc = M.compose_current_policy(*args)
+        self.assertIn(path, {row[0] for row in doc["sourceCensus"] if row[1] == "header"})
+        self.assertNotIn(path, {row[1] for row in doc["configured"]})
 
     def test_provision_explicit_graph_delta_only(self):
         static = json.loads(REAL_STATIC)

@@ -9,12 +9,12 @@ import re
 import sys
 import types
 
-GATE_BYTES = 20508
-GATE_SHA = "9bd49e22862abd2223fba5a3f454a9e98eacc3522cd8b614ba8508f30c7ba125"
-MATERIAL_PIN = (24431, "3b0110f2d96140268a8f31c7a8364c9d33bb863861a2346374844b8b63e170f5")
-OBSERVER_PIN = (13632, "36dac47c775f1f66121047af367bdb4f0625d20dc3947ef6cc2567c89f743e82")
-ENROLLMENT_PIN = (69154, "5ef71f583c072ea49b326039ca50492fa35f70e495d7133555841b538bd70610")
-CALIBRATION_PIN = (41810, "83b9fff1d2335f7fc0d8a7ae8f150619800881a64799be82cc650b1ab954c41d")
+GATE_BYTES = 21753
+GATE_SHA = "2151a51e03f98604e27fc966de6a428ae0eae044be9b46768ee8db6f6274d3de"
+MATERIAL_PIN = (25662, "f0750160e0799dc90d79c8b44d76ec552dad859da37d519cf59335585e2f70df")
+OBSERVER_PIN = (13730, "617c8d5859f1393328089521b0caddba9dce01c06a717a2d4c53192f28b772b1")
+ENROLLMENT_PIN = (69401, "69da33bce907834c576f0cdff5fcbc19531c9ee2dfaa76e930ce92f3aae4ad44")
+CALIBRATION_PIN = (41810, "1bf176e51cbec0b16b8f23c062ef572ef05c19bbc154cf907fa2d9caa593d17a")
 
 
 def need(ok):
@@ -83,10 +83,12 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     need(result["selected_rows"] == 166 and result["selected_targets"] == 107
          and result["source_material_bytes"] == doc["counts"]["materialBytes"]
          and result["selected_distinct_tu"] == 158
-         and result["not_configured_tu"] == 89 and result["headers_dependency_coverage_unassessed"] == 207
-         and result["source_material_roles"] == 474
+         and result["not_configured_tu"] == 89 and result["headers_dependency_coverage_unassessed"] == 208
+         and result["source_material_roles"] == 475
          and result["dispositions"]["tests/store_entitlement_gate_tests.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["dispositions"]["include/flitz/commerce/store_entitlement_gate.hpp"]
+             == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
+         and result["dispositions"]["src/windows/fixed_carrier_worker_transport.hpp"]
              == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
          and "tests/commerce/CMakeLists.txt" not in result["dispositions"]
          and result["actors_executed_by_this_gate"] is False
@@ -158,23 +160,45 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     one = "tests/store_entitlement_gate_tests.cpp"
     body = material[one]
     reject(m={**material, one: bytes([body[0] ^ 1]) + body[1:]})
-    forged = copy.deepcopy(doc)
-    for row in forged["configured"]:
-        if row[2] == "cxx":
-            row[1] = one
-            row[3] = "CMakeFiles/" + row[0] + ".dir/" + one + ".o"
-            break
-    bad_capture, _ = synthetic_capture(forged)
-    reject(c=bad_capture)
-    need(refused == 34)
+    def reject_forged_source(path):
+        forged = copy.deepcopy(doc)
+        for row in forged["configured"]:
+            if row[2] == "cxx":
+                row[1] = path
+                row[3] = "CMakeFiles/" + row[0] + ".dir/" + path + ".o"
+                break
+        bad_capture, _ = synthetic_capture(forged)
+        reject(c=bad_capture)
 
-    # Narrow regression of the preceding v4 composition geometry. This is a
-    # synthetic projection of the current held bodies, not historical custody.
-    preceding = copy.deepcopy(doc)
-    preceding["material"] = [row for row in doc["material"] if row[0] not in standalone_paths]
-    preceding["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] not in standalone_paths]
-    preceding["cmakeCensus"] = [row for row in doc["cmakeCensus"] if row[0] not in standalone_paths]
-    preceding_material = {k:v for k,v in material.items() if k not in standalone_paths}
+    reject_forged_source(one)
+    worker = "src/windows/fixed_carrier_worker_transport.hpp"
+    need(gate.WORKER_TRANSPORT_HEADER_AUTHORITY == (worker,))
+    reject(m={k:v for k,v in material.items() if k != worker})
+    body = material[worker]
+    reject(m={**material, worker: bytes([body[0] ^ 1]) + body[1:]})
+    reject_forged_source(worker)
+    need(refused == 37)
+
+    # Reconstruct the preceding v5 and v4 composition geometries from current
+    # held bodies. This is synthetic projection, not historical custody.
+    preceding_v5 = copy.deepcopy(doc)
+    preceding_v5["material"] = [row for row in doc["material"] if row[0] != worker]
+    preceding_v5["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] != worker]
+    preceding_v5_material = {k:v for k,v in material.items() if k != worker}
+    preceding_v5["counts"].update(material=474, materialBytes=sum(len(v) for v in preceding_v5_material.values()),
+                                  sourceRoles=454, potentialTU=247, headers=207, notConfiguredTU=89,
+                                  stagedConventional=453, cmakeRoles=8, stagedCmake=6)
+    previous_v5 = gate._verify_configured(capture, preceding_v5, cache, preceding_v5_material,
+                                         gate.STANDALONE_AUTHORITY)
+    need(previous_v5["source_material_roles"] == 474 and previous_v5["not_configured_tu"] == 89
+         and previous_v5["headers_dependency_coverage_unassessed"] == 207
+         and previous_v5["selected_distinct_tu"] == 158 and worker not in previous_v5["dispositions"])
+
+    preceding = copy.deepcopy(preceding_v5)
+    preceding["material"] = [row for row in preceding_v5["material"] if row[0] not in standalone_paths]
+    preceding["sourceCensus"] = [row for row in preceding_v5["sourceCensus"] if row[0] not in standalone_paths]
+    preceding["cmakeCensus"] = [row for row in preceding_v5["cmakeCensus"] if row[0] not in standalone_paths]
+    preceding_material = {k:v for k,v in preceding_v5_material.items() if k not in standalone_paths}
     preceding["counts"].update(material=471, materialBytes=sum(len(v) for v in preceding_material.values()),
                                sourceRoles=452, potentialTU=246, headers=206, notConfiguredTU=88,
                                stagedConventional=451, cmakeRoles=7, stagedCmake=5)
@@ -184,12 +208,27 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
          and previous["selected_distinct_tu"] == 158)
     for authority in ((), gate.STANDALONE_AUTHORITY[:-1]):
         try:
-            gate._verify_configured(capture, doc, cache, material, authority)
+            gate._verify_configured(capture, doc, cache, material, authority,
+                                    gate.WORKER_TRANSPORT_HEADER_AUTHORITY)
         except ValueError:
             refused += 1
         else:
             raise AssertionError("admitted incompatible standalone authority")
-    need(refused == 36)
+    for authority in ((), ("foreign/worker.hpp",), (*gate.WORKER_TRANSPORT_HEADER_AUTHORITY, "foreign/worker.hpp")):
+        try:
+            gate._verify_configured(capture, doc, cache, material, gate.STANDALONE_AUTHORITY, authority)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible worker transport header authority")
+    try:
+        gate._verify_configured(capture, preceding_v5, cache, preceding_v5_material,
+                                gate.STANDALONE_AUTHORITY, gate.WORKER_TRANSPORT_HEADER_AUTHORITY)
+    except ValueError:
+        refused += 1
+    else:
+        raise AssertionError("admitted v6 authority in preceding v5 geometry")
+    need(refused == 43)
 
     # Fabricated tracked-tree records use actual independently enrolled source
     # identities. This tests the metadata join, not a live Git process.
@@ -200,7 +239,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 454 and got["cmake"] == 8 and got["material"] == 474
+    need(got["conventional"] == 455 and got["cmake"] == 8 and got["material"] == 475
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -212,6 +251,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
            tracked.replace(rows["CMakeLists.txt"], rows["CMakeLists.txt"].replace(
                roles["CMakeLists.txt"][1].encode(), b"0"*40, 1), 1)]
     bad.extend(tracked.replace(rows[path], b"", 1) for path in sorted(standalone_paths))
+    bad.extend((tracked.replace(rows[worker], b"", 1),
+                tracked.replace(rows[worker], rows[worker].replace(b"100644 ", b"120000 ", 1), 1)))
     for candidate in bad:
         try:
             gate.verify_tracked_tree(candidate, doc)
@@ -219,7 +260,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             refused += 1
         else:
             raise AssertionError("admitted incompatible tracked tree")
-    need(refused == 47)
+    need(refused == 56)
     return doc
 
 
@@ -262,9 +303,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=474 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=454 cmake=8 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=89 refused=47"
+          + " material=475 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=455 cmake=8 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=89 refused=56"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
