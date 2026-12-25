@@ -4,7 +4,11 @@
 #include "store_file.hpp"
 #include <bcrypt.h>
 #include <objbase.h>
+// This sole hosted fixture TU instantiates the SDK's named vendor GUID.
+#include <initguid.h>
 #include <virtdisk.h>
+#undef INITGUID
+#include <guiddef.h>
 #include <winioctl.h>
 
 #include <array>
