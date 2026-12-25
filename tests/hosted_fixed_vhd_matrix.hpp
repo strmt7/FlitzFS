@@ -777,7 +777,7 @@ void h5_compact_retired(const fs::path& stage,const fs::path& backing,const Matr
   {
     auto r=resume(destination,cold);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,mountpoint,true);
-    ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
+    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
     matrix_capabilities(volume);
     guest_digest=matrix_cold(volume,ex,sids);
     need(guest_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
@@ -844,7 +844,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
   {
     auto r=resume(backing,bind);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-rw");
-    ConnectedDisk disk(mount.file(),id,false);bind_volume(volume,disk.disk(),offset,length);matrix_capabilities(volume);
+    ConnectedDisk disk(mount.file(),id,false);disk.bind(volume,offset,length);matrix_capabilities(volume);
     matrix_create(MatrixPaths(volume),ex,sids,mount,*r.backing);
     disk.detach();mount.retire("h3-rw");
     need(mount.counters().writes>0&&mount.counters().committed_flush>=7&&!mount.counters().failed_flush,
@@ -857,7 +857,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
     need(cold.sequence==bind.sequence&&cold.generation==bind.generation,"H3 exact accepted cold checkpoint");
     auto r=resume(backing,cold);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
-    ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
+    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
     first_digest=matrix_cold(volume,ex,sids);
     need(first_digest=="ea6d8d599cdf094c7469cb1167538174d53e3c847fa91b2281ee974b86c0ab83",
          "exact first complete cold matrix digest");
@@ -870,7 +870,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
   {
     auto r=resume(backing,bind);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-fault");
-    ConnectedDisk disk(mount.file(),id,false);bind_volume(volume,disk.disk(),offset,length);
+    ConnectedDisk disk(mount.file(),id,false);disk.bind(volume,offset,length);
     const MatrixPaths paths(volume);bool refused=false;DWORD error=ERROR_SUCCESS;
     {
       auto top=matrix_directory(paths.top);matrix_id_equal(top.get(),paths.top,ex.top,MatrixKind::directory);
@@ -893,7 +893,7 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
          cold.generation==accepted.generation,"H3 exact post-fault previously acknowledged checkpoint");
     auto r=resume(backing,cold);auto& carrier=*r.carrier;
     Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
-    ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
+    ConnectedDisk disk(mount.file(),id,true);disk.bind(volume,offset,length);
     fault_digest=matrix_cold(volume,ex,sids);
     need(fault_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
          "exact post-fault complete cold matrix digest");

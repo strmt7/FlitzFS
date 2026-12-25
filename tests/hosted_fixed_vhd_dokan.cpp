@@ -14,6 +14,7 @@
 #include <guiddef.h>
 #include <winioctl.h>
 #include <aclapi.h>
+#include "windows/fixed_carrier_vhd.hpp"
 
 #include <array>
 #include <atomic>
@@ -72,14 +73,104 @@ void need(bool good,const char* why) {
     throw std::runtime_error(why);
   }
 }
-void status(DWORD code,const char* operation) {
-  // Every caller supplies one fixed Virtual Disk API role, never a path.
-  std::cout<<"H2_VIRTUAL_DISK phase="<<phase<<" operation="<<operation
-           <<" code="<<code<<std::endl;
-  if(code!=ERROR_SUCCESS){
-    std::cerr<<"H2_WIN32_REFUSAL phase="<<phase<<" operation="<<operation<<" code="<<code<<"\n";
-    throw std::runtime_error(operation);
+// The maintained controller reports fixed operation and refusal enums only.
+// Existing successful Win32 observations retain their exact prior grammar.
+void vhd_observer(FixedVhdOperation operation,DWORD code,FixedVhdRefusal reason) noexcept {
+  try{
+    const auto name=fixed_vhd_operation_name(operation);
+    if(reason==FixedVhdRefusal::none||reason==FixedVhdRefusal::api){
+      std::cout<<"H2_VIRTUAL_DISK phase="<<phase<<" operation="<<name<<" code="<<code<<std::endl;
+      if(code!=ERROR_SUCCESS)
+        std::cerr<<"H2_WIN32_REFUSAL phase="<<phase<<" operation="<<name<<" code="<<code<<"\n";
+    }else{
+      std::cerr<<"H8_VHD_REFUSAL phase="<<phase<<" operation="<<name<<" code="<<code
+               <<" reason="<<static_cast<unsigned>(reason)<<std::endl;
+    }
+  }catch(...){}
+}
+// Hosted inert directed controls. All prospective paths are absent under the
+// exact owned stage, and every refusal is expected before a stock VHD call.
+enum class H8Attempt { open, attach, detach, close_probe, bind };
+struct H8InertRow {
+  FixedVhdOperation operation{};
+  DWORD code=0;
+  FixedVhdRefusal reason{};
+};
+struct H8InertAudit {
+  std::array<H8InertRow,2> rows{};
+  std::size_t count=0;
+  unsigned stock_api_observations=0;
+  bool overflow=false;
+};
+thread_local H8InertAudit* h8_inert_audit=nullptr;
+void h8_inert_observer(FixedVhdOperation operation,DWORD code,FixedVhdRefusal reason) noexcept {
+  auto* audit=h8_inert_audit;
+  if(!audit)return;
+  if(reason==FixedVhdRefusal::none||reason==FixedVhdRefusal::api)++audit->stock_api_observations;
+  if(audit->count==audit->rows.size()){audit->overflow=true;return;}
+  audit->rows[audit->count++]={operation,code,reason};
+}
+void h8_preflight_refusals(const fs::path& stage,const GUID& id,std::wstring_view volume,
+                          std::uint64_t offset,std::uint64_t length) {
+  using Role=FixedVhdRole;
+  using Op=FixedVhdOperation;
+  using Why=FixedVhdRefusal;
+  const auto absent=stage/L"mount-rw";
+  const auto carrier=absent/L"carrier.vhd";
+  const auto stock=absent/L"authored-empty-fixed.vhd";
+  const FixedVhdGeometry expected{id,image_bytes,512};
+  struct Trial {
+    fs::path path;
+    Role role;
+    FixedVhdGeometry geometry;
+    H8Attempt attempt;
+    Op operation;
+    Why reason;
+  };
+  const std::array<Trial,9> trials{{
+    {carrier,Role::carrier,expected,H8Attempt::attach,Op::attach,Why::state},
+    {carrier,Role::carrier,expected,H8Attempt::detach,Op::detach,Why::state},
+    {stock,Role::detached_stock_probe,expected,H8Attempt::close_probe,Op::close_probe,Why::state},
+    {carrier,Role::carrier,expected,H8Attempt::bind,Op::volume,Why::state},
+    {absent/L"not-carrier.vhd",Role::carrier,expected,H8Attempt::open,Op::open,Why::path},
+    {carrier,Role::carrier,{GUID_NULL,image_bytes,512},H8Attempt::open,Op::identifier,Why::identity},
+    {carrier,Role::carrier,{id,image_bytes,4096},H8Attempt::open,Op::geometry,Why::geometry},
+    {carrier,Role::carrier,{id,image_bytes+1,512},H8Attempt::open,Op::geometry,Why::geometry},
+    {stock,static_cast<Role>(255),expected,H8Attempt::open,Op::open,Why::path}
+  }};
+  for(const auto& trial:trials){
+    H8InertAudit audit;
+    need(h8_inert_audit==nullptr,"H8 isolated inert observer");
+    struct ResetAudit { ~ResetAudit(){h8_inert_audit=nullptr;} } reset_audit;
+    h8_inert_audit=&audit;
+    FixedVhdConnection connection(trial.path,trial.role,trial.geometry,true,h8_inert_observer);
+    need(connection.state()==FixedVhdState::fresh,"H8 initial fresh state");
+    const auto refusal=[&](auto&& operation,Op expected_op,Why expected_reason){
+      bool exact=false;
+      try{operation();}
+      catch(const FixedVhdError& e){
+        exact=e.operation()==expected_op&&e.reason()==expected_reason&&e.code()==ERROR_INVALID_DATA;
+      }
+      need(exact&&connection.state()==FixedVhdState::unknown,"H8 exact sticky refusal");
+    };
+    refusal([&]{
+      switch(trial.attempt){
+        case H8Attempt::open:connection.open();break;
+        case H8Attempt::attach:connection.attach();break;
+        case H8Attempt::detach:connection.detach();break;
+        case H8Attempt::close_probe:connection.close_probe();break;
+        case H8Attempt::bind:connection.bind_ntfs(volume,offset,length,L"FLITZP0");break;
+      }
+    },trial.operation,trial.reason);
+    refusal([&]{connection.open();},Op::open,Why::state);
+    need(!audit.overflow&&audit.count==2&&audit.stock_api_observations==0&&
+         audit.rows[0].operation==trial.operation&&audit.rows[0].code==ERROR_INVALID_DATA&&
+         audit.rows[0].reason==trial.reason&&audit.rows[1].operation==Op::open&&
+         audit.rows[1].code==ERROR_INVALID_DATA&&audit.rows[1].reason==Why::state,
+         "H8 exact two semantic refusal rows with no stock API observation");
   }
+  std::cout<<"H8_INERT_ADMISSION state=PASS cases=9 attempts=18 stock_api_observations=0"
+           <<" sticky_unknown=YES mount=NO"<<std::endl;
 }
 class Handle final {
  public:
@@ -99,7 +190,9 @@ class Handle final {
     need(valid(),"stock probe held handle");
     const auto value=std::exchange(value_,INVALID_HANDLE_VALUE);
     const auto closed=CloseHandle(value)!=FALSE;
-    status(closed?ERROR_SUCCESS:GetLastError(),"CloseHandle-stock-probe");
+    const auto code=closed?ERROR_SUCCESS:GetLastError();
+    vhd_observer(FixedVhdOperation::close_probe,code,closed?FixedVhdRefusal::none:FixedVhdRefusal::api);
+    need(closed,"exact stock probe held file close");
   }
 #endif
  private: HANDLE value_;
@@ -336,25 +429,6 @@ FixedCarrierBinding cold_binding(const fs::path& backing,const FixedCarrierBindi
   return b;
 }
 
-// One exact stock VHD open request and identity check. The ARM64-only
-// differential and the existing carrier attach use this same implementation.
-void open_checked_vhd(Handle& handle,const fs::path& path,const GUID& id,bool read_only) {
-  VIRTUAL_STORAGE_TYPE type{VIRTUAL_STORAGE_TYPE_DEVICE_VHD,VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT};
-  OPEN_VIRTUAL_DISK_PARAMETERS open{};open.Version=OPEN_VIRTUAL_DISK_VERSION_1;
-  open.Version1.RWDepth=OPEN_VIRTUAL_DISK_RW_DEPTH_DEFAULT;
-  HANDLE h=INVALID_HANDLE_VALUE;
-  const auto access=static_cast<VIRTUAL_DISK_ACCESS_MASK>(VIRTUAL_DISK_ACCESS_GET_INFO|VIRTUAL_DISK_ACCESS_DETACH|
-       (read_only?VIRTUAL_DISK_ACCESS_ATTACH_RO:VIRTUAL_DISK_ACCESS_ATTACH_RW));
-  status(OpenVirtualDisk(&type,path.c_str(),access,OPEN_VIRTUAL_DISK_FLAG_NONE,&open,&h),"OpenVirtualDisk");
-  handle.reset(h);
-  GET_VIRTUAL_DISK_INFO info{};info.Version=GET_VIRTUAL_DISK_INFO_IDENTIFIER;
-  ULONG extent=sizeof(info);
-  status(GetVirtualDiskInformation(handle.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-identifier");
-  need(IsEqualGUID(id,info.Identifier),"exact stock VHD identifier");
-  info={};info.Version=GET_VIRTUAL_DISK_INFO_SIZE;extent=sizeof(info);
-  status(GetVirtualDiskInformation(handle.get(),&extent,&info,nullptr),"GetVirtualDiskInformation-size");
-  need(info.Size.VirtualSize==image_bytes&&info.Size.SectorSize==512,"exact stock VHD geometry");
-}
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
 // An open-only control on the exact already-detached ordinary seed file.
 // Never AttachVirtualDisk, write, or rename the stock seed here.
@@ -376,9 +450,9 @@ SeedStamp probe_ordinary_stock_vhd(const fs::path& path,const GUID& id,const std
   phase="arm64-stock-seed-before-open";
   const auto before=observe_stock_seed(path,expected);
   phase="arm64-stock-seed-open-only";
-  Handle stock;
-  open_checked_vhd(stock,path,id,false);
-  stock.close_probe();
+  FixedVhdConnection stock(path,FixedVhdRole::detached_stock_probe,{id,image_bytes,512},false,vhd_observer);
+  stock.open();stock.close_probe();
+  need(stock.state()==FixedVhdState::retired,"exact stock probe connection retired");
   phase="arm64-stock-seed-after-open";
   const auto after=observe_stock_seed(path,expected);
   need(same(before,after),"unchanged ordinary stock VHD after open-only");
@@ -451,72 +525,30 @@ bool observe_carrier_volume(const fs::path& carrier,bool read_only,unsigned atte
 }
 #endif
 
+// The original hosted actor keeps ownership of the exact provider
+// mount/callback lifetime. The maintained internal control owns only the
+// stock nonpermanent VHD handle and bound volume, with no raw disk access.
 class ConnectedDisk final {
  public:
-  ConnectedDisk(const fs::path& path,const GUID& id,bool read_only) {
-    open_checked_vhd(handle_,path,id,read_only);
-    ATTACH_VIRTUAL_DISK_PARAMETERS attach{};attach.Version=ATTACH_VIRTUAL_DISK_VERSION_1;
-    const auto flags=static_cast<ATTACH_VIRTUAL_DISK_FLAG>(ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER|
-         (read_only?ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY:0));
-    status(AttachVirtualDisk(handle_.get(),nullptr,flags,0,&attach,nullptr),"AttachVirtualDisk");
-    attached_=true;
-    std::array<wchar_t,256> path_buffer{};
-    ULONG bytes=sizeof(path_buffer);
-    status(GetVirtualDiskPhysicalPath(handle_.get(),&bytes,path_buffer.data()),"GetVirtualDiskPhysicalPath");
-    constexpr std::wstring_view prefix=L"\\\\.\\PhysicalDrive";
-    std::wstring_view actual(path_buffer.data());
-    need(actual.starts_with(prefix)&&actual.size()>prefix.size()&&actual.size()<=prefix.size()+10,"own disk role");
-    std::uint64_t value=0;
-    for(auto c:actual.substr(prefix.size())){
-      need(c>=L'0'&&c<=L'9',"disk number");
-      value=value*10+static_cast<unsigned>(c-L'0');
-      need(value<=std::numeric_limits<DWORD>::max(),"disk number bound");
-    }
-    need(value>0,"not system disk zero");
-    disk_=static_cast<DWORD>(value);
+  ConnectedDisk(const fs::path& path,const GUID& id,bool read_only)
+      :connection_(path,FixedVhdRole::carrier,{id,image_bytes,512},read_only,vhd_observer){
+    connection_.open();connection_.attach();
+    need(connection_.state()==FixedVhdState::attached,"exact stock VHD attachment");
   }
   ConnectedDisk(const ConnectedDisk&)=delete;
   ConnectedDisk& operator=(const ConnectedDisk&)=delete;
-  ~ConnectedDisk()=default; // Nonpermanent attachment is owned by the handle.
-  DWORD disk()const noexcept{return disk_;}
-  void detach(){
-    need(attached_,"own attachment");
-    status(DetachVirtualDisk(handle_.get(),DETACH_VIRTUAL_DISK_FLAG_NONE,0),"DetachVirtualDisk");
-    attached_=false;
-    handle_.reset();
+  ~ConnectedDisk()=default;
+  void bind(const std::wstring& path,std::uint64_t offset,std::uint64_t length){
+    connection_.bind_ntfs(path,offset,length,L"FLITZP0");
+    need(connection_.state()==FixedVhdState::attached,"exact bound stock VHD attachment");
   }
- private: Handle handle_; DWORD disk_=0; bool attached_=false;
+  void detach(){
+    connection_.detach();
+    need(connection_.state()==FixedVhdState::retired,"exact explicit stock VHD retirement");
+  }
+ private: FixedVhdConnection connection_;
 };
 
-// Deliberately no generic volume or drive enumeration.
-void bind_volume(const std::wstring& path,DWORD disk,std::uint64_t offset,std::uint64_t length) {
-  need(path.starts_with(L"\\\\?\\Volume{")&&path.size()==49&&path.substr(path.size()-2)==L"}\\","exact volume GUID path");
-  GUID volume_id{};
-  need(CLSIDFromString(path.substr(10,38).c_str(),&volume_id)==S_OK&&!IsEqualGUID(volume_id,GUID_NULL),"canonical volume GUID");
-  const auto no_slash=path.substr(0,path.size()-1);
-  const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(15);
-  for(;;){
-    Handle volume(CreateFileW(no_slash.c_str(),0,FILE_SHARE_READ|FILE_SHARE_WRITE,
-        nullptr,OPEN_EXISTING,0,nullptr));
-    if(volume.valid()){
-      VOLUME_DISK_EXTENTS extents{};DWORD got=0;
-      if(DeviceIoControl(volume.get(),IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,nullptr,0,
-              &extents,sizeof(extents),&got,nullptr)){
-        need(got>=sizeof(extents)&&extents.NumberOfDiskExtents==1&&extents.Extents[0].DiskNumber==disk&&
-             extents.Extents[0].StartingOffset.QuadPart>=0&&extents.Extents[0].ExtentLength.QuadPart>0&&
-             static_cast<std::uint64_t>(extents.Extents[0].StartingOffset.QuadPart)==offset&&
-             static_cast<std::uint64_t>(extents.Extents[0].ExtentLength.QuadPart)==length,"exact attached synthetic volume extent");
-        std::array<wchar_t,128> label{},filesystem{};
-        need(GetVolumeInformationW(path.c_str(),label.data(),static_cast<DWORD>(label.size()),nullptr,nullptr,nullptr,
-             filesystem.data(),static_cast<DWORD>(filesystem.size()))&&std::wstring_view(label.data())==L"FLITZP0"&&
-             std::wstring_view(filesystem.data())==L"NTFS","exact inner NTFS volume");
-        return;
-      }
-    }
-    need(std::chrono::steady_clock::now()<until,"bound volume publication");
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
-  }
-}
 Bytes initial_payload(){
   Bytes b(69633);
   for(std::size_t i=0;i<b.size();++i)b[i]=static_cast<std::byte>((i*73+19)&255U);
@@ -1159,6 +1191,8 @@ int wmain(int argc,wchar_t** argv){
     need(GetDiskFreeSpaceExW(stage.c_str(),&available,nullptr,nullptr)&&available.QuadPart>=3ULL*1024*1024*1024,
          "bounded physical fixture reserve");
     need(store_zstd_available()&&store_zstd_version()==10600&&store_lz4_available(),"same qualified current codecs");
+    phase="h8-inert-admission";
+    h8_preflight_refusals(stage,id,volume,offset,length);
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
     const auto proven_seed=probe_ordinary_stock_vhd(seed,id,ascii(hashtext));
 #endif
@@ -1236,7 +1270,7 @@ int wmain(int argc,wchar_t** argv){
       auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-rw");
       ConnectedDisk disk(mount.file(),id,false);
-      bind_volume(volume,disk.disk(),offset,length);
+      disk.bind(volume,offset,length);
       {
         auto file=guest_open(volume,true);need(file.valid(),"owned guest open");
         verify_guest(file.get(),expected);
@@ -1277,7 +1311,7 @@ int wmain(int argc,wchar_t** argv){
       auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-cold",true);
       ConnectedDisk disk(mount.file(),id,true);
-      bind_volume(volume,disk.disk(),offset,length);
+      disk.bind(volume,offset,length);
       {auto file=guest_open(volume,false);need(file.valid(),"cold guest open");verify_guest(file.get(),expected);}
       disk.detach();mount.retire("cold");
       need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only guest did not mutate");
@@ -1290,7 +1324,7 @@ int wmain(int argc,wchar_t** argv){
       auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-fault");
       ConnectedDisk disk(mount.file(),id,false);
-      bind_volume(volume,disk.disk(),offset,length);
+      disk.bind(volume,offset,length);
       bool guest_refused=false;
       {
         auto file=guest_open(volume,true);need(file.valid(),"fault guest open");verify_guest(file.get(),expected);
@@ -1319,7 +1353,7 @@ int wmain(int argc,wchar_t** argv){
       auto& carrier=*r.carrier;
       Mount mount(carrier,*r.backing,stage/L"mount-post-fault",true);
       ConnectedDisk disk(mount.file(),id,true);
-      bind_volume(volume,disk.disk(),offset,length);
+      disk.bind(volume,offset,length);
       {auto file=guest_open(volume,false);need(file.valid(),"post-fault guest open");verify_guest(file.get(),expected);}
       disk.detach();mount.retire("post-fault");
       need(mount.counters().writes==0&&mount.counters().failed_flush==0,"read-only post-fault");

@@ -18,21 +18,21 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(24362,"741a3cc2b1c562be1128b0153bfd08e4b0a04ee45b2439ad7c780701e8ebe97c"),
-    "clang_known_calibration.py":(41810,"d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e"),
+    "clang_fs_l0_configure.py":(24448,"aa800a1a23fefe350e1d3c78617685939483b65305ba1d6c70fcac18ddde9239"),
+    "clang_known_calibration.py":(41810,"ec43c70f7097372142d36096a4136fbc1eb327e2899d23e7a4cffb40e0c45c9f"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
     "clang_fs_l0_profile.py":(18814,"61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"),
-    "clang_fs_l0_material.py":(21195,"6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96"),
-    "clang_fs_l0_material_current.py":(13373,"d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e"),
-    "clang_fs_l0_material_enrollment.json":(68337,"55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497"),
+    "clang_fs_l0_material.py":(22376,"0c03e8194b09dd68f473b80ce114b58d7e6074f7bb6c872879671b4f201b8703"),
+    "clang_fs_l0_material_current.py":(13464,"f513ce051d0193a81ab6017b58c7e7204374db23d6858d0be2c36f3d1fa2aecd"),
+    "clang_fs_l0_material_enrollment.json":(68528,"91bdc2602a8a87e9d3783fb52543f4f421473521f8eb5670ae5199f8558469e2"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py":(17015,"f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
-    "clang_public_push_route_policy.json":(200669,"7b4e0813f039ba7843a3dfac5ca586dc1cbb9004fd36d653fbb24f379768ffcb"),
+    "clang_public_push_route_policy.json":(200760,"17cc157bc9181872cd07c7b7313c38522e6b9637026782301394918c7b84a731"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -760,7 +760,7 @@ def main():
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
     print("CLANG_FS_L0_ANALYZER_V2 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
-          +" configured_rows=166 distinct_tu=158 headers_unassessed=205 manifest_sha256="+manifest_pin["sha256"]
+          +f" configured_rows=166 distinct_tu=158 headers_unassessed={policy['counts']['headers']} manifest_sha256="+manifest_pin["sha256"]
           +" product_build=NO repository_coverage=UNASSESSED")
     # Log only the limited public typed route after the private receipt is durable.
     for r in route_records:

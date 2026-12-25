@@ -152,7 +152,8 @@ def validate_static(doc: dict) -> dict:
     _exact_shape(doc, {"schema", "material", "conventional", "cmake",
                        "excluded", "fixed", "configuration"}, "static policy shape")
     need(doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v2",
-                           "flitz-fs-clang-l0-material-enrollment-v3")
+                           "flitz-fs-clang-l0-material-enrollment-v3",
+                           "flitz-fs-clang-l0-material-enrollment-v4")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -216,8 +217,12 @@ def validate_static(doc: dict) -> dict:
          and set(fixed) == {p for p, r in material.items() if r[2] == "fixed-body"},
          "static fixed closure")
     pin_names = {"reference_sha256", "options_sha256", "selection_sha256"}
-    provision = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v3"
-    cfg = _exact_shape(doc["configuration"], pin_names | ({"configured_additions"} if provision else set()),
+    provision = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v3",
+                                  "flitz-fs-clang-l0-material-enrollment-v4")
+    h8_header = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v4"
+    cfg = _exact_shape(doc["configuration"], pin_names
+                       | ({"configured_additions"} if provision else set())
+                       | ({"header_additions"} if h8_header else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -225,6 +230,14 @@ def validate_static(doc: dict) -> dict:
              and material.get(PROVISION_ADDITIONS[0][1]) == ("potential-TU", "100644", "current-native-body")
              and conventional.get(PROVISION_ADDITIONS[0][1]) == ("potential-TU", "100644"),
              "static configured addition")
+    if h8_header:
+        need(cfg["header_additions"] == H8_HEADER_ADDITIONS
+             and material.get(H8_HEADER_ADDITIONS[0]) == ("header", "100644", "current-native-body")
+             and conventional.get(H8_HEADER_ADDITIONS[0]) == ("header", "100644"),
+             "static header addition")
+    else:
+        need(not any(path in material or path in conventional for path in H8_HEADER_ADDITIONS),
+             "static header addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -338,6 +351,10 @@ PROVISION_ADDITIONS = [
 ]
 PROVISION_SELECTION_REFERENCE = {**SELECTION_REFERENCE, "shards": {"size": 21, "rows": 166, "last": 19}}
 
+# H8A enrolls exactly this additional maintained Windows header as current
+# source material. It adds no configured command or analyzed TU.
+H8_HEADER_ADDITIONS = ["src/windows/fixed_carrier_vhd.hpp"]
+
 
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
@@ -347,7 +364,8 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     The caller must separately authenticate the exact fixed v1 reference.
     Nothing from the current checkout can replace the historical graph, selected
     options or explicit enrollment. Only the exact separately enrolled provision
-    addition may extend the prospective graph; actual CMake must still match.
+    addition may extend the prospective graph; the separately enrolled H8A
+    header extends only the material census. Actual CMake must still match.
     """
     verify_manifest(manifest_raw, static_raw, commit_raw, tree_raw, head, tree, bodies)
     static = decode_static(static_raw)
@@ -405,8 +423,11 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          "fixed configured role authority")
     potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
     headers = set(static["conventional"]) - potential
-    need(len(potential) == 245 + delta and len(headers) == 205 and len(potential - selected) == 88
-         and len(observed) == 469 + delta and len(conventional) == 450 + delta and len(cmake) == 7,
+    header_delta = len(static["configuration"].get("header_additions", []))
+    need(len(potential) == 245 + delta and len(headers) == 205 + header_delta
+         and len(potential - selected) == 88
+         and len(observed) == 469 + delta + header_delta
+         and len(conventional) == 450 + delta + header_delta and len(cmake) == 7,
          "current reviewed role conservation")
     return {
         "schema": reference["schema"],

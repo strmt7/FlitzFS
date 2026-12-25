@@ -6832,6 +6832,11 @@
       "MATERIAL"
     ],
     [
+      "src/windows/fixed_carrier_vhd.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/windows/gpu_budget.cpp",
       "100644",
       "MATERIAL"
@@ -9558,10 +9563,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "62d85066ee8c675cf8d1f7acab241501f1e3048fdcb68c3f12f9454893423973",
-    "current_shape_sha256": "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475",
+    "before_shape_sha256": "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475",
+    "current_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
     "added": [
-      "src/fixed_file_carrier_seed.cpp"
+      "src/windows/fixed_carrier_vhd.hpp"
     ],
     "removed": [],
     "mode_changes": []

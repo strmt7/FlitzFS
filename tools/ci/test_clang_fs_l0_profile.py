@@ -11,10 +11,10 @@ import types
 
 GATE_BYTES = 18814
 GATE_SHA = "61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"
-MATERIAL_PIN = (21195, "6d7a12599c3ccd63a1486a2bdf1c51d6f9ed37706ccc2989287215b6ae522d96")
-OBSERVER_PIN = (13373, "d01c76f69abd2e97473eef58da1bcf4fe7b57dd9675488e519c5a39bd552b70e")
-ENROLLMENT_PIN = (68337, "55ff42dffd3131a17cf5e8873c2274aa161a07c0fa2f4d4ee0bf0134ba78f497")
-CALIBRATION_PIN = (41810, "d072d7f04a155358e1866338ca4d7b73eaf709d7a01857bf238bbb183a36567e")
+MATERIAL_PIN = (22376, "0c03e8194b09dd68f473b80ce114b58d7e6074f7bb6c872879671b4f201b8703")
+OBSERVER_PIN = (13464, "f513ce051d0193a81ab6017b58c7e7204374db23d6858d0be2c36f3d1fa2aecd")
+ENROLLMENT_PIN = (68528, "91bdc2602a8a87e9d3783fb52543f4f421473521f8eb5670ae5199f8558469e2")
+CALIBRATION_PIN = (41810, "ec43c70f7097372142d36096a4136fbc1eb327e2899d23e7a4cffb40e0c45c9f")
 
 
 def need(ok):
@@ -83,7 +83,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     need(result["selected_rows"] == 166 and result["selected_targets"] == 107
          and result["source_material_bytes"] == doc["counts"]["materialBytes"]
          and result["selected_distinct_tu"] == 158
-         and result["not_configured_tu"] == 88 and result["headers_dependency_coverage_unassessed"] == 205
+         and result["not_configured_tu"] == 88 and result["headers_dependency_coverage_unassessed"] == 206
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -113,6 +113,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     reject(m={k:v for k,v in material.items() if k != "CMakeLists.txt"})
     reject(m={k:v for k,v in material.items() if k != "tests/test_legacy_migration_compressed.cpp"})
     reject(m={k:v for k,v in material.items() if k != "src/block_iscsi_controlled_authority_v1.hpp"})
+    reject(m={k:v for k,v in material.items() if k != "src/windows/fixed_carrier_vhd.hpp"})
     reject(m={k:v for k,v in material.items() if k != "tests/test_block_iscsi_controlled_authority_v1.cpp"})
     reject(m={**material, "CMakeLists.txt": material["CMakeLists.txt"] + b"\n"})
     reject(m={**material, "extra.cpp": b"x"})
@@ -141,7 +142,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     reject(x=cache.replace(b"FLITZFS_BUILD_HOSTED_DOKAN_CARRIER:BOOL=OFF",
                            b"FLITZFS_BUILD_HOSTED_DOKAN_CARRIER:BOOL=ON"))
     reject(x=cache.replace(b"FLITZFS_DOKAN_SDK:PATH=", b"FLITZFS_DOKAN_SDK:PATH=/foreign"))
-    need(refused == 28)
+    need(refused == 29)
 
     # Fabricated tracked-tree records use actual independently enrolled source
     # identities. This tests the metadata join, not a live Git process.
@@ -152,13 +153,14 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 451 and got["cmake"] == 7 and got["material"] == 470
+    need(got["conventional"] == 452 and got["cmake"] == 7 and got["material"] == 471
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
            tracked + b"100644 blob " + b"0"*40 + b"\tforeign/new.cxx\0",
            tracked.replace(rows[fixture], b"", 1),
            tracked.replace(rows["src/block_iscsi_controlled_authority_v1.hpp"], b"", 1),
+           tracked.replace(rows["src/windows/fixed_carrier_vhd.hpp"], b"", 1),
            tracked.replace(rows[fixture], rows[fixture].replace(b"100644 ", b"120000 ", 1), 1),
            tracked.replace(rows["CMakeLists.txt"], rows["CMakeLists.txt"].replace(
                roles["CMakeLists.txt"][1].encode(), b"0"*40, 1), 1)]
@@ -169,7 +171,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             refused += 1
         else:
             raise AssertionError("admitted incompatible tracked tree")
-    need(refused == 35)
+    need(refused == 37)
     return doc
 
 
@@ -212,9 +214,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=470 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=451 cmake=7 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=88 refused=35"
+          + " material=471 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=452 cmake=7 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=88 refused=37"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
