@@ -248,3 +248,15 @@ the combined application. All applicable third-party and AGPL obligations remain
 
 - [`src/fixed_file_carrier.hpp`](src/fixed_file_carrier.hpp)
 - [`tests/test_fixed_file_carrier.cpp`](tests/test_fixed_file_carrier.cpp)
+
+## Covered standalone hosted fixed-VHD baseline source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included under the notice above. This does not relicense
+Windows APIs or format facts, GitHub-hosted infrastructure/actions, supplied
+software, generated VHD/data/evidence, historical grants, linked or third-party
+components, or the combined application. All applicable third-party and AGPL
+obligations remain.
+
+- [`tools/ci/p0_fixed_vhd_baseline.ps1`](tools/ci/p0_fixed_vhd_baseline.ps1)
+- [`.github/workflows/p0-fixed-vhd-baseline.yml`](.github/workflows/p0-fixed-vhd-baseline.yml)
