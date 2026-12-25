@@ -409,3 +409,36 @@ does not grant rights to the compiler, standard library, Windows or Microsoft
 Store services, or change any other current or historical application/source
 grants, third-party terms or required notices. The corresponding source
 control result alone is not product release qualification.
+
+## Original isolated resident-worker transport substrate
+
+Under the [Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+Efstratios Mitridis makes available only the newly authored copyrightable
+original expression he owns in these exact files:
+
+- `src/windows/fixed_carrier_worker_transport.hpp`
+- The new isolated worker transport controls in `tests/windows_volume_app_tests.cpp`
+
+The scope is limited to the authored fixed anonymous mapping and event
+transport, constrained process-observation fixture, and its directed controls.
+It does not designate a shipping worker, backing-file owner, native mount,
+driver, product activation or Store package. It does not grant rights to the
+compiler, standard library, Windows APIs, BLAKE3 supplier or any other
+third-party component, or change any other current or historical application
+or source grant or required notice.
+
+## First publication of the Store privacy-readiness engineering document
+
+Under the [Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+Efstratios Mitridis makes available only the newly authored, copyrightable
+original expression he owns in this exact documentation file:
+
+- [`docs/STORE_PRIVACY_READINESS.md`](docs/STORE_PRIVACY_READINESS.md)
+
+This designation is confined to that original expression. It grants no rights
+over cited laws, policies, documentation, trademarks, platform services or
+other third-party material, and does not change any existing application,
+source, dependency or historical license or independently granted right.
+The engineering document is not a consumer privacy policy, a statement of
+legal compliance, or an authorization to distribute, sign, publish or release
+an application or activate commerce.

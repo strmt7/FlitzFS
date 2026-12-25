@@ -154,7 +154,8 @@ def validate_static(doc: dict) -> dict:
     need(doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v2",
                            "flitz-fs-clang-l0-material-enrollment-v3",
                            "flitz-fs-clang-l0-material-enrollment-v4",
-                           "flitz-fs-clang-l0-material-enrollment-v5")
+                           "flitz-fs-clang-l0-material-enrollment-v5",
+                           "flitz-fs-clang-l0-material-enrollment-v6")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -220,14 +221,19 @@ def validate_static(doc: dict) -> dict:
     pin_names = {"reference_sha256", "options_sha256", "selection_sha256"}
     provision = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v3",
                                   "flitz-fs-clang-l0-material-enrollment-v4",
-                                  "flitz-fs-clang-l0-material-enrollment-v5")
+                                  "flitz-fs-clang-l0-material-enrollment-v5",
+                                  "flitz-fs-clang-l0-material-enrollment-v6")
     h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
-                                "flitz-fs-clang-l0-material-enrollment-v5")
-    standalone = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v5"
+                                "flitz-fs-clang-l0-material-enrollment-v5",
+                                "flitz-fs-clang-l0-material-enrollment-v6")
+    standalone = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v5",
+                                  "flitz-fs-clang-l0-material-enrollment-v6")
+    worker_header = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v6"
     cfg = _exact_shape(doc["configuration"], pin_names
                        | ({"configured_additions"} if provision else set())
                        | ({"header_additions"} if h8_header else set())
-                       | ({"standalone_additions"} if standalone else set()),
+                       | ({"standalone_additions"} if standalone else set())
+                       | ({"worker_transport_header_additions"} if worker_header else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -253,6 +259,14 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in STANDALONE_ADDITIONS), "static standalone addition")
+    if worker_header:
+        need(cfg["worker_transport_header_additions"] == H9B_HEADER_ADDITIONS
+             and material.get(H9B_HEADER_ADDITIONS[0]) == ("header", "100644", "current-native-body")
+             and conventional.get(H9B_HEADER_ADDITIONS[0]) == ("header", "100644"),
+             "static worker transport header addition")
+    else:
+        need(not any(path in material or path in conventional for path in H9B_HEADER_ADDITIONS),
+             "static worker transport header addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -370,6 +384,9 @@ PROVISION_SELECTION_REFERENCE = {**SELECTION_REFERENCE, "shards": {"size": 21, "
 # source material. It adds no configured command or analyzed TU.
 H8_HEADER_ADDITIONS = ["src/windows/fixed_carrier_vhd.hpp"]
 
+# H9B is one further maintained Windows header, no new configured command.
+H9B_HEADER_ADDITIONS = ["src/windows/fixed_carrier_worker_transport.hpp"]
+
 # Standalone Store entitlement model sources and its independent CMake project
 # add exact material roles, not top-level configured commands or coverage.
 STANDALONE_ADDITIONS = [
@@ -447,7 +464,8 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          "fixed configured role authority")
     potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
     headers = set(static["conventional"]) - potential
-    header_delta = len(static["configuration"].get("header_additions", []))
+    header_delta = (len(static["configuration"].get("header_additions", []))
+                    + len(static["configuration"].get("worker_transport_header_additions", [])))
     standalone = static["configuration"].get("standalone_additions", [])
     standalone_tu = {p for p, k in standalone if k == "potential-TU"}
     standalone_headers = {p for p, k in standalone if k == "header"}

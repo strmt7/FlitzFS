@@ -1,4 +1,5 @@
 #include "volume_controller.hpp"
+#include "fixed_carrier_worker_transport.hpp"
 #include "volume_app_file_list.hpp"
 #include "volume_app_tray.hpp"
 #include "volume_app_credits.hpp"
@@ -562,6 +563,157 @@ class FixtureLegacyAttachment final:public VolumeAttachment {
   bool persistent_;
   VolumeAttachmentState state_=VolumeAttachmentState::empty;
 };
+
+void fixed_worker_transport_tests() {
+  using namespace flitzfs::detail::worker_transport;
+  const auto digest_text=[](const flitzfs::detail::Digest& digest){
+    std::string hex;hex.reserve(64);
+    constexpr std::string_view digits="0123456789abcdef";
+    for(const auto value:digest){const auto x=std::to_integer<unsigned>(value);
+      hex.push_back(digits[x>>4U]);hex.push_back(digits[x&15U]);}
+    return hex;
+  };
+  // Exact stock SHA-256 wrapper known answers, including separate updates.
+  // CNG is not an authentication claim and no provider failure is injected.
+  {
+    Sha256 empty;flitzfs::detail::Digest observed{};
+    require(empty.start()&&empty.finish(observed)&&digest_text(observed)==
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"&&
+        !empty.start()&&!empty.finish(observed),"Worker image empty SHA256 known answer");
+  }
+  {
+    Sha256 segmented;flitzfs::detail::Digest observed{};
+    std::array<unsigned char,1> first{0x61U};
+    std::array<unsigned char,2> last{0x62U,0x63U};
+    require(segmented.start()&&segmented.add(first)&&segmented.add(last)&&segmented.finish(observed)&&
+        digest_text(observed)=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"&&
+        !segmented.start()&&!segmented.add(first)&&!segmented.finish(observed),
+        "Worker image segmented SHA256 known answer");
+  }
+  Attempt a{};a[0]=std::byte{1};a[15]=std::byte{0xE7};
+  const Birth b{123U,0x0102030405060708ULL};
+  const auto p=fixture_payload(Trial::ordinary,Kind::ready);
+  const auto canonical=frame(Kind::ready,a,b,p);
+  require(exact(canonical,Kind::ready,a,b,p),"Worker wire exact fixture");
+  for(std::size_t i=0;i<canonical.size();++i){
+    auto bad=canonical;bad[i]^=std::byte{1};
+    require(!exact(bad,Kind::ready,a,b,p),"Worker wire single-byte corruption admitted");
+  }
+  constexpr std::array<std::size_t,11> fields{0,8,12,16,24,40,44,48,56,60,64};
+  for(auto i:fields){
+    auto bad=canonical;bad[i]^=std::byte{1};seal(bad);
+    require(!exact(bad,Kind::ready,a,b,p),"Worker wire resealed wrong field admitted");
+  }
+  auto other=a;other[3]=std::byte{1};
+  auto wrong_payload=p;wrong_payload[5]^=std::byte{1};
+  require(!exact(canonical,Kind::ready,other,b,p)&&
+      !exact(canonical,Kind::ready,a,Birth{b.pid+1U,b.creation},p)&&
+      !exact(canonical,Kind::ready,a,Birth{b.pid,b.creation+1U},p)&&
+      !exact(canonical,Kind::terminal,a,b,p)&&
+      !exact(frame(Kind::ready,Attempt{},b,p),Kind::ready,Attempt{},b,p)&&
+      !exact(frame(Kind::ready,a,Birth{},p),Kind::ready,a,Birth{},p)&&
+      !exact(canonical,Kind::ready,a,b,wrong_payload),"Worker frame identity refusals");
+  const auto final=frame(Kind::terminal,a,b,fixture_payload(Trial::ordinary,Kind::terminal));
+  Page page{};
+  std::ranges::copy(canonical,page.begin());
+  std::ranges::copy(final,page.begin()+frame_bytes);
+  require(page_exact(page,canonical,final),"Worker page exact fixture");
+  page[64]^=std::byte{1};
+  require(!page_exact(page,canonical,final),"Worker page stale ready admitted");
+  page[64]^=std::byte{1};page.back()=std::byte{1};
+  require(!page_exact(page,canonical,final),"Worker page unexpected tail admitted");
+  constexpr std::array malformed{L"",L"0",L"01",L"-1",L"+17",L"17x",
+      L"18446744073709551615",L"18446744073709551616"};
+  for(auto value:malformed)require(!parse_handle(value),"Worker handle lexical refusal");
+  require(parse_handle(L"4096")==std::optional<HANDLE>{reinterpret_cast<HANDLE>(std::uintptr_t{4096})},
+      "Worker handle exact lexical fixture");
+
+  // Actual separate synthetic child processes. Each case must naturally
+  // retire before this isolated fixture constructs the next independent
+  // case. This is not a successor or recovery permission for a failed
+  // product-storage attempt. No parent TerminateProcess or exit inference.
+  const auto awaited=[](Supervisor& owner,State pending) {
+    const auto start=GetTickCount64();
+    while(owner.poll()==pending&&GetTickCount64()-start<6000U)Sleep(5U);
+    require(owner.state()!=pending,"Worker transport observation deadline");
+  };
+  std::array<Attempt,trial_roles.size()> attempts{};
+  std::size_t cases=0,passed=0,holds=0,stops=0,exited=0;
+  std::uint64_t image_bytes=0;flitzfs::detail::Digest image_sha{};
+  for(const auto role:trial_roles){
+    Supervisor owner;
+    require(owner.start(role)&&owner.state()==State::waiting_ready&&owner.refusal()==Refusal::none,
+        "Worker transport exact launch/admission");
+    require(nonzero(owner.attempt())&&
+        std::find(attempts.begin(),attempts.begin()+static_cast<std::ptrdiff_t>(cases),owner.attempt())==
+          attempts.begin()+static_cast<std::ptrdiff_t>(cases),"Worker attempt not fresh");
+    attempts[cases++]=owner.attempt();
+    if(!image_bytes){image_bytes=owner.image_extent();image_sha=owner.image_digest();}
+    require(image_bytes>0&&image_bytes<=max_image_bytes&&nonzero(image_sha)&&
+        owner.image_extent()==image_bytes&&owner.image_digest()==image_sha,
+        "Worker held image changed across independent attempts");
+    awaited(owner,State::waiting_ready);
+    const bool ready_invalid=(role==Trial::bad_ready_attempt||role==Trial::bad_ready_birth||
+                              role==Trial::bad_ready_digest);
+    if(ready_invalid||role==Trial::early_terminal){
+      require(owner.state()==State::unknown&&owner.refusal()==
+          (ready_invalid?Refusal::ready_frame:Refusal::early_terminal)&&!owner.request_stop(),
+          "Worker invalid READY/early terminal admission");
+    }else{
+      require(owner.state()==State::ready&&owner.request_stop()&&owner.state()==State::waiting_terminal,
+          "Worker single cooperative stop admission");
+      ++stops;
+      require(!owner.request_stop()&&owner.state()==State::waiting_terminal,
+          "Worker duplicate stop changed transport");
+      awaited(owner,State::waiting_terminal);
+    }
+    const bool success=role==Trial::ordinary||role==Trial::late_exit;
+    if(success){
+      require(owner.state()==State::retired&&owner.refusal()==Refusal::none,
+          "Worker complete terminal snapshot refused");
+      if(role==Trial::late_exit)
+        require(owner.terminal_pending_seen(),"Worker terminal event falsely equated with process exit");
+      const auto terminal=owner.take_terminal();
+      require(terminal&&terminal->attempt==owner.attempt()&&terminal->worker.pid&&
+          terminal->worker.pid!=GetCurrentProcessId()&&terminal->worker.creation&&
+          nonzero(terminal->final_page)&&terminal->exit_code==0&&!owner.take_terminal(),
+          "Worker exact one-shot terminal receipt");
+      ++passed;
+    }else{
+      Refusal expected=Refusal::terminal_frame;
+      if(ready_invalid)expected=Refusal::ready_frame;
+      else if(role==Trial::early_terminal)expected=Refusal::early_terminal;
+      else if(role==Trial::missing_terminal)expected=Refusal::terminal_event;
+      else if(role==Trial::nonzero_exit)expected=Refusal::exit_code;
+      else if(role==Trial::deadline)expected=Refusal::deadline;
+      require(owner.state()==State::unknown&&owner.refusal()==expected&&!owner.take_terminal()&&
+          !owner.request_stop()&&!owner.start(role),"Worker unknown was not sticky");
+      if(role==Trial::deadline)
+        require(owner.fixture_running(),"Worker deadline did not precede actual process exit");
+      ++holds;
+    }
+    const auto code=owner.fixture_exit();
+    const auto expected_code=ready_invalid?static_cast<DWORD>(FixtureWorker::bad):
+        role==Trial::nonzero_exit?static_cast<DWORD>(FixtureWorker::nonzero_code):0U;
+    require(code&&*code==expected_code,"Worker separate same-held natural process outcome");
+    ++exited;
+    require(owner.poll()==(success?State::retired:State::unknown)&&!owner.start(role)&&
+        !owner.request_stop()&&!owner.take_terminal(),"Worker terminal/unknown authorized a successor");
+  }
+  require(cases==14U&&passed==2U&&holds==12U&&stops==10U&&exited==cases,
+      "Worker transport cohort census");
+  const auto hex=digest_text(image_sha);
+  std::cout<<"FLITZ_FS_H9B_WORKER_TRANSPORT state=PASS synthetic_workers="<<cases
+      <<" terminal="<<passed<<" transport_holds="<<holds<<" held_exit="<<exited
+      <<" stop_once="<<stops<<" duplicate_stop="<<stops
+      <<" rights_refusals="<<cases*5U<<" inherited_handles=7 direction_pages=2 page_bytes=4096"
+      <<" one_shot_events=4 frame_bytes=128 wire_corruptions=128 resealed_fields=11"
+      <<" identity_refusals=7 page_refusals=2 handle_refusals=8 image_sha256_kat=2"
+      <<" image_bytes="<<image_bytes<<" image_sha256="<<hex
+      <<" named_ipc=NO forced_by_supervisor=NO stream_eof=NOT_APPLICABLE"
+      <<" native_provider=NO backing=NO native_mount=NO cold=NO retail=UNASSESSED\n";
+}
+
 void fixed_observer_route_tests() {
   struct Window {
     HWND h=CreateWindowExW(0,L"STATIC",L"FlitzFS fixed observer route qualification",0,
@@ -3024,6 +3176,8 @@ void mounted_packed_file_gui_tests(const std::filesystem::path& app,const app_fi
 int wmain(int argc,wchar_t** argv) {
   try {
     const auto mode=argc>1?std::wstring_view(argv[1]):std::wstring_view{};
+    if(mode==L"--fixed-worker-transport-child")
+      return flitzfs::detail::worker_transport::FixtureWorker::run(argc,argv);
     if(argc==2 && mode==L"--population-ntfs-pair-sandbox") {
       ntfs_population_pair();
       return 0;
@@ -3066,6 +3220,7 @@ int wmain(int argc,wchar_t** argv) {
       file_list_binding_tests();
       native_initialization();
       fixed_observer_route_tests();
+      fixed_worker_transport_tests();
       for(unsigned cycle=0;cycle<3;++cycle)model_tests();
     }
     else if(argc==2 && std::wstring_view(argv[1])==L"--maintenance")maintenance_tests();
