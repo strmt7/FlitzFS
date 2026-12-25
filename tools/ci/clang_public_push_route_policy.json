@@ -6857,6 +6857,11 @@
       "MATERIAL"
     ],
     [
+      "src/windows/fixed_carrier_bridge.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/windows/fixed_carrier_dokan.hpp",
       "100644",
       "MATERIAL"
@@ -9643,16 +9648,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "fb56b9e9e8cf64ab0d912289a04c40c0ebabdbfedab5455387044f6fd819fc70",
-    "current_shape_sha256": "bee9be1ce43aa14eb0adb358b73b11e1babba17739ef5e622353297e5f6df693",
+    "before_shape_sha256": "bee9be1ce43aa14eb0adb358b73b11e1babba17739ef5e622353297e5f6df693",
+    "current_shape_sha256": "2cdb5012362dca498fb2908d73dbb24bb2042ab928927fdadc9fd2e929942d32",
     "added": [
-      "docs/STORE_MANIFEST_ELIGIBILITY.md",
-      "include/flitz/research/aead_envelope_preflight.hpp",
-      "tests/aead/CMakeLists.txt",
-      "tests/aead/README.md",
-      "tests/aead_envelope_preflight_tests.cpp",
-      "tools/store_manifest_eligibility.py",
-      "tools/test_store_manifest_eligibility.py"
+      "src/windows/fixed_carrier_bridge.hpp"
     ],
     "removed": [],
     "mode_changes": []

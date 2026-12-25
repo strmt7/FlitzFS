@@ -156,7 +156,8 @@ def validate_static(doc: dict) -> dict:
                            "flitz-fs-clang-l0-material-enrollment-v4",
                            "flitz-fs-clang-l0-material-enrollment-v5",
                            "flitz-fs-clang-l0-material-enrollment-v6",
-                           "flitz-fs-clang-l0-material-enrollment-v7")
+                           "flitz-fs-clang-l0-material-enrollment-v7",
+                           "flitz-fs-clang-l0-material-enrollment-v8")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -224,23 +225,30 @@ def validate_static(doc: dict) -> dict:
                                   "flitz-fs-clang-l0-material-enrollment-v4",
                                   "flitz-fs-clang-l0-material-enrollment-v5",
                                   "flitz-fs-clang-l0-material-enrollment-v6",
-                                  "flitz-fs-clang-l0-material-enrollment-v7")
+                                  "flitz-fs-clang-l0-material-enrollment-v7",
+                                  "flitz-fs-clang-l0-material-enrollment-v8")
     h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
                                 "flitz-fs-clang-l0-material-enrollment-v5",
                                 "flitz-fs-clang-l0-material-enrollment-v6",
-                                "flitz-fs-clang-l0-material-enrollment-v7")
+                                "flitz-fs-clang-l0-material-enrollment-v7",
+                                "flitz-fs-clang-l0-material-enrollment-v8")
     standalone = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v5",
                                   "flitz-fs-clang-l0-material-enrollment-v6",
-                                  "flitz-fs-clang-l0-material-enrollment-v7")
+                                  "flitz-fs-clang-l0-material-enrollment-v7",
+                                  "flitz-fs-clang-l0-material-enrollment-v8")
     worker_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v6",
-                                      "flitz-fs-clang-l0-material-enrollment-v7")
-    aead = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v7"
+                                      "flitz-fs-clang-l0-material-enrollment-v7",
+                                      "flitz-fs-clang-l0-material-enrollment-v8")
+    aead = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v7",
+                              "flitz-fs-clang-l0-material-enrollment-v8")
+    bridge = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v8"
     cfg = _exact_shape(doc["configuration"], pin_names
                        | ({"configured_additions"} if provision else set())
                        | ({"header_additions"} if h8_header else set())
                        | ({"standalone_additions"} if standalone else set())
                        | ({"worker_transport_header_additions"} if worker_header else set())
-                       | ({"aead_structural_additions"} if aead else set()),
+                       | ({"aead_structural_additions"} if aead else set())
+                       | ({"bridge_header_additions"} if bridge else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -284,6 +292,14 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in AEAD_STRUCTURAL_ADDITIONS), "static AEAD structural addition")
+    if bridge:
+        need(cfg["bridge_header_additions"] == BRIDGE_HEADER_ADDITIONS
+             and material.get(BRIDGE_HEADER_ADDITIONS[0]) == ("header", "100644", "current-native-body")
+             and conventional.get(BRIDGE_HEADER_ADDITIONS[0]) == ("header", "100644"),
+             "static bridge header addition")
+    else:
+        need(not any(path in material or path in conventional for path in BRIDGE_HEADER_ADDITIONS),
+             "static bridge header addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -421,6 +437,10 @@ AEAD_STRUCTURAL_ADDITIONS = [
 ]
 
 
+# Exact maintained fixed-carrier local bridge header; no configured command.
+BRIDGE_HEADER_ADDITIONS = ["src/windows/fixed_carrier_bridge.hpp"]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -490,7 +510,8 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
     headers = set(static["conventional"]) - potential
     header_delta = (len(static["configuration"].get("header_additions", []))
-                    + len(static["configuration"].get("worker_transport_header_additions", [])))
+                    + len(static["configuration"].get("worker_transport_header_additions", []))
+                    + len(static["configuration"].get("bridge_header_additions", [])))
     standalone = static["configuration"].get("standalone_additions", [])
     aead = static["configuration"].get("aead_structural_additions", [])
     standalone_tu = {p for p, k in standalone + aead if k == "potential-TU"}

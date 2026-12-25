@@ -116,7 +116,8 @@ def selected_bodies(material_gate, static_raw, root):
         need(total <= material_gate.MATERIAL_LIMIT)
         out[role] = body
     header_delta = (len(static["configuration"].get("header_additions", []))
-                    + len(static["configuration"].get("worker_transport_header_additions", [])))
+                    + len(static["configuration"].get("worker_transport_header_additions", []))
+                    + len(static["configuration"].get("bridge_header_additions", [])))
     standalone = static["configuration"].get("standalone_additions", [])
     aead = static["configuration"].get("aead_structural_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
