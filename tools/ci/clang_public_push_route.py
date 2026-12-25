@@ -281,3 +281,60 @@ def marker(receipt, gate):
             " shape_transition=" + ("YES" if result["shape_changed"] else "NO") +
             " material=" + ("PENDING" if decision == "PILOT" else "UNCHANGED_NATIVE_ROSTER_ONLY") +
             " publisher=NO compiler=NO scanner=NO upload=NO repository_coverage=UNASSESSED")
+
+
+def pilot_basis(receipt, gate):
+    """Stable complete dynamic push receipt for separate same-job consumers.
+
+    The caller independently executes the exact native gate again. No legacy
+    path-intersection receipt, docs no-op or incomplete command join may
+    authorize publisher acquisition, configuration or analysis.
+    """
+    gate.need(type(receipt) is dict and set(receipt) == {
+        "schema", "claim", "result", "event_sha256", "git_sha256",
+        "commands", "scope", "repository_coverage"}
+        and receipt["schema"] == "flitz-fs-clang-public-push/2"
+        and receipt["scope"] == "NATIVE_ROUTE_ONLY_BEFORE_SUPPLIER"
+        and receipt["repository_coverage"] == "UNASSESSED", "route-output")
+    marker(receipt, gate)
+    result = receipt["result"]
+    gate.need(set(result) == {
+        "subject", "head", "before", "tree", "before_tree", "changed",
+        "roster", "docs", "selected", "decision", "shape_changed",
+        "current_shape_sha256", "before_shape_sha256", "current_tree_roster_sha256",
+        "before_tree_roster_sha256", "route_policy_sha256", "material_policy_sha256",
+        "repository_coverage"} and result["decision"] == "PILOT"
+        and all(gate.vid(result[key]) for key in ("head", "before", "tree", "before_tree"))
+        and result["head"] != result["before"], "route-output")
+    claim = receipt["claim"]
+    gate.need(type(claim) is dict and set(claim) == {"head", "before", "commits"}
+              and type(claim["commits"]) is int and claim["commits"] == 1
+              and claim["head"] == result["head"] and claim["before"] == result["before"],
+              "route-output")
+    def strong(value):
+        return type(value) is str and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+    gate.need(all(strong(result[key]) for key in (
+        "current_shape_sha256", "before_shape_sha256", "current_tree_roster_sha256",
+        "before_tree_roster_sha256", "route_policy_sha256", "material_policy_sha256"))
+        and all(strong(receipt[key]) for key in ("event_sha256", "git_sha256"))
+        and result["shape_changed"] ==
+            (result["current_shape_sha256"] != result["before_shape_sha256"]), "route-output")
+    commands = receipt["commands"]
+    gate.need(type(commands) is list and len(commands) == 6, "route-output")
+    for row in commands:
+        gate.need(type(row) is dict and set(row) == {
+            "stdout_bytes", "stdout_sha256", "stderr_bytes", "rc", "retired"}
+            and type(row["stdout_bytes"]) is int and 0 < row["stdout_bytes"] <= gate.CAP
+            and strong(row["stdout_sha256"])
+            and type(row["stderr_bytes"]) is int and row["stderr_bytes"] == 0
+            and type(row["rc"]) is int and row["rc"] == 0
+            and row["retired"] is True, "route-output")
+    head_raw = (result["head"] + "\n").encode("ascii")
+    gate.need(commands[0]["stdout_bytes"] == len(head_raw)
+              and commands[0]["stdout_sha256"] == digest(head_raw)
+              and commands[4]["stdout_sha256"] == result["current_tree_roster_sha256"]
+              and commands[5]["stdout_sha256"] == result["before_tree_roster_sha256"],
+              "route-output")
+    # Commands contain no unstable PIDs or local paths, only exact stream
+    # identities and retirement status. Compare the entire schema2 receipt.
+    return receipt

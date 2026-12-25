@@ -18,8 +18,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(23793,"0f57371767387aa0e3be2e67ee42fea870e624b085d71eb411b61dccbecf8571"),
-    "clang_known_calibration.py":(40122,"62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"),
+    "clang_fs_l0_configure.py":(24362,"0de830670f45773bec2651fa79eae059521f4e77d31578018b369b06374eeef0"),
+    "clang_known_calibration.py":(41810,"ca6cd6b71930f54a7dfa217c1462f238e84220529bc9b55862b55f7b08f2f8da"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -30,7 +30,9 @@ PINS={
     "clang_fs_l0_material_current.py":(13333,"b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
     "clang_fs_l0_material_enrollment.json":(67897,"63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
-    "clang_public_push_gate.py":(14437,"6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
+    "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
+    "clang_public_push_route.py":(17015,"f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
+    "clang_public_push_route_policy.json":(200690,"2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -519,11 +521,6 @@ def main():
         exec(compile(b,m.__file__,"exec",dont_inherit=True,optimize=0),m.__dict__)
         return m
     cfg=load("clang_fs_l0_configure.py")
-    push_admission=None
-    if field("GITHUB_EVENT_NAME")=="push":
-        need(selection=="pilot")
-        push_gate=load("clang_public_push_gate.py")
-        push_admission=push_gate.verify_push(os.environ)
     cal=load("clang_known_calibration.py")
     base=load("clang_sarif_observation.py")
     guard=load("clang_compile_admission.py")
@@ -536,6 +533,16 @@ def main():
     material_gate=load("clang_fs_l0_material.py")
     observer=load("clang_fs_l0_material_current.py")
     static_raw=pin("clang_fs_l0_material_enrollment.json")
+    push_admission=push_route=push_gate=None
+    if field("GITHUB_EVENT_NAME")=="push":
+        need(selection=="pilot")
+        push_gate=load("clang_public_push_gate.py")
+        push_route=load("clang_public_push_route.py")
+        route_raw=pin("clang_public_push_route_policy.json")
+        push_admission=push_gate.verify_push(os.environ,material_gate=material_gate,
+                                             route_gate=push_route,static_raw=static_raw,
+                                             route_raw=route_raw)
+        cfg.push_basis(push_admission,push_route,push_gate)
     need(list(PILOT)==[tuple(x) for x in material_gate.SELECTION_REFERENCE["pilot"]]
          and list(SELECTIONS)==material_gate.SELECTION_REFERENCE["selections"])
     mark("calibration")
@@ -552,8 +559,9 @@ def main():
          and receipt["historical_policy_tree"]==reference["sourceTree"]
          and receipt["known_controls_receipt"]==cfg.exact(known/"private-receipt.json",32*MIB)
          and tuple(receipt["cmake_release"])==cfg.CMAKE)
-    need(cfg.push_basis(push_admission)==cfg.push_basis(prior.get("push_admission"))==
-         cfg.push_basis(receipt.get("push_admission")))
+    need(cfg.push_basis(push_admission,push_route,push_gate)==
+         cfg.push_basis(prior.get("push_admission"),push_route,push_gate)==
+         cfg.push_basis(receipt.get("push_admission"),push_route,push_gate))
     names=("tracked-source-format","tracked-source-head","tracked-source-commit","tracked-source-tree",
            "cmake-version","make-version","configure","final-tracked-source-format",
            "final-tracked-source-head","final-tracked-source-commit","final-tracked-source-tree")

@@ -277,3 +277,54 @@ class RouteTests(unittest.TestCase):
         doc = copy.deepcopy(self.doc)
         doc["transition"]["current_shape_sha256"] = "0"*64
         self.rejected("route-transition",lambda:self.classify(self.content_change("README.md"),doc=doc))
+
+
+    def synthetic_pilot_receipt(self, result):
+        head_raw = (result["head"] + "\n").encode("ascii")
+        commands = [{"stdout_bytes": len(head_raw), "stdout_sha256": R.digest(head_raw),
+                     "stderr_bytes": 0, "rc": 0, "retired": True}]
+        for index in range(1, 6):
+            digest = {4: result["current_tree_roster_sha256"],
+                      5: result["before_tree_roster_sha256"]}.get(index, "f"*64)
+            commands.append({"stdout_bytes": 100 + index, "stdout_sha256": digest,
+                             "stderr_bytes": 0, "rc": 0, "retired": True})
+        return {"schema": "flitz-fs-clang-public-push/2",
+                "claim": {"head": result["head"], "before": result["before"], "commits": 1},
+                "result": result, "event_sha256": "a"*64, "git_sha256": "b"*64,
+                "commands": commands, "scope": "NATIVE_ROUTE_ONLY_BEFORE_SUPPLIER",
+                "repository_coverage": "UNASSESSED"}
+
+    def test_pilot_basis_exact_complete_stable_receipt(self):
+        actual = self.classify(self.content_change(self.material))
+        receipt = self.synthetic_pilot_receipt(actual)
+        self.assertEqual(R.pilot_basis(receipt, G), receipt)
+        self.assertEqual(R.pilot_basis(json.loads(json.dumps(receipt)), G), receipt)
+        other = self.synthetic_pilot_receipt(self.classify(self.content_change(self.other)))
+        self.assertNotEqual(R.pilot_basis(other, G), R.pilot_basis(receipt, G))
+
+    def test_pilot_basis_refuses_legacy_noop_and_incomplete_claim(self):
+        actual = self.classify(self.content_change(self.material))
+        receipt = self.synthetic_pilot_receipt(actual)
+        for bad in (None, {**receipt, "schema": "flitz-fs-clang-public-push/1"},
+                    {**receipt, "scope": "PILOT_ONLY_BEFORE_SUPPLIER"},
+                    {**receipt, "claim": {**receipt["claim"], "commits": True}},
+                    {**receipt, "claim": {**receipt["claim"], "head": "0"*40}},
+                    self.synthetic_pilot_receipt(self.classify(self.content_change("README.md")))):
+            self.rejected("route-output", lambda: R.pilot_basis(bad, G))
+
+    def test_pilot_basis_refuses_command_or_result_drift(self):
+        actual = self.classify(self.content_change(self.material))
+        receipt = self.synthetic_pilot_receipt(actual)
+        for index, key, value in ((0, "stdout_sha256", "0"*64),
+                                  (4, "stdout_sha256", "0"*64),
+                                  (5, "stdout_sha256", "0"*64),
+                                  (2, "retired", False), (2, "rc", True),
+                                  (2, "stderr_bytes", 1), (2, "stdout_bytes", 0)):
+            bad = copy.deepcopy(receipt)
+            bad["commands"][index][key] = value
+            self.rejected("route-output", lambda: R.pilot_basis(bad, G))
+        for bad in ({**receipt, "commands": receipt["commands"][:-1]},
+                    {**receipt, "result": {**actual, "shape_changed": True}},
+                    {**receipt, "result": {**actual, "current_tree_roster_sha256": "x"}},
+                    {**receipt, "result": {**actual, "unknown": None}}):
+            self.rejected("route-output", lambda: R.pilot_basis(bad, G))

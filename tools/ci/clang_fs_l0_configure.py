@@ -18,7 +18,7 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (40122, "62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"),
+    "clang_known_calibration.py": (41810, "ca6cd6b71930f54a7dfa217c1462f238e84220529bc9b55862b55f7b08f2f8da"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -29,7 +29,9 @@ PINS = {
     "clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817"),
     "clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
-    "clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
+    "clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
+    "clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
+    "clang_public_push_route_policy.json": (200690, "2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -123,12 +125,12 @@ def retained_command(cal, previous, label, expected):
     return raw
 
 
-def push_basis(receipt):
+def push_basis(receipt, route=None, gate=None):
     if receipt is None:
+        need(route is None and gate is None)
         return None
-    need(type(receipt) is dict and receipt.get("schema") == "flitz-fs-clang-public-push/1"
-         and receipt.get("scope") == "PILOT_ONLY_BEFORE_SUPPLIER" and receipt.get("repository_coverage") == "UNASSESSED")
-    return {k: receipt[k] for k in ("claim", "result", "event_sha256", "git_sha256", "scope")}
+    need(route is not None and gate is not None)
+    return route.pilot_basis(receipt, gate)
 
 
 def previous_llvm(cal, report, previous, head, run_id):
@@ -271,16 +273,22 @@ def main():
     material_gate = module(ci / "clang_fs_l0_material.py", "flitz_l0_material")
     observer = module(ci / "clang_fs_l0_material_current.py", "flitz_l0_material_current")
     static_raw = pin(ci / "clang_fs_l0_material_enrollment.json")
-    push_admission = None
+    push_admission = push_route = push_gate = None
     if field("GITHUB_EVENT_NAME") == "push":
         push_gate = module(ci / "clang_public_push_gate.py", "exact_configure_push")
-        push_admission = push_gate.verify_push(os.environ)
+        push_route = module(ci / "clang_public_push_route.py", "exact_configure_route")
+        route_raw = pin(ci / "clang_public_push_route_policy.json")
+        push_admission = push_gate.verify_push(os.environ, material_gate=material_gate,
+                                               route_gate=push_route, static_raw=static_raw,
+                                               route_raw=route_raw)
+        push_basis(push_admission, push_route, push_gate)
     stock.hosted()
     need(stock.ARTIFACTS[("cmake", "linux")] == ("4.5.2", *CMAKE))
     mark("previous-calibration")
     prior, llvm, llvm_files, compiler, llvm_archive, llvm_bundle = previous_llvm(
         cal, report, previous, head, run_id)
-    need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
+    need(push_basis(prior.get("push_admission"), push_route, push_gate) ==
+         push_basis(push_admission, push_route, push_gate))
     mark("material")
     initial, initial_receipt = observer.read_initial(material_gate, static_raw, src, temporary, head, run_id)
     env = {"HOME": str(work / "home"), "TMPDIR": str(work / "tmp"),
