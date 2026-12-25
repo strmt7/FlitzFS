@@ -161,3 +161,10 @@ grants, third-party/publisher source or binaries, dependencies,
 notices, attestations, source evidence, reports or test data; their
 separate terms continue to apply. No combined distribution right or
 commercial eligibility is inferred from this private/hosted tool use.
+
+The additional original first-party bounded diagnostic-observation and
+synthetic test portions of the selected Clang pilot and its exact-source
+push admission are covered by the same original-only terms stated above.
+They do not grant rights to publisher diagnostics, source excerpts,
+reports, third-party material, or earlier independent grants. Raw
+diagnostic data is not licensed or published by this addition.
