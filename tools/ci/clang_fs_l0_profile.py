@@ -7,9 +7,9 @@ import hashlib
 import json
 import re
 
-POLICY_BYTES = 166481
-POLICY_SHA = "741fa473b1995fce377ff86f9606ec40103937b3445831d9fd765cb486832605"
-POLICY_ROOT = "8349f6dc400970a89a5c535baac87a4acb535be9"
+POLICY_BYTES = 166483
+POLICY_SHA = "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"
+POLICY_ROOT = "a265756fdc9d6035446ba53550ffab42da01f45c"
 SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
@@ -76,7 +76,7 @@ def load_policy(raw):
         "c1CompileDB", "material", "sourceCensus", "cmakeCensus", "includes",
         "configured", "options", "counts"
     } and doc["schema"] == "flitz-fs-clang-l0-expected-source-config-v1"
-         and doc["sourceCommit"] == "30a02a07e4bdbc5fadbec529aa22ee29a081e089"
+         and doc["sourceCommit"] == "39d9c0099e493796c81c8425aea1d372b6864caa"
          and doc["sourceTree"] == POLICY_ROOT, "exact policy subject")
     material = {}
     prior = ""
@@ -122,7 +122,7 @@ def load_policy(raw):
          and doc["counts"]["material"] == len(material)
          and doc["counts"]["materialBytes"] == sum(x[0] for x in material.values()),
          "policy material conservation")
-    need(len(material) == 468 and sum(x[0] for x in material.values()) == 9814688
+    need(len(material) == 468 and sum(x[0] for x in material.values()) == 9840538
          and len(census) == 449 and sum(x == "potential-TU" for x in census.values()) == 245
          and sum(x == "header" for x in census.values()) == 204
          and len(selected) == 165 and len({target for target, path in selected}) == 107

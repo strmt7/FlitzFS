@@ -24,8 +24,8 @@ PINS = {
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16919, "f564b4097a61015a42c4620106d1ac3caf7ff8277f1c42f8ec4fe5d51bbed072"),
-    "clang_fs_l0_policy.json": (166481, "741fa473b1995fce377ff86f9606ec40103937b3445831d9fd765cb486832605"),
+    "clang_fs_l0_profile.py": (16919, "2a708a223df8f4500a1b512519e0e137d2c86129886c50d978bc2dabe0c9091e"),
+    "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
 }
 CMAKE = (
@@ -293,7 +293,7 @@ def main():
     need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9814688)
+    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9840538)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)

@@ -208,7 +208,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 9846 and hashlib.sha256(raw).hexdigest() == "c943f35d6d97c42c5a787613179e1353c23e5e6552e09d01bc31b1f829db4004"
+          assert len(raw) == 9846 and hashlib.sha256(raw).hexdigest() == "f64640c2a09c98def275fb26a95688485b0701a08a3bb560d26de838b8b1767c"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
@@ -224,8 +224,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (40918, "a2ef2ef754aa46bb58f41e8764cf92dc11bb7c881115f06d70c5b346b24577b6"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (9969, "ed41e38e3728ccf954cab428465736e33b3ef32493a5f4d751c7c7a4ae9b0a1d"),
+              "tools/ci/clang_fs_l0_analyzer.py": (40918, "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (9969, "1cf43c82ac0e48af2c94710be9a95d5181e92d29e7855b782ff3f46534839530"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -278,7 +278,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 22398 and hashlib.sha256(raw).hexdigest() == "5b3e1ab5ef428a567f579b4e7188a334724ab7e2c043457974e061cf53b33c6d"
+          assert len(raw) == 22398 and hashlib.sha256(raw).hexdigest() == "75574b5d63bd1eaea00fda897c78b956a850521352ec45b28751e8c3eb922b2b"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -299,7 +299,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 40918 and hashlib.sha256(raw).hexdigest() == "a2ef2ef754aa46bb58f41e8764cf92dc11bb7c881115f06d70c5b346b24577b6"
+          assert len(raw) == 40918 and hashlib.sha256(raw).hexdigest() == "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
