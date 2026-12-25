@@ -250,6 +250,12 @@ the combined application. All applicable third-party and AGPL obligations remain
 - [`src/fixed_file_carrier_seed.cpp`](src/fixed_file_carrier_seed.cpp)
 - [`tests/test_fixed_file_carrier.cpp`](tests/test_fixed_file_carrier.cpp)
 
+Only the new original detached-carrier constructor clauses in
+`include/flitzfs/native_maintenance.hpp` and `src/native_maintenance.cpp`, and the
+new opt-in CMake registration, have the same limited original-expression
+scope. No existing maintenance code, combined work, supplier, or prior grant
+is relicensed.
+
 ## Covered standalone hosted fixed-VHD baseline source
 
 Only the copyrightable original expression owned by Efstratios Mitridis in the

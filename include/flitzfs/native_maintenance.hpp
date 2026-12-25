@@ -2,6 +2,7 @@
 #include "flitzfs/native_filesystem.hpp"
 namespace flitzfs {
 class NativeFileSession;
+namespace detail { class FixedFileCarrier; }
 struct NativeDenseReclaimQuery;
 struct NativeDenseInteriorOpportunity;
 struct OptimizationGroupFeature;
@@ -165,6 +166,12 @@ class NativeGroupMaintenance final {
   std::size_t active_group_members() const noexcept;
   void cancel() noexcept;
  private:
+  // Only FixedFileCarrier's scoped detached optimization may borrow its
+  // exclusive standalone candidate writer. The ordinary session-based
+  // managed-volume constructor and its admission are unchanged.
+  friend class detail::FixedFileCarrier;
+  struct DetachedCarrier {};
+  NativeGroupMaintenance(NativeFilesystemWriter&, StoreCompressionOptions, DetachedCarrier);
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

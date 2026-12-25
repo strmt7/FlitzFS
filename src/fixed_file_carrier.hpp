@@ -15,6 +15,10 @@
 #include <utility>
 #include <vector>
 
+namespace flitzfs {
+struct NativeMaintenanceObservation;
+}
+
 namespace flitzfs::detail {
 
 // Fixed-length, single-file carrier over the existing mirrored native image.
@@ -46,6 +50,29 @@ struct FixedCarrierProvisionReceipt {
   StoreIdentity source{};
   std::uint64_t source_revision = 0;
   Digest seed_digest{};
+};
+
+// Caller-owned, non-reentrant collector for actual serialized maintenance
+// opportunities. It must supply a fresh observation and its observation-time
+// clock or decline. The fixture uses explicitly modeled observations instead;
+// this is not authentication, real OS idle time, or a memory reservation.
+struct FixedCarrierGroupOpportunity {
+  void* context = nullptr;
+  bool (*next)(void*, NativeMaintenanceObservation&, std::uint64_t&) = nullptr;
+};
+
+struct FixedCarrierGroupedCopyReceipt {
+  FixedCarrierBinding accepted;
+  Digest source_backing_digest{};
+  Digest logical_digest{};
+  std::uint64_t source_extent = 0;
+  std::uint64_t baseline_extent = 0;
+  std::uint64_t staged_extent = 0;
+  std::uint64_t compacted_extent = 0;
+  std::uint64_t published_groups = 0;
+  std::uint64_t minimum_compacted_bytes_saved = 0;
+  std::size_t grouped_members = 0;
+  std::size_t grouped_bases = 0;
 };
 
 struct FixedCarrierReceipt {
@@ -128,6 +155,27 @@ class FixedFileCarrier final {
       std::shared_ptr<StoreByteIo> empty_target,
       FixedCarrierSeedBinding seed, StoreIdentity new_identity,
       PagedStoreLimits limits, StoreCompressionOptions encoding = {});
+
+  // Explicit detached CPU-only group optimization of an exact healthy,
+  // ungrouped singleton carrier into two separately reserved empty backings.
+  // The admitted original is never used as a writer. The first target
+  // supplies the ordinary compacted comparison and exclusive group workspace;
+  // the second supplies an independently cold, compacted candidate. No
+  // provider, guest-name view, mount, automatic selection, erase, or retry.
+  // Both outputs remain held (possibly partial) on every failed operation.
+  // The caller must independently prove retirement, immutability and all
+  // three physically distinct backing identities and worst-case capacity.
+  // This bounded research lane does not alter ordinary carrier limits.
+  static constexpr std::uint64_t maximum_group_data_bytes = 64ULL * 1024 * 1024;
+  static constexpr std::uint64_t maximum_group_backing_bytes = 512ULL * 1024 * 1024;
+  static constexpr std::uint32_t maximum_group_opportunities = 6000;
+  static FixedCarrierGroupedCopyReceipt group_retired_healthy(
+      std::shared_ptr<StoreByteIo> cold_source,
+      std::shared_ptr<StoreByteIo> empty_workspace,
+      std::shared_ptr<StoreByteIo> empty_candidate,
+      FixedCarrierBinding accepted, StoreIdentity workspace_identity,
+      StoreIdentity candidate_identity, PagedStoreLimits limits,
+      StoreCompressionOptions encoding, FixedCarrierGroupOpportunity opportunities);
 
   // Explicit admission of a *previously accepted exact* healthy checkpoint.
   // The caller must independently prove retirement of the previous provider,
