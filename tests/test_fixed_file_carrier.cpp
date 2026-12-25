@@ -1,4 +1,6 @@
 #include "fixed_file_carrier.hpp"
+#include "flitzfs/native_maintenance.hpp"
+#include "native_indexed_volume.hpp"
 #include "native_fs_fixture.hpp"
 
 #include <algorithm>
@@ -944,6 +946,379 @@ class ProvisionSeed final : public StoreByteIo {
   Bytes body_;
 };
 
+void detached_group_optimization() {
+  // Eight related, distinct ordinary 64 KiB extents within the single
+  // native carrier inode. Guest file names/NTFS, GPU execution and mount
+  // operations are deliberately absent. Keep a disjoint random extent and
+  // all sparse zeros and the opaque trailer in the independent byte oracle.
+  constexpr unsigned related = 8;
+  constexpr std::size_t outlier_index = 31;
+  constexpr std::size_t extent = kNativeExtentBytes;
+  auto source = cold_backing({});
+  auto expected = initial_bytes();
+  FixedCarrierBinding accepted;
+  {
+    auto writer = NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(source, identity(), limits,
+                                                encoding, PagedStoreBankLayout::compact));
+    const auto trailer = synthetic_trailer();
+    const std::array<NativeFileMutation, 3> setup{
+        file_create(name), file_truncate(name, expected.size()),
+        file_write(name, data_bytes, Bytes(trailer.begin(), trailer.end()))};
+    writer.apply(setup);
+    const auto snapshot = writer.snapshot();
+    accepted = {snapshot.identity(), snapshot.stat(name).inode, snapshot.sequence(),
+                snapshot.storage_info().generation, data_bytes, trailer};
+    FixedFileCarrier carrier(NativeFileSession::create(std::move(writer)), name, accepted);
+    const auto base = data(extent, 714);
+    for (unsigned index = 0; index < related; ++index) {
+      auto bytes = base;
+      if (index) {
+        bytes[index * 719U % extent] ^= std::byte{41};
+        bytes[(index * 1409U + 170U) % extent] ^= std::byte{77};
+      }
+      const auto offset = std::uint64_t{index} * extent;
+      const auto written = carrier.write(offset, bytes);
+      require(written.transferred == bytes.size(), "detached group related write");
+      copy_into(expected, offset, bytes);
+    }
+    const auto unrelated = data(extent, 90317);
+    const auto written = carrier.write(outlier_index * extent, unrelated);
+    require(written.transferred == unrelated.size(), "detached group outlier write");
+    copy_into(expected, outlier_index * extent, unrelated);
+    const auto retired = carrier.close();
+    require(!carrier.fenced(), "detached group source retirement");
+    accepted.sequence = retired.sequence;
+    accepted.generation = retired.generation;
+  }
+  const auto original = source->durable_bytes();
+  const auto source_calls = source->calls, source_writes = source->writes,
+             source_flushes = source->flushes;
+  const auto source_digest = record_digest(original);
+
+  // Exact independent object-id census from the real selected indexed
+  // namespace; an all-byte content comparison alone would not prove
+  // distinct live records or that the grouped extents share one inode.
+  struct Census {
+    std::array<std::uint64_t, related> objects{};
+    std::size_t grouped = 0;
+    std::uint64_t outlier = 0, trailer = 0;
+  };
+  const auto observe = [&](const std::shared_ptr<Ram>& backing, const FixedCarrierBinding& binding,
+                           const Bytes& bytes) {
+    auto independent = cold_backing(backing->durable_bytes());
+    auto objects = PagedObjectStoreSnapshot::open(independent, limits);
+    objects.verify_all();
+    const auto replicas = objects.info();
+    require(replicas.mirrored_payloads && !replicas.degraded_roots &&
+                !replicas.degraded_metadata && !replicas.degraded_payloads &&
+                replicas.generation == binding.generation,
+            "detached group independent mirror");
+    Census result;
+    {
+      const IndexedVolumeView view(objects, objects.read(1));
+      require(view.resolve(name).inode == binding.inode, "detached group one inode");
+      // content_at is the exact metadata-only coordinate lookup. Grouped
+      // state is set by the maintained materializer, not by that lookup.
+      // Independently join both observations before using the grouped bit;
+      // a nonrepresentative sample may omit payload (the full file is
+      // independently decoded and compared below).
+      const auto materialized = [&](std::uint64_t index) {
+        const auto token = view.content_at({binding.inode, index});
+        const auto sample = view.sample_content({binding.inode, index}, IndexedContentLookup::exact, {});
+        require(token && sample && token->extent.inode == binding.inode &&
+                    token->extent.extent_index == index && token->object &&
+                    sample->token.extent.inode == binding.inode &&
+                    sample->token.extent.extent_index == index &&
+                    sample->token.object == token->object &&
+                    sample->token.revision == token->revision,
+                "detached group exact materialized indexed extent");
+        return sample->token;
+      };
+      for (std::size_t index = 0; index < related; ++index) {
+        const auto token = materialized(index);
+        result.objects[index] = token.object;
+        result.grouped += token.grouped;
+      }
+      const auto outlier = materialized(outlier_index);
+      const auto trailer = materialized(data_bytes / extent);
+      require(outlier.object && trailer.object && !outlier.grouped && !trailer.grouped,
+              "detached group unrelated extents not selected");
+      result.outlier = outlier.object;
+      result.trailer = trailer.object;
+      auto unique = result.objects;
+      std::ranges::sort(unique);
+      require(std::ranges::adjacent_find(unique) == unique.end() &&
+                  std::ranges::find(unique, result.outlier) == unique.end() &&
+                  std::ranges::find(unique, result.trailer) == unique.end() &&
+                  result.outlier != result.trailer,
+              "detached group distinct same-inode object ids");
+    }
+    auto snapshot = NativeFilesystemSnapshot::open(std::move(objects));
+    snapshot.verify_all();
+    const auto file = snapshot.stat(name);
+    const auto rows = snapshot.list();
+    auto restored = snapshot.read(name, 0, FixedFileCarrier::maximum_read_bytes);
+    const auto footer = snapshot.read(name, data_bytes, 512);
+    restored.insert(restored.end(), footer.begin(), footer.end());
+    require(snapshot.identity() == binding.image && snapshot.sequence() == binding.sequence &&
+                file.inode == binding.inode && file.logical_bytes == bytes.size() &&
+                rows.size() == 1 && rows.front().inode == binding.inode &&
+                !snapshot.needs_session_recovery() && restored == bytes &&
+                std::ranges::equal(footer, binding.trailer),
+            "detached group independent complete byte/namespace parity");
+    return result;
+  };
+  const auto prior = observe(source, accepted, expected);
+  require(prior.grouped == 0, "detached group prior encoding");
+  const auto workspace_id = copied_identity(accepted, 380);
+  const auto candidate_id = copied_identity(accepted, 381);
+
+  struct Clock {
+    std::uint64_t sequence = 0, now = 1000;
+    bool stop = false;
+    static bool next(void* context, NativeMaintenanceObservation& observation, std::uint64_t& now_ms) {
+      auto& self = *static_cast<Clock*>(context);
+      if (self.stop) return false;
+      observation.sequence = ++self.sequence;
+      observation.captured_ms = self.now += 1000;
+      observation.physical_total = 16ULL << 30;
+      observation.physical_available = 12ULL << 30;
+      observation.commit_limit = 32ULL << 30;
+      observation.commit_available = 24ULL << 30;
+      observation.cpu_total_ticks = 1000;
+      observation.cpu_window_ms = 1000;
+      observation.valid = true;
+      now_ms = self.now;
+      return true;
+    }
+  };
+  Clock clock;
+  FixedCarrierGroupOpportunity opportunities{&clock, &Clock::next};
+  const auto unchanged = [&] {
+    copy_source_unchanged(source, original, source_calls, source_writes, source_flushes);
+  };
+  std::size_t refused = 0;
+  const auto refuse_authority = [&](FixedCarrierBinding binding, StoreIdentity work_id,
+                                    StoreIdentity final_id, FixedCarrierGroupOpportunity offer,
+                                    std::string_view reason) {
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    bool rejected = false;
+    try {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, binding,
+                                                    work_id, final_id, limits, encoding, offer);
+    } catch (const std::exception& error) {
+      rejected = error.what() == reason;
+    }
+    require(rejected, "detached group invalid authority admitted or wrong reason");
+    require(!workspace->extent() && !candidate->extent() &&
+                !workspace->calls && !candidate->calls,
+            "detached group early refusal touched targets");
+    unchanged();
+    ++refused;
+  };
+  constexpr auto admission = "fixed carrier detached group admission";
+  refuse_authority(accepted, accepted.image, candidate_id, opportunities, admission);
+  refuse_authority(accepted, workspace_id, workspace_id, opportunities, admission);
+  refuse_authority(accepted, workspace_id, StoreIdentity{}, opportunities, admission);
+  refuse_authority(accepted, workspace_id, candidate_id, {}, admission);
+  for (unsigned defect = 0; defect < 5; ++defect) {
+    auto invalid = accepted;
+    if (defect == 0) ++invalid.generation;
+    if (defect == 1) ++invalid.sequence;
+    if (defect == 2) ++invalid.inode;
+    if (defect == 3) invalid.image[0] ^= std::byte{1};
+    if (defect == 4) invalid.trailer[0] ^= std::byte{1};
+    const std::array reasons{"fixed carrier detached group cold checkpoint",
+        "fixed carrier recovery checkpoint", "fixed carrier recovery file",
+        "fixed carrier recovery checkpoint", "fixed carrier recovery trailer"};
+    refuse_authority(invalid, workspace_id, candidate_id, opportunities, reasons[defect]);
+  }
+  {
+    auto empty = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, empty, empty, accepted, workspace_id,
+                                                    candidate_id, limits, encoding, opportunities);
+    }, "detached group target alias");
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, source, empty, accepted, workspace_id,
+                                                    candidate_id, limits, encoding, opportunities);
+    }, "detached group original alias");
+    auto owner = cold_backing({});
+    const auto alias = std::shared_ptr<StoreByteIo>(source, owner.get());
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, alias, empty, accepted, workspace_id,
+                                                    candidate_id, limits, encoding, opportunities);
+    }, "detached group shared owner alias");
+    require(!empty->calls && !owner->calls, "detached group alias wrote storage");
+    refused += 3;
+  }
+  {
+    auto workspace = cold_backing({}), candidate = cold_backing(Bytes(1, std::byte{0x55}));
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, accepted,
+                                                    workspace_id, candidate_id, limits, encoding, opportunities);
+    }, "detached group existing candidate");
+    require(!workspace->calls && !candidate->calls && candidate->durable_bytes() ==
+                Bytes(1, std::byte{0x55}), "detached group nonempty target changed");
+    ++refused;
+  }
+  {
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    candidate->capacity = 1;
+    rejects<std::runtime_error>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, accepted,
+                                                    workspace_id, candidate_id, limits, encoding, opportunities);
+    }, "detached group candidate capacity");
+    require(!workspace->calls && !candidate->calls && !workspace->extent() && !candidate->extent(),
+            "detached group capacity refusal changed targets");
+    ++refused;
+  }
+  {
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    candidate->failure_unit = 65536;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, accepted,
+                                                    workspace_id, candidate_id, limits, encoding, opportunities);
+    }, "detached group mixed geometry");
+    require(!workspace->calls && !candidate->calls, "detached group mixed geometry wrote storage");
+    ++refused;
+  }
+  {
+    // Existing ordinary standalone session admission remains unchanged.
+    auto other = prepare();
+    bool rejected = false;
+    try {
+      NativeGroupMaintenance invalid(other.session);
+    } catch (const NativeSessionError& error) {
+      rejected = error.code() == NativeSessionErrorCode::invalid_options;
+    }
+    require(rejected, "detached group ordinary standalone session admission");
+    ++refused;
+  }
+  {
+    // A native neighbor file is not part of this singleton route. Reject
+    // it before any foreign-file grouping or candidate mutation.
+    auto other = prepare();
+    const auto other_ram = other.ram;
+    auto other_binding = other.binding;
+    {
+      FixedFileCarrier carrier(std::move(other.session), name, other_binding);
+      const auto retired = carrier.close();
+      other_binding.sequence = retired.sequence;
+      other_binding.generation = retired.generation;
+    }
+    const auto bytes = other_ram->durable_bytes();
+    const auto calls = other_ram->calls, writes = other_ram->writes, flushes = other_ram->flushes;
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(other_ram, workspace, candidate,
+                                                    other_binding, workspace_id, candidate_id,
+                                                    limits, encoding, opportunities);
+    }, "detached group non-singleton admission");
+    copy_source_unchanged(other_ram, bytes, calls, writes, flushes);
+    require(!workspace->calls && !candidate->calls, "detached group non-singleton wrote targets");
+    ++refused;
+  }
+
+  std::size_t holds = 0;
+  {
+    // Refusal after the first actual compact copy retains the workspace,
+    // never starts a second target or mutates the original.
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    Clock stopped;
+    stopped.stop = true;
+    rejects<std::runtime_error>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, accepted,
+                                                    workspace_id, candidate_id, limits, encoding,
+                                                    {&stopped, &Clock::next});
+    }, "detached group withheld opportunity succeeded");
+    require(workspace->extent() && workspace->durable_matches_live() &&
+                !candidate->extent() && !candidate->calls,
+            "detached group held workspace/candidate");
+    auto baseline = accepted;
+    baseline.image = workspace_id;
+    baseline.generation += 2;
+    require(observe(workspace, baseline, expected).grouped == 0,
+            "detached group refused workspace exact ordinary copy");
+    ++holds;
+  }
+  {
+    auto workspace = cold_backing({}), candidate = cold_backing({});
+    workspace->fail_at = 0;
+    workspace->failure = 1;
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(source, workspace, candidate, accepted,
+                                                    workspace_id, candidate_id, limits, encoding, opportunities);
+    }, "detached group lower first target fault acknowledged");
+    require(workspace->calls == 1 && workspace->writes == 1 && !workspace->flushes &&
+                workspace->extent() && !workspace->durable_bytes().empty() &&
+                !candidate->calls && !candidate->extent(),
+            "detached group partial target was retried or advanced");
+    ++holds;
+  }
+  unchanged();
+
+  auto workspace = cold_backing({}), candidate = cold_backing({});
+  const auto result = FixedFileCarrier::group_retired_healthy(
+      source, workspace, candidate, accepted, workspace_id, candidate_id,
+      limits, encoding, opportunities);
+  require(result.accepted.image == candidate_id && result.accepted.inode == accepted.inode &&
+              result.source_extent == original.size() && result.source_backing_digest == source_digest &&
+              result.logical_digest == record_digest(expected) && result.baseline_extent &&
+              result.staged_extent == workspace->extent() &&
+              result.compacted_extent == candidate->extent() &&
+              result.compacted_extent < result.baseline_extent &&
+              result.published_groups && result.minimum_compacted_bytes_saved &&
+              result.grouped_members >= 2 && result.grouped_bases &&
+              workspace->durable_matches_live() && candidate->durable_matches_live(),
+          "detached group exact complete copy win");
+  const auto after = observe(candidate, result.accepted, expected);
+  require(after.objects == prior.objects && after.outlier == prior.outlier &&
+              after.trailer == prior.trailer && after.grouped == result.grouped_members,
+          "detached group exact same-inode ownership");
+  unchanged();
+
+  {
+    auto empty_workspace = cold_backing({}), empty_candidate = cold_backing({});
+    const auto before = candidate->durable_bytes();
+    const auto calls = candidate->calls, writes = candidate->writes, flushes = candidate->flushes;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::group_retired_healthy(candidate, empty_workspace, empty_candidate,
+          result.accepted, copied_identity(accepted, 382), copied_identity(accepted, 383),
+          limits, encoding, opportunities);
+    }, "detached group already-grouped source");
+    copy_source_unchanged(candidate, before, calls, writes, flushes);
+    require(!empty_workspace->calls && !empty_candidate->calls,
+            "detached group prior-grouped target mutation");
+    ++refused;
+  }
+  {
+    auto resumed = FixedFileCarrier::resume_retired_healthy(
+        candidate, name, result.accepted, limits, encoding);
+    const auto replacement = data(4096, 90318);
+    const auto offset = outlier_index * extent + 512;
+    const auto written = resumed->write(offset, replacement);
+    require(written.transferred == replacement.size(), "detached group fresh target write");
+    copy_into(expected, offset, replacement);
+    const auto retired = resumed->close();
+    auto binding = result.accepted;
+    binding.sequence = retired.sequence;
+    binding.generation = retired.generation;
+    (void)observe(candidate, binding, expected);
+  }
+  unchanged();
+  std::cout << "FLITZ_FS_FIXED_CARRIER_DETACHED_GROUP_R1 inode_count=1 related=" << related
+            << " grouped=" << result.grouped_members << " bases=" << result.grouped_bases
+            << " source_extent=" << result.source_extent << " baseline=" << result.baseline_extent
+            << " workspace=" << result.staged_extent << " compacted=" << result.compacted_extent
+            << " groups=" << result.published_groups
+            << " minimum_saved=" << result.minimum_compacted_bytes_saved
+            << " authority_refusals=" << refused << " held=" << holds
+            << " positive_cold=3 held_cold=1 fresh_writes=1 source_unchanged=YES full_metadata=YES"
+               " same_inode=YES auto_switch=NO source_deleted=NO native=NO physical=NO\n";
+}
+
 void provision_seed() {
   // 4 MiB plus one sector tests a partial final data piece; the opaque
   // trailer is separate. Authored sparse zeros and mixed incompressible
@@ -1212,6 +1587,10 @@ int main(int argc, char** argv) {
   }
   if (argc == 2 && std::string_view(argv[1]) == "--provision-seed") {
     provision_seed();
+    return std::cout.flush() ? 0 : 1;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "--group-detached") {
+    detached_group_optimization();
     return std::cout.flush() ? 0 : 1;
   }
   if (argc != 1) return 2;

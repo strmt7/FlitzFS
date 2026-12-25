@@ -243,6 +243,10 @@ struct NativeGroupMaintenance::Impl {
       detail::kNativeOrdinalCompositeCount*(sizeof(PackingPosting)+sizeof(OrdinalRun))+
       4*sizeof(std::uint64_t)+2*sizeof(Candidate)+256;
   std::weak_ptr<detail::NativeMaintenanceSource> source;
+  // Nonempty only for the private detached-carrier path. The borrowed
+  // writer is held by the enclosing synchronous FixedFileCarrier operation.
+  std::shared_ptr<detail::NativeMaintenanceSource> detached_owner;
+  bool detached_terminal=false;
   std::shared_ptr<const void> reservation;
   NativeMaintenancePolicy policy;NativeMaintenanceProgress state;
   const bool automatic_compression;
@@ -1942,6 +1946,28 @@ NativeGroupMaintenance::NativeGroupMaintenance(NativeFileSession& session,Native
   if(!source || !source->active.expired())throw NativeFsError(NativeFsErrorCode::invalid_operation,"maintenance controller already owned");
   auto p=std::make_unique<Impl>(source,policy);p->reservation=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
   source->active=p->reservation;impl_=std::move(p);
+}
+NativeGroupMaintenance::NativeGroupMaintenance(
+    NativeFilesystemWriter& writer,StoreCompressionOptions encoding,DetachedCarrier) {
+  if(encoding.mode!=StoreCompressionMode::automatic || !writer.maintenance_indexed() ||
+     writer.maintenance_busy() || writer.poisoned() || writer.snapshot().needs_session_recovery())
+    throw NativeFsError(NativeFsErrorCode::invalid_operation,"detached carrier group writer admission");
+  // No managed volume, advisory backing, journal, catalog, or selector.
+  // Never publish or restore advice through an invented namespace.
+  auto source=std::make_shared<detail::NativeMaintenanceSource>();
+  source->writer=&writer;
+  source->automatic_compression=true;
+  source->restore_scan=[]()->std::optional<OptimizationGroupScan>{return {};};
+  source->scan_funded=[] {return false;};
+  source->publish_scan=[](OptimizationGroupScan,std::span<const detail::CoherenceScanKeys>){return false;};
+  source->coherence_pending=[] {return false;};
+  source->advance_coherence=[] {throw std::logic_error("detached carrier coherence not admitted");};
+  auto p=std::make_unique<Impl>(source,NativeMaintenancePolicy{});
+  p->detached_owner=source;
+  source->terminal=&p->detached_terminal;
+  p->reservation=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
+  source->active=p->reservation;
+  impl_=std::move(p);
 }
 NativeGroupMaintenance::NativeGroupMaintenance(NativeGroupMaintenance&&) noexcept=default;
 NativeGroupMaintenance& NativeGroupMaintenance::operator=(NativeGroupMaintenance&&) noexcept=default;

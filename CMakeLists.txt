@@ -952,6 +952,10 @@ if(FLITZFS_BUILD_TESTS)
       COMMAND flitzfs_fixed_file_carrier_tests --provision-seed)
     set_tests_properties(bounded_fixed_file_carrier_seed_provision_v1 PROPERTIES
       TIMEOUT 300 LABELS fixed-carrier-research RUN_SERIAL TRUE)
+    add_test(NAME bounded_fixed_file_carrier_detached_group_v1
+      COMMAND flitzfs_fixed_file_carrier_tests --group-detached)
+    set_tests_properties(bounded_fixed_file_carrier_detached_group_v1 PROPERTIES
+      TIMEOUT 900 LABELS fixed-carrier-research RUN_SERIAL TRUE)
   endif()
   add_executable(flitzfs_native_session_tests tests/test_native_session.cpp)
   target_include_directories(flitzfs_native_session_tests PRIVATE src)
