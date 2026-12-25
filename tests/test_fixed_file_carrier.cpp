@@ -727,6 +727,182 @@ void interrupted_recovery(bool copy_degraded = false) {
   }
 }
 
+// Repeated acknowledged writes grow the append-only healthy source. Compact
+// only after the actual carrier context and writer are retired. Compare
+// complete bytes and independent exact checkpoint before a fresh target write.
+void healthy_compaction() {
+  auto original = prepare();
+  auto expected = initial_bytes();
+  auto accepted = original.binding;
+  const auto ram = original.ram;
+  std::uint64_t first_extent = 0;
+  constexpr std::size_t repetitions = 12;
+  {
+    FixedFileCarrier carrier(std::move(original.session), name, accepted);
+    for (std::size_t i = 0; i < repetitions; ++i) {
+      const auto offset = static_cast<std::uint64_t>(kNativeExtentBytes) + 4096;
+      const auto patch = data(4096, static_cast<std::uint32_t>(2410 + i));
+      const auto ack = carrier.write(offset, patch);
+      require(ack.inode == accepted.inode && ack.transferred == patch.size() &&
+                  ack.sequence > accepted.sequence && ack.generation > accepted.generation,
+              "healthy compaction acknowledged source write");
+      copy_into(expected, offset, patch);
+      accepted.sequence = ack.sequence;
+      accepted.generation = ack.generation;
+      if (i == 0) first_extent = ram->extent();
+    }
+    const auto retired = carrier.close();
+    require(retired.sequence == accepted.sequence && retired.generation == accepted.generation &&
+                !carrier.fenced(), "healthy compaction exact source retirement");
+  }
+  const auto durable = ram->durable_bytes();
+  require(ram->extent() == durable.size() && durable.size() > first_extent,
+          "healthy compaction source historical growth");
+  cold(ram, accepted, expected, true);
+  auto source = cold_backing(durable);
+  const auto calls = source->calls, writes = source->writes, flushes = source->flushes;
+  const auto target_id = copied_identity(accepted, 384);
+  std::size_t refused = 0;
+  auto refuse = [&](FixedCarrierBinding binding, StoreIdentity identity) {
+    auto target = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::compact_retired_healthy(source, target, name, binding,
+                                                     identity, limits, encoding);
+    }, "healthy compaction invalid authority admitted");
+    require(target->extent() == 0 && target->calls == 0, "healthy compaction refusal touched target");
+    ++refused;
+  };
+  refuse(accepted, accepted.image);
+  refuse(accepted, StoreIdentity{});
+  auto exhausted = accepted;
+  exhausted.generation = (std::numeric_limits<std::uint64_t>::max)() - 1;
+  refuse(exhausted, target_id);
+  for (unsigned defect = 0; defect < 6; ++defect) {
+    auto binding = accepted;
+    if (defect == 0) ++binding.generation;
+    if (defect == 1) binding.image[0] ^= std::byte{1};
+    if (defect == 2) ++binding.sequence;
+    if (defect == 3) ++binding.inode;
+    if (defect == 4) binding.trailer[0] ^= std::byte{1};
+    if (defect == 5) binding.data_bytes += 512;
+    refuse(binding, target_id);
+  }
+  rejects<std::invalid_argument>([&] {
+    (void)FixedFileCarrier::compact_retired_healthy(source, source, name, accepted,
+                                                   target_id, limits, encoding);
+  }, "healthy compaction source/target alias admitted");
+  ++refused;
+  {
+    auto target = cold_backing(Bytes(1, std::byte{0x55}));
+    const auto retained = target->durable_bytes();
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::compact_retired_healthy(source, target, name, accepted,
+                                                     target_id, limits, encoding);
+    }, "healthy compaction nonempty target");
+    require(target->calls == 0 && target->live == retained && target->durable_bytes() == retained,
+            "healthy compaction nonempty target modified");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, accepted,
+                                                   target_id, limits, encoding);
+    }, "degraded copy accepted healthy source");
+    require(target->calls == 0 && target->extent() == 0, "degraded copy touched wrong target");
+    ++refused;
+  }
+  {
+    auto degraded = cold_backing(durable), target = cold_backing({});
+    // Keep the accepted newest root accessible; only its exact peer is
+    // unreadable. This is a genuine modeled same-generation degraded source.
+    degraded->unreadable_offsets[0] = accepted.generation % 2 == 0 ? 4096 : 0;
+    {
+      auto snapshot = PagedObjectStoreSnapshot::open(degraded, limits);
+      snapshot.verify_all();
+      const auto info = snapshot.info();
+      require(info.mirrored_payloads && info.generation == accepted.generation && info.degraded_roots,
+              "healthy compaction degraded refusal fixture");
+    }
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::compact_retired_healthy(degraded, target, name, accepted,
+                                                     target_id, limits, encoding);
+    }, "healthy compaction accepted degraded source");
+    require(degraded->calls == 0 && degraded->durable_bytes() == durable &&
+                target->calls == 0 && target->extent() == 0,
+            "healthy compaction mutated wrong-health source or target");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    target->capacity = 1;
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::compact_retired_healthy(source, target, name, accepted,
+                                                     target_id, limits, encoding);
+    }, "healthy compaction target capacity");
+    require(target->calls == 0 && target->extent() == 0, "healthy compaction exhausted target modified");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    target->fail_at = 0;
+    target->failure = 1;
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::compact_retired_healthy(source, target, name, accepted,
+                                                     target_id, limits, encoding);
+    }, "healthy compaction partial target acknowledged");
+    require(target->calls == 1 && target->writes == 1 && target->flushes == 0 &&
+                target->extent() != 0 && !target->durable_bytes().empty(),
+            "healthy compaction partial target erased or retried");
+    ++refused;
+  }
+  copy_source_unchanged(source, durable, calls, writes, flushes);
+
+  auto target = cold_backing({});
+  auto binding = accepted;
+  binding.image = target_id;
+  binding.generation += 2;
+  auto compacted = FixedFileCarrier::compact_retired_healthy(
+      source, target, name, accepted, binding.image, limits, encoding);
+  require(compacted->read(0, FixedFileCarrier::maximum_read_bytes) ==
+              Bytes(expected.begin(), expected.begin() + static_cast<std::ptrdiff_t>(data_bytes)) &&
+              compacted->read(data_bytes, 512) == Bytes(expected.end() - 512, expected.end()),
+          "healthy compaction complete target data and trailer");
+  const auto closed = compacted->close();
+  require(closed.sequence == binding.sequence && closed.generation == binding.generation &&
+              closed.inode == binding.inode, "healthy compaction exact target retirement");
+  compacted.reset();
+  const auto compacted_extent = target->extent();
+  require(compacted_extent == target->durable_bytes().size() && compacted_extent < durable.size(),
+          "healthy compaction failed to reduce modeled historical backing");
+  cold(target, binding, expected, true);
+  copy_source_unchanged(source, durable, calls, writes, flushes);
+  cold(source, accepted, expected, true);
+
+  auto updated = expected;
+  auto fresh = FixedFileCarrier::resume_retired_healthy(target, name, binding, limits, encoding);
+  const auto update = data(8193, 2440);
+  const auto offset = 3ULL * kNativeExtentBytes - 4096;
+  const auto ack = fresh->write(offset, update);
+  require(ack.transferred == update.size() && ack.inode == binding.inode &&
+              ack.sequence > binding.sequence && ack.generation > binding.generation,
+          "healthy compaction fresh target write");
+  copy_into(updated, offset, update);
+  const auto retired = fresh->close();
+  require(retired.sequence == ack.sequence && retired.generation == ack.generation,
+          "healthy compaction exact fresh target close");
+  fresh.reset();
+  binding.sequence = retired.sequence;
+  binding.generation = retired.generation;
+  cold(target, binding, updated, true);
+  copy_source_unchanged(source, durable, calls, writes, flushes);
+  require(refused == 15, "healthy compaction refusal census");
+  std::cout << "FLITZ_FS_FIXED_CARRIER_HEALTHY_COMPACTION_R1 writes=" << repetitions
+            << " source_extent=" << durable.size() << " compacted_extent=" << compacted_extent
+            << " authority_refusals=" << refused
+            << " cold=4 fresh_writes=1 source_unchanged=YES explicit_target=YES auto_switch=NO physical=NO\n";
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -736,6 +912,10 @@ int main(int argc, char** argv) {
   }
   if (argc == 2 && std::string_view(argv[1]) == "--copy-degraded") {
     interrupted_recovery(true);
+    return std::cout.flush() ? 0 : 1;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "--compact-healthy") {
+    healthy_compaction();
     return std::cout.flush() ? 0 : 1;
   }
   if (argc != 1) return 2;
