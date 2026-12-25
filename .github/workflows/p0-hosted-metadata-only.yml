@@ -1,0 +1,219 @@
+name: P0 hosted metadata only
+
+"on":
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Exact independently verified current main commit containing this workflow
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    name: P0 metadata only - no native provider
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha }}
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+    steps:
+      - name: Require exact public first-attempt main context and fresh checkout destination
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $WarningPreference = 'Stop'
+          try {
+              $expected = $env:FLITZ_EXPECTED_HEAD
+              if ($expected -cnotmatch '\A[a-f0-9]{40}\z' -or
+                  $env:FLITZ_PUBLIC_REPO -cne 'false' -or
+                  $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or
+                  $env:GITHUB_SERVER_URL -cne 'https://github.com' -or
+                  $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or
+                  $env:GITHUB_REF -cne 'refs/heads/main' -or
+                  $env:GITHUB_SHA -cne $expected -or
+                  $env:GITHUB_WORKFLOW_SHA -cne $expected -or
+                  $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-hosted-metadata-only.yml@refs/heads/main' -or
+                  $env:GITHUB_RUN_ATTEMPT -cne '1' -or
+                  $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+                  $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne 'X64' -or
+                  -not $IsWindows -or -not [Environment]::Is64BitProcess -or
+                  [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne
+                    [System.Runtime.InteropServices.Architecture]::X64 -or
+                  $PSVersionTable.PSVersion.Major -ne 7 -or $PSVersionTable.PSVersion.Minor -lt 6 -or
+                  $PSHOME -ine 'C:\Program Files\PowerShell\7') { throw 'entry' }
+              $self = [Diagnostics.Process]::GetCurrentProcess()
+              try {
+                  if ($self.MainModule.FileName -ine 'C:\Program Files\PowerShell\7\pwsh.exe') { throw 'entry' }
+              } finally { $self.Dispose() }
+              $workspace = $env:GITHUB_WORKSPACE
+              if ($workspace -cnotmatch '\A[A-Za-z]:\\' -or
+                  [IO.Path]::GetFullPath($workspace) -ine $workspace) { throw 'workspace' }
+              $dir = [IO.DirectoryInfo]::new($workspace)
+              $levels = 0
+              while ($null -ne $dir) {
+                  $dir.Refresh()
+                  if (-not $dir.Exists -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                      throw 'workspace'
+                  }
+                  $levels++
+                  if ($levels -gt 24) { throw 'workspace' }
+                  $dir = $dir.Parent
+              }
+              $destination = [IO.Path]::Combine($workspace, 'p0-hosted-metadata')
+              $absent = $false
+              try { $null = [IO.File]::GetAttributes($destination) }
+              catch [IO.FileNotFoundException] { $absent = $true }
+              catch [IO.DirectoryNotFoundException] { $absent = $true }
+              if (-not $absent) { throw 'workspace' }
+              [Console]::WriteLine('P0_METADATA_CONTROLLER_R1 state=ENTRY_BOUND native=NO provider=NO')
+          } catch {
+              [Console]::WriteLine('P0_METADATA_CONTROLLER_R1 state=HOLD stage=entry')
+              exit 78
+          }
+      - name: Read exact dispatched source, without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-hosted-metadata
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          fetch-tags: false
+          show-progress: false
+          lfs: false
+          submodules: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /tools/ci/p0_hosted_metadata_only.ps1
+      - name: Parse exact reviewed source then observe fixed stock metadata only
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $WarningPreference = 'Stop'
+          $phase = 'identity'
+          $stream = $null
+          function Need([bool] $Ok) {
+              if (-not $Ok) { throw 'controller-hold' }
+          }
+          function ReadOnlyFile([string] $Path) {
+              Need ($Path -cmatch '\A[A-Za-z]:\\' -and [IO.Path]::GetFullPath($Path) -ieq $Path)
+              $f = [IO.FileInfo]::new($Path)
+              $f.Refresh()
+              Need ($f.Exists -and -not ($f.Attributes -band [IO.FileAttributes]::ReparsePoint))
+              $d = $f.Directory
+              $levels = 0
+              while ($null -ne $d) {
+                  $d.Refresh()
+                  Need ($d.Exists -and -not ($d.Attributes -band [IO.FileAttributes]::ReparsePoint))
+                  $levels++
+                  Need ($levels -le 24)
+                  $d = $d.Parent
+              }
+              return $f
+          }
+          function FileIdentity([IO.FileInfo] $File) {
+              $File.Refresh()
+              Need $File.Exists
+              return ('{0}|{1}|{2}|{3}' -f $File.Length, [int]$File.Attributes,
+                  $File.CreationTimeUtc.Ticks, $File.LastWriteTimeUtc.Ticks)
+          }
+          function Digest([byte[]] $Bytes) {
+              return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
+          }
+          try {
+              $expected = $env:FLITZ_EXPECTED_HEAD
+              Need ($expected -cmatch '\A[a-f0-9]{40}\z' -and
+                    $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
+                    $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
+                    $env:GITHUB_SERVER_URL -ceq 'https://github.com' -and
+                    $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and
+                    $env:GITHUB_REF -ceq 'refs/heads/main' -and
+                    $env:GITHUB_SHA -ceq $expected -and $env:GITHUB_WORKFLOW_SHA -ceq $expected -and
+                    $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-hosted-metadata-only.yml@refs/heads/main' -and
+                    $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
+                    $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                    $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+                    $IsWindows -and [Environment]::Is64BitProcess -and
+                    [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq
+                      [System.Runtime.InteropServices.Architecture]::X64 -and
+                    $PSVersionTable.PSVersion.Major -eq 7 -and $PSVersionTable.PSVersion.Minor -ge 6 -and
+                    $PSHOME -ieq 'C:\Program Files\PowerShell\7')
+              $self = [Diagnostics.Process]::GetCurrentProcess()
+              try {
+                  Need ($self.MainModule.FileName -ieq 'C:\Program Files\PowerShell\7\pwsh.exe')
+              } finally { $self.Dispose() }
+              $workspace = $env:GITHUB_WORKSPACE
+              Need ($workspace -cmatch '\A[A-Za-z]:\\' -and [IO.Path]::GetFullPath($workspace) -ieq $workspace)
+              $root = [IO.Path]::Combine($workspace, 'p0-hosted-metadata')
+              $headFile = ReadOnlyFile ([IO.Path]::Combine($root, '.git', 'HEAD'))
+              $headStamp = FileIdentity $headFile
+              $h = [IO.FileStream]::new($headFile.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+              try {
+                  Need ($h.Length -eq 41)
+                  $head = [byte[]]::new(41)
+                  $h.ReadExactly($head)
+                  Need ($h.ReadByte() -eq -1 -and [Text.Encoding]::ASCII.GetString($head) -ceq ($expected + [char]10))
+                  Need ((FileIdentity (ReadOnlyFile $headFile.FullName)) -ceq $headStamp)
+                  $phase = 'source'
+                  $source = ReadOnlyFile ([IO.Path]::Combine($root, 'tools', 'ci', 'p0_hosted_metadata_only.ps1'))
+                  $sourceStamp = FileIdentity $source
+                  $stream = [IO.FileStream]::new($source.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+                  Need ($stream.Length -in @(13929L, 14190L))
+                  $body = [byte[]]::new([int]$stream.Length)
+                  $stream.ReadExactly($body)
+                  Need ($stream.ReadByte() -eq -1 -and $stream.Length -eq $body.Length)
+                  $sha = Digest $body
+                  $ending = if ($body.Length -eq 13929 -and $sha -ceq '6aa6e4496df5ac8d72b2efba0ebab48ea6bd77216c1f34237168390ec7a6d3cc') {
+                      'LF'
+                  } elseif ($body.Length -eq 14190 -and $sha -ceq 'a82e5975c74d94263729b08c582c1c5010cc130b85e1a6df65a157bd2d9d52ce') {
+                      'CRLF'
+                  } else { throw 'controller-hold' }
+                  Need ((FileIdentity (ReadOnlyFile $source.FullName)) -ceq $sourceStamp)
+                  $phase = 'parse'
+                  $utf8 = [Text.UTF8Encoding]::new($false, $true)
+                  $tokens = $null
+                  $errors = $null
+                  $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+                      $utf8.GetString($body), $source.FullName, [ref]$tokens, [ref]$errors)
+                  Need ($null -ne $ast -and $null -ne $tokens -and $tokens.Length -gt 0 -and
+                        ($null -eq $errors -or $errors.Length -eq 0))
+                  [Console]::WriteLine(('P0_METADATA_CONTROLLER_R1 state=EXACT_SOURCE_PARSE variant={0}' -f $ending))
+                  $phase = 'metadata'
+                  # The first-party source is already independently parsed/reviewed before CAS.
+                  # Hold its read-sharing handle, and HEAD, until the same script returns.
+                  $global:LASTEXITCODE = -999
+                  & $source.FullName -ExpectedHead $expected
+                  $rc = $LASTEXITCODE
+                  Need ($rc -is [int] -and $rc -in @(0,78))
+                  $phase = 'post-read'
+                  $stream.Position = 0
+                  $after = [byte[]]::new($body.Length)
+                  $stream.ReadExactly($after)
+                  Need ($stream.ReadByte() -eq -1 -and $stream.Length -eq $body.Length -and
+                        (Digest $after) -ceq $sha -and
+                        (FileIdentity (ReadOnlyFile $source.FullName)) -ceq $sourceStamp)
+                  $h.Position = 0
+                  $headAfter = [byte[]]::new(41)
+                  $h.ReadExactly($headAfter)
+                  Need ($h.ReadByte() -eq -1 -and [Text.Encoding]::ASCII.GetString($headAfter) -ceq ($expected + [char]10) -and
+                        (FileIdentity (ReadOnlyFile $headFile.FullName)) -ceq $headStamp)
+              } finally {
+                  if ($null -ne $stream) { $stream.Dispose() }
+                  $h.Dispose()
+              }
+              [Console]::WriteLine(('P0_METADATA_CONTROLLER_R1 state=EXACT_RETURN rc={0} native=NO provider=NO compiler=NO' -f $rc))
+              exit $rc
+          } catch {
+              [Console]::WriteLine(('P0_METADATA_CONTROLLER_R1 state=HOLD stage={0}' -f $phase))
+              exit 78
+          }

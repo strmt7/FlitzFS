@@ -177,3 +177,15 @@ reports, third-party material, prior work or historical grants. No report
 content, combined distribution right or repository coverage is conferred.
 
 The subsequent exact include-context diagnostic join, nested authored known-case controls, and corresponding current source-policy and workflow verification changes are covered only to the extent of original expression owned by Efstratios Mitridis in the same explicitly listed Clang development roles. LLVM publisher code, third-party notices, historical and prior independent grants, diagnostic text, analyzer outputs and source-data evidence are excluded. This does not grant combined distribution rights.
+
+## Covered additive hosted metadata qualification source
+
+Only copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not grant rights over GitHub runner
+images or infrastructure, Windows, PowerShell, .NET, Microsoft SDK or tool
+binaries, public API or version facts, prior grants, test data or evidence,
+linked components, third-party material, or combined works. All applicable
+third-party obligations and prior AGPL grants remain unchanged.
+
+- [`.github/workflows/p0-hosted-metadata-only.yml`](.github/workflows/p0-hosted-metadata-only.yml)
+- [`tools/ci/p0_hosted_metadata_only.ps1`](tools/ci/p0_hosted_metadata_only.ps1)
