@@ -102,7 +102,7 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_dokan_fixed_vhd.ps1',34353,'d58a975ff8475c5f70aef9197ca0523a0b4b23e20e9e2b4a38c1fdfed88d2336',34913,'e2ae8474641c47225056771075e07b81cacb8524e6b1c7f8f6e747d8e16d6df3'),
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',34387,'6990fd23a247572ef7ad236f82981fead606fb735b656ecbd7517488ca6c894c',34947,'068ae6e86a7b0b100b45b9138f4156b08b1708917f8236a250dbb509639b0b3b'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
             @('tests\hosted_fixed_vhd_dokan.cpp',51921,'213f6a48f63acc4a2cb85e55b1f02eb5b79e877681c077d40c4dcb778c0cb380',52894,'db30b86fd2bbd38d421a9be91a49cf6c463a71b9a76ba59966db19a3ebe413c7'),
             @('tests\hosted_fixed_vhd_matrix.hpp',49580,'739c092b9faa8fc823c136dea68dc7a376952e2bfeeee142f11a4c2df7440f3b',50396,'a669b9cec574eaac3afd94b6defd18f287a0a7b224bd779e4b8be2125bd1ec86'),
