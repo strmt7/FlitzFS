@@ -7,9 +7,9 @@ import hashlib
 import json
 import re
 
-POLICY_BYTES = 165011
-POLICY_SHA = "262796c9344263905e178375806b87ddae321dd2c3a3a981ebea333a6a02e910"
-POLICY_ROOT = "c6d58f4128fd1d13dabfc28a6886a510d6e38cdc"
+POLICY_BYTES = 166481
+POLICY_SHA = "741fa473b1995fce377ff86f9606ec40103937b3445831d9fd765cb486832605"
+POLICY_ROOT = "8349f6dc400970a89a5c535baac87a4acb535be9"
 SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
@@ -76,7 +76,7 @@ def load_policy(raw):
         "c1CompileDB", "material", "sourceCensus", "cmakeCensus", "includes",
         "configured", "options", "counts"
     } and doc["schema"] == "flitz-fs-clang-l0-expected-source-config-v1"
-         and doc["sourceCommit"] == "19f543962c2b7acb6c08a9cc9161d509294966ee"
+         and doc["sourceCommit"] == "30a02a07e4bdbc5fadbec529aa22ee29a081e089"
          and doc["sourceTree"] == POLICY_ROOT, "exact policy subject")
     material = {}
     prior = ""
@@ -122,12 +122,12 @@ def load_policy(raw):
          and doc["counts"]["material"] == len(material)
          and doc["counts"]["materialBytes"] == sum(x[0] for x in material.values()),
          "policy material conservation")
-    need(len(material) == 463 and sum(x[0] for x in material.values()) == 9703684
-         and len(census) == 444 and sum(x == "potential-TU" for x in census.values()) == 243
-         and sum(x == "header" for x in census.values()) == 201
+    need(len(material) == 468 and sum(x[0] for x in material.values()) == 9814688
+         and len(census) == 449 and sum(x == "potential-TU" for x in census.values()) == 245
+         and sum(x == "header" for x in census.values()) == 204
          and len(selected) == 165 and len({target for target, path in selected}) == 107
          and len(distinct) == 157 and len(set(census) - set(material)) == 1
-         and len({path for path, kind in census.items() if kind == "potential-TU"} - distinct) == 86,
+         and len({path for path, kind in census.items() if kind == "potential-TU"} - distinct) == 88,
          "baseline conservation")
     return doc
 
@@ -223,6 +223,7 @@ def exact_cache(raw, source, build, compiler, options):
     for name, value in options.items():
         need(values.get(name) == ("BOOL", value), "actual profile option")
     for name, item in {
+        "FLITZFS_DOKAN_SDK": ("PATH", ""),
         "CMAKE_EXPORT_COMPILE_COMMANDS": ("BOOL", "ON"),
         "CMAKE_BUILD_TYPE": ("STRING", "Release"),
         "CMAKE_GENERATOR": ("INTERNAL", "Unix Makefiles"),
@@ -326,13 +327,13 @@ def verify_configured(capture, policy, cache, source_material):
                  "NOT_CONFIGURED_IN_L0")
         for row in doc["sourceCensus"]
     }
-    need(len(dispositions) == 444 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 157
-         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 86,
+    need(len(dispositions) == 449 and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == 157
+         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 88,
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
             "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
             "cache": cache_identity, "selected_targets": 107, "selected_rows": 165,
-            "selected_distinct_tu": 157, "not_configured_tu": 86,
-            "headers_dependency_coverage_unassessed": 201,
+            "selected_distinct_tu": 157, "not_configured_tu": 88,
+            "headers_dependency_coverage_unassessed": 204,
             "dispositions": dispositions, "actors_executed_by_this_gate": False,
             "analyzer_coverage": "UNASSESSED", "repository_coverage": "UNASSESSED"}

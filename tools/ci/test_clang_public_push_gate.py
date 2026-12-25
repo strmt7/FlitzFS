@@ -8,7 +8,7 @@ import sys
 import types
 import textwrap
 
-PIN=(11966,"0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025")
+PIN=(14437,"6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f")
 
 def need(ok):
     if not ok:
@@ -32,7 +32,7 @@ def inline_join(raw):
     exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
     try:
         result = mod.verify_push(os.environ)
-        marker = mod.approved_push_marker(result)
+        marker = mod.current_push_marker(result)
     except mod.PushHold as error:
         print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
         raise SystemExit(78) from None
@@ -150,6 +150,35 @@ def main():
             need(False)
     need(observed==41 and inline_refused==2)
     print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=7 roster="+str(len(paths))+" workflow=NO scanner=NO")
+
+    # Later ordinary pushes use both actual native commits and the complete
+    # native diff, not nonexistent GitHub Actions commit path arrays.
+    later=("LICENSING.md","src/new.cpp")
+    later_diff=b"".join(p.encode("ascii")+b"\0" for p in later)
+    actual=mod.current_commit_join(current,previous,head,before,later_diff)
+    need(actual["roster"]==list(later) and actual["triggers"]==["LICENSING.md"]
+         and actual["before_tree"]==tree and actual["tree"]==newtree
+         and actual["subject"]=="CURRENT_SINGLETON_MATERIAL_GATE_REQUIRED")
+    need(mod.current_commit_join(current,previous,head,before,
+         b"".join(p.encode()+b"\0" for p in reversed(later)))==actual)
+    # Same-job receipt crosses JSON without type drift.
+    receipt=json.loads(json.dumps({"result":actual}))
+    need(receipt=={"result":actual})
+    need(mod.current_push_marker(receipt)==
+         "CLANG_PUBLIC_PUSH_GATE state=OBSERVED_CURRENT_SINGLETON changed=2 selection=pilot material=PENDING scanner=NO")
+    before_new=observed
+    refuse("commit-identity",lambda:mod.current_commit_join(current+b"x",previous,head,before,later_diff))
+    refuse("commit-parent",lambda:mod.current_commit_join(merge,previous,mod.native_commit(merge),before,later_diff))
+    refuse("changed-format",lambda:mod.current_commit_join(current,previous,head,before,later_diff[:-1]))
+    refuse("changed-format",lambda:mod.current_commit_join(current,previous,head,before,later_diff+b"LICENSING.md\0"))
+    refuse("changed-roster",lambda:mod.current_commit_join(current,previous,head,before,b"LICENSING.md\0../other\0"))
+    refuse("changed-roster",lambda:mod.current_commit_join(current,previous,head,before,b"LICENSING.md\0\xff\0"))
+    refuse("changed-exact",lambda:mod.current_commit_join(current,previous,head,before,b"src/new.cpp\0"))
+    refuse("changed-exact",lambda:mod.current_push_marker({"result":{**actual,"triggers":[]}}))
+    refuse("changed-exact",lambda:mod.current_push_marker({"result":{**actual,"changed":True}}))
+    refuse("changed-exact",lambda:mod.current_push_marker({"result":{**actual,"subject":"CLEAN"}}))
+    need(observed-before_new==10)
+    print("CLANG_CURRENT_PUSH_SYNTHETIC positives=4 refusals=10 material=PENDING scanner=NO")
 
 if __name__=="__main__":
     main()

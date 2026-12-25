@@ -18,15 +18,15 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (40122, "7d801dc6e5d6e3d2d304f02c8af415178d6af897e9c0911dfd900f1fb2e7507c"),
+    "clang_known_calibration.py": (40122, "62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16876, "dba77409aa91e468692ae41b1720740aac20695fee8c87bc0911dd5080a8abde"),
-    "clang_fs_l0_policy.json": (165011, "262796c9344263905e178375806b87ddae321dd2c3a3a981ebea333a6a02e910"),
-    "clang_public_push_gate.py": (11966, "0ff5ab39165d8205c9495e47b29cbfd17b515d582c88837c4d0713763a50a025"),
+    "clang_fs_l0_profile.py": (16919, "f564b4097a61015a42c4620106d1ac3caf7ff8277f1c42f8ec4fe5d51bbed072"),
+    "clang_fs_l0_policy.json": (166481, "741fa473b1995fce377ff86f9606ec40103937b3445831d9fd765cb486832605"),
+    "clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -293,7 +293,7 @@ def main():
     need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9703684)
+    need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"] == 9814688)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -346,7 +346,7 @@ def main():
             "-DCMAKE_FIND_USE_PACKAGE_REGISTRY:BOOL=OFF", "-DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY:BOOL=OFF",
             "-DFLITZFS_EXTENT_REFERENCE_SOURCE:PATH=", "-DFLITZFS_INSTALLED_AMD_PACKAGE_DIR:PATH=",
             "-DFLITZFS_INSTALLED_AMD_MANIFEST_SHA256:STRING=", "-DFLITZFS_WINFSP_SDK:PATH=",
-            "-DFLITZFS_RAM_SOURCE_COMMIT:STRING="]
+            "-DFLITZFS_RAM_SOURCE_COMMIT:STRING=", "-DFLITZFS_DOKAN_SDK:PATH="]
     for key, name in (("MAKE_PROGRAM","make"), ("LINKER","ld"), ("AR","ar"), ("RANLIB","ranlib"),
                       ("NM","nm"), ("OBJDUMP","objdump"), ("STRIP","strip"), ("READELF","readelf"),
                       ("OBJCOPY","objcopy")):
@@ -395,9 +395,9 @@ def main():
                    "commands": commands, "configuration_capture": result, "composition": final,
                    "tracked_git": git, "tracked_source": tracked, "tracked_source_final": final_tracked,
                    "coverage": "UNASSESSED", "push_admission": push_admission})
-    print("CLANG_FS_L0_CONFIG_R6 state=OBSERVED source_roles=463 configured_rows=165 "
-          "configured_targets=107 distinct_tu=157 not_configured_tu=86 headers_unassessed=201 "
-          "tracked_source_roles=444 tracked_cmake_roles=6 "
+    print("CLANG_FS_L0_CONFIG_R6 state=OBSERVED source_roles=468 configured_rows=165 "
+          "configured_targets=107 distinct_tu=157 not_configured_tu=88 headers_unassessed=204 "
+          "tracked_source_roles=449 tracked_cmake_roles=7 "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 
 
