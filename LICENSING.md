@@ -299,3 +299,20 @@ CodeQL equivalence, a clean repository, or third-party distribution rights.
 - [`tools/ci/flitz_selected_sarif.py`](tools/ci/flitz_selected_sarif.py)
 - [`tools/ci/test_flitz_selected_sarif.py`](tools/ci/test_flitz_selected_sarif.py)
 - [`.github/workflows/clang-fs-l0-configuration.yml`](.github/workflows/clang-fs-l0-configuration.yml) (new selected SARIF clauses only)
+
+## Covered standalone current native Clang material qualification source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files and the newly added current-material clauses in the existing
+Clang qualification and selected SARIF source is included under the notice
+above. All other existing terms and applicable prior grants remain unchanged.
+This does not relicense Git or SARIF format facts, tracked source or its
+third-party components, LLVM/Clang, publisher tools, GitHub-hosted infrastructure,
+observed identities or findings, linked components, or combined works. The
+qualification makes no claim of repository-wide coverage, CodeQL equivalence,
+clean results, title to third-party source, or distribution rights.
+
+- [`tools/ci/clang_fs_l0_material.py`](tools/ci/clang_fs_l0_material.py)
+- [`tools/ci/clang_fs_l0_material_current.py`](tools/ci/clang_fs_l0_material_current.py)
+- [`tools/ci/clang_fs_l0_material_enrollment.json`](tools/ci/clang_fs_l0_material_enrollment.json)
+- [`tools/ci/test_clang_fs_l0_material.py`](tools/ci/test_clang_fs_l0_material.py)

@@ -1,0 +1,267 @@
+"""Exact current selected FS material observation on the ordinary hosted Git checkout.
+
+No publisher acquisition, compiler, scanner, product invocation, or SARIF upload.
+Use only fixed Git metadata commands under the already qualified command holder.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import time
+
+MIB = 1024 * 1024
+SCHEMA = "flitz-fs-clang-l0-material-observation-private/2"
+
+
+def need(ok):
+    if not ok:
+        raise ValueError("fixed current material admission")
+
+
+def exact_read(path, limit, collect=False, require_single=True):
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink())
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as f:
+        first = os.fstat(f.fileno())
+        need(stat.S_ISREG(first.st_mode) and (not require_single or first.st_nlink == 1)
+             and 0 <= first.st_size <= limit)
+        digest = hashlib.sha256()
+        size = 0
+        parts = []
+        while chunk := f.read(min(MIB, first.st_size - size + 1)):
+            size += len(chunk)
+            need(size <= first.st_size)
+            digest.update(chunk)
+            if collect:
+                parts.append(chunk)
+        end = os.fstat(f.fileno())
+    stamp = lambda x: (x.st_dev, x.st_ino, x.st_size, x.st_mtime_ns, x.st_ctime_ns,
+                       x.st_mode, x.st_nlink, x.st_uid)
+    need(size == first.st_size and stamp(first) == stamp(end) == stamp(path.stat()))
+    ident = {"bytes": size, "sha256": digest.hexdigest()}
+    return (ident, b"".join(parts)) if collect else ident
+
+
+def protected_git():
+    path = (Path("/usr/bin") / "git").resolve(strict=True)
+    st = path.stat()
+    need(path.is_relative_to(Path("/usr/bin")) and st.st_uid == 0
+         and stat.S_ISREG(st.st_mode) and not st.st_mode & 0o022
+         and not os.access(path, os.W_OK) and os.access(path, os.X_OK))
+    return {"path": str(path), **exact_read(path, 128*MIB, require_single=False)}
+
+
+def stamp(x):
+    return (x.st_dev, x.st_ino, x.st_size, x.st_mtime_ns, x.st_ctime_ns,
+            x.st_mode, x.st_nlink, x.st_uid)
+
+
+def held_body(root, role, mode, remaining):
+    """Fixed path component walk and bounded stable regular-file identity."""
+    need(mode in ("100644", "100755") and 0 < remaining <= 32*MIB
+         and root.is_absolute() and root.resolve(strict=True) == root)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    opened = []
+    try:
+        directory = os.open(root, flags)
+        opened.append(directory)
+        parts = role.split("/")
+        for name in parts[:-1]:
+            directory = os.open(name, flags, dir_fd=directory)
+            opened.append(directory)
+        for fd in opened:
+            st = os.fstat(fd)
+            need(stat.S_ISDIR(st.st_mode) and st.st_uid == os.geteuid() and not st.st_mode & 0o022)
+        name = parts[-1]
+        before = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        try:
+            first = os.fstat(fd)
+            need(stamp(before) == stamp(first) and stat.S_ISREG(first.st_mode)
+                 and first.st_nlink == 1 and first.st_uid == os.geteuid()
+                 and not first.st_mode & 0o022
+                 and bool(first.st_mode & 0o111) == (mode == "100755")
+                 and 0 < first.st_size <= min(16*MIB, remaining))
+            left = first.st_size
+            chunks = []
+            while left:
+                chunk = os.read(fd, min(left, MIB))
+                need(bool(chunk) and len(chunk) <= left)
+                chunks.append(chunk)
+                left -= len(chunk)
+            need(os.read(fd, 1) == b"")
+            end = os.fstat(fd)
+            after = os.stat(name, dir_fd=directory, follow_symlinks=False)
+            path = root / role
+            need(path.resolve(strict=True) == path and
+                 stamp(first) == stamp(end) == stamp(after) == stamp(path.stat()))
+            return b"".join(chunks)
+        finally:
+            os.close(fd)
+    finally:
+        for fd in reversed(opened):
+            os.close(fd)
+
+
+def selected_bodies(material_gate, static_raw, root):
+    static = material_gate.decode_static(static_raw)
+    out = {}
+    total = 0
+    for role, (_, mode, _) in static["material"].items():
+        material_gate.enrolled_path(role)
+        body = held_body(root, role, mode, material_gate.MATERIAL_LIMIT - total)
+        total += len(body)
+        need(total <= material_gate.MATERIAL_LIMIT)
+        out[role] = body
+    need(len(out) == 469)
+    return out
+
+
+def native_observation(cal, material_gate, static_raw, git, checkout, head, work,
+                       env, commands, label, deadline):
+    need(git == protected_git() and type(head) is str and re.fullmatch(r"[a-f0-9]{40}", head)
+         and checkout.is_absolute() and checkout.resolve(strict=True) == checkout
+         and work.is_absolute() and work.resolve(strict=True) == work
+         and label in ("material-initial", "tracked-source", "final-tracked-source",
+                       "analysis-tracked", "analysis-final-tracked")
+         and env.get("PATH") == "/usr/bin:/bin"
+         and not any(k in env for k in ("GH_TOKEN", "GITHUB_TOKEN")))
+    git_env = dict(env, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
+                   GIT_NO_REPLACE_OBJECTS="1", GIT_OPTIONAL_LOCKS="0",
+                   GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="0")
+    prefix = [git["path"], "-C", checkout, "-c", "core.hooksPath=/dev/null",
+              "-c", "protocol.allow=never", "--no-replace-objects", "--no-optional-locks"]
+
+    def one(name, args, limit):
+        cmd, out, err = cal.command([*prefix, *args], work, git_env, label+"-"+name, deadline)
+        commands.append(cmd)
+        need(cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True
+             and not err and type(out) is bytes and 0 < len(out) <= limit)
+        return out
+
+    need(one("format", ["rev-parse", "--show-object-format"], 32) == b"sha1\n")
+    ref = one("head", ["rev-parse", "HEAD", "HEAD^{tree}"], 100)
+    need(re.fullmatch(rb"[0-9a-f]{40}\n[0-9a-f]{40}\n", ref))
+    actual_head, tree = ref.decode("ascii").splitlines()
+    need(actual_head == head)
+    commit = one("commit", ["cat-file", "commit", head], material_gate.COMMIT_LIMIT)
+    rows = one("tree", ["ls-tree", "-r", "-t", "-z", "--full-tree", head], material_gate.TREE_LIMIT)
+    # Validate the immutable native observation before reading any selected
+    # source body. The second join in build_manifest includes those bodies.
+    material_gate.verify_native_commit(commit, head, tree)
+    material_gate.parse_native_tree(rows, tree)
+    bodies = selected_bodies(material_gate, static_raw, checkout)
+    manifest = material_gate.build_manifest(static_raw, commit, rows, head, tree, bodies)
+    need(git == protected_git())
+    summary = json.loads(manifest.decode("ascii"))
+    return {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+            "rows": rows, "bodies": bodies, "summary": summary["counts"]}
+
+
+def identity(raw):
+    need(type(raw) is bytes)
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def same_observation(a, b):
+    return all(a[k] == b[k] for k in ("head", "tree", "manifest", "commit", "rows", "bodies", "summary"))
+
+
+def observation_identity(obs):
+    return {"head": obs["head"], "tree": obs["tree"], "manifest": identity(obs["manifest"]),
+            "commit": identity(obs["commit"]), "tree_roster": identity(obs["rows"]),
+            "summary": obs["summary"]}
+
+
+def fixed_observation_root(temp, run):
+    need(type(run) is str and re.fullmatch(r"[0-9]{1,32}", run)
+         and temp.is_absolute() and temp.resolve(strict=True) == temp)
+    return temp / ("flitz-clang-fs-material-observation-" + run)
+
+
+def save_new(path, raw):
+    need(type(raw) is bytes and path.is_absolute())
+    with path.open("xb") as f:
+        need(f.write(raw) == len(raw))
+
+
+def material_receipt(obs, git, commands, run, static_raw):
+    return {"schema": SCHEMA, "head": obs["head"], "tree": obs["tree"], "run": run,
+            "git": git, "manifest": identity(obs["manifest"]), "commit": identity(obs["commit"]),
+            "tree_roster": identity(obs["rows"]), "static_policy": identity(static_raw),
+            "summary": obs["summary"], "commands": commands,
+            "repositoryCoverage": "UNASSESSED"}
+
+
+def prepare_initial(cal, material_gate, static_raw, checkout, temp, head, run, tracking):
+    """One exact early actual observation; no source or supplier process execution."""
+    work = fixed_observation_root(temp, run)
+    need(not os.path.lexists(work) and type(tracking) is str and 0 < len(tracking) <= 4096
+         and "\n" not in tracking and "\0" not in tracking
+         and not temp.is_relative_to(checkout) and not checkout.is_relative_to(temp))
+    work.mkdir(mode=0o700)
+    for name in ("home", "tmp"):
+        (work/name).mkdir(mode=0o700)
+    env = {"HOME": str(work/"home"), "TMPDIR": str(work/"tmp"), "PATH": "/usr/bin:/bin",
+           "LC_ALL": "C", "LANG": "C", "RUNNER_TRACKING_ID": tracking, "NO_COLOR": "1"}
+    commands = []
+    git = protected_git()
+    obs = native_observation(cal, material_gate, static_raw, git, checkout, head,
+                             work, env, commands, "material-initial", time.monotonic()+120)
+    need(len(commands) == 4)
+    for name, key in (("current-manifest.json", "manifest"), ("commit.raw", "commit"),
+                      ("tree.raw", "rows")):
+        save_new(work/name, obs[key])
+    receipt = material_receipt(obs, git, commands, run, static_raw)
+    save_new(work/"private-receipt.json", material_gate.canonical_json(receipt))
+    return obs, receipt
+
+
+def read_initial(material_gate, static_raw, checkout, temp, head, run):
+    """Independently verify retained exact initial observation against fresh held body bytes."""
+    work = fixed_observation_root(temp, run)
+    need(work.resolve(strict=True) == work and stat.S_IMODE(work.stat().st_mode) == 0o700)
+    receipt_ident, receipt_raw = exact_read(work/"private-receipt.json", MIB, True)
+    receipt = json.loads(receipt_raw.decode("ascii"), object_pairs_hook=material_gate._no_duplicates,
+                         parse_constant=material_gate._bad_number, parse_float=material_gate._bad_number)
+    need(type(receipt) is dict and set(receipt) == {"schema", "head", "tree", "run", "git",
+         "manifest", "commit", "tree_roster", "static_policy", "summary", "commands", "repositoryCoverage"}
+         and receipt_raw == material_gate.canonical_json(receipt)
+         and receipt["schema"] == SCHEMA and receipt["head"] == head and receipt["run"] == run
+         and receipt["repositoryCoverage"] == "UNASSESSED"
+         and receipt["static_policy"] == identity(static_raw) and receipt["git"] == protected_git())
+    mi, manifest = exact_read(work/"current-manifest.json", 2*MIB, True)
+    ci, commit = exact_read(work/"commit.raw", material_gate.COMMIT_LIMIT, True)
+    ti, rows = exact_read(work/"tree.raw", material_gate.TREE_LIMIT, True)
+    need((mi, ci, ti) == (receipt["manifest"], receipt["commit"], receipt["tree_roster"]))
+    names = ("format", "head", "commit", "tree")
+    need(type(receipt["commands"]) is list and len(receipt["commands"]) == len(names))
+    git_prefix = [receipt["git"]["path"], "-C", str(checkout), "-c", "core.hooksPath=/dev/null",
+                  "-c", "protocol.allow=never", "--no-replace-objects", "--no-optional-locks"]
+    argv = {"format": ["rev-parse", "--show-object-format"],
+            "head": ["rev-parse", "HEAD", "HEAD^{tree}"],
+            "commit": ["cat-file", "commit", head],
+            "tree": ["ls-tree", "-r", "-t", "-z", "--full-tree", head]}
+    for label, cmd in zip(names, receipt["commands"], strict=True):
+        prefix = "material-initial-" + label
+        _, raw = exact_read(work/(prefix+".receipt.json"), MIB, True)
+        need(json.loads(raw.decode("utf-8"), object_pairs_hook=material_gate._no_duplicates) == cmd
+             and cmd["argv"] == [*git_prefix, *argv[label]]
+             and cmd["rc"] == 0 and cmd["reason"] == "natural" and cmd["retired"] is True
+             and exact_read(work/(prefix+".stderr"), MIB) == cmd["stderr"]
+             and cmd["stderr"]["bytes"] == 0)
+        limit = material_gate.TREE_LIMIT if label == "tree" else material_gate.COMMIT_LIMIT
+        si, stdout = exact_read(work/(prefix+".stdout"), limit, True)
+        need(si == cmd["stdout"])
+        expected = {"format": b"sha1\n",
+                    "head": (head+"\n"+receipt["tree"]+"\n").encode("ascii"),
+                    "commit": commit, "tree": rows}
+        need(stdout == expected[label])
+    bodies = selected_bodies(material_gate, static_raw, checkout)
+    material_gate.verify_manifest(manifest, static_raw, commit, rows, head, receipt["tree"], bodies)
+    summary = json.loads(manifest.decode("ascii"))["counts"]
+    need(summary == receipt["summary"] and exact_read(work/"private-receipt.json", MIB) == receipt_ident)
+    return {"head": head, "tree": receipt["tree"], "manifest": manifest, "commit": commit,
+            "rows": rows, "bodies": bodies, "summary": summary}, receipt_ident

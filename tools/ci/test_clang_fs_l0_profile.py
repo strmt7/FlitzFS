@@ -4,11 +4,17 @@ No CMake, compiler, scanner or application execution.
 import copy
 import hashlib
 import pathlib
+import os
+import re
 import sys
 import types
 
-GATE_BYTES = 16919
-GATE_SHA = "2a708a223df8f4500a1b512519e0e137d2c86129886c50d978bc2dabe0c9091e"
+GATE_BYTES = 18279
+GATE_SHA = "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef"
+MATERIAL_PIN = (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d")
+OBSERVER_PIN = (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817")
+ENROLLMENT_PIN = (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b")
+CALIBRATION_PIN = (40122, "62a1297599aae3865089d5d3e3f62588c95f86fe6490d1bb4dedcfdb445737f1")
 
 
 def need(ok):
@@ -16,10 +22,19 @@ def need(ok):
         raise AssertionError("L0 profile fixture")
 
 
-def load_gate(path):
+def exact_source(path, pin):
+    need(path.is_absolute() and path.resolve(strict=True) == path and path.is_file()
+         and not path.is_symlink() and path.stat().st_size == pin[0])
     raw = path.read_bytes()
-    need(len(raw) == GATE_BYTES and hashlib.sha256(raw).hexdigest() == GATE_SHA)
-    mod = types.ModuleType("flitz_clang_fs_l0_gate")
+    need(len(raw) == pin[0] and hashlib.sha256(raw).hexdigest() == pin[1])
+    return raw
+
+
+def load_gate(path, pin, name):
+    raw = exact_source(path, pin)
+    mod = types.ModuleType(name)
+    mod.__file__ = str(path)
+    sys.modules[name] = mod
     exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), mod.__dict__)
     return mod
 
@@ -60,37 +75,15 @@ def synthetic_capture(doc):
     return cap, raw_cache
 
 
-def main():
-    need(len(sys.argv) == 4 and not sys.flags.optimize)
-    module, policy, source = map(pathlib.Path, sys.argv[1:])
-    gate = load_gate(module)
-    raw = policy.read_bytes()
-    doc = gate.load_policy(raw)
-    need(source.is_absolute() and source.resolve(strict=True) == source and source.is_dir())
-    material = {}
-    for path, count, sha, git in doc["material"]:
-        p = source / path
-        # The path is an exact immutable enrolled public source role, not
-        # arbitrary exception text or a dynamic local path.
-        try:
-            if not (p.resolve(strict=True) == p and p.is_file() and not p.is_symlink()
-                    and p.stat().st_size == count):
-                raise ValueError("extent-or-kind")
-            with p.open("rb") as f:
-                body = f.read(count + 1)
-            if (len(body) != count or hashlib.sha256(body).hexdigest() != sha
-                    or gate.native_blob(body) != git):
-                raise ValueError("body-identity")
-        except (OSError, ValueError):
-            print("CLANG_FS_L0_SOURCE state=HOLD phase=exact-material role=" + path
-                  + " repository_coverage=UNASSESSED")
-            raise SystemExit(78) from None
-        material[path] = body
+def synthetic_controls(gate, raw, static_raw, obs, material_gate):
+    material = obs["bodies"]
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
     capture, cache = synthetic_capture(doc)
-    result = gate.verify_configured(capture, raw, cache, material)
+    result = gate.verify_current_configured(capture, raw, static_raw, obs, material_gate, cache)
     need(result["selected_rows"] == 165 and result["selected_targets"] == 107
-         and result["source_material_bytes"] == 9840538 and result["selected_distinct_tu"] == 157
-         and result["not_configured_tu"] == 88 and result["headers_dependency_coverage_unassessed"] == 204
+         and result["source_material_bytes"] == doc["counts"]["materialBytes"]
+         and result["selected_distinct_tu"] == 157
+         and result["not_configured_tu"] == 88 and result["headers_dependency_coverage_unassessed"] == 205
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -98,7 +91,8 @@ def main():
     def reject(c=capture, p=raw, x=cache, m=material):
         nonlocal refused
         try:
-            gate.verify_configured(c, p, x, m)
+            gate.verify_current_configured(c, p, static_raw, {**obs, "bodies": m},
+                                           material_gate, x)
         except ValueError:
             refused += 1
         else:
@@ -158,7 +152,7 @@ def main():
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 449 and got["cmake"] == 7 and got["material"] == 468
+    need(got["conventional"] == 450 and got["cmake"] == 7 and got["material"] == 469
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -176,8 +170,52 @@ def main():
         else:
             raise AssertionError("admitted incompatible tracked tree")
     need(refused == 35)
-    print("CLANG_FS_L0_R7 actual_source_roles=468 synthetic_rows=165 synthetic_targets=107 "
-          "not_configured_tu=88 tracked_synthetic_source_roles=449 refused=35 configure=NO analysis=NO coverage=UNASSESSED")
+    return doc
+
+
+def main():
+    need(len(sys.argv) == 8 and sys.flags.isolated and sys.flags.no_site
+         and sys.flags.dont_write_bytecode and not sys.flags.optimize
+         and sys.version_info[:3] == (3,15,3) and sys.platform == "linux"
+         and os.uname().machine == "x86_64")
+    module, policy, material_module, observer_module, enrollment, calibration_module, source = (
+        pathlib.Path(x).absolute() for x in sys.argv[1:])
+    fixed = {"RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+             "RUNNER_ARCH": "X64", "GITHUB_REPOSITORY": "strmt7/FlitzFS",
+             "GITHUB_REF": "refs/heads/main", "GITHUB_RUN_ATTEMPT": "1",
+             "GITHUB_ACTOR": "strmt7", "GITHUB_TRIGGERING_ACTOR": "strmt7",
+             "FLITZ_L0_PUBLIC": "public:false",
+             "GITHUB_WORKFLOW_REF":
+                 "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"}
+    need(all(os.environ.get(k) == v for k,v in fixed.items())
+         and os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push")
+         and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ)
+    head, run = os.environ.get("GITHUB_SHA"), os.environ.get("GITHUB_RUN_ID")
+    need(type(head) is str and re.fullmatch(r"[a-f0-9]{40}", head)
+         and head == os.environ.get("EXPECTED_HEAD") == os.environ.get("GITHUB_WORKFLOW_SHA")
+         and type(run) is str and re.fullmatch(r"[0-9]{1,32}", run)
+         and source.is_absolute() and source.resolve(strict=True) == source
+         and str(source) == os.environ.get("GITHUB_WORKSPACE"))
+    temp = pathlib.Path(os.environ.get("RUNNER_TEMP", ""))
+    gate = load_gate(module, (GATE_BYTES, GATE_SHA), "flitz_clang_fs_l0_gate")
+    material_gate = load_gate(material_module, MATERIAL_PIN, "flitz_material_pure")
+    observer = load_gate(observer_module, OBSERVER_PIN, "flitz_material_observer")
+    cal = load_gate(calibration_module, CALIBRATION_PIN, "flitz_material_calibration")
+    raw = policy.read_bytes()
+    gate.load_policy(raw)
+    static_raw = exact_source(enrollment, ENROLLMENT_PIN)
+    obs, first_receipt = observer.prepare_initial(
+        cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
+    doc = synthetic_controls(gate, raw, static_raw, obs, material_gate)
+    fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
+    need(observer.same_observation(obs, fresh)
+         and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
+    print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
+          + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
+          + " material=469 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=450 cmake=7 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=165 synthetic_targets=107 not_configured_tu=88 refused=35"
+          + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
 if __name__ == "__main__":

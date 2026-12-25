@@ -14,6 +14,10 @@ on:
       - 'tools/ci/clang_fs_l0_configure.py'
       - 'tools/ci/clang_fs_l0_policy.json'
       - 'tools/ci/clang_fs_l0_profile.py'
+      - 'tools/ci/clang_fs_l0_material.py'
+      - 'tools/ci/clang_fs_l0_material_current.py'
+      - 'tools/ci/clang_fs_l0_material_enrollment.json'
+      - 'tools/ci/test_clang_fs_l0_material.py'
       - 'tools/ci/clang_known_calibration.py'
       - 'tools/ci/clang_public_push_gate.py'
       - 'tools/ci/test_clang_fs_l0_analyzer.py'
@@ -64,6 +68,7 @@ jobs:
           github.run_attempt == '1' &&
           github.event.repository.visibility == 'public' &&
           toJSON(github.event.repository.private) == 'false' &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           !(github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
             github.actor == 'strmt7' && github.triggering_actor == 'strmt7') }}
     runs-on: ubuntu-24.04
@@ -104,6 +109,10 @@ jobs:
             /tools/ci/clang_cmake_roster.py
             /tools/ci/clang_configuration_capture.py
             /tools/ci/clang_fs_l0_profile.py
+            /tools/ci/clang_fs_l0_material.py
+            /tools/ci/clang_fs_l0_material_current.py
+            /tools/ci/clang_fs_l0_material_enrollment.json
+            /tools/ci/test_clang_fs_l0_material.py
             /tools/ci/clang_fs_l0_policy.json
             /tools/ci/test_clang_fs_l0_profile.py
             /tools/ci/clang_fs_l0_configure.py
@@ -203,8 +212,54 @@ jobs:
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
+      - name: Verify pure immutable native material manifest controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+          import types
+          import unittest
+
+          assert sys.version_info[:3] == (3, 15, 3)
+          pins = {
+              "tools/ci/clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d"),
+              "tools/ci/test_clang_fs_l0_material.py": (17176, "4834dadcbab3be0cedab8702ffa4c664ecc69aff51bbcd50a2ab227002ca7b85"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b"),
+              "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
+          }
+          bodies = {}
+          for name, pin in pins.items():
+              p = Path(name)
+              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
+              raw = p.read_bytes()
+              assert (len(raw), hashlib.sha256(raw).hexdigest()) == pin
+              bodies[name] = raw
+          actor, test, enrollment, reference = tuple(pins)
+          candidate = types.ModuleType("exact_material_v2")
+          candidate.__file__ = actor
+          sys.modules[candidate.__name__] = candidate
+          exec(compile(bodies[actor], actor, "exec", dont_inherit=True, optimize=0), candidate.__dict__)
+          fixture = types.ModuleType("exact_material_v2_fixture")
+          fixture.__file__ = test
+          sys.modules[fixture.__name__] = fixture
+          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0), fixture.__dict__)
+          fixture.M = candidate
+          fixture.REAL_STATIC = bodies[enrollment]
+          fixture.REAL_REFERENCE = bodies[reference]
+          suite = unittest.defaultTestLoader.loadTestsFromModule(fixture)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 22 and result.wasSuccessful() and not result.skipped
+          assert all(Path(name).read_bytes() == raw for name, raw in bodies.items())
+          print("CLANG_FS_L0_MATERIAL_PURE_V2 tests=22 git_execution=NO configure=NO analysis=NO")
+          PY
       - name: Verify the exact L0 source and synthetic guard
         shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
         run: |
           set -euo pipefail
           python -I -B -S - <<'PY'
@@ -215,8 +270,10 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 9846 and hashlib.sha256(raw).hexdigest() == "f64640c2a09c98def275fb26a95688485b0701a08a3bb560d26de838b8b1767c"
-          sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json", str(Path.cwd())]
+          assert len(raw) == 12416 and hashlib.sha256(raw).hexdigest() == "f948d60960bcce208d745c82b32c568501b93c703fd9a031d0f4d77a0712a1fa"
+          sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
+                      "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
+                      "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -231,8 +288,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (40918, "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (9969, "1cf43c82ac0e48af2c94710be9a95d5181e92d29e7855b782ff3f46534839530"),
+              "tools/ci/clang_fs_l0_analyzer.py": (43515, "7d40cabf9a01d5500a85faa8301adb4ffd1c231c1d55c9c43e9c611935f7e631"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (9969, "c7613d4d1122037dd3055579d4672e74dfa2f3f9d0a7d5b103e9de794009ab08"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -285,7 +342,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 22398 and hashlib.sha256(raw).hexdigest() == "75574b5d63bd1eaea00fda897c78b956a850521352ec45b28751e8c3eb922b2b"
+          assert len(raw) == 23793 and hashlib.sha256(raw).hexdigest() == "0f57371767387aa0e3be2e67ee42fea870e624b085d71eb411b61dccbecf8571"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -306,7 +363,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 40918 and hashlib.sha256(raw).hexdigest() == "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906"
+          assert len(raw) == 43515 and hashlib.sha256(raw).hexdigest() == "7d40cabf9a01d5500a85faa8301adb4ffd1c231c1d55c9c43e9c611935f7e631"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -348,10 +405,14 @@ jobs:
           assert workspace.resolve(strict=True) == workspace and temp.resolve(strict=True) == temp
           assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
           roles = {
-              "tools/ci/flitz_selected_sarif.py": (16635, "f002acf7b31fb1707567c60dc844d77825bc344d0a2764872f077b9c3d434e3c", "c7ddba523b47563937cb5ad7d039e109dff367a5"),
-              "tools/ci/test_flitz_selected_sarif.py": (9538, "929ca983079b5742915302ee8b533230e5af23c037a1984e9a069a2881781b1c", "4c8e9cfc12efe11756feb9452757a46b0d17b10b"),
+              "tools/ci/flitz_selected_sarif.py": (21302, "9c2b51be8afdf45924a60ad7874b62aa19ef44dd6235afc7a3759347f6645b45", "3870aa18f3c97ad11e9cc96c018e0700733c0956"),
+              "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (40918, "b8c84db8c6d0cd8e97dc30364798646db4319661848ac8435d6d2f5981eb1906", "771b8cba7e76927e55d901d99dae94d4b6f061ff"),
+              "tools/ci/clang_fs_l0_analyzer.py": (43515, "7d40cabf9a01d5500a85faa8301adb4ffd1c231c1d55c9c43e9c611935f7e631", "b1ef98c368ab3eaa6a2e6345200d3ce9e3e75628"),
+              "tools/ci/clang_fs_l0_profile.py": (18279, "e021bd933a992241abb6c281e78a760f89d1c975b947bb07a6d29a6dedbaedef", "6292fe4aa63dbab19bb718d17bbaddfdff7482eb"),
+              "tools/ci/clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d", "6a3aa729739220a2aeea5fddcaf076bdf157f138"),
+              "tools/ci/clang_fs_l0_material_current.py": (13333, "b40777306acda9f522f0f97a65c51cb1e4db692ff11d86e5a07063915de01817", "f64a083fa332952f4455d195e0c08765b1919c4b"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b", "239151a575b5ae042c08c53716f789743c828d60"),
           }
           actor, test = tuple(roles)[:2]
           tests = (
@@ -360,6 +421,7 @@ jobs:
               "test_exact_multiplicity_and_outside_scope",
               "test_exact_source_and_geometry_before_result",
               "test_exact_utf8_crlf_geometry_not_splitlines",
+              "test_fs_dynamic_current_manifest_receipt_binding",
               "test_fs_exact_completed_actual_route_shape",
               "test_never_upload_partial_or_held_route",
           )
@@ -439,20 +501,22 @@ jobs:
           assert not out
           assert tuple(line.split(b" ", 1)[0].decode("ascii") for line in err.splitlines()
                        if line.startswith(b"test_") and line.endswith(b" ... ok")) == tests
-          assert re.search(rb"(?m)^Ran 7 tests in [0-9.]+s$", err) and err.rstrip().endswith(b"OK")
+          assert re.search(rb"(?m)^Ran 8 tests in [0-9.]+s$", err) and err.rstrip().endswith(b"OK")
           out, err = run_direct("project", [str(stage / actor)])
           assert not err
           match = re.fullmatch(rb"FLITZ_SELECTED_FIRST_PARTY_SARIF_READY category=flitz-clang-fs-l0-pilot-first-party-v1 "
                                rb"selected=3 results=([0-9]+) outside_scope=([0-9]+) bytes=([0-9]+) "
-                               rb"sha256=([0-9a-f]{64}) repository_coverage=UNASSESSED\n", out)
+                               rb"sha256=([0-9a-f]{64}) material_manifest_sha256=([0-9a-f]{64}) repository_coverage=UNASSESSED\n", out)
           assert match
           sarif = temp / ("flitz-clang-fs-l0-analysis-" + run) / "selected-first-party.sarif"
           raw = read_role(sarif, 1024 * 1024)[0]
           assert len(raw) == int(match[3]) and hashlib.sha256(raw).hexdigest().encode() == match[4]
           doc = json.loads(raw)
           assert len(doc["runs"]) == 1 and len(doc["runs"][0]["results"]) == int(match[1])
+          assert doc["runs"][0]["properties"]["materialManifestSHA256"] == match[5].decode("ascii")
+          assert doc["runs"][0]["properties"]["sourceCommit"] == head
           check_sources()
-          print("FLITZ_SELECTED_FIRST_PARTY_SARIF_PURE tests=7 source_closure=EXACT")
+          print("FLITZ_SELECTED_FIRST_PARTY_SARIF_PURE tests=8 source_closure=EXACT")
           print(out.decode("ascii").rstrip())
           PY
       - name: Upload the sole completed selected first-party third-party SARIF

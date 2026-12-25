@@ -1,0 +1,335 @@
+"""Directed pure fixture tests for immutable selected material manifest v2."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import importlib.util
+import json
+import sys
+import unittest
+from pathlib import Path
+
+
+def independent_native(kind, raw):
+    return hashlib.sha1(kind.encode() + b" " + str(len(raw)).encode() + b"\0" + raw,
+                        usedforsecurity=False).hexdigest()
+
+
+def independent_tree(files):
+    """Produce canonical raw tree grammar independently from fixture leaf mapping."""
+    kids = {"": {}}
+    for path, (mode, native_id) in files.items():
+        parent, _, name = path.rpartition("/")
+        kids.setdefault(parent, {})[name] = (mode, native_id)
+        while parent:
+            upper, _, leaf = parent.rpartition("/")
+            kids.setdefault(upper, {})[leaf] = ("040000", None)
+            parent = upper
+    tree_ids = {}
+    out = []
+    for path in sorted(kids, key=lambda x: (x.count("/") + bool(x), x), reverse=True):
+        immediate = []
+        for name, (mode, native_id) in kids[path].items():
+            whole = path + "/" + name if path else name
+            if native_id is None:
+                native_id = tree_ids[whole]
+            suffix = b"/" if mode == "040000" else b""
+            immediate.append((name.encode() + suffix,
+                              mode.lstrip("0").encode() + b" " + name.encode()
+                              + b"\0" + bytes.fromhex(native_id)))
+            role = b"tree" if mode == "040000" else b"commit" if mode == "160000" else b"blob"
+            out.append(mode.encode() + b" " + role + b" " + native_id.encode()
+                       + b"\t" + whole.encode() + b"\0")
+        tree_ids[path] = independent_native("tree", b"".join(row for _, row in sorted(immediate)))
+    # Native ls-tree recursive entries are not sorted by the test constructor;
+    # candidate must accept the same complete canonical tree regardless of row ordering.
+    return tree_ids[""], b"".join(out)
+
+
+def make_fixture(source=b"int f(){return 1;}\n", *, extra=None, modes=None, missing=()):
+    bodies = {"CMakeLists.txt": b"add_library(t src/a.cpp)\n", "include/a.hpp": b"#pragma once\n",
+              "src/a.cpp": source, "third_party/vendor.h": b"fixed supplier data\n"}
+    tracked = {p: ("100644", independent_native("blob", body)) for p, body in bodies.items()}
+    tracked["tools/dev.cpp"] = ("100644", independent_native("blob", b"excluded"))
+    tracked["README.md"] = ("100644", independent_native("blob", b"unrelated doc"))
+    tracked["docs/link"] = ("120000", independent_native("blob", b"../README.md"))
+    if extra:
+        tracked.update(extra)
+    for path, mode in (modes or {}).items():
+        tracked[path] = (mode, tracked[path][1])
+    for path in missing:
+        tracked.pop(path)
+    tree, rows = independent_tree(tracked)
+    commit = (b"tree " + tree.encode() + b"\nauthor A <a@example.invalid> 1 +0000\n"
+              b"committer A <a@example.invalid> 1 +0000\n\nsynthetic\n")
+    return bodies, tree, rows, commit, independent_native("commit", commit)
+
+
+def policy_for(bodies):
+    fixed = bodies["third_party/vendor.h"]
+    return {
+        "schema": "flitz-fs-clang-l0-material-enrollment-v2",
+        "material": [
+            ["CMakeLists.txt", "cmake", "100644", "current-native-body"],
+            ["include/a.hpp", "header", "100644", "current-native-body"],
+            ["src/a.cpp", "potential-TU", "100644", "current-native-body"],
+            ["third_party/vendor.h", "header", "100644", "fixed-body"],
+        ],
+        "conventional": [
+            ["include/a.hpp", "header", "100644"],
+            ["src/a.cpp", "potential-TU", "100644"],
+            ["third_party/vendor.h", "header", "100644"],
+            ["tools/dev.cpp", "potential-TU", "100644"],
+        ],
+        "cmake": [["CMakeLists.txt", "100644"]],
+        "excluded": [["tools/dev.cpp", "potential-TU", "100644",
+                      independent_native("blob", b"excluded")]],
+        "fixed": [["third_party/vendor.h", len(fixed), hashlib.sha256(fixed).hexdigest(),
+                   independent_native("blob", fixed)]],
+        "configuration": {"reference_sha256": "1" * 64, "options_sha256": "2" * 64,
+                          "selection_sha256": "3" * 64},
+    }
+
+
+class MaterialTests(unittest.TestCase):
+    def setUp(self):
+        self.bodies, self.tree, self.rows, self.commit, self.head = make_fixture()
+        self.policy = policy_for(self.bodies)
+        self.static = json.dumps(self.policy, sort_keys=True).encode()
+
+    def build(self, fixture=None, static=None):
+        bodies, tree, rows, commit, head = fixture or (
+            self.bodies, self.tree, self.rows, self.commit, self.head)
+        return M.build_manifest(self.static if static is None else static,
+                                commit, rows, head, tree, bodies)
+
+    def compose_fixture(self):
+        static = json.loads(REAL_STATIC)
+        reference = json.loads(REAL_REFERENCE)
+        bodies = {r[0]: ("synthetic current body:" + r[0] + "\n").encode()
+                  for r in static["material"]}
+        for row in static["fixed"]:
+            b = bodies[row[0]]
+            row[1:] = [len(b), hashlib.sha256(b).hexdigest(), independent_native("blob", b)]
+        files = {path: (mode, independent_native("blob", bodies[path]))
+                 for path, _, mode, _ in static["material"]}
+        files.update({path: (mode, native_id) for path, _, mode, native_id in static["excluded"]})
+        tree, rows = independent_tree(files)
+        commit = (b"tree " + tree.encode() + b"\nauthor A <a@example.invalid> 1 +0000\n"
+                  b"committer A <a@example.invalid> 1 +0000\n\nsynthetic expected profile\n")
+        head = independent_native("commit", commit)
+        static_raw = json.dumps(static, sort_keys=True).encode()
+        manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
+        return reference, static_raw, manifest, commit, rows, head, tree, bodies
+
+    def test_current_profile_preserves_reference_graph_and_accounts_for_h3(self):
+        args = self.compose_fixture()
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["sourceCommit"], args[5])
+        self.assertEqual(doc["sourceTree"], args[6])
+        self.assertEqual(doc["configured"], args[0]["configured"])
+        self.assertEqual(doc["options"], args[0]["options"])
+        self.assertEqual(doc["includes"], args[0]["includes"])
+        self.assertEqual(doc["counts"]["material"], 469)
+        self.assertEqual(doc["counts"]["sourceRoles"], 450)
+        self.assertEqual(doc["counts"]["potentialTU"], 245)
+        self.assertEqual(doc["counts"]["headers"], 205)
+        self.assertEqual(doc["counts"]["configuredRows"], 165)
+        self.assertEqual(doc["counts"]["configuredTargets"], 107)
+        self.assertEqual(doc["counts"]["configuredDistinctTU"], 157)
+        self.assertEqual(doc["counts"]["notConfiguredTU"], 88)
+        self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
+        self.assertEqual(doc["counts"]["stagedCmake"], 5)
+        self.assertEqual(doc["c1Commit"], args[0]["c1Commit"])
+
+    def test_current_profile_refuses_changed_reference_options_and_graph(self):
+        args = self.compose_fixture()
+        for change in ("options", "configured"):
+            ref = copy.deepcopy(args[0])
+            if change == "options":
+                ref["options"]["FLITZFS_WITH_ZSTD"] = "ON"
+            else:
+                ref["configured"][0][4].append("-Wno-everything")
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "configuration authority"):
+                M.compose_current_policy(ref, *args[1:])
+
+    def test_current_profile_refuses_stale_manifest_and_missing_role(self):
+        args = self.compose_fixture()
+        with self.assertRaisesRegex(ValueError, "manifest recomputation"):
+            M.compose_current_policy(*args[:2], args[2] + b"\n", *args[3:])
+        bodies = dict(args[-1])
+        bodies.pop("tests/hosted_fixed_vhd_matrix.hpp")
+        with self.assertRaisesRegex(ValueError, "body closure"):
+            M.compose_current_policy(*args[:-1], bodies)
+
+    def test_exact_reviewed_static_enrollment(self):
+        p = M.decode_static(REAL_STATIC)
+        self.assertEqual(len(p["material"]), 469)
+        self.assertEqual(len(p["conventional"]), 450)
+        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 245)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 205)
+        self.assertEqual(len(p["cmake"]), 7)
+        self.assertEqual(len(p["fixed"]), 18)
+        self.assertEqual(set(p["excluded"]), {
+            "tools/dev/packed_inode_compatibility.cpp",
+            "tools/dev/compatibility/CMakeLists.txt",
+            "tools/dev/legacy_codec_cross/CMakeLists.txt",
+        })
+        self.assertEqual(p["material"]["tests/hosted_fixed_vhd_matrix.hpp"],
+                         ("header", "100644", "current-native-body"))
+        self.assertTrue(all(r[1] == "100644" for r in p["material"].values()))
+
+    def test_exact_manifest_and_excluded_unassessed(self):
+        raw = self.build()
+        d = json.loads(raw)
+        self.assertEqual(d["head"], self.head)
+        self.assertEqual(d["tree"], self.tree)
+        self.assertEqual(d["counts"]["material"], 4)
+        self.assertEqual(d["counts"]["conventional"], 4)
+        self.assertEqual(d["counts"]["cmake"], 1)
+        self.assertEqual(d["counts"]["excludedMetadataOnly"], 1)
+        self.assertEqual(d["repositoryCoverage"], "UNASSESSED")
+        self.assertEqual(d["material"][2][5], independent_native("blob", self.bodies["src/a.cpp"]))
+        self.assertNotIn("README.md", [x[0] for x in d["material"]])
+        M.verify_manifest(raw, self.static, self.commit, self.rows, self.head, self.tree, self.bodies)
+
+    def test_ordinary_first_party_change_new_manifest_without_enrollment_edit(self):
+        changed = make_fixture(b"int f(){return 2;}\n")
+        raw = self.build(changed)
+        self.assertNotEqual(raw, self.build())
+        self.assertEqual(json.loads(raw)["staticPolicySha256"], hashlib.sha256(self.static).hexdigest())
+        self.assertEqual(json.loads(raw)["head"], changed[4])
+        with self.assertRaisesRegex(ValueError, "manifest recomputation"):
+            M.verify_manifest(self.build(), self.static, changed[3], changed[2],
+                              changed[4], changed[1], changed[0])
+
+    def test_explicit_header_enrollment_positive(self):
+        p = copy.deepcopy(self.policy)
+        extra = b"#pragma once\n// new authorized header\n"
+        path = "include/new.hpp"
+        f = make_fixture(extra={path: ("100644", independent_native("blob", extra))})
+        f[0][path] = extra
+        p["material"].append([path, "header", "100644", "current-native-body"])
+        p["material"].sort()
+        p["conventional"].append([path, "header", "100644"])
+        p["conventional"].sort()
+        self.assertEqual(json.loads(self.build(f, json.dumps(p).encode()))["counts"]["material"], 5)
+
+    def test_unenrolled_new_conventional_and_cmake_hold(self):
+        for path in ("src/new.cpp", "include/new.hpp", "tools/new/CMakeLists.txt", "cmake/new.cmake"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "complete conventional"):
+                self.build(make_fixture(extra={path: ("100644", independent_native("blob", b"x"))}))
+
+    def test_missing_role_and_mode_hold(self):
+        for f in (make_fixture(missing=("src/a.cpp",)),
+                  make_fixture(modes={"src/a.cpp": "100755"}),
+                  make_fixture(modes={"include/a.hpp": "120000"})):
+            with self.assertRaisesRegex(ValueError, "complete conventional"):
+                self.build(f)
+
+    def test_nonmaterial_unrelated_doc_metadata_not_body_claim(self):
+        f = make_fixture(extra={"docs/readme.txt": ("100644", independent_native("blob", b"doc"))})
+        d = json.loads(self.build(f))
+        self.assertEqual(d["counts"]["material"], 4)
+        self.assertNotIn("docs/readme.txt", [r[0] for r in d["material"]])
+
+    def test_unapproved_body_cannot_enter_stage(self):
+        self.bodies["docs/readme.txt"] = b"unexpected"
+        with self.assertRaisesRegex(ValueError, "selected body closure"):
+            self.build()
+
+    def test_missing_body_and_mutating_bytes(self):
+        old = self.bodies.pop("src/a.cpp")
+        with self.assertRaisesRegex(ValueError, "selected body closure"):
+            self.build()
+        self.bodies["src/a.cpp"] = old + b"drift"
+        with self.assertRaisesRegex(ValueError, "native body identity"):
+            self.build()
+
+    def test_native_valid_vendor_change_still_held(self):
+        new = b"different supplier body\n"
+        f = make_fixture(extra={"third_party/vendor.h": ("100644", independent_native("blob", new))})
+        f[0]["third_party/vendor.h"] = new
+        with self.assertRaisesRegex(ValueError, "fixed body lock"):
+            self.build(f)
+
+    def test_excluded_native_change_held(self):
+        f = make_fixture(extra={"tools/dev.cpp": ("100644", independent_native("blob", b"changed"))})
+        with self.assertRaisesRegex(ValueError, "excluded role native lock"):
+            self.build(f)
+
+    def test_wrong_commit_and_root(self):
+        with self.assertRaisesRegex(ValueError, "native commit identity"):
+            M.verify_native_commit(self.commit, "0" * 40, self.tree)
+        with self.assertRaisesRegex(ValueError, "native commit root"):
+            M.verify_native_commit(self.commit, self.head, "0" * 40)
+        with self.assertRaisesRegex(ValueError, "native subtree identity"):
+            M.parse_native_tree(self.rows, "0" * 40)
+
+    def test_tree_duplicate_or_missing_observed_directory(self):
+        first = self.rows.split(b"\0", 1)[0] + b"\0"
+        with self.assertRaisesRegex(ValueError, "duplicate path"):
+            M.parse_native_tree(self.rows + first, self.tree)
+        filtered = b"\0".join(r for r in self.rows.split(b"\0")
+                               if not (r.startswith(b"040000 ") and r.endswith(b"\tsrc")))
+        with self.assertRaisesRegex(ValueError, "directory closure"):
+            M.parse_native_tree(filtered, self.tree)
+
+    def test_tree_bad_path_type_and_bad_termination(self):
+        for row in (b"100644 commit " + b"1" * 40 + b"\tbad\0",
+                    b"100644 blob " + b"1" * 40 + b"\tfoo/../x\0",
+                    b"100644 blob " + b"1" * 40 + b"\tx\xff\0"):
+            with self.assertRaises(ValueError):
+                M.parse_native_tree(self.rows + row, self.tree)
+        with self.assertRaisesRegex(ValueError, "tree extent"):
+            M.parse_native_tree(self.rows[:-1], self.tree)
+
+    def test_exact_directory_sort_sentinel(self):
+        files = {"a/x": ("100644", "1" * 40), "a.txt": ("100644", "2" * 40)}
+        tree, rows = independent_tree(files)
+        self.assertEqual(M.parse_native_tree(rows, tree)["a/x"][2], "1" * 40)
+
+    def test_duplicate_static_json_key_and_unknown_schema_field(self):
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+            self.build(static=b'{"schema":"a","schema":"b"}')
+        p = copy.deepcopy(self.policy)
+        p["new"] = True
+        with self.assertRaisesRegex(ValueError, "static policy shape"):
+            self.build(static=json.dumps(p).encode())
+
+    def test_static_authority_missing_and_unsupported_role(self):
+        p = copy.deepcopy(self.policy)
+        p["excluded"] = []
+        with self.assertRaisesRegex(ValueError, "static census conservation"):
+            self.build(static=json.dumps(p).encode())
+        p = copy.deepcopy(self.policy)
+        p["material"][0][3] = "unknown"
+        with self.assertRaisesRegex(ValueError, "static material authority"):
+            self.build(static=json.dumps(p).encode())
+
+    def test_material_extent_limits(self):
+        self.bodies["src/a.cpp"] = b""
+        with self.assertRaisesRegex(ValueError, "selected body extent"):
+            self.build()
+
+    def test_stale_or_tampered_manifest_refused(self):
+        with self.assertRaisesRegex(ValueError, "manifest recomputation"):
+            M.verify_manifest(self.build() + b"\n", self.static, self.commit, self.rows,
+                              self.head, self.tree, self.bodies)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        raise SystemExit("exact candidate, static enrollment and historical reference paths required")
+    REAL_REFERENCE = Path(sys.argv.pop()).read_bytes()
+    if len(REAL_REFERENCE) != 166483 or hashlib.sha256(REAL_REFERENCE).hexdigest() != (
+            "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"):
+        raise SystemExit("historical reference exact pin")
+    REAL_STATIC = Path(sys.argv.pop()).read_bytes()
+    p = Path(sys.argv.pop())
+    spec = importlib.util.spec_from_file_location("material_candidate", p)
+    if spec is None or spec.loader is None:
+        raise SystemExit("exact candidate import unavailable")
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    unittest.main(verbosity=2)
