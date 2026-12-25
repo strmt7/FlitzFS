@@ -15,6 +15,7 @@
 #include "native_corpus_fixture.hpp"
 #include "native_numeric_fixture.hpp"
 #include "native_read_trace_fixture.hpp"
+#include <array>
 #include <bit>
 #include <charconv>
 #include <chrono>
@@ -33,6 +34,67 @@ using Phase=NativeMaintenancePhase;using Defer=NativeMaintenanceDeferral;
 unsigned checks=0,faults=0;
 void require(bool value,const char* why){++checks;if(!value)throw std::runtime_error(why);}
 template<class F>void rejects(F&& action,const char* why){++checks;try{action();}catch(const std::exception&){return;}throw std::runtime_error(why);}
+// Optional fixture-only telemetry. It never increments the original test census,
+// runs no additional maintenance step, and does not change any policy input.
+struct PacingLoopEvidence {
+  static constexpr std::size_t reasons=8;
+  static_assert(static_cast<unsigned>(Defer::none)==0 &&
+      static_cast<unsigned>(Defer::observation)==1 && static_cast<unsigned>(Defer::foreground)==2 &&
+      static_cast<unsigned>(Defer::cpu)==3 && static_cast<unsigned>(Defer::memory)==4 &&
+      static_cast<unsigned>(Defer::duty)==5 && static_cast<unsigned>(Defer::other_maintenance)==6 &&
+      static_cast<unsigned>(Defer::capacity)==7);
+  const std::uint32_t site,cap;
+  std::uint32_t iterations{};
+  std::array<std::uint32_t,reasons> reason_counts{};
+  constexpr PacingLoopEvidence(std::uint32_t index,std::uint32_t ceiling):site(index),cap(ceiling){}
+  void observe(Defer reason) {
+    const auto index=static_cast<std::size_t>(reason);
+    if(index>=reason_counts.size() || iterations>=cap || reason_counts[index]>=cap)
+      throw std::runtime_error("pacing observer reason or cap");
+    ++iterations;++reason_counts[index];
+  }
+};
+struct PacingEvidence {
+  std::array<PacingLoopEvidence,8> loops{{{0,2000},{1,2000},{2,2000},{3,6000},
+      {4,6000},{5,6000},{6,6000},{7,6000}}};
+  PacingLoopEvidence* select(std::size_t index,std::uint32_t limit) {
+    if(index>=loops.size() || loops[index].site!=index || loops[index].cap!=limit)
+      throw std::runtime_error("pacing observer site");
+    return &loops[index];
+  }
+  void report() const {
+    constexpr std::uint32_t fixed=50255,maximum=36000;
+    std::uint32_t iterations=0,duty=0;
+    for(std::size_t i=0;i<loops.size();++i) {
+      const auto& loop=loops[i];
+      if(loop.site!=i || loop.cap!=(i<3?2000U:6000U) || loop.iterations>loop.cap)
+        throw std::runtime_error("pacing observer slot identity or cap");
+      std::uint32_t sum=0;
+      for(const auto count:loop.reason_counts) {
+        if(count>loop.iterations-sum)throw std::runtime_error("pacing observer reason sum");
+        sum+=count;
+      }
+      const auto deferred=loop.reason_counts[static_cast<std::size_t>(Defer::duty)];
+      if(sum!=loop.iterations || loop.iterations>maximum-iterations || deferred>maximum-duty)
+        throw std::runtime_error("pacing observer census");
+      iterations+=loop.iterations;duty+=deferred;
+    }
+    if(duty>iterations || checks!=fixed+iterations || faults!=0)
+      throw std::runtime_error("pacing observer original assertion census");
+    constexpr std::array<const char*,PacingLoopEvidence::reasons> labels{
+        "none","observation","foreground","cpu","memory","duty","other_maintenance","capacity"};
+    for(const auto& loop:loops) {
+      const auto deferred=loop.reason_counts[static_cast<std::size_t>(Defer::duty)];
+      std::cout<<"GROUP_PACING_SITE site="<<loop.site<<" cap="<<loop.cap
+          <<" iterations="<<loop.iterations<<" duty_steps="<<deferred<<" non_duty="<<loop.iterations-deferred;
+      for(std::size_t i=0;i<labels.size();++i)std::cout<<' '<<labels[i]<<'='<<loop.reason_counts[i];
+      std::cout<<'\n';
+    }
+    std::cout<<"GROUP_PACING_COMPLETE fixed="<<fixed<<" total="<<checks<<" steps="<<iterations
+        <<" duty="<<duty<<" non_duty="<<iterations-duty<<" stable="<<fixed+iterations-duty<<" cap="<<maximum
+        <<" faults="<<faults<<"\n";
+  }
+};
 template<class Integer>
 std::uint32_t checked_read_size(Integer value) {
   if(!std::in_range<std::uint32_t>(value))throw std::out_of_range("fixture read size");
@@ -4166,9 +4228,12 @@ void reopen_indexed(Fixture& fixture,const std::shared_ptr<Ram>& advice,std::uin
   require(fixture.session->resume_budgeted_optimization_area(advice,sequence).phase==NativeOptimizationPhase::ready,
       "indexed scan advice could not be rebound after closing");
 }
-void finish_pending(Fixture& fixture,NativeGroupMaintenance& controller) {
-  for(unsigned i=0;i<6000&&controller.pending();++i)
-    require(fixture.step(controller).phase!=Phase::failed,"indexed scan stopped");
+void finish_pending(Fixture& fixture,NativeGroupMaintenance& controller,PacingLoopEvidence* pacing=nullptr) {
+  for(unsigned i=0;i<6000&&controller.pending();++i) {
+    const auto progress=fixture.step(controller);
+    require(progress.phase!=Phase::failed,"indexed scan stopped");
+    if(pacing)pacing->observe(progress.deferral);
+  }
   require(!controller.pending(),"indexed scan did not finish");
 }
 void persistent_indexed_scan() {
@@ -4485,7 +4550,7 @@ void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
       <<" catalog_bytes="<<progress.coherence_catalog_bytes
       <<" catalog_read_calls="<<backing->read_calls-catalog_reads_before<<'\n';
 }
-void indexed_catalog_displaced_candidate() {
+void indexed_catalog_displaced_candidate(PacingEvidence* pacing=nullptr) {
   constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
   Fixture seed(4096,0,true);
@@ -4528,6 +4593,7 @@ void indexed_catalog_displaced_candidate() {
   struct Outcome {std::uint64_t groups,image_bytes,catalog_bytes,selector_bytes,lookups,writes;};
   enum class Replay {latest_only,seeded_history,foreground_rebind};
   const auto run=[&](Replay replay) {
+    auto* loop=pacing?pacing->select(static_cast<std::size_t>(replay),2000):nullptr;
     auto catalog=ram(4096);
     auto writer=IndexedCoherenceWriter::create(catalog,id(90),id(1),limits);
     const bool foreground_rebind=replay==Replay::foreground_rebind;
@@ -4571,6 +4637,7 @@ void indexed_catalog_displaced_candidate() {
       const auto cached=progress.coherence_cached_misses-prior.coherence_cached_misses;
       require(progress.phase!=Phase::failed && lookups<=1 && lookups+cached<=4,
           "displaced candidate exceeded its lookup budget");
+      if(loop)loop->observe(progress.deferral);
       if(foreground_rebind && !foreground_deferrals && lookups==1 && catalog->read_calls>reads) {
         require(!progress.coherence_matches && controller.pending(),"stale catalog unexpectedly supplied a live match");
         defer_for_foreground();
@@ -5742,7 +5809,11 @@ void automatic_indexed_catalog(CatalogFunding outcome) {
 enum class CoherenceCopyOutcome {completed,charge_cut,target_cut};
 enum class CatalogSelectionCase {lease_only,selected,before_selection,after_first_barrier,after_selection};
 std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_t target_cut=0,
-    bool alternate_fixture=false,CatalogSelectionCase selection_case=CatalogSelectionCase::lease_only) {
+    bool alternate_fixture=false,CatalogSelectionCase selection_case=CatalogSelectionCase::lease_only,
+    PacingEvidence* pacing=nullptr) {
+  if(pacing && (outcome!=CoherenceCopyOutcome::completed || target_cut!=0 || !alternate_fixture ||
+      selection_case!=CatalogSelectionCase::lease_only))
+    throw std::runtime_error("pacing observer outside selected fixture");
   Fixture f(4096,0,true);
   auto advice=ram(4096);
   require(f.session->create_budgeted_optimization_area(advice).phase==NativeOptimizationPhase::ready,
@@ -5797,7 +5868,7 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
   earn(3);
   earn_selection();
   NativeGroupMaintenance controller(*f.session);
-  finish_pending(f,controller);
+  finish_pending(f,controller,pacing?pacing->select(3,6000):nullptr);
   require(backings.size()==1 && controller.progress().coherence_catalog_bytes>0,"fixture failed to create initial catalog");
   const auto data_view=f.session->snapshot();
   if(identified) {
@@ -5828,7 +5899,7 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
   const auto active=backings.front();
   edit(data(kNativeExtentBytes,57012));
   earn(2);
-  finish_pending(f,controller);
+  finish_pending(f,controller,pacing?pacing->select(4,6000):nullptr);
   const auto full=active->extent();
   const auto before=f.session->optimization_snapshot();
   require(backings.size()==1 && full==limits.maximum_physical_bytes,"fixture did not fill the selected catalog");
@@ -5839,7 +5910,7 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
   edit(latest);
   earn(1);
   const auto old_writes=active->calls;
-  finish_pending(f,controller);
+  finish_pending(f,controller,pacing?pacing->select(5,6000):nullptr);
   require(backings.size()==2 && !backings.back()->calls && !backings.back()->extent() &&
       f.session->optimization_snapshot().sequence==before.sequence,
       "blocked copy spent its charge or wrote before sufficient credit");
@@ -5864,7 +5935,7 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
   put(*f.session,"other",unrelated);
   earn(2); // While the planner pins the previous, immutable file checkpoint.
   earn_selection();
-  finish_pending(f,controller);
+  finish_pending(f,controller,pacing?pacing->select(6,6000):nullptr);
   const auto progress=controller.progress();
   const auto copy_calls=candidate->calls;
   require(backings.size()==2 && active->calls==old_writes,"compaction modified the old catalog or restarted on unrelated input");
@@ -5983,7 +6054,7 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
     if(!selection_failed) {
       put(*f.session,"after-copy",data(kNativeExtentBytes,40552));
       earn(2);
-      finish_pending(f,controller);
+      finish_pending(f,controller,pacing?pacing->select(7,6000):nullptr);
       const auto newer=IndexedCoherenceSnapshot::open(candidate,id(90),id(1),limits,second_identity);
       require(newer.info().generation>replacement.info().generation &&
           newer.find(0,keep.bands[0])==keep,"the compacted catalog did not admit a new write");
@@ -6241,6 +6312,13 @@ int main(int argc,char** argv){try{
     indexed_catalog_displaced_candidate();
     indexed_catalog_alternate_publication();
     compact_full_indexed_catalog(CoherenceCopyOutcome::completed,0,true);
+  } else if(argc==2 && std::string_view(argv[1])=="--indexed-displaced-coherence-pacing") {
+    PacingEvidence pacing;
+    indexed_catalog_metadata_space_refusal();
+    indexed_catalog_displaced_candidate(&pacing);
+    indexed_catalog_alternate_publication();
+    compact_full_indexed_catalog(CoherenceCopyOutcome::completed,0,true,CatalogSelectionCase::lease_only,&pacing);
+    pacing.report();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-capacity") {
     indexed_catalog_metadata_space_refusal();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-ranges") {
