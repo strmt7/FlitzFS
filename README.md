@@ -20,7 +20,7 @@ Workflow badges show the latest matching run on `main`, not coverage of every co
 # FlitzFS
 
 An experimental compressed filesystem for **Windows 11 x64**, designed for AMD
-GPU acceleration, CPU fallback and automatic background optimization.
+HIP acceleration, CPU fallback and automatic background optimization.
 
 FlitzFS aims to combine fast everyday file access with strong lossless
 compression, while keeping a familiar file-and-folder view in Windows. The
@@ -53,14 +53,17 @@ This collective, self-adjusting behavior is still under development. See the
 
 ## Get FlitzFS
 
-There is currently no public release or supported installer.
+There is currently no public release or supported installer. The intended
+end-user distribution is a free Microsoft Store application with optional
+premium features purchased through the Store. Filesystem integration, Store
+package and premium entitlement are not yet qualified.
 
 The [source repository](https://github.com/strmt7/FlitzFS) is available for
 development. Build instructions are in the [developer guide](docs/development/README.md).
 
 ## Requirements
 
-FlitzFS targets **Windows 11 x64**. AMD GPU acceleration requires compatible
+FlitzFS targets **Windows 11 x64**. AMD HIP acceleration requires compatible
 hardware and runtime support; CPU access must remain available independently
 of the GPU.
 

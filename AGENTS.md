@@ -28,10 +28,11 @@ valid unchanged evidence and prioritize product integration over another
 isolated probe.
 
 The owner authorized unattended 7-Zip and FlitzFS driver setup where needed.
-The WinFsp SDK can be staged with the read-only MSI and cabinet extractor.
-Driver installation remains conditional on the exact artifact meeting the
-stability requirement below. Continue independent development during setup
-or qualification work.
+The WinFsp SDK can be staged with the read-only MSI and cabinet extractor
+for existing experimental and comparison work only; it is not the intended
+commercial filesystem provider. Driver installation remains conditional on
+the exact artifact meeting the stability requirement below. Continue
+independent development during setup or qualification work.
 
 ## Flitz research family
 
@@ -39,6 +40,24 @@ Follow the [compression research boundary](docs/development/compression-family.m
 FlitzFS retains its independent filesystem, mount and recovery claims; archive
 and owned-memory results are not substitutes for them. Development and
 benchmark tools must not fetch or execute code from sibling repositories.
+AMD HIP is the preferred and currently approved product GPU compute route.
+A future non-HIP compatibility route for older hardware requires separate
+authorization, exact output-equivalence, runtime and platform qualification.
+Independent CPU access, recovery and hardware capability reporting remain
+distinct; CPU or software rendering is not GPU execution.
+
+- Target future end-user distribution through the Microsoft Store only: a
+  free base application and separately approved premium features purchased
+  through the Store. No alternative payment integration or direct owner/user
+  development-build delivery. Keep new-work premium admission separate from
+  existing-data access, integrity, recovery, cancellation and safe completion.
+  A customer purchase requires an explicit user action in the official Store
+  UI. Development agents must not make purchases, submit or publish without
+  explicit maintainer authorization. Historical and engineering package checks
+  are not product
+  release authorization. Qualification includes exact shipped code, dependency
+  rights, package identity/signing and supported Windows with Smart App Control
+  enabled; unresolved rights or paid prerequisites remain blocking.
 
 ## Legal and licensing research
 
