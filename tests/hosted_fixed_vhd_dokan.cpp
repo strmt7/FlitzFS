@@ -473,6 +473,7 @@ class Mount final {
     return accepted;
   }
   void retire(const char* role){
+    await_callback_drain(role);
     need(instance_&&DokanRemoveMountPoint(directory_.c_str()),"normal exact outer unmount");
     need(DokanWaitForFileSystemClosed(instance_,30000)==WAIT_OBJECT_0&&!DokanIsFileSystemRunning(instance_),
         "known outer retirement");
@@ -511,6 +512,52 @@ class Mount final {
              <<" cleanup="<<c.cleanup<<" close="<<c.close<<"\n";
   }
  private:
+  // DetachVirtualDisk and our virtual disk handle close have returned before
+  // each caller reaches this method. The tagged stock Dokany CloseFile is
+  // deferred until its context references and events end, so device unmount
+  // alone cannot establish that all admitted contexts received CloseFile.
+  // Leave the provider running for those callbacks and refuse new grants.
+  void await_callback_drain(const char* role){
+    need(instance_!=nullptr,"known mount handle for retirement");
+    using State=DokanFixedCarrier::DrainState;
+    const auto start=std::chrono::steady_clock::now();
+    const auto until=start+std::chrono::seconds(30);
+    DokanFixedCarrier::DrainSnapshot last{};
+    std::uint32_t attempts=0;
+    const auto report=[&](const char* result,const char* cause){
+      const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now()-start).count();
+      std::cout<<(matrix_suite?"H3_DRAIN":"H2_DRAIN")<<" arm="<<role
+               <<" result="<<result<<" cause="<<cause<<" attempts="<<attempts
+               <<" elapsed_ms="<<elapsed<<" sample_valid="<<(last.state!=State::busy?1:0)
+               <<" sample_state="<<static_cast<std::uint32_t>(last.state)
+               <<" active="<<last.active<<" cleaned="<<last.cleaned
+               <<" cleanup="<<last.cleanup<<" close="<<last.close
+               <<" mounted="<<(last.mounted?1:0)<<" unmounted="<<(last.unmounted?1:0)
+               <<" fault="<<(last.fault?1:0)<<std::endl;
+    };
+    const auto hold=[&](const char* cause){
+      report("HOLD",cause);
+      unknown_retirement(); // No callback object destruction or successor.
+    };
+    while(attempts<601){
+      if(std::chrono::steady_clock::now()>=until) hold("deadline");
+      if(!DokanIsFileSystemRunning(instance_)) hold("provider-not-running");
+      ++attempts;
+      last=callback_.begin_or_poll_retirement();
+      if(attempts==1) report("OBSERVED","initial");
+      if(last.state==State::refused) hold("lifecycle");
+      if(std::chrono::steady_clock::now()>=until) hold("deadline");
+      if(last.state==State::complete){
+        if(!DokanIsFileSystemRunning(instance_)) hold("provider-not-running");
+        report("PASS","all-contexts-closed");
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    hold("attempt-limit");
+  }
+
   // Only release-published immutable rows are copied. The unknown branch
   // cannot wait on a callback, dereference a caller token, or claim completeness.
   // Complete retirement still requires every allocated row and no overflow.
