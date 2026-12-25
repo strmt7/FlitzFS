@@ -452,7 +452,7 @@ class Login final {
     if(more)return emit(original,out,step_,false,0);
     const auto fields=parse(In(text_).first(used_));
     if(!fields)return false;
-    Step next=step_;bool t=false;unsigned ns=0;
+    Step next;bool t=false;unsigned ns=0;
     const auto field=[&](View k,View v){return fields->get(k)==std::optional<View>(v);};
     switch(step_){
       case Step::identity:{
