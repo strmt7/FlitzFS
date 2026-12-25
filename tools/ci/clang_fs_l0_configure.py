@@ -18,14 +18,15 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (27834, "5234efe5ee5e9e8676779a0ac5ea29e103c8917477729516f852d4f7d458b7a5"),
+    "clang_known_calibration.py": (28422, "117db873f3c33cd7d1a497f3e08208d95dbd8f64cb1f4562c3bf6d59944ca135"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (16382, "2a915cc05fe63b9d1f7f525ff8fa88200cfe9bd614b9f23f9044bc654c48b438"),
-    "clang_fs_l0_policy.json": (164127, "432572ead555719ecb3c8f5f63d5fc892daaae74d5d16c677bc0aa3bfbf28ee4"),
+    "clang_fs_l0_profile.py": (16382, "8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"),
+    "clang_fs_l0_policy.json": (164932, "2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"),
+    "clang_public_push_gate.py": (11567, "9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -117,6 +118,14 @@ def retained_command(cal, previous, label, expected):
     err = exact(previous / (label + ".stderr"), cal.FILE_CAP)
     need(out == row["stdout"] and err == row["stderr"])
     return raw
+
+
+def push_basis(receipt):
+    if receipt is None:
+        return None
+    need(type(receipt) is dict and receipt.get("schema") == "flitz-fs-clang-public-push/1"
+         and receipt.get("scope") == "PILOT_ONLY_BEFORE_SUPPLIER" and receipt.get("repository_coverage") == "UNASSESSED")
+    return {k: receipt[k] for k in ("claim", "result", "event_sha256", "git_sha256", "scope")}
 
 
 def previous_llvm(cal, report, previous, head, run_id):
@@ -230,7 +239,7 @@ def main():
          and sys.platform == "linux" and os.uname().machine == "x86_64")
     need(field("RUNNER_ENVIRONMENT") == "github-hosted" and field("RUNNER_ARCH") == "X64"
          and field("RUNNER_OS") == "Linux" and field("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
-         and field("GITHUB_EVENT_NAME") == "workflow_dispatch" and field("GITHUB_REF") == "refs/heads/main"
+         and field("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push") and field("GITHUB_REF") == "refs/heads/main"
          and field("GITHUB_RUN_ATTEMPT") == "1" and field("FLITZ_L0_PUBLIC") == "public:false"
          and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ)
     head, run_id = field("GITHUB_SHA"), field("GITHUB_RUN_ID")
@@ -258,14 +267,19 @@ def main():
     profile_gate = module(ci / "clang_fs_l0_profile.py", "flitz_l0_profile")
     policy_raw = pin(ci / "clang_fs_l0_policy.json")
     policy = profile_gate.load_policy(policy_raw)
+    push_admission = None
+    if field("GITHUB_EVENT_NAME") == "push":
+        push_gate = module(ci / "clang_public_push_gate.py", "exact_configure_push")
+        push_admission = push_gate.verify_push(os.environ)
     stock.hosted()
     need(stock.ARTIFACTS[("cmake", "linux")] == ("4.5.2", *CMAKE))
     mark("previous-calibration")
     prior, llvm, llvm_files, compiler, llvm_archive, llvm_bundle = previous_llvm(
         cal, report, previous, head, run_id)
+    need(push_basis(prior.get("push_admission")) == push_basis(push_admission))
     mark("material")
     material = source_bytes(src, policy)
-    need(profile_gate.verify_material(material, policy["material"]) == 9604826)
+    need(profile_gate.verify_material(material, policy["material"]) == 9662701)
     for name, body in material.items():
         p = source / name
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -366,10 +380,10 @@ def main():
                    "compiler": compiler, "system": system, "python": {"path": str(py), **python_id},
                    "commands": commands, "configuration_capture": result, "composition": final,
                    "tracked_git": git, "tracked_source": tracked, "tracked_source_final": final_tracked,
-                   "coverage": "UNASSESSED"})
-    print("CLANG_FS_L0_CONFIG_R4 state=OBSERVED source_roles=461 configured_rows=164 "
-          "configured_targets=106 distinct_tu=156 not_configured_tu=86 headers_unassessed=200 "
-          "tracked_source_roles=442 tracked_cmake_roles=6 "
+                   "coverage": "UNASSESSED", "push_admission": push_admission})
+    print("CLANG_FS_L0_CONFIG_R5 state=OBSERVED source_roles=463 configured_rows=165 "
+          "configured_targets=107 distinct_tu=157 not_configured_tu=86 headers_unassessed=201 "
+          "tracked_source_roles=444 tracked_cmake_roles=6 "
           f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 
 
@@ -377,6 +391,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        print("CLANG_FS_L0_CONFIG_R4 state=HOLD phase=" + phase
+        print("CLANG_FS_L0_CONFIG_R5 state=HOLD phase=" + phase
               + " repository_coverage=UNASSESSED", flush=True)
         raise SystemExit(78) from None

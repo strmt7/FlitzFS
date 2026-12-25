@@ -1,4 +1,4 @@
-"""Manual public-hosted Clang 23.1.8 known-case calibration, not a repository scan.
+"""Reviewed public-hosted Clang 23.1.8 known-case calibration, not a repository scan.
 
 No private project translation units, product build, code signing, source
 submission, raw artifact publication or claim of broad analyzer coverage.
@@ -40,6 +40,7 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
+PUSH_GATE = (11567, "9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4")
 CASES = (
     ("known.c", b"int flitz_known_null(void) {\n    int *p = 0;\n    return *p;\n}\n", "c17", True),
     ("clean.c", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c17", False),
@@ -115,7 +116,7 @@ HOLD_LABELS = frozenset((
     "known finding source",
     "known null dereference absent",
     "known source changed",
-    "manual public hosted calibration only",
+    "reviewed public hosted calibration only",
     "ordinary file",
     "ordinary owned root",
     "owned LLVM extraction",
@@ -495,9 +496,9 @@ def main():
     mark_phase("host-context")
     need(field("RUNNER_ENVIRONMENT") == "github-hosted" and field("RUNNER_OS") == "Linux"
          and field("RUNNER_ARCH") == "X64" and field("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
-         and field("GITHUB_REF") == "refs/heads/main" and field("GITHUB_EVENT_NAME") == "workflow_dispatch"
+         and field("GITHUB_REF") == "refs/heads/main" and field("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push")
          and field("GITHUB_RUN_ATTEMPT") == "1" and field("FLITZ_CALIBRATION_PUBLIC") == "public:false",
-         "manual public hosted calibration only")
+         "reviewed public hosted calibration only")
     mark_phase("run-identity")
     head = field("GITHUB_SHA")
     need(re.fullmatch(r"[0-9a-f]{40}", head), "source commit claim")
@@ -513,6 +514,13 @@ def main():
     tracking = field("RUNNER_TRACKING_ID")
     token = field("GH_TOKEN", 4096)
     os.environ.pop("GH_TOKEN")
+    mark_phase("reviewed-source")
+    push_receipt = None
+    if field("GITHUB_EVENT_NAME") == "push":
+        need(field("GITHUB_WORKFLOW_REF") == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main",
+             "reviewed public hosted calibration only")
+        push_gate = source_module(src / "tools/ci/clang_public_push_gate.py", PUSH_GATE, "exact_known_push")
+        push_receipt = push_gate.verify_push(os.environ)
     mark_phase("private-stage")
     work = temporary / ("flitz-clang-calibration-" + run_id)
     need(not os.path.lexists(work), "fresh exact calibration stage")
@@ -539,7 +547,7 @@ def main():
     gh, gh_roles = extract_gh(stock, gh_archive, work)
     receipt = {"schema": "flitz-clang-calibration-private/1", "head": head, "run": run_id, "attempt": 1,
                "gh_release": GH, "llvm_release": LLVM, "gh_files": gh_roles, "downloads": [gh_download,bundle_download,llvm_download],
-               "commands": [], "cases": [], "coverage": "UNASSESSED"}
+               "commands": [], "cases": [], "coverage": "UNASSESSED", "push_admission": push_receipt}
     mark_phase("gh-version")
     result, raw, err = command([gh, "--version"], work, env, "gh-version", deadline)
     receipt["commands"].append(result)

@@ -1,0 +1,243 @@
+"""Original exact public one-commit FS Clang pilot push gate; no scanner."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import signal
+import stat
+import subprocess
+import tempfile
+
+REPO="strmt7/FlitzFS"
+BRANCH="refs/heads/main"
+APPROVED_BEFORE="9947360755f99a8871ad0f60f6b4810b899aaf97"
+APPROVED_BEFORE_TREE="c181e8515398da4e73cd6d5e00c18e742b893877"
+APPROVED_PATHS=(
+    ".github/workflows/clang-fs-l0-configuration.yml",
+    ".github/workflows/clang-known-calibration.yml",
+    "LICENSING.md",
+    "tools/ci/clang_fs_l0_analyzer.py",
+    "tools/ci/clang_fs_l0_configure.py",
+    "tools/ci/clang_fs_l0_policy.json",
+    "tools/ci/clang_fs_l0_profile.py",
+    "tools/ci/clang_known_calibration.py",
+    "tools/ci/clang_l0_dependency_report.py",
+    "tools/ci/clang_public_push_gate.py",
+    "tools/ci/test_clang_fs_l0_analyzer.py",
+    "tools/ci/test_clang_fs_l0_profile.py",
+    "tools/ci/test_clang_known_calibration.py",
+    "tools/ci/test_clang_l0_dependency_report.py",
+    "tools/ci/test_clang_public_push_gate.py",
+)
+CAP=4*1024**2
+REASONS=("environment","event-path","event-extent","event-json","event-context","event-before-head",
+         "event-flags","event-singleton","source-root","git-tool","git-launch","git-timeout",
+         "git-retirement","git-stream","git-result","git-head","commit-identity","commit-header",
+         "commit-parent","commit-before-tree","changed-roster","changed-format","changed-exact",
+         "event-post","git-post","unexpected")
+
+class PushHold(ValueError):
+    def __init__(self,reason):
+        self.reason=reason if reason in REASONS else "unexpected"
+        super().__init__(self.reason)
+
+def need(ok,reason):
+    if not ok:
+        raise PushHold(reason)
+
+def vid(value):
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{40}",value) is not None
+
+def strict_event(body):
+    need(type(body) is bytes and 0<len(body)<=CAP,"event-extent")
+    def pairs(rows):
+        out={}
+        for k,v in rows:
+            need(k not in out,"event-json")
+            out[k]=v
+        return out
+    def invalid(_):
+        raise PushHold("event-json")
+    try:
+        value=json.loads(body.decode("utf-8","strict"),object_pairs_hook=pairs,parse_constant=invalid)
+    except PushHold:
+        raise
+    except (UnicodeError,ValueError,RecursionError):
+        raise PushHold("event-json") from None
+    need(type(value) is dict,"event-json")
+    return value
+
+def event_claim(value,head,before):
+    need(type(value) is dict,"event-context")
+    repo=value.get("repository")
+    need(type(repo) is dict and repo.get("full_name")==REPO and repo.get("private") is False
+         and repo.get("visibility")=="public" and value.get("ref")==BRANCH,"event-context")
+    need(vid(head) and vid(before) and head!=before and head!="0"*40 and before!="0"*40
+         and value.get("before")==before and value.get("after")==head,"event-before-head")
+    need(all(value.get(k) is False for k in ("created","deleted","forced")),"event-flags")
+    commits=value.get("commits")
+    last=value.get("head_commit")
+    need(type(commits) is list and len(commits)==1 and type(commits[0]) is dict
+         and commits[0].get("id")==head and commits[0].get("distinct") is True
+         and type(last) is dict and last.get("id")==head and last.get("distinct") is True,"event-singleton")
+    return {"head":head,"before":before,"commits":1}
+
+def native_commit(body):
+    need(type(body) is bytes and 0<len(body)<=CAP,"commit-identity")
+    return hashlib.sha1(b"commit "+str(len(body)).encode("ascii")+b"\0"+body,usedforsecurity=False).hexdigest()
+
+def commit_header(body):
+    head,sep,_=body.partition(b"\n\n")
+    rows=head.split(b"\n")
+    need(sep==b"\n\n" and len(rows)>=2 and re.fullmatch(rb"tree [0-9a-f]{40}",rows[0]),"commit-header")
+    parents=[]
+    for row in rows[1:]:
+        if not row.startswith(b"parent "):
+            break
+        need(re.fullmatch(rb"parent [0-9a-f]{40}",row),"commit-header")
+        parents.append(row[7:].decode("ascii"))
+    need([row for row in rows[1:] if row.startswith(b"parent ")]==
+         [b"parent "+v.encode("ascii") for v in parents],"commit-header")
+    return rows[0][5:].decode("ascii"),parents
+
+def path_roster(paths):
+    need(type(paths) in (tuple,list) and 1<=len(paths)<=64 and all(
+         type(p) is str and 0<len(p)<=256 and p.isascii() and all(
+             segment not in ("",".","..") and re.fullmatch(r"[A-Za-z0-9_.-]+",segment)
+             for segment in p.split("/")) for p in paths),"changed-roster")
+    need(tuple(paths)==tuple(sorted(set(paths))),"changed-roster")
+    return {p.encode("ascii") for p in paths}
+
+def commit_join(current,previous,head,before,before_tree,changed,expected_paths):
+    need(vid(head) and vid(before) and head!=before and native_commit(current)==head
+         and native_commit(previous)==before,"commit-identity")
+    tree,parents=commit_header(current)
+    old_tree,_=commit_header(previous)
+    need(parents==[before],"commit-parent")
+    need(vid(before_tree) and old_tree==before_tree,"commit-before-tree")
+    expected=path_roster(expected_paths)
+    need(type(changed) is bytes and 0<len(changed)<=16384 and changed.endswith(b"\0"),"changed-format")
+    names=changed[:-1].split(b"\0")
+    need(len(names)==len(set(names)) and all(names),"changed-format")
+    need(set(names)==expected,"changed-exact")
+    return {"head":head,"before":before,"tree":tree,"before_tree":old_tree,"changed":len(names)}
+
+def stamp(s):
+    return s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_uid,s.st_nlink,s.st_mtime_ns,s.st_ctime_ns
+
+def read_exact(path,limit,*,single_link=True):
+    a=path.lstat()
+    need(path.resolve(strict=True)==path and stat.S_ISREG(a.st_mode) and not path.is_symlink()
+         and (not single_link or a.st_nlink==1) and 0<=a.st_size<=limit,"git-stream")
+    with path.open("rb") as f:
+        data=f.read(a.st_size+1)
+        z=os.fstat(f.fileno())
+    c=path.lstat()
+    need(stamp(a)==stamp(z)==stamp(c) and len(data)==a.st_size,"git-stream")
+    return data
+
+def tool(git):
+    a=git.lstat()
+    need(git.resolve(strict=True)==git and stat.S_ISREG(a.st_mode)
+         and a.st_uid==0 and not a.st_mode&0o022 and not os.access(git,os.W_OK)
+         and bool(a.st_mode&0o111),"git-tool")
+    return hashlib.sha256(read_exact(git,32*1024**2,single_link=False)).hexdigest()
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    resource.setrlimit(resource.RLIMIT_FSIZE,(CAP,CAP))
+    resource.setrlimit(resource.RLIMIT_CPU,(30,30))
+
+def git_command(git,args,workspace,home,work,label):
+    argv=[str(git),"-c","core.hooksPath=/dev/null","-c","protocol.allow=never","--no-replace-objects","--no-optional-locks",*args]
+    env={"PATH":"/usr/bin:/bin","HOME":str(home),"TMPDIR":str(work),"LC_ALL":"C","LANG":"C",
+         "GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_NO_REPLACE_OBJECTS":"1",
+         "GIT_OPTIONAL_LOCKS":"0","GIT_NO_LAZY_FETCH":"1","GIT_TERMINAL_PROMPT":"0"}
+    op=work/(label+".stdout")
+    ep=work/(label+".stderr")
+    rc=None
+    reason="natural"
+    retired=False
+    try:
+        with op.open("xb") as so,ep.open("xb") as se:
+            p=subprocess.Popen(argv,cwd=workspace,env=env,stdin=subprocess.DEVNULL,stdout=so,stderr=se,
+                               close_fds=True,start_new_session=True,preexec_fn=limits)
+            try:
+                rc=p.wait(timeout=45)
+            except subprocess.TimeoutExpired:
+                reason="timeout"
+                try:
+                    if p.poll() is None:os.killpg(p.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                except OSError:reason="retirement"
+                try:rc=p.wait(timeout=10)
+                except (subprocess.TimeoutExpired,OSError):reason="retirement"
+            except OSError:reason="retirement"
+            if rc is not None:
+                try:os.killpg(p.pid,0)
+                except ProcessLookupError:retired=True
+                except OSError:pass
+    except (OSError,subprocess.SubprocessError):
+        raise PushHold("git-launch") from None
+    need(retired,"git-retirement")
+    need(reason=="natural","git-timeout")
+    try:
+        out=read_exact(op,CAP)
+        err=read_exact(ep,CAP)
+    except (OSError,ValueError):
+        raise PushHold("git-stream") from None
+    need(rc==0 and not err,"git-result")
+    return out,{"stdout_bytes":len(out),"stdout_sha256":hashlib.sha256(out).hexdigest(),
+                "stderr_bytes":0,"rc":rc,"retired":retired}
+
+def verify_push(environment):
+    # This function is called only after exact first-party source admission
+    # and before supplier token/download. It reads no user credentials.
+    try:
+        need(all(environment.get(k)==v for k,v in {
+            "RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","RUNNER_ARCH":"X64",
+            "GITHUB_REPOSITORY":REPO,"GITHUB_REF":BRANCH,"GITHUB_EVENT_NAME":"push",
+            "GITHUB_RUN_ATTEMPT":"1"}.items()),"environment")
+        head=environment.get("GITHUB_SHA")
+        need(vid(head) and head==environment.get("GITHUB_WORKFLOW_SHA"),"environment")
+        temporary=Path(environment.get("RUNNER_TEMP",""))
+        workspace=Path(environment.get("GITHUB_WORKSPACE",""))
+        path=Path(environment.get("GITHUB_EVENT_PATH",""))
+        need(temporary.is_absolute() and workspace.is_absolute() and temporary.resolve(strict=True)==temporary
+             and workspace.resolve(strict=True)==workspace and not temporary.is_relative_to(workspace)
+             and not workspace.is_relative_to(temporary) and workspace.is_dir() and temporary.is_dir()
+             and not (workspace/".git").is_symlink() and (workspace/".git").is_dir(),"source-root")
+        need(path.is_absolute() and path.is_relative_to(temporary) and path.resolve(strict=True)==path
+             and path.is_file() and not path.is_symlink(),"event-path")
+        try:
+            event=read_exact(path,CAP)
+        except (OSError,PushHold):
+            raise PushHold("event-extent") from None
+        claim=event_claim(strict_event(event),head,APPROVED_BEFORE)
+        git=Path("/usr/bin/git")
+        git_sha=tool(git)
+        work=Path(tempfile.mkdtemp(prefix="flitz-clang-push-admission-",dir=temporary))
+        home=work/"home"
+        home.mkdir(mode=0o700)
+        receipts=[]
+        def one(label,args):
+            raw,row=git_command(git,args,workspace,home,work,label)
+            receipts.append(row)
+            return raw
+        need(one("head",["rev-parse","--verify","HEAD"])==(head+"\n").encode("ascii"),"git-head")
+        current=one("head-commit",["cat-file","commit",head])
+        previous=one("before-commit",["cat-file","commit",APPROVED_BEFORE])
+        changed=one("changed",["diff-tree","--no-commit-id","--name-only","-z","-r","--no-renames",
+                               "--no-ext-diff","--no-textconv",APPROVED_BEFORE,head])
+        result=commit_join(current,previous,head,APPROVED_BEFORE,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
+        need(read_exact(path,CAP)==event,"event-post")
+        need(tool(git)==git_sha,"git-post")
+        return {"schema":"flitz-fs-clang-public-push/1","claim":claim,"result":result,
+                "event_sha256":hashlib.sha256(event).hexdigest(),"git_sha256":git_sha,"commands":receipts,
+                "scope":"PILOT_ONLY_BEFORE_SUPPLIER","repository_coverage":"UNASSESSED"}
+    except PushHold:
+        raise
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        raise PushHold("unexpected") from None

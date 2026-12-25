@@ -142,3 +142,22 @@ works, or any third-party material. All applicable third-party and AGPL obligati
 remain.
 
 - [`tools/dev/test_build_frozen_corpus_transport.py`](tools/dev/test_build_frozen_corpus_transport.py)
+
+The original first-party selected portable analyzer, dependency/report
+geometry and exact-source push admission work identified below is authored
+for FlitzFS. The additional original expression in
+`tools/ci/clang_fs_l0_analyzer.py`,
+`tools/ci/test_clang_fs_l0_analyzer.py`,
+`tools/ci/clang_l0_dependency_report.py`,
+`tools/ci/test_clang_l0_dependency_report.py`,
+`tools/ci/clang_public_push_gate.py`,
+`tools/ci/test_clang_public_push_gate.py`, and the newly authored
+selected-analyzer/public-push-specific portions of the existing Clang
+calibration, configuration, policy, synthetic tests and two workflow
+files are available under the project's existing licensing terms.
+This notice applies only to original owner-controlled expression. It
+does not change or establish title to pre-existing work, historical
+grants, third-party/publisher source or binaries, dependencies,
+notices, attestations, source evidence, reports or test data; their
+separate terms continue to apply. No combined distribution right or
+commercial eligibility is inferred from this private/hosted tool use.
