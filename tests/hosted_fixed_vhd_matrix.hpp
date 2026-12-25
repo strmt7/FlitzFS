@@ -533,6 +533,192 @@ void matrix_capabilities(const std::wstring& volume){
   std::cout<<"H3_GUEST_CAPABILITIES flags="<<flags<<" required="<<required<<std::endl;
   need((flags&required)==required,"required inner NTFS feature declarations");
 }
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+// H5 only: actual ordinary-file compaction after the entire existing H3
+// matrix, fault receipt, cold reopen and provider lifetime have retired.
+// This is a bounded synthetic hosted fixture, not a physical allocation
+// or power-loss claim and never an in-place replacement.
+constexpr std::uint64_t h5_backing_cap=128ULL*1024*1024;
+struct H5BackingStamp {
+  FILE_ID_INFO id{};
+  FILE_BASIC_INFO basic{};
+  std::uint64_t extent=0;
+};
+FILE_ID_INFO h5_directory_stamp(HANDLE h,const fs::path& path){
+  FILE_ID_INFO identity_info{};FILE_ATTRIBUTE_TAG_INFO attr{};
+  std::array<wchar_t,2048> name{};
+  const auto n=GetFinalPathNameByHandleW(h,name.data(),static_cast<DWORD>(name.size()),
+      FILE_NAME_OPENED|VOLUME_NAME_DOS);
+  const auto wanted=L"\\\\?\\"+path.native();
+  need(n&&n<name.size()&&equal_path(std::wstring_view(name.data(),n),wanted)&&
+       GetFileType(h)==FILE_TYPE_DISK&&
+       GetFileInformationByHandleEx(h,FileAttributeTagInfo,&attr,static_cast<DWORD>(sizeof(attr)))&&
+       (attr.FileAttributes&FILE_ATTRIBUTE_DIRECTORY)&&!(attr.FileAttributes&FILE_ATTRIBUTE_REPARSE_POINT)&&
+       GetFileInformationByHandleEx(h,FileIdInfo,&identity_info,static_cast<DWORD>(sizeof(identity_info))),
+       "H5 exact held owned parent");
+  return identity_info;
+}
+bool h5_same_id(const FILE_ID_INFO& a,const FILE_ID_INFO& b){
+  return a.VolumeSerialNumber==b.VolumeSerialNumber&&
+         std::memcmp(&a.FileId,&b.FileId,sizeof(a.FileId))==0;
+}
+H5BackingStamp h5_stamp(HANDLE h,const fs::path& path){
+  H5BackingStamp out;FILE_STANDARD_INFO standard{};
+  std::array<wchar_t,2048> name{};
+  const auto n=GetFinalPathNameByHandleW(h,name.data(),static_cast<DWORD>(name.size()),
+      FILE_NAME_OPENED|VOLUME_NAME_DOS);
+  const auto wanted=L"\\\\?\\"+path.native();
+  need(n&&n<name.size()&&equal_path(std::wstring_view(name.data(),n),wanted)&&
+       GetFileType(h)==FILE_TYPE_DISK&&
+       GetFileInformationByHandleEx(h,FileIdInfo,&out.id,static_cast<DWORD>(sizeof(out.id)))&&
+       GetFileInformationByHandleEx(h,FileBasicInfo,&out.basic,static_cast<DWORD>(sizeof(out.basic)))&&
+       GetFileInformationByHandleEx(h,FileStandardInfo,&standard,static_cast<DWORD>(sizeof(standard)))&&
+       !standard.Directory&&!standard.DeletePending&&standard.NumberOfLinks==1&&
+       !(out.basic.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
+       standard.EndOfFile.QuadPart>0&&static_cast<std::uint64_t>(standard.EndOfFile.QuadPart)<=h5_backing_cap,
+       "H5 exact held ordinary backing");
+  out.extent=static_cast<std::uint64_t>(standard.EndOfFile.QuadPart);
+  return out;
+}
+bool h5_same_stamp(const H5BackingStamp& a,const H5BackingStamp& b){
+  return h5_same_id(a.id,b.id)&&a.extent==b.extent&&
+         a.basic.CreationTime.QuadPart==b.basic.CreationTime.QuadPart&&
+         a.basic.LastWriteTime.QuadPart==b.basic.LastWriteTime.QuadPart&&
+         a.basic.ChangeTime.QuadPart==b.basic.ChangeTime.QuadPart&&
+         a.basic.FileAttributes==b.basic.FileAttributes;
+}
+std::string h5_handle_hash(HANDLE h,const fs::path& path,const H5BackingStamp& admitted){
+  need(h5_same_stamp(admitted,h5_stamp(h,path)),"H5 unchanged held source before full read");
+  Sha256 digest;
+  for(std::uint64_t at=0;at<admitted.extent;){
+    const auto amount=static_cast<std::uint32_t>((std::min)(std::uint64_t(piece),admitted.extent-at));
+    Bytes bytes(amount);read_exact(h,at,bytes);digest.add(bytes);at+=amount;
+  }
+  need(h5_same_stamp(admitted,h5_stamp(h,path)),"H5 unchanged held source after full read");
+  return digest.final();
+}
+std::string h5_io_hash(const StoreByteIo& io,std::uint64_t extent){
+  need(extent>0&&extent<=h5_backing_cap&&io.extent()==extent,"H5 exact source IO extent");
+  io.verify_backing();Sha256 digest;
+  for(std::uint64_t at=0;at<extent;){
+    const auto amount=static_cast<std::uint32_t>((std::min)(std::uint64_t(piece),extent-at));
+    Bytes bytes(amount);io.read_exact(at,bytes);digest.add(bytes);at+=amount;
+  }
+  io.verify_backing();need(io.extent()==extent,"H5 unchanged source IO extent");
+  return digest.final();
+}
+void h5_compact_retired(const fs::path& stage,const fs::path& backing,const MatrixBackingInfo& original,
+                       const std::wstring& volume,const GUID& id,std::uint64_t offset,std::uint64_t length,
+                       FixedCarrierBinding accepted,const MatrixExpected& ex,MatrixSids& sids){
+  phase="h5-retired-source";
+  need(backing==stage/L"carrier.flfs","H5 exact owned source path");
+  // Hold the exact ordinary stage directory without delete sharing for
+  // the full operation; child creation and mount use the same parent.
+  Handle parent(CreateFileW(stage.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,
+       nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+  need(parent.valid(),"H5 held owned parent");
+  const auto parent_id=h5_directory_stamp(parent.get(),stage);
+  const auto destination=stage/L"compacted.flfs", mountpoint=stage/L"mount-compacted";
+  need(!fs::exists(destination)&&!fs::exists(mountpoint),"H5 fresh distinct target names");
+  // This guard remains open across the entire copy and target cold guest
+  // arm. FILE_SHARE_READ denies ordinary writes/deletion/replacement while
+  // the existing read_store_file acquires its own read-only shared pin.
+  Handle held(CreateFileW(backing.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+       FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));
+  need(held.valid(),"H5 held retired source");
+  const auto source_stamp=h5_stamp(held.get(),backing);
+  need(h5_same_id(original.id,source_stamp.id),"H5 exact prior ordinary backing identity");
+  const auto raw_source=h5_handle_hash(held.get(),backing,source_stamp);
+  auto source=read_store_file(backing,h5_backing_cap);
+  need(h5_io_hash(*source,source_stamp.extent)==raw_source,"H5 same full raw read-only source");
+  std::string image_digest;
+  {
+    auto objects=PagedObjectStoreSnapshot::open(source,limits);objects.verify_all();
+    const auto health=objects.info();
+    need(health.mirrored_payloads&&!health.degraded_roots&&!health.degraded_metadata&&
+         !health.degraded_payloads,"H5 exact healthy retired mirrored source");
+    auto snapshot=NativeFilesystemSnapshot::open(std::move(objects));snapshot.verify_all();
+    const auto actual=binding(snapshot,accepted.trailer);
+    need(actual.image==accepted.image&&actual.inode==accepted.inode&&actual.sequence==accepted.sequence&&
+         actual.generation==accepted.generation&&actual.data_bytes==accepted.data_bytes&&
+         !snapshot.needs_session_recovery()&&std::ranges::equal(snapshot.read(internal_name,image_bytes,512),accepted.trailer),
+         "H5 exact retired source checkpoint");
+    image_digest=complete_hash(snapshot);
+  }
+  std::cout<<"H5_SOURCE_CHECKPOINT state=PASS logical_backing_bytes="<<source_stamp.extent
+           <<" source_sha256="<<raw_source<<" carrier_sha256="<<image_digest
+           <<" generation="<<accepted.generation<<" source_identity=EXACT"<<std::endl;
+
+  phase="h5-explicit-target";
+  auto next=accepted;next.image=identity();
+  need(next.image!=accepted.image&&next.generation<=(std::numeric_limits<std::uint64_t>::max)()-2,
+       "H5 distinct target identity");
+  next.generation+=2;
+  // The existing ordinary exclusive factory creates only a new file.
+  // Its native backing capacity admission is unchanged; no overwrite,
+  // source repair, automatic deletion or external selection occurs.
+  need(h5_same_id(parent_id,h5_directory_stamp(parent.get(),stage)),"H5 same held parent before target creation");
+  auto target=new_store_file(destination,fixture_contract);
+  need(target&&target->extent()==0,"H5 new empty ordinary target");
+  auto copy=FixedFileCarrier::compact_retired_healthy(source,target,internal_name,accepted,next.image,limits,encoding);
+  const auto copied=copy->close();
+  need(copied.inode==next.inode&&copied.sequence==next.sequence&&copied.generation==next.generation,
+       "H5 exact compacted target retirement");
+  copy.reset();
+  const auto target_extent=target->extent();
+  need(target_extent>0&&target_extent<source_stamp.extent&&target_extent<=h5_backing_cap,
+       "H5 bounded strictly smaller logical backing");
+  target.reset();
+
+  phase="h5-target-independent-cold";
+  const auto made=matrix_backing_filesystem(destination,"h5-target-before-mount");
+  need(std::string_view(made.fs)==original.fs&&made.id.VolumeSerialNumber==source_stamp.id.VolumeSerialNumber&&
+       !h5_same_id(made.id,source_stamp.id),"H5 distinct ordinary target on same backing volume");
+  auto cold=cold_binding(destination,next,&image_digest);
+  need(cold.sequence==next.sequence&&cold.generation==next.generation,"H5 exact target cold checkpoint");
+  std::cout<<"H5_TARGET_COLD state=PASS logical_backing_bytes="<<target_extent
+           <<" carrier_sha256="<<image_digest<<" generation="<<cold.generation
+           <<" independent=YES distinct_file=YES"<<std::endl;
+
+  phase="h5-target-guest-cold";
+  std::string guest_digest;
+  {
+    auto r=resume(destination,cold);auto& carrier=*r.carrier;
+    Mount mount(carrier,*r.backing,mountpoint,true);
+    ConnectedDisk disk(mount.file(),id,true);bind_volume(volume,disk.disk(),offset,length);
+    matrix_capabilities(volume);
+    guest_digest=matrix_cold(volume,ex,sids);
+    need(guest_digest=="fca07c7f9ad11cc178d5b2558cc8aaa4940fd40834b34ecbce73b17bc6dad5dd",
+         "H5 exact compacted cold guest matrix");
+    std::cout<<"H5_GUEST_COLD verified_bytes=11161602 sha256="<<guest_digest<<std::endl;
+    disk.detach();mount.retire("h5-target-cold");
+    need(!mount.counters().writes&&!mount.counters().failed_flush,"H5 read-only guest did not mutate");
+    const auto retired=carrier.close();
+    need(retired.inode==next.inode&&retired.sequence==next.sequence&&retired.generation==next.generation,
+         "H5 exact target guest retirement");
+  }
+  phase="h5-source-target-final";
+  const auto final_target=matrix_backing_filesystem(destination,"h5-target-after-mount");
+  need(std::string_view(made.fs)==final_target.fs&&h5_same_id(made.id,final_target.id),
+       "H5 unchanged independent target identity");
+  {
+    auto done=read_store_file(destination,h5_backing_cap);
+    need(done->extent()==target_extent,"H5 unchanged compacted logical target extent");
+  }
+  cold=cold_binding(destination,next,&image_digest);
+  need(cold.sequence==next.sequence&&cold.generation==next.generation,
+       "H5 target independent post-mount checkpoint");
+  need(h5_same_id(parent_id,h5_directory_stamp(parent.get(),stage))&&
+       h5_io_hash(*source,source_stamp.extent)==raw_source&&
+       h5_handle_hash(held.get(),backing,source_stamp)==raw_source,
+       "H5 complete unchanged retired source after target retirement");
+  std::cout<<"H5_REAL_COMPACTION state=PASS source_logical_bytes="<<source_stamp.extent
+           <<" target_logical_bytes="<<target_extent<<" saved_logical_bytes="<<source_stamp.extent-target_extent
+           <<" source_sha256="<<raw_source<<" carrier_sha256="<<image_digest<<" guest_sha256="<<guest_digest
+           <<" source_unchanged=YES target_distinct=YES exact_retirement=YES auto_switch=NO"
+           <<" physical_allocation=UNASSESSED physical_power_loss=UNASSESSED retail=UNASSESSED"<<std::endl;
+}
+#endif
 int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring& volume,const GUID& id,
                std::uint64_t offset,std::uint64_t length,FixedCarrierBinding bind){
   MatrixExpected ex;MatrixSids sids;
@@ -597,7 +783,14 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
     std::cout<<"H3_COLD_COMPLETE arm=post-fault verified_bytes=11161602 sha256="<<fault_digest<<std::endl;
     disk.detach();mount.retire("h3-post-fault");
     need(!mount.counters().writes&&!mount.counters().failed_flush,"H3 post-fault read-only guest");
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+    const auto closed=carrier.close();
+    if(compaction_suite)
+      need(closed.inode==accepted.inode&&closed.sequence==accepted.sequence&&closed.generation==accepted.generation,
+           "H5 exact retired source after post-fault guest detach");
+#else
     (void)carrier.close();
+#endif
   }
   // Two independent authored-byte aggregate calculations over ten complete
   // views: each cold read must match each full body as well as this digest.
@@ -608,8 +801,11 @@ int run_matrix(const fs::path& stage,const fs::path& backing,const std::wstring&
   need(std::string_view(before_fs.fs)==after_fs.fs&&before_fs.id.VolumeSerialNumber==after_fs.id.VolumeSerialNumber&&
        std::memcmp(&before_fs.id.FileId,&after_fs.id.FileId,sizeof(before_fs.id.FileId))==0,
        "same exact backing file and filesystem before and after");
+#if defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+  if(compaction_suite)h5_compact_retired(stage,backing,after_fs,volume,id,offset,length,accepted,ex,sids);
+#endif
   DokanShutdown();
-  std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_H3 state=PASS fixed_bytes="<<image_bytes
+  std::cout<<"FLITZ_P0_DOKAN_FIXED_VHD_"<<suite_tag()<<" state=PASS fixed_bytes="<<image_bytes
            <<" guest_regular=6 named_stream=1 hardlink=1 relative_symlink=1 owned_dirs=2"
            <<" concurrent_handles=2 mapped_patch=1 owned_delete=1 unicode_rename=1 sparse_logical="<<matrix_sparse_bytes
            <<" backing_fs="<<after_fs.fs<<" backing_identity=YES verified_guest_bytes=11161602"
