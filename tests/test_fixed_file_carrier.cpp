@@ -1637,7 +1637,26 @@ void export_seed() {
     unmodified(input);++admission;
   };
   phase("constructor-zero-owner");
-  auto bad=authority;bad.source_owner={};denied_constructor(accepted,bad);
+  auto bad=authority;bad.source_owner={};
+  phase("constructor-zero-owner-value");
+  require(std::ranges::all_of(bad.source_owner,[](std::byte value){return value==std::byte{0};}),
+      "export authored zero owner");
+  phase("constructor-zero-owner-copy");
+  {
+    auto input=source();
+    phase("constructor-zero-owner-source-ready");
+    rejects<std::invalid_argument>([&]{
+      phase("constructor-zero-owner-enter");
+      Export attempt(input,accepted,bad,limits);
+      phase("constructor-zero-owner-unexpected-return");
+    },"export invalid authority constructed");
+    phase("constructor-zero-owner-rejected");
+    require(input->reads==0,"export invalid constructor read source");
+    phase("constructor-zero-owner-zero-reads");
+    unmodified(input);
+    phase("constructor-zero-owner-source-exact");
+    ++admission;
+  }
   phase("constructor-same-owner");
   bad=authority;bad.target_owner=bad.source_owner;denied_constructor(accepted,bad);
   phase("constructor-same-backing");

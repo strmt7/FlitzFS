@@ -38,6 +38,13 @@ EXPORT_PHASES = (
     "provision-source",
     "provision-observe",
     "constructor-zero-owner",
+    "constructor-zero-owner-value",
+    "constructor-zero-owner-copy",
+    "constructor-zero-owner-source-ready",
+    "constructor-zero-owner-enter",
+    "constructor-zero-owner-rejected",
+    "constructor-zero-owner-zero-reads",
+    "constructor-zero-owner-source-exact",
     "constructor-same-owner",
     "constructor-same-backing",
     "constructor-zero-revision",
@@ -412,40 +419,199 @@ def qualification_controls():
     need(refused==8)
 
 def export_progress(raw):
-    # Accept only an exact complete prefix of the closed authored phase
-    # grammar, in one newline convention. Never print arbitrary child text.
+    # Literal complete phase prefixes, not an arbitrary child-log parser.
     if type(raw) is not bytes:
         return None
     for newline in (b"\n", b"\r\n"):
         prefix=b""
         if raw==prefix:
-            return 0,False
+            return 0,False,False
         for index,name in enumerate(EXPORT_PHASES,1):
             prefix+=b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+newline
             if raw==prefix:
-                return index,False
+                return index,False,False
+            if name=="constructor-zero-owner-enter":
+                failure=b"FLITZ_FS_SEED_EXPORT_PHASE constructor-zero-owner-unexpected-return"+newline
+                if raw==prefix+failure:
+                    return index,False,True
         marker=EXPORT_MARKER.replace(b"\n",newline)
         if raw==prefix+marker:
-            return len(EXPORT_PHASES),True
+            return len(EXPORT_PHASES),True,False
     return None
 
 def export_progress_controls():
-    need(len(EXPORT_PHASES)==50 and len(set(EXPORT_PHASES))==50)
+    need(len(EXPORT_PHASES)==57 and len(set(EXPORT_PHASES))==57)
     positives=0
     for newline in (b"\n",b"\r\n"):
         lines=[b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+newline for name in EXPORT_PHASES]
         for count in range(len(lines)+1):
-            need(export_progress(b"".join(lines[:count]))==(count,False))
+            need(export_progress(b"".join(lines[:count]))==(count,False,False))
             positives+=1
         completed=b"".join(lines)+EXPORT_MARKER.replace(b"\n",newline)
-        need(export_progress(completed)==(len(lines),True) and len(completed)<=4096)
+        need(export_progress(completed)==(len(lines),True,False) and len(completed)<=4096)
+        positives+=1
+        branch=b"".join(lines[:8])+b"FLITZ_FS_SEED_EXPORT_PHASE constructor-zero-owner-unexpected-return"+newline
+        need(export_progress(branch)==(8,False,True))
         positives+=1
     line=lambda name:b"FLITZ_FS_SEED_EXPORT_PHASE "+name.encode("ascii")+b"\n"
     first,second=line(EXPORT_PHASES[0]),line(EXPORT_PHASES[1])
+    failure=line("constructor-zero-owner-unexpected-return")
+    branch=b"".join(line(name) for name in EXPORT_PHASES[:8])+failure
     refused=(first[:-1],second,first+first,first+second.replace(b"\n",b"\r\n"),
-             first+b"unexpected\n",EXPORT_MARKER,first+EXPORT_MARKER,first+b"\n",None)
-    need(positives==104 and all(export_progress(value) is None for value in refused))
-    print("SEED_EXPORT_PROGRESS_CONTROLS state=PASS positive=104 negative=9",flush=True)
+             first+b"unexpected\n",EXPORT_MARKER,first+EXPORT_MARKER,first+b"\n",None,
+             failure,branch+line(EXPORT_PHASES[8]),branch+EXPORT_MARKER)
+    need(positives==120 and all(export_progress(value) is None for value in refused))
+    print("SEED_EXPORT_PROGRESS_CONTROLS state=PASS positive=120 negative=12",flush=True)
+
+def msvc_tlog_text(raw):
+    if raw.startswith(b"\xff\xfe"):
+        return raw[2:].decode("utf-16-le","strict")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw[3:].decode("utf-8","strict")
+    return raw.decode("utf-8","strict")
+
+def msvc_source_command(raw,source):
+    import ntpath
+    name=lambda value:ntpath.normcase(ntpath.normpath(value.strip('"')))
+    matches=[];current=[]
+    for line in msvc_tlog_text(raw).splitlines():
+        if line.startswith("^"):
+            current=[name(part) for part in line[1:].split("|")]
+        elif line.strip() and name(str(source)) in current:
+            matches.append(line)
+    need(len(matches)==1)
+    return matches[0]
+
+def msvc_compile_axes(command):
+    eh=re.findall(r'(?i)(?:^|[ \t])["]?([/-]EH[a-z-]+)["]?(?=$|[ \t])',command)
+    runtime=re.findall(r'(?i)(?:^|[ \t])["]?([/-]M[TD]D?)["]?(?=$|[ \t])',command)
+    eh={x[1:].upper() for x in eh};runtime={x[1:].upper() for x in runtime}
+    return ("EHSC" if eh=={"EHSC"} else "ABSENT" if not eh else "OTHER",
+            next(iter(runtime)) if len(runtime)==1 and runtime<= {"MT","MTD","MD","MDD"}
+            else "ABSENT" if not runtime else "OTHER")
+
+def msvc_project_axes(raw,source,build,platform):
+    import ntpath
+    import xml.etree.ElementTree as ET
+    text=msvc_tlog_text(raw)
+    need("<!DOCTYPE" not in text and "<!ENTITY" not in text)
+    root=ET.fromstring(text)
+    ns="{http://schemas.microsoft.com/developer/msbuild/2003}"
+    need(root.tag==ns+"Project")
+    cond="'$(Configuration)|$(Platform)'=='Release|"+platform+"'"
+    groups=[g for g in root.findall(ns+"ItemDefinitionGroup")
+            if "".join(g.attrib.get("Condition","").split())==cond]
+    need(len(groups)==1)
+    comp=groups[0].find(ns+"ClCompile")
+    need(comp is not None)
+    normalize=lambda value:ntpath.normcase(ntpath.normpath(ntpath.join(str(build),value)))
+    rows=[x for x in root.findall(".//"+ns+"ClCompile") if "Include" in x.attrib
+          and normalize(x.attrib["Include"])==normalize(str(source))]
+    need(len(rows)==1 and all(rows[0].find(ns+k) is None for k in ("ExceptionHandling","RuntimeLibrary")))
+    eh=comp.findtext(ns+"ExceptionHandling")
+    runtime=comp.findtext(ns+"RuntimeLibrary")
+    return ("SYNC" if eh=="Sync" else "ABSENT" if eh is None else "OTHER",
+            "MT" if runtime=="MultiThreaded" else "MTD" if runtime=="MultiThreadedDebug"
+            else "MD" if runtime=="MultiThreadedDLL" else "MDD" if runtime=="MultiThreadedDebugDLL"
+            else "ABSENT" if runtime is None else "OTHER")
+
+def msvc_object_axes(raw,machine):
+    # Standard bounded COFF only; BigObj/LTCG/nonstandard shapes remain
+    # UNASSESSED. No object execution, import or arbitrary symbol output.
+    need(len(raw)>=20 and struct.unpack_from("<H",raw,0)[0]==machine)
+    count=struct.unpack_from("<H",raw,2)[0]
+    need(0<count<=8192 and struct.unpack_from("<H",raw,16)[0]==0 and 20+40*count<=len(raw))
+    sections=[]
+    for i in range(count):
+        at=20+40*i
+        if raw[at:at+8]==b".drectve":
+            length,offset=struct.unpack_from("<II",raw,at+16)
+            flags=struct.unpack_from("<I",raw,at+36)[0]
+            need(flags&0x200 and 0<length<=65536 and 20+40*count<=offset<=len(raw)
+                 and length<=len(raw)-offset)
+            sections.append(raw[offset:offset+length].rstrip(b"\0").decode("ascii","strict"))
+    need(len(sections)==1)
+    text=sections[0]
+    runtime=set(re.findall(r'(?i)(?:^|\s)[/-]FAILIFMISMATCH:"RuntimeLibrary=(MT_StaticRelease|MTd_StaticDebug|MD_DynamicRelease|MDd_DynamicDebug)"(?=$|\s)',text))
+    defaults={x.upper().removesuffix(".LIB") for x in re.findall(
+        r'(?i)(?:^|\s)[/-]DEFAULTLIB:"?(LIBCMTD?|LIBCPMTD?|MSVCRTD?|MSVCPRTD?)(?:\.LIB)?"?(?=$|\s)',text)}
+    tags={"MT_STATICRELEASE":"MT","MTD_STATICDEBUG":"MTD","MD_DYNAMICRELEASE":"MD","MDD_DYNAMICDEBUG":"MDD"}
+    selected={tags[x.upper()] for x in runtime}
+    return (next(iter(selected)) if len(selected)==1 else "ABSENT" if not selected else "OTHER",
+            ",".join(sorted(defaults)) if defaults else "NONE")
+
+def msvc_diagnostic_controls():
+    source=r"D:\owned\src\fixture.cpp"
+    raw=("\ufeff^D:\\OWNED\\SRC\\FIXTURE.CPP\r\n /c /EHsc /MT\r\n").encode("utf-16-le")
+    need(msvc_compile_axes(msvc_source_command(raw,source))==("EHSC","MT"))
+    need(msvc_compile_axes(" /EHsc /EHa /MT /MD ")==("OTHER","OTHER"))
+    need(msvc_compile_axes(" /c ")==("ABSENT","ABSENT"))
+    project=('<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'
+             '<ItemDefinitionGroup Condition="\'$(Configuration)|$(Platform)\'==\'Release|x64\'">'
+             '<ClCompile><ExceptionHandling>Sync</ExceptionHandling>'
+             '<RuntimeLibrary>MultiThreaded</RuntimeLibrary></ClCompile></ItemDefinitionGroup>'
+             '<ItemGroup><ClCompile Include="D:\\owned\\src\\fixture.cpp"/></ItemGroup></Project>').encode("utf-8")
+    need(msvc_project_axes(project,source,r"D:\owned\build","x64")==("SYNC","MT"))
+    directive=b' /FAILIFMISMATCH:"RuntimeLibrary=MT_StaticRelease" /DEFAULTLIB:"LIBCMT" /DEFAULTLIB:LIBCPMT '
+    obj=bytearray(60+len(directive))
+    struct.pack_into("<HH",obj,0,0x8664,1)
+    obj[20:28]=b".drectve"
+    struct.pack_into("<II",obj,36,len(directive),60)
+    struct.pack_into("<I",obj,56,0x200)
+    obj[60:]=directive
+    need(msvc_object_axes(bytes(obj),0x8664)==("MT","LIBCMT,LIBCPMT"))
+    refused=0
+    for bad in (bytes(obj[:59]), bytes(obj).replace(b".drectve",b".foreign",1)):
+        try:msvc_object_axes(bad,0x8664)
+        except (RuntimeError,ValueError,UnicodeError,struct.error):refused+=1
+        else:raise RuntimeError("unexpected COFF observation")
+    try:msvc_source_command(raw,r"D:\owned\src\other.cpp")
+    except RuntimeError:refused+=1
+    else:raise RuntimeError("unexpected source command")
+    wrong=project.replace(b'Include="D:\\owned\\src\\fixture.cpp"/>',
+                          b'Include="D:\\owned\\src\\fixture.cpp"><RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary></ClCompile>')
+    need(wrong!=project)
+    try:msvc_project_axes(wrong,source,r"D:\owned\build","x64")
+    except RuntimeError:refused+=1
+    else:raise RuntimeError("unexpected per-source override")
+    need(refused==4)
+    print("SEED_EXPORT_MSVC_DIAGNOSTIC_CONTROLS state=PASS positive=5 negative=4",flush=True)
+
+def observe_msvc_exception_contract(build,checkout,platform,machine):
+    # Bounded generated-file evidence, not an effective link or complete
+    # exception-runtime claim. Unknown observations are not evidence and
+    # do not change the original direct fixture disposition.
+    for role,target,relative in (
+        ("sender","flitzfs_core","src/fixed_file_carrier_seed.cpp"),
+        ("test","flitzfs_fixed_file_carrier_tests","tests/test_fixed_file_carrier.cpp")):
+        source=checkout/relative
+        try:
+            project=held_bytes(build/(target+".vcxproj"),4*MIB,role="configure")
+            eh,rt=msvc_project_axes(project,source,build,platform)
+            print(f"SEED_EXPORT_MSVC_PROJECT role={role} state=OBSERVED bytes={len(project)} sha256={digest(project)} "
+                  f"exception={eh} runtime={rt}",flush=True)
+        except (OSError,ValueError,RuntimeError,UnicodeError,SyntaxError):
+            print(f"SEED_EXPORT_MSVC_PROJECT role={role} state=UNASSESSED",flush=True)
+        try:
+            folder=normal_directory(build/(target+".dir")/"Release")
+            tlog_dir=normal_directory(folder/(target+".tlog"))
+            tlog=held_bytes(tlog_dir/"CL.command.1.tlog",4*MIB,role="configure")
+            eh,rt=msvc_compile_axes(msvc_source_command(tlog,source))
+            print(f"SEED_EXPORT_MSVC_COMPILE role={role} state=OBSERVED bytes={len(tlog)} sha256={digest(tlog)} "
+                  f"exception={eh} runtime={rt}",flush=True)
+        except (OSError,ValueError,RuntimeError,UnicodeError):
+            print(f"SEED_EXPORT_MSVC_COMPILE role={role} state=UNASSESSED",flush=True)
+        try:
+            folder=normal_directory(build/(target+".dir")/"Release")
+            obj=held_bytes(folder/(source.stem+".obj"),64*MIB,role="configure")
+            rt,libs=msvc_object_axes(obj,machine)
+            print(f"SEED_EXPORT_MSVC_OBJECT role={role} state=OBSERVED bytes={len(obj)} sha256={digest(obj)} "
+                  f"runtime_mismatch={rt} known_defaults={libs}",flush=True)
+        except (OSError,ValueError,RuntimeError,UnicodeError,struct.error):
+            print(f"SEED_EXPORT_MSVC_OBJECT role={role} state=UNASSESSED",flush=True)
+    # The separately verified PE direct-import roster remains the only
+    # loader evidence. No CRT compatibility or fast-fail cause inferred.
+    print("SEED_EXPORT_MSVC_LINK effective_crt=UNASSESSED",flush=True)
 
 def direct_fixture(exe,work,expected_machine,exe_pin,case):
     # One selected authored process has no mount, user file or descendant
@@ -463,11 +629,11 @@ def direct_fixture(exe,work,expected_machine,exe_pin,case):
         if progress is None:
             print("SEED_EXPORT_PROGRESS state=UNASSESSED",flush=True)
         else:
-            count,marker=progress
+            count,marker,unexpected=progress
             last=EXPORT_PHASES[count-1] if count else "none"
             following=EXPORT_PHASES[count] if count<len(EXPORT_PHASES) else "none"
             print(f"SEED_EXPORT_PROGRESS state=EXACT_PREFIX completed={count} last={last} next={following} "
-                  f"complete_marker={'YES' if marker else 'NO'}",flush=True)
+                  f"complete_marker={'YES' if marker else 'NO'} unexpected_return={'YES' if unexpected else 'NO'}",flush=True)
     if rc!=0 or stderr:
         # Fixed authored runtime-error text only; no arbitrary external
         # diagnostic, path or supplier stdout is included in this receipt.
@@ -478,7 +644,7 @@ def direct_fixture(exe,work,expected_machine,exe_pin,case):
             print(stderr.decode("ascii").strip(),flush=True)
         raise RuntimeError("direct fixture result HOLD")
     if case=="seed-export":
-        need(progress==(len(EXPORT_PHASES),True) and out_bytes==len(stdout))
+        need(progress==(len(EXPORT_PHASES),True,False) and out_bytes==len(stdout))
     else:
         need(stdout in (expected,expected.replace(b"\n",b"\r\n")) and out_bytes==len(stdout))
     print(expected.decode("ascii"),end="",flush=True)
@@ -527,7 +693,9 @@ def main():
     qualification_context_controls()
     case=e.get("FLITZ_QUALIFICATION_CASE","")
     RESULT_ROLE=selected_case(case)[3]
-    if case=="seed-export":export_progress_controls()
+    if case=="seed-export":
+        export_progress_controls()
+        msvc_diagnostic_controls()
     checkout_role=qualification_context(e,case)
     need(checkout_role is not None)
     need(arch in PROFILES and e.get("RUNNER_ARCH")==arch)
@@ -654,6 +822,8 @@ def main():
     prefix="flitzfs-detached-group-model-" if case=="group" else "flitzfs-detached-seed-export-model-"
     fresh=Path(tempfile.mkdtemp(prefix=prefix,dir=temporary)).resolve()
     need(fresh.parent==temporary and not list(fresh.iterdir()))
+    if case=="seed-export":
+        observe_msvc_exception_contract(build,checkout,platform_name,machine)
     direct_fixture(exe,fresh,machine,exe_pin,case)
     need(not list(fresh.iterdir()))
     verify_platform(build,platform_name,True,True)
