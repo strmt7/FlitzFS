@@ -8,7 +8,7 @@ name: P0 stock signed Dokan fixed VHD (hosted only)
         required: true
         type: string
       qualification_suite:
-        description: H2 fixed baseline, H3 bounded guest NTFS matrix, H5 real retired compaction, or H6 maintained seed integration
+        description: H2 fixed baseline, H3 bounded guest NTFS matrix, H5 real retired compaction, H6 maintained seed integration, or H7 retained-seed compaction
         required: true
         default: h2
         type: choice
@@ -17,6 +17,7 @@ name: P0 stock signed Dokan fixed VHD (hosted only)
           - h3
           - h5
           - h6
+          - h7
 
 permissions:
   contents: read
@@ -24,7 +25,7 @@ permissions:
 jobs:
   carrier:
     name: P0 stock Dokan fixed compressed carrier
-    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && (inputs.qualification_suite == 'h2' || inputs.qualification_suite == 'h3' || inputs.qualification_suite == 'h5' || inputs.qualification_suite == 'h6') }}
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && (inputs.qualification_suite == 'h2' || inputs.qualification_suite == 'h3' || inputs.qualification_suite == 'h5' || inputs.qualification_suite == 'h6' || inputs.qualification_suite == 'h7') }}
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -40,7 +41,7 @@ jobs:
           if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
               $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
               $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
-              ($env:FLITZ_P0_SUITE -cne 'h2' -and $env:FLITZ_P0_SUITE -cne 'h3' -and $env:FLITZ_P0_SUITE -cne 'h5' -and $env:FLITZ_P0_SUITE -cne 'h6') -or
+              ($env:FLITZ_P0_SUITE -cne 'h2' -and $env:FLITZ_P0_SUITE -cne 'h3' -and $env:FLITZ_P0_SUITE -cne 'h5' -and $env:FLITZ_P0_SUITE -cne 'h6' -and $env:FLITZ_P0_SUITE -cne 'h7') -or
               $env:GITHUB_RUN_ATTEMPT -cne '1' -or
               $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
               $env:RUNNER_ARCH -cne 'X64' -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
@@ -103,10 +104,10 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_dokan_fixed_vhd.ps1',36970,'3058fc51e4398f29436b22d6231a65097ecc8b28cd71dda5902a0a7bf636c9d1',37581,'c0dada8305017de18e408349f7668f0945949ef16a02fdc9cbbe86be59678c53'),
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',38318,'3566e95a18766bffa8eca42eb3a4b1bb6f1937b8dda97b9b6f7a5e7a544eb4f5',38948,'9a8fc29c264e4f7f027851347cc72834c0b7e83b70a4f241375063e18668a5c6'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',67049,'09de28a14e3fea89ce43ff05c6b648d1131d46c263b89bede15c2ce1b9a2cf7e',68308,'2abc1181191c4f9a4f23af55ec385b849b617ec769022bf4c1b5cffd3618bc35'),
-            @('tests\hosted_fixed_vhd_matrix.hpp',49580,'739c092b9faa8fc823c136dea68dc7a376952e2bfeeee142f11a4c2df7440f3b',50396,'a669b9cec574eaac3afd94b6defd18f287a0a7b224bd779e4b8be2125bd1ec86'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',71244,'9c2f7f31821761456afe80649e49210406139db6354dbff206f973d5003e1401',72587,'15d390134cb9138df79739588217e6fc5de27e538949d4956eeb9f89fa46916d'),
+            @('tests\hosted_fixed_vhd_matrix.hpp',57637,'ed36fb4330c928206bcf1dd935b6fec063b5851eed2f4907fe1bb45019a62387',58571,'2ef99cbf02320772f205d40744192b24d2bd443e890f3ccac0198354c6141565'),
             @('src\fixed_file_carrier.hpp',20827,'27ff381a60ef5900f0f8283bf2995ef25e45f7101dda50adb97b2f714ee2d212',21276,'d1ecd89fe137f526f203a0091c00a45510d2698b24854c7a0c38881fcdd42184'),
             @('src\fixed_file_carrier_seed.cpp',8634,'bd1b0a89057d8a7761636621c2dbe8c789e43326e1971723d0a5b1272b3e01c8',8829,'6dd20137fa60b7434a68f5cf764a524d6e85d0f1ff547f9d1ed843518fc227ae'),
             @('src\store_file.cpp',37197,'6220f9f7b5048109e06b03a5dbc1c39e8bdde1513773cd5d4ea749dc73b92dd6',37981,'79c9c2b8374056ad30a2568f9c75cd9539ebf65d7994e96e28a121c2c4b17567'),
