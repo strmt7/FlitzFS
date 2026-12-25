@@ -377,3 +377,35 @@ grants, Windows APIs, third-party components, transport or linked and combined
 works. All other applicable terms and prior AGPL grants remain unchanged.
 The observer route controls are not qualification of a resident process,
 native filesystem mount, installer, retail or Store distribution rights.
+
+## Covered detached carrier Windows CPU model qualification
+
+Only the newly authored original expression owned by Efstratios Mitridis in
+`tools/ci/qualify_hosted_detached_group.py` and
+`.github/workflows/p0-fixed-carrier-detached-group.yml` is within the existing
+limited original-expression notice. Reused first-party provisioning and PE
+observer expressions retain all previous terms and historical grants.
+Windows, stock SDK/compiler and CMake, BLAKE3, Zstandard, LZ4, runner/actions,
+format facts, supplier software, linked or combined works and prior licenses
+remain separate. This explicitly owner-manual Windows x64/ARM64 CPU model
+does not qualify a mounted filesystem, provider, physical allocation,
+GPU/device route, retail signing, Store package or commercial distribution.
+
+## Original Store entitlement state control
+
+Under the [Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+Efstratios Mitridis makes available only the newly authored copyrightable
+original expression he owns in these exact files:
+
+- `include/flitz/commerce/store_entitlement_gate.hpp`
+- `tests/store_entitlement_gate_tests.cpp`
+- `tests/commerce/CMakeLists.txt`
+- `tests/commerce/README.md`
+
+The scope is limited to this original standalone state control, its synthetic
+fixture and local test registration/documentation. It does not designate a
+Store package, active premium feature, product SKU or purchase provider. It
+does not grant rights to the compiler, standard library, Windows or Microsoft
+Store services, or change any other current or historical application/source
+grants, third-party terms or required notices. The corresponding source
+control result alone is not product release qualification.

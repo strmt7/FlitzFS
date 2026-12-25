@@ -119,28 +119,45 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
+    def historical_v4(self):
+        static = copy.deepcopy(self.static)
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v4"
+        del static["configuration"]["standalone_additions"]
+        material_paths = {path for path, _ in M.STANDALONE_ADDITIONS}
+        for role in ("material", "conventional", "cmake"):
+            static[role] = [row for row in static[role] if row[0] not in material_paths]
+        doc = copy.deepcopy(self.doc)
+        paths = material_paths | {".github/workflows/p0-fixed-carrier-detached-group.yml",
+                                  "tests/commerce/README.md",
+                                  "tools/ci/qualify_hosted_detached_group.py"}
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "11cb7068deb746f3576acdabdd9eacf6d5229ee626fdb3f3574474acda17c475",
+            "current_shape_sha256": "6474d05b140ceb498a98ef9b4f1cb8def9ec2f4aa201dcd0e6ae559a7e05ab4f",
+            "added": M.H8_HEADER_ADDITIONS, "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1912)
-        self.assertEqual(len(static["material"]), 471)
+        self.assertEqual(len(rows), 1918)
+        self.assertEqual(len(static["material"]), 474)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 190)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1219)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1222)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
     def test_exact_provision_policy_enrollment_transition(self):
-        # Reconstruct the historical explicit v3 policy from the current v4
-        # fixture, removing exactly the later separately enrolled H8A header.
+        # Reconstruct exact earlier v3 after removing the closed v5 and H8A additions.
         header = M.H8_HEADER_ADDITIONS[0]
         seed = M.PROVISION_ADDITIONS[0][1]
-        static = copy.deepcopy(self.static)
+        doc, static = self.historical_v4()
         static["schema"] = "flitz-fs-clang-l0-material-enrollment-v3"
         del static["configuration"]["header_additions"]
         for role in ("material", "conventional"):
             static[role] = [row for row in static[role] if row[0] != header]
-        doc = copy.deepcopy(self.doc)
         doc["rows"] = [row for row in doc["rows"] if row[0] != header]
         current = leaves_for(doc, static)
         before = dict(current)
@@ -164,17 +181,47 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_h8_header_policy_enrollment_transition(self):
         header = M.H8_HEADER_ADDITIONS[0]
-        before = dict(self.base)
-        self.assertEqual(self.doc["transition"]["added"], [header])
+        doc, static = self.historical_v4()
+        current = leaves_for(doc, static)
+        before = dict(current)
+        self.assertEqual(doc["transition"]["added"], [header])
         del before[header]
-        current = self.content_change(self.gate_role, "LICENSING.md", self.policy_role,
-                                      "tools/ci/test_clang_public_push_route.py",
-                                      ".github/workflows/clang-fs-l0-configuration.yml")
-        result = self.classify(current, before)
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(current))), doc["transition"]["current_shape_sha256"])
+        for path in (self.gate_role, "LICENSING.md", self.policy_role,
+                     "tools/ci/test_clang_public_push_route.py",
+                     ".github/workflows/clang-fs-l0-configuration.yml"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"],result["changed"],result["shape_changed"]),("PILOT",6,True))
         self.assertEqual(sum(r[1]=="ENROLLED_TRANSITION" for r in result["roster"]),1)
         self.assertIn([header, "ENROLLED_TRANSITION"], result["roster"])
         self.assertEqual(self.classify(self.content_change(header))["roster"], [[header, "MATERIAL"]])
+
+    def test_exact_standalone_and_group_transition_is_selected(self):
+        old_doc, old_static = self.historical_v4()
+        before = leaves_for(old_doc, old_static)
+        expected = sorted({path for path, _ in M.STANDALONE_ADDITIONS} | {
+            ".github/workflows/p0-fixed-carrier-detached-group.yml",
+            "tests/commerce/README.md",
+            "tools/ci/qualify_hosted_detached_group.py",
+        })
+        self.assertEqual(self.doc["transition"]["added"], expected)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(before))))
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(self.base))))
+        current = self.content_change(self.policy_role, "LICENSING.md",
+                                      "tools/ci/clang_fs_l0_material_enrollment.json")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 9, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {p: role for p, _, role in self.doc["rows"]}
+        for path in expected:
+            role = "MATERIAL" if path in dict(M.STANDALONE_ADDITIONS) else "OTHER_SELECTED"
+            self.assertEqual(roles[path], role)
+            change = self.classify(self.content_change(path))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, role]]))
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))

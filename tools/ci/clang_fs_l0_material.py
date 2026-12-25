@@ -153,7 +153,8 @@ def validate_static(doc: dict) -> dict:
                        "excluded", "fixed", "configuration"}, "static policy shape")
     need(doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v2",
                            "flitz-fs-clang-l0-material-enrollment-v3",
-                           "flitz-fs-clang-l0-material-enrollment-v4")
+                           "flitz-fs-clang-l0-material-enrollment-v4",
+                           "flitz-fs-clang-l0-material-enrollment-v5")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -218,11 +219,15 @@ def validate_static(doc: dict) -> dict:
          "static fixed closure")
     pin_names = {"reference_sha256", "options_sha256", "selection_sha256"}
     provision = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v3",
-                                  "flitz-fs-clang-l0-material-enrollment-v4")
-    h8_header = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v4"
+                                  "flitz-fs-clang-l0-material-enrollment-v4",
+                                  "flitz-fs-clang-l0-material-enrollment-v5")
+    h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
+                                "flitz-fs-clang-l0-material-enrollment-v5")
+    standalone = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v5"
     cfg = _exact_shape(doc["configuration"], pin_names
                        | ({"configured_additions"} if provision else set())
-                       | ({"header_additions"} if h8_header else set()),
+                       | ({"header_additions"} if h8_header else set())
+                       | ({"standalone_additions"} if standalone else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -238,6 +243,16 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional for path in H8_HEADER_ADDITIONS),
              "static header addition")
+    if standalone:
+        need(cfg["standalone_additions"] == STANDALONE_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and (cmake.get(path) == "100644" if kind == "cmake"
+                          else conventional.get(path) == (kind, "100644"))
+                     for path, kind in STANDALONE_ADDITIONS),
+             "static standalone addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in STANDALONE_ADDITIONS), "static standalone addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -355,6 +370,14 @@ PROVISION_SELECTION_REFERENCE = {**SELECTION_REFERENCE, "shards": {"size": 21, "
 # source material. It adds no configured command or analyzed TU.
 H8_HEADER_ADDITIONS = ["src/windows/fixed_carrier_vhd.hpp"]
 
+# Standalone Store entitlement model sources and its independent CMake project
+# add exact material roles, not top-level configured commands or coverage.
+STANDALONE_ADDITIONS = [
+    ["include/flitz/commerce/store_entitlement_gate.hpp", "header"],
+    ["tests/commerce/CMakeLists.txt", "cmake"],
+    ["tests/store_entitlement_gate_tests.cpp", "potential-TU"],
+]
+
 
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
@@ -365,7 +388,8 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     Nothing from the current checkout can replace the historical graph, selected
     options or explicit enrollment. Only the exact separately enrolled provision
     addition may extend the prospective graph; the separately enrolled H8A
-    header extends only the material census. Actual CMake must still match.
+    header and separately enrolled standalone model extend only the material
+    census. Actual top-level CMake must still match.
     """
     verify_manifest(manifest_raw, static_raw, commit_raw, tree_raw, head, tree, bodies)
     static = decode_static(static_raw)
@@ -424,10 +448,20 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     potential = {p for p, (kind, _) in static["conventional"].items() if kind == "potential-TU"}
     headers = set(static["conventional"]) - potential
     header_delta = len(static["configuration"].get("header_additions", []))
-    need(len(potential) == 245 + delta and len(headers) == 205 + header_delta
-         and len(potential - selected) == 88
-         and len(observed) == 469 + delta + header_delta
-         and len(conventional) == 450 + delta + header_delta and len(cmake) == 7,
+    standalone = static["configuration"].get("standalone_additions", [])
+    standalone_tu = {p for p, k in standalone if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone if k == "header"}
+    standalone_cmake = {p for p, k in standalone if k == "cmake"}
+    need(standalone in ([], STANDALONE_ADDITIONS)
+         and standalone_tu <= potential - selected and standalone_headers <= headers
+         and standalone_cmake <= set(static["cmake"])
+         and len(potential) == 245 + delta + len(standalone_tu)
+         and len(headers) == 205 + header_delta + len(standalone_headers)
+         and len(potential - selected) == 88 + len(standalone_tu)
+         and len(observed) == 469 + delta + header_delta + len(standalone)
+         and len(conventional) == 450 + delta + header_delta
+             + len(standalone_tu) + len(standalone_headers)
+         and len(cmake) == 7 + len(standalone_cmake),
          "current reviewed role conservation")
     return {
         "schema": reference["schema"],

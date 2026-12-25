@@ -14,6 +14,11 @@ SOURCE_LEAF = re.compile(r"[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 TARGET = re.compile(r"[A-Za-z0-9_.+-]{1,128}\Z")
+STANDALONE_AUTHORITY = (
+    ("include/flitz/commerce/store_entitlement_gate.hpp", "header"),
+    ("tests/commerce/CMakeLists.txt", "cmake"),
+    ("tests/store_entitlement_gate_tests.cpp", "potential-TU"),
+)
 
 
 def need(ok, reason):
@@ -261,10 +266,12 @@ def verify_configured(capture, policy, cache, source_material):
 def verify_current_configured(capture, reference_raw, static_raw, observation, material_gate, cache):
     """Current immutable source and exact historical graph plus separately enrolled additions."""
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    return _verify_configured(capture, doc, cache, observation["bodies"])
+    static = material_gate.decode_static(static_raw)
+    standalone = tuple(tuple(row) for row in static["configuration"].get("standalone_additions", []))
+    return _verify_configured(capture, doc, cache, observation["bodies"], standalone)
 
 
-def _verify_configured(capture, doc, cache, source_material):
+def _verify_configured(capture, doc, cache, source_material, standalone_authority=()):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -272,9 +279,27 @@ def _verify_configured(capture, doc, cache, source_material):
     configured_rows = counts["configuredRows"]
     configured_tu = counts["configuredDistinctTU"]
     configured_targets = counts["configuredTargets"]
+    need(standalone_authority in ((), STANDALONE_AUTHORITY), "exact standalone material authority")
+    expected_not_configured = 89 if standalone_authority else 88
     need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
-         and configured_targets == 107 and counts["notConfiguredTU"] == 88,
+         and configured_targets == 107 and counts["notConfiguredTU"] == expected_not_configured,
          "fixed historical or reviewed provision geometry")
+    if standalone_authority:
+        conventional = {row[0]: row[1] for row in doc["sourceCensus"]}
+        cmake = {row[0] for row in doc["cmakeCensus"]}
+        enrolled = {row[0] for row in doc["material"]}
+        configured = {row[1] for row in doc["configured"]}
+        need(configured_rows == 166 and configured_tu == 158
+             and counts["material"] == 474 and counts["sourceRoles"] == 454
+             and counts["potentialTU"] == 247 and counts["headers"] == 207
+             and counts["stagedConventional"] == 453 and counts["stagedConventionalMissing"] == 1
+             and counts["cmakeRoles"] == 8 and counts["stagedCmake"] == 6
+             and all(path in enrolled and path not in configured
+                     and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
+                     for path, kind in standalone_authority), "standalone material-only geometry")
+    else:
+        need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
+             "standalone material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
@@ -357,14 +382,14 @@ def _verify_configured(capture, doc, cache, source_material):
     }
     need(len(dispositions) == doc["counts"]["sourceRoles"]
          and sum(x == "CONFIGURED_TU" for x in dispositions.values()) == configured_tu
-         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == 88
+         and sum(x == "NOT_CONFIGURED_IN_L0" for x in dispositions.values()) == expected_not_configured
          and sum(x == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED" for x in dispositions.values())
          == doc["counts"]["headers"],
          "all tracked source role dispositions")
     return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
             "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
             "cache": cache_identity, "selected_targets": configured_targets, "selected_rows": configured_rows,
-            "selected_distinct_tu": configured_tu, "not_configured_tu": 88,
+            "selected_distinct_tu": configured_tu, "not_configured_tu": expected_not_configured,
             "headers_dependency_coverage_unassessed": doc["counts"]["headers"],
             "dispositions": dispositions, "actors_executed_by_this_gate": False,
             "analyzer_coverage": "UNASSESSED", "repository_coverage": "UNASSESSED"}
