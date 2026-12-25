@@ -41,7 +41,18 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
-PUSH_GATE = (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f")
+PUSH_GATE = (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f")
+PUSH_ROUTE = (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e")
+PUSH_MATERIAL = (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d")
+PUSH_ENROLLMENT = (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b")
+PUSH_POLICY = (200690, "2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b")
+PUSH_ROLES = {
+    "clang_public_push_gate.py": PUSH_GATE,
+    "clang_public_push_route.py": PUSH_ROUTE,
+    "clang_fs_l0_material.py": PUSH_MATERIAL,
+    "clang_fs_l0_material_enrollment.json": PUSH_ENROLLMENT,
+    "clang_public_push_route_policy.json": PUSH_POLICY,
+}
 CASES = (
     ("known.c", b"int flitz_known_null(void) {\n    int *p = 0;\n    return *p;\n}\n", "c17", True),
     ("clean.c", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c17", False),
@@ -713,8 +724,17 @@ def main():
     if field("GITHUB_EVENT_NAME") == "push":
         need(field("GITHUB_WORKFLOW_REF") == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main",
              "reviewed public hosted calibration only")
-        push_gate = source_module(src / "tools/ci/clang_public_push_gate.py", PUSH_GATE, "exact_known_push")
-        push_receipt = push_gate.verify_push(os.environ)
+        ci = src / "tools/ci"
+        push_gate = source_module(ci / "clang_public_push_gate.py", PUSH_GATE, "exact_known_push")
+        route = source_module(ci / "clang_public_push_route.py", PUSH_ROUTE, "exact_known_route")
+        material = source_module(ci / "clang_fs_l0_material.py", PUSH_MATERIAL, "exact_known_material")
+        enrollment_record, static_raw = exact(ci / "clang_fs_l0_material_enrollment.json", PUSH_ENROLLMENT[0], True)
+        policy_record, route_raw = exact(ci / "clang_public_push_route_policy.json", PUSH_POLICY[0], True)
+        need((enrollment_record["bytes"], enrollment_record["sha256"]) == PUSH_ENROLLMENT
+             and (policy_record["bytes"], policy_record["sha256"]) == PUSH_POLICY, "first-party module pin")
+        push_receipt = push_gate.verify_push(os.environ, material_gate=material, route_gate=route,
+                                             static_raw=static_raw, route_raw=route_raw)
+        route.pilot_basis(push_receipt, push_gate)
     mark_phase("private-stage")
     work = temporary / ("flitz-clang-calibration-" + run_id)
     need(not os.path.lexists(work), "fresh exact calibration stage")
@@ -829,6 +849,10 @@ def main():
     need(inventory(llvm_root, extracted) == files and exact(archive, LLVM[1]) ==
          {"bytes": LLVM[1], "sha256": LLVM[2]} and exact(bundle, LLVM_BUNDLE[1]) ==
          {"bytes": LLVM_BUNDLE[1], "sha256": LLVM_BUNDLE[2]}, "verified tool/source stability")
+    if push_receipt is not None:
+        for name, pin in PUSH_ROLES.items():
+            need(exact(src / "tools/ci" / name, pin[0]) ==
+                 {"bytes": pin[0], "sha256": pin[1]}, "verified tool/source stability")
     receipt["reports"] = gate_receipt
     mark_phase("private-receipt")
     save_json(work / "private-receipt.json", receipt)
