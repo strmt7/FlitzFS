@@ -1,0 +1,161 @@
+name: P0 stock signed Dokan fixed VHD (Windows 11 ARM64 hosted only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      expected_head:
+        description: Exact independently verified current main commit containing this workflow
+        required: true
+        type: string
+      qualification_suite:
+        description: H3 bounded guest NTFS matrix; native ARM64 client only
+        required: true
+        default: h3
+        type: choice
+        options:
+          - h3
+
+permissions:
+  contents: read
+
+jobs:
+  carrier:
+    name: P0 stock Dokan fixed compressed carrier ARM64
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.expected_head == github.sha && inputs.qualification_suite == 'h3' }}
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ inputs.expected_head }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+      FLITZ_P0_SUITE: "${{ inputs.qualification_suite }}"
+    steps:
+      - name: Require exact public first-attempt free hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:FLITZ_P0_SUITE -cne 'h3' -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or
+              $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_ARCH -cne 'ARM64' -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
+            throw 'hosted entry refused'
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-dokan-fixed-vhd-arm64'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout already exists' }
+      - name: Read exact dispatched source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-dokan-fixed-vhd-arm64
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Read exact current Zstandard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: p0-dokan-fixed-vhd-arm64/.ci-deps/zstd
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - name: Read exact current LZ4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
+          path: p0-dokan-fixed-vhd-arm64/.ci-deps/lz4
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+          architecture: arm64
+          check-latest: false
+      - name: Stage exact native ARM64 CMake and verify selected BLAKE3 source
+        working-directory: p0-dokan-fixed-vhd-arm64
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-dokan-fixed-vhd-arm64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\prepare_hosted_arm64_cmake.py',5952,'f1f6d1500b40d24af10f0fcd435ea60afe904960121580948c3f008b0a9aa313',6071,'2c4c53035380349abc2b4c2b5f9fe8c5238c7080d048a00f2febec365ee7a4d2'),
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'provision role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'provision bytes refused' }
+          }
+          python -B tools/ci/prepare_hosted_arm64_cmake.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/ci/verify_blake3_sources.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify source and run isolated exact stock provider
+        shell: powershell
+        working-directory: p0-dokan-fixed-vhd-arm64
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-dokan-fixed-vhd-arm64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\p0_dokan_fixed_vhd_arm64.ps1',48729,'75727dd196416e9fd85ad3b470086581489ef9a9f077145845f96f115f38355c',49516,'ccf7b6b26698136ccc5d3427dabe6403039d9bd793dae878ae8c9498ed25b1ce'),
+            @('tools\ci\build_windows_arm64_dokan.ps1',7322,'da606fbbe03dfa72cd2ef344d5fb9923b50146c209b3da2ef4dcdc7d4e802456',7433,'1618f662fa05e4856d07357c8a2be29da2c663e3b5c5c8ebb299e1614747ac38'),
+            @('tools\ci\prepare_hosted_arm64_cmake.py',5952,'f1f6d1500b40d24af10f0fcd435ea60afe904960121580948c3f008b0a9aa313',6071,'2c4c53035380349abc2b4c2b5f9fe8c5238c7080d048a00f2febec365ee7a4d2'),
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
+            @('src\windows\fixed_carrier_dokan.hpp',37280,'bb0729ac5c1e3339d1e3ecae3d6f15d9f22d787c7bec97a503b69261240e2027',38079,'bff3f57e2e44aecbdacbe2c088d6c31f4b81b91d6155ae1635d83fa70cb6a571'),
+            @('src\fixed_file_carrier.hpp',17091,'b845889272211ab70c870c24f9fda53f8f01f8bb93a2c424c163cfa88a693bc0',17470,'b9178174bf88eaec8ebf68ff24991f646d50414056b1682a1b8ef6d16c544dc4'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',41477,'922eadc2bef2217989c6470a329c53707fd5bb6bb313b88224098db15a399145',42257,'5c1c42605280ddc9b7e94a46015cc0f2ff57884ae19d8992377850443da5e499'),
+            @('tests\hosted_fixed_vhd_matrix.hpp',37676,'294e8e8827e0bf6d5f474d358453f70a48023a5c02a546e43ec3475b9caaa820',38296,'8f8a711029a321a7d8a8210261f8dca5219e1f3dca678c33bc85fb86f0aa80ce'),
+            @('CMakeLists.txt',134321,'86151256c9deee1c02e27a80f3441fd3aad170ff16593a2c591658163b3c26a3',136250,'e2381c9f2b9902ebd32472d6b73c2d86f8f7a11b77ce802e81e1195ec43a888f'),
+            @('src\native_filesystem.cpp',185100,'2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',188375,'0d0a9b7fb738d2a7b23c62da777e754fdddc64d6aa36423dbfcef66a46b5446d'),
+            @('src\paged_store.cpp',229439,'5471a40c992acdbb01c2f3ccb0e2958abc81d9b7e5940f73e803701b3f3cedd0',233971,'4d04477ca20b5499391128f571688917e228126c977a37a8863708464d65055f'),
+            @('src\native_maintenance.cpp',117714,'d099da37c26723083ae71f065ce3e70ca6a0f825dea1c753d4c8d4e257b3be82',119944,'c781358485b08ff1d1fe1b631e20a73bb4645908f598ac6a68a7684494a17e62'),
+            @('include\flitzfs\gpu_anchor_match.hpp',10883,'53cc99e2109ac90f85c7cf47906390c872846f87efc27de722c942897af5011c',11148,'1e1d61428d5ebe44224ce32c495acd9ffd8e368f88cac888c7245fdc8335dd1a')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'candidate role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'candidate bytes refused' }
+          }
+          $source = Join-Path $root 'tools\ci\p0_dokan_fixed_vhd_arm64.ps1'
+          foreach ($script in @($source,(Join-Path $root 'tools\ci\build_windows_arm64_dokan.ps1'))) {
+            $tokens = $null
+            $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$parseErrors)
+            if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
+          }
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD -QualificationSuite $env:FLITZ_P0_SUITE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
