@@ -4,14 +4,14 @@ import hashlib
 import stat
 from pathlib import Path
 
-SOURCE_COMMIT = "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+SOURCE_COMMIT = "36f36d0f3e59668936da3d2b3a48e85cd1613062"
 ASSETS = (
-    dict(path="lib/lz4.c", target="lz4.c", bytes=126490,
-         blob="2ab4a114f14143f901899c4bcd8aa18ee9ee866a",
-         sha256="2e58f124f1032f15aecc99772b7de624c4289245729fa5403506f00b06a54937"),
-    dict(path="lib/lz4.h", target="lz4.h", bytes=44407,
-         blob="e69ae5627dcee63f71c0a4e42c4c8c58f337426c",
-         sha256="c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611"),
+    dict(path="lib/lz4.c", target="lz4.c", bytes=147024,
+         blob="470f3adebfa86035733984c141e4a558009c3870",
+         sha256="65cbd7c7c6f5a5748ddd11696e3951c5b0552bea1487d716e330b04e3f9d55cd"),
+    dict(path="lib/lz4.h", target="lz4.h", bytes=47182,
+         blob="cabfd277edba1645f71a1e7825cc21bc92179eda",
+         sha256="b91d321af29c09be42637a36eaecd84b23b29f7228ba063b88ef6bf1c1937e06"),
     dict(path="lib/LICENSE", target="LICENSE", bytes=1311,
          blob="488491695a6b6984aa3a49a8392b192ed2bcac1d",
          sha256="8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c"),

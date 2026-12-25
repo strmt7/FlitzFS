@@ -122,9 +122,10 @@ can explicitly disable all three external codecs, retaining the self-contained
 CPU native encodings and compositions that do not need dictionary decoding.
 All codec-enabled hosted CI lanes build zlib v1.4 at
 `99623ef7097352da7993ba614161fd6a311e046e`. Headers/static library are staged only
-inside the disposable checkout; there is no system zlib installation. Windows/oracle lanes also pin LZ4 1.11.0 at
-`c72c7c0ec132ad2ce2fe9fad7b0c728d9faee2fc`; other Linux lanes exercise their
-distribution LZ4/Zstandard. Local compatibility results use LZ4 1.10.0,
+inside the disposable checkout; there is no system zlib installation. Earlier Windows/oracle evidence pinned LZ4 1.11.0 at
+`c72c7c0ec132ad2ce2fe9fad7b0c728d9faee2fc`; earlier Linux lanes exercised their
+distribution LZ4/Zstandard. Current native LZ4 admission requires matching
+header/runtime versions at least 1.12.0. Historical local compatibility results used LZ4 1.10.0,
 zlib 1.3.1 and Zstandard 1.5.7. Dependency availability and correctness tests are
 not a security certification; production packaging remains unqualified.
 

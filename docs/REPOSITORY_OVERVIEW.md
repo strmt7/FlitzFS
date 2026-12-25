@@ -487,7 +487,7 @@ CMake, LLVM, fio and DiskSpd stable tags.
 | Dependency/tool | Repository selection | Fresh official result / qualification limit |
 | --- | --- | --- |
 | Zstandard | v1.6.0 pin | Official stable tag published 23 November 2026. Local Windows verified protected reads between 1.5.7 and 1.6.0 in both directions. [Codec and runtime evidence](evidence/windows-mounted-sample-and-zstd-2026-11-25.json) |
-| LZ4 | v1.11.1 pin | Latest stable, published 10 November 2026 |
+| LZ4 | v1.12.0 pin | Released 25 December 2026; source pin, not prior artifact qualification |
 | BLAKE3 | 1.8.7 pin | Latest stable returned by the API |
 | WinFsp | Stable v2.2, build 2.2.26323 | Latest stable tag and MSI digest confirmed through GitHub. The disposable guest fixture and current user-mode SDK results have separate receipts. |
 | ROCm Core SDK | 10.2.0 package pin | The exact official Windows archive carries package build 10.2.0rc2, HIP 7.17.26434 and AMD Clang 24.0.0git. The installed runtime and driver are measured separately. |

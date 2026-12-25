@@ -13,6 +13,8 @@ on:
       - '.github/workflows/retirement-reference.yml'
       - 'tools/ci/retirement_reference.py'
       - 'tools/ci/test_retirement_reference.py'
+      - 'tools/ci/historical_codec_build.py'
+      - 'tools/ci/test_historical_codec_build.py'
 permissions:
   contents: read
   actions: read
@@ -43,6 +45,8 @@ jobs:
           persist-credentials: false
       - name: Verify deterministic source transformation and terminal ownership
         run: python tools/ci/test_retirement_reference.py
+      - name: Verify the historical codec supplier source variant without execution
+        run: python -B tools/ci/test_historical_codec_build.py retirement .ci-retirement/tools/ci/build_windows_native.ps1
   windows-mount:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.historical_winfsp_mounted_fixtures
     needs: source
@@ -145,7 +149,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5 # v1.11.1
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062 # v1.12.0
           path: .ci-deps/lz4
           persist-credentials: false
       - name: Build synthetic mount probe
@@ -168,7 +172,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-retirement/.ci-deps/lz4
           persist-credentials: false
       - name: Validate exact reference and generate private controlled variant

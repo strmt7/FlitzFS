@@ -1,4 +1,7 @@
 #include "store_codec.hpp"
+#include "extent_codec.hpp"
+#include "flitzfs/gpu_lz4_verify.hpp"
+#include "lz4_version.hpp"
 #include "zstd_frame.hpp"
 #include "repeat_bytes.hpp"
 #include "native_group_codec.hpp"
@@ -409,7 +412,7 @@ void independent_lz4_record_oracle() {
   const Bytes source(21,std::byte{'A'});
   StoreCodecDecoder reader;
 #ifdef FLITZFS_TEST_HAS_LZ4
-  if(LZ4_versionNumber()<11101){
+  if(!native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber())){
     rejects([&]{(void)reader.decode(4,block,21);},"unqualified old LZ4 returned stored bytes");return;
   }
   Bytes reference(source.size());
@@ -541,6 +544,54 @@ void cold_byte_planes() {
   rejects([&]{(void)decoder.decode(kStoreZstdBytePlanes,frame,logical,kStoreSupportedFeatures);},
       "ordinary byte planes accepted a delta envelope");
 }
+void lz4_safety_floor() {
+  // Synthetic version numbers do not execute any old or mismatched library.
+  constexpr std::array versions{-1,0,10904,11101,11199,11200,11201,11300};
+  unsigned accepted=0,refused=0;
+  for(std::size_t i=0;i<versions.size();++i)
+    for(std::size_t j=0;j<versions.size();++j) {
+      const auto allowed=i==j && i>=5;
+      require(native_lz4_versions_supported(versions[i],versions[j])==allowed,
+          "LZ4 header/runtime version-boundary classification");
+      if(allowed)++accepted;else ++refused;
+    }
+  require(accepted==3 && refused==61,"LZ4 version matrix coverage");
+  // The independent public block grammar oracle predates this supplier update.
+  const Bytes block{std::byte{0x1b},std::byte{'A'},std::byte{1},std::byte{0},std::byte{0x50},
+      std::byte{'A'},std::byte{'A'},std::byte{'A'},std::byte{'A'},std::byte{'A'}};
+  const Bytes plain(21,std::byte{'A'});
+  Bytes dictionary{std::byte{0},std::byte{0},std::byte{0},std::byte{0},
+      std::byte{10},std::byte{0},std::byte{0},std::byte{0}};
+  dictionary.insert(dictionary.end(),block.begin(),block.end());
+  StoreCodecDecoder decoder;
+  require(decoder.decode(kStoreRaw,plain,21)==plain,"LZ4 guard changed raw recovery");
+  Bytes scratch(plain.size(),std::byte{0xa5});
+#ifdef FLITZFS_TEST_HAS_LZ4
+  require(native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber()) &&
+      store_lz4_available() && extent_codec_available(6) && gpu_lz4_cpu_verification_available(),
+      "actual qualified LZ4 runtime unavailable");
+  independent_lz4_record_oracle();
+  decode_extent(6,0,dictionary,scratch);
+  require(scratch==plain,"independent dictionary extent oracle");
+  std::fill(scratch.begin(),scratch.end(),std::byte{0xa5});
+  require(verify_gpu_lz4_candidate(plain,block,scratch)==GpuLz4Verification::verified && scratch==plain,
+      "independent GPU candidate CPU verification");
+  std::cout<<"PASS LZ4 runtime guard: 64 numeric controls, runtime="<<LZ4_versionNumber()
+      <<", store/dictionary/verifier and raw recovery.\n";
+#else
+  const auto original=scratch;
+  require(!store_lz4_available() && !extent_codec_available(6) && !gpu_lz4_cpu_verification_available(),
+      "disabled LZ4 capability");
+  independent_lz4_record_oracle();
+  bool unsupported=false;
+  try{decode_extent(6,0,dictionary,scratch);}
+  catch(const ExtentCodecError& e){unsupported=e.code()==ExtentCodecErrorCode::unsupported_codec;}
+  require(unsupported && scratch==original,"disabled dictionary changed output or refusal");
+  require(verify_gpu_lz4_candidate(plain,block,scratch)==GpuLz4Verification::unavailable &&
+      scratch==original,"disabled GPU verifier changed output or refusal");
+  std::cout<<"PASS LZ4 runtime guard: 64 numeric controls, runtime=0, unavailable and raw recovery.\n";
+#endif
+}
 void zstd_safety_floor() {
   // Synthetic numeric controls are not executions of old or mismatched
   // libraries. The real codec arm below uses only the qualified dependency.
@@ -646,6 +697,10 @@ int main(int argc,char** argv){
     if(!native_zstd_versions_supported(ZSTD_VERSION_NUMBER,ZSTD_versionNumber()))
       throw std::runtime_error("unsafe or mismatched Zstandard test runtime");
 #endif
+    if(argc==2 && std::string_view(argv[1])=="--lz4-safety-floor") {
+      lz4_safety_floor();
+      return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--zstd-safety-floor") {
       zstd_safety_floor();
       return 0;

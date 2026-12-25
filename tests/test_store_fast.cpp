@@ -1,4 +1,5 @@
 #include "store_codec.hpp"
+#include "lz4_version.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "flitzfs/native_session.hpp"
@@ -34,7 +35,7 @@ Bytes input(std::size_t count,bool compressible){
 void policies(){
   require(store_lz4_available()==bool(
 #ifdef FLITZFS_TEST_HAS_LZ4
-      LZ4_versionNumber()>=11101
+      native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber())
 #else
       false
 #endif

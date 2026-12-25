@@ -268,6 +268,82 @@ if(FLITZFS_WITH_LZ4)
   find_path(FLITZFS_LZ4_INCLUDE lz4.h)
   find_library(FLITZFS_LZ4_LIBRARY NAMES lz4 liblz4 lz4_static)
   if(FLITZFS_LZ4_INCLUDE AND FLITZFS_LZ4_LIBRARY)
+    if(TARGET "${FLITZFS_LZ4_LIBRARY}")
+      # The private SDK fixture has a genuine parent-owned, source-pinned static
+      # target, not a prebuilt library. A configure-time try_compile cannot
+      # link that ordinary target. Validate its exact source closure here;
+      # the normal target build and real runtime test still must succeed.
+      if(NOT FLITZFS_LZ4_LIBRARY STREQUAL "flitzfs_sdk_lz4")
+        message(FATAL_ERROR "Unexpected in-tree LZ4 target")
+      endif()
+      get_target_property(lz4_type flitzfs_sdk_lz4 TYPE)
+      get_target_property(lz4_imported flitzfs_sdk_lz4 IMPORTED)
+      get_target_property(lz4_sources flitzfs_sdk_lz4 SOURCES)
+      get_target_property(lz4_includes flitzfs_sdk_lz4 INTERFACE_INCLUDE_DIRECTORIES)
+      if(NOT lz4_type STREQUAL "STATIC_LIBRARY" OR lz4_imported OR
+          NOT "${lz4_sources}" STREQUAL "${FLITZFS_LZ4_INCLUDE}/lz4.c" OR
+          NOT "${lz4_includes}" STREQUAL "${FLITZFS_LZ4_INCLUDE}")
+        message(FATAL_ERROR "Unexpected in-tree LZ4 source target geometry")
+      endif()
+      foreach(lz4_name IN ITEMS lz4.c lz4.h)
+        if(NOT EXISTS "${FLITZFS_LZ4_INCLUDE}/${lz4_name}" OR
+            IS_DIRECTORY "${FLITZFS_LZ4_INCLUDE}/${lz4_name}" OR
+            IS_SYMLINK "${FLITZFS_LZ4_INCLUDE}/${lz4_name}")
+          message(FATAL_ERROR "Pinned in-tree LZ4 source required")
+        endif()
+        file(SHA256 "${FLITZFS_LZ4_INCLUDE}/${lz4_name}" lz4_digest)
+        if(lz4_name STREQUAL "lz4.c")
+          set(lz4_expected "65cbd7c7c6f5a5748ddd11696e3951c5b0552bea1487d716e330b04e3f9d55cd")
+        else()
+          set(lz4_expected "b91d321af29c09be42637a36eaecd84b23b29f7228ba063b88ef6bf1c1937e06")
+        endif()
+        if(NOT lz4_digest STREQUAL lz4_expected)
+          message(FATAL_ERROR "Pinned in-tree LZ4 source differs")
+        endif()
+      endforeach()
+    else()
+      include(CheckCXXSourceCompiles)
+      function(flitzfs_check_lz4)
+        # Recheck the selected physical pair if either is replaced at the same
+        # path. This is linkage evidence, not execution or publisher identity.
+        set(lz4_probe_inputs "profile:base-version-11200-v1\n")
+        foreach(input IN ITEMS "${FLITZFS_LZ4_INCLUDE}/lz4.h" "${FLITZFS_LZ4_LIBRARY}")
+          if(NOT EXISTS "${input}" OR IS_DIRECTORY "${input}")
+            message(FATAL_ERROR "Selected LZ4 header and library must be files")
+          endif()
+          file(SIZE "${input}" input_bytes)
+          if(input_bytes EQUAL 0)
+            message(FATAL_ERROR "Selected LZ4 header and library must be nonempty")
+          endif()
+          file(SHA256 "${input}" input_digest)
+          string(APPEND lz4_probe_inputs "${input}:${input_digest}\n")
+        endforeach()
+        string(SHA256 lz4_probe_fingerprint "${lz4_probe_inputs}")
+        if(NOT "${lz4_probe_fingerprint}" STREQUAL "${FLITZFS_LZ4_PROBE_FINGERPRINT}")
+          unset(FLITZFS_LZ4_BASE_LINKS CACHE)
+          set(FLITZFS_LZ4_PROBE_FINGERPRINT "${lz4_probe_fingerprint}" CACHE INTERNAL
+            "Selected LZ4 header and library for the base link check")
+        endif()
+        set(CMAKE_REQUIRED_INCLUDES "${FLITZFS_LZ4_INCLUDE}")
+        set(CMAKE_REQUIRED_LIBRARIES "${FLITZFS_LZ4_LIBRARY}")
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+        check_cxx_source_compiles("
+          #include <lz4.h>
+          static_assert(LZ4_VERSION_NUMBER >= 11200, \"LZ4 too old\");
+          int main() {
+            char input[1] = {0}, output[64] = {0};
+            alignas(8) char state[65536] = {0};
+            const auto compressed = LZ4_compress_fast_extState(state,input,output,1,64,1);
+            const auto normal = LZ4_compress_default(input,output,1,64);
+            const auto decoded = LZ4_decompress_safe(output,input,normal,1);
+            return LZ4_versionNumber() + LZ4_sizeofState() + LZ4_compressBound(1) + compressed + decoded;
+          }" FLITZFS_LZ4_BASE_LINKS)
+        if(NOT FLITZFS_LZ4_BASE_LINKS)
+          message(FATAL_ERROR "Discovered LZ4 must provide the reviewed API and headers >= 1.12.0; explicitly disable LZ4 for an unavailable-decoder build")
+        endif()
+      endfunction()
+      flitzfs_check_lz4()
+    endif()
     target_include_directories(flitzfs_core PRIVATE "${FLITZFS_LZ4_INCLUDE}")
     target_link_libraries(flitzfs_core PRIVATE "${FLITZFS_LZ4_LIBRARY}")
     target_compile_definitions(flitzfs_core PRIVATE FLITZFS_HAS_LZ4=1)
@@ -473,6 +549,8 @@ if(FLITZFS_BUILD_TESTS)
   set_tests_properties(bounded_native_store_compression PROPERTIES TIMEOUT 45)
   add_test(NAME bounded_native_zstd_runtime_guard COMMAND flitzfs_store_codec_tests --zstd-safety-floor)
   set_tests_properties(bounded_native_zstd_runtime_guard PROPERTIES TIMEOUT 30)
+  add_test(NAME bounded_native_lz4_runtime_guard COMMAND flitzfs_store_codec_tests --lz4-safety-floor)
+  set_tests_properties(bounded_native_lz4_runtime_guard PROPERTIES TIMEOUT 30)
   add_executable(flitzfs_store_fast_tests tests/test_store_fast.cpp)
   target_include_directories(flitzfs_store_fast_tests PRIVATE src)
   target_link_libraries(flitzfs_store_fast_tests PRIVATE flitzfs_core)

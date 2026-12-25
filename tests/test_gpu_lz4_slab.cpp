@@ -163,6 +163,7 @@ int main(){try {
   valid(std::vector<Bytes>(8,Bytes(1024,std::byte{0x34})),false);
   valid({Bytes(32768,std::byte{0x45}),Bytes(32768,std::byte{0x56})},false);
 #ifdef FLITZFS_TEST_HAS_LZ4
+  if(!gpu_lz4_cpu_verification_available())throw std::runtime_error("LZ4 fixture encoder unavailable");
   Bytes source(65536);
   for(std::size_t i=0;i<source.size();++i)source[i]=static_cast<std::byte>((i/127)%251);
   const std::array<Lz4WorkerBytes,1> inputs{source};

@@ -35,11 +35,13 @@ $runtimeFlags = if ($PortableCpu) {
     @('-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
 } else { @() }
 foreach ($codec in @('zstd', 'lz4')) {
-    $pin = if ($codec -eq 'zstd') { '916e8e70b33317d469a41ee837e47317807815c8' } else { 'aa4647fad575d01a874aaaadcdbe8e6a40e072f5' }
+    $pin = if ($codec -eq 'zstd') { '916e8e70b33317d469a41ee837e47317807815c8' } else { '36f36d0f3e59668936da3d2b3a48e85cd1613062' }
     $head = git -C ".ci-deps/$codec" rev-parse HEAD
     if ($LASTEXITCODE -or $head -ne $pin) { throw 'Native codec source identity differs' }
     git -C ".ci-deps/$codec" diff --quiet HEAD --
     if ($LASTEXITCODE) { throw 'Native codec source has tracked modifications' }
+    $extra = @(git -C ".ci-deps/$codec" ls-files --others)
+    if ($LASTEXITCODE -or $extra.Count) { throw 'Native codec source has files outside the pinned commit' }
 }
 # Keep the existing level-5 decoder coverage after the upstream default changed.
 # The native build still shares the outer process budget.

@@ -17,7 +17,7 @@ unchanged. Older readers reject codec 4 explicitly; they cannot read new LZ4
 records. Do not enable this representation for a reader that lacks CPU recovery.
 
 The independent reader uses the linked library's LZ4_decompress_safe and requires
-exact logical output. Library versions below the qualified 1.11.1 minimum and missing support reject before decoded allocation
+exact logical output. Missing support, header/runtime version disagreement, or versions below the 1.12.0 safety floor reject before decoded allocation
 or exposure. Truncation, trailing bytes, wrong output lengths and stored/decoded
 integrity faults remain errors, never a guessed fallback or rollback.
 
@@ -73,14 +73,16 @@ requirement; this fast ingest codec does not constrain its algorithms or group s
 
 ## Current primary API sources
 
-The current release was verified through the native GitHub API as LZ4 v1.11.1,
-published 10 November 2026. Source pinned to
-aa4647fad575d01a874aaaadcdbe8e6a40e072f5:
+The current source recipe selects LZ4 v1.12.0, published 25 December 2026,
+at immutable commit
+36f36d0f3e59668936da3d2b3a48e85cd1613062. The publisher recommends upgrading older releases ahead of
+forthcoming security advisories. This source pin is not evidence that an older
+archived artifact used the new library:
 
-- [Official public API](https://github.com/lz4/lz4/blob/aa4647fad575d01a874aaaadcdbe8e6a40e072f5/lib/lz4.h):
+- [Official public API](https://github.com/lz4/lz4/blob/36f36d0f3e59668936da3d2b3a48e85cd1613062/lib/lz4.h):
   exact block lengths, safe decoder error contract, caller-owned state size and
   8-byte alignment, and extState initialization.
-- [Official block format](https://github.com/lz4/lz4/blob/aa4647fad575d01a874aaaadcdbe8e6a40e072f5/doc/lz4_Block_format.md):
+- [Official block format](https://github.com/lz4/lz4/blob/36f36d0f3e59668936da3d2b3a48e85cd1613062/doc/lz4_Block_format.md):
   independent literal/match sequences and final-literal constraints.
 
 These were exact source/API reads, not search snippets or a performance claim.

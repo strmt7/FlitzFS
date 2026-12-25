@@ -15,6 +15,7 @@ if (-not $ciEnvironment -or $currentCommit -notmatch '^[0-9a-f]{40}$' -or
     $currentRoot -eq $priorRoot) { throw 'Expected two distinct exact CI checkouts.' }
 $shell = (Get-Command pwsh).Source
 $supervisor = Join-Path $currentRoot 'tools/dev/windows_run.py'
+$supplierStage = Join-Path $currentRoot 'tools/ci/historical_codec_build.py'
 
 function Build-LineagePackage([string]$Root, [string]$Commit, [string]$ProvenanceKey) {
     Push-Location -LiteralPath $Root
@@ -38,6 +39,12 @@ function Build-LineagePackage([string]$Root, [string]$Commit, [string]$Provenanc
         $env:FLITZFS_WINFSP_SDK = $sdk.sdk
         $env:FLITZFS_WINFSP_PROVENANCE = $sdk.provenance
         $script = Join-Path $Root 'tools/ci/build_windows_native.ps1'
+        if ($Root -eq $priorRoot) {
+            $supplierReceipt = python -B $supplierStage $Root
+            if ($LASTEXITCODE) { throw 'Historical safe-codec variant source gate failed.' }
+            Write-Output $supplierReceipt
+            $script = Join-Path $Root 'tools/ci/.flitzfs-safe-lz4-build.ps1'
+        }
         $report = python -B $supervisor --output-root $env:RUNNER_TEMP --timeout 1200 -- $shell -NoProfile -File $script -PortableCpu -ExplorerApp
         $code = $LASTEXITCODE
         Write-Output $report
@@ -46,6 +53,11 @@ function Build-LineagePackage([string]$Root, [string]$Commit, [string]$Provenanc
             Get-Content -LiteralPath (Join-Path $run 'output.log') -Tail 30
         }
         if ($code) { throw 'Explorer helper build or staging failed.' }
+        if ($Root -eq $priorRoot) {
+            $supplierReceipt = python -B $supplierStage $Root --verify
+            if ($LASTEXITCODE) { throw 'Historical safe-codec variant source changed.' }
+            Write-Output $supplierReceipt
+        }
         Add-Content -LiteralPath $ciEnvironment -Value "$ProvenanceKey=$($sdk.provenance)" -Encoding utf8
     } finally {
         Pop-Location

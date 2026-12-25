@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 PINS={"zstd":"916e8e70b33317d469a41ee837e47317807815c8",
-      "lz4":"aa4647fad575d01a874aaaadcdbe8e6a40e072f5"}
+      "lz4":"36f36d0f3e59668936da3d2b3a48e85cd1613062"}
 HEADERS = {"zstd": ("zstd.h", "zstd_errors.h"), "lz4": ("lz4.h",)}
 MATERIALS_SCHEMA = "flitzfs.linux-codec-materials.v1"
 
@@ -89,7 +89,8 @@ def portable_build_provenance(binary, receipt):
     required = ("FLITZFS_PORTABLE_CPU", "FLITZFS_WITH_ZSTD", "FLITZFS_WITH_LZ4",
                 "FLITZFS_REQUIRE_ZSTD", "FLITZFS_REQUIRE_LZ4")
     if (cache.get("CMAKE_PROJECT_NAME") != "FlitzFS" or cache.get("CMAKE_BUILD_TYPE") != "Release"
-            or any(cache.get(key) != "ON" for key in required)):
+            or any(cache.get(key) != "ON" for key in required)
+            or cache.get("FLITZFS_LZ4_BASE_LINKS") != "1"):
         raise RuntimeError("expected a native-codec portable FlitzFS Release configuration")
     reply_dir, model = read_cmake_reply(build, "codemodel-v2")
     config, = model["configurations"]
@@ -122,7 +123,8 @@ def portable_build_provenance(binary, receipt):
             raise RuntimeError(f"effective CMake inputs differ for {codec}")
         selections.extend((archive_key, include_key))
     selections.extend(("FLITZFS_CPU_SIMD", "FLITZFS_BUILD_TESTS", "FLITZFS_REGISTER_INTEGRATION_FIXTURES",
-                       "FLITZFS_STORE_ZSTD_LINKS", "FLITZFS_STORE_SEQUENCE_API_LINKS", "BUILD_SHARED_LIBS"))
+                       "FLITZFS_STORE_ZSTD_LINKS", "FLITZFS_STORE_SEQUENCE_API_LINKS",
+                       "FLITZFS_LZ4_BASE_LINKS", "FLITZFS_LZ4_PROBE_FINGERPRINT", "BUILD_SHARED_LIBS"))
     return {
         "materials_receipt": {"path": str(receipt), "sha256": hashlib.sha256(receipt_bytes).hexdigest()},
         "materials_commit": materials["commit"],

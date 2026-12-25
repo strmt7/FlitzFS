@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-deps/lz4
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -64,9 +64,11 @@ jobs:
           if ((git -C $old status --porcelain --untracked-files=no) -or (git status --porcelain --untracked-files=no)) { throw 'Tracked source changed' }
           $codecSources = [ordered]@{}
           foreach ($codec in @('zstd', 'lz4')) {
-            $pin = if ($codec -eq 'zstd') { '916e8e70b33317d469a41ee837e47317807815c8' } else { 'aa4647fad575d01a874aaaadcdbe8e6a40e072f5' }
+            $pin = if ($codec -eq 'zstd') { '916e8e70b33317d469a41ee837e47317807815c8' } else { '36f36d0f3e59668936da3d2b3a48e85cd1613062' }
             $selected = (git -C ".ci-deps/$codec" rev-parse HEAD).Trim()
             if ($LASTEXITCODE -or $selected -ne $pin -or (git -C ".ci-deps/$codec" status --porcelain --untracked-files=no)) { throw 'Historical codec source differs' }
+            $extra = @(git -C ".ci-deps/$codec" ls-files --others)
+            if ($LASTEXITCODE -or $extra.Count) { throw 'Historical codec source has files outside the pinned commit' }
             $codecSources[$codec] = @{ commit = $selected; tree = (git -C ".ci-deps/$codec" rev-parse 'HEAD^{tree}').Trim() }
           }
           $cmake = (Get-Command cmake).Source

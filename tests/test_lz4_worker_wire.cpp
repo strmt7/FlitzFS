@@ -181,6 +181,7 @@ int main(){try{
   malformed=encode_lz4_worker_request(a,1);set32(malformed,68,0xffffffffU);
   rejects([&]{(void)decode_lz4_worker_request(malformed);});
 #ifdef FLITZFS_TEST_HAS_LZ4
+  if(!gpu_lz4_cpu_verification_available())throw std::runtime_error("LZ4 fixture encoder unavailable");
   Bytes source(65536);
   for(std::size_t i=0;i<source.size();++i)source[i]=static_cast<std::byte>((i/63)%251);
   const std::array<Lz4WorkerBytes,1> source_view{source};

@@ -209,3 +209,16 @@ or independent grants, linked or combined works, or any third-party material.
 Existing independently applicable AGPL and other third-party terms remain.
 No title, combined distribution, commercial tool eligibility, scanner coverage
 or right to distribute third-party artifacts is implied by this source receipt.
+
+## Covered additive CPU codec admission source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in the
+following new files is included. This does not grant rights over published
+version numbers, API or format facts, upstream source or notices, historical
+scripts or derived expression, prior grants, test data or evidence, linked
+components, or combined works. All applicable third-party and AGPL obligations
+remain unchanged.
+
+- [`src/lz4_version.hpp`](src/lz4_version.hpp)
+- [`tools/ci/historical_codec_build.py`](tools/ci/historical_codec_build.py)
+- [`tools/ci/test_historical_codec_build.py`](tools/ci/test_historical_codec_build.py)

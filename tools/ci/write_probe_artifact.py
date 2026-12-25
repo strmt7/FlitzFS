@@ -118,7 +118,7 @@ def source_notice(commit):
         "dependency pins, and build scripts are available at the indicated revisions.\n"
         "BLAKE3 source and licenses: third_party/blake3/provenance.json at the FlitzFS revision above.\n"
         "Zstandard source: https://github.com/meta/zstd/tree/" + ZSTD_COMMIT + "\n"
-        "LZ4 source: https://github.com/lz4/lz4/tree/aa4647fad575d01a874aaaadcdbe8e6a40e072f5\n"
+        "LZ4 source: https://github.com/lz4/lz4/tree/36f36d0f3e59668936da3d2b3a48e85cd1613062\n"
         "WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos\n"
         "WinFsp source: https://github.com/winfsp/winfsp/tree/" + WINFSP_COMMIT + "\n"
         "The pinned upstream installer is obtained independently by each disposable consumer.\n"

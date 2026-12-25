@@ -211,6 +211,36 @@ current alerts. Research-provider transitive freshness, broader Windows tools,
 end-user installation/rollback and live AMD runtime remain separate gates.
 
 
+## LZ4 v1.12.0 source follow-through, 25 December 2026
+
+The [publisher release](https://github.com/lz4/lz4/releases/tag/v1.12.0)
+resolves to immutable commit `36f36d0f3e59668936da3d2b3a48e85cd1613062`.
+The publisher announced forthcoming advisory details affecting older releases and
+recommended upgrading. The source selection and version gates require at least
+1.12.0 with matching headers and linked runtime for the native store, legacy
+dictionary extent and GPU-candidate CPU verifier. Raw-only builds still
+explicitly disable LZ4. An ordinary selected library/header pair is compile/link
+checked without execution; the private SDK source target instead validates the
+exact pinned source and must link and execute its own qualified tests.
+
+The [component notices](../third_party/codec-component-notices/LZ4-Component-Notices.txt)
+retain all eleven library C/header notice blocks and the unchanged BSD-2-Clause
+library license. These are not notices for the GPL command-line application,
+programs, examples or tests; no such code is integrated into the product.
+The independent historical Explorer and retirement source recipes retain the
+original tracked historical source and use only exact generated supplier-pin
+variants. The retirement variant also aligns its historical Zstandard build
+guard to the already-selected current Zstandard 1.6.0 source. The generated
+variant and original source are separately identified in receipts.
+
+Current source pins, version refusal controls and a selected component notice
+inventory do not by themselves establish a built artifact, a mounted provider,
+GPU execution, product distribution rights or advisory closure. Historical
+comparator commits, archived binary evidence and historical supplier identities
+remain unchanged. Do not relabel an earlier artifact or measured result as
+using the new library. Newly built compatibility cohorts require their own
+observed exact codec source, header/archive and selected runtime evidence.
+
 ## Current owner-authenticated Dependabot snapshot
 
 On10 November2026 the installed GitHub CLI successfully read the native REST
