@@ -235,58 +235,69 @@ try {
     # Admit only these six exact function/file pairs, not all CDXML files.
     $storageRoles = @{
         'Get-Disk' = 'Disk'; 'Initialize-Disk' = 'Disk'
-        'New-Partition' = 'Partition'; 'Get-Partition' = 'Partition'
+        'New-Partition' = 'Disk'; 'Get-Partition' = 'Partition'
         'Format-Volume' = 'Volume'; 'Get-Volume' = 'Volume'
     }
     $protectedOwners = @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    # Independently observe each fixed read-only stock metadata role. A failed
+    # role does not admit any later native action or retry that role; it merely
+    # permits the remaining bounded stock metadata observations to finish.
+    $stockPasses = 0
+    $stockHolds = @()
     foreach ($role in @('Hyper-V\New-VHD','Hyper-V\Mount-VHD','Hyper-V\Get-VHD','Hyper-V\Dismount-VHD',
                         'Storage\Get-Disk','Storage\Initialize-Disk','Storage\New-Partition','Storage\Get-Partition',
                         'Storage\Format-Volume','Storage\Get-Volume')) {
         $names = $role.Split('\')
         $rolePhase = 'stock-' + $names[0] + '-' + $names[1]
-        $phase = $rolePhase + '-resolve'
-        $command = One (Get-Command -Name $role -ErrorAction Stop)
-        $observedPath = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
-        $observedName = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Name }
-        $observedType = if ($null -eq $command.Module) { '' } else { [string]$command.Module.ModuleType }
-        $phase = $rolePhase + '-observation-bound'
-        Require ($observedPath.Length -le 1024 -and $observedName.Length -le 128 -and $observedType.Length -le 64)
-        $observedPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedPath))
-        $observedName64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedName))
-        $observedType64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedType))
-        [Console]::WriteLine("H2_STOCK_COMMAND_OBSERVED role=$role type=$($command.CommandType) module_name_utf8_base64=$observedName64 module_type_utf8_base64=$observedType64 module_path_utf8_base64=$observedPath64")
-        # Retain the H1 exact stock module-root gate for every role.
-        $phase = $rolePhase + '-module-root'
-        Require ($null -ne $command.Module -and
-                 $command.Module.Path.StartsWith($systemModules,[StringComparison]::OrdinalIgnoreCase))
-        $phase = $rolePhase + '-command-name'
-        Require ($command.Name -ceq $names[1])
-        if ($names[0] -ceq 'Storage') {
-            $phase = $rolePhase + '-function-kind'
-            Require ($storageRoles.ContainsKey($names[1]) -and $command -is [System.Management.Automation.FunctionInfo] -and
-                     $command.CommandType.ToString() -ceq 'Function')
-            $leaf = $storageRoles[$names[1]]
-            $phase = $rolePhase + '-cdxml-path'
-            Require ($observedPath -ieq ($systemModules + 'Storage\' + $leaf + '.cdxml'))
-            $phase = $rolePhase + '-module-name'
-            Require ($observedName -iin @('Storage',$leaf))
-        } else {
-            $phase = $rolePhase + '-hyperv-kind'
-            Require ($command.CommandType.ToString() -in @('Cmdlet','Function'))
-            $phase = $rolePhase + '-module-name'
-            Require ($observedName -ieq $names[0])
+        try {
+            $phase = $rolePhase + '-resolve'
+            $command = One (Get-Command -Name $role -ErrorAction Stop)
+            $observedPath = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
+            $observedName = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Name }
+            $observedType = if ($null -eq $command.Module) { '' } else { [string]$command.Module.ModuleType }
+            $phase = $rolePhase + '-observation-bound'
+            Require ($observedPath.Length -le 1024 -and $observedName.Length -le 128 -and $observedType.Length -le 64)
+            $observedPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedPath))
+            $observedName64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedName))
+            $observedType64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observedType))
+            [Console]::WriteLine("H2_STOCK_COMMAND_OBSERVED role=$role type=$($command.CommandType) module_name_utf8_base64=$observedName64 module_type_utf8_base64=$observedType64 module_path_utf8_base64=$observedPath64")
+            # Retain the H1 exact stock module-root gate for every role.
+            $phase = $rolePhase + '-module-root'
+            Require ($null -ne $command.Module -and
+                     $command.Module.Path.StartsWith($systemModules,[StringComparison]::OrdinalIgnoreCase))
+            $phase = $rolePhase + '-command-name'
+            Require ($command.Name -ceq $names[1])
+            if ($names[0] -ceq 'Storage') {
+                $phase = $rolePhase + '-function-kind'
+                Require ($storageRoles.ContainsKey($names[1]) -and $command -is [System.Management.Automation.FunctionInfo] -and
+                         $command.CommandType.ToString() -ceq 'Function')
+                $leaf = $storageRoles[$names[1]]
+                $phase = $rolePhase + '-cdxml-path'
+                Require ($observedPath -ieq ($systemModules + 'Storage\' + $leaf + '.cdxml'))
+                $phase = $rolePhase + '-module-name'
+                Require ($observedName -iin @('Storage',$leaf))
+            } else {
+                $phase = $rolePhase + '-hyperv-kind'
+                Require ($command.CommandType.ToString() -in @('Cmdlet','Function'))
+                $phase = $rolePhase + '-module-name'
+                Require ($observedName -ieq $names[0])
+            }
+            # The path is admitted before any file/owner read. PinRegular retains
+            # its existing nonreparse, bounded size, held hash and stamp checks.
+            $phase = $rolePhase + '-regular-pin'
+            $modulePin = PinRegular $command.Module.Path (16*1024*1024)
+            $phase = $rolePhase + '-owner-query'
+            $moduleOwner = [IO.FileInfo]::new($observedPath).GetAccessControl().GetOwner([Security.Principal.SecurityIdentifier]).Value
+            [Console]::WriteLine("H2_STOCK_COMMAND_OWNER role=$role owner_sid=$moduleOwner")
+            $phase = $rolePhase + '-owner'
+            Require ($moduleOwner -cin $protectedOwners)
+            $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($command.Module.Path))
+            [Console]::WriteLine("H2_STOCK_COMMAND role=$role type=$($command.CommandType) module_path_utf8_base64=$modulePath64 module_sha256=$($modulePin.SHA256) owner_sid=$moduleOwner")
+            $stockPasses++
+        } catch {
+            $stockHolds += $role
+            [Console]::WriteLine("H2_STOCK_ROLE_HOLD role=$role stage=$phase hresult=$($_.Exception.HResult)")
         }
-        # The path is admitted before any file/owner read. PinRegular retains
-        # its existing nonreparse, bounded size, held hash and stamp checks.
-        $phase = $rolePhase + '-regular-pin'
-        $modulePin = PinRegular $command.Module.Path (16*1024*1024)
-        $phase = $rolePhase + '-owner-query'
-        $moduleOwner = [IO.FileInfo]::new($observedPath).GetAccessControl().GetOwner([Security.Principal.SecurityIdentifier]).Value
-        [Console]::WriteLine("H2_STOCK_COMMAND_OWNER role=$role owner_sid=$moduleOwner")
-        $phase = $rolePhase + '-owner'
-        Require ($moduleOwner -cin $protectedOwners)
-        $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($command.Module.Path))
-        [Console]::WriteLine("H2_STOCK_COMMAND role=$role type=$($command.CommandType) module_path_utf8_base64=$modulePath64 module_sha256=$($modulePin.SHA256) owner_sid=$moduleOwner")
     }
     # The previous actual held at the old blanket module-root predicate.
     # These two specifically documented native stock cmdlets can originate
@@ -300,70 +311,81 @@ try {
         $commandName = [string]$spec[1]
         $role = $moduleName + '\' + $commandName
         $rolePhase = 'stock-' + $moduleName + '-' + $commandName
-        $phase = $rolePhase + '-resolve'
-        $command = One (Get-Command -Name $role -ErrorAction Stop)
-        $rawModuleName = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Name }
-        $rawCommandPath = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
-        $phase = $rolePhase + '-observation-bound'
-        Require ($rawModuleName.Length -le 128 -and $rawCommandPath.Length -le 1024)
-        $rawModule64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($rawModuleName))
-        $rawPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($rawCommandPath))
-        [Console]::WriteLine("H2_STOCK_NATIVE_COMMAND_OBSERVED role=$role type=$($command.CommandType) module_name_utf8_base64=$rawModule64 module_path_utf8_base64=$rawPath64")
-        $phase = $rolePhase + '-command-kind'
-        Require ($command -is [System.Management.Automation.CmdletInfo] -and
-                 $command.Name -ceq $commandName -and $command.CommandType.ToString() -ceq 'Cmdlet')
-        $phase = $rolePhase + '-implementation-observe'
-        $implementation = $command.ImplementingType
-        $assembly = $implementation.Assembly
-        $identity = $assembly.GetName()
-        $publicKey = [BitConverter]::ToString($identity.GetPublicKeyToken()).Replace('-','').ToLowerInvariant()
-        $version = $identity.Version.ToString()
-        $assemblyPath = [string]$assembly.Location
-        $observedModule = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
-        $observed = "$($implementation.FullName)|$($identity.Name)|$version|$publicKey|$assemblyPath|$observedModule"
-        Require ($observed.Length -le 2048)
-        $observed64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observed))
-        [Console]::WriteLine("H2_STOCK_CMDLET_OBSERVED role=$role identity_utf8_base64=$observed64")
-        $phase = $rolePhase + '-implementation-identity'
-        Require ($implementation.FullName -ceq $spec[2] -and $identity.Name -ceq $spec[3] -and
-                 $publicKey -ceq '31bf3856ad364e35' -and $version -cmatch '\A[0-9]{1,5}(?:\.[0-9]{1,5}){3}\z')
-        $moduleRoot = $systemModules + $moduleName + '\'
-        $gacSuffix = '\' + $identity.Name + '\v4.0_' + $version + '__' + $publicKey + '\' + $identity.Name + '.dll'
-        $allowedAssembly = @(
-            ($psRoot + '\' + $identity.Name + '.dll'),
-            ($moduleRoot + $identity.Name + '.dll'),
-            ($moduleRoot + $version + '\' + $identity.Name + '.dll'),
-            ('C:\Windows\Microsoft.NET\assembly\GAC_MSIL' + $gacSuffix),
-            ('C:\Windows\Microsoft.NET\assembly\GAC_64' + $gacSuffix)
-        )
-        $phase = $rolePhase + '-assembly-path'
-        Require ($assemblyPath -iin $allowedAssembly)
-        $phase = $rolePhase + '-assembly-pin'
-        $assemblyPin = PinRegular $assemblyPath (16*1024*1024)
-        $phase = $rolePhase + '-assembly-owner-query'
-        $assemblyOwner = [IO.FileInfo]::new($assemblyPath).GetAccessControl().GetOwner([Security.Principal.SecurityIdentifier]).Value
-        [Console]::WriteLine("H2_STOCK_CMDLET_OWNER role=$role owner_sid=$assemblyOwner")
-        $phase = $rolePhase + '-assembly-owner'
-        Require ($assemblyOwner -cin @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'))
-        $modulePath = ''
-        if ($null -ne $command.Module) {
-            $phase = $rolePhase + '-module-name'
-            Require ($command.Module.Name -ieq $moduleName)
-            $modulePath = [string]$command.Module.Path
-            $phase = $rolePhase + '-module-path'
-            Require ($modulePath -ieq $assemblyPath -or $modulePath -ieq ($psRoot+'\'+$moduleName+'.psd1') -or
-                     ($modulePath.StartsWith($moduleRoot,[StringComparison]::OrdinalIgnoreCase) -and
-                      [IO.Path]::GetFileName($modulePath) -ieq ($moduleName + '.psd1')))
-            $phase = $rolePhase + '-module-pin'
-            $null = PinRegular $modulePath (16*1024*1024)
-        } else {
-            $phase = $rolePhase + '-snapin-name'
-            Require ($null -ne $command.PSSnapIn -and $command.PSSnapIn.Name -ieq $moduleName)
+        try {
+            $phase = $rolePhase + '-resolve'
+            $command = One (Get-Command -Name $role -ErrorAction Stop)
+            $rawModuleName = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Name }
+            $rawCommandPath = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
+            $phase = $rolePhase + '-observation-bound'
+            Require ($rawModuleName.Length -le 128 -and $rawCommandPath.Length -le 1024)
+            $rawModule64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($rawModuleName))
+            $rawPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($rawCommandPath))
+            [Console]::WriteLine("H2_STOCK_NATIVE_COMMAND_OBSERVED role=$role type=$($command.CommandType) module_name_utf8_base64=$rawModule64 module_path_utf8_base64=$rawPath64")
+            $phase = $rolePhase + '-command-kind'
+            Require ($command -is [System.Management.Automation.CmdletInfo] -and
+                     $command.Name -ceq $commandName -and $command.CommandType.ToString() -ceq 'Cmdlet')
+            $phase = $rolePhase + '-implementation-observe'
+            $implementation = $command.ImplementingType
+            $assembly = $implementation.Assembly
+            $identity = $assembly.GetName()
+            $publicKey = [BitConverter]::ToString($identity.GetPublicKeyToken()).Replace('-','').ToLowerInvariant()
+            $version = $identity.Version.ToString()
+            $assemblyPath = [string]$assembly.Location
+            $observedModule = if ($null -eq $command.Module) { '' } else { [string]$command.Module.Path }
+            $observed = "$($implementation.FullName)|$($identity.Name)|$version|$publicKey|$assemblyPath|$observedModule"
+            Require ($observed.Length -le 2048)
+            $observed64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($observed))
+            [Console]::WriteLine("H2_STOCK_CMDLET_OBSERVED role=$role identity_utf8_base64=$observed64")
+            $phase = $rolePhase + '-implementation-identity'
+            Require ($implementation.FullName -ceq $spec[2] -and $identity.Name -ceq $spec[3] -and
+                     $publicKey -ceq '31bf3856ad364e35' -and $version -cmatch '\A[0-9]{1,5}(?:\.[0-9]{1,5}){3}\z')
+            $moduleRoot = $systemModules + $moduleName + '\'
+            $gacSuffix = '\' + $identity.Name + '\v4.0_' + $version + '__' + $publicKey + '\' + $identity.Name + '.dll'
+            $allowedAssembly = @(
+                ($psRoot + '\' + $identity.Name + '.dll'),
+                ($moduleRoot + $identity.Name + '.dll'),
+                ($moduleRoot + $version + '\' + $identity.Name + '.dll'),
+                ('C:\Windows\Microsoft.NET\assembly\GAC_MSIL' + $gacSuffix),
+                ('C:\Windows\Microsoft.NET\assembly\GAC_64' + $gacSuffix)
+            )
+            $phase = $rolePhase + '-assembly-path'
+            Require ($assemblyPath -iin $allowedAssembly)
+            $phase = $rolePhase + '-assembly-pin'
+            $assemblyPin = PinRegular $assemblyPath (16*1024*1024)
+            $phase = $rolePhase + '-assembly-owner-query'
+            $assemblyOwner = [IO.FileInfo]::new($assemblyPath).GetAccessControl().GetOwner([Security.Principal.SecurityIdentifier]).Value
+            [Console]::WriteLine("H2_STOCK_CMDLET_OWNER role=$role owner_sid=$assemblyOwner")
+            $phase = $rolePhase + '-assembly-owner'
+            Require ($assemblyOwner -cin @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'))
+            $modulePath = ''
+            if ($null -ne $command.Module) {
+                $phase = $rolePhase + '-module-name'
+                Require ($command.Module.Name -ieq $moduleName)
+                $modulePath = [string]$command.Module.Path
+                $phase = $rolePhase + '-module-path'
+                Require ($modulePath -ieq $assemblyPath -or $modulePath -ieq ($psRoot+'\'+$moduleName+'.psd1') -or
+                         ($modulePath.StartsWith($moduleRoot,[StringComparison]::OrdinalIgnoreCase) -and
+                          [IO.Path]::GetFileName($modulePath) -ieq ($moduleName + '.psd1')))
+                $phase = $rolePhase + '-module-pin'
+                $null = PinRegular $modulePath (16*1024*1024)
+            } else {
+                $phase = $rolePhase + '-snapin-name'
+                Require ($null -ne $command.PSSnapIn -and $command.PSSnapIn.Name -ieq $moduleName)
+            }
+            $assemblyPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($assemblyPath))
+            $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($modulePath))
+            [Console]::WriteLine("H2_STOCK_CMDLET role=$role type=$($implementation.FullName) assembly=$($identity.Name) version=$version public_key_token=$publicKey owner_sid=$assemblyOwner module_path_utf8_base64=$modulePath64 assembly_path_utf8_base64=$assemblyPath64 assembly_sha256=$($assemblyPin.SHA256)")
+            $stockPasses++
+        } catch {
+            $stockHolds += $role
+            [Console]::WriteLine("H2_STOCK_ROLE_HOLD role=$role stage=$phase hresult=$($_.Exception.HResult)")
         }
-        $assemblyPath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($assemblyPath))
-        $modulePath64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($modulePath))
-        [Console]::WriteLine("H2_STOCK_CMDLET role=$role type=$($implementation.FullName) assembly=$($identity.Name) version=$version public_key_token=$publicKey owner_sid=$assemblyOwner module_path_utf8_base64=$modulePath64 assembly_path_utf8_base64=$assemblyPath64 assembly_sha256=$($assemblyPin.SHA256)")
     }
+    $phase = 'stock-complete-roster'
+    [Console]::WriteLine("H2_STOCK_PREFLIGHT roles=12 pass=$stockPasses hold=$($stockHolds.Count)")
+    Require ($stockPasses + $stockHolds.Count -eq 12)
+    $phase = 'stock-qualified-all'
+    Require ($stockPasses -eq 12 -and $stockHolds.Count -eq 0)
     $phase = 'owned-file'
     OrdinaryDirectory $env:RUNNER_TEMP
     $work = [IO.Path]::Combine($env:RUNNER_TEMP, 'flitz-p0-dokan-' + [Guid]::NewGuid().ToString('N'))

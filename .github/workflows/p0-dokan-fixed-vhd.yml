@@ -91,7 +91,7 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_dokan_fixed_vhd.ps1',32491,'6385a6da48b7937e3f265ea82d73617026e90c2c3817b05f5f1f97dd1a7f02b4',33024,'4948f9f3ed04c93ab1fa82163f96daf4175c37a035bae03d5a8f69d1465db261'),
+            @('tools\ci\p0_dokan_fixed_vhd.ps1',33902,'b75c228e068763b3910990c72a1a4bd7f9bc0ee0a7f1c6dbeacf47b2e74216ba',34457,'3a2494594485507ed33d77157958cc60607cded023da92906bffba1a65bf214c'),
             @('src\windows\fixed_carrier_dokan.hpp',27158,'c9957e1e4bb72d3970a7a3e7bd99243ad70b954e2921264dd91d670a8149411a',27758,'9c8da157a4d398b9f74327e80dac83cd7e0a7470b120c5838ad2df6db9ede30a'),
             @('tests\hosted_fixed_vhd_dokan.cpp',32716,'6798995616fa5a69e7aaeba4dd69aaa1f0b72cd02f76b0b633ec1062ce5cfdc4',33339,'ea943d6b350c31c9ef85ef8a4ce256ba04a7801ec3bdccb686dd6a8136c96d2d'),
             @('CMakeLists.txt',133784,'57bdc5f8121afac572bc31745e475eb93d438656e562f207fe6e5f8071472193',135705,'48c32b9d9778b15ffa96ffee0486de74af5553a3b2690d6414c8516170d2b8e0'),
