@@ -26,33 +26,120 @@ def need(ok):
     if not ok:
         raise RuntimeError("ARM64 hosted CMake admission refused")
 
-def held_bytes(path, maximum, single=True):
+def held_bytes(path, maximum, single=True, role="helper"):
+    # CPython Windows path stat and descriptor fstat need not expose the same
+    # executable mode or ctime semantics. Compare one native identity domain.
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    def checked(ok, check, api=False):
+        if not ok:
+            detail = f" win32={c.get_last_error()}" if api else ""
+            raise RuntimeError(f"ARM64 held role={role} check={check}{detail}")
+
+    checked(role in ("python", "helper", "cmake", "ctest"), "role")
     path = Path(path)
-    need(path.is_absolute() and path.resolve(strict=True)==path)
-    a = path.lstat()
-    need(stat.S_ISREG(a.st_mode) and not a.st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT)
-    need(0<a.st_size<=maximum and (not single or a.st_nlink==1))
-    stamp = lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns,x.st_mode,x.st_nlink)
-    with path.open("rb") as f:
-        b = os.fstat(f.fileno())
-        need(stamp(a)==stamp(b))
-        raw = f.read(a.st_size+1)
-        need(stamp(a)==stamp(os.fstat(f.fileno())) and len(raw)==a.st_size)
-    need(stamp(a)==stamp(path.lstat()))
-    return raw
+    name = str(path)
+    checked(path.is_absolute() and path.resolve(strict=True)==path
+            and re.fullmatch(r"[A-Za-z]:\\[^:\x00-\x1f*?\"<>|]+", name) is not None, "path")
+    old = path.lstat()
+    checked(stat.S_ISREG(old.st_mode) and not old.st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT
+            and 0<old.st_size<=maximum and (not single or old.st_nlink==1), "path-type")
+
+    class Basic(c.Structure):
+        _fields_ = [("created",c.c_int64),("access",c.c_int64),("written",c.c_int64),
+                    ("changed",c.c_int64),("attributes",w.DWORD)]
+
+    class Standard(c.Structure):
+        _fields_ = [("allocation",c.c_int64),("size",c.c_int64),("links",w.DWORD),
+                    ("delete_pending",c.c_ubyte),("directory",c.c_ubyte)]
+
+    class Id(c.Structure):
+        _fields_ = [("volume",c.c_uint64),("file",c.c_ubyte*16)]
+
+    checked((c.sizeof(Basic),c.sizeof(Standard),c.sizeof(Id))==(40,24,24), "abi")
+    kernel = c.WinDLL("kernel32.dll",winmode=0x800,use_last_error=True)
+    def bind(fn,args,result):
+        fn.argtypes=args
+        fn.restype=result
+        return fn
+    create = bind(kernel.CreateFileW,[w.LPCWSTR,w.DWORD,w.DWORD,c.c_void_p,w.DWORD,w.DWORD,w.HANDLE],w.HANDLE)
+    close = bind(kernel.CloseHandle,[w.HANDLE],w.BOOL)
+    kind = bind(kernel.GetFileType,[w.HANDLE],w.DWORD)
+    info = bind(kernel.GetFileInformationByHandleEx,[w.HANDLE,c.c_int,c.c_void_p,w.DWORD],w.BOOL)
+    final = bind(kernel.GetFinalPathNameByHandleW,[w.HANDLE,w.LPWSTR,w.DWORD,w.DWORD],w.DWORD)
+    read = bind(kernel.ReadFile,[w.HANDLE,c.c_void_p,w.DWORD,c.POINTER(w.DWORD),c.c_void_p],w.BOOL)
+    bad = c.c_void_p(-1).value
+
+    def opened():
+        # GENERIC_READ, FILE_SHARE_READ only, OPEN_EXISTING, OPEN_REPARSE_POINT.
+        # Neither data mutation nor deletion/rename sharing is requested.
+        handle = create(name,0x80000000,1,None,3,0x00200000,None)
+        checked(handle is not None and handle != bad, "open-read-only",True)
+        return handle
+
+    def snapshot(handle):
+        checked(kind(handle)==1, "disk-file")
+        b, s, i = Basic(), Standard(), Id()
+        for cls, buf in ((0,b),(1,s),(18,i)):
+            checked(info(handle,cls,c.byref(buf),c.sizeof(buf)),f"info-{cls}",True)
+        checked(not b.attributes&0x410 and not s.directory and not s.delete_pending
+                and 0<s.size<=maximum and s.size==old.st_size and s.links>0
+                and (not single or s.links==1) and any(i.file), "file-type-size-id")
+        output = c.create_unicode_buffer(32768)
+        count = final(handle,output,len(output),0)
+        checked(count>0, "final-path-api",True)
+        checked(count<len(output) and output.value.startswith("\\\\?\\")
+                and os.path.normcase(output.value[4:])==os.path.normcase(name), "final-path")
+        # Access time is not a content/namespace change. Creation, write,
+        # native metadata change, attributes, exact extent/link count and the
+        # full 128-bit file ID/volume stay identical on both held handles.
+        return (i.volume,bytes(i.file),b.created,b.written,b.changed,b.attributes,
+                s.size,s.links,s.delete_pending,s.directory)
+
+    first = opened()
+    second = None
+    try:
+        initial = snapshot(first)
+        remaining = initial[6]
+        chunks = []
+        buf = c.create_string_buffer(MIB)
+        got = w.DWORD()
+        while remaining:
+            request = min(remaining,MIB)
+            checked(read(first,buf,request,c.byref(got),None), "bounded-read-api",True)
+            checked(0<got.value<=request, "bounded-read")
+            chunks.append(buf.raw[:got.value])
+            remaining -= got.value
+        checked(read(first,buf,1,c.byref(got),None), "eof-api",True)
+        checked(got.value==0, "eof")
+        second = opened()
+        checked(snapshot(first)==snapshot(second)==initial
+                and path.resolve(strict=True)==path, "repeated-native-identity")
+        raw = b"".join(chunks)
+        checked(len(raw)==initial[6], "exact-byte-count")
+        return raw
+    finally:
+        closed_second = second is None or bool(close(second))
+        closed_first = bool(close(first))
+        checked(closed_first and closed_second, "close")
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
-def native_pe(path, maximum, single=True):
-    raw = held_bytes(path,maximum,single)
-    need(len(raw)>=128 and raw[:2]==b"MZ")
+def native_pe(path, maximum, single=True, role="python"):
+    raw = held_bytes(path,maximum,single,role)
+    def pe_ok(ok,check):
+        if not ok:
+            raise RuntimeError(f"ARM64 PE role={role} check={check}")
+    pe_ok(len(raw)>=128 and raw[:2]==b"MZ","dos")
     off = struct.unpack_from("<I",raw,60)[0]
-    need(64<=off<=len(raw)-26 and raw[off:off+4]==b"PE\0\0")
+    pe_ok(64<=off<=len(raw)-26 and raw[off:off+4]==b"PE\0\0","header")
     machine,sections=struct.unpack_from("<HH",raw,off+4)
     optional=struct.unpack_from("<H",raw,off+20)[0]
-    need(machine==0xAA64 and 1<=sections<=96 and 2<=optional<=len(raw)-off-24)
-    need(struct.unpack_from("<H",raw,off+24)[0]==0x20B)
+    print(f"H4_TOOL_PE role={role} bytes={len(raw)} machine={machine:04X} sections={sections} optional={optional}",flush=True)
+    pe_ok(machine==0xAA64 and 1<=sections<=96 and 2<=optional<=len(raw)-off-24,"native-machine-extent")
+    pe_ok(struct.unpack_from("<H",raw,off+24)[0]==0x20B,"pe32plus")
     return dict(bytes=len(raw),sha256=digest(raw),machine="AA64")
 
 def main():
@@ -92,9 +179,9 @@ def main():
     selected={}
     for role in ("cmake","ctest"):
         p=binary/(role+".exe")
-        before=native_pe(p,128*MIB)
+        before=native_pe(p,128*MIB,role=role)
         banner=bounded.tool_version(p,VERSION)
-        need(banner==role+" version "+VERSION and native_pe(p,128*MIB)==before)
+        need(banner==role+" version "+VERSION and native_pe(p,128*MIB,role=role)==before)
         selected[role]={**before,"banner":banner}
     need(held_bytes(path,MIB)==raw)
     receipt=dict(schema="flitzfs.hosted-arm64-cmake.v1",commit=head,architecture="arm64",
