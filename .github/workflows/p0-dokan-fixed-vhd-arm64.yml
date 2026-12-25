@@ -132,7 +132,7 @@ jobs:
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
             @('src\fixed_file_carrier.hpp',18744,'ab660bf153e47582e6f1aacd6bb77296c0f69b0ac49a2b1b64edff50ebe543a1',19150,'f26d366bf40c4e92ee585f14ce87ea3ffa4537f1dbc2e5d14a9333e67450fe7a'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',47691,'d775fc67d9e0ef0f48adc575c2c4fce6c10c187ca0f5be46df8fca1b3364d01b',48592,'8bb0abd1bcdf8b4b9ac7b72880a5031b069ad4744128a6e162d11804523c3768'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',50457,'e808beb43aeb3623104026905c54eef187e89debcfbcf1349db445f77d50ef7a',51402,'fa986d77cf9428c25b7e3fd5cd708330e424c2d6e6e18bbbf2271a9524dad46a'),
             @('tests\hosted_fixed_vhd_matrix.hpp',37676,'294e8e8827e0bf6d5f474d358453f70a48023a5c02a546e43ec3475b9caaa820',38296,'8f8a711029a321a7d8a8210261f8dca5219e1f3dca678c33bc85fb86f0aa80ce'),
             @('CMakeLists.txt',134604,'125b964867420e8d0ce379269a26579351a07e94a3c074a8d1d04434e2841526',136537,'cc7a4c7e7e5c26c0f3f59af66ade598997ba2bf3a7b044144303cd6716aa0f92'),
             @('src\native_filesystem.cpp',185100,'2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',188375,'0d0a9b7fb738d2a7b23c62da777e754fdddc64d6aa36423dbfcef66a46b5446d'),
