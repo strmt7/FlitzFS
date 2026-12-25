@@ -215,7 +215,7 @@ function StockDriver {
              $driver.PathName -iin @('C:\Windows\System32\drivers\dokan2.sys','\SystemRoot\System32\drivers\dokan2.sys','System32\drivers\dokan2.sys'))
 }
 try {
-    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3') -and
+    Require (($QualificationSuite -ceq 'h2' -or $QualificationSuite -ceq 'h3' -or $QualificationSuite -ceq 'h5') -and
              $env:FLITZ_P0_SUITE -ceq $QualificationSuite -and
              $ExpectedHead -cmatch '\A[a-f0-9]{40}\z' -and $env:FLITZ_PUBLIC_REPO -ceq 'false' -and
              $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
