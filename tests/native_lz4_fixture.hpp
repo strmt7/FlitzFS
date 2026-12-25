@@ -10,7 +10,8 @@ using Bytes=std::vector<std::byte>;
 inline Bytes source(){
   Bytes prefix(8192),plain(65536);std::uint64_t x=0x679a210fed44c3abULL;
   for(auto& byte:prefix){x^=x<<13;x^=x>>7;x^=x<<17;byte=static_cast<std::byte>(x>>21);}
-  for(std::size_t i=0;i<plain.size();++i)plain[i]=prefix[i%prefix.size()];return plain;
+  for(std::size_t i=0;i<plain.size();++i) {plain[i]=prefix[i%prefix.size()];}
+  return plain;
 }
 // Independent literal/match construction, rather than the production encoder.
 // Two explicit matches and five final literals encode this seeded repeated data.
