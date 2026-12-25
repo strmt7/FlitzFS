@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -30,6 +31,21 @@ template<class A,class B> bool separate(const std::shared_ptr<A>& a,const std::s
 }
 enum class Phase {transport,initiator_proof,target_proof,backing_ready,final_sent,peer_progress,
                   controlled_complete,fenced};
+inline constexpr std::array<Phase,6> request_phases{
+  Phase::transport,Phase::initiator_proof,Phase::target_proof,
+  Phase::backing_ready,Phase::final_sent,Phase::peer_progress};
+inline constexpr std::array<Phase,6> request_successors{
+  Phase::initiator_proof,Phase::target_proof,Phase::backing_ready,
+  Phase::final_sent,Phase::peer_progress,Phase::controlled_complete};
+constexpr std::optional<std::size_t> checked_phase_index(Phase phase,std::uint32_t observations) noexcept {
+  if(observations>=request_phases.size())return std::nullopt;
+  const auto index=static_cast<std::size_t>(observations);
+  return phase==request_phases[index]?std::optional<std::size_t>{index}:std::nullopt;
+}
+constexpr std::optional<Phase> checked_phase_successor(Phase phase,std::uint32_t observations) noexcept {
+  const auto index=checked_phase_index(phase,observations);
+  return index?std::optional<Phase>{request_successors[*index]}:std::nullopt;
+}
 enum class Suite {unqualified,selected_encrypted_mutual};
 enum class Direction {initiator,target};
 struct Connection {
@@ -111,6 +127,8 @@ enum class Result {foreign,advanced,complete,fenced};
 class Join final {
 public:
   using Ports=std::array<std::shared_ptr<Port>,6>;
+  static_assert(std::tuple_size_v<Ports> == request_phases.size());
+  static_assert(request_phases.size()==request_successors.size());
   Join(std::shared_ptr<const Enrollment> e,Ports ports) noexcept:
     enrollment_(std::move(e)),ports_(std::move(ports)) {
     if(!live(enrollment_)){fence();return;}
@@ -138,28 +156,32 @@ public:
   Phase phase() const noexcept{return phase_;}
   std::uint32_t observations() const noexcept{return observations_;}
   std::optional<Original> next() const noexcept {
-    if(phase_==Phase::controlled_complete||phase_==Phase::fenced)return std::nullopt;
-    return Original{enrollment_,ports_[observations_],phase_,observations_+1U};
+    const auto index=checked_phase_index(phase_,observations_);
+    if(!index||*index>=ports_.size())return std::nullopt;
+    return Original{enrollment_,ports_[*index],phase_,observations_+1U};
   }
   std::optional<ControlledReceipt> receipt() const noexcept {
-    return phase_==Phase::controlled_complete?receipt_:std::nullopt;
+    return phase_==Phase::controlled_complete&&observations_==request_phases.size()?receipt_:std::nullopt;
   }
   Result advance(const Original& request) noexcept {
     if(!same(enrollment_,request.enrollment))return Result::foreign;
     if(phase_==Phase::fenced)return Result::fenced;
     if(active_){fence();return Result::fenced;}
+    const auto index=checked_phase_index(phase_,observations_);
+    const auto successor=checked_phase_successor(phase_,observations_);
+    if(!index||*index>=ports_.size()||!successor){fence();return Result::fenced;}
     const auto expected=next();
     if(!expected||!joins(*expected,request)){fence();return Result::fenced;}
     Guard guard(*this);
-    const auto index=observations_;
-    const auto actual=ports_[index]->take(*expected);
-    if(phase_==Phase::fenced||!actual||!joins(actual->original,*expected)||
-       !admit(actual->body)){
+    const auto actual=ports_[*index]->take(*expected);
+    if(phase_==Phase::fenced||checked_phase_index(phase_,observations_)!=index||
+       !actual||!joins(actual->original,*expected)||!admit(actual->body)){
       fence();return Result::fenced;
     }
     ++observations_;
-    phase_=static_cast<Phase>(static_cast<unsigned>(phase_)+1U);
+    phase_=*successor;
     if(phase_==Phase::controlled_complete){
+      if(observations_!=request_phases.size()){fence();return Result::fenced;}
       receipt_=ControlledReceipt{enrollment_->generation,enrollment_->backing_identity,
         enrollment_->backing_sequence,enrollment_->first_cmdsn,enrollment_->next_statsn,observations_};
       return Result::complete;
