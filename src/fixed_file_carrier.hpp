@@ -107,27 +107,88 @@ class FixedFileCarrier final {
       // lease before invoking NativeFilesystemWriter::resume. That general
       // API can upgrade legacy, nonreplicated namespaces; this route cannot.
       const auto checkpoint = NativeFilesystemSnapshot::open(objects.snapshot());
-      const auto storage = checkpoint.storage_info();
-      if (checkpoint.image_storage().kind != NativeImageKind::indexed_paged ||
-          checkpoint.identity() != accepted.image || checkpoint.sequence() != accepted.sequence ||
-          storage.generation != accepted.generation || !healthy(storage) ||
-          checkpoint.needs_session_recovery()) {
-        throw std::invalid_argument("fixed carrier recovery checkpoint");
-      }
-      const auto file = checkpoint.stat(path);
-      if (file.inode != accepted.inode || file.directory || file.path != path ||
-          file.logical_bytes != accepted.data_bytes + trailer_bytes) {
-        throw std::invalid_argument("fixed carrier recovery file");
-      }
-      const auto footer = checkpoint.read(
-          path, accepted.data_bytes, static_cast<std::uint32_t>(trailer_bytes));
-      if (!std::ranges::equal(footer, accepted.trailer)) {
-        throw std::invalid_argument("fixed carrier recovery trailer");
-      }
+      verify_retired_binding(checkpoint, path, accepted, true);
     }
     auto writer = NativeFilesystemWriter::resume(std::move(objects));
     return std::make_unique<FixedFileCarrier>(
         NativeFileSession::create(std::move(writer)), path, std::move(accepted));
+  }
+
+  // Explicit copy-forward from a *previously accepted exact*, fully
+  // readable but degraded retired checkpoint. The caller must independently
+  // establish exclusive/quiescent source custody, retirement of all former
+  // contexts/writer, and a physically disjoint empty target with reserved
+  // worst-case capacity. Distinct pointers/control blocks cannot prove that
+  // separate arbitrary backend wrappers address different physical storage.
+  //
+  // Never repair the source, select the latest generation automatically,
+  // reuse its identity, or activate a replacement in an external owner.
+  // Any failed copy leaves the separate target held, not retried or erased.
+  // The returned carrier controls only the verified new candidate backing.
+  static std::unique_ptr<FixedFileCarrier> copy_retired_degraded(
+      std::shared_ptr<StoreByteIo> cold_source, std::shared_ptr<StoreByteIo> empty_target,
+      std::string_view path, FixedCarrierBinding accepted, StoreIdentity new_identity,
+      PagedStoreLimits limits, StoreCompressionOptions encoding = {}) {
+    if (!cold_source || !empty_target || cold_source == empty_target ||
+        (!cold_source.owner_before(empty_target) && !empty_target.owner_before(cold_source)) ||
+        !valid_binding(path, accepted) || new_identity == StoreIdentity{} ||
+        new_identity == accepted.image ||
+        accepted.generation > (std::numeric_limits<std::uint64_t>::max)() - 2 ||
+        !valid_store_io_contract(empty_target->contract()) || empty_target->extent() != 0) {
+      throw std::invalid_argument("fixed carrier copy-forward admission");
+    }
+    const auto source_extent = cold_source->extent();
+    const auto source_revision = cold_source->content_revision();
+    auto objects = PagedObjectStoreSnapshot::open(cold_source, limits);
+    objects.verify_all();
+    const auto replicas = objects.info();
+    if (!replicas.mirrored_payloads || replicas.generation != accepted.generation ||
+        (!replicas.degraded_roots && !replicas.degraded_metadata && !replicas.degraded_payloads)) {
+      throw std::invalid_argument("fixed carrier requires exact degraded mirrored source");
+    }
+    const auto checkpoint = NativeFilesystemSnapshot::open(std::move(objects));
+    if (checkpoint.needs_session_recovery()) {
+      throw std::invalid_argument("fixed carrier copy-forward pending native lifetime");
+    }
+    checkpoint.verify_all();
+    verify_retired_binding(checkpoint, path, accepted, false);
+
+    // The existing indexed compaction takes the frozen exclusive source
+    // and target-writer leases, rechecks source identity/current checkpoint,
+    // validates every decoded record (only the root identity may change),
+    // verifies the independently published healthy target, and rechecks
+    // the unchanged source before target publication.
+    const auto source_storage = checkpoint.image_storage();
+    auto writer = NativeFilesystemWriter::compact(checkpoint, empty_target, new_identity, encoding);
+    auto next = accepted;
+    next.image = new_identity;
+    next.generation += 2;
+    {
+      // Independently reopen the newly written target under its still-held
+      // writer lifetime. Full native and mirrored payload audits must agree,
+      // not merely its file header, returned identity, or logical extent.
+      auto copied = PagedObjectStoreSnapshot::open(empty_target, limits);
+      copied.verify_all();
+      const auto target_replicas = copied.info();
+      if (!target_replicas.mirrored_payloads || target_replicas.degraded_roots ||
+          target_replicas.degraded_metadata || target_replicas.degraded_payloads ||
+          target_replicas.generation != next.generation) {
+        throw std::runtime_error("fixed carrier copied target mirror audit");
+      }
+      const auto verified = NativeFilesystemSnapshot::open(std::move(copied));
+      verified.verify_all();
+      verify_retired_binding(verified, path, next, true);
+      if (verified.image_storage() != source_storage) {
+        throw std::runtime_error("fixed carrier copied target storage geometry");
+      }
+    }
+    checkpoint.verify_all();
+    verify_retired_binding(checkpoint, path, accepted, false);
+    if (cold_source->extent() != source_extent || cold_source->content_revision() != source_revision) {
+      throw std::runtime_error("fixed carrier source changed during copy-forward");
+    }
+    return std::make_unique<FixedFileCarrier>(
+        NativeFileSession::create(std::move(writer)), path, std::move(next));
   }
 
   FixedFileCarrier(const FixedFileCarrier&) = delete;
@@ -251,6 +312,29 @@ class FixedFileCarrier final {
            !storage.degraded_checkpoint && storage.checkpoint_generation != 0 &&
            storage.checkpoint_generation < std::numeric_limits<std::uint64_t>::max() &&
            storage.generation == storage.checkpoint_generation + 1;
+  }
+
+  static void verify_retired_binding(const NativeFilesystemSnapshot& checkpoint,
+                                     std::string_view path, const FixedCarrierBinding& accepted,
+                                     bool require_healthy) {
+    const auto storage = checkpoint.storage_info();
+    const auto health = require_healthy ? healthy(storage) :
+        (storage.replicated_checkpoint && (storage.degraded_root || storage.degraded_checkpoint));
+    if (checkpoint.image_storage().kind != NativeImageKind::indexed_paged ||
+        checkpoint.identity() != accepted.image || checkpoint.sequence() != accepted.sequence ||
+        storage.generation != accepted.generation || !health || checkpoint.needs_session_recovery()) {
+      throw std::invalid_argument("fixed carrier recovery checkpoint");
+    }
+    const auto file = checkpoint.stat(path);
+    if (file.inode != accepted.inode || file.directory || file.path != path ||
+        file.logical_bytes != accepted.data_bytes + trailer_bytes) {
+      throw std::invalid_argument("fixed carrier recovery file");
+    }
+    const auto footer = checkpoint.read(
+        path, accepted.data_bytes, static_cast<std::uint32_t>(trailer_bytes));
+    if (!std::ranges::equal(footer, accepted.trailer)) {
+      throw std::invalid_argument("fixed carrier recovery trailer");
+    }
   }
 
   FixedCarrierReceipt receipt(std::uint64_t sequence, const StoreCommitInfo& storage,

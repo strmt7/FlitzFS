@@ -83,7 +83,7 @@ Bytes initial_bytes() {
 }
 
 void cold(const std::shared_ptr<Ram>& ram, const FixedCarrierBinding& binding,
-          const Bytes& expected) {
+          const Bytes& expected, bool exact_checkpoint = false) {
   const auto durable = ram->durable_bytes();
   const auto independent = image(durable, 4096);
   auto paged = PagedObjectStoreSnapshot::open(independent, limits);
@@ -94,6 +94,15 @@ void cold(const std::shared_ptr<Ram>& ram, const FixedCarrierBinding& binding,
   paged.verify_all();
   auto snapshot = NativeFilesystemSnapshot::open(std::move(paged));
   snapshot.verify_all();
+  if (exact_checkpoint) {
+    const auto checked = snapshot.storage_info();
+    require(snapshot.sequence() == binding.sequence && checked.generation == binding.generation &&
+                checked.replicated_checkpoint && !checked.degraded_root && !checked.degraded_checkpoint &&
+                checked.checkpoint_generation != 0 &&
+                checked.checkpoint_generation < (std::numeric_limits<std::uint64_t>::max)() &&
+                checked.generation == checked.checkpoint_generation + 1,
+            "copy-forward exact independent cold checkpoint");
+  }
   const auto file = snapshot.stat(name);
   require(snapshot.identity() == binding.image && file.inode == binding.inode &&
               file.logical_bytes == expected.size() && !snapshot.needs_session_recovery(),
@@ -319,7 +328,176 @@ ColdObservation inspect_interrupted(const Bytes& durable, const FixedCarrierBind
   return {observed, observed_next, healthy};
 }
 
-void interrupted_recovery() {
+StoreIdentity copied_identity(const FixedCarrierBinding& binding, std::size_t ordinal) {
+  require(ordinal <= 3 * 128, "copy-forward identity census");
+  auto id = binding.image;
+  require(id[2] == std::byte{} && id[3] == std::byte{} && id[4] == std::byte{},
+          "copy-forward fixed fixture source identity");
+  id[2] = std::byte{0xc0};
+  id[3] = static_cast<std::byte>(ordinal & 255U);
+  id[4] = static_cast<std::byte>(ordinal >> 8U);
+  return id;
+}
+void copy_source_unchanged(const std::shared_ptr<Ram>& source, const Bytes& durable,
+                           std::size_t calls, std::size_t writes, std::size_t flushes) {
+  require(source->live == durable && source->durable_bytes() == durable &&
+              source->calls == calls && source->writes == writes && source->flushes == flushes,
+          "copy-forward changed original source");
+}
+std::size_t copy_refusals(const std::shared_ptr<Ram>& source, const Bytes& durable,
+                         const FixedCarrierBinding& accepted) {
+  const auto calls = source->calls, writes = source->writes, flushes = source->flushes;
+  const auto id = copied_identity(accepted, 0);
+  std::size_t refused = 0;
+  auto empty_refusal = [&](FixedCarrierBinding binding, StoreIdentity target_id) {
+    auto target = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, binding,
+                                                     target_id, limits, encoding);
+    }, "copy-forward invalid authority admitted");
+    require(target->extent() == 0 && target->writes == 0 && target->calls == 0,
+            "copy-forward invalid authority touched target");
+    ++refused;
+  };
+  // Source and target must not alias, even by a common ownership control
+  // block. No caller assertion can turn an admitted alias into a new image.
+  rejects<std::invalid_argument>([&] {
+    (void)FixedFileCarrier::copy_retired_degraded(source, source, name, accepted, id, limits, encoding);
+  }, "copy-forward same source/target admitted");
+  ++refused;
+  struct Coupled { Ram old; Ram next; };
+  auto coupled = std::make_shared<Coupled>();
+  std::shared_ptr<Ram> alias(coupled, &coupled->old), target_alias(coupled, &coupled->next);
+  alias->live = durable; alias->stable = durable;
+  alias->failure_unit = target_alias->failure_unit = 4096;
+  rejects<std::invalid_argument>([&] {
+    (void)FixedFileCarrier::copy_retired_degraded(alias, target_alias, name, accepted, id, limits, encoding);
+  }, "copy-forward common control block admitted");
+  require(alias->live == durable && alias->durable_bytes() == durable && alias->calls == 0 &&
+              target_alias->extent() == 0 && target_alias->calls == 0,
+          "copy-forward alias touched either role");
+  ++refused;
+  empty_refusal(accepted, accepted.image);
+  empty_refusal(accepted, StoreIdentity{});
+  auto exhausted = accepted;
+  exhausted.generation = (std::numeric_limits<std::uint64_t>::max)() - 1;
+  empty_refusal(exhausted, id);
+  {
+    auto target = cold_backing(Bytes(1, std::byte{0x55}));
+    const auto before = target->durable_bytes();
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, accepted, id, limits, encoding);
+    }, "copy-forward nonempty target admitted");
+    require(target->live == before && target->durable_bytes() == before && target->calls == 0,
+            "copy-forward modified nonempty target");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    target->failure_unit = 0;
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, accepted, id, limits, encoding);
+    }, "copy-forward invalid target contract admitted");
+    require(target->extent() == 0 && target->calls == 0, "invalid target contract touched");
+    ++refused;
+  }
+  for (unsigned defect = 0; defect < 6; ++defect) {
+    auto binding = accepted;
+    if (defect == 0) ++binding.generation;
+    if (defect == 1) binding.image[0] ^= std::byte{1};
+    if (defect == 2) ++binding.sequence;
+    if (defect == 3) ++binding.inode;
+    if (defect == 4) binding.trailer[0] ^= std::byte{1};
+    if (defect == 5) binding.data_bytes += 512;
+    empty_refusal(binding, id);
+  }
+  {
+    auto target = cold_backing({});
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, "absent-carrier", accepted, id, limits, encoding);
+    }, "copy-forward foreign name admitted");
+    require(target->extent() == 0 && target->calls == 0, "foreign name touched target");
+    ++refused;
+  }
+  {
+    auto inaccessible = cold_backing(durable), target = cold_backing({});
+    // This fixture was created with compact 4096-byte root isolation,
+    // independently qualified by the original complete cold oracle.
+    inaccessible->unreadable_offsets = {0, 4096};
+    rejects<std::runtime_error>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(inaccessible, target, name, accepted, id, limits, encoding);
+    }, "copy-forward both root peers unreadable");
+    require(inaccessible->live == durable && inaccessible->durable_bytes() == durable &&
+                inaccessible->calls == 0 && target->extent() == 0 && target->calls == 0,
+            "unreadable source touched either role");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    target->capacity = 1;
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, accepted, id, limits, encoding);
+    }, "copy-forward target capacity admitted");
+    require(target->extent() == 0 && target->calls == 0, "copy-forward capacity rejection wrote target");
+    ++refused;
+  }
+  {
+    auto target = cold_backing({});
+    target->fail_at = 0;
+    target->failure = 1; // One partial lower target write, no retry.
+    rejects<NativeFsError>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(source, target, name, accepted, id, limits, encoding);
+    }, "copy-forward lower partial write acknowledged");
+    require(target->calls == 1 && target->writes == 1 && target->flushes == 0 &&
+                target->extent() != 0 && !target->durable_bytes().empty(),
+            "copy-forward partial target was retried, erased, or acknowledged");
+    ++refused;
+  }
+  copy_source_unchanged(source, durable, calls, writes, flushes);
+  return refused;
+}
+
+void copy_degraded_cut(const std::shared_ptr<Ram>& source, const Bytes& durable,
+                       const FixedCarrierBinding& accepted, const Bytes& expected,
+                       std::size_t ordinal) {
+  const auto calls = source->calls, writes = source->writes, flushes = source->flushes;
+  auto target = cold_backing({});
+  auto binding = accepted;
+  binding.image = copied_identity(accepted, ordinal);
+  binding.generation += 2;
+  auto copy = FixedFileCarrier::copy_retired_degraded(
+      source, target, name, accepted, binding.image, limits, encoding);
+  require(copy->read(0, FixedFileCarrier::maximum_read_bytes) ==
+              Bytes(expected.begin(), expected.begin() + static_cast<std::ptrdiff_t>(data_bytes)) &&
+              copy->read(data_bytes, 512) == Bytes(expected.end() - 512, expected.end()),
+          "copy-forward complete replacement data/trailer");
+  const auto closed = copy->close();
+  require(closed.sequence == binding.sequence && closed.generation == binding.generation &&
+              closed.inode == binding.inode, "copy-forward exact new candidate close");
+  copy.reset();
+  cold(target, binding, expected, true);
+  // No external selection was performed; only the distinct test target is
+  // now intentionally re-admitted to prove a fresh ordinary write.
+  auto fresh = FixedFileCarrier::resume_retired_healthy(target, name, binding, limits, encoding);
+  auto after = expected;
+  const auto update = data(4096, 2331);
+  const auto offset = 3ULL * kNativeExtentBytes;
+  const auto ack = fresh->write(offset, update);
+  require(ack.transferred == update.size() && ack.inode == binding.inode &&
+              ack.sequence > binding.sequence && ack.generation > binding.generation,
+          "copy-forward new target fresh write receipt");
+  copy_into(after, offset, update);
+  const auto retired = fresh->close();
+  require(retired.sequence == ack.sequence && retired.generation == ack.generation,
+          "copy-forward exact fresh write close");
+  fresh.reset();
+  binding.sequence = retired.sequence;
+  binding.generation = retired.generation;
+  cold(target, binding, after, true);
+  copy_source_unchanged(source, durable, calls, writes, flushes);
+}
+
+void interrupted_recovery(bool copy_degraded = false) {
   auto source = prepare();
   auto old_bytes = initial_bytes();
   auto prior = source.binding;
@@ -423,6 +601,43 @@ void interrupted_recovery() {
   }
 
   std::size_t old_count = 0, new_count = 0, healthy_count = 0, held_count = 0;
+  std::size_t copied_count = 0, copy_refused = 0;
+  if (copy_degraded) {
+    // Healthy source is not degraded recovery authority.
+    auto healthy_source = cold_backing(baseline), empty = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(
+          healthy_source, empty, name, prior, copied_identity(prior, 0), limits, encoding);
+    }, "copy-forward healthy source admitted");
+    copy_source_unchanged(healthy_source, baseline, 0, 0, 0);
+    require(empty->extent() == 0 && empty->calls == 0, "healthy refusal touched target");
+    ++copy_refused;
+    // Degraded root authority is still not authority to reconcile an
+    // unrelated persisted pending native lifetime. Observe the surviving
+    // exact root/sequence first, then require a pre-write refusal.
+    auto degraded_pending = cold_backing(pending_bytes);
+    degraded_pending->unreadable_offsets[0] = 0;
+    auto exact_pending = pending;
+    {
+      auto objects = PagedObjectStoreSnapshot::open(degraded_pending, limits);
+      objects.verify_all();
+      require(objects.info().mirrored_payloads && objects.info().degraded_roots,
+              "copy-forward pending degraded setup");
+      auto snapshot = NativeFilesystemSnapshot::open(std::move(objects));
+      snapshot.verify_all();
+      require(snapshot.identity() == pending.image && snapshot.sequence() == pending.sequence &&
+                  snapshot.needs_session_recovery(), "copy-forward exact pending setup");
+      exact_pending.generation = snapshot.storage_info().generation;
+    }
+    auto target = cold_backing({});
+    rejects<std::invalid_argument>([&] {
+      (void)FixedFileCarrier::copy_retired_degraded(
+          degraded_pending, target, name, exact_pending, copied_identity(exact_pending, 0), limits, encoding);
+    }, "copy-forward unresolved degraded lifetime admitted");
+    copy_source_unchanged(degraded_pending, pending_bytes, 0, 0, 0);
+    require(target->extent() == 0 && target->calls == 0, "pending degraded refusal touched target");
+    ++copy_refused;
+  }
   std::array<bool, 2> fresh_written{};
   for (unsigned fault = 0; fault < 3; ++fault) {
     for (std::size_t step = 0; step < steps; ++step) {
@@ -451,6 +666,11 @@ void interrupted_recovery() {
         }, "degraded recovery admitted");
         require(reopened->writes == 0 && reopened->durable_bytes() == durable,
                 "degraded recovery rewrote backing");
+        if (copy_degraded) {
+          if (copied_count == 0) copy_refused += copy_refusals(reopened, durable, observed.binding);
+          copy_degraded_cut(reopened, durable, observed.binding,
+                            observed.next ? new_bytes : old_bytes, ++copied_count);
+        }
         continue;
       }
 
@@ -498,6 +718,13 @@ void interrupted_recovery() {
             << " old=" << old_count << " next=" << new_count
             << " healthy=" << healthy_count << " held=" << held_count
             << " authority_refusals=7 fresh_writes=2 no_ambiguous_ack=YES physical=NO\n";
+  if (copy_degraded) {
+    require(copied_count == held_count && copy_refused == 19, "copy-forward complete degraded census");
+    std::cout << "FLITZ_FS_FIXED_CARRIER_COPY_R1 copied=" << copied_count
+              << " independent_cold=" << 2 * copied_count << " fresh_writes=" << copied_count
+              << " authority_refusals=" << copy_refused
+              << " source_unchanged=YES explicit_target=YES auto_switch=NO physical=NO\n";
+  }
 }
 
 }  // namespace
@@ -505,6 +732,10 @@ void interrupted_recovery() {
 int main(int argc, char** argv) {
   if (argc == 2 && std::string_view(argv[1]) == "--interrupted-recovery") {
     interrupted_recovery();
+    return std::cout.flush() ? 0 : 1;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "--copy-degraded") {
+    interrupted_recovery(true);
     return std::cout.flush() ? 0 : 1;
   }
   if (argc != 1) return 2;
