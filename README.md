@@ -9,13 +9,13 @@
 [![License: AGPL-3.0 root license; see licensing scope](https://img.shields.io/static/v1?label=License&message=AGPL-3.0&color=orange&style=flat)](LICENSING.md)
 [![Windows checks](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&event=push&label=Windows%20checks&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
 [![Code scanning](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-codeql-source.yml?branch=main&event=workflow_dispatch&label=Code%20scanning&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-codeql-source.yml)
-[![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=workflow_dispatch&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
+[![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=push&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
 [![Commits](https://img.shields.io/github/commit-activity/m/strmt7/FlitzFS?label=Commits&style=flat)](https://github.com/strmt7/FlitzFS/commits/main)
 <!-- END FLITZ BADGES -->
 
 [README](README.md) · [License](LICENSING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Documentation](docs/README.md)
 
-Workflow badges show the latest matching run on `main`, not coverage of every commit. Code scanning and workflow lint run on demand.
+Workflow badges show the latest matching run on `main`, not coverage of every commit. Workflow lint runs on pushes to `main`, weekly, and on demand. Code scanning is on demand and remains subject to its existing license eligibility gate.
 
 # FlitzFS
 
