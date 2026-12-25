@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <stdexcept>
@@ -49,12 +50,7 @@ class FixedFileCarrier final {
   // a replacement or attempting any recovery. No pathname or handle escapes.
   FixedFileCarrier(NativeFileSession session, std::string_view path, FixedCarrierBinding binding)
       : session_(std::move(session)), binding_(std::move(binding)) {
-    if (path.empty() || !binding_.inode || !binding_.sequence || !binding_.generation ||
-        binding_.data_bytes < minimum_data_bytes || binding_.data_bytes % trailer_bytes ||
-        binding_.data_bytes > kNativeMaxFileBytes - trailer_bytes ||
-        std::ranges::all_of(binding_.image, [](std::byte b) { return b == std::byte{}; }) ||
-        std::ranges::all_of(binding_.trailer, [](std::byte b) { return b == std::byte{}; }) ||
-        session_.stats().contexts != 0 || session_.poisoned()) {
+    if (!valid_binding(path, binding_) || session_.stats().contexts != 0 || session_.poisoned()) {
       throw std::invalid_argument("fixed carrier binding");
     }
     try {
@@ -88,6 +84,50 @@ class FixedFileCarrier final {
       fence_locked();
       throw;
     }
+  }
+
+  // Explicit admission of a *previously accepted exact* healthy checkpoint.
+  // The caller must independently prove retirement of the previous provider,
+  // controller, contexts and writer lease, and qualify this cold backing.
+  // No automatic latest-generation selection, repair, retry or acknowledgement
+  // of an interrupted write is permitted. The existing healthy store admission
+  // fully verifies/fences the same checkpoint without rewriting its roots.
+  // Unresolved persisted native lifetimes are refused, not silently retired.
+  static std::unique_ptr<FixedFileCarrier> resume_retired_healthy(
+      std::shared_ptr<StoreByteIo> cold_backing, std::string_view path,
+      FixedCarrierBinding accepted, PagedStoreLimits limits,
+      StoreCompressionOptions encoding = {}) {
+    if (!cold_backing || !valid_binding(path, accepted)) {
+      throw std::invalid_argument("fixed carrier recovery binding");
+    }
+    auto objects = PagedObjectStoreWriter::resume_healthy(
+        std::move(cold_backing), accepted.image, accepted.generation, limits, encoding);
+    {
+      // Check the exact indexed image under the acquired exclusive writer
+      // lease before invoking NativeFilesystemWriter::resume. That general
+      // API can upgrade legacy, nonreplicated namespaces; this route cannot.
+      const auto checkpoint = NativeFilesystemSnapshot::open(objects.snapshot());
+      const auto storage = checkpoint.storage_info();
+      if (checkpoint.image_storage().kind != NativeImageKind::indexed_paged ||
+          checkpoint.identity() != accepted.image || checkpoint.sequence() != accepted.sequence ||
+          storage.generation != accepted.generation || !healthy(storage) ||
+          checkpoint.needs_session_recovery()) {
+        throw std::invalid_argument("fixed carrier recovery checkpoint");
+      }
+      const auto file = checkpoint.stat(path);
+      if (file.inode != accepted.inode || file.directory || file.path != path ||
+          file.logical_bytes != accepted.data_bytes + trailer_bytes) {
+        throw std::invalid_argument("fixed carrier recovery file");
+      }
+      const auto footer = checkpoint.read(
+          path, accepted.data_bytes, static_cast<std::uint32_t>(trailer_bytes));
+      if (!std::ranges::equal(footer, accepted.trailer)) {
+        throw std::invalid_argument("fixed carrier recovery trailer");
+      }
+    }
+    auto writer = NativeFilesystemWriter::resume(std::move(objects));
+    return std::make_unique<FixedFileCarrier>(
+        NativeFileSession::create(std::move(writer)), path, std::move(accepted));
   }
 
   FixedFileCarrier(const FixedFileCarrier&) = delete;
@@ -197,6 +237,14 @@ class FixedFileCarrier final {
 
  private:
   enum class State { active, fenced, closed };
+
+  static bool valid_binding(std::string_view path, const FixedCarrierBinding& binding) {
+    return !path.empty() && binding.inode && binding.sequence && binding.generation &&
+           binding.data_bytes >= minimum_data_bytes && binding.data_bytes % trailer_bytes == 0 &&
+           binding.data_bytes <= kNativeMaxFileBytes - trailer_bytes &&
+           !std::ranges::all_of(binding.image, [](std::byte b) { return b == std::byte{}; }) &&
+           !std::ranges::all_of(binding.trailer, [](std::byte b) { return b == std::byte{}; });
+  }
 
   static bool healthy(const StoreCommitInfo& storage) noexcept {
     return storage.replicated_checkpoint && !storage.degraded_root &&
