@@ -344,3 +344,23 @@ Python, LLVM, SARIF specifications, actions, runner software, original
 third-party components, or any separate or historic rights and grants.
 The reviewed no-op route is not permission or evidence for a whole-repository
 clean claim.
+
+## Planned Store binary licensing distinction
+
+No current release or license change is announced by this notice. A future
+official Microsoft Store binary, if released, must be separately identified
+by its exact package and accompanied by its applicable end-user license.
+Any such separate grant would apply only to the material and uses expressly
+identified in that binary license, and would not by itself grant rights to
+redistribute the source or binaries, offer the software as a service, or use
+material for other commercial purposes. The source license's separate written
+commercial-authorization terms continue to apply to the original material
+expressly covered by that source license.
+
+The planned binary licensing route does not change any current applicable
+application license, prior valid grants, third-party terms or required notices.
+It remains subject to verification of rights in the exact shipping source,
+dependencies, linked runtime material, packaging and distribution requirements.
+No Store package is presently designated by this notice, and no price,
+commercial-use authorization or downstream distribution entitlement is granted
+or proposed here.
