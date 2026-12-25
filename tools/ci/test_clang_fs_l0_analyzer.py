@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(23982,"f9a273b2cbe7909a1fd561c44a3397820c43a9931cfa7a9b062f85d72a2d5208")
+ACTOR_PIN=(30283,"2f2b48f31bc03d01acb237c9cf1259625a6a03e739bbcc9af925a4738f9bc098")
 POLICY_PIN=(164932,"2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b")
 
 
@@ -73,7 +73,31 @@ def main():
         else:d="/fixture/work/wrong.d"
         bad+=refuse(lambda r=r,j=j,d=d:m.commands(r,j,d,compiler))
     need(bad==21)
-    print("CLANG_FS_L0_ANALYZER_SELECTION_R2 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=21 compiler=NO analysis=NO coverage=UNASSESSED")
+    candidate=("/fixture/source/file.cpp",3,5,"core.NullDereference")
+    alias={"/work/link.cpp":candidate[0]}
+    console=(b"/fixture/source/file.cpp:3:5: warning: authored [core.NullDereference]\n"
+             b"/work/link.cpp:3:5: warning: same candidate not duplicate closure [core.NullDereference]\n"
+             b"/fixture/source/file.cpp:4:5: warning: wrong coordinate [core.NullDereference]\n"
+             b"/fixture/source/file.cpp:3:5: warning: wrong rule [other.Check]\n"
+             b"/fixture/source/file.cpp:3:5: note: inert note\n"
+             b"/fixture/source/file.cpp:8:2: error: inert error\n"
+             b"/fixture/source/file.cpp:9:3: fatal error: inert fatal\n"
+             b"/fixture/source/file.cpp:2:1: remark: inert remark\n"
+             b" 3 | source excerpt never emitted\n    | ^~~\n4 warnings generated.\n\n"
+             b"other text never emitted\n")
+    got=m.console_counts(console,[candidate],alias)
+    need(got=={"classification":"OBSERVED_TYPED_LINES","blank":1,"warning":4,"error":1,"fatal":1,
+               "note":1,"remark":1,"summary":1,"excerpt":2,"other":1,"coord_rule_candidate":1})
+    need(m.console_counts(console,[candidate,candidate],alias)["coord_rule_candidate"]==2)
+    need(m.console_counts(console,[],alias)["coord_rule_candidate"]==0)
+    need(m.console_counts(b"\xff")["classification"]=="UNASSESSED")
+    need(m.console_counts(b"raw\0embedded")["classification"]=="UNASSESSED")
+    need(m.console_counts(b"line\n"*(m.DIAG_LIMIT+1))["classification"]=="UNASSESSED")
+    need(m.console_counts(b"")["other"]==0)
+    need(m.console_counts(b"/out:1:1: warning: inert [core.NullDereference]\n",[candidate],alias)["coord_rule_candidate"]==0)
+    need(m.console_counts(b"1 warning generated.\n")["summary"]==1)
+    print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R3 assertions=9 raw_output=NO compiler=NO analysis=NO")
+    print("CLANG_FS_L0_ANALYZER_SELECTION_R3 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=21 compiler=NO analysis=NO coverage=UNASSESSED")
 
 
 if __name__=="__main__":

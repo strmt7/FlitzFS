@@ -40,7 +40,7 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
-PUSH_GATE = (11567, "9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4")
+PUSH_GATE = (11347, "c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01")
 CASES = (
     ("known.c", b"int flitz_known_null(void) {\n    int *p = 0;\n    return *p;\n}\n", "c17", True),
     ("clean.c", b"int flitz_clean(int x) {\n    int value = x;\n    const int *p = &value;\n    return *p;\n}\n", "c17", False),

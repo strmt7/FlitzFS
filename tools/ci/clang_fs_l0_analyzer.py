@@ -18,8 +18,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(21157,"df697754c918d50c3d4390256fa26106f13441e0c2d757f5dcb3f5b5b0f1775e"),
-    "clang_known_calibration.py":(28422,"117db873f3c33cd7d1a497f3e08208d95dbd8f64cb1f4562c3bf6d59944ca135"),
+    "clang_fs_l0_configure.py":(21157,"472c492d8bb106076b8efb62341eb929d49f1c075417cc14bf4f17fa75b56bc3"),
+    "clang_known_calibration.py":(28422,"70d4352971222de7944305053b63dd430d861b04c4c0453cf1d516e6bd13bb44"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -27,7 +27,7 @@ PINS={
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
     "clang_fs_l0_profile.py":(16382,"8124b1d7312873042c478cecbfad76b97383358bc57541f520dc623cf62667b5"),
     "clang_fs_l0_policy.json":(164932,"2ec82aedc845f3aff3aecc4bebbac54eb5bbc4e80d60658fc61af3e123e16b4b"),
-    "clang_public_push_gate.py":(11567,"9e95c0e13ca5cef86cc8c9e6a2bbb98290c2b7601767a03c746e030596570ff4"),
+    "clang_public_push_gate.py":(11347,"c0c18bd33d4ae8909e87a24a9ab7f24e7c594ab8ef0002633ad6585b357f3d01"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
 }
 PILOT=(
@@ -223,6 +223,120 @@ def report_bodies(cfg,geo,base,raw,banner,dep):
     return geo.report_join(raw,banner,dep["join"],bodies,base.report)
 
 
+# Public diagnostic observations use only the fixed integer class census
+# below. The native SARIF and raw terminal bytes stay private. Exact
+# coordinate+checker candidates are observations, not semantic equivalence.
+DIAG_KEYS=("blank","warning","error","fatal","note","remark","summary","excerpt","other","coord_rule_candidate")
+DIAG_LIMIT=65536
+CONSOLE_HEADER=re.compile(r"([^:\r\n]+):([1-9][0-9]{0,8}):([1-9][0-9]{0,8}): (fatal error|warning|error|note|remark): (.*)")
+CONSOLE_CHECKER=re.compile(r" \[([A-Za-z0-9._-]{1,128})\]$")
+
+
+def unknown_console():
+    return {"classification":"UNASSESSED",**{k:-1 for k in DIAG_KEYS}}
+
+
+def console_counts(raw,expected=(),aliases=None):
+    if type(raw) is not bytes or len(raw)>32*MIB or b"\0" in raw:
+        return unknown_console()
+    try:
+        lines=raw.decode("utf-8","strict").splitlines()
+    except UnicodeError:
+        return unknown_console()
+    if len(lines)>DIAG_LIMIT:
+        return unknown_console()
+    aliases={} if aliases is None else aliases
+    remaining={}
+    for key in expected:
+        remaining[key]=remaining.get(key,0)+1
+    counts={k:0 for k in DIAG_KEYS}
+    for line in lines:
+        if not line.strip():
+            counts["blank"]+=1
+            continue
+        header=CONSOLE_HEADER.fullmatch(line)
+        if header is not None:
+            path,l,c,kind,message=header.groups()
+            label="fatal" if kind=="fatal error" else kind
+            counts[label]+=1
+            checker=CONSOLE_CHECKER.search(message)
+            if kind=="warning" and checker is not None:
+                key=(aliases.get(path,path),int(l),int(c),checker.group(1))
+                if remaining.get(key,0)>0:
+                    counts["coord_rule_candidate"]+=1
+                    remaining[key]-=1
+            continue
+        if re.fullmatch(r"[0-9]+ (?:warning|warnings|error|errors) generated\.",line):
+            counts["summary"]+=1
+        elif re.match(r"^\s*(?:[0-9]+\s*)?\|",line):
+            counts["excerpt"]+=1
+        else:
+            counts["other"]+=1
+    return {"classification":"OBSERVED_TYPED_LINES",**counts}
+
+
+def primary_candidates(geo,base,rb,observation,result):
+    if rb is None or observation is None or result.get("geometry",{}).get("state")!="OBSERVED_PRODUCER_LOCATION_JOIN":
+        return [],{}
+    try:
+        doc=json.loads(rb.decode("utf-8"),object_pairs_hook=base.unique,parse_constant=base.refuse_constant)
+        expected=[]
+        for finding in doc["runs"][0]["results"]:
+            p=finding["locations"][0]["physicalLocation"]
+            uri=geo.file_uri(p["artifactLocation"]["uri"])
+            region=p["region"]
+            expected.append((uri,region["startLine"],region["startColumn"],finding["ruleId"]))
+        aliases={**{p:p for p in observation["roles"]},**observation["requested"]}
+        return expected,aliases
+    except (ValueError,TypeError,KeyError,UnicodeError,IndexError):
+        return [],{}
+
+
+def pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observation=None,rb=None):
+    if selection!="pilot":
+        return
+    key=(row["target"],below(row["source"],str(source)))
+    need(key in PILOT)
+    role=PILOT.index(key)
+    index=result["index"]
+    expected,aliases=primary_candidates(geo,base,rb,observation,result)
+    details={}
+    for label,field in (("dependency","dependency_command"),("analyze","analyzer_command")):
+        cmd=result.get(field)
+        command={"rc":-999,"retired":0,"reason":"NOT_ATTEMPTED","streams":{}}
+        if type(cmd) is dict:
+            command["rc"]=cmd["rc"] if type(cmd.get("rc")) is int else -999
+            command["retired"]=int(cmd.get("retired") is True)
+            command["reason"]=cmd.get("reason") if cmd.get("reason") in (
+                "natural","timeout","wait-observation","retirement","stream-observation","launch") else "UNASSESSED"
+        for stream in ("stdout","stderr"):
+            info=cmd.get(stream) if type(cmd) is dict else None
+            bcount=info["bytes"] if type(info) is dict and type(info.get("bytes")) is int else -1
+            summary=unknown_console()
+            if command["retired"] and bcount>=0:
+                try:
+                    identity,body=cfg.exact(work/(prefix+"-"+label+"."+stream),32*MIB,True)
+                    if identity==info:
+                        summary=console_counts(body,expected if label=="analyze" else (),aliases)
+                except (OSError,ValueError,TypeError,KeyError):
+                    pass
+            command["streams"][stream]={"bytes":bcount,**summary}
+        details[label]=command
+        fields=(["CLANG_FS_L0_PILOT_DIAGNOSTIC_R3","role="+str(role),"index="+str(index),
+                 "command="+label,"rc="+str(command["rc"]),"retired="+str(command["retired"]),"reason="+command["reason"]])
+        for stream in ("stdout","stderr"):
+            fields.extend(stream+"_"+k+"="+str(command["streams"][stream][k]) for k in ("bytes","classification",*DIAG_KEYS))
+        print(" ".join(fields),flush=True)
+    state=result["state"] if result["state"] in ("HOLD","OBSERVED","HOLD_DIAGNOSTICS","HOLD_INDEX_ORDER","HOLD_REPORT_SHAPE") else "UNASSESSED"
+    geom=result.get("geometry",{})
+    geometry=geom.get("state") if geom.get("state") in ("OBSERVED_PRODUCER_LOCATION_JOIN","HOLD_INDEX_ORDER_DISAGREEMENT") else "UNASSESSED"
+    findings=result["producer_findings"] if type(result["producer_findings"]) is int else -1
+    print("CLANG_FS_L0_PILOT_UNIT_R3 role="+str(role)+" index="+str(index)+" state="+state+
+          " producer_findings="+str(findings)+" geometry="+geometry+" candidate_coord_rule_matches_are_not_equivalence=YES",flush=True)
+    result["pilot_diagnostic_observation"]={"role":role,"commands":details,"geometry":geometry,
+                                            "candidate_coordinates_not_equivalence":True}
+
+
 def main():
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize
          and sys.version_info[:3]==(3,15,3) and sys.platform=="linux" and os.uname().machine=="x86_64")
@@ -355,9 +469,11 @@ def main():
         first=local_command(cfg,dep_argv,row["directory"],work,env,prefix+"-dependency",60,deadline)
         result["dependency_command"]=first
         if first["reason"]!="natural":
+            pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result)
             cal.save_json(work/(prefix+".unit.json"),result)
             need(False)
         if first["rc"]!=0 or not dep.is_file():
+            pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result)
             cal.save_json(work/(prefix+".unit.json"),result)
             unit_receipts.append(result)
             continue
@@ -372,9 +488,11 @@ def main():
         recheck_dependencies(cfg,geo,observation)
         need(cfg.exact(dep,geo.DEP_LIMIT)==observation["join"]["raw"] and not os.path.lexists(row["object"]))
         if second["reason"]!="natural":
+            pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observation)
             cal.save_json(work/(prefix+".unit.json"),result)
             need(False)
         if second["rc"]!=0 or not sarif.is_file():
+            pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observation)
             cal.save_json(work/(prefix+".unit.json"),result)
             unit_receipts.append(result)
             continue
@@ -394,6 +512,7 @@ def main():
                 result["state"]="HOLD_INDEX_ORDER"
         except (ValueError,TypeError,KeyError,UnicodeError):
             result["state"]="HOLD_REPORT_SHAPE"
+        pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result,observation,rb)
         cal.save_json(work/(prefix+".unit.json"),result)
         unit_receipts.append(result)
     mark("final-custody")
@@ -427,7 +546,7 @@ def main():
         "selection":selection,"configuration_receipt":config_pin,"indices":indices,"aggregate":aggregate,"units":unit_receipts,
         "metadata":metadata_commands,"push_admission":push_admission,"product_build":False,"repository_coverage":"UNASSESSED"})
     state="OBSERVED_SELECTED" if held==0 and producer_reports==len(indices) else "HOLD_SELECTED"
-    print("CLANG_FS_L0_ANALYZER_R2 state="+state+" selection="+selection+" "
+    print("CLANG_FS_L0_ANALYZER_R3 state="+state+" selection="+selection+" "
           +" ".join(k+"="+str(v) for k,v in aggregate.items())
           +" configured_rows=165 distinct_tu=157 headers_unassessed=201 product_build=NO repository_coverage=UNASSESSED")
     if state=="HOLD_SELECTED":raise SystemExit(78)
@@ -437,5 +556,5 @@ if __name__=="__main__":
     try:main()
     except Exception:
         need(phase in PHASES)
-        print("CLANG_FS_L0_ANALYZER_R2 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
+        print("CLANG_FS_L0_ANALYZER_R3 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
         raise SystemExit(78) from None
