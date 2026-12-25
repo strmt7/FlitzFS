@@ -342,7 +342,7 @@ class RecoveryStageTests(unittest.TestCase):
         lz4 = next(item for item in records if item["file"] == "LZ4-LICENSE.txt")
         self.assertEqual(lz4, dict(file="LZ4-LICENSE.txt", bytes=len(LZ4_LIBRARY_NOTICE_FIXTURE),
                                    sha256=bundle.digest(LZ4_LIBRARY_NOTICE_FIXTURE),
-                                   source_repository="lz4/lz4", source_revision="aa4647fad575d01a874aaaadcdbe8e6a40e072f5"))
+                                   source_repository="lz4/lz4", source_revision="36f36d0f3e59668936da3d2b3a48e85cd1613062"))
         explorer_source = notices["SOURCE.txt"]
         self.assertIn(flitzfs_revision, explorer_source.splitlines())
         self.assertIn(
@@ -408,7 +408,7 @@ class RecoveryStageTests(unittest.TestCase):
         pinned = {
             "Zstandard-Component-Notices-1.txt": "1956bb3d347259f96bf95415e228a00c60e83c3310b6eabb54b0f17fe33310ff",
             "Zstandard-Component-Notices-2.txt": "c894d3cb6ed7d07161871a79d08b8d84ef6cf0418ba2b009ba2b756fc9485e64",
-            "LZ4-Component-Notices.txt": "c4246aeebc8cbc5838659c6a1bb973232ee2ff58cf8b174d91c84bcac9aceef1",
+            "LZ4-Component-Notices.txt": "9191a9b1e408260bbac249c6e9285419930ae53f8c7f8d2f7e6ea1cc420a4f4e",
         }
         for explorer_profile in (False, True):
             payloads, records = capture_notices(root, source["commit"], explorer=explorer_profile)

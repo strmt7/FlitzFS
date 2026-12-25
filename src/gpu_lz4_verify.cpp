@@ -5,7 +5,9 @@
 #include <limits>
 #ifdef FLITZFS_HAS_LZ4
 #include <lz4.h>
-static_assert(LZ4_VERSION_NUMBER>=10904,"LZ4 1.9.4 or newer is required");
+#include "lz4_version.hpp"
+static_assert(flitzfs::detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_VERSION_NUMBER),
+    "LZ4 1.12.0 or newer required");
 #endif
 namespace flitzfs {
 namespace {
@@ -19,7 +21,7 @@ bool overlaps(const void* a,std::size_t an,const void* b,std::size_t bn) noexcep
 }
 bool gpu_lz4_cpu_verification_available() noexcept {
 #ifdef FLITZFS_HAS_LZ4
-  return true;
+  return detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber());
 #else
   return false;
 #endif
@@ -35,6 +37,7 @@ GpuLz4Verification verify_gpu_lz4_candidate(std::span<const std::byte> source,
       overlaps(scratch.data(),scratch.size(),payload.data(),payload.size()))
     return GpuLz4Verification::overlapping_output;
 #ifdef FLITZFS_HAS_LZ4
+  if(!gpu_lz4_cpu_verification_available())return GpuLz4Verification::unavailable;
   const auto decoded=LZ4_decompress_safe(reinterpret_cast<const char*>(payload.data()),
       reinterpret_cast<char*>(scratch.data()),static_cast<int>(payload.size()),static_cast<int>(scratch.size()));
   if(decoded!=static_cast<int>(source.size()))return GpuLz4Verification::decode_failed;

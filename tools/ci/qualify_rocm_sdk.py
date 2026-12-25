@@ -313,7 +313,7 @@ def main():
         if cpu_lz4_source is not None:
             from stage_lz4_worker_decoder import stage
             report["cpu_lz4_source"]=dict(repository="lz4/lz4",
-                commit="aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+                commit="36f36d0f3e59668936da3d2b3a48e85cd1613062",
                 assets=stage(cpu_lz4_source,REPO,root/"cpu-lz4-source"),
                 module_loaded=False,gpu_executed=False)
         run(bounds,[sys.executable,"-B","-m","unittest","tools.test_bootstrap_rocm_sdk"],

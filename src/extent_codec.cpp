@@ -7,7 +7,9 @@
 #include <vector>
 #ifdef FLITZFS_HAS_LZ4
 #include <lz4.h>
-static_assert(LZ4_VERSION_NUMBER >= 10904, "LZ4 1.9.4 or newer is required");
+#include "lz4_version.hpp"
+static_assert(flitzfs::detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_VERSION_NUMBER),
+    "LZ4 1.12.0 or newer required");
 #endif
 
 // Compression mechanism provenance: FlitzZip 4e6a1bb, independently implemented.
@@ -146,6 +148,8 @@ void plain(unsigned kind,unsigned fill,Input input,Output output) {
     case 7: case 9: sparse(kind,input,output);return;
     case 6:
 #ifdef FLITZFS_HAS_LZ4
+      if(!extent_codec_available(6))
+        throw ExtentCodecError(ExtentCodecErrorCode::unsupported_codec,"native dictionary requires optional LZ4");
       segmented(input,output,0,65536,[](Input source,Output destination) {
         if (source.empty() || source.size()>destination.size()+destination.size()/255+16)
           invalid("native dictionary segment exceeds capacity");
@@ -164,7 +168,7 @@ void plain(unsigned kind,unsigned fill,Input input,Output output) {
 bool extent_codec_available(std::uint8_t kind) noexcept {
   if (kind==0 || kind==1 || kind==3 || kind==4 || kind==5 || kind==7 || (kind>=9 && kind<=13)) return true;
 #ifdef FLITZFS_HAS_LZ4
-  if (kind==6) return true;
+  if (kind==6) return native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber());
 #endif
   return false;
 }

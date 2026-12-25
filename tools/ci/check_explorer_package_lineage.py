@@ -16,6 +16,7 @@ from check_explorer_app import (
     run_case, write_new,
 )
 from volume_app_notices import EXPLORER_NOTICE_NAMES
+from historical_codec_build import stage_explorer
 
 # First source-bound recovery-inclusive profile, before the Credits menu and
 # notice inventory. This historical development bundle is not redistributable.
@@ -134,6 +135,7 @@ def main():
     parser.add_argument("--historical-sdk-provenance", type=Path, required=True)
     args = parser.parse_args()
     require(os.name == "nt", "Package lineage qualification requires Windows")
+    supplier = stage_explorer(args.historical_root, verify=True)
     prior = capture_package(args.historical_root, HISTORICAL_COMMIT, args.historical_sdk_provenance,
                             require_notices=False)
     require(prior.source["tree"] == HISTORICAL_TREE, "Historical source tree differs from the frozen input")
@@ -154,7 +156,10 @@ def main():
     lifecycle = check_selection(owned, evidence, prior, current)
     recovery = [check_cross_recovery(owned, evidence, "Historical fixtures, current recovery", prior, current),
                 check_cross_recovery(owned, evidence, "Current fixtures, historical recovery", current, prior)]
+    require(stage_explorer(args.historical_root, verify=True) == supplier,
+            "Historical safe-codec variant source changed during lineage checks")
     receipt = dict(historical=package_identity(prior), current=package_identity(current),
+                   historical_codec_supplier=supplier,
                    package_lifecycle=lifecycle, cross_source_recovery=recovery)
     write_new(evidence / "explorer-package-lineage.json", (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
     print(json.dumps(receipt, sort_keys=True), flush=True)

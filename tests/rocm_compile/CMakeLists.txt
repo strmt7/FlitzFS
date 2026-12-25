@@ -115,10 +115,10 @@ if(FLITZFS_ROCM_LZ4_CPU_SOURCE)
     message(FATAL_ERROR "CPU LZ4 qualification requires a typed compression or decode module")
   endif()
   set(cpu_lz4_names lz4.c lz4.h LICENSE LICENSE-repository)
-  set(cpu_lz4_sizes 126490 44407 1311 646)
+  set(cpu_lz4_sizes 147024 47182 1311 646)
   set(cpu_lz4_hashes
-    2e58f124f1032f15aecc99772b7de624c4289245729fa5403506f00b06a54937
-    c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611
+    65cbd7c7c6f5a5748ddd11696e3951c5b0552bea1487d716e330b04e3f9d55cd
+    b91d321af29c09be42637a36eaecd84b23b29f7228ba063b88ef6bf1c1937e06
     8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c
     4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5)
   foreach(i RANGE 0 3)

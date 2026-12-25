@@ -11,6 +11,7 @@
 #include <span>
 #ifdef FLITZFS_TEST_HAS_LZ4
 #include <lz4.h>
+#include "../src/lz4_version.hpp"
 #endif
 namespace extent_fixture {
 using Bytes = std::vector<std::byte>;
@@ -114,6 +115,8 @@ inline Block sparse(bool long_motif=false) {
 inline Block dictionary(Bytes plain) {
   Bytes table, stream; put(table,0,4);
 #ifdef FLITZFS_TEST_HAS_LZ4
+  if(!flitzfs::detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber()))
+    throw std::runtime_error("LZ4 fixture encoder unavailable");
   for (std::size_t start=0; start<plain.size(); start+=65536) {
     const int count=static_cast<int>((std::min)(std::size_t{65536},plain.size()-start));
     Bytes encoded(static_cast<std::size_t>(LZ4_compressBound(count)));

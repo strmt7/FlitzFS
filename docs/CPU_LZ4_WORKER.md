@@ -10,7 +10,9 @@ load, kernel launch, stored codec or normal filesystem worker route.
 The optional cpu_lz4 workflow input requires codec_candidate,
 native_sync_candidate and link_candidate too. All inputs default to false.
 Only the explicit option checks out lz4/lz4 at
-aa4647fad575d01a874aaaadcdbe8e6a40e072f5 (v1.11.1).
+36f36d0f3e59668936da3d2b3a48e85cd1613062 (v1.12.0). The current
+source recipe is distinct from the historical v1.11.1 qualification receipts;
+the staged library and current runtime must be qualified again.
 The existing whole ROCm distribution still governs HIP/compiler/import-library
 identity; a CPU codec never substitutes for any SDK component.
 

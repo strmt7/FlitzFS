@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-deps/lz4
           persist-credentials: false
       - name: Build isolated portable application without WinFsp SDK or driver
@@ -199,7 +199,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-deps/lz4
           persist-credentials: false
       - name: Observe WinFsp driver state and stage the pinned user-mode SDK

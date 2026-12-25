@@ -9,9 +9,12 @@ with the upstream GPU encoder.
 
 The wrapper reuses the existing optional CPU LZ4 dependency and its
 LZ4_decompress_safe API. The current pinned source is lz4/lz4 commit
-aa4647fad575d01a874aaaadcdbe8e6a40e072f5 (v1.11.1), whose API declaration and
+36f36d0f3e59668936da3d2b3a48e85cd1613062 (v1.12.0), whose API declaration and
 complete compressed-size/destination-capacity requirements were read through
-the native GitHub source API. It introduces no package installation or separate
+the native GitHub source API. The verifier also requires matching linked
+runtime and header versions at least 1.12.0 before decoding. Historical
+qualification receipts retain their original source identity. The wrapper
+introduces no package installation or separate
 codec implementation.
 
 Each call admits a nonempty source of at most 64 KiB, a nonempty candidate no

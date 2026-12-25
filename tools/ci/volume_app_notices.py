@@ -22,7 +22,7 @@ WINFSP_LICENSE_SHA256 = "68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682
 COMPONENT_NOTICES = {
     "Zstandard-Component-Notices-1.txt": "1956bb3d347259f96bf95415e228a00c60e83c3310b6eabb54b0f17fe33310ff",
     "Zstandard-Component-Notices-2.txt": "c894d3cb6ed7d07161871a79d08b8d84ef6cf0418ba2b009ba2b756fc9485e64",
-    "LZ4-Component-Notices.txt": "c4246aeebc8cbc5838659c6a1bb973232ee2ff58cf8b174d91c84bcac9aceef1",
+    "LZ4-Component-Notices.txt": "9191a9b1e408260bbac249c6e9285419930ae53f8c7f8d2f7e6ea1cc420a4f4e",
 }
 STATIC_NOTICE_NAMES = (
     "FlitzFS-LICENSE.txt", "BLAKE3-LICENSE-Apache2.txt", "BLAKE3-LICENSE-LLVM.txt",
@@ -46,7 +46,7 @@ def capture_notices(root, source_commit, *, explorer=False):
         ("BLAKE3-LICENSE-CC0.txt", blake3 / "LICENSE_CC0", *blake3_source),
         ("Unicode-LICENSE.txt", root / "third_party/unicode-license.txt", "unicode.org", "18.0.0"),
         ("Zstandard-LICENSE.txt", root / ".ci-deps/zstd/LICENSE", "meta/zstd", ZSTD_COMMIT),
-        ("LZ4-LICENSE.txt", root / ".ci-deps/lz4/lib/LICENSE", "lz4/lz4", "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"),
+        ("LZ4-LICENSE.txt", root / ".ci-deps/lz4/lib/LICENSE", "lz4/lz4", "36f36d0f3e59668936da3d2b3a48e85cd1613062"),
     ]
     inputs.extend((name, root / "third_party/codec-component-notices" / name,
                    "strmt7/FlitzFS", source_commit) for name in COMPONENT_NOTICES)

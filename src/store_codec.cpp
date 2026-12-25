@@ -13,6 +13,9 @@
 #include <utility>
 #ifdef FLITZFS_HAS_LZ4
 #include <lz4.h>
+#include "lz4_version.hpp"
+static_assert(flitzfs::detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_VERSION_NUMBER),
+    "LZ4 1.12.0 or newer required");
 #endif
 #ifdef FLITZFS_STORE_HAS_ZSTD
 #define ZSTD_STATIC_LINKING_ONLY
@@ -26,7 +29,7 @@ static_assert(flitzfs::detail::native_zstd_versions_supported(ZSTD_VERSION_NUMBE
 namespace flitzfs {
 bool store_lz4_available() noexcept {
 #ifdef FLITZFS_HAS_LZ4
-  return LZ4_versionNumber()>=11101;
+  return detail::native_lz4_versions_supported(LZ4_VERSION_NUMBER,LZ4_versionNumber());
 #else
   return false;
 #endif

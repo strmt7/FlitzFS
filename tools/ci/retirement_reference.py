@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+from historical_codec_build import supplier_variant, supplier_contract, verify_selected_suppliers
 
 REFERENCE = "d1e66f6132d0a5672378bebbe9880e19af105f75"
 PINS = {
@@ -255,6 +256,7 @@ def prepare(control: Path, variant: str, verify: bool = False) -> None:
     gate = json.loads(read_regular(report_root / "ci-gate.json"))
     if gate.get("commit") != head or len(gate.get("jobs", [])) != 13:
         raise ValueError("exact-source ordinary gate receipt required")
+    verify_selected_suppliers(reference)
     generated = transform(sources["tests/winfsp_write_probe.cpp"].decode(), variant).encode()
     staging = reference / ".retirement-variant"
     generated_path = reference / "tests/flitzfs_retirement_reference.cpp"
@@ -268,7 +270,7 @@ def prepare(control: Path, variant: str, verify: bool = False) -> None:
         '"${CMAKE_CURRENT_SOURCE_DIR}/../tests/flitzfs_retirement_reference.cpp")\n'
         'target_include_directories(flitzfs_write_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../tests")\n'
     ).encode()
-    script = once(sources["tools/ci/build_windows_native.ps1"].decode(),
+    script = once(supplier_variant(sources["tools/ci/build_windows_native.ps1"], "retirement").decode(),
                   "cmake -S . -B $buildDirectory",
                   'cmake -S "$PSScriptRoot" -B $buildDirectory').encode()
     outputs = {generated_path: generated, staging / "CMakeLists.txt": cmake,
@@ -285,6 +287,7 @@ def prepare(control: Path, variant: str, verify: bool = False) -> None:
     new_file(report_root / "source.json", (json.dumps({
         "experimental": True, "commit": head, "reference": REFERENCE,
         "variant": variant, "canonical_blobs": PINS, "controller_budget_blob": BUDGET_BLOB,
+        "codec_supplier_variant": supplier_contract("retirement"),
         "source_representations": representations,
         "generated": [{"name": str(path.relative_to(reference)), "bytes": len(data),
                        "sha256": hashlib.sha256(data).hexdigest()} for path, data in outputs.items()],
@@ -396,6 +399,7 @@ def reconcile_files(control: Path, variant: str) -> None:
     commit = os.environ["GITHUB_SHA"]
     if (source.get("commit") != commit or source.get("reference") != REFERENCE or
             source.get("variant") != variant or source.get("canonical_blobs") != PINS or
+            source.get("codec_supplier_variant") != supplier_contract("retirement") or
             source.get("controller_budget_blob") != BUDGET_BLOB or
             source.get("gpu_executed") is not False or source.get("owner_execution") is not False):
         raise ValueError("reference source receipt differs")

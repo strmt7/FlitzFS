@@ -14,6 +14,8 @@ on:
       - 'tools/ci/build_windows_native.ps1'
       - 'tools/ci/check_explorer_app.py'
       - 'tools/ci/check_explorer_package_lineage.py'
+      - 'tools/ci/historical_codec_build.py'
+      - 'tools/ci/test_historical_codec_build.py'
       - 'tools/ci/check_portable_cpu.py'
       - 'tools/ci/prepare_hosted_tools.py'
       - 'tools/ci/prepare_winfsp_sdk.ps1'
@@ -55,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-deps/lz4
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -67,7 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
           path: .ci-history/explorer/.ci-deps/lz4
           persist-credentials: false
       - name: Observe WinFsp driver state
@@ -78,6 +80,8 @@ jobs:
           "FLITZFS_EXPLORER_DRIVER_STATE=$state" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Verify package orchestration
         run: python -B tools/ci/test_stage_volume_app.py
+      - name: Verify the historical codec supplier source variant without execution
+        run: python -B tools/ci/test_historical_codec_build.py explorer .ci-history/explorer/tools/ci/build_windows_native.ps1
       - name: Build both native CPU packages independently
         shell: pwsh
         run: ./tools/ci/build_explorer_lineage.ps1 -HistoricalRoot .ci-history/explorer -HistoricalCommit $env:HISTORICAL_EXPLORER_COMMIT
