@@ -1,31 +1,11 @@
 name: Clang FS L0 configuration and selected analyzer
 
-# Manual or ordinary singleton push with exact enrolled material and selected pilot analyzer.
+# Manual or ordinary singleton push with explicit native route enrollment and selected pilot analyzer.
 # No product build/test/install, raw artifact upload or repository-wide clean claim.
 # Only an explicitly completed owner manual pilot may upload its scoped typed SARIF.
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/clang-fs-l0-configuration.yml'
-      - '.github/workflows/clang-known-calibration.yml'
-      - 'LICENSING.md'
-      - 'tools/ci/clang_fs_l0_analyzer.py'
-      - 'tools/ci/clang_fs_l0_configure.py'
-      - 'tools/ci/clang_fs_l0_policy.json'
-      - 'tools/ci/clang_fs_l0_profile.py'
-      - 'tools/ci/clang_fs_l0_material.py'
-      - 'tools/ci/clang_fs_l0_material_current.py'
-      - 'tools/ci/clang_fs_l0_material_enrollment.json'
-      - 'tools/ci/test_clang_fs_l0_material.py'
-      - 'tools/ci/clang_known_calibration.py'
-      - 'tools/ci/clang_public_push_gate.py'
-      - 'tools/ci/test_clang_fs_l0_analyzer.py'
-      - 'tools/ci/test_clang_fs_l0_profile.py'
-      - 'tools/ci/test_clang_known_calibration.py'
-      - 'tools/ci/test_clang_public_push_gate.py'
-      - 'tools/ci/flitz_selected_sarif.py'
-      - 'tools/ci/test_flitz_selected_sarif.py'
   workflow_dispatch:
     inputs:
       expected_head:
@@ -55,7 +35,8 @@ permissions:
   attestations: read
 
 concurrency:
-  group: flitz-clang-fs-l0-configuration
+  # Each immutable push/manual run keeps its own queue; do not cancel another commit.
+  group: flitz-clang-fs-l0-configuration-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -122,6 +103,9 @@ jobs:
             /tools/ci/test_clang_l0_dependency_report.py
             /tools/ci/clang_public_push_gate.py
             /tools/ci/test_clang_public_push_gate.py
+            /tools/ci/clang_public_push_route.py
+            /tools/ci/clang_public_push_route_policy.json
+            /tools/ci/test_clang_public_push_route.py
             /tools/ci/flitz_selected_sarif.py
             /tools/ci/test_flitz_selected_sarif.py
             /CMakeLists.txt
@@ -133,56 +117,153 @@ jobs:
             /src/
             /tests/
             /third_party/blake3/
-      - name: Set exact Python runtime
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.15.3'
-          check-latest: false
       - name: Verify genuine approved singleton push before publisher acquisition
+        id: route
         shell: bash
         run: |
           set -euo pipefail
-          python -I -B -S - <<'PY'
+          /usr/bin/python3 -I -B -S - <<'PY'
           import hashlib
           import os
           from pathlib import Path
+          import stat
           import sys
           import types
+          import unittest
 
-          assert sys.version_info[:3] == (3, 15, 3)
+          assert sys.version_info[:3] == (3, 12, 3)
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+          assert not sys.flags.optimize and sys.platform == "linux" and os.geteuid() != 0
           assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+          assert os.environ["GITHUB_ACTOR"] == os.environ["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
+          assert os.environ["RUNNER_ENVIRONMENT"] == "github-hosted"
+          assert os.environ["RUNNER_ARCH"] == "X64" and os.environ["RUNNER_OS"] == "Linux"
+          assert os.environ["GITHUB_REPOSITORY"] == "strmt7/FlitzFS"
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          temp = Path(os.environ["RUNNER_TEMP"])
+          assert workspace.is_absolute() and workspace.resolve(strict=True) == workspace == Path.cwd()
+          assert temp.is_absolute() and temp.resolve(strict=True) == temp
+          assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
+          stock = Path(sys.executable).resolve(strict=True)
+          assert stock == Path("/usr/bin/python3.12")
+
           paths = {
-              "tools/ci/clang_public_push_gate.py": (14437, "6efac440ec2e83fb34a5e70da4180a0ae8376a5fc8d004e11ca1343920fccd1f"),
-              "tools/ci/test_clang_public_push_gate.py": (10204, "f552b224ef4ee16032518a505f71140286db2b209063535438e4223ce7a6859f"),
+              "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
+              "tools/ci/test_clang_public_push_gate.py": (10279, "733a9d428f0f4904dcd7a7a11ce07adc925842dc15f3c135846772443dc7bd9b", "3b50c893e04f1a126dbb861398489ab8069bfba6"),
+              "tools/ci/clang_public_push_route.py": (13676, "c517d1d5ad6ae6cdc10ab89c49d3fa781d8e8d54aaf1672f938970abcabdba4a", "2e66ef3a90496a81b03ef84e33938bd378951418"),
+              "tools/ci/test_clang_public_push_route.py": (13360, "c21afe6626136e3d9af33ca6c6e300e6b7e247e4057deac3a04b1549fc99f902", "6eac78cd982ab5d3f1bb64e3e78b94231d0da8cb"),
+              "tools/ci/clang_public_push_route_policy.json": (200690, "2de12b468fdfda353fa485e1e1f570e2793aa921663ad28cfc2d64347a8a5c6b", "3e2f5c85765b7ec5db3af9417bf1fe49bd76f36b"),
+              "tools/ci/clang_fs_l0_material.py": (19253, "17fa738907e8043b7b8a04770eaf7a568615ea5c6f0daa88f32a73673373284d", "6a3aa729739220a2aeea5fddcaf076bdf157f138"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (67897, "63bbd5e7793c497a5c5cd06ec8e671ddad4fa807fc10c6e56ac555f4059ea52b", "239151a575b5ae042c08c53716f789743c828d60"),
           }
-          bodies = {}
-          for name, identity in paths.items():
-              p = Path(name)
-              assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
-              raw = p.read_bytes()
-              assert (len(raw), hashlib.sha256(raw).hexdigest()) == identity
-              bodies[name] = raw
-          gate, test = paths
+
+          def stamp(v):
+              return (v.st_dev, v.st_ino, v.st_size, v.st_mtime_ns, v.st_ctime_ns,
+                      v.st_mode, v.st_uid, v.st_nlink)
+
+          def read_role(path, maximum, owner, single, pin=None):
+              assert path.is_absolute() and path.resolve(strict=True) == path
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_uid == owner
+              assert not before.st_mode & 0o022 and (not single or before.st_nlink == 1)
+              assert 0 < before.st_size <= maximum
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
+                  raw = stream.read(before.st_size + 1)
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
+              assert len(raw) == before.st_size and stamp(path.lstat()) == stamp(before)
+              if pin is not None:
+                  native = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw,
+                                        usedforsecurity=False).hexdigest()
+                  assert (len(raw), hashlib.sha256(raw).hexdigest(), native) == pin
+              return raw
+
+          stock_raw = read_role(stock, 128 * 1024 * 1024, 0, False)
+          assert os.access(stock, os.X_OK) and not os.access(stock, os.W_OK)
+          stock_sha = hashlib.sha256(stock_raw).hexdigest()
+          bodies = {name: read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)
+                    for name, pin in paths.items()}
+          gate = "tools/ci/clang_public_push_gate.py"
+          test = "tools/ci/test_clang_public_push_gate.py"
+          route_name = "tools/ci/clang_public_push_route.py"
+          route_test = "tools/ci/test_clang_public_push_route.py"
+          route_policy = "tools/ci/clang_public_push_route_policy.json"
+          material_name = "tools/ci/clang_fs_l0_material.py"
+          enrollment = "tools/ci/clang_fs_l0_material_enrollment.json"
+          original_argv = sys.argv
           sys.argv = [test, gate, ".github/workflows/clang-fs-l0-configuration.yml"]
           exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": test})
+          sys.argv = original_argv
+
+          def module(name, role):
+              obj = types.ModuleType(name)
+              obj.__file__ = role
+              sys.modules[name] = obj
+              exec(compile(bodies[role], role, "exec", dont_inherit=True, optimize=0),
+                   obj.__dict__)
+              return obj
+
+          mod = module("exact_first_party_public_push", gate)
+          material = module("exact_first_party_route_material", material_name)
+          route = module("exact_first_party_public_route", route_name)
+          fixture = module("exact_first_party_public_route_test", route_test)
+          fixture.G = mod
+          fixture.M = material
+          fixture.R = route
+          fixture.STATIC = bodies[enrollment]
+          fixture.POLICY = bodies[route_policy]
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.loadTestsFromModule(fixture))
+          assert result.testsRun == 23 and result.wasSuccessful() and not result.skipped
+          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=23 git_execution=NO scanner=NO")
+
+          def write_route(selection):
+              assert selection in ("continue", "skip")
+              assert all(read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)
+                         == bodies[name] for name, pin in paths.items())
+              assert read_role(stock, 128 * 1024 * 1024, 0, False) == stock_raw
+              output = Path(os.environ["GITHUB_OUTPUT"])
+              assert output.is_absolute() and output.is_relative_to(temp)
+              assert output.resolve(strict=True) == output
+              before = output.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+              assert before.st_nlink == 1 and not before.st_mode & 0o022 and before.st_size == 0
+              raw = ("selection=" + selection + "\n").encode("ascii")
+              with os.fdopen(os.open(output, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW), "wb") as stream:
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
+                  assert stream.write(raw) == len(raw)
+                  stream.flush()
+                  after = os.fstat(stream.fileno())
+                  assert (after.st_dev, after.st_ino, after.st_mode, after.st_uid, after.st_nlink) == (
+                      before.st_dev, before.st_ino, before.st_mode, before.st_uid, before.st_nlink)
+                  assert after.st_size == len(raw) and stamp(output.lstat()) == stamp(after)
+              print("CLANG_PUBLIC_PUSH_ROUTE_STOCK_PYTHON version=3.12.3 sha256=" + stock_sha)
+
           if os.environ.get("GITHUB_EVENT_NAME") == "push":
-              mod = types.ModuleType("exact_first_party_public_push")
-              mod.__file__ = gate
-              sys.modules[mod.__name__] = mod
-              exec(compile(bodies[gate], gate, "exec", dont_inherit=True, optimize=0), mod.__dict__)
               try:
-                  result = mod.verify_push(os.environ)
-                  marker = mod.current_push_marker(result)
+                  result = mod.verify_push(os.environ, material_gate=material,
+                                           route_gate=route, static_raw=bodies[enrollment],
+                                           route_raw=bodies[route_policy])
+                  marker = route.marker(result, mod)
               except mod.PushHold as error:
                   print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
                   raise SystemExit(78) from None
               print(marker)
+              write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
           else:
               assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
               print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
+              write_route("continue")
           PY
+      - name: Set exact Python runtime
+        if: steps.route.outputs.selection == 'continue'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          check-latest: false
       - name: Verify source and synthetic known-case report guards
+        if: steps.route.outputs.selection == 'continue'
         shell: bash
         run: |
           set -euo pipefail
@@ -213,6 +294,7 @@ jobs:
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
       - name: Verify pure immutable native material manifest controls
+        if: steps.route.outputs.selection == 'continue'
         shell: bash
         run: |
           set -euo pipefail
@@ -256,6 +338,7 @@ jobs:
           print("CLANG_FS_L0_MATERIAL_PURE_V2 tests=22 git_execution=NO configure=NO analysis=NO")
           PY
       - name: Verify the exact L0 source and synthetic guard
+        if: steps.route.outputs.selection == 'continue'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
@@ -278,7 +361,7 @@ jobs:
                {"__name__": "__main__", "__file__": str(p)})
           PY
       - name: Verify synthetic selected dependency and analyzer report boundaries
-        if: github.event_name == 'push' || inputs.analysis_selection != 'off'
+        if: steps.route.outputs.selection == 'continue' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
         shell: bash
         run: |
           set -euo pipefail
@@ -310,6 +393,7 @@ jobs:
                    {"__name__": "__main__", "__file__": name})
           PY
       - name: Verify publisher attestation and run six exact known cases including nested headers
+        if: steps.route.outputs.selection == 'continue'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -329,6 +413,7 @@ jobs:
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
       - name: Observe actual exact FS L0 CMake and compile-command configuration
+        if: steps.route.outputs.selection == 'continue'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
@@ -347,7 +432,7 @@ jobs:
                {"__name__": "__main__", "__file__": str(p)})
           PY
       - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports
-        if: github.event_name == 'push' || inputs.analysis_selection != 'off'
+        if: steps.route.outputs.selection == 'continue' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
         timeout-minutes: 100
         shell: bash
         env:
@@ -370,7 +455,8 @@ jobs:
       - name: Project only completed owner manual pilot first-party findings
         id: selected_sarif
         if: >-
-          ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+          ${{ steps.route.outputs.selection == 'continue' &&
+              github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
               github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
         timeout-minutes: 5
         shell: bash
@@ -521,7 +607,8 @@ jobs:
           PY
       - name: Upload the sole completed selected first-party third-party SARIF
         if: >-
-          ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
+          ${{ steps.route.outputs.selection == 'continue' &&
+              github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
               github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
               steps.selected_sarif.outcome == 'success' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7 MIT wrapper only
