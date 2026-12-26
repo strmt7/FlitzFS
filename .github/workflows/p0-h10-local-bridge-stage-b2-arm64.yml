@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_b2_arm64.ps1',61294,'e30145b1a7eb83d6134c4bd0957594ab5f34691f02fd562d554836953e06d813',62268,'efe9cd7e7df438fc34136da49735b1e7748bba6072c112438af9ec91b580d5b5'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'9288e1f56dafaa565ebbdf9f37d7d6f50a8976ef5a67e5416302466f78348bc3',58756,'23bb3f5d013d9607f4553d27be09e97d71b258aae2754d2a58a0c6a46f546e62'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'2aad7ce7eb080159662ff2ccd4f6166c51ae548ec0f0090776d6edb66c801cbc',58756,'2ef6b4585a1c172df31f2a946938025c91e4bd3aad5ac2c9b12e13bf48d8e91a'),
             @('tools\ci\prepare_hosted_h10_b2_arm64_cmake.py',11868,'76ffe6aee1bb918b7b4553774a4a18ad6094b1b7978ca9b9d6e9cedd882cf4a8',12095,'d6907649b96d9472b44ac7aa4ea41ad8bfbfa91eac7c07b1de348999b530ff02'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
@@ -137,7 +137,7 @@ jobs:
             @('tests\h10_transfer_stage_b2_fixture.cpp',50875,'55e58acf9dea1478fa0178133c8cb6f8c509d7264c5c9fcba648310dae367e47',51695,'bb6217ef1ab43c6bda115b5d9e3dedf549522fa756db4694370b49e36f4216b3'),
             @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
             @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
-            @('tests\h10_transfer_stage_b2_transport.hpp',24731,'8c2860c489b164716b4b89a5fa844355c2c03bc825cccb5f22401bebff557112',25155,'30f08a24423192beb9bb50dd1385bf506574abba95a77162c6b6069b96e7280c'),
+            @('tests\h10_transfer_stage_b2_transport.hpp',24728,'c76999b798e8fa86d70a03b1c849c56163348976878448b8114e14de1d903848',25152,'5b9342622b44bdc9777e41b7dc6c7f27983ad1dcd86e8b0fa85ed8d3e8315529'),
             @('tests\h10b2\CMakeLists.txt',4902,'0996e4cd2acac8943c594e3424a984dbba011381b1db67e7b8b841e00c661b37',4996,'14afb796c210db77555a6ae4ef0cb31665aa697ba7fe037a9a596012e29272c8'),
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
             @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),

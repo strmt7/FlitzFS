@@ -190,7 +190,7 @@ inline std::optional<Envelope> decode(const Packet& p) {
   if(a::read_le(p,8,4)!=1||a::read_le(p,16,4)!=p.size()||
       (role!=static_cast<std::uint32_t>(Role::authority)&&role!=static_cast<std::uint32_t>(Role::terminal)))return {};
   auto backing=get_text(p,paths_at,a::read_le(p,872,4));
-  auto stage=a::get_text(p,paths_at+512,a::read_le(p,876,4));
+  auto stage=get_text(p,paths_at+512,a::read_le(p,876,4));
   if(!backing||!stage)return {};
   const auto u=[&](std::size_t off){return a::read_le(p,off,8);};
   const auto d=[&](std::size_t off){return static_cast<std::uint32_t>(a::read_le(p,off,4));};
