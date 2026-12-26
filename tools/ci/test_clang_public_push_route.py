@@ -119,9 +119,20 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_common_store_preflight(self):
+    def historical_private_msix_stock(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        doc["rows"] = [row for row in doc["rows"] if row[0] != ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml"]
+        doc["transition"] = {
+            "before_shape_sha256": "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f",
+            "current_shape_sha256": "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5",
+            "added": [".github/workflows/private-msix-stock-x64-metadata.yml"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_common_store_preflight(self):
+        doc, static = self.historical_private_msix_stock()
         doc["rows"] = [row for row in doc["rows"] if row[0] != ".github/workflows/private-msix-stock-x64-metadata.yml"]
         doc["transition"] = {
             "before_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
@@ -686,12 +697,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2049)
+        self.assertEqual(len(rows), 2050)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1295)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1296)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1440,10 +1451,37 @@ class RouteTests(unittest.TestCase):
     def test_exact_private_msix_stock_metadata_route_transition(self):
         prior_doc, prior_static = self.historical_common_store_preflight()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_private_msix_stock()
+        base = leaves_for(doc, static)
         expected = ".github/workflows/private-msix-stock-x64-metadata.yml"
+        self.assertEqual(doc["transition"]["added"], [expected])
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 3, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [expected])
+        roles = {path: role for path, _, role in doc["rows"]}
+        self.assertEqual(roles[expected], "OTHER_SELECTED")
+        changed = dict(base)
+        changed_path(changed, expected)
+        change = self.classify(changed, base, doc, static_raw=encode(static))
+        self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[expected, "OTHER_SELECTED"]]))
+        incomplete = dict(current)
+        del incomplete[expected]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
+
+    def test_exact_c4e_b2a_inert_stock_route_transition(self):
+        prior_doc, prior_static = self.historical_private_msix_stock()
+        before = leaves_for(prior_doc, prior_static)
+        expected = ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml"
         self.assertEqual(self.doc["transition"]["added"], [expected])
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5")
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916")
         self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
         self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
         current = self.content_change(self.policy_role, "LICENSING.md")

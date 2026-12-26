@@ -18,8 +18,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(36827,"243065958c77493f4a617c8a9e3d33d9f165c381aed7a1c45abdabcc8cb68bf0"),
-    "clang_known_calibration.py":(41810,"c064ac2645b41cff83f671d87f3f52cb3aceeb15b1c0d62cbce88956c91e2b4d"),
+    "clang_fs_l0_configure.py":(36827,"caf19205a164bd04212a7ae692280b9a0e365b22f828f64c72d7a5de6251cdf5"),
+    "clang_known_calibration.py":(41810,"6a0f6290a5817f1afc572654daef8cf01cfa775a2dafc74b3af084718dbb8b19"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -32,7 +32,7 @@ PINS={
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
-    "clang_public_push_route_policy.json":(214658,"b6a0aa4d625e68e9044d9636fc5931d4f3d3e94af2b434a06ac8c289d31b9df9"),
+    "clang_public_push_route_policy.json":(214813,"26df345b676e0b17c50cd884da3d0af3a475ed414d5e796410ab7a6d4d3b3e23"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(23303,"43a944cc0adbf7eac64118b7399da3e5e86a656892414ce185dfa2b3d786de5b"),
     "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),

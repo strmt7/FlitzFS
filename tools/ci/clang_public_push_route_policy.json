@@ -157,6 +157,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-carrier-seed-export-push.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10248,10 +10253,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f",
-    "current_shape_sha256": "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5",
+    "before_shape_sha256": "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5",
+    "current_shape_sha256": "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916",
     "added": [
-      ".github/workflows/private-msix-stock-x64-metadata.yml"
+      ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml"
     ],
     "removed": [],
     "mode_changes": []
