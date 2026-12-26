@@ -82,13 +82,13 @@ struct Seal {
 constexpr std::uint32_t forbidden_attributes=0x1U|0x10U|0x40U|0x200U|0x400U|0x800U|
     0x1000U|0x4000U|0x10000U|0x40000U|0x400000U;
 constexpr bool seal_admitted(const Seal& s)noexcept {
-  const auto small=[](std::uint32_t n){return power2(n)&&n<=4096U;};
+  const auto small_unit=[](std::uint32_t n){return power2(n)&&n<=4096U;};
   return positive_time(s.written)&&positive_time(s.changed)&&s.extent&&s.extent<=raw_cap&&
       s.attributes&&!(s.attributes&forbidden_attributes)&&(s.event_closes==1||s.event_closes==2)&&
       s.parent_closed&&s.backing_closed&&s.flush_persists&&!s.isolated_range&&!s.isolated_tail&&
       !s.removable&&!s.sparse&&s.capacity&&s.capacity<=capacity_cap&&s.extent<=s.capacity&&
-      s.maximum_extent>=s.capacity&&power2(s.allocation_unit)&&small(s.logical_sector)&&
-      small(s.atomicity)&&s.performance&&small(s.effective_atomicity)&&
+      s.maximum_extent>=s.capacity&&power2(s.allocation_unit)&&small_unit(s.logical_sector)&&
+      small_unit(s.atomicity)&&s.performance&&small_unit(s.effective_atomicity)&&
       (s.alignment_flags&~3U)==0&&s.profile_failure_unit==4096&&s.contract_failure_unit==4096&&
       nonzero(s.image)&&s.inode&&s.sequence&&s.generation>1&&s.data_bytes>=4ULL*1024*1024&&
       s.data_bytes<=logical_cap&&s.data_bytes%512==0&&nonzero(s.footer)&&nonzero(s.raw)&&

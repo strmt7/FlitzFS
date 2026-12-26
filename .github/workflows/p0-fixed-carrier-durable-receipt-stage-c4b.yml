@@ -103,9 +103,9 @@ jobs:
             @('src\windows\fixed_carrier_worker_transport.hpp',38103,'c37299a884ede50c89968e3aa23540df7abb742dac1cca9ccb8b33f589eaf288',38846,'8fe630a206f4c5adb9afa4ea6c9ff1d2bbf5f6ff174ee223e92c86790f32cf44'),
             @('src\windows\positioned_file_io.hpp',4097,'d457f9761beb350a96c494ef5c0717f768227045af92b563f15ed90e929ebb2b',4197,'b43edeaa60586cf39647aad4397dad4fd1d894f3c53268dfaa6fb9ac8ef1146e'),
             @('tests\blake3_vectors.hpp',2840,'84e2f578b1a057d94e4c9abe0c6e0eeb565c22c3d3e1901045e49bfec78bf3bd',2883,'8cb071deb3a601ecfb193461502684ce1b6700ece4d0a5cc4f273b7806e92f2c'),
-            @('tests\h10_c4_durable_receipt.hpp',20402,'007618112bbc1dcd2af442fea2c6cac30ffadd9f5c49ca238c87beb563be2087',20752,'f2930908b545693ccc2e1f0e8c6355824d500de5c5f46a1f90621e42305907ff'),
+            @('tests\h10_c4_durable_receipt.hpp',20422,'04b7355838b342479d32cef6aec2c6cafc65e85d23887b3231fbecb422f268ec',20772,'28753fd4b441b760f8a62997127376b5f93ccfe06aa8e09f5275e1032f5a9bd5'),
             @('tests\h10_c4b_journal_transport.hpp',10061,'7b5b71e7e3e0be8e7f2200b51c77aeb01cb056777de9ec0073d69708aa1069aa',10234,'203da447290d2ea1d2d5a79f0e1a49c2f138615ab170051fc9b017ea391425d3'),
-            @('tests\h10_c4b_native_journal.hpp',37063,'5a7fa6850c67702f8f10efbe263ba5de1d8d8175de3d11e41184f8620b751494',37691,'bf8fc35c64cc6370e48ae4301ee0c007fb5fa7c3c794d5dbc3720a16fad2f0df'),
+            @('tests\h10_c4b_native_journal.hpp',38566,'9d75c6e4862bc800099fc3616ec67e5a2de136653e5d00805bcd1adc705aaa4f',39226,'3178e0db43dd74ac5dcc15dbeba8b0135d247a29e232c0b57e9d52bdedab4151'),
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
             @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
             @('tests\h10c4b\CMakeLists.txt',3957,'57cc662b0ed10b06162b66df39391fbbe7098245f399414d440a83f9a3d0a6b9',4033,'cb4e8d93cc410d29f58b2beb9243dfc86bb0cb11b24496dab8c63f30bd5f1b87'),
@@ -122,7 +122,7 @@ jobs:
             @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
             @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
-            @('tools\ci\qualify_hosted_durable_receipt_stage_c4b.py',61287,'009e7345828670da869425c4872a0be36483dd88b56e3aff6b09cbb7027ec433',62057,'6d34f90f59124109e0ddd1c7b6a1ec90831dd392e3c14e4f9a75e49a6750d5b7'),
+            @('tools\ci\qualify_hosted_durable_receipt_stage_c4b.py',61287,'c26182af03716085bb503907847a348c4017354e269fc4cd9a5dd9c4ce709e7d',62057,'3f3a7a9fbfd73f66c25b13922a44a7cb8588787412e54421af076009c4e7e426'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
           foreach ($pin in $pins) {
