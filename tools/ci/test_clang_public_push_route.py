@@ -119,9 +119,32 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_b2a_inert_stock(self):
+    def historical_common_ui105(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = {
+            "tools/ci/flitz_source_policy_v2.py",
+            "tools/ci/test_flitz_source_policy_v2.py",
+            "tools/flitzfs_private_msix_assets.py",
+            "tools/flitzfs_private_msix_prepack.py",
+            "tools/flitzfs_private_msix_readback.py",
+            "tools/test_flitzfs_private_msix_prepack.py",
+            "tools/test_flitzfs_private_msix_readback.py",
+        }
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916",
+            "current_shape_sha256": "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650",
+            "added": [
+                "tools/ci/flitz_store_ui_selector.py",
+                "tools/ci/test_flitz_store_ui_selector.py",
+            ],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_b2a_inert_stock(self):
+        doc, static = self.historical_common_ui105()
         paths = {"tools/ci/flitz_store_ui_selector.py", "tools/ci/test_flitz_store_ui_selector.py"}
         doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
         doc["transition"] = {
@@ -709,12 +732,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2052)
+        self.assertEqual(len(rows), 2059)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1298)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1305)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1517,6 +1540,8 @@ class RouteTests(unittest.TestCase):
     def test_exact_common_store_ui_and_lint_route_transition(self):
         prior_doc, prior_static = self.historical_b2a_inert_stock()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_common_ui105()
+        base = leaves_for(doc, static)
         expected = [
             "tools/ci/flitz_store_ui_selector.py",
             "tools/ci/test_flitz_store_ui_selector.py",
@@ -1529,19 +1554,53 @@ class RouteTests(unittest.TestCase):
             "tools/ci/test_flitz_store_preflight.py",
             "tools/ci/test_flitz_store_preflight_hosted.py",
         ]
-        self.assertEqual(self.doc["transition"]["added"], expected)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", *existing)
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["added"], expected)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md", *existing):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 10, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
-        roles = {path: role for path, _, role in self.doc["rows"]}
+        roles = {path: role for path, _, role in doc["rows"]}
         for path in existing:
             self.assertEqual(roles[path], "OTHER_SELECTED")
             self.assertIn([path, "OTHER_SELECTED"], result["roster"])
+        for path in expected:
+            self.assertEqual(roles[path], "OTHER_SELECTED")
+            changed = dict(base)
+            changed_path(changed, path)
+            change = self.classify(changed, base, doc, static_raw=encode(static))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
+
+    def test_exact_common_m1_and_private_msix_structural_source_transition(self):
+        prior_doc, prior_static = self.historical_common_ui105()
+        before = leaves_for(prior_doc, prior_static)
+        expected = [
+            "tools/ci/flitz_source_policy_v2.py",
+            "tools/ci/test_flitz_source_policy_v2.py",
+            "tools/flitzfs_private_msix_assets.py",
+            "tools/flitzfs_private_msix_prepack.py",
+            "tools/flitzfs_private_msix_readback.py",
+            "tools/test_flitzfs_private_msix_prepack.py",
+            "tools/test_flitzfs_private_msix_readback.py",
+        ]
+        self.assertEqual(self.doc["transition"]["added"], expected)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "e7a7cfa4f3b567fa46e38631347825dd49cdbf5cd24894d355f2681a036afae5")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 9, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {path: role for path, _, role in self.doc["rows"]}
         for path in expected:
             self.assertEqual(roles[path], "OTHER_SELECTED")
             change = self.classify(self.content_change(path))

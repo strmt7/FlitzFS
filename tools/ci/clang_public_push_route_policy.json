@@ -9112,6 +9112,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_source_policy_v2.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_store_audit_contract.py",
       "100644",
       "OTHER_SELECTED"
@@ -9515,6 +9520,11 @@
       "tools/ci/test_flitz_selected_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_source_policy_v2.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_flitz_store_audit_policy.py",
@@ -10222,7 +10232,22 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/flitzfs_private_msix_assets.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/flitzfs_private_msix_fixture.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/flitzfs_private_msix_prepack.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/flitzfs_private_msix_readback.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10238,6 +10263,16 @@
     ],
     [
       "tools/test_flitzfs_private_msix_fixture.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/test_flitzfs_private_msix_prepack.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/test_flitzfs_private_msix_readback.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10263,11 +10298,16 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916",
-    "current_shape_sha256": "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650",
+    "before_shape_sha256": "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650",
+    "current_shape_sha256": "e7a7cfa4f3b567fa46e38631347825dd49cdbf5cd24894d355f2681a036afae5",
     "added": [
-      "tools/ci/flitz_store_ui_selector.py",
-      "tools/ci/test_flitz_store_ui_selector.py"
+      "tools/ci/flitz_source_policy_v2.py",
+      "tools/ci/test_flitz_source_policy_v2.py",
+      "tools/flitzfs_private_msix_assets.py",
+      "tools/flitzfs_private_msix_prepack.py",
+      "tools/flitzfs_private_msix_readback.py",
+      "tools/test_flitzfs_private_msix_prepack.py",
+      "tools/test_flitzfs_private_msix_readback.py"
     ],
     "removed": [],
     "mode_changes": []
