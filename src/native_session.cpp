@@ -495,10 +495,10 @@ struct NativeFileSession::Impl {
           if(result.write_bytes_upper_bound)maintenance->coherence.emplace(catalog.snapshot());
         }
       };
-      std::size_t previous_count=0;
-      for(const auto count:{postings.size(),numeric_count,earlier_count}) {
-        if(count==previous_count)continue;
-        previous_count=count;
+      const std::array candidates{postings.size(),numeric_count,earlier_count};
+      for(std::size_t i=0;i<candidates.size();++i) {
+        const auto count=candidates[i];
+        if(!detail::distinct_coherence_offer_count(candidates,i))continue;
         try{publish(std::span(postings).first(count));break;}
         catch(const PagedStoreCapacityError&) {
           // Remove optional rows only after a clean refusal, before credit or

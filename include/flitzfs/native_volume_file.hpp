@@ -58,6 +58,8 @@ class NativeVolumeFile final {
  public:
   class RecoveryFile final {
    public:
+    /// Construct an empty recovery handle without acquiring a backing or checkpoint.
+    RecoveryFile() noexcept;
     /// Transfer the retained backing and selected checkpoint.
     /// @param[in,out] other Source handle, left empty after the move.
     RecoveryFile(RecoveryFile&& other) noexcept;
@@ -66,14 +68,17 @@ class NativeVolumeFile final {
     /// @return This handle.
     RecoveryFile& operator=(RecoveryFile&& other) noexcept;
     ~RecoveryFile();
+    /// @return Whether this handle owns no selected checkpoint or backing pin.
+    /// A valid recovery handle for a zero-length file is not empty.
+    [[nodiscard]] bool empty() const noexcept;
     /// @return Borrowed file identity and metadata, valid while this handle owns the selected entry.
-    /// @throws NativeFsError When the handle is empty after a move.
+    /// @throws NativeFsError When the handle is empty.
     const NativeFileInfo& entry() const;
     /// Read and verify the requested bytes through the retained CPU snapshot.
     /// @param[in] offset Logical file byte offset.
     /// @param[in] bytes Requested byte count, at most kNativeMaxReadBytes.
     /// @return Owned bytes through the end of the file, possibly empty.
-    /// @throws NativeFsError For invalid or unsupported reads or failed dependency verification.
+    /// @throws NativeFsError For an empty handle, invalid or unsupported reads, or failed dependency verification.
     std::vector<std::byte> read(std::uint64_t offset,std::uint32_t bytes) const;
     /// Recheck the retained backing, packed allocation, selector and image checkpoint.
     /// Call after reading and before reporting a recovered output as complete.

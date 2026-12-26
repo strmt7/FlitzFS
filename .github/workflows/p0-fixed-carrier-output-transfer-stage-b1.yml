@@ -118,7 +118,7 @@ jobs:
             @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
             @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
-            @('tools\ci\qualify_hosted_output_transfer_stage_b1.py',62754,'ef687e0608f2763d5abc499fbf36966c93579630739df61b4c82662af3eb6e5d',63562,'7c71f7fd5536b0d3a520f262ef2f4a7615c6339dc42a04820510ea829a367c70'),
+            @('tools\ci\qualify_hosted_output_transfer_stage_b1.py',62754,'d0ad435efbd51400bc72025a4a1fc9aa6470fe8738dd0a95a8d92c1b3b5372d4',63562,'9e0035599c51337a248963aa1b86ff754f43410fe182555c3d340d3669c25bff'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
           foreach ($pin in $pins) {

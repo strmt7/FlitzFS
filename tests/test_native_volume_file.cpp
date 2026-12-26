@@ -32,6 +32,8 @@
 #include <iostream>
 #include <set>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 namespace {
 using namespace flitzfs;
@@ -5580,6 +5582,11 @@ void dense_reclaim_growth_forecast() {
 
 void selected_file_recovery(bool healthy_moves_only=false) {
   using Scope=NativeRecoveryScope;
+  using Recovery=NativeVolumeFile::RecoveryFile;
+  static_assert(std::is_nothrow_default_constructible_v<Recovery> &&
+      std::is_nothrow_move_constructible_v<Recovery> && std::is_nothrow_move_assignable_v<Recovery> &&
+      !std::is_copy_constructible_v<Recovery> && !std::is_copy_assignable_v<Recovery> &&
+      noexcept(std::declval<const Recovery&>().empty()));
   const auto prefix=data(3119,718);
   const auto suffix=data(701,580);
   const auto unrelated=data(13517,921);
@@ -5644,15 +5651,21 @@ void selected_file_recovery(bool healthy_moves_only=false) {
           try{action();}catch(const NativeFsError& error){refused=error.code()==NativeFsErrorCode::invalid_operation;}
           require(refused,message);
         };
-        const auto moved_from=[&](const NativeVolumeFile::RecoveryFile& file) {
-          invalid([&]{(void)file.entry();},"moved-from recovery retained its entry");
-          invalid([&]{(void)file.read(0,1);},"moved-from recovery retained read access");
-          invalid([&]{file.verify_source();},"moved-from recovery retained source verification");
+        const auto io_counts=[&] {
+          return std::array<std::uint64_t,8>{initial->read_calls,initial->read_bytes,initial->writes,initial->flushes,
+              advanced->read_calls,advanced->read_bytes,advanced->writes,advanced->flushes};
         };
+        const auto before_empty=io_counts();
+        const Recovery empty_reader;
+        require(empty_reader.empty(),"default recovery handle owns a checkpoint");
+        invalid([&]{(void)empty_reader.entry();},"empty recovery retained its entry");
+        invalid([&]{(void)empty_reader.read(0,1);},"empty recovery retained read access");
+        invalid([&]{empty_reader.verify_source();},"empty recovery retained source verification");
+        require(empty_reader.empty() && io_counts()==before_empty,"empty recovery refusal reached a healthy backing");
         {
           auto original=NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);
           auto moved=std::move(original);
-          moved_from(original);
+          require(original.empty() && !moved.empty(),"move construction did not transfer recovery ownership");
           check(moved);
           invalid([&]{(void)NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);},
               "move construction lost the selected recovery lease");
@@ -5662,7 +5675,7 @@ void selected_file_recovery(bool healthy_moves_only=false) {
               assigned.read(0,static_cast<std::uint32_t>(later_bytes.size()))==later_bytes,
               "replacement reader did not begin with the other valid entry");
           assigned=std::move(moved);
-          moved_from(moved);
+          require(moved.empty() && !assigned.empty(),"move assignment did not transfer recovery ownership");
           check(assigned);
           invalid([&]{(void)NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);},
               "move assignment lost the selected recovery lease");

@@ -1,9 +1,12 @@
 #include "flitzfs/native_session.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_security_fixture.hpp"
+#include "../src/native_maintenance_source.hpp"
 #include <iostream>
 #include <optional>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 using namespace flitzfs;
@@ -31,6 +34,64 @@ NativeFileSession seeded(std::shared_ptr<Ram> ram,StoreCompressionMode mode,
 }
 void finish(NativeFileSession& session,const NativeFileHandle& handle) {
   session.cleanup(handle,false);session.close(handle);
+}
+void coherence_offer_sequence_parity() {
+  using Counts=std::array<std::size_t,3>;
+  // Independent historical mutable filter, retained only as a pure oracle.
+  const auto historical=[](const Counts& counts) {
+    std::vector<std::size_t> attempted;
+    std::size_t previous=0;
+    for(const auto count:counts) {
+      if(count==previous)continue;
+      previous=count;
+      attempted.push_back(count);
+    }
+    return attempted;
+  };
+  const auto selected=[](const Counts& counts) {
+    std::vector<std::size_t> attempted;
+    for(std::size_t i=0;i<counts.size();++i)
+      if(detail::distinct_coherence_offer_count(counts,i))attempted.push_back(counts[i]);
+    return attempted;
+  };
+  unsigned triples=0,outcomes=0;
+  for(std::size_t full=0;full<=8;++full)
+    for(std::size_t numeric=0;numeric<=full;++numeric)
+      for(std::size_t earlier=0;earlier<=numeric;++earlier) {
+        const Counts counts{full,numeric,earlier};
+        require(historical(counts)==selected(counts),"coherence distinct offer sequence changed");
+        ++triples;
+      }
+  require(!detail::distinct_coherence_offer_count(Counts{3,2,1},3),
+      "coherence offer out-of-range index accepted");
+  enum class End { exhausted, published, capacity_refused, other_failure };
+  // Each plan supplies a result for each actual attempted offer: success,
+  // clean capacity refusal, dirty capacity refusal, or non-capacity failure.
+  const auto run=[](const std::vector<std::size_t>& candidates,std::size_t earlier,unsigned plan) {
+    std::vector<std::size_t> attempted;
+    End end=End::exhausted;
+    for(const auto count:candidates) {
+      attempted.push_back(count);
+      const auto outcome=plan%4U;
+      plan/=4U;
+      if(outcome==0) {end=End::published;break;}
+      if(outcome==3) {end=End::other_failure;break;}
+      if(outcome==2 || !earlier || count==earlier) {end=End::capacity_refused;break;}
+    }
+    return std::pair{attempted,end};
+  };
+  for(std::size_t full=0;full<=4;++full)
+    for(std::size_t numeric=0;numeric<=full;++numeric)
+      for(std::size_t earlier=0;earlier<=numeric;++earlier) {
+        const Counts counts{full,numeric,earlier};
+        for(unsigned plan=0;plan<64;++plan) {
+          require(run(historical(counts),earlier,plan)==run(selected(counts),earlier,plan),
+              "coherence offer terminal/refusal sequence changed");
+          ++outcomes;
+        }
+      }
+  require(triples==165 && outcomes==2240,"coherence offer parity census changed");
+  std::cout<<"COHERENCE_OFFER_SEQUENCE triples=165 outcome_plans=2240 out_of_range=1 pure=YES\n";
 }
 void normal(StoreCompressionMode mode) {
   auto ram=std::make_shared<Ram>();auto writer=fresh(ram,mode);const auto original=data(65530,121);
@@ -452,6 +513,7 @@ int main(int argc,char** argv){try {
   if(argc!=2)throw std::runtime_error("explicit bounded native context group required");
   const std::string_view group(argv[1]);
   if(group=="--invariants") {
+    coherence_offer_sequence_parity();
     for(auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic}) {
       normal(mode);disposition_and_latches(mode);identity_permissions_and_capacity(mode);protocol_fencing(mode);
       latest_acknowledgement_repair(mode);

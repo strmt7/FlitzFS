@@ -2745,12 +2745,14 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     target_extent=image->extent();
   }
 };
+PagedObjectStoreWriter::Rewrite::Rewrite() noexcept=default;
 PagedObjectStoreWriter::Rewrite::Rewrite(std::unique_ptr<Impl> value) noexcept:impl_(std::move(value)){}
 PagedObjectStoreWriter::Rewrite::Rewrite(Rewrite&&) noexcept=default;
 PagedObjectStoreWriter::Rewrite& PagedObjectStoreWriter::Rewrite::operator=(Rewrite&&) noexcept=default;
 PagedObjectStoreWriter::Rewrite::~Rewrite()=default;
+bool PagedObjectStoreWriter::Rewrite::empty() const noexcept {return !impl_;}
 bool PagedObjectStoreWriter::Rewrite::matches(const PagedObjectStoreWriter& writer) const noexcept {
-  return impl_ && !writer.poisoned() && impl_->owner.lock()==writer.impl_->owner && impl_->compatible(writer.impl_->state);
+  return !empty() && !writer.poisoned() && impl_->owner.lock()==writer.impl_->owner && impl_->compatible(writer.impl_->state);
 }
 bool PagedObjectStoreWriter::Rewrite::ready_for(const PagedObjectStoreWriter& writer) const noexcept {
   return matches(writer) && impl_->phase==PagedRewritePhase::ready && same(impl_->original,writer.impl_->state);
@@ -2766,9 +2768,9 @@ StoreIdentity PagedObjectStoreWriter::Rewrite::identity() const noexcept {return
 bool PagedObjectStoreWriter::Rewrite::replaces_native_root() const noexcept {return impl_ && !impl_->replacement.empty();}
 bool PagedObjectStoreWriter::Rewrite::packs_short_inodes() const noexcept {return impl_ && bool(impl_->projection);}
 PagedRewriteProgress PagedObjectStoreWriter::Rewrite::progress() const noexcept {
-  return impl_?PagedRewriteProgress{impl_->phase,impl_->original.root.count,impl_->completed,impl_->write_bound,
+  return empty()?PagedRewriteProgress{}:PagedRewriteProgress{impl_->phase,impl_->original.root.count,impl_->completed,impl_->write_bound,
       impl_->build.next.id,impl_->cold_codec_trials,impl_->cold_no_gain_reused,impl_->cold_recipe_attempts,
-      impl_->cold_recipe_reused}:PagedRewriteProgress{};
+      impl_->cold_recipe_reused};
 }
 bool PagedObjectStoreWriter::Rewrite::advance(const PagedObjectStoreWriter& writer) {
   if(!matches(writer)) {impl_.reset();fail("staged rebuild source owner/generation is stale");}
