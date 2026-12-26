@@ -147,28 +147,48 @@ def _exact_shape(value: object, fields: set[str], why: str) -> dict:
     return value
 
 
+# Each reviewed literal activates exactly one further configuration authority.
+# No schema parsing, inferred future version or independent suffix lists.
+_STATIC_SCHEMA_ADDITIONS = (
+    ("flitz-fs-clang-l0-material-enrollment-v2", None),
+    ("flitz-fs-clang-l0-material-enrollment-v3", "configured_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v4", "header_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v5", "standalone_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v6", "worker_transport_header_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v7", "aead_structural_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v8", "bridge_header_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v9", "h10_stage_a_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v10", "h10_stage_b1_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v11", "h10_stage_b2_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v12", "h10_stage_c1_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v13", "h10_stage_c2_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v14", "h10_stage_c3_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v15", "h10_stage_c4b_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v16", "h10_stage_c4c_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v17", "h10_stage_c4d_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v18", "h10_stage_c4e_a1_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v19", "h10_stage_c4e_b1_additions"),
+)
+
+
+def _static_schema_authority(schema: object) -> frozenset[str] | None:
+    if type(schema) is not str:
+        return None
+    active = frozenset()
+    for name, addition in _STATIC_SCHEMA_ADDITIONS:
+        if addition is not None:
+            active = active | {addition}
+        if schema == name:
+            return active
+    return None
+
+
 def validate_static(doc: dict) -> dict:
     """Return exact reviewed static rosters; body hashes are not current authority."""
     _exact_shape(doc, {"schema", "material", "conventional", "cmake",
                        "excluded", "fixed", "configuration"}, "static policy shape")
-    need(doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v2",
-                           "flitz-fs-clang-l0-material-enrollment-v3",
-                           "flitz-fs-clang-l0-material-enrollment-v4",
-                           "flitz-fs-clang-l0-material-enrollment-v5",
-                           "flitz-fs-clang-l0-material-enrollment-v6",
-                           "flitz-fs-clang-l0-material-enrollment-v7",
-                           "flitz-fs-clang-l0-material-enrollment-v8",
-                           "flitz-fs-clang-l0-material-enrollment-v9",
-                           "flitz-fs-clang-l0-material-enrollment-v10",
-                           "flitz-fs-clang-l0-material-enrollment-v11",
-                           "flitz-fs-clang-l0-material-enrollment-v12",
-                           "flitz-fs-clang-l0-material-enrollment-v13",
-                           "flitz-fs-clang-l0-material-enrollment-v14",
-                           "flitz-fs-clang-l0-material-enrollment-v15",
-                           "flitz-fs-clang-l0-material-enrollment-v16",
-                           "flitz-fs-clang-l0-material-enrollment-v17",
-                           "flitz-fs-clang-l0-material-enrollment-v18",
-                           "flitz-fs-clang-l0-material-enrollment-v19")
+    authority = _static_schema_authority(doc["schema"])
+    need(authority is not None
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -232,177 +252,24 @@ def validate_static(doc: dict) -> dict:
          and set(fixed) == {p for p, r in material.items() if r[2] == "fixed-body"},
          "static fixed closure")
     pin_names = {"reference_sha256", "options_sha256", "selection_sha256"}
-    provision = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v3",
-                                  "flitz-fs-clang-l0-material-enrollment-v4",
-                                  "flitz-fs-clang-l0-material-enrollment-v5",
-                                  "flitz-fs-clang-l0-material-enrollment-v6",
-                                  "flitz-fs-clang-l0-material-enrollment-v7",
-                                  "flitz-fs-clang-l0-material-enrollment-v8",
-                                  "flitz-fs-clang-l0-material-enrollment-v9",
-                                  "flitz-fs-clang-l0-material-enrollment-v10",
-                                  "flitz-fs-clang-l0-material-enrollment-v11",
-                                  "flitz-fs-clang-l0-material-enrollment-v12",
-                                  "flitz-fs-clang-l0-material-enrollment-v13",
-                                  "flitz-fs-clang-l0-material-enrollment-v14",
-                                  "flitz-fs-clang-l0-material-enrollment-v15",
-                                  "flitz-fs-clang-l0-material-enrollment-v16",
-                                  "flitz-fs-clang-l0-material-enrollment-v17",
-                                  "flitz-fs-clang-l0-material-enrollment-v18",
-                                  "flitz-fs-clang-l0-material-enrollment-v19")
-    h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
-                                "flitz-fs-clang-l0-material-enrollment-v5",
-                                "flitz-fs-clang-l0-material-enrollment-v6",
-                                "flitz-fs-clang-l0-material-enrollment-v7",
-                                "flitz-fs-clang-l0-material-enrollment-v8",
-                                "flitz-fs-clang-l0-material-enrollment-v9",
-                                "flitz-fs-clang-l0-material-enrollment-v10",
-                                "flitz-fs-clang-l0-material-enrollment-v11",
-                                "flitz-fs-clang-l0-material-enrollment-v12",
-                                "flitz-fs-clang-l0-material-enrollment-v13",
-                                "flitz-fs-clang-l0-material-enrollment-v14",
-                                "flitz-fs-clang-l0-material-enrollment-v15",
-                                "flitz-fs-clang-l0-material-enrollment-v16",
-                                "flitz-fs-clang-l0-material-enrollment-v17",
-                                "flitz-fs-clang-l0-material-enrollment-v18",
-                                "flitz-fs-clang-l0-material-enrollment-v19")
-    standalone = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v5",
-                                  "flitz-fs-clang-l0-material-enrollment-v6",
-                                  "flitz-fs-clang-l0-material-enrollment-v7",
-                                  "flitz-fs-clang-l0-material-enrollment-v8",
-                                  "flitz-fs-clang-l0-material-enrollment-v9",
-                                  "flitz-fs-clang-l0-material-enrollment-v10",
-                                  "flitz-fs-clang-l0-material-enrollment-v11",
-                                  "flitz-fs-clang-l0-material-enrollment-v12",
-                                  "flitz-fs-clang-l0-material-enrollment-v13",
-                                  "flitz-fs-clang-l0-material-enrollment-v14",
-                                  "flitz-fs-clang-l0-material-enrollment-v15",
-                                  "flitz-fs-clang-l0-material-enrollment-v16",
-                                  "flitz-fs-clang-l0-material-enrollment-v17",
-                                  "flitz-fs-clang-l0-material-enrollment-v18",
-                                  "flitz-fs-clang-l0-material-enrollment-v19")
-    worker_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v6",
-                                      "flitz-fs-clang-l0-material-enrollment-v7",
-                                      "flitz-fs-clang-l0-material-enrollment-v8",
-                                      "flitz-fs-clang-l0-material-enrollment-v9",
-                                      "flitz-fs-clang-l0-material-enrollment-v10",
-                                      "flitz-fs-clang-l0-material-enrollment-v11",
-                                      "flitz-fs-clang-l0-material-enrollment-v12",
-                                      "flitz-fs-clang-l0-material-enrollment-v13",
-                                      "flitz-fs-clang-l0-material-enrollment-v14",
-                                      "flitz-fs-clang-l0-material-enrollment-v15",
-                                      "flitz-fs-clang-l0-material-enrollment-v16",
-                                      "flitz-fs-clang-l0-material-enrollment-v17",
-                                      "flitz-fs-clang-l0-material-enrollment-v18",
-                                      "flitz-fs-clang-l0-material-enrollment-v19")
-    aead = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v7",
-                              "flitz-fs-clang-l0-material-enrollment-v8",
-                              "flitz-fs-clang-l0-material-enrollment-v9",
-                              "flitz-fs-clang-l0-material-enrollment-v10",
-                              "flitz-fs-clang-l0-material-enrollment-v11",
-                              "flitz-fs-clang-l0-material-enrollment-v12",
-                              "flitz-fs-clang-l0-material-enrollment-v13",
-                              "flitz-fs-clang-l0-material-enrollment-v14",
-                              "flitz-fs-clang-l0-material-enrollment-v15",
-                              "flitz-fs-clang-l0-material-enrollment-v16",
-                              "flitz-fs-clang-l0-material-enrollment-v17",
-                              "flitz-fs-clang-l0-material-enrollment-v18",
-                              "flitz-fs-clang-l0-material-enrollment-v19")
-    bridge = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v8",
-                                "flitz-fs-clang-l0-material-enrollment-v9",
-                                "flitz-fs-clang-l0-material-enrollment-v10",
-                                "flitz-fs-clang-l0-material-enrollment-v11",
-                                "flitz-fs-clang-l0-material-enrollment-v12",
-                                "flitz-fs-clang-l0-material-enrollment-v13",
-                                "flitz-fs-clang-l0-material-enrollment-v14",
-                                "flitz-fs-clang-l0-material-enrollment-v15",
-                                "flitz-fs-clang-l0-material-enrollment-v16",
-                                "flitz-fs-clang-l0-material-enrollment-v17",
-                                "flitz-fs-clang-l0-material-enrollment-v18",
-                                "flitz-fs-clang-l0-material-enrollment-v19")
-    h10 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v9",
-                             "flitz-fs-clang-l0-material-enrollment-v10",
-                             "flitz-fs-clang-l0-material-enrollment-v11",
-                             "flitz-fs-clang-l0-material-enrollment-v12",
-                             "flitz-fs-clang-l0-material-enrollment-v13",
-                             "flitz-fs-clang-l0-material-enrollment-v14",
-                             "flitz-fs-clang-l0-material-enrollment-v15",
-                             "flitz-fs-clang-l0-material-enrollment-v16",
-                             "flitz-fs-clang-l0-material-enrollment-v17",
-                             "flitz-fs-clang-l0-material-enrollment-v18",
-                             "flitz-fs-clang-l0-material-enrollment-v19")
-    h10b = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v10",
-                              "flitz-fs-clang-l0-material-enrollment-v11",
-                              "flitz-fs-clang-l0-material-enrollment-v12",
-                              "flitz-fs-clang-l0-material-enrollment-v13",
-                              "flitz-fs-clang-l0-material-enrollment-v14",
-                              "flitz-fs-clang-l0-material-enrollment-v15",
-                              "flitz-fs-clang-l0-material-enrollment-v16",
-                              "flitz-fs-clang-l0-material-enrollment-v17",
-                              "flitz-fs-clang-l0-material-enrollment-v18",
-                              "flitz-fs-clang-l0-material-enrollment-v19")
-    h10b2 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v11",
-                               "flitz-fs-clang-l0-material-enrollment-v12",
-                               "flitz-fs-clang-l0-material-enrollment-v13",
-                               "flitz-fs-clang-l0-material-enrollment-v14",
-                               "flitz-fs-clang-l0-material-enrollment-v15",
-                               "flitz-fs-clang-l0-material-enrollment-v16",
-                               "flitz-fs-clang-l0-material-enrollment-v17",
-                               "flitz-fs-clang-l0-material-enrollment-v18",
-                               "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c1 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v12",
-                               "flitz-fs-clang-l0-material-enrollment-v13",
-                               "flitz-fs-clang-l0-material-enrollment-v14",
-                               "flitz-fs-clang-l0-material-enrollment-v15",
-                               "flitz-fs-clang-l0-material-enrollment-v16",
-                               "flitz-fs-clang-l0-material-enrollment-v17",
-                               "flitz-fs-clang-l0-material-enrollment-v18",
-                               "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c2 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v13",
-                               "flitz-fs-clang-l0-material-enrollment-v14",
-                               "flitz-fs-clang-l0-material-enrollment-v15",
-                               "flitz-fs-clang-l0-material-enrollment-v16",
-                               "flitz-fs-clang-l0-material-enrollment-v17",
-                               "flitz-fs-clang-l0-material-enrollment-v18",
-                               "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c3 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v14",
-                               "flitz-fs-clang-l0-material-enrollment-v15",
-                               "flitz-fs-clang-l0-material-enrollment-v16",
-                               "flitz-fs-clang-l0-material-enrollment-v17",
-                               "flitz-fs-clang-l0-material-enrollment-v18",
-                               "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c4b = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v15",
-                                "flitz-fs-clang-l0-material-enrollment-v16",
-                                "flitz-fs-clang-l0-material-enrollment-v17",
-                                "flitz-fs-clang-l0-material-enrollment-v18",
-                                "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c4c = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v16",
-                                "flitz-fs-clang-l0-material-enrollment-v17",
-                                "flitz-fs-clang-l0-material-enrollment-v18",
-                                "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c4d = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v17",
-                                "flitz-fs-clang-l0-material-enrollment-v18",
-                                "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c4e_a1 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v18",
-                                   "flitz-fs-clang-l0-material-enrollment-v19")
-    h10c4e_b1 = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v19"
-    cfg = _exact_shape(doc["configuration"], pin_names
-                       | ({"configured_additions"} if provision else set())
-                       | ({"header_additions"} if h8_header else set())
-                       | ({"standalone_additions"} if standalone else set())
-                       | ({"worker_transport_header_additions"} if worker_header else set())
-                       | ({"aead_structural_additions"} if aead else set())
-                       | ({"bridge_header_additions"} if bridge else set())
-                       | ({"h10_stage_a_additions"} if h10 else set())
-                       | ({"h10_stage_b1_additions"} if h10b else set())
-                       | ({"h10_stage_b2_additions"} if h10b2 else set())
-                       | ({"h10_stage_c1_additions"} if h10c1 else set())
-                       | ({"h10_stage_c2_additions"} if h10c2 else set())
-                       | ({"h10_stage_c3_additions"} if h10c3 else set())
-                       | ({"h10_stage_c4b_additions"} if h10c4b else set())
-                       | ({"h10_stage_c4c_additions"} if h10c4c else set())
-                       | ({"h10_stage_c4d_additions"} if h10c4d else set())
-                       | ({"h10_stage_c4e_a1_additions"} if h10c4e_a1 else set())
-                       | ({"h10_stage_c4e_b1_additions"} if h10c4e_b1 else set()),
+    provision = "configured_additions" in authority
+    h8_header = "header_additions" in authority
+    standalone = "standalone_additions" in authority
+    worker_header = "worker_transport_header_additions" in authority
+    aead = "aead_structural_additions" in authority
+    bridge = "bridge_header_additions" in authority
+    h10 = "h10_stage_a_additions" in authority
+    h10b = "h10_stage_b1_additions" in authority
+    h10b2 = "h10_stage_b2_additions" in authority
+    h10c1 = "h10_stage_c1_additions" in authority
+    h10c2 = "h10_stage_c2_additions" in authority
+    h10c3 = "h10_stage_c3_additions" in authority
+    h10c4b = "h10_stage_c4b_additions" in authority
+    h10c4c = "h10_stage_c4c_additions" in authority
+    h10c4d = "h10_stage_c4d_additions" in authority
+    h10c4e_a1 = "h10_stage_c4e_a1_additions" in authority
+    h10c4e_b1 = "h10_stage_c4e_b1_additions" in authority
+    cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
