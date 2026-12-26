@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 45457
-GATE_SHA = "afc98597df5b6a408538499b0179ee2bdcdc225b4f29b25a0f20341175695686"
+GATE_BYTES = 51021
+GATE_SHA = "bee96d1797f094ca321acf861519a6d940754a86b48451c1a266d98fc346c5f5"
 MATERIAL_PIN = (47591, "879582a3da5baf5821e2fb7b5d7a220881014467d3c0422c3bb61d12f727506a")
 OBSERVER_PIN = (15303, "6a2bb58345293f411e93bc951c3ab0714d775909794eabc6696f466267f1bdb3")
 ENROLLMENT_PIN = (78263, "12607e16cc25f9db0591f040e024e5c1ac29c3df938aa0e828c7b9663ed8d4d6")
 CALIBRATION_PIN = (41810, "9b6d7108e2877276adc9c7772c34b11a550c6b246b1c8cf7fed52aa943849056")
-CONFIGURE_PIN = (29752, "dd6ce93fd5d5aa88e97b90f923ff8aadee2d44d839dc523f0417ad6dd853f42d")
+CONFIGURE_PIN = (34848, "90cbf9da7d16cdb074d6871c2b9ca39c6f76eac75b76f4a7da2cebfc57575aa8")
 
 
 def need(ok):
@@ -41,8 +41,9 @@ def load_gate(path, pin, name):
     return mod
 
 
-def synthetic_capture(doc, *, extended=False):
-    targets, units = (111, 170) if extended else (107, 166)
+def synthetic_capture(doc, *, extended=False, receipts=False):
+    need(type(extended) is bool and type(receipts) is bool and not (extended and receipts))
+    targets, units = (113, 172) if receipts else (111, 170) if extended else (107, 166)
     src, build, reports = "/owned/source", "/owned/source/build-portable", "/owned/reports"
     compiler = {"c": "/qualified/llvm/bin/clang", "cxx": "/qualified/llvm/bin/clang++"}
     subject = {"source_root": src, "build_root": build, "report_root": reports,
@@ -1081,6 +1082,241 @@ def extended_controls(gate, raw, static_raw, obs, material_gate, base):
 
 
 
+def receipt_extended_controls(gate, raw, static_raw, obs, material_gate, base):
+    """Exact current root, two already enrolled receipt sources, no configure."""
+    before = copy.deepcopy(base)
+    preceding = gate.derive_extended_current_policy(raw, static_raw, obs, material_gate)
+    doc = gate.derive_receipt_extended_current_policy(raw, static_raw, obs, material_gate)
+    option = "FLITZFS_BUILD_PORTABLE_RECEIPT_RESEARCH"
+    expected = (
+        ("flitzfs_h10_c4_durable_receipt_controls", "tests/hosted_h10_c4_durable_receipt_controls.cpp", "cxx",
+         "CMakeFiles/flitzfs_h10_c4_durable_receipt_controls.dir/tests/hosted_h10_c4_durable_receipt_controls.cpp.o",
+         ("-O3", "-DNDEBUG", "-std=gnu++20")),
+        ("flitzfs_h10_c4d_witness_model_controls", "tests/hosted_h10_c4d_witness_model_controls.cpp", "cxx",
+         "CMakeFiles/flitzfs_h10_c4d_witness_model_controls.dir/tests/hosted_h10_c4d_witness_model_controls.cpp.o",
+         ("-O3", "-DNDEBUG", "-std=gnu++20")),
+    )
+    need(base == before and gate.RECEIPT_OPTION == option and gate.RECEIPT_CONFIGURED == expected and
+         gate.RECEIPT_ROOT_PIN == (136486, "48e94db9ceb2b6b17e5ada7afba43a4f4363755f48b16c406bf9261931b3a90f",
+                                   "b3964d9669c7f0b3454d1c98fa09e7e9d36d8e01") and
+         base["options"][option] == preceding["options"][option] == "OFF" and doc["options"][option] == "ON" and
+         {key for key, value in doc["options"].items() if preceding["options"][key] != value} == {option} and
+         [row for row in doc["configured"] if row not in preceding["configured"]] ==
+             [[target, path, language, obj, list(flags)] for target, path, language, obj, flags in expected] and
+         all(row in doc["configured"] for row in preceding["configured"]) and
+         tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU", "headers", "cmakeRoles",
+                                               "configuredRows", "configuredTargets", "configuredDistinctTU",
+                                               "notConfiguredTU")) == (520, 490, 255, 235, 18, 172, 113, 164, 91))
+    capture, cache = synthetic_capture(doc, receipts=True)
+    material = obs["bodies"]
+    need(gate.receipt_root_observed(material))
+    result = gate.verify_receipt_extended_current_configured(capture, raw, static_raw, obs, material_gate, cache)
+    need(result["state"] == "FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" and
+         result["selected_rows"] == 172 and result["selected_targets"] == 113 and
+         result["selected_distinct_tu"] == 164 and result["not_configured_tu"] == 91 and
+         result["headers_dependency_coverage_unassessed"] == 235 and result["source_material_roles"] == 520 and
+         all(result["dispositions"][path] == "CONFIGURED_TU" for _, path, _, _, _ in expected) and
+         result["dispositions"]["tests/hosted_h10_c4b_native_journal.cpp"] == "NOT_CONFIGURED_IN_L0" and
+         result["dispositions"]["tests/hosted_h10_c4d_native_protected_witness.cpp"] == "NOT_CONFIGURED_IN_L0" and
+         result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED" and
+         result["actors_executed_by_this_gate"] is False)
+    refused = 0
+
+    def reject(c=capture, x=cache, m=material, st=static_raw):
+        nonlocal refused
+        try:
+            gate.verify_receipt_extended_current_configured(c, raw, st, {**obs, "bodies": m}, material_gate, x)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible receipt profile")
+
+    def reject_old(verifier, c, x):
+        nonlocal refused
+        try:
+            verifier(c, raw, static_raw, obs, material_gate, x)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("receipt configuration admitted through older mode")
+
+    base_capture, base_cache = synthetic_capture(base)
+    preceding_capture, preceding_cache = synthetic_capture(preceding, extended=True)
+    reject(c=base_capture, x=base_cache)
+    reject(c=preceding_capture, x=preceding_cache)
+    row = option.encode() + b":BOOL=ON"
+    reject(x=cache.replace(row, option.encode() + b":BOOL=OFF"))
+    reject(x=cache.replace(row + b"\n", b""))
+    reject(x=cache + row + b"\n")
+    reject(x=cache.replace(row, option.encode() + b":STRING=ON"))
+    for key in gate.EXTENDED_OPTIONS:
+        reject(x=cache.replace(key.encode() + b":BOOL=ON", key.encode() + b":BOOL=OFF"))
+    for _, path, _, _, _ in expected:
+        reject(m={k: v for k, v in material.items() if k != path})
+    reject(m={**material, "CMakeLists.txt": material["CMakeLists.txt"] + b"\n"})
+    reject(x=cache.replace(b"FLITZFS_BUILD_WINFSP:BOOL=OFF", b"FLITZFS_BUILD_WINFSP:BOOL=ON"))
+    for key, value in (("selected_units", True), ("selected_targets", 111)):
+        bad = copy.deepcopy(capture)
+        bad["configuration"][key] = value
+        reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["subject"]["expected"].pop()
+    reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["admission"]["rows"].pop()
+    reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["admission"]["rows"][0]["argv"].insert(1, "-Wno-everything")
+    reject(c=bad)
+    for target, path, _, _, _ in expected:
+        for key, value in (("target", "foreign"), ("object", "/owned/source/build-portable/foreign.o"),
+                           ("source", "/owned/source/tests/foreign.cpp")):
+            bad = copy.deepcopy(capture)
+            chosen = next(r for r in bad["configuration"]["admission"]["rows"] if r["target"] == target)
+            need(chosen["source"].endswith("/" + path))
+            chosen[key] = value
+            reject(c=bad)
+    reject_old(gate.verify_current_configured, capture, cache)
+    reject_old(gate.verify_extended_current_configured, capture, cache)
+    off = option.encode() + b":BOOL=OFF"
+    reject_old(gate.verify_current_configured, base_capture, base_cache.replace(off, row))
+    reject_old(gate.verify_extended_current_configured, preceding_capture, preceding_cache.replace(off, row))
+    need(refused == 29)
+
+    def reject_policy(bad):
+        nonlocal refused
+        try:
+            gate.receipt_extended_policy(bad)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible receipt authority")
+
+    for field, value in (("material", 513), ("notConfiguredTU", 95), ("configuredRows", 165)):
+        bad = copy.deepcopy(base)
+        bad["counts"][field] = value
+        reject_policy(bad)
+    bad = copy.deepcopy(base)
+    next(r for r in bad["material"] if r[0] == "CMakeLists.txt")[3] = "0" * 40
+    reject_policy(bad)
+    bad = copy.deepcopy(base)
+    del bad["options"][option]
+    reject_policy(bad)
+    bad = copy.deepcopy(base)
+    bad["options"][option] = "ON"
+    reject_policy(bad)
+    bad = copy.deepcopy(base)
+    next(r for r in bad["sourceCensus"] if r[0] == expected[0][1])[1] = "header"
+    reject_policy(bad)
+    bad = copy.deepcopy(base)
+    bad["configured"][0][0] = expected[0][0]
+    reject_policy(bad)
+    st = json.loads(static_raw.decode("ascii"))
+    st["configuration"]["h10_stage_c4d_additions"] = []
+    reject(st=material_gate.canonical_json(st))
+    # The historical option roster remains exact when the older root did not
+    # declare this option; an extra even-OFF receipt row is not its authority.
+    old_options = {key: value for key, value in base["options"].items() if key != option}
+    sub = base_capture["configuration"]["subject"]
+    old_cache = base_cache.replace(off + b"\n", b"")
+    need(gate.exact_cache(old_cache, sub["source_root"], sub["build_root"], sub["compiler"], old_options)
+         == {"bytes": len(old_cache), "sha256": hashlib.sha256(old_cache).hexdigest()})
+    try:
+        gate.exact_cache(base_cache, sub["source_root"], sub["build_root"], sub["compiler"], old_options)
+    except ValueError:
+        refused += 1
+    else:
+        raise AssertionError("foreign receipt option admitted in historical cache")
+    need(refused == 39)
+    print("CLANG_FS_RECEIPTS_EXTENDED_CONFIGURATION_PURE state=PASS base_rows=166 preceding_rows=170 "
+          "prospective_rows=172 targets=113 distinct_tu=164 not_configured_tu=91 refused=39 configure=NO analysis=NO")
+
+
+def receipt_selection_controls(configure):
+    """The distinct prospective C19 route cannot be reused as other modes."""
+    roster = [
+        [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+        [".github/workflows/p0-dokan-fixed-vhd-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-dokan-fixed-vhd.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-fixed-carrier-detached-group.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-fixed-carrier-seed-export-push.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml", "OTHER_SELECTED"],
+        [".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml", "OTHER_SELECTED"],
+        ["CMakeLists.txt", "MATERIAL"],
+        ["tools/ci/build_windows_h10_local_bridge_stage_b2.ps1", "OTHER_SELECTED"],
+        ["tools/ci/build_windows_h10_local_bridge_stage_c1.ps1", "OTHER_SELECTED"],
+        ["tools/ci/build_windows_h10_local_bridge_stage_c2.ps1", "OTHER_SELECTED"],
+        ["tools/ci/build_windows_h10_local_bridge_stage_c3.ps1", "OTHER_SELECTED"],
+        ["tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1", "OTHER_SELECTED"],
+        ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/qualify_hosted_durable_receipt_stage_c4b.py", "OTHER_SELECTED"],
+        ["tools/ci/qualify_hosted_output_transfer_stage_b1.py", "OTHER_SELECTED"],
+        ["tools/ci/qualify_hosted_protected_witness_stage_c4d.py", "OTHER_SELECTED"],
+        ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+    ]
+    job = "automatic-extended-receipts-portable"
+    receipt = {"result": {
+        "subject": "CURRENT_NATIVE_ROUTE_ONLY", "decision": "PILOT",
+        "before": "a07b11413089189bdd28348e0a5f25beea3165e5", "shape_changed": False,
+        "before_shape_sha256": "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8",
+        "current_shape_sha256": "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8",
+        "changed": 33, "selected": 33, "docs": 0, "roster": roster,
+    }}
+    mode = "extended-receipts"
+    select = configure.extended_selection
+    need(configure.RECEIPTS_JOB == job and configure.RECEIPTS_ROSTER == tuple(tuple(r) for r in roster) and
+         select(mode, job, "push", receipt) == mode and
+         select("baseline", "calibration", "push", receipt) is False)
+    refused = 0
+
+    def reject(m, j, event, result):
+        nonlocal refused
+        try:
+            select(m, j, event, result)
+        except ValueError:
+            refused += 1
+        else:
+            need(False)
+
+    for m, j, event, result in (
+        ("baseline", job, "push", receipt), ("extended-portable", job, "push", receipt),
+        ("extended-dashboard", job, "push", receipt), (mode, "calibration", "push", receipt),
+        (mode, "automatic-extended-portable", "push", receipt),
+        (mode, "automatic-extended-dashboard-0", "push", receipt),
+        (mode, job, "workflow_dispatch", receipt), (mode, job, "push", None),
+        (mode, job, "push", {"result": []}),
+    ):
+        reject(m, j, event, result)
+    for key, value in (
+        ("subject", "HISTORICAL"), ("decision", "NOT_SELECTED"), ("before", "0" * 40),
+        ("shape_changed", True), ("shape_changed", 0), ("before_shape_sha256", "0" * 64),
+        ("current_shape_sha256", "0" * 64), ("changed", 32), ("changed", True),
+        ("selected", 32), ("selected", True), ("docs", 1), ("docs", False),
+        ("roster", roster[:-1]), ("roster", list(reversed(roster))),
+        ("roster", roster[:-1] + [roster[0]]), ("roster", roster[:-1] + [[roster[-1][0], "OTHER_SELECTED"]]),
+    ):
+        bad = copy.deepcopy(receipt)
+        bad["result"][key] = value
+        reject(mode, job, "push", bad)
+    need(refused == 26 and receipt["result"]["roster"] == roster)
+    print("CLANG_FS_RECEIPTS_EXTENDED_MODE_PURE state=PASS positive=2 refused=26 configure=NO analysis=NO upload=NO")
+
+
 def extended_selection_controls(configure):
     """The new exact one-shot role is never a generic alternate analysis mode."""
     roster = [
@@ -1318,6 +1554,7 @@ def main():
     cal = load_gate(calibration_module, CALIBRATION_PIN, "flitz_material_calibration")
     configure = load_gate(configure_module, CONFIGURE_PIN, "flitz_extended_configure_mode")
     extended_selection_controls(configure)
+    receipt_selection_controls(configure)
     raw = policy.read_bytes()
     gate.load_policy(raw)
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)
@@ -1326,6 +1563,7 @@ def main():
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     doc = synthetic_controls(gate, raw, static_raw, obs, material_gate)
     extended_controls(gate, raw, static_raw, obs, material_gate, doc)
+    receipt_extended_controls(gate, raw, static_raw, obs, material_gate, doc)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
