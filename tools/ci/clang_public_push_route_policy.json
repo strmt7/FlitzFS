@@ -132,6 +132,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
       "100644",
       "OTHER_SELECTED"
@@ -7527,6 +7532,21 @@
       "MATERIAL"
     ],
     [
+      "tests/h10_c4_durable_receipt.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4b_journal_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4b_native_journal.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/h10_transfer_output_stage_b1.hpp",
       "100644",
       "MATERIAL"
@@ -7607,6 +7627,11 @@
       "MATERIAL"
     ],
     [
+      "tests/h10c4b/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/hosted_digest_limits.hpp",
       "100644",
       "MATERIAL"
@@ -7618,6 +7643,16 @@
     ],
     [
       "tests/hosted_fixed_vhd_matrix.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/hosted_h10_c4_durable_receipt_controls.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/hosted_h10_c4b_native_journal.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -9032,6 +9067,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
       "100644",
       "OTHER_SELECTED"
@@ -9888,16 +9928,17 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "8094cf0594290255806430c30c06339aed85dbdabffc0db1a9acf8cf30f78465",
-    "current_shape_sha256": "40e01701921419a5d2ffa7a0e63acfeaf11c7004d6f9ed9a9f112631e2701031",
+    "before_shape_sha256": "40e01701921419a5d2ffa7a0e63acfeaf11c7004d6f9ed9a9f112631e2701031",
+    "current_shape_sha256": "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37",
     "added": [
-      ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
-      ".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml",
-      "tests/h10c3/CMakeLists.txt",
-      "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
-      "tools/ci/p0_h10_local_bridge_stage_c3_arm64.ps1",
-      "tools/ci/p0_h10_local_bridge_stage_c3_x64.ps1",
-      "tools/ci/prepare_hosted_h10_c3_arm64_cmake.py"
+      ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
+      "tests/h10_c4_durable_receipt.hpp",
+      "tests/h10_c4b_journal_transport.hpp",
+      "tests/h10_c4b_native_journal.hpp",
+      "tests/h10c4b/CMakeLists.txt",
+      "tests/hosted_h10_c4_durable_receipt_controls.cpp",
+      "tests/hosted_h10_c4b_native_journal.cpp",
+      "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py"
     ],
     "removed": [],
     "mode_changes": []

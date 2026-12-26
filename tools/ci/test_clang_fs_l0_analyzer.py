@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(50390,"d859e67274c80bc077a2c7419f1b3c5dce58fca037c43b5ab7329d0c1d1df96b")
+ACTOR_PIN=(50390,"a51fc02d63aff6b429dc496bf23708298f776dbb7b5aa50ab9972c33fe8edba2")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
