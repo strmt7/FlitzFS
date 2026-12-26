@@ -123,7 +123,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_c2_x64.ps1',49465,'90f52b921816c7a852cf163448ef0cb197facdf58de963d0483a4312d4540649',50245,'e7e3e53b964de097a865b28780727206882da44445faa61b2a810eb81e01379a'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c2.ps1',66735,'93496940d145587a5f2512ac17cb3725c91e9b14c48d295c93e132abed735e36',67501,'0897efc09702043f81d533703d6abb005f12ecafccc9536825adb36829ae1d97'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c2.ps1',66735,'3511b9b90bab9aa508d874c1efbec7438f46e3da52a65e9a869761e1e10025f7',67501,'dbff06d875c92717cde463a06052f0c8c2a7d1c01ac92c1ac62747eaafdcad22'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('src\windows\fixed_carrier_bridge.hpp',40051,'dd360490f55f784fd8b057a2033e0b707a6197d31cc20312652dd446fbda8ebf',40811,'bfafe8e899d2769204f96b9bc384eae7aaf8e91f0a1459863d52003d2156e3c9'),

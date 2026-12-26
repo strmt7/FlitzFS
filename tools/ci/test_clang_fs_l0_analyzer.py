@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(46581,"a500f09cdfee9a8838d0325b9aebe1e6fc2cba64596b1fd062554b8c3ad4bb77")
+ACTOR_PIN=(50390,"c054991933f2b8a89d9ffe05a68ab6b0ae62dc24163f14f0abd889a02ca4a375")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -139,6 +139,53 @@ def main():
         rejected+=refuse(lambda altered=altered:m.push_selection("0","automatic-all-configured",altered,"0"))
     need(rejected==23)
     print("CLANG_FS_AUTOMATIC_ALL_SHARDS_SYNTHETIC positives=8 refused=23 indices=166 supplier=NO compiler=NO analysis=NO")
+    recheck={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                       "before":m.AUTO_FINDING_RECHECK_BEFORE,"shape_changed":False,
+                       "changed":28,"selected":28,"docs":0,
+                       "roster":[list(x) for x in m.AUTO_FINDING_RECHECK_ROSTER]}}
+    need(m.AUTO_FINDING_RECHECK_SELECTIONS==("2","6","7") and len(m.AUTO_FINDING_RECHECK_ROSTER)==28)
+    need(tuple((x[0],x[1],x[2],x[3]) for x in m.AUTO_FINDING_RECHECK_TARGETS)==(
+        (62,"flitzfs_core","src/native_session.cpp","CMakeFiles/flitzfs_core.dir/src/native_session.cpp.o"),
+        (137,"flitzfs_native_volume_file_tests","tests/test_native_volume_file.cpp","CMakeFiles/flitzfs_native_volume_file_tests.dir/tests/test_native_volume_file.cpp.o"),
+        (153,"flitzfs_staged_paged_rebuild_tests","tests/test_staged_paged_rebuild.cpp","CMakeFiles/flitzfs_staged_paged_rebuild_tests.dir/tests/test_staged_paged_rebuild.cpp.o"),
+    ))
+    for shard in m.AUTO_FINDING_RECHECK_SELECTIONS:
+        m.push_selection(shard,"automatic-finding-recheck",recheck,shard)
+        m.finding_recheck_indices(shard,current_rows,source,build,current_shards[int(shard)])
+    rejected=0
+    for selection,job,receipt,matrix_shard in (
+        ("0","automatic-finding-recheck",recheck,"0"),
+        ("5","automatic-finding-recheck",recheck,"5"),
+        ("2","automatic-finding-recheck",recheck,"6"),
+        ("2","automatic-finding-recheck",recheck,None),
+        ("2","automatic-finding-recheck",recheck,2),
+        (2,"automatic-finding-recheck",recheck,"2"),
+        ("2","automatic-finding-recheck",all_pulse,"2"),
+        ("2","automatic-all-configured",recheck,"2"),
+        ("2","automatic-finding-recheck",None,"2"),
+    ):
+        rejected+=refuse(lambda selection=selection,job=job,receipt=receipt,matrix_shard=matrix_shard:
+                         m.push_selection(selection,job,receipt,matrix_shard))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",True),("changed",27),("selected",27),("docs",1),
+        ("roster",list(reversed(recheck["result"]["roster"]))),
+        ("roster",recheck["result"]["roster"][:-1]),
+    ):
+        altered=copy.deepcopy(recheck)
+        altered["result"][key]=value
+        rejected+=refuse(lambda altered=altered:m.push_selection("2","automatic-finding-recheck",altered,"2"))
+    for index,_,_,_ in m.AUTO_FINDING_RECHECK_TARGETS:
+        for field in ("target","source","object"):
+            altered=copy.deepcopy(current_rows)
+            altered[index][field]+=".foreign"
+            rejected+=refuse(lambda altered=altered:
+                m.finding_recheck_indices("2",altered,source,build,current_shards[2]))
+    rejected+=refuse(lambda:m.finding_recheck_indices("2",rows,source,build,all_shards[2]))
+    rejected+=refuse(lambda:m.finding_recheck_indices("2",current_rows,source,build,current_shards[6]))
+    rejected+=refuse(lambda:m.finding_recheck_indices("0",current_rows,source,build,current_shards[0]))
+    need(rejected==30 and sum(len(current_shards[int(shard)]) for shard in m.AUTO_FINDING_RECHECK_SELECTIONS)==61)
+    print("CLANG_FS_FINDING_RECHECK_SYNTHETIC positives=3 refused=30 indices=61 targets=3 supplier=NO compiler=NO analysis=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))

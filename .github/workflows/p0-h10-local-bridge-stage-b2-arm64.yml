@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_b2_arm64.ps1',61294,'e30145b1a7eb83d6134c4bd0957594ab5f34691f02fd562d554836953e06d813',62268,'efe9cd7e7df438fc34136da49735b1e7748bba6072c112438af9ec91b580d5b5'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'bebae29511f7b3a12590b10ae4d5e3c6b088515a2391565fca44410881a13580',58756,'96cc0bbdcb72fb269977ac9001aa02c8fe7e1e61753c4e222cc10d04759a1e44'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'8434e82f26bfd3559fc6a4f484e991731b96eb2fd2fbf871ddc0d7219e6bff48',58756,'695ecb90e1071a486df7f8109b8dc689e3a47ffe491488348cfde79bda239bf1'),
             @('tools\ci\prepare_hosted_h10_b2_arm64_cmake.py',11868,'76ffe6aee1bb918b7b4553774a4a18ad6094b1b7978ca9b9d6e9cedd882cf4a8',12095,'d6907649b96d9472b44ac7aa4ea41ad8bfbfa91eac7c07b1de348999b530ff02'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),

@@ -2,6 +2,8 @@
 #include "flitzfs/indexed_coherence.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/optimization_state.hpp"
+#include <array>
+#include <cstddef>
 #include <functional>
 namespace flitzfs::detail {
 struct MaintenanceResources {
@@ -18,6 +20,13 @@ std::optional<std::uint32_t> coherence_primary_band(
     const std::array<std::uint64_t,kOptimizationGroupBands>&);
 std::optional<std::uint32_t> coherence_shift_band(
     const std::array<std::uint64_t,kOptimizationGroupBands>&) noexcept;
+// Offer counts are monotone descending; a duplicate can only follow its equal predecessor.
+// Compare the first entry to zero to preserve the empty first-offer refusal.
+constexpr bool distinct_coherence_offer_count(const std::array<std::size_t,3>& candidates,
+    std::size_t index) noexcept {
+  return index<candidates.size() &&
+      candidates[index]!=(index?candidates[index-1]:std::size_t{});
+}
 struct CoherenceScanKeys {
   std::uint32_t representative;
   OptimizationXorSignatures masked;

@@ -56,6 +56,43 @@ AUTO_ALL_SHARDS_ROSTER=(
     ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
 )
 AUTO_ALL_SHARDS_SELECTIONS=("0","1","2","3","4","5","6","7")
+AUTO_FINDING_RECHECK_BEFORE="874307e215a11b57915d9f132bd1668c6ff3301b"
+AUTO_FINDING_RECHECK_SELECTIONS=("2","6","7")
+AUTO_FINDING_RECHECK_ROSTER=(
+    (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+    (".github/workflows/p0-dokan-fixed-vhd-arm64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-dokan-fixed-vhd.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-detached-group.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-seed-export-push.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml","OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml","OTHER_SELECTED"),
+    ("include/flitzfs/native_volume_file.hpp","MATERIAL"),
+    ("include/flitzfs/paged_store.hpp","MATERIAL"),
+    ("src/native_maintenance_source.hpp","MATERIAL"),
+    ("src/native_session.cpp","MATERIAL"),
+    ("src/native_volume_file.cpp","MATERIAL"),
+    ("src/paged_store.cpp","MATERIAL"),
+    ("tests/test_native_session.cpp","MATERIAL"),
+    ("tests/test_native_volume_file.cpp","MATERIAL"),
+    ("tests/test_staged_paged_rebuild.cpp","MATERIAL"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_b2.ps1","OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c1.ps1","OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c2.ps1","OTHER_SELECTED"),
+    ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/qualify_hosted_output_transfer_stage_b1.py","OTHER_SELECTED"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+)
+AUTO_FINDING_RECHECK_TARGETS=(
+    (62,"flitzfs_core","src/native_session.cpp","CMakeFiles/flitzfs_core.dir/src/native_session.cpp.o"),
+    (137,"flitzfs_native_volume_file_tests","tests/test_native_volume_file.cpp","CMakeFiles/flitzfs_native_volume_file_tests.dir/tests/test_native_volume_file.cpp.o"),
+    (153,"flitzfs_staged_paged_rebuild_tests","tests/test_staged_paged_rebuild.cpp","CMakeFiles/flitzfs_staged_paged_rebuild_tests.dir/tests/test_staged_paged_rebuild.cpp.o"),
+)
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
         "selection","dependency","analysis","producer","final-custody","receipt")
 phase="host"
@@ -76,6 +113,11 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
         need(selection=="0" and matrix_shard in (None,""))
         expected_before=AUTO_SHARD_ZERO_BEFORE
         expected_roster=AUTO_SHARD_ZERO_ROSTER
+    elif job=="automatic-finding-recheck":
+        need(type(selection) is str and selection in AUTO_FINDING_RECHECK_SELECTIONS
+             and type(matrix_shard) is str and matrix_shard==selection)
+        expected_before=AUTO_FINDING_RECHECK_BEFORE
+        expected_roster=AUTO_FINDING_RECHECK_ROSTER
     else:
         need(job=="automatic-all-configured" and type(selection) is str
              and selection in AUTO_ALL_SHARDS_SELECTIONS and type(matrix_shard) is str
@@ -126,6 +168,17 @@ def select(selection,admission,policy,source,build):
         out=list(range(shard*21,min(shard*21+21,count)))
         need(len(out)==(count-147 if shard==7 else 21))
     return out
+
+
+def finding_recheck_indices(selection,rows,source,build,indices):
+    need(type(selection) is str and selection in AUTO_FINDING_RECHECK_SELECTIONS
+         and type(rows) is list and len(rows)==166 and type(indices) is list)
+    expected=list(range(int(selection)*21,min((int(selection)+1)*21,166)))
+    need(indices==expected)
+    for index,target,src,obj in AUTO_FINDING_RECHECK_TARGETS:
+        row=rows[index]
+        need((row["target"],below(row["source"],source),below(row["object"],build))==(target,src,obj))
+    need(sum(index in indices for index,_,_,_ in AUTO_FINDING_RECHECK_TARGETS)==1)
 
 
 def commands(row,i,dep,compiler):
@@ -652,6 +705,10 @@ def main():
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
     indices=select(selection,rows,policy["configured"],str(source),str(build))
+    if field("GITHUB_EVENT_NAME")=="push" and field("GITHUB_JOB")=="automatic-finding-recheck":
+        finding_recheck_indices(selection,rows,str(source),str(build),indices)
+        print("CLANG_FS_FINDING_RECHECK_PLAN state=ADMITTED shard="+selection+
+              " selected="+str(len(indices))+" fixed_targets=3 upload=NO repository_coverage=UNASSESSED",flush=True)
     need(all(not os.path.lexists(r["object"]) for r in rows))
     project_pins={n:{"bytes":b,"sha256":h} for n,b,h,_ in policy["material"]}
     # Full LLVM inventory separately verified. Only admissible physically

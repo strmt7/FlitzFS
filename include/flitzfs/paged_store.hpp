@@ -597,6 +597,8 @@ struct PagedRewriteProgress {
 // Destruction cancels, releases only the target lease and retains partial bytes.
 class PagedObjectStoreWriter::Rewrite final {
  public:
+  /// Construct an empty candidate without acquiring a target lease.
+  Rewrite() noexcept;
   /// Take ownership of a partial or completed rebuild.
   /// @param[in,out] other Source candidate whose target lease is transferred.
   Rewrite(Rewrite&& other) noexcept;
@@ -606,6 +608,9 @@ class PagedObjectStoreWriter::Rewrite final {
   Rewrite& operator=(Rewrite&& other) noexcept;
   /// Release the target lease and retain any bytes already written to the candidate.
   ~Rewrite();
+  /// @return Whether no candidate implementation or target lease is owned.
+  /// Empty includes moved-from, invalidated and finished candidates, not an ordinary incomplete candidate.
+  [[nodiscard]] bool empty() const noexcept;
   /// Check whether this candidate can still use the foreground source.
   /// @param[in] writer Live writer to check for compatible ownership and checkpoint state.
   /// @return Whether this writer remains an eligible source.
@@ -616,7 +621,7 @@ class PagedObjectStoreWriter::Rewrite final {
   bool ready_for(const PagedObjectStoreWriter& writer) const noexcept;
   /// @return Verified source generation for capacity repair, or zero without a confirmed repair.
   std::uint64_t verified_capacity_repair_generation() const noexcept;
-  /// @return Candidate identity, or a zero identity for a moved-from or invalidated candidate.
+  /// @return Candidate identity, or a zero identity for an empty candidate.
   StoreIdentity identity() const noexcept;
   /// @return Whether the candidate replaces the native root during reconstruction.
   bool replaces_native_root() const noexcept;

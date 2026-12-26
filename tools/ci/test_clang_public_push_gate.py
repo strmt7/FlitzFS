@@ -66,6 +66,48 @@ def inline_join(raw):
         print("CLANG_FS_AUTOMATIC_ALL_SHARDS_PULSE state=ADMITTED shard="+shard+
               " indices="+windows[shard]+" supplier=PENDING")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") == "automatic-finding-recheck":
+        shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+        recheck_windows = {"2":"42-62","6":"126-146","7":"147-165"}
+        assert type(shard) is str and shard in recheck_windows
+        row = result["result"]
+        assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+        assert row["before"] == "874307e215a11b57915d9f132bd1668c6ff3301b" and row["shape_changed"] is False
+        assert row["changed"] == row["selected"] == 28 and row["docs"] == 0
+        recheck_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            (".github/workflows/p0-dokan-fixed-vhd-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-dokan-fixed-vhd.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-detached-group.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-seed-export-push.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml","OTHER_SELECTED"),
+            ("include/flitzfs/native_volume_file.hpp","MATERIAL"),
+            ("include/flitzfs/paged_store.hpp","MATERIAL"),
+            ("src/native_maintenance_source.hpp","MATERIAL"),
+            ("src/native_session.cpp","MATERIAL"),
+            ("src/native_volume_file.cpp","MATERIAL"),
+            ("src/paged_store.cpp","MATERIAL"),
+            ("tests/test_native_session.cpp","MATERIAL"),
+            ("tests/test_native_volume_file.cpp","MATERIAL"),
+            ("tests/test_staged_paged_rebuild.cpp","MATERIAL"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_b2.ps1","OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c1.ps1","OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c2.ps1","OTHER_SELECTED"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/qualify_hosted_output_transfer_stage_b1.py","OTHER_SELECTED"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+        )
+        assert row["roster"] == [list(pair) for pair in recheck_roster]
+        print("CLANG_FS_FINDING_RECHECK_PULSE state=ADMITTED shard="+shard+
+              " indices="+recheck_windows[shard]+" supplier=PENDING")
+        write_route("continue")
     else:
         assert os.environ.get("GITHUB_JOB") == "calibration"
         write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -81,8 +123,9 @@ def matrix_join(raw):
     """Exact fixed eight-job matrix shape and two selection joins; no YAML execution."""
     text=raw.decode("utf-8","strict")
     first="  automatic-all-configured:\n"
-    last="  manual-selected-upload:\n"
-    need(text.count(first)==1 and text.count(last)==1)
+    last="  automatic-finding-recheck:\n"
+    manual="  manual-selected-upload:\n"
+    need(text.count(first)==1 and text.count(last)==1 and text.count(manual)==1)
     expected='''    name: Clang one-shot configured shard ${{ matrix.shard }} (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
@@ -111,10 +154,38 @@ def matrix_join(raw):
 
 '''
     need(text.split(first,1)[1].split(last,1)[0]==expected)
-    need(text.count("github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
-    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
+    expected_recheck='''    name: Clang one-shot finding recheck shard ${{ matrix.shard }} (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '874307e215a11b57915d9f132bd1668c6ff3301b' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: ['2','6','7']
+    env:
+      FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+'''
+    need(text.split(last,1)[1].split(manual,1)[0]==expected_recheck)
+    need(text.count("github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
+    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
     need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n\njobs:\n") == 1)
-    need(text.count("matrix.shard") == 2)
+    need(text.count("matrix.shard") == 4)
 
 
 def main():
@@ -248,14 +319,16 @@ def main():
         (b"github.event.before == '3363664d3a53aeb2ed778d10d051b4c893e1243a'", b"github.event.before == '0000000000000000000000000000000000000000'"),
     )
     for needle_before,needle_after in matrix_mutations:
-        need(raw.count(needle_before)==1)
+        count=2 if needle_before in (b"max-parallel: 2", b"fail-fast: false",
+            b"FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}") else 1
+        need(raw.count(needle_before)==count)
         try:
             matrix_join(raw.replace(needle_before,needle_after,1))
         except AssertionError:
             matrix_refused+=1
         else:
             need(False)
-    selection_needle=b"github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
+    selection_needle=b"github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
     need(raw.count(selection_needle)==2)
     try:
         matrix_join(raw.replace(selection_needle,b"inputs.analysis_selection",1))
@@ -263,7 +336,7 @@ def main():
         matrix_refused+=1
     else:
         need(False)
-    shared_shard=b"FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}"
+    shared_shard=b"FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}"
     need(raw.count(shared_shard)==2)
     try:
         matrix_join(raw.replace(shared_shard,shared_shard.replace(b"env.FLITZ_MATRIX_SHARD_INPUT",b"matrix.shard"),1))
@@ -289,6 +362,37 @@ def main():
     need(matrix_refused==9 and observed==41 and inline_refused==11)
     print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=16 roster="+str(len(paths))+" workflow=NO scanner=NO")
     print("CLANG_FS_AUTOMATIC_ALL_SHARDS_MATRIX_SYNTHETIC positives=1 refused=9 shards=8 max_parallel=2 upload=NO")
+    recheck_inline=0
+    for needle_before,needle_after in (
+        (b'os.environ.get("GITHUB_JOB") == "automatic-finding-recheck"', b'os.environ.get("GITHUB_JOB") == "foreign"'),
+        (b'row["before"] == "874307e215a11b57915d9f132bd1668c6ff3301b"', b'row["before"] == "0000000000000000000000000000000000000000"'),
+        (b'row["changed"] == row["selected"] == 28', b'row["changed"] == row["selected"] == 27'),
+        (b'assert type(shard) is str and shard in recheck_windows', b'assert type(shard) is str'),
+        (b'("tests/test_native_volume_file.cpp","MATERIAL")', b'("tests/foreign.cpp","MATERIAL")'),
+    ):
+        need(raw.count(needle_before)==1)
+        try:
+            inline_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            recheck_inline+=1
+        else:
+            need(False)
+    recheck_matrix=0
+    for needle_before,needle_after in (
+        (b"shard: ['2','6','7']", b"shard: ['2','6','6']"),
+        (b"shard: ['2','6','7']", b"shard: ['0','2','6','7']"),
+        (b"github.event.before == '874307e215a11b57915d9f132bd1668c6ff3301b'", b"github.event.before == '0000000000000000000000000000000000000000'"),
+        (b"Clang one-shot finding recheck shard", b"Clang arbitrary shard"),
+    ):
+        need(raw.count(needle_before)==1)
+        try:
+            matrix_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            recheck_matrix+=1
+        else:
+            need(False)
+    need(recheck_inline==5 and recheck_matrix==4)
+    print("CLANG_FS_FINDING_RECHECK_ROUTE_SYNTHETIC inline_refused=5 matrix_refused=4 shards=3 max_parallel=2 upload=NO")
 
 
     # Later ordinary pushes use both actual native commits and the complete

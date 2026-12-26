@@ -3,6 +3,8 @@
 #include <iostream>
 #include <optional>
 #include <set>
+#include <type_traits>
+#include <utility>
 namespace {
 using namespace flitzfs;
 using namespace native_fixture;
@@ -26,7 +28,8 @@ void staged_native(unsigned layout,std::uint32_t unit,bool reencode) {
   const auto original=source->live;const auto calls=source->calls;
   auto first=writer.prepare_paged_recompression(target,next_id(),{StoreCompressionMode::automatic,1,false},reencode);
   require(target->extent()==0 && target->calls==0,"preparation wrote candidate");
-  auto candidate=std::move(first);require(first.progress().phase==PagedRewritePhase::failed,"moved candidate stayed active");
+  auto candidate=std::move(first);
+  require(first.empty() && !candidate.empty(),"move construction did not transfer rebuild ownership");
   auto extra=std::make_shared<Ram>();extra->failure_unit=unit;const auto before_extra=io(*source,*extra);
   rejects([&]{writer.prepare_paged_recompression(extra,next_id());},"multiple candidates admitted for one source");
   require(io(*source,*extra)==before_extra,"duplicate candidate performed I/O");
@@ -58,7 +61,7 @@ void staged_native(unsigned layout,std::uint32_t unit,bool reencode) {
   require(phases.size()==6 && phases.contains(PagedRewritePhase::building_index),"candidate skipped a rebuild phase");
   const auto before_finish=io(*source,*target);auto copied=writer.finish_paged_recompression(candidate);
   require(io(*source,*target)==before_finish,"finish hid a full backing scan or barrier");
-  require(candidate.progress().phase==PagedRewritePhase::failed,"finished candidate remained usable");
+  require(candidate.empty() && candidate.progress().phase==PagedRewritePhase::failed,"finished candidate remained usable");
   expected(copied.snapshot(),false);require(copied.snapshot().identity()==next_id(),"native root identity not rebound");
   auto independent=NativeFilesystemSnapshot::open(PagedObjectStoreSnapshot::open(target,limits));expected(independent,false);
   file_apply(copied,file_write("stable.bin",0,Bytes{std::byte{77}}));
@@ -104,6 +107,11 @@ void cancellation_and_owner() {
   auto reusable=PagedObjectStoreWriter::create(target,next_id(),limits);
 }
 void generic_maximum_and_empty() {
+  using Rewrite=PagedObjectStoreWriter::Rewrite;
+  static_assert(std::is_nothrow_default_constructible_v<Rewrite> &&
+      std::is_nothrow_move_constructible_v<Rewrite> && std::is_nothrow_move_assignable_v<Rewrite> &&
+      !std::is_copy_constructible_v<Rewrite> && !std::is_copy_assignable_v<Rewrite> &&
+      noexcept(std::declval<const Rewrite&>().empty()));
   for(bool populated:{false,true}) {
     auto source=std::make_shared<Ram>(),target=std::make_shared<Ram>();source->failure_unit=target->failure_unit=4096;
     auto writer=PagedObjectStoreWriter::create(source,identity(),limits,{StoreCompressionMode::raw,1,false});
@@ -111,9 +119,27 @@ void generic_maximum_and_empty() {
     const std::array records{StoreMutation{698,false,short_record},StoreMutation{699,false,short_record},
         StoreMutation{700,false,bytes},StoreMutation{701,false,short_record},StoreMutation{702,false,short_record}};
     if(populated)writer.commit(records);
-    auto original=writer.snapshot();const auto reads=source->read_bytes;
-    auto candidate=writer.prepare_rebuild(target,next_id(),{StoreCompressionMode::raw,1,false});
+    auto original=writer.snapshot();
+    Rewrite candidate;
+    const auto empty_progress=candidate.progress();
+    require(candidate.empty() && empty_progress.phase==PagedRewritePhase::failed &&
+        !empty_progress.objects && !empty_progress.completed_in_phase && !empty_progress.required_write_bytes &&
+        empty_progress.candidate_identity==StoreIdentity{} && !empty_progress.cold_codec_trials &&
+        !empty_progress.cold_no_gain_reused && !empty_progress.cold_recipe_attempts && !empty_progress.cold_recipe_reused,
+        "empty rebuild reported nondefault progress");
+    const auto before_empty=io(*source,*target),target_extent=target->extent(),source_extent=source->extent();
+    require(!candidate.matches(writer) && !candidate.ready_for(writer) && candidate.identity()==StoreIdentity{} &&
+        !candidate.replaces_native_root() && !candidate.verified_capacity_repair_generation(),
+        "empty rebuild reported ownership or readiness");
+    rejects([&]{candidate.advance(writer);},"empty rebuild advanced");
+    rejects([&]{(void)candidate.finish(writer);},"empty rebuild finished");
+    require(candidate.empty() && io(*source,*target)==before_empty && target->extent()==target_extent &&
+        source->extent()==source_extent,"empty rebuild refusal reached a backing");
+    const auto reads=source->read_bytes;
+    auto prepared=writer.prepare_rebuild(target,next_id(),{StoreCompressionMode::raw,1,false});
     require(source->read_bytes-reads<=16384,"prepare hid a source inventory scrub");
+    candidate=std::move(prepared);
+    require(prepared.empty() && !candidate.empty(),"move assignment did not transfer rebuild ownership");
     require(!candidate.replaces_native_root(),"generic rebuild claims native rebinding");
     auto moved=std::move(writer);unsigned steps=0,checked_large=0,small_batches=0;
     for(;;) {
@@ -137,7 +163,7 @@ void generic_maximum_and_empty() {
     require(checked_large==(populated?3U:0U) && small_batches==(populated?6U:0U),
         "bounded verification did not batch the short records around the maximum object");
     const auto before=io(*source,*target);auto copy=candidate.finish(moved);
-    require(io(*source,*target)==before,"generic finish performed backing I/O");
+    require(candidate.empty() && io(*source,*target)==before,"generic finish retained ownership or performed backing I/O");
     const auto independent=PagedObjectStoreSnapshot::open(target,limits);
     require(independent.info().objects==(populated?records.size():0U) &&
         independent.info().objects==copy.snapshot().info().objects,"generic inventory differs");

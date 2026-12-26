@@ -1228,12 +1228,14 @@ struct NativeVolumeFile::RecoveryFile::Impl {
   NativeFilesystemSnapshot snapshot;
   NativeFileInfo file;
 };
+NativeVolumeFile::RecoveryFile::RecoveryFile() noexcept=default;
 NativeVolumeFile::RecoveryFile::RecoveryFile(std::unique_ptr<Impl> impl) noexcept:impl_(std::move(impl)) {}
 NativeVolumeFile::RecoveryFile::RecoveryFile(RecoveryFile&&) noexcept=default;
 NativeVolumeFile::RecoveryFile& NativeVolumeFile::RecoveryFile::operator=(RecoveryFile&&) noexcept=default;
 NativeVolumeFile::RecoveryFile::~RecoveryFile()=default;
+bool NativeVolumeFile::RecoveryFile::empty() const noexcept {return !impl_;}
 const NativeFileInfo& NativeVolumeFile::RecoveryFile::entry() const {
-  if(!impl_)fail(Error::invalid_operation,"moved-from native recovery file");
+  if(empty())fail(Error::invalid_operation,"empty native recovery file");
   return impl_->file;
 }
 std::vector<std::byte> NativeVolumeFile::RecoveryFile::read(std::uint64_t offset,std::uint32_t bytes) const {
@@ -1241,7 +1243,7 @@ std::vector<std::byte> NativeVolumeFile::RecoveryFile::read(std::uint64_t offset
   return impl_->snapshot.read_inode(inode,offset,bytes);
 }
 void NativeVolumeFile::RecoveryFile::verify_source() const {
-  if(!impl_)fail(Error::invalid_operation,"moved-from native recovery file");
+  if(empty())fail(Error::invalid_operation,"empty native recovery file");
   const auto& owner=impl_->owner;
   owner->physical->verify_backing();
   if(owner->dense_file)owner->dense_file->verify_read_allocation();
