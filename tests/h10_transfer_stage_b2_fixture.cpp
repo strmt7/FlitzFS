@@ -1846,16 +1846,21 @@ int c4c_controls(){
         repeated<=capped&&source_after<=source_before;
   };
   const c4c::d::JournalDeadline refused_deadline(invalid_deadline);
-  if(!exact_deadline(ordinary_deadline,c::stage_ms)||
-     !exact_deadline(retained_deadline,3*c::stage_ms)||
-     refused_deadline.born()!=invalid_deadline.born||refused_deadline.cap()!=0||
+  parent_phase="durable-pure-deadline-ordinary";
+  if(!exact_deadline(ordinary_deadline,c::stage_ms))return hold;
+  parent_phase="durable-pure-deadline-retained";
+  if(!exact_deadline(retained_deadline,3*c::stage_ms))return hold;
+  parent_phase="durable-pure-deadline-zero";
+  if(refused_deadline.born()!=invalid_deadline.born||refused_deadline.cap()!=0||
      refused_deadline.remaining_at(invalid_deadline.born)!=0||refused_deadline.left()!=0||
      refused_deadline.live()||invalid_deadline.live())return hold;
   constexpr std::array allowed{controls_role,stock_role,parent_role,cc::supervisor_role,child_role,c4c::journal_child_role};
   constexpr std::array<std::wstring_view,9> refused{
       L"",L"--check-installation",L"--h10-stage-b2",L"--h10-stage-c3",L"--h10-stage-c4cx",
       L"--H10-stage-c4c",L" --h10-stage-c4c",L"--h10-stage-c4c ",L"--other"};
+  parent_phase="durable-pure-role-accept";
   for(auto role:allowed)if(!c4c_role(role))return hold;
+  parent_phase="durable-pure-role-refuse";
   for(auto role:refused)if(c4c_role(role))return hold;
   TransferOutputSeal initial{};
   initial.file.identity.volume=7;initial.file.identity.file[0]=std::byte{2};
@@ -1869,6 +1874,7 @@ int c4c_controls(){
   initial.checkpoint={{identity,2,8,13,c::image_data,footer},body,c::capacity};
   initial.raw[0]=std::byte{5};initial.read_calls=13;initial.read_bytes=131075;initial.raw_pieces=3;initial.logical_pieces=65;
   initial.event_closes=1;initial.parent_closed=initial.backing_closed=true;
+  parent_phase="durable-pure-initial-seal";
   const auto sealed=c4c::d::convert(initial);
   if(!sealed)return hold;
   c4::Anchor anchor{};anchor.journal[0]=8;anchor.carrier=c4c::d::convert(initial.file.identity);
@@ -1877,10 +1883,12 @@ int c4c_controls(){
   anchor.directory.file[0]=9;anchor.slot0.file[0]=10;anchor.slot1.file[0]=11;
   anchor.directory_created=16;anchor.slot0_created=17;anchor.slot1_created=18;anchor.carrier_created=12;
   c4::Record boot{};boot.anchor=anchor;
+  parent_phase="durable-pure-bootstrap-encode";
   const auto boot_bytes=c4::encode(boot);
   if(!boot_bytes)return hold;
   auto clean=boot;clean.phase=c4::Phase::clean;clean.slot=1;clean.journal_generation=1;
   clean.previous=c4::full_link(*boot_bytes);clean.seal=*sealed;
+  parent_phase="durable-pure-initial-clean-encode";
   const auto clean_bytes=c4::encode(clean);
   if(!clean_bytes)return hold;
   c4c::PreparedReceipt prepared{};prepared.closed=initial;prepared.anchor=anchor;
@@ -1888,15 +1896,35 @@ int c4c_controls(){
   prepared.seed_stamp.file.volume=7;prepared.seed_stamp.file.id[0]=std::byte{12};
   prepared.seed_stamp.extent=c::logical_extent;prepared.seed_stamp.creation=20;prepared.seed_stamp.write=21;
   prepared.seed_stamp.change=22;prepared.seed_stamp.attrs=FILE_ATTRIBUTE_ARCHIVE;prepared.seed_stamp.links=1;
+  parent_phase="durable-pure-prepared-receipt";
   if(!c4c::prepared_receipt(prepared))return hold;
   cp::Envelope command{};command.role=cp::Role::controller;command.parent={5,11};command.child={6,15};
   command.session=1;command.invocation[0]=std::byte{13};command.input[0]=std::byte{14};
   command.seed_sha=prepared.seed.sha256;command.seed_stamp=prepared.seed_stamp;
   command.decoded_sha=command.seed_sha;command.records=2;command.pair=prepared.pair;
+  parent_phase="durable-pure-controller-encode";
   const auto packet=cp::encode(command);
-  if(!packet||!cp::decode(*packet)||!cp::prepared(*cp::decode(*packet)))return hold;
+  if(!packet)return hold;
+  parent_phase="durable-pure-controller-decode";
+  if(!cp::decode(*packet))return hold;
+  parent_phase="durable-pure-controller-prepared";
+  if(!cp::prepared(*cp::decode(*packet)))return hold;
   unsigned malformed=0;
+  constexpr std::array<const char*,12> capsule_phases{
+      "durable-pure-capsule-magic",
+      "durable-pure-capsule-version",
+      "durable-pure-capsule-direction",
+      "durable-pure-capsule-role",
+      "durable-pure-capsule-root",
+      "durable-pure-capsule-records",
+      "durable-pure-capsule-reserved-first",
+      "durable-pure-capsule-seed-extent",
+      "durable-pure-capsule-reserved-seed-tail",
+      "durable-pure-capsule-bootstrap-hash",
+      "durable-pure-capsule-clean-link",
+      "durable-pure-capsule-reserved-tail"};
   for(auto off:std::array<std::size_t,12>{0,8,12,16,168,169,170,304,344,384+1008,1456+1040,3807}){
+    parent_phase=capsule_phases[malformed];
     auto bad=*packet;bad[off]^=std::byte{0x80};
     a::copy_bytes(bad,cp::digest_at,c::sha_domain(cp::packet_domain,
         std::span<const std::byte>(bad).first(cp::digest_at)));
@@ -1904,6 +1932,7 @@ int c4c_controls(){
     ++malformed;
   }
   w::Attempt worker{};worker[0]=std::byte{15};
+  parent_phase="durable-pure-intent-encode";
   const auto prior=c4::evaluate(prepared.pair[0],prepared.pair[1],anchor);
   const auto intent=c4::proposed_intent(prior,command.root,c4c::d::octets(worker));
   const auto intent_bytes=intent?c4::encode(*intent):std::nullopt;
@@ -1911,7 +1940,9 @@ int c4c_controls(){
   auto final=initial;final.file.extent+=65536;final.raw[0]=std::byte{6};
   ++final.raw_pieces;final.read_bytes+=65536;final.checkpoint.accepted.sequence+=2;
   final.checkpoint.accepted.generation+=4;final.checkpoint.logical[0]=std::byte{8};
+  parent_phase="durable-pure-final-seal";
   const auto final_seal=c4c::d::convert(final);
+  parent_phase="durable-pure-successor-clean";
   const auto active=c4::evaluate(*intent_bytes,prepared.pair[1],anchor);
   const auto next=final_seal?c4::proposed_clean(active,*final_seal):std::nullopt;
   const auto next_bytes=next?c4::encode(*next):std::nullopt;
@@ -1935,62 +1966,122 @@ int c4c_controls(){
       <<" export_sha256="<<hex(retired.decoded_sha)<<" guest_sha256="<<hex(c::guest_final_sha)
       <<" backing_delete=NO provider=STOCK_DOKAN mount=LOCAL product=NO physical=UNASSESSED retail=UNASSESSED\n";
   const auto report=rendered.str();
+  unsigned report_refusals=0;
+  constexpr std::array<std::array<std::string_view,2>,4> wrong_report_fields{{
+      {{" seed_read_calls=195 "," seed_read_calls=390 "}},
+      {{" seed_read_bytes=201328128 "," seed_read_bytes=402656256 "}},
+      {{" seed_read_bytes=201328128 "," seed_read_bytes=195 "}},
+      {{" inherited=9 "," inherited=201328128 "}}}};
+  constexpr std::array<const char*,4> report_phases{
+      "durable-pure-report-old-seed-calls","durable-pure-report-old-seed-bytes",
+      "durable-pure-report-swapped-seed-bytes","durable-pure-report-wrong-inherited"};
+  for(const auto& change:wrong_report_fields){
+    parent_phase=report_phases[report_refusals];
+    auto bad=report;
+    const auto at=bad.find(change[0]);
+    if(at==std::string::npos||bad.find(change[0],at+change[0].size())!=std::string::npos)return hold;
+    bad.replace(at,change[0].size(),change[1]);
+    if(cc::report_proof(bad))return hold;
+    ++report_refusals;
+  }
+  parent_phase="durable-pure-terminal-side-encode";
   const auto side=cc::encode_report(report,command,*packet,prepared,worker,retired);
-  if(!side||!cc::decode_report(*side,command,*packet,prepared)||!w::nonzero(cc::terminal_payload(*side,*packet)))return hold;
+  if(!side)return hold;
+  parent_phase="durable-pure-terminal-side-decode";
+  if(!cc::decode_report(*side,command,*packet,prepared))return hold;
+  parent_phase="durable-pure-terminal-payload";
+  if(!w::nonzero(cc::terminal_payload(*side,*packet)))return hold;
   unsigned side_refusals=0;
+  constexpr std::array<const char*,11> side_phases{
+      "durable-pure-side-magic",
+      "durable-pure-side-version",
+      "durable-pure-side-length",
+      "durable-pure-side-authority",
+      "durable-pure-side-worker",
+      "durable-pure-side-trace",
+      "durable-pure-side-decoded",
+      "durable-pure-side-intent",
+      "durable-pure-side-clean-link",
+      "durable-pure-side-reserved",
+      "durable-pure-side-report"};
   for(auto off:std::array<std::size_t,11>{0,8,12,16,48,64,96,128,160+1040,1232,1280}){
+    parent_phase=side_phases[side_refusals];
     auto bad=*side;bad[off]^=std::byte{0x80};
     if(cc::decode_report(bad,command,*packet,prepared))return hold;
     ++side_refusals;
   }
   auto prepare=command;prepare.role=cp::Role::prepare;prepare.records=0;prepare.pair={};
   auto leave=command;leave.role=cp::Role::leave_intent;leave.invocation=worker;
+  parent_phase="durable-pure-role-command-encode";
   const auto prepare_packet=cp::encode(prepare),leave_packet=cp::encode(leave);
-  if(!prepare_packet||!leave_packet)return hold;
+  parent_phase="durable-pure-prepare-command";
+  if(!prepare_packet)return hold;
+  parent_phase="durable-pure-leave-command";
+  if(!leave_packet)return hold;
   auto report_prepare=c4c::process_report(prepare,*prepare_packet);report_prepare.records=2;
   report_prepare.pair=prepared.pair;report_prepare.counts=cp::expected_counts(prepare.role,cp::Direction::terminal);
   auto report_leave=c4c::process_report(leave,*leave_packet);report_leave.pair={*intent_bytes,*clean_bytes};
   report_leave.counts=cp::expected_counts(leave.role,cp::Direction::terminal);
-  if(!cp::encode(report_prepare)||!cp::joined(prepare,*prepare_packet,report_prepare)||
-     !cp::encode(report_leave)||!cp::joined(leave,*leave_packet,report_leave))return hold;
+  parent_phase="durable-pure-prepare-report-encode";
+  if(!cp::encode(report_prepare))return hold;
+  parent_phase="durable-pure-prepare-report-join";
+  if(!cp::joined(prepare,*prepare_packet,report_prepare))return hold;
+  parent_phase="durable-pure-leave-report-encode";
+  if(!cp::encode(report_leave))return hold;
+  parent_phase="durable-pure-leave-report-join";
+  if(!cp::joined(leave,*leave_packet,report_leave))return hold;
   unsigned command_refusals=0;
   auto changed=report_leave;changed.pair[1]=*next_bytes;
+  parent_phase="durable-pure-leave-wrong-pair";
   if(cp::joined(leave,*leave_packet,changed))return hold;++command_refusals;
+  parent_phase="durable-pure-leave-wrong-count";
   changed=report_leave;changed.counts[0].writes=0;
   if(cp::encode(changed))return hold;++command_refusals;
   auto recovery=command;recovery.role=cp::Role::verify_recovery;recovery.pair=report_leave.pair;
+  parent_phase="durable-pure-recovery-command";
   const auto recovery_packet=cp::encode(recovery);
   if(!recovery_packet)return hold;
   auto report_recovery=c4c::process_report(recovery,*recovery_packet);
   report_recovery.counts=cp::expected_counts(recovery.role,cp::Direction::terminal);
+  parent_phase="durable-pure-recovery-report";
   if(!cp::joined(recovery,*recovery_packet,report_recovery))return hold;
   auto refusal=recovery;refusal.role=cp::Role::refuse_writable;
+  parent_phase="durable-pure-refusal-command";
   const auto refusal_packet=cp::encode(refusal);
   if(!refusal_packet)return hold;
   auto report_refusal=c4c::process_report(refusal,*refusal_packet);
   report_refusal.counts=cp::expected_counts(refusal.role,cp::Direction::terminal);
+  parent_phase="durable-pure-refusal-report";
   if(!cp::joined(refusal,*refusal_packet,report_refusal))return hold;
+  parent_phase="durable-pure-refusal-wrong-flags";
   changed=report_refusal;changed.flags=1;
   if(cp::encode(changed))return hold;++command_refusals;
   auto verify=command;verify.role=cp::Role::verify_clean;verify.pair={retired.intent,retired.clean};
   verify.trace=retired.trace;verify.decoded_sha=retired.decoded_sha;
+  parent_phase="durable-pure-verify-command";
   const auto verify_packet=cp::encode(verify);
   if(!verify_packet)return hold;
   auto report_verify=c4c::process_report(verify,*verify_packet);
   report_verify.counts=cp::expected_counts(verify.role,cp::Direction::terminal);
+  parent_phase="durable-pure-verify-report";
   if(!cp::joined(verify,*verify_packet,report_verify))return hold;
+  parent_phase="durable-pure-verify-wrong-decoded";
   changed=report_verify;changed.decoded_sha=command.seed_sha;
   if(cp::encode(changed))return hold;++command_refusals;
+  parent_phase="durable-pure-fixture-root";
   const auto root=fixture_root(c::fixture_selected_root);
   if(!root)return hold;
   a::Directory unopened;c::Deadline pure_limit;
-  if(c4c::MountedPreparation::run(prepare,*packet,unopened,*root,pure_limit)||
-     c4c::MountedRecovery::run(leave,*packet,unopened,*root,pure_limit))return hold;
+  parent_phase="durable-pure-prepare-mismatched-roles";
+  if(c4c::MountedPreparation::run(prepare,*packet,unopened,*root,pure_limit))return hold;
+  parent_phase="durable-pure-recovery-mismatched-roles";
+  if(c4c::MountedRecovery::run(leave,*packet,unopened,*root,pure_limit))return hold;
   command_refusals+=2;
-  if(malformed!=12||side_refusals!=11||command_refusals!=6)return hold;
+  parent_phase="durable-pure-final-counts";
+  if(malformed!=12||side_refusals!=11||command_refusals!=6||report_refusals!=4)return hold;
   std::cout<<"FLITZ_H10_STAGE_C4C_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED role_accepts=6 role_refusals=9"
       " journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6"
-      " deadline_capped=2 deadline_expiry_refusals=4 deadline_zero_refused=1 native_mount=NO provider=NO gui_visible=NO"<<std::endl;
+      " report_refusals=4 deadline_capped=2 deadline_expiry_refusals=4 deadline_zero_refused=1 native_mount=NO provider=NO gui_visible=NO"<<std::endl;
   return 0;
 }
 #endif

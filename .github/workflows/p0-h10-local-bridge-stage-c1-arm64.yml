@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_c1_arm64.ps1',62903,'c4afe2b2f26ffa7d0f62cd733adcd75397f0df841f2b70cb213f13d74c27f5dd',63898,'ac4ed94f5d5405c603f0a72e0ff7e161e77bf2322361ca75b8d531c943a858a3'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c1.ps1',64474,'499c32bd5976784f14aeaa2feb3ed5cabeae2de09db264b148763ad0b8da651d',65205,'03ce85b5a52cb75fc7bb2b4bcd129f826779064d8a5039b0c36cfed373748d00'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c1.ps1',64474,'faf38a763f789f19b55c5f7a8fb3b5d1c2c52a2ec6c5db02bc8eabbd942651df',65205,'6b9f04f0271330987debbf40cfb150f878595258e0451da3e13bf4878f152f48'),
             @('tools\ci\prepare_hosted_h10_c1_arm64_cmake.py',11868,'b73f33d327b8d782d2ebe930a7da5fac87a245578d990d4da16918e8b1744b5a',12095,'3bda942c0b6e64ad3ebc2e32d8b1c67f4b5c1e18aa64349484a48d92d8b06ad5'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
@@ -140,7 +140,7 @@ jobs:
             @('tests\h10_transfer_stage_c1_controls.hpp',9790,'5958996586515c3b0daef794cf8530409ce41aefd03cbcca7903028365dc3349',9984,'856d63399faf272d285c20cda40fd882bd02c58b1a4a1e93ee7107cc1f4e82c0'),
             @('src\store_file.cpp',68422,'bf3b0514e6d3cf1c5ff8164699fafbe42f140382892bec7a211c85aec653bb8e',69766,'a6df8cdea6edc58191ba1b24a0f2fae96f82dbe62654a8db07e3b849b8311f4c'),
             @('tests\h10_transfer_stage_b2_backing.hpp',23686,'a969e37774cab058fe0933eeffc7a2acdb995a062b2216678f177835864e42f1',24105,'232c39abc4a2ccb7f4e17fbf37c20e0d12066c13658ee8840485b122b569b014'),
-            @('tests\h10_transfer_stage_b2_fixture.cpp',127006,'3018cd30a069099c3f189fea069b063dd58f4a9a7aef28b747c378df028c9a81',129125,'86dccf2c49453aa23726be927a3b04fa3f2220f54bca7b92ecac5b0e706c7561'),
+            @('tests\h10_transfer_stage_b2_fixture.cpp',131112,'3fdb35256b775e5f5f0b9e8e363edbf158f5c3b7334949246b4250e8bc177749',133322,'664e2142b35397b8de8b168dce71a327bff4b01efb1cba41164ce323fe96406a'),
             @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
             @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
             @('tests\h10_transfer_stage_b2_transport.hpp',31463,'94a1e377a3a4cf39c1f0501058972286f256f518cb7086acd3b4ab49c4ff3e77',32024,'bdbb22b40326eb91f75e34a2808827ea412f45023cda73b984d3361b8dc6bf20'),

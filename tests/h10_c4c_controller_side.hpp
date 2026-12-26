@@ -38,7 +38,7 @@ inline std::optional<ReportProof> report_proof(std::string_view line)noexcept{
     if(value.empty()||!std::ranges::all_of(value,[](char x){
         return (x>='a'&&x<='z')||(x>='A'&&x<='Z')||(x>='0'&&x<='9')||x=='_';}))return {};
     auto fixed=c1::report_fixed[i];
-    if(i==5)fixed="195";if(i==6)fixed="201328128";if(i==26)fixed="5";
+    if(i==4)fixed="195";if(i==5)fixed="201328128";if(i==26)fixed="5";
     if(i==11){
       if(value.size()!=1||value[0]!=static_cast<char>(c::fixture_selected_root))return {};
     }else if(!fixed.empty()&&value!=fixed)return {};
