@@ -578,3 +578,9 @@ review. All historical grants and required notices remain intact. This is
 bounded hosted synthetic engineering, not authorisation to ship a third-party
 driver, alter app defaults, remove legacy recovery, or claim retail, Store
 eligibility, fee-free signing, title or commercial release.
+
+## H10 Stage C1 controlled controller and held supervisor qualification
+
+Only copyrightable newly authored original expression owned by Efstratios Mitridis in the C1 local controller relay, held supervisor transport and authored control headers, standalone test CMake configuration, new hosted C1 compiler and stock qualification actors, ARM64 CMake preparation and paired C1 workflow definitions, and the narrowly added C1-specific original fixture hooks, is designated under [Flitz Noncommercial License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt). Existing or derived material, standard interfaces, third-party tools and libraries, upstream Dokany and Microsoft components, earlier source and historical grants remain under their independently applicable terms. This designation does not extend to an entire mixed file or combined application, establish title or revoke any earlier permission.
+
+The C1 qualification is an explicit synthetic same-privilege hosted engineering route only. It does not activate a production GUI, authorize owner data or a distribution, qualify retail signing, Smart App Control enabled, Store driver exceptions, or grant commercial rights in third-party material. Free recovery/export and historical lawful rights remain unaffected.

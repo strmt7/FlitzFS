@@ -337,7 +337,12 @@ class HeldExecutable final {
     const auto n=GetModuleFileNameW(nullptr,name.data(),static_cast<DWORD>(name.size()));
     if(!n||n>=name.size())return false;
     path_=fs::path(std::wstring_view(name.data(),n));
-    if(!a::ordinary_local(path_)||path_.filename()!=L"flitzfs_h10_local_bridge_stage_b2_fixture.exe"||
+#if defined(FLITZFS_H10_C1_CONTROLLER)
+    constexpr auto expected_image=L"flitzfs_h10_local_bridge_stage_c1_fixture.exe";
+#else
+    constexpr auto expected_image=L"flitzfs_h10_local_bridge_stage_b2_fixture.exe";
+#endif
+    if(!a::ordinary_local(path_)||path_.filename()!=expected_image||
        !a::ancestors(path_.parent_path()))return false;
     file_=w::Handle(CreateFileW(path_.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
                     FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_SEQUENTIAL_SCAN,nullptr));

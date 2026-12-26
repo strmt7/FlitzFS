@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_b2_arm64.ps1',61294,'e30145b1a7eb83d6134c4bd0957594ab5f34691f02fd562d554836953e06d813',62268,'efe9cd7e7df438fc34136da49735b1e7748bba6072c112438af9ec91b580d5b5'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'aa069423ecf0ad5ba1c3abe7c63fb5880f829688eeb843aee5bd55bb8ac7e071',58756,'bc1be995395bc0724fe7503ec4fce981b085173be42e85691afe28c9d1e516dc'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_b2.ps1',58089,'db7d56596f8f9e1f1772d9fae48f1ca8fcdd22c56904edda68cb5245dc62c914',58756,'c96dc1bf6a1b6263884167e06ca2f9e46d42d4c62251e8b1e5fa1d11a1ec2970'),
             @('tools\ci\prepare_hosted_h10_b2_arm64_cmake.py',11868,'76ffe6aee1bb918b7b4553774a4a18ad6094b1b7978ca9b9d6e9cedd882cf4a8',12095,'d6907649b96d9472b44ac7aa4ea41ad8bfbfa91eac7c07b1de348999b530ff02'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
@@ -134,15 +134,15 @@ jobs:
             @('src\windows\fixed_carrier_output_transfer.hpp',6417,'d401bf577a4f0ad4283f3b672efb87a44d2b37b362da6964177cff5ac5bf38c5',6557,'6998c543c2021f908883e2224f24fe973b7b93f1943f6aca11ee7b96ec799455'),
             @('src\store_file.cpp',62480,'8e344bc502324018652e89959bea133713f62bd2046fced8c792e40ea8a5468e',63723,'9c7cb389ee8bfda3975ca50dbb4dce0ddaed2950177c39e19e84be1af00a88c9'),
             @('tests\h10_transfer_stage_b2_backing.hpp',23338,'8435380b35e77f71105912c4c733446619dd37b83fb654f89f66630ad019d708',23755,'4591d0b9a834c6166a63fc4a5002475b57c1f9af1e72d98ef4504f20574decde'),
-            @('tests\h10_transfer_stage_b2_fixture.cpp',52403,'e8b96388d3eeec951c1195e0e4e72a981c768130d3f927ae834bbbd9af6d5e46',53261,'07f196560e093ebd3a5d846e30dd72837b33969be432390941ad9d99121e52be'),
+            @('tests\h10_transfer_stage_b2_fixture.cpp',67072,'0ea3b1ffe1ca04aa8ce554acf236216113f4d1eb136b9de313f07bc6158b975d',68202,'f429d1fe44e8a10d9144047d1f29c319dfa9de93403359b148a28ddee5de8943'),
             @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
             @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
-            @('tests\h10_transfer_stage_b2_transport.hpp',25990,'9712bf350befd147215e3d0edae984911ddfd5fe7c4a248339e63010017b68b8',26445,'db21f67bfdce93bfeb9763145a3d7647060f05540b56618791da3dd563d41de7'),
+            @('tests\h10_transfer_stage_b2_transport.hpp',26176,'b0053c4a6bffa3dc97d6caeae995fffc3942d4ceeda32b0fd0c4f5e8c4571865',26636,'bbf26e5f58b81e7d04fa0b0ca37a2471a3b5397750bd88c7fa2e7e875355163b'),
             @('tests\h10b2\CMakeLists.txt',4902,'0996e4cd2acac8943c594e3424a984dbba011381b1db67e7b8b841e00c661b37',4996,'14afb796c210db77555a6ae4ef0cb31665aa697ba7fe037a9a596012e29272c8'),
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
             @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
             @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
-            @('LICENSING.md',35544,'5d93601238bbeb3d65c31fcee37b3b990c439d840380f3bc4eb2d1a6d21a4ae6',36124,'eb21738261429a40fcbbcc89bb7aeca8756d975286c3466487d9b3d0bbfaa83a')
+            @('LICENSING.md',36810,'c4a1de932ed25ee071f773ffa87cd70cc83e1706349bd4d3daf31385c7f62dbe',37396,'c5f757562d81ec7d2e7ecf087b5368053b73ebd0ffe9b53c69bf511185f12f48')
           )
           foreach ($pin in $pins) {
             $p = Join-Path $root $pin[0]
