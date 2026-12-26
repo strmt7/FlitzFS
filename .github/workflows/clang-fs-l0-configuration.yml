@@ -150,7 +150,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (10279, "733a9d428f0f4904dcd7a7a11ce07adc925842dc15f3c135846772443dc7bd9b", "3b50c893e04f1a126dbb861398489ab8069bfba6"),
+              "tools/ci/test_clang_public_push_gate.py": (12013, "cbeeb7688dffaa58ca560c94b6dbdb648e9ccdee6b8373f4505490a16370eb33", "564d5ccf5e5bb2698d81166d46f6c29f44f7adc1"),
               "tools/ci/clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e", "175f5227738bbe88edf30e66dd24b2c71f33ae6b"),
               "tools/ci/test_clang_public_push_route.py": (39696, "2624324948e28b9dc4ddf215d1f833ea46ecf60a85130563e78607a30352225e", "47ef29e7d5b46c2c9c76fd4773ad9825226e0703"),
               "tools/ci/clang_public_push_route_policy.json": (203869, "5d7b5667a04f3edfa63074c9ec9fb7a91f0c94ca0a3efbb617d9215b46d86143", "d1e980f8e92e92ed3923c0e3b90e1e43d97e79bc"),
@@ -254,12 +254,13 @@ jobs:
               if os.environ.get("GITHUB_JOB") == "automatic-shard0":
                   row = result["result"]
                   assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
-                  assert row["before"] == "b9b1649e192e5851fbe853a1ba683238cc53d8eb" and row["shape_changed"] is False
-                  assert row["changed"] == row["selected"] == 3 and row["docs"] == 0
+                  assert row["before"] == "d09c9ab00f6a553ed29100cf561fe7e4912b7bb9" and row["shape_changed"] is False
+                  assert row["changed"] == row["selected"] == 4 and row["docs"] == 0
                   assert row["roster"] == [
                       [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
                       ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
                       ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+                      ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
                   ]
                   print("CLANG_FS_AUTOMATIC_SHARD_ZERO_PULSE state=ADMITTED indices=0-20 supplier=PENDING")
                   write_route("continue")
@@ -386,8 +387,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (45596, "472622cb41105b756407eeb46cb7a6c42c5a78e5dbf2db76a532d84149c5aae7"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (13498, "4a1fde9f16f66fa7da2542374375ab1c9fefa5c87b923e5a30de1dc3c2f41d91"),
+              "tools/ci/clang_fs_l0_analyzer.py": (45658, "f86db674ebaabef6d5015d70c3b5d2866979499f42a2b1f0cd0c9ca2bbd19c6b"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (13498, "12e12535165e4b9ff92d679e4e224e2e9162a76f42d841de9c69fee6638a81ee"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -463,7 +464,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 45596 and hashlib.sha256(raw).hexdigest() == "472622cb41105b756407eeb46cb7a6c42c5a78e5dbf2db76a532d84149c5aae7"
+          assert len(raw) == 45658 and hashlib.sha256(raw).hexdigest() == "f86db674ebaabef6d5015d70c3b5d2866979499f42a2b1f0cd0c9ca2bbd19c6b"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -509,7 +510,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (45596, "472622cb41105b756407eeb46cb7a6c42c5a78e5dbf2db76a532d84149c5aae7", "27b8b407539d2dc0c6866cdbde813dcb1daa9954"),
+              "tools/ci/clang_fs_l0_analyzer.py": (45658, "f86db674ebaabef6d5015d70c3b5d2866979499f42a2b1f0cd0c9ca2bbd19c6b", "e0183914b3e6d6d5b32f39fee19fab83af9d7763"),
               "tools/ci/clang_fs_l0_profile.py": (26803, "9589c83558d4add34074deacc2a2ee14236fe0faf6f806beddde2e18a81c9559", "739d3a14c3669e2b55ed76de1bc9cdb580c5115b"),
               "tools/ci/clang_fs_l0_material.py": (32147, "fcc7e447db662b0d6b925975faf562f3d3d47b617b026d810f9f4ff8dde1d552", "6685538e0dda4dc32b31a93847fda5599d773f7b"),
               "tools/ci/clang_fs_l0_material_current.py": (14252, "202e687a7c130f6a033713176da8fd34a4f3d9870e6a8df932f5e98eb02f0f3a", "40d21fd2af1ce91e8b84e1e01204b5f00b7c6f68"),
@@ -639,7 +640,7 @@ jobs:
     name: Clang one-shot configured shard zero (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'b9b1649e192e5851fbe853a1ba683238cc53d8eb' &&
+          github.event.before == 'd09c9ab00f6a553ed29100cf561fe7e4912b7bb9' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&

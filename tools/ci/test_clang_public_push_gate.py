@@ -35,7 +35,22 @@ def inline_join(raw):
         print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
         raise SystemExit(78) from None
     print(marker)
-    write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
+    if os.environ.get("GITHUB_JOB") == "automatic-shard0":
+        row = result["result"]
+        assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+        assert row["before"] == "d09c9ab00f6a553ed29100cf561fe7e4912b7bb9" and row["shape_changed"] is False
+        assert row["changed"] == row["selected"] == 4 and row["docs"] == 0
+        assert row["roster"] == [
+            [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+            ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+            ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+            ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+        ]
+        print("CLANG_FS_AUTOMATIC_SHARD_ZERO_PULSE state=ADMITTED indices=0-20 supplier=PENDING")
+        write_route("continue")
+    else:
+        assert os.environ.get("GITHUB_JOB") == "calibration"
+        write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
 else:
     assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
@@ -148,8 +163,23 @@ def main():
             inline_refused+=1
         else:
             need(False)
-    need(observed==41 and inline_refused==2)
-    print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=7 roster="+str(len(paths))+" workflow=NO scanner=NO")
+    # Exact one-shot job, parent and complete roster are part of the parsed contract.
+    directed=(
+        (b'os.environ.get("GITHUB_JOB") == "automatic-shard0"', b'os.environ.get("GITHUB_JOB") == "foreign"'),
+        (b'row["before"] == "d09c9ab00f6a553ed29100cf561fe7e4912b7bb9"', b'row["before"] == "b9b1649e192e5851fbe853a1ba683238cc53d8eb"'),
+        (b'row["changed"] == row["selected"] == 4', b'row["changed"] == row["selected"] == 3'),
+        (b'["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"]', b'["tools/ci/foreign.py", "GATE_INPUT"]'),
+    )
+    for needle_before,needle_after in directed:
+        need(raw.count(needle_before)==1)
+        try:
+            inline_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            inline_refused+=1
+        else:
+            need(False)
+    need(observed==41 and inline_refused==6)
+    print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=11 roster="+str(len(paths))+" workflow=NO scanner=NO")
 
     # Later ordinary pushes use both actual native commits and the complete
     # native diff, not nonexistent GitHub Actions commit path arrays.

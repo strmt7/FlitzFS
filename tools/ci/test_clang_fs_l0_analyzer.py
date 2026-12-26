@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(45596,"472622cb41105b756407eeb46cb7a6c42c5a78e5dbf2db76a532d84149c5aae7")
+ACTOR_PIN=(45658,"f86db674ebaabef6d5015d70c3b5d2866979499f42a2b1f0cd0c9ca2bbd19c6b")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -82,7 +82,7 @@ def main():
     # Separate exact one-shot source publication and job context; no supplier or analyzer.
     pulse={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
                      "before":m.AUTO_SHARD_ZERO_BEFORE,"shape_changed":False,
-                     "changed":3,"selected":3,"docs":0,
+                     "changed":4,"selected":4,"docs":0,
                      "roster":[list(x) for x in m.AUTO_SHARD_ZERO_ROSTER]}}
     m.push_selection("pilot","calibration",None)
     m.push_selection("0","automatic-shard0",pulse)
@@ -92,7 +92,7 @@ def main():
     refused+=refuse(lambda:m.push_selection("0","automatic-shard0",None))
     for key,value in (
         ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
-        ("shape_changed",True),("changed",4),("selected",2),("docs",1),
+        ("shape_changed",True),("changed",5),("selected",2),("docs",1),
         ("roster",list(reversed(pulse["result"]["roster"]))),
         ("roster",[[x[0],"OTHER_SELECTED"] for x in pulse["result"]["roster"]]),
         ("roster",pulse["result"]["roster"]+[["tools/ci/foreign.py","OTHER_SELECTED"]]),
