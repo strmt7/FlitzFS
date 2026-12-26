@@ -18,7 +18,7 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (41810, "e3e7b39ce3e15aa97ee0ab6a4f587ab5f185e95e20b63409fff5a212a95b0bc5"),
+    "clang_known_calibration.py": (41810, "f31e09c18f74cee2ecf8cb1f15f6c724742e9f44b13ff83f63c03a9b8af4f838"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -30,8 +30,8 @@ PINS = {
     "clang_fs_l0_material_enrollment.json": (75171, "cee4f9934ec4930bc12a0a673b5a3629c403f60288eafa1b3ec64cf4459be0b9"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
-    "clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
-    "clang_public_push_route_policy.json": (208531, "45fa1fdb559645d42423c9fb5a98e45005393b4e197c87aac3b861443c2d06ac"),
+    "clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
+    "clang_public_push_route_policy.json": (208424, "51ad03fe0d409bda88244762cf9c9b936eb8041f604824684c9a753d40a3f657"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",

@@ -44,6 +44,11 @@ GATE_INPUTS = (
     "tools/ci/test_flitz_selected_sarif.py",
 )
 
+DASHBOARD_GATE_INPUTS = (
+    "tools/ci/flitz_full_configured_sarif.py",
+    "tools/ci/test_flitz_full_configured_sarif.py",
+)
+
 
 def shape_bytes(rows):
     return (json.dumps(rows, separators=(",", ":"), ensure_ascii=True,
@@ -103,12 +108,16 @@ def decode_policy(raw, static_raw, material, gate):
     gate.need(list(rows) == sorted(rows), "route-policy")
     # These are exact independent B material roles and actual scanner /
     # workflow inputs, never eligible for a documentation no-op.
+    # Only the complete explicitly enrolled dashboard pair may extend the
+    # historical gate roster; partial presence cannot become another role.
+    dashboard_present = {p for p in DASHBOARD_GATE_INPUTS if p in rows}
+    gate.need(dashboard_present in (set(), set(DASHBOARD_GATE_INPUTS)), "route-policy")
     gate.need({p for p, r in rows.items() if r[1] == "MATERIAL"}
               == set(static["material"])
               and {p for p, r in rows.items() if r[1] == "LOCKED_EXCLUDED"}
               == set(static["excluded"])
               and {p for p, r in rows.items() if r[1] == "GATE_INPUT"}
-              == set(GATE_INPUTS)
+              == set(GATE_INPUTS) | dashboard_present
               and all(rows[p][0] == r[1] for p, r in static["material"].items())
               and all(rows[p][0] == r[1] for p, r in static["excluded"].items()),
               "route-policy")

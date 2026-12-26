@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(50390,"a51fc02d63aff6b429dc496bf23708298f776dbb7b5aa50ab9972c33fe8edba2")
+ACTOR_PIN=(59330,"e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -186,6 +186,57 @@ def main():
     rejected+=refuse(lambda:m.finding_recheck_indices("0",current_rows,source,build,current_shards[0]))
     need(rejected==30 and sum(len(current_shards[int(shard)]) for shard in m.AUTO_FINDING_RECHECK_SELECTIONS)==61)
     print("CLANG_FS_FINDING_RECHECK_SYNTHETIC positives=3 refused=30 indices=61 targets=3 supplier=NO compiler=NO analysis=NO")
+    dashboard={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                         "before":m.AUTO_DASHBOARD_BEFORE,"shape_changed":True,
+                         "before_shape_sha256":m.AUTO_DASHBOARD_BEFORE_SHAPE,
+                         "current_shape_sha256":m.AUTO_DASHBOARD_CURRENT_SHAPE,
+                         "changed":14,"selected":14,"docs":0,
+                         "roster":[list(x) for x in m.AUTO_DASHBOARD_ROSTER]}}
+    need(m.AUTO_DASHBOARD_JOBS==tuple("automatic-dashboard-"+str(i) for i in range(8)))
+    need(m.AUTO_DASHBOARD_MERGE_JOB=="automatic-dashboard-merge")
+    need(len(m.AUTO_DASHBOARD_ROSTER)==14
+         and sum(role=="ENROLLED_TRANSITION" for _,role in m.AUTO_DASHBOARD_ROSTER)==2)
+    for i,job in enumerate(m.AUTO_DASHBOARD_JOBS):
+        m.push_selection(str(i),job,dashboard,str(i))
+    m.push_selection("off",m.AUTO_DASHBOARD_MERGE_JOB,dashboard)
+    dashboard_refused=0
+    for selection,job,receipt,matrix_shard in (
+        ("pilot","automatic-dashboard-0",dashboard,"0"),
+        ("off","automatic-dashboard-0",dashboard,"0"),
+        ("0","automatic-dashboard-8",dashboard,"0"),
+        ("0","automatic-dashboard-1",dashboard,"0"),
+        ("0","automatic-dashboard-0",dashboard,"1"),
+        ("0","automatic-dashboard-0",dashboard,0),
+        (0,"automatic-dashboard-0",dashboard,"0"),
+        ("0","automatic-dashboard-0",dashboard,None),
+        ("0","automatic-dashboard-0",None,"0"),
+        ("0","automatic-dashboard-0",all_pulse,"0"),
+        ("off","automatic-dashboard-merge",dashboard,"0"),
+        ("0","automatic-dashboard-merge",dashboard,None),
+        ("pilot","automatic-dashboard-merge",dashboard,None),
+        ("off","automatic-dashboard-merge",None,None),
+        ("0","automatic-all-configured",dashboard,"0"),
+        ("0","automatic-finding-recheck",dashboard,"0"),
+        ("off","calibration",dashboard,None),
+    ):
+        dashboard_refused+=refuse(lambda selection=selection,job=job,receipt=receipt,matrix_shard=matrix_shard:
+                                  m.push_selection(selection,job,receipt,matrix_shard))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",False),("shape_changed",1),("before_shape_sha256","0"*64),
+        ("current_shape_sha256","0"*64),("changed",13),("selected",13),("docs",1),
+        ("roster",list(reversed(dashboard["result"]["roster"]))),
+        ("roster",dashboard["result"]["roster"][:-1]),
+        ("roster",[[x[0],"GATE_INPUT"] for x in dashboard["result"]["roster"]]),
+    ):
+        altered=copy.deepcopy(dashboard)
+        altered["result"][key]=value
+        dashboard_refused+=refuse(lambda altered=altered:
+                                  m.push_selection("0","automatic-dashboard-0",altered,"0"))
+        dashboard_refused+=refuse(lambda altered=altered:
+                                  m.push_selection("off","automatic-dashboard-merge",altered,None))
+    need(dashboard_refused==43)
+    print("CLANG_FS_DASHBOARD_SELECTION_SYNTHETIC positives=9 refused=43 indices=166 shards=8 merge=1 supplier=NO compiler=NO analysis=NO upload=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))
