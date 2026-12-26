@@ -103,14 +103,18 @@ def matrix_join(raw):
       max-parallel: 2
       matrix:
         shard: ['0','1','2','3','4','5','6','7']
+    env:
+      FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps: *calibration_steps
 
 '''
     need(text.split(first,1)[1].split(last,1)[0]==expected)
-    need(text.count("github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
-    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && matrix.shard || '' }}") == 2)
+    need(text.count("github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
+    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
+    need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n\njobs:\n") == 1)
+    need(text.count("matrix.shard") == 2)
 
 
 def main():
@@ -236,6 +240,8 @@ def main():
     matrix_refused=0
     matrix_mutations=(
         (b"max-parallel: 2", b"max-parallel: 3"),
+        (b"FLITZ_MATRIX_SHARD_INPUT: ''", b"FLITZ_MATRIX_SHARD_INPUT: '0'"),
+        (b"FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}", b"FLITZ_MATRIX_SHARD_INPUT: '0'"),
         (b"fail-fast: false", b"fail-fast: true"),
         (b"shard: ['0','1','2','3','4','5','6','7']", b"shard: ['0','1','2','3','4','5','6']"),
         (b"shard: ['0','1','2','3','4','5','6','7']", b"shard: ['0','1','2','3','4','5','6','6']"),
@@ -249,10 +255,18 @@ def main():
             matrix_refused+=1
         else:
             need(False)
-    selection_needle=b"github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
+    selection_needle=b"github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
     need(raw.count(selection_needle)==2)
     try:
         matrix_join(raw.replace(selection_needle,b"inputs.analysis_selection",1))
+    except AssertionError:
+        matrix_refused+=1
+    else:
+        need(False)
+    shared_shard=b"FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}"
+    need(raw.count(shared_shard)==2)
+    try:
+        matrix_join(raw.replace(shared_shard,shared_shard.replace(b"env.FLITZ_MATRIX_SHARD_INPUT",b"matrix.shard"),1))
     except AssertionError:
         matrix_refused+=1
     else:
@@ -272,9 +286,9 @@ def main():
             inline_refused+=1
         else:
             need(False)
-    need(matrix_refused==6 and observed==41 and inline_refused==11)
+    need(matrix_refused==9 and observed==41 and inline_refused==11)
     print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=16 roster="+str(len(paths))+" workflow=NO scanner=NO")
-    print("CLANG_FS_AUTOMATIC_ALL_SHARDS_MATRIX_SYNTHETIC positives=1 refused=6 shards=8 max_parallel=2 upload=NO")
+    print("CLANG_FS_AUTOMATIC_ALL_SHARDS_MATRIX_SYNTHETIC positives=1 refused=9 shards=8 max_parallel=2 upload=NO")
 
 
     # Later ordinary pushes use both actual native commits and the complete

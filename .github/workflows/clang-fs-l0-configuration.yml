@@ -40,6 +40,9 @@ concurrency:
   group: flitz-clang-fs-l0-configuration-${{ github.run_id }}
   cancel-in-progress: false
 
+env:
+  FLITZ_MATRIX_SHARD_INPUT: ''
+
 jobs:
   calibration:
     name: Clang 23.1.8 FS L0 configuration and optional analyzer (Linux x64)
@@ -61,7 +64,7 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           ACTUAL_HEAD: ${{ github.sha }}
-          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
@@ -122,7 +125,7 @@ jobs:
         id: route
         shell: bash
         env:
-          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && matrix.shard || '' }}
+          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -B -S - <<'PY'
@@ -152,12 +155,12 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (16976, "e82c50f0977854844798d24765f9b2c0a47228b9ade12ab5075f49a0f99466da", "6246de783e28f13ece21549da26d0daef5934d26"),
+              "tools/ci/test_clang_public_push_gate.py": (17761, "6c19d356d170e65b373b269da6560f9d1d479cfc3c9e4437aaa3dafb2529bd07", "ee28077c1f2c6901c71d947d2d80189f33157dd1"),
               "tools/ci/clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e", "175f5227738bbe88edf30e66dd24b2c71f33ae6b"),
-              "tools/ci/test_clang_public_push_route.py": (43538, "595137a1a403bd53c08ae7d585d5d77c8ab14799a14f52471bd7c5ded574a145", "923add121b2d6fe4dcc81ea7beee38ccf4bb31a7"),
-              "tools/ci/clang_public_push_route_policy.json": (205423, "5b7e2c3430b46ab3ac832aa7e987de90b5d0cb3d3d527ffde84d820751001000", "3818a83e8466fca39ac0736ff90e5faba0f96e96"),
-              "tools/ci/clang_fs_l0_material.py": (34214, "c751c119af2a1fe098d5936cf64aa64fb5bbef32dbe92cd7da0829fff173081e", "a72ab5aeccdb71023342fba4cd7a48ed501218c3"),
-              "tools/ci/clang_fs_l0_material_enrollment.json": (72823, "34d33ee13e76649394ada48ed76536aea13711dcee668beef55a8cc809a0cf7d", "55f2daa8bb1b114266924d09951eb1fbc59e8edf"),
+              "tools/ci/test_clang_public_push_route.py": (47776, "d799631bcb1bde7819a64eec16cb86856c946ba2092c62e52319d05c30803f15", "a90c25aa79402031afd5c5bc555f70f0ace5dd1e"),
+              "tools/ci/clang_public_push_route_policy.json": (206382, "5a029a4f8570e789211a7cdf4bb9658ce024fb3623228de017305e757f243aa6", "0a417a79229b57371552cdaacfc3337cccdbe2ab"),
+              "tools/ci/clang_fs_l0_material.py": (36249, "e7e55eac95e6bee4a2bd6c30e755b86c8ccdc2a2f6b33f4ff71519bb57a2b099", "d54baf3e3bc4c4e124bc6295396bf35a1c445533"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (73635, "eea00428153a9929739e9a2e723f65955be8adda1349a7b4170336574b0cc1a2", "e90947335e9d94e8f056c31167ab45927538d217"),
           }
 
           def stamp(v):
@@ -218,8 +221,8 @@ jobs:
           fixture.POLICY = bodies[route_policy]
           result = unittest.TextTestRunner(verbosity=2).run(
               unittest.defaultTestLoader.loadTestsFromModule(fixture))
-          assert result.testsRun == 36 and result.wasSuccessful() and not result.skipped
-          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=36 git_execution=NO scanner=NO")
+          assert result.testsRun == 37 and result.wasSuccessful() and not result.skipped
+          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=37 git_execution=NO scanner=NO")
 
           def write_route(selection):
               assert selection in ("continue", "skip")
@@ -313,8 +316,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (41810, "1039c99f0cf5580eb94fb028fcbcae86f738d17a0b4f45a8ab0f634cae596b51"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "b3b13ad607162d36b873bd7dc1a6e431fee661ec1dff9ba1ca88cc64a889fc5d"),
+              "tools/ci/clang_known_calibration.py": (41810, "a936a616642a0af85a0344d76082877279b397666730f28b5f4affa2a2631090"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "37c60fe2f608e77049d3c6744c21ffd6dcf50fe01dbecff877198c9811f8f7fc"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -343,9 +346,9 @@ jobs:
 
           assert sys.version_info[:3] == (3, 15, 3)
           pins = {
-              "tools/ci/clang_fs_l0_material.py": (34214, "c751c119af2a1fe098d5936cf64aa64fb5bbef32dbe92cd7da0829fff173081e"),
-              "tools/ci/test_clang_fs_l0_material.py": (42783, "d133b9d58517bded6a5eb2abbd1c6345c9f29480a1cf01a79ec04e730fa318b6"),
-              "tools/ci/clang_fs_l0_material_enrollment.json": (72823, "34d33ee13e76649394ada48ed76536aea13711dcee668beef55a8cc809a0cf7d"),
+              "tools/ci/clang_fs_l0_material.py": (36249, "e7e55eac95e6bee4a2bd6c30e755b86c8ccdc2a2f6b33f4ff71519bb57a2b099"),
+              "tools/ci/test_clang_fs_l0_material.py": (45816, "cad9d52f3bad7983312cd7b53de1b1ef98583e16e55ef8acf70e79a0de9bbd62"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (73635, "eea00428153a9929739e9a2e723f65955be8adda1349a7b4170336574b0cc1a2"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
           }
           bodies = {}
@@ -369,9 +372,9 @@ jobs:
           fixture.REAL_REFERENCE = bodies[reference]
           suite = unittest.defaultTestLoader.loadTestsFromModule(fixture)
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 39 and result.wasSuccessful() and not result.skipped
+          assert result.testsRun == 41 and result.wasSuccessful() and not result.skipped
           assert all(Path(name).read_bytes() == raw for name, raw in bodies.items())
-          print("CLANG_FS_L0_MATERIAL_PURE_V2 tests=39 git_execution=NO configure=NO analysis=NO")
+          print("CLANG_FS_L0_MATERIAL_PURE_V2 tests=41 git_execution=NO configure=NO analysis=NO")
           PY
       - name: Verify the exact L0 source and synthetic guard
         if: steps.route.outputs.selection == 'continue'
@@ -389,7 +392,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 37468 and hashlib.sha256(raw).hexdigest() == "97896a1b529efaca6cb902fa8c5e308099e0d2d7a849b14dc5c46ed2ac493a46"
+          assert len(raw) == 42046 and hashlib.sha256(raw).hexdigest() == "425dff085feaf3409d58cde8530ad57668ce420fad79bb8f1b0de66140c6ff49"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py", str(Path.cwd())]
@@ -407,8 +410,8 @@ jobs:
           import sys
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (46581, "10ca7c5ea22c0fc31053ec59be08d3b4e9bbbd7bb82d17fa87bd0348b89af6e0"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (15701, "def352382916af0a07b44a65d173592c7bd8770e2a9083838084517c23ec84e3"),
+              "tools/ci/clang_fs_l0_analyzer.py": (46581, "4675133e5dc69d8057f5addd84b03f64347d5335139c07732b4af55625bd632c"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (15701, "2d52468198fa4e4cc0b657a8f4c947c7c0b528b35f0e499d41c9c619400c0670"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
           }
@@ -444,7 +447,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "1039c99f0cf5580eb94fb028fcbcae86f738d17a0b4f45a8ab0f634cae596b51"
+          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "a936a616642a0af85a0344d76082877279b397666730f28b5f4affa2a2631090"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -463,7 +466,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 24509 and hashlib.sha256(raw).hexdigest() == "ccfca918b2d91d2b7003b170c9dbe01cddff98d40df5da5b3afd7258dde98c10"
+          assert len(raw) == 24509 and hashlib.sha256(raw).hexdigest() == "7dfc7e259c11dfb05f424dc0ae3734b6e6e0cc4a5bdd4a0250931738b73d819e"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -474,8 +477,8 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
-          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
-          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && matrix.shard || '' }}
+          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
         run: |
           set -euo pipefail
           python -I -B -S - <<'PY'
@@ -485,7 +488,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 46581 and hashlib.sha256(raw).hexdigest() == "10ca7c5ea22c0fc31053ec59be08d3b4e9bbbd7bb82d17fa87bd0348b89af6e0"
+          assert len(raw) == 46581 and hashlib.sha256(raw).hexdigest() == "4675133e5dc69d8057f5addd84b03f64347d5335139c07732b4af55625bd632c"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -531,11 +534,11 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (46581, "10ca7c5ea22c0fc31053ec59be08d3b4e9bbbd7bb82d17fa87bd0348b89af6e0", "600d4b1f14eddc51c97793e16112c6f580471fc0"),
-              "tools/ci/clang_fs_l0_profile.py": (28578, "1039d824860964d7f0346233bff1586041164281493db021644763f013a2f1ff", "792bfe2cfe2351c41fa4acdeb65cfcafdb34cd60"),
-              "tools/ci/clang_fs_l0_material.py": (34214, "c751c119af2a1fe098d5936cf64aa64fb5bbef32dbe92cd7da0829fff173081e", "a72ab5aeccdb71023342fba4cd7a48ed501218c3"),
-              "tools/ci/clang_fs_l0_material_current.py": (14400, "845416c1f6c1b83c7a44664d87b555aab10e6309c8dfb621473589bbd1428339", "d7a9c8416bb2d82b49d445739e8c35c2b935575a"),
-              "tools/ci/clang_fs_l0_material_enrollment.json": (72823, "34d33ee13e76649394ada48ed76536aea13711dcee668beef55a8cc809a0cf7d", "55f2daa8bb1b114266924d09951eb1fbc59e8edf"),
+              "tools/ci/clang_fs_l0_analyzer.py": (46581, "4675133e5dc69d8057f5addd84b03f64347d5335139c07732b4af55625bd632c", "b9f94376968bbba0bf0775e78b64e4efe99018d8"),
+              "tools/ci/clang_fs_l0_profile.py": (30237, "a70a70ad25cd50ad529312d0e496e07784b69edc9e7fde2566c0166294fa8f31", "cec97356fd7ab1790b4a1a7ab91e3ffae80fc0bd"),
+              "tools/ci/clang_fs_l0_material.py": (36249, "e7e55eac95e6bee4a2bd6c30e755b86c8ccdc2a2f6b33f4ff71519bb57a2b099", "d54baf3e3bc4c4e124bc6295396bf35a1c445533"),
+              "tools/ci/clang_fs_l0_material_current.py": (14548, "c91e9c7d2740f765a1e8395c667bc5ae7bfc5390a4e17f312a79ea5450cb2e86", "fa5a2ac2393b7d251131af8a16ec9b3ed00ab572"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (73635, "eea00428153a9929739e9a2e723f65955be8adda1349a7b4170336574b0cc1a2", "e90947335e9d94e8f056c31167ab45927538d217"),
           }
           actor, test = tuple(roles)[:2]
           tests = (
@@ -698,6 +701,8 @@ jobs:
       max-parallel: 2
       matrix:
         shard: ['0','1','2','3','4','5','6','7']
+    env:
+      FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps: *calibration_steps
