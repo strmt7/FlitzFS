@@ -18,6 +18,16 @@
 #include <string_view>
 #include <stdexcept>
 
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if !defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_BUILD_EXPLORER_APP) || defined(FLITZFS_EXPLORER_FILE_BACKING)
+#error H10 C2 app probe requires only the synthetic C1 controller
+#endif
+static_assert(FLITZFS_H10_C2_APP_PROBE==1);
+namespace flitzfs::detail {
+  bool h10_c2_app_role(std::wstring_view role)noexcept;
+  int h10_c2_app_dispatch(int argc,wchar_t** argv);
+}
+#endif
 namespace {
 using namespace flitzfs;
 constexpr UINT tray_message=WM_APP+42;
@@ -393,6 +403,18 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command_line,int) {
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+  // Engineering-only app image. No normal GUI, tray or legacy activation.
+  // Exactly the private hosted roles may enter the held C1 protocol.
+  (void)instance;
+  if(!command_line||!*command_line)return 2;
+  int count=0;
+  std::unique_ptr<wchar_t*,decltype(&LocalFree)> arguments(
+      CommandLineToArgvW(GetCommandLineW(),&count),&LocalFree);
+  if(!arguments||count<2||!arguments.get()[1]||
+     !flitzfs::detail::h10_c2_app_role(arguments.get()[1]))return 2;
+  return flitzfs::detail::h10_c2_app_dispatch(count,arguments.get());
+#else
   if(command_line && std::wstring_view(command_line)==L"--check-installation") {
 #ifdef FLITZFS_BUILD_EXPLORER_APP
     try { (void)load_volume_app_winfsp(); }
@@ -442,4 +464,5 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command_line,int) {
   // Controller destructor joins its already-retired worker; all tray/UI objects
   // are process-local and no service, scheduled task or registry state is used.
   return result<0?5:(app.tray_registration.registered()?6:(MemoryVolumeDomain::cleanup_healthy()?0:7));
+#endif
 }

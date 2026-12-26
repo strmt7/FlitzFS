@@ -18,6 +18,14 @@
 #include "h10_transfer_stage_b2_backing.hpp"
 #include "h10_transfer_stage_b2_trace_controls.hpp"
 #include <iostream>
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if !defined(FLITZFS_H10_C1_CONTROLLER)
+#error H10 C2 requires the exact C1 controller branch
+#endif
+#include <cstdio>
+#include <io.h>
+static_assert(FLITZFS_H10_C2_APP_PROBE==1);
+#endif
 #if defined(FLITZFS_H10_C1_CONTROLLER)
 #include "h10_transfer_stage_c1_controls.hpp"
 #include "windows/volume_controller.hpp"
@@ -56,14 +64,18 @@ int child_hold()noexcept{return static_cast<int>(80U+static_cast<unsigned>(child
 bool host(){
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"ARM64";
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml@refs/heads/main";
 #else
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml@refs/heads/main";
 #endif
 #elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"X64";
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-x64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c1-x64.yml@refs/heads/main";
 #else
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-b2-x64.yml@refs/heads/main";
@@ -71,7 +83,9 @@ bool host(){
 #else
 #error Stage B2 requires native Windows x64 or ARM64, not ARM64EC
 #endif
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+  constexpr auto suite=L"c2";
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto suite=L"c1";
 #else
   constexpr auto suite=L"b2";
@@ -91,7 +105,13 @@ bool host(){
     equal(L"FLITZ_PUBLIC_REPO",L"false")&&equal(L"FLITZ_P0_SUITE",suite)&&sizeof(void*)==8;
 }
 bool fixed_stage(const fs::path& stage,const fs::path& root) {
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(_M_ARM64)
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c2-arm64-";
+#else
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c2-x64-";
+#endif
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
 #if defined(_M_ARM64)
   constexpr std::wstring_view prefix=L"flitz-p0-h10-c1-arm64-";
 #else
@@ -1090,8 +1110,45 @@ int c1_controls() {
   return 0;
 }
 #endif
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+bool c2_role(std::wstring_view role)noexcept {
+  return role==controls_role||role==stock_role||role==parent_role||
+      role==c1::supervisor_role||role==child_role;
+}
+bool c2_output_pipes()noexcept {
+  // GUI-subsystem app launches use the existing bounded direct capture.
+  // Never allocate/attach a console, reopen or duplicate a stream handle.
+  const HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE),errors=GetStdHandle(STD_ERROR_HANDLE);
+  if(!output||output==INVALID_HANDLE_VALUE||!errors||errors==INVALID_HANDLE_VALUE||output==errors||
+     GetFileType(output)!=FILE_TYPE_PIPE||GetFileType(errors)!=FILE_TYPE_PIPE)return false;
+  const auto out_fd=_fileno(stdout),err_fd=_fileno(stderr);
+  return out_fd>=0&&err_fd>=0&&out_fd!=err_fd&&
+      reinterpret_cast<HANDLE>(_get_osfhandle(out_fd))==output&&
+      reinterpret_cast<HANDLE>(_get_osfhandle(err_fd))==errors;
+}
+int c2_controls() {
+  constexpr std::array allowed{controls_role,stock_role,parent_role,c1::supervisor_role,child_role};
+  constexpr std::array<std::wstring_view,8> refused{
+      L"",L"--check-installation",L"--h10-stage-b2",L"--h10-stage-c1x",
+      L"--H10-stage-c1",L" --h10-stage-c1",L"--h10-stage-c1 ",L"--other"};
+  for(auto role:allowed)if(!c2_role(role))return hold;
+  for(auto role:refused)if(c2_role(role))return hold;
+  std::cout<<"FLITZ_H10_STAGE_C2_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED"
+      " role_accepts=5 role_refusals=8 gui_visible=NO native_mount=NO"<<std::endl;
+  return 0;
+}
+#endif
 } // namespace
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+namespace {
+int c2_dispatch_impl(int argc,wchar_t** argv) {
+  if(argc<2||!argv||!argv[1]||!c2_role(argv[1]))return hold;
+  const auto app_role=std::wstring_view(argv[1]);
+  if((app_role==controls_role||app_role==stock_role||app_role==parent_role)&&
+     !c2_output_pipes())return hold;
+#else
 int wmain(int argc,wchar_t** argv) {
+#endif
   const bool child_mode=argc>=2&&std::wstring_view(argv[1])==child_role;
 #if defined(FLITZFS_H10_C1_CONTROLLER)
   const bool outer_mode=argc>=2&&std::wstring_view(argv[1])==parent_role;
@@ -1107,6 +1164,9 @@ int wmain(int argc,wchar_t** argv) {
 #if defined(FLITZFS_H10_C1_CONTROLLER)
       if(result==0)result=c1_controls();
 #endif
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+      if(result==0)result=c2_controls();
+#endif
     }
 #if defined(FLITZFS_H10_C1_CONTROLLER)
     else if(role==parent_role)result=c1_outer(argc,argv);
@@ -1117,6 +1177,14 @@ int wmain(int argc,wchar_t** argv) {
     else if(role==parent_role)result=parent(argc,argv);
 #endif
     if(result==hold)std::cerr<<"FLITZ_H10_STAGE_B2 state=HOLD phase="<<parent_phase<<" retirement=UNKNOWN\n";
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+    if(result==0&&outer_mode)
+      std::cout<<"FLITZ_H10_STAGE_C2 state=PASS synthetic_only=YES app_entry=WINMAIN"
+          " app_image=MAINTAINED_VOLUME_APP engineering_opt_in=YES role_dispatch=CLOSED"
+          " controller=MAINTAINED supervisor=HELD process_chain=3 local_root=R exact_guid=YES"
+          " cold=YES free_export=YES retired=YES gui_visible=NO legacy_fallback=NO product=NO"
+          " owner_data=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
+#endif
     return result;
   }catch(...){
     if(child_mode)return child_hold();
@@ -1128,3 +1196,10 @@ int wmain(int argc,wchar_t** argv) {
     return hold;
   }
 }
+#if defined(FLITZFS_H10_C2_APP_PROBE)
+} // namespace
+namespace flitzfs::detail {
+bool h10_c2_app_role(std::wstring_view role)noexcept {return c2_role(role);}
+int h10_c2_app_dispatch(int argc,wchar_t** argv) {return c2_dispatch_impl(argc,argv);}
+} // namespace flitzfs::detail
+#endif
