@@ -108,6 +108,41 @@ def inline_join(raw):
         print("CLANG_FS_FINDING_RECHECK_PULSE state=ADMITTED shard="+shard+
               " indices="+recheck_windows[shard]+" supplier=PENDING")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") in tuple("automatic-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-dashboard-merge":
+        job = os.environ.get("GITHUB_JOB")
+        shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+        dashboard_jobs = tuple("automatic-dashboard-"+str(i) for i in range(8))
+        dashboard_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+        assert (job=="automatic-dashboard-merge" and shard=="") or (job in dashboard_jobs and shard==str(dashboard_jobs.index(job)))
+        row = result["result"]
+        assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+        assert row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9" and row["shape_changed"] is True
+        assert row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+        assert row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
+        assert row["changed"] == row["selected"] == 14 and row["docs"] == 0
+        dashboard_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
+            ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
+            ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
+            ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
+            ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+        )
+        assert row["roster"] == [list(pair) for pair in dashboard_roster]
+        if job=="automatic-dashboard-merge":
+            print("CLANG_FS_DASHBOARD_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+        else:
+            print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                  " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
+        write_route("continue")
     else:
         assert os.environ.get("GITHUB_JOB") == "calibration"
         write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -181,10 +216,246 @@ def matrix_join(raw):
     steps: *calibration_steps
 
 '''
-    need(text.split(last,1)[1].split(manual,1)[0]==expected_recheck)
-    need(text.count("github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
-    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
-    need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n\njobs:\n") == 1)
+    first_dashboard="  automatic-dashboard-0:\n"
+    need(text.count(first_dashboard)==1 and text.index(last)<text.index(first_dashboard)<text.index(manual))
+    need(text.split(last,1)[1].split(first_dashboard,1)[0]==expected_recheck)
+    dashboard_expected='''  automatic-dashboard-0:
+    name: Clang complete configured dry-run shard 0 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_DASHBOARD_SELECTION: '0'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-1:
+    name: Clang complete configured dry-run shard 1 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_DASHBOARD_SELECTION: '1'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-2:
+    name: Clang complete configured dry-run shard 2 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-0]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '2'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-3:
+    name: Clang complete configured dry-run shard 3 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-1]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '3'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-4:
+    name: Clang complete configured dry-run shard 4 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-2]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '4'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-5:
+    name: Clang complete configured dry-run shard 5 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-3]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '5'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-6:
+    name: Clang complete configured dry-run shard 6 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-4]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '6'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-7:
+    name: Clang complete configured dry-run shard 7 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-5]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '7'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-merge:
+    name: Clang complete configured SARIF dry-run merge (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-0, automatic-dashboard-1, automatic-dashboard-2, automatic-dashboard-3, automatic-dashboard-4, automatic-dashboard-5, automatic-dashboard-6, automatic-dashboard-7]
+    env:
+      FLITZ_DASHBOARD_SELECTION: 'off'
+      FLITZ_DASHBOARD_PAYLOAD_0: ${{ needs.automatic-dashboard-0.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_1: ${{ needs.automatic-dashboard-1.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_2: ${{ needs.automatic-dashboard-2.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_3: ${{ needs.automatic-dashboard-3.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_4: ${{ needs.automatic-dashboard-4.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_5: ${{ needs.automatic-dashboard-5.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_6: ${{ needs.automatic-dashboard-6.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-dashboard-7.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+'''
+    need(text.split(first_dashboard,1)[1].split(manual,1)[0]==dashboard_expected[len(first_dashboard):])
+    need(text.count("      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports\n        id: dashboard_analysis\n")==1)
+    need(text.count("    permissions:\n      security-events: write")==0)
+    need(text.count("      security-events: write")==1)
+    need(text.count("github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
+    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
+    need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n  FLITZ_DASHBOARD_SELECTION: ''\n\njobs:\n") == 1)
     need(text.count("matrix.shard") == 4)
 
 
@@ -328,7 +599,7 @@ def main():
             matrix_refused+=1
         else:
             need(False)
-    selection_needle=b"github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
+    selection_needle=b"github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
     need(raw.count(selection_needle)==2)
     try:
         matrix_join(raw.replace(selection_needle,b"inputs.analysis_selection",1))
@@ -336,7 +607,7 @@ def main():
         matrix_refused+=1
     else:
         need(False)
-    shared_shard=b"FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}"
+    shared_shard=b"FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}"
     need(raw.count(shared_shard)==2)
     try:
         matrix_join(raw.replace(shared_shard,shared_shard.replace(b"env.FLITZ_MATRIX_SHARD_INPUT",b"matrix.shard"),1))
@@ -393,6 +664,43 @@ def main():
             need(False)
     need(recheck_inline==5 and recheck_matrix==4)
     print("CLANG_FS_FINDING_RECHECK_ROUTE_SYNTHETIC inline_refused=5 matrix_refused=4 shards=3 max_parallel=2 upload=NO")
+    dashboard_inline=0
+    for needle_before,needle_after in (
+        (b'row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9"', b'row["before"] == "0000000000000000000000000000000000000000"'),
+        (b'row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"', b'row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"', b'row["current_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'row["changed"] == row["selected"] == 14', b'row["changed"] == row["selected"] == 13'),
+        (b'("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION")', b'("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT")'),
+        (b'job=="automatic-dashboard-merge" and shard==""', b'job=="automatic-dashboard-merge"'),
+        (b'shard==str(dashboard_jobs.index(job))', b'shard in dashboard_windows'),
+    ):
+        need(raw.count(needle_before)==1)
+        try:
+            inline_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            dashboard_inline+=1
+        else:
+            need(False)
+    dashboard_jobs_refused=0
+    for needle_before,needle_after in (
+        (b"    needs: [automatic-dashboard-0]\n", b"    needs: [automatic-dashboard-1]\n"),
+        (b"    needs: [automatic-dashboard-1]\n", b"    needs: []\n"),
+        (b"      FLITZ_DASHBOARD_SELECTION: '7'\n", b"      FLITZ_DASHBOARD_SELECTION: '0'\n"),
+        (b"      FLITZ_DASHBOARD_SELECTION: 'off'\n", b"      FLITZ_DASHBOARD_SELECTION: 'pilot'\n"),
+        (b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-dashboard-7.outputs.shard_payload }}", b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-dashboard-6.outputs.shard_payload }}"),
+        (b"        id: dashboard_analysis\n", b"        id: unrelated\n"),
+        (b"    needs: [automatic-dashboard-0, automatic-dashboard-1, automatic-dashboard-2, automatic-dashboard-3, automatic-dashboard-4, automatic-dashboard-5, automatic-dashboard-6, automatic-dashboard-7]", b"    needs: [automatic-dashboard-0]"),
+        (b"Clang complete configured SARIF dry-run merge (Linux x64; no upload)", b"Clang complete configured SARIF upload"),
+    ):
+        need(raw.count(needle_before)==1)
+        try:
+            matrix_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            dashboard_jobs_refused+=1
+        else:
+            need(False)
+    need(dashboard_inline==7 and dashboard_jobs_refused==8)
+    print("CLANG_FS_DASHBOARD_ROUTE_SYNTHETIC inline_refused=7 jobs_refused=8 shards=8 chains=2 merge=1 upload=NO")
 
 
     # Later ordinary pushes use both actual native commits and the complete

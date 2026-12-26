@@ -42,6 +42,7 @@ concurrency:
 
 env:
   FLITZ_MATRIX_SHARD_INPUT: ''
+  FLITZ_DASHBOARD_SELECTION: ''
 
 jobs:
   calibration:
@@ -64,7 +65,7 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           ACTUAL_HEAD: ${{ github.sha }}
-          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
@@ -112,6 +113,8 @@ jobs:
             /tools/ci/test_clang_public_push_route.py
             /tools/ci/flitz_selected_sarif.py
             /tools/ci/test_flitz_selected_sarif.py
+            /tools/ci/flitz_full_configured_sarif.py
+            /tools/ci/test_flitz_full_configured_sarif.py
             /CMakeLists.txt
             /LICENSE
             /LICENSING.md
@@ -125,7 +128,7 @@ jobs:
         id: route
         shell: bash
         env:
-          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
+          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -B -S - <<'PY'
@@ -155,10 +158,10 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (23865, "8e2de5b55e891e2d7186806b8c097287907a462a0ec553f04016ce585d74abe0", "ddc678797e84c3ac0fbbadeb9145b1f3f5d7945a"),
-              "tools/ci/clang_public_push_route.py": (17015, "f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e", "175f5227738bbe88edf30e66dd24b2c71f33ae6b"),
-              "tools/ci/test_clang_public_push_route.py": (59270, "4708e436929f4fb6116a0e35c06aef54cbabf7a617cd050aea4eae4b434ea572", "ae0c77c64994453d76072a76b45843dfa8699649"),
-              "tools/ci/clang_public_push_route_policy.json": (208531, "45fa1fdb559645d42423c9fb5a98e45005393b4e197c87aac3b861443c2d06ac", "7f250cc4563baf9f66062d1e6355756b50d88318"),
+              "tools/ci/test_clang_public_push_gate.py": (39446, "89453cd617702e35f75bb730dfd73d67eb72df591cf92a69e3ed5910a6863183", "81a854c415e2b959377b10c3d714a6b57e768011"),
+              "tools/ci/clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245", "2aa062cdc47496c0af747ff11340edaaf301e4a6"),
+              "tools/ci/test_clang_public_push_route.py": (62225, "9d6f716f9dc00dd317277317a2e5a2321471dc90b9ef6e192610b76f08b67310", "de04ee45e4c23fc1e4fba33aa72190c4ce051bff"),
+              "tools/ci/clang_public_push_route_policy.json": (208424, "51ad03fe0d409bda88244762cf9c9b936eb8041f604824684c9a753d40a3f657", "bc42a5b504fc98bd231319aa8418eea09942d885"),
               "tools/ci/clang_fs_l0_material.py": (42374, "54cdc8aa1e7ccae0e7801c13c6357015ebf33d786cc3e5f7ae1fe611de4dec76", "e4bda05fd96131d8e0b2a3f7fd4f660379fc76a7"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (75171, "cee4f9934ec4930bc12a0a673b5a3629c403f60288eafa1b3ec64cf4459be0b9", "08b5c941744787a5ce69882682337f84b8f5d40e"),
           }
@@ -221,8 +224,8 @@ jobs:
           fixture.POLICY = bodies[route_policy]
           result = unittest.TextTestRunner(verbosity=2).run(
               unittest.defaultTestLoader.loadTestsFromModule(fixture))
-          assert result.testsRun == 40 and result.wasSuccessful() and not result.skipped
-          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=40 git_execution=NO scanner=NO")
+          assert result.testsRun == 41 and result.wasSuccessful() and not result.skipped
+          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=41 git_execution=NO scanner=NO")
 
           def write_route(selection):
               assert selection in ("continue", "skip")
@@ -329,6 +332,41 @@ jobs:
                   print("CLANG_FS_FINDING_RECHECK_PULSE state=ADMITTED shard="+shard+
                         " indices="+recheck_windows[shard]+" supplier=PENDING")
                   write_route("continue")
+              elif os.environ.get("GITHUB_JOB") in tuple("automatic-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-dashboard-merge":
+                  job = os.environ.get("GITHUB_JOB")
+                  shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+                  dashboard_jobs = tuple("automatic-dashboard-"+str(i) for i in range(8))
+                  dashboard_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+                  assert (job=="automatic-dashboard-merge" and shard=="") or (job in dashboard_jobs and shard==str(dashboard_jobs.index(job)))
+                  row = result["result"]
+                  assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+                  assert row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9" and row["shape_changed"] is True
+                  assert row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+                  assert row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
+                  assert row["changed"] == row["selected"] == 14 and row["docs"] == 0
+                  dashboard_roster = (
+                      (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+                      (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
+                      ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
+                      ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
+                      ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
+                      ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+                      ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
+                      ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+                  )
+                  assert row["roster"] == [list(pair) for pair in dashboard_roster]
+                  if job=="automatic-dashboard-merge":
+                      print("CLANG_FS_DASHBOARD_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+                  else:
+                      print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                            " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
+                  write_route("continue")
               else:
                   assert os.environ.get("GITHUB_JOB") == "calibration"
                   write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -358,8 +396,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (41810, "e3e7b39ce3e15aa97ee0ab6a4f587ab5f185e95e20b63409fff5a212a95b0bc5"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "7f77092f654f55584f0bd7508b63a798f27c28c2e7062be37c7c066f3e966996"),
+              "tools/ci/clang_known_calibration.py": (41810, "f31e09c18f74cee2ecf8cb1f15f6c724742e9f44b13ff83f63c03a9b8af4f838"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "e44c260a5936135cb9439543ee73bd5efeb242ad6af4b60f28ee7b2a6bcd6dae"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -434,7 +472,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 56375 and hashlib.sha256(raw).hexdigest() == "72cc5ff2060e442bd7de2f4154ccb8b4b0511623d8e00791bf078a04c761822f"
+          assert len(raw) == 56375 and hashlib.sha256(raw).hexdigest() == "2ce08e4457cbc93e5636f38465f67666758c40d5bff068b51ad9fccbd7b0dc4f"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py", str(Path.cwd())]
@@ -450,12 +488,17 @@ jobs:
           import hashlib
           from pathlib import Path
           import sys
+          import types
+          import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (50390, "a51fc02d63aff6b429dc496bf23708298f776dbb7b5aa50ab9972c33fe8edba2"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (18993, "a78405c8b00d618a45aa64256d682c2e35c9f33a86b4ed10643b21e30d26c2eb"),
+              "tools/ci/clang_fs_l0_analyzer.py": (59330, "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (22156, "d787aa133c51c1fa1e8b3c9d70ea8d90e8143b8ea4e6a33a048796a4c512a020"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
+              "tools/ci/flitz_full_configured_sarif.py": (18951, "6fdee9a2ea5b9a83f22bf635c96b1cd23c66788000ca2f0264766af7f719d735"),
+              "tools/ci/test_flitz_full_configured_sarif.py": (18843, "378d60931e8d8d6bc059cc73e0a1895fac48028475f4da250de7ee5a32ceba77"),
+              "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -472,6 +515,20 @@ jobs:
               sys.argv = [name, *args]
               exec(compile(raw, name, "exec", dont_inherit=True, optimize=0),
                    {"__name__": "__main__", "__file__": name})
+          def dashboard_module(name, path):
+              raw = Path(path).read_bytes()
+              assert (len(raw), hashlib.sha256(raw).hexdigest()) == files[path]
+              module = types.ModuleType(name)
+              module.__file__ = path
+              sys.modules[name] = module
+              exec(compile(raw, path, "exec", dont_inherit=True, optimize=0), module.__dict__)
+              return module
+          dashboard_fixture = dashboard_module("exact_complete_configured_sarif_test", "tools/ci/test_flitz_full_configured_sarif.py")
+          dashboard_fixture.M = dashboard_module("exact_complete_configured_sarif", "tools/ci/flitz_full_configured_sarif.py")
+          dashboard_fixture.SELECTED = dashboard_module("exact_selected_sarif_donor", "tools/ci/flitz_selected_sarif.py")
+          tests = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(dashboard_fixture))
+          assert tests.testsRun == 10 and tests.wasSuccessful() and not tests.skipped
+          print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS tests=10 fixture_contexts=166 shard_count=8 source_roles=3 upload=NO git=NO compiler=NO scanner=NO")
           PY
       - name: Verify publisher attestation and run six exact known cases including nested headers
         if: steps.route.outputs.selection == 'continue'
@@ -489,7 +546,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "e3e7b39ce3e15aa97ee0ab6a4f587ab5f185e95e20b63409fff5a212a95b0bc5"
+          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "f31e09c18f74cee2ecf8cb1f15f6c724742e9f44b13ff83f63c03a9b8af4f838"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -508,19 +565,20 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 24509 and hashlib.sha256(raw).hexdigest() == "e2febc9ec042817e4bf30b659ca9096f14936e576ab3a58692191428e52895df"
+          assert len(raw) == 24509 and hashlib.sha256(raw).hexdigest() == "d92507e3c2420d7b993d012bd5c072b3cc9d8c0755b8c98348c8ad7e993e07b6"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
       - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports
+        id: dashboard_analysis
         if: steps.route.outputs.selection == 'continue' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
         timeout-minutes: 100
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
-          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && ((github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
-          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
+          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
         run: |
           set -euo pipefail
           python -I -B -S - <<'PY'
@@ -530,7 +588,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 50390 and hashlib.sha256(raw).hexdigest() == "a51fc02d63aff6b429dc496bf23708298f776dbb7b5aa50ab9972c33fe8edba2"
+          assert len(raw) == 59330 and hashlib.sha256(raw).hexdigest() == "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -576,7 +634,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (50390, "a51fc02d63aff6b429dc496bf23708298f776dbb7b5aa50ab9972c33fe8edba2", "82a923cbcf47372a27b4484852320a81039f4e5f"),
+              "tools/ci/clang_fs_l0_analyzer.py": (59330, "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420", "5fa0c2b4ffa43f2fa1b06702da193f0d19904581"),
               "tools/ci/clang_fs_l0_profile.py": (35420, "8868b9a72c612887725170d359a9423bbe61c01eba7c925b6aaf320321f289e4", "ed5385f43c4d9a7222bbdff7b44fd33128d3fd92"),
               "tools/ci/clang_fs_l0_material.py": (42374, "54cdc8aa1e7ccae0e7801c13c6357015ebf33d786cc3e5f7ae1fe611de4dec76", "e4bda05fd96131d8e0b2a3f7fd4f660379fc76a7"),
               "tools/ci/clang_fs_l0_material_current.py": (14997, "66f30d6b01ee5380eede097e559d455278e8f7267af7f89c0f428aafeaad6b22", "74dd17b7c88e3ef9681a6e6ccd54fe2d6f0762fc"),
@@ -772,6 +830,235 @@ jobs:
         shard: ['2','6','7']
     env:
       FLITZ_MATRIX_SHARD_INPUT: ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-0:
+    name: Clang complete configured dry-run shard 0 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_DASHBOARD_SELECTION: '0'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-1:
+    name: Clang complete configured dry-run shard 1 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_DASHBOARD_SELECTION: '1'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-2:
+    name: Clang complete configured dry-run shard 2 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-0]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '2'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-3:
+    name: Clang complete configured dry-run shard 3 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-1]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '3'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-4:
+    name: Clang complete configured dry-run shard 4 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-2]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '4'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-5:
+    name: Clang complete configured dry-run shard 5 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-3]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '5'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-6:
+    name: Clang complete configured dry-run shard 6 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-4]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '6'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-7:
+    name: Clang complete configured dry-run shard 7 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-5]
+    env:
+      FLITZ_DASHBOARD_SELECTION: '7'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-dashboard-merge:
+    name: Clang complete configured SARIF dry-run merge (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-dashboard-0, automatic-dashboard-1, automatic-dashboard-2, automatic-dashboard-3, automatic-dashboard-4, automatic-dashboard-5, automatic-dashboard-6, automatic-dashboard-7]
+    env:
+      FLITZ_DASHBOARD_SELECTION: 'off'
+      FLITZ_DASHBOARD_PAYLOAD_0: ${{ needs.automatic-dashboard-0.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_1: ${{ needs.automatic-dashboard-1.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_2: ${{ needs.automatic-dashboard-2.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_3: ${{ needs.automatic-dashboard-3.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_4: ${{ needs.automatic-dashboard-4.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_5: ${{ needs.automatic-dashboard-5.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_6: ${{ needs.automatic-dashboard-6.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-dashboard-7.outputs.shard_payload }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps: *calibration_steps

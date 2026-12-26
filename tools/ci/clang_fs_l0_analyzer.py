@@ -18,8 +18,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(24509,"e2febc9ec042817e4bf30b659ca9096f14936e576ab3a58692191428e52895df"),
-    "clang_known_calibration.py":(41810,"e3e7b39ce3e15aa97ee0ab6a4f587ab5f185e95e20b63409fff5a212a95b0bc5"),
+    "clang_fs_l0_configure.py":(24509,"d92507e3c2420d7b993d012bd5c072b3cc9d8c0755b8c98348c8ad7e993e07b6"),
+    "clang_known_calibration.py":(41810,"f31e09c18f74cee2ecf8cb1f15f6c724742e9f44b13ff83f63c03a9b8af4f838"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -31,9 +31,11 @@ PINS={
     "clang_fs_l0_material_enrollment.json":(75171,"cee4f9934ec4930bc12a0a673b5a3629c403f60288eafa1b3ec64cf4459be0b9"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
-    "clang_public_push_route.py":(17015,"f167f5d669048c72ac4cddda0e3428c0ee93fc01c1f93ebb54468beae28ee19e"),
-    "clang_public_push_route_policy.json":(208531,"45fa1fdb559645d42423c9fb5a98e45005393b4e197c87aac3b861443c2d06ac"),
+    "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
+    "clang_public_push_route_policy.json":(208424,"51ad03fe0d409bda88244762cf9c9b936eb8041f604824684c9a753d40a3f657"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
+    "flitz_full_configured_sarif.py":(18951,"6fdee9a2ea5b9a83f22bf635c96b1cd23c66788000ca2f0264766af7f719d735"),
+    "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
 }
 PILOT=(
     ("flitzfs_blake3","third_party/blake3/c/blake3.c"),
@@ -93,8 +95,29 @@ AUTO_FINDING_RECHECK_TARGETS=(
     (137,"flitzfs_native_volume_file_tests","tests/test_native_volume_file.cpp","CMakeFiles/flitzfs_native_volume_file_tests.dir/tests/test_native_volume_file.cpp.o"),
     (153,"flitzfs_staged_paged_rebuild_tests","tests/test_staged_paged_rebuild.cpp","CMakeFiles/flitzfs_staged_paged_rebuild_tests.dir/tests/test_staged_paged_rebuild.cpp.o"),
 )
+AUTO_DASHBOARD_BEFORE="f4d9b0c60fca49a3635626d177579e2baa9497b9"
+AUTO_DASHBOARD_BEFORE_SHAPE="1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+AUTO_DASHBOARD_CURRENT_SHAPE="d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
+AUTO_DASHBOARD_JOBS=tuple("automatic-dashboard-"+str(i) for i in range(8))
+AUTO_DASHBOARD_MERGE_JOB="automatic-dashboard-merge"
+AUTO_DASHBOARD_ROSTER=(
+    (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+    (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
+    ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
+    ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
+    ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
+    ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
+    ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
+    ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+)
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
-        "selection","dependency","analysis","producer","final-custody","receipt")
+        "selection","dependency","analysis","producer","final-custody","receipt","dashboard-producer","dashboard-merge")
 phase="host"
 
 
@@ -109,7 +132,16 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
     if job=="calibration":
         need(selection=="pilot" and matrix_shard in (None,""))
         return
-    if job=="automatic-shard0":
+    dashboard_job=job in AUTO_DASHBOARD_JOBS or job==AUTO_DASHBOARD_MERGE_JOB
+    if dashboard_job:
+        if job==AUTO_DASHBOARD_MERGE_JOB:
+            need(selection=="off" and matrix_shard in (None,""))
+        else:
+            need(type(selection) is str and selection==str(AUTO_DASHBOARD_JOBS.index(job))
+                 and type(matrix_shard) is str and matrix_shard==selection)
+        expected_before=AUTO_DASHBOARD_BEFORE
+        expected_roster=AUTO_DASHBOARD_ROSTER
+    elif job=="automatic-shard0":
         need(selection=="0" and matrix_shard in (None,""))
         expected_before=AUTO_SHARD_ZERO_BEFORE
         expected_roster=AUTO_SHARD_ZERO_ROSTER
@@ -127,9 +159,62 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
     need(type(push_admission) is dict and type(push_admission.get("result")) is dict)
     result=push_admission["result"]
     need(result.get("subject")=="CURRENT_NATIVE_ROUTE_ONLY" and result.get("decision")=="PILOT"
-         and result.get("before")==expected_before and result.get("shape_changed") is False
+         and result.get("before")==expected_before and result.get("shape_changed") is dashboard_job
          and result.get("changed")==result.get("selected")==len(expected_roster)
          and result.get("docs")==0 and result.get("roster")==[list(x) for x in expected_roster])
+    if dashboard_job:
+        need(result.get("before_shape_sha256")==AUTO_DASHBOARD_BEFORE_SHAPE
+             and result.get("current_shape_sha256")==AUTO_DASHBOARD_CURRENT_SHAPE)
+
+
+def dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,initial_receipt,config_pin,push_admission,
+                    cal,llvm_files,banner):
+    need(type(push_admission) is dict and push_admission["result"]["head"]==head
+         and push_admission["result"]["tree"]==tracked["tree"])
+    graph=hashlib.sha256(full.canonical(policy["configured"])).hexdigest()
+    census=hashlib.sha256(full.canonical(policy["sourceCensus"])).hexdigest()
+    compiler=hashlib.sha256(full.canonical({
+        "schema":"flitz-fs-dashboard-compiler-inventory/1","llvm":list(cal.LLVM),
+        "bundle":list(cal.LLVM_BUNDLE),"inventory":llvm_files,"banner":banner})).hexdigest()
+    expected={"head":head,"tree":tracked["tree"],"manifest":manifest_pin["sha256"],
+              "graph":graph,"compiler":compiler,"census":census,
+              "route_shape":push_admission["result"]["current_shape_sha256"],"run":run,"attempt":1}
+    full.binding(expected)
+    current={"tree":tracked["tree"],"manifest":manifest_pin,"policy":derived_pin,
+             "initial":initial_receipt,"configuration":config_pin,"graph":graph,
+             "compiler":compiler,"census":census,"route_shape":expected["route_shape"]}
+    return expected,current
+
+
+def dashboard_output(temporary, encoded, limit):
+    need(type(encoded) is str and encoded.isascii() and 0<len(encoded)<=limit
+         and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",encoded) is not None)
+    path=Path(os.environ["GITHUB_OUTPUT"])
+    need(path.is_absolute() and path.is_relative_to(temporary) and path.resolve(strict=True)==path)
+    def stamp(st):
+        return (st.st_dev,st.st_ino,st.st_mode,st.st_uid,st.st_gid,st.st_nlink,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    before=path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_uid==os.geteuid()
+         and not before.st_mode&0o022 and before.st_size==0)
+    body=("shard_payload="+encoded+"\n").encode("ascii")
+    fd=os.open(path,os.O_RDWR|os.O_APPEND|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        need(stamp(os.fstat(fd))==stamp(before))
+        need(os.write(fd,body)==len(body))
+        os.fsync(fd)
+        current=os.fstat(fd)
+        need(current.st_dev==before.st_dev and current.st_ino==before.st_ino
+             and current.st_mode==before.st_mode and current.st_nlink==1 and current.st_size==len(body)
+             and stamp(path.lstat())==stamp(current))
+        need(os.lseek(fd,0,os.SEEK_SET)==0)
+        observed=bytearray()
+        while len(observed)<=len(body):
+            block=os.read(fd,len(body)+1-len(observed))
+            if not block:break
+            observed.extend(block)
+        need(bytes(observed)==body and stamp(os.fstat(fd))==stamp(current)==stamp(path.lstat()))
+    finally:
+        os.close(fd)
 
 
 def mark(value):
@@ -588,8 +673,11 @@ def main():
          and field("GITHUB_ACTOR")==field("GITHUB_TRIGGERING_ACTOR")=="strmt7" and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
          and field("GITHUB_WORKFLOW_REF")=="strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main")
     head,run,selection=field("GITHUB_SHA"),field("GITHUB_RUN_ID"),field("FLITZ_ANALYSIS_SELECTION")
+    dashboard_shard=field("GITHUB_EVENT_NAME")=="push" and field("GITHUB_JOB") in AUTO_DASHBOARD_JOBS
+    dashboard_merge=field("GITHUB_EVENT_NAME")=="push" and field("GITHUB_JOB")==AUTO_DASHBOARD_MERGE_JOB
     need(head==field("EXPECTED_HEAD")==field("GITHUB_WORKFLOW_SHA") and re.fullmatch(r"[0-9a-f]{40}",head)
-         and re.fullmatch(r"[0-9]{1,32}",run) and selection in SELECTIONS)
+         and re.fullmatch(r"[0-9]{1,32}",run)
+         and (selection in SELECTIONS or (dashboard_merge and selection=="off")))
     temp,src=map(Path,(field("RUNNER_TEMP"),field("GITHUB_WORKSPACE")))
     need(temp.resolve(strict=True)==temp and src.resolve(strict=True)==src and not temp.is_relative_to(src)
          and not src.is_relative_to(temp) and shutil.disk_usage(temp).free>=2*GIB)
@@ -704,7 +792,7 @@ def main():
     need(composition==receipt["composition"] and composition["selected_rows"]==166 and composition["selected_distinct_tu"]==158)
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
-    indices=select(selection,rows,policy["configured"],str(source),str(build))
+    indices=[] if dashboard_merge else select(selection,rows,policy["configured"],str(source),str(build))
     if field("GITHUB_EVENT_NAME")=="push" and field("GITHUB_JOB")=="automatic-finding-recheck":
         finding_recheck_indices(selection,rows,str(source),str(build),indices)
         print("CLANG_FS_FINDING_RECHECK_PLAN state=ADMITTED shard="+selection+
@@ -819,6 +907,38 @@ def main():
          and final_initial_receipt==initial_receipt and cfg.system_tool("git")==receipt["tracked_git"])
     for name in PINS:pin(name)
     mark("receipt")
+    if dashboard_merge:
+        mark("dashboard-merge")
+        need(indices==[] and unit_receipts==[])
+        full,selected=load("flitz_full_configured_sarif.py"),load("flitz_selected_sarif.py")
+        expected,_=dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,initial_receipt,
+                                  config_pin,push_admission,cal,llvm_files,banner)
+        outputs=[os.environ.get("FLITZ_DASHBOARD_PAYLOAD_"+str(i)) for i in range(8)]
+        def read_verified(name):
+            need(name in project_pins and name in material)
+            observed,body=cfg.exact(source/name,selected.CAP,True)
+            need(observed==project_pins[name] and body==material[name])
+            return body
+        doc=full.merge_shards(outputs,expected,policy["sourceCensus"],project_pins,read_verified,selected)
+        raw=full.canonical(doc)
+        out=work/"complete-configured-first-party.sarif"
+        cfg.save(out,raw)
+        need(cfg.exact(out,MIB,True)[1]==raw
+             and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
+             and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
+             and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin
+             and cfg.exact(cfgwork/"private-receipt.json",64*MIB)==config_pin
+             and cal.inventory(llvm,prior["extraction"])==llvm_files
+             and cal.inventory(cmake_root,receipt["extraction"])==cmake_files)
+        props=doc["runs"][0]["properties"]
+        print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=166"
+              +" distinct_tu=158 unconfigured=95 headers_unassessed=223"
+              +" producer_findings="+str(props["producerFindings"])
+              +" routed="+str(props["routedOccurrences"])+" unique="+str(props["firstPartyResults"])
+              +" withheld="+str(props["outsideSelectedFirstPartyScope"])
+              +" manifest_sha256="+expected["manifest"]+" sarif_sha256="+hashlib.sha256(raw).hexdigest()
+              +" upload=NO repository_coverage=UNASSESSED",flush=True)
+        return
     # Read only the already verified retained producer reports. Routing is a
     # separate bounded projection after all existing final custody gates.
     route_records=[]
@@ -871,6 +991,26 @@ def main():
     print("CLANG_FS_PUBLIC_FINDING_ROUTE_R9 "+" ".join(k+"="+str(v) for k,v in route_summary.items())
           +" raw_report=NO repository_coverage=UNASSESSED")
     if state=="HOLD_SELECTED":raise SystemExit(78)
+    if dashboard_shard:
+        mark("dashboard-producer")
+        need(state=="OBSERVED_SELECTED" and route_summary["observed_units"]==len(indices)
+             and route_summary["unassessed_units"]==route_summary["held_units"]==0)
+        full,selected=load("flitz_full_configured_sarif.py"),load("flitz_selected_sarif.py")
+        expected,current_identity=dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,
+                                                  initial_receipt,config_pin,push_admission,cal,llvm_files,banner)
+        result_pin,result_body=cfg.exact(work/"private-receipt.json",selected.CAP,True)
+        encoded=full.from_verified_receipt(result_body,expected,current_identity,policy,str(source),str(build),
+                                           int(selection),selected)
+        need(cfg.exact(work/"private-receipt.json",selected.CAP)==result_pin
+             and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
+             and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
+             and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin)
+        dashboard_output(temp,encoded,full.OUTPUT_LIMIT)
+        print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_SHARD state=OBSERVED shard="+selection
+              +" units="+str(len(indices))+" manifest_sha256="+expected["manifest"]
+              +" payload_sha256="+hashlib.sha256(encoded.encode("ascii")).hexdigest()
+              +" upload=NO raw_report=NO repository_coverage=UNASSESSED",flush=True)
+
 
 
 if __name__=="__main__":

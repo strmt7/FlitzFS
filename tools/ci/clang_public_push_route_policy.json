@@ -8902,6 +8902,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_full_configured_sarif.py",
+      "100644",
+      "GATE_INPUT"
+    ],
+    [
       "tools/ci/flitz_native_coverage_hosted.py",
       "100644",
       "OTHER_SELECTED"
@@ -9205,6 +9210,11 @@
       "tools/ci/test_digest_comparison_reports.py",
       "100644",
       "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_full_configured_sarif.py",
+      "100644",
+      "GATE_INPUT"
     ],
     [
       "tools/ci/test_flitz_native_coverage_hosted.py",
@@ -9928,17 +9938,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "40e01701921419a5d2ffa7a0e63acfeaf11c7004d6f9ed9a9f112631e2701031",
-    "current_shape_sha256": "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37",
+    "before_shape_sha256": "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37",
+    "current_shape_sha256": "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472",
     "added": [
-      ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
-      "tests/h10_c4_durable_receipt.hpp",
-      "tests/h10_c4b_journal_transport.hpp",
-      "tests/h10_c4b_native_journal.hpp",
-      "tests/h10c4b/CMakeLists.txt",
-      "tests/hosted_h10_c4_durable_receipt_controls.cpp",
-      "tests/hosted_h10_c4b_native_journal.cpp",
-      "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py"
+      "tools/ci/flitz_full_configured_sarif.py",
+      "tools/ci/test_flitz_full_configured_sarif.py"
     ],
     "removed": [],
     "mode_changes": []
