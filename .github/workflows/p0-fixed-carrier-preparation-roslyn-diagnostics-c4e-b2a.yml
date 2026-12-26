@@ -18,7 +18,7 @@ jobs:
     name: Observe loaded compiler stock
     # Exact current parent, metadata-only actor; cannot rearm later.
     if: >-
-      github.event.before == '707ce115f668bbae5de3384abc15d4ff0bc3a46a' &&
+      github.event.before == '471a99f29ebc2bf430286cb43f7653934f9a64fe' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -445,7 +445,7 @@ jobs:
               for($i=0;$i -lt 4;$i++){
                 $p=$requested[$i];$entry=Get-RoslynHeld $p[1];$assembly=$null;$count=0
                 foreach($candidate in $all){
-          FLITZ_ROSLYN_ACTOR_2: |
+          FLITZ_ROSLYN_ACTOR_2: |2
                   if([string]::Equals($candidate.GetName().Name,$p[0],[StringComparison]::OrdinalIgnoreCase)){
                     $count++
                     if($count -eq 1){$assembly=$candidate}
@@ -590,7 +590,7 @@ jobs:
                 $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
                 $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
                 $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
-                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq '707ce115f668bbae5de3384abc15d4ff0bc3a46a' -and
+                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq '471a99f29ebc2bf430286cb43f7653934f9a64fe' -and
                 $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
                 $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
                 $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -cin @('X64','ARM64') -and
@@ -951,7 +951,7 @@ jobs:
               $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
               $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:REPOSITORY_PRIVATE -ceq 'false' -and
               $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-              $env:PUSH_BEFORE -ceq '707ce115f668bbae5de3384abc15d4ff0bc3a46a' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+              $env:PUSH_BEFORE -ceq '471a99f29ebc2bf430286cb43f7653934f9a64fe' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
               $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
               $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and
               $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')
@@ -1004,7 +1004,7 @@ jobs:
             $mwPhase='LITERAL'
             $mwPinsLiteral=@(
               ,@('FLITZ_ROSLYN_ACTOR_1',21306L,'20f6dae28a8c3008dfbfc2af09ec8164a08f4c6cf86d5316c35520b08446ef7b',21705L,'cbf8475bad295f01b79a7eb6e96652cfda4c2d57b10759de20a14b57e28f3cd8')
-              ,@('FLITZ_ROSLYN_ACTOR_2',21501L,'38c77d3eda440d6214590e54c2428d07d8c1f9c9f8908b4e6cf03757627a25b5',21848L,'8edc3cf4c5ff98b7a5718bd7db81ffbc95d4ae5585fe10b1c0374724ad4edfc1')
+              ,@('FLITZ_ROSLYN_ACTOR_2',21501L,'078d263729799aa920da15b56eee05f46396fa695295fd89ef10c872e97b1874',21848L,'fe7d3f6f9bff73e790286be11ca46641ecaf54b171e0004d92488e962777b0b4')
             )
             $mwBuilder=[Text.StringBuilder]::new()
             foreach($p in $mwPinsLiteral){
@@ -1032,7 +1032,7 @@ jobs:
             $mwLiteral=$mwBuilder.ToString()
             $mwBody=$mwUtf8.GetBytes($mwLiteral)
             $mwDigest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant()
-            Need-Mw ($mwBody.Length -eq 42807 -and $mwDigest -ceq 'd6d24566400c38483d90c7aa1746b46c9225186c1346309693fa7338b9c549bb')
+            Need-Mw ($mwBody.Length -eq 42807 -and $mwDigest -ceq '6b4eb7ea9ba0b706833884f902b919d8cb41d507813244673995c5d5770e60c6')
             Check-MwClock
             Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000 -and !$mwInvoked)
             # This is the one exact immutable authored literal, never a user value,
