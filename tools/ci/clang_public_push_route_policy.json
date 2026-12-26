@@ -137,6 +137,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-transfer-stage-a.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-vhd-baseline.yml",
       "100644",
       "OTHER_SELECTED"
@@ -7457,6 +7462,21 @@
       "MATERIAL"
     ],
     [
+      "tests/h10/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_transfer_stage_a.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_transfer_stage_a_fixture.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/hosted_digest_limits.hpp",
       "100644",
       "MATERIAL"
@@ -8802,6 +8822,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/qualify_hosted_transfer_stage_a.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/qualify_lz4_store_baseline.py",
       "100644",
       "OTHER_SELECTED"
@@ -9648,10 +9673,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "bee9be1ce43aa14eb0adb358b73b11e1babba17739ef5e622353297e5f6df693",
-    "current_shape_sha256": "2cdb5012362dca498fb2908d73dbb24bb2042ab928927fdadc9fd2e929942d32",
+    "before_shape_sha256": "2cdb5012362dca498fb2908d73dbb24bb2042ab928927fdadc9fd2e929942d32",
+    "current_shape_sha256": "e37e922869304e0fd1368aab9d39e3f2123c79945e86a7d5ab9128b0b79df9bb",
     "added": [
-      "src/windows/fixed_carrier_bridge.hpp"
+      ".github/workflows/p0-fixed-carrier-transfer-stage-a.yml",
+      "tests/h10/CMakeLists.txt",
+      "tests/h10_transfer_stage_a.hpp",
+      "tests/h10_transfer_stage_a_fixture.cpp",
+      "tools/ci/qualify_hosted_transfer_stage_a.py"
     ],
     "removed": [],
     "mode_changes": []
