@@ -596,3 +596,23 @@ The C2 route is an expressly opted-in, bounded synthetic engineering build of th
 Only copyrightable newly authored original expression owned by Efstratios Mitridis in the C3-specific existing healthy carrier admission and selected local-root additions, synthetic fixture hooks and standalone `tests/h10c3/CMakeLists.txt`, new hosted C3 compiler and stock qualification actors, ARM64 CMake preparation and paired C3 workflow definitions is designated under [Flitz Noncommercial License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt). Existing or derived material, prior implementation in every mixed file, standard interfaces, third-party tools and libraries, upstream Dokany and Microsoft components, and all historical grants retain their independently applicable terms. This designation does not extend to an entire mixed file or combined application, establish title or revoke earlier permissions.
 
 The C3 route is a bounded synthetic engineering qualification of known healthy close, independently admitted existing file, explicit local drive selection, held worker retirement and free cold recovery/export. It does not activate a production mount or GUI, authorize owner data or distribution, qualify retail signing, Smart App Control enabled, Store driver exceptions, or grant commercial rights in third-party material. Previous free recovery/export and lawful rights remain unaffected.
+
+## H10 Stage C4 durable fixed-carrier receipt and nonprovider restart
+
+Only the copyrightable, newly authored original expression owned by Efstratios
+Mitridis in the private H10 C4a canonical durable-receipt codec and its pure
+controls, H10 C4b native journal owner, bounded authority transport, synthetic
+nonprovider restart fixture and corresponding first-party standalone build and
+qualification control expression is designated under
+[Flitz Noncommercial License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt).
+
+This limited designation does not change rights in previously existing or
+adapted H10 Stage A/B1/B2/C1/C2/C3 helpers, carrier/store implementations,
+interfaces, protocols, standard algorithms such as SHA-256, Microsoft APIs,
+third-party dependencies, historical grants or any combined product. Each
+remains subject to its independently applicable terms. The receipt is
+unkeyed integrity evidence, not authentication or coherent rollback
+protection. The synthetic engineering tests do not establish physical
+power-loss atomicity, production user authority, mounted C4 operation,
+commercial title, signing, Store acceptance or distribution rights. Prior
+free recovery/export and lawful rights remain unaffected.

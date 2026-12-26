@@ -126,6 +126,7 @@ def selected_bodies(material_gate, static_raw, root):
     h10c1 = static["configuration"].get("h10_stage_c1_additions", [])
     h10c2 = static["configuration"].get("h10_stage_c2_additions", [])
     h10c3 = static["configuration"].get("h10_stage_c3_additions", [])
+    h10c4b = static["configuration"].get("h10_stage_c4b_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -134,7 +135,8 @@ def selected_bodies(material_gate, static_raw, root):
          and h10c1 in ([], material_gate.H10_STAGE_C1_ADDITIONS)
          and h10c2 in ([], material_gate.H10_STAGE_C2_ADDITIONS)
          and h10c3 in ([], material_gate.H10_STAGE_C3_ADDITIONS)
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3)
+         and h10c4b in ([], material_gate.H10_STAGE_C4B_ADDITIONS)
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b)
          and len(out) == len(static["material"]))
     return out
 

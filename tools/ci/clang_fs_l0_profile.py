@@ -53,6 +53,14 @@ H10_STAGE_C1_AUTHORITY = (
 )
 H10_STAGE_C2_AUTHORITY = (("tests/h10c2/CMakeLists.txt", "cmake"),)
 H10_STAGE_C3_AUTHORITY = (("tests/h10c3/CMakeLists.txt", "cmake"),)
+H10_STAGE_C4B_AUTHORITY = (
+    ("tests/h10_c4_durable_receipt.hpp", "header"),
+    ("tests/h10_c4b_journal_transport.hpp", "header"),
+    ("tests/h10_c4b_native_journal.hpp", "header"),
+    ("tests/h10c4b/CMakeLists.txt", "cmake"),
+    ("tests/hosted_h10_c4_durable_receipt_controls.cpp", "potential-TU"),
+    ("tests/hosted_h10_c4b_native_journal.cpp", "potential-TU"),
+)
 
 
 def need(ok, reason):
@@ -311,13 +319,15 @@ def verify_current_configured(capture, reference_raw, static_raw, observation, m
     h10c1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c1_additions", []))
     h10c2 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c2_additions", []))
     h10c3 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c3_additions", []))
+    h10c4b = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4b_additions", []))
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
-                              aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3)
+                              aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
-                       h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=()):
+                       h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
+                       h10c4b_authority=()):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -389,7 +399,20 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
                                      and h10c1_authority == H10_STAGE_C1_AUTHORITY
                                      and h10c2_authority == H10_STAGE_C2_AUTHORITY)),
          "exact H10 stage C3 material authority")
-    expected_not_configured = (93 if h10b2_authority else 92 if h10b_authority else 91 if h10_authority
+    need(h10c4b_authority in ((), H10_STAGE_C4B_AUTHORITY)
+         and (not h10c4b_authority or (standalone_authority == STANDALONE_AUTHORITY
+                                      and worker_transport_authority == WORKER_TRANSPORT_HEADER_AUTHORITY
+                                      and aead_authority == AEAD_STRUCTURAL_AUTHORITY
+                                      and bridge_authority == BRIDGE_HEADER_AUTHORITY
+                                      and h10_authority == H10_STAGE_A_AUTHORITY
+                                      and h10b_authority == H10_STAGE_B1_AUTHORITY
+                                      and h10b2_authority == H10_STAGE_B2_AUTHORITY
+                                      and h10c1_authority == H10_STAGE_C1_AUTHORITY
+                                      and h10c2_authority == H10_STAGE_C2_AUTHORITY
+                                      and h10c3_authority == H10_STAGE_C3_AUTHORITY)),
+         "exact H10 stage C4b material authority")
+    expected_not_configured = (95 if h10c4b_authority else 93 if h10b2_authority
+                               else 92 if h10b_authority else 91 if h10_authority
                                else 90 if aead_authority
                                else 89 if standalone_authority else 88)
     need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
@@ -400,7 +423,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        if h10c3_authority:
+        if h10c4b_authority:
+            expected_geometry = (504, 476, 253, 223, 475, 16, 14)
+        elif h10c3_authority:
             expected_geometry = (498, 471, 251, 220, 470, 15, 13)
         elif h10c2_authority:
             expected_geometry = (497, 471, 251, 220, 470, 14, 12)
@@ -459,6 +484,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         if h10c3_authority:
             need(all(path in enrolled and path not in configured and path in cmake and kind == "cmake"
                      for path, kind in h10c3_authority), "H10 stage C3 material-only geometry")
+        if h10c4b_authority:
+            need(all(path in enrolled and path not in configured
+                     and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
+                     for path, kind in h10c4b_authority), "H10 stage C4b material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
@@ -489,6 +518,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     if not h10c3_authority:
         need(not any(path in source_material for path, _ in H10_STAGE_C3_AUTHORITY),
              "H10 stage C3 material without exact authority")
+    if not h10c4b_authority:
+        need(not any(path in source_material for path, _ in H10_STAGE_C4B_AUTHORITY),
+             "H10 stage C4b material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
