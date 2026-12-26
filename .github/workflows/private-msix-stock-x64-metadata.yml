@@ -30,8 +30,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: windows-2025
-            profile: WIN25_363
           - image: windows-2025-vs2026
             profile: WIN25VS2026_340
     runs-on: ${{ matrix.image }}
@@ -43,10 +41,10 @@ jobs:
       PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
       PUSH_AFTER: ${{ github.event.after }}
     steps:
-      - name: Observe fixed tool paths and ACL metadata without invocation
+      - name: Observe exact 340 fixed tool paths and raw ACL semantics without invocation
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         run: |
-          # Original fixed hosted x64 packaging-tool stock metadata only.
+          # Original exact hosted 340 x64 stock ACL semantics metadata only.
           # No target tool execution, build, download, install, sign, package or release.
           Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
@@ -62,6 +60,7 @@ jobs:
           $script:held=[Collections.Generic.List[object]]::new()
           $script:rows=[Collections.Generic.List[object]]::new()
           $script:dirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
+          $script:dirOrder=[Collections.Generic.List[string]]::new()
           $script:states=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
           $script:clock=[Diagnostics.Stopwatch]::StartNew()
           $script:closed=$true
@@ -71,299 +70,325 @@ jobs:
           $script:trusted=@('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
           $script:sec=[Security.AccessControl.AccessControlSections]::Owner -bor [Security.AccessControl.AccessControlSections]::Access
           function Need-Stock([bool]$ok,[string]$predicate){
-              if(!$ok){$script:predicate=$predicate;throw [InvalidOperationException]::new('fixed stock metadata HOLD')}
+          if(!$ok){$script:predicate=$predicate;throw [InvalidOperationException]::new('fixed stock metadata HOLD')}
           }
           function Test-StockDeadline {
-              Need-Stock ($script:clock.ElapsedMilliseconds -le 90000) 'DEADLINE'
+          Need-Stock ($script:clock.ElapsedMilliseconds -le 90000) 'DEADLINE'
           }
           function Test-StockPath([string]$path){
-              return ([IO.Path]::IsPathFullyQualified($path) -and $path.StartsWith('C:\',[StringComparison]::Ordinal) -and
-                  [string]::Equals([IO.Path]::GetFullPath($path),$path,[StringComparison]::OrdinalIgnoreCase))
+          return ([IO.Path]::IsPathFullyQualified($path) -and $path.StartsWith('C:\',[StringComparison]::Ordinal) -and
+          [string]::Equals([IO.Path]::GetFullPath($path),$path,[StringComparison]::OrdinalIgnoreCase))
           }
           function Get-StockAttributes([string]$path){
-              Test-StockDeadline
-              Need-Stock (Test-StockPath $path) 'PATH'
-              try {
-                  $a=[IO.File]::GetAttributes($path)
-                  return ,([pscustomobject]@{present=$true;attributes=$a})
-              }catch [IO.FileNotFoundException] {
-                  return ,([pscustomobject]@{present=$false;attributes=$null})
-              }catch [IO.DirectoryNotFoundException] {
-                  return ,([pscustomobject]@{present=$false;attributes=$null})
-              }
+          Test-StockDeadline
+          Need-Stock (Test-StockPath $path) 'PATH'
+          try {
+          $a=[IO.File]::GetAttributes($path)
+          return ,([pscustomobject]@{present=$true;attributes=$a})
+          }catch [IO.FileNotFoundException] {
+          return ,([pscustomobject]@{present=$false;attributes=$null})
+          }catch [IO.DirectoryNotFoundException] {
+          return ,([pscustomobject]@{present=$false;attributes=$null})
+          }
           }
           function Test-StockOrdinary([IO.FileAttributes]$attrs,[bool]$directory){
-              $word=[uint32]$attrs
-              return ($word -ne 0 -and ($word -band 0x451640U) -eq 0 -and (($word -band 16U) -ne 0) -eq $directory)
+          $word=[uint32]$attrs
+          return ($word -ne 0 -and ($word -band 0x451640U) -eq 0 -and (($word -band 16U) -ne 0) -eq $directory)
           }
           function Get-StockMark([string]$path,[bool]$directory){
-              $a=Get-StockAttributes $path
-              Need-Stock ($a.present -and (Test-StockOrdinary $a.attributes $directory)) 'ORDINARY_TYPE'
-              $item=if($directory){[IO.DirectoryInfo]::new($path)}else{[IO.FileInfo]::new($path)}
-              Need-Stock ($item.Exists -and $item.Attributes -eq $a.attributes -and
-                  [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_STAMP'
-              $acl=[IO.FileSystemAclExtensions]::GetAccessControl($item,$script:sec)
-              $body=$acl.GetSecurityDescriptorBinaryForm()
-              try {
-                  Need-Stock ($null -ne $body -and $body.Length -gt 0 -and $body.Length -le 65536) 'ACL_CAP'
-                  $raw=[Security.AccessControl.RawSecurityDescriptor]::new($body,0)
-                  $owner=if($null -eq $raw.Owner){'NONE'}elseif($raw.Owner.Value -ceq $script:trusted[0]){'SYSTEM'}
-                      elseif($raw.Owner.Value -ceq $script:trusted[1]){'ADMINISTRATORS'}
-                      elseif($raw.Owner.Value -ceq $script:trusted[2]){'TRUSTED_INSTALLER'}
-                      elseif($raw.Owner.Value -ceq $script:callerSid){'CURRENT'}else{'OTHER'}
-                  $present=($raw.ControlFlags -band [Security.AccessControl.ControlFlags]::DiscretionaryAclPresent) -ne 0
-                  $count=0;$outside=0;$unknown=0
-                  if($null -ne $raw.DiscretionaryAcl){
-                      $count=$raw.DiscretionaryAcl.Count
-                      Need-Stock ($count -ge 0 -and $count -le 128) 'ACL_CAP'
-                      foreach($ace in $raw.DiscretionaryAcl){
-                          if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or $null -eq $ace.SecurityIdentifier){
-                              $unknown++;continue
-                          }
-                          if($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed){
-                              if(($ace.AccessMask -band 0x500d0156) -ne 0 -and
-                                  $ace.SecurityIdentifier.Value -cnotin $script:trusted){$outside++}
-                          }elseif($ace.AceQualifier -ne [Security.AccessControl.AceQualifier]::AccessDenied){$unknown++}
-                      }
-                  }
-                  $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($body)).ToLowerInvariant()
-                  $after=Get-StockAttributes $path
-                  Need-Stock ($after.present -and $after.attributes -eq $a.attributes -and
-                      (Test-StockOrdinary $after.attributes $directory)) 'ACL_PATH_REPEAT'
-                  $length=if($directory){0L}else{[long]$item.Length}
-                  return ,([pscustomobject]@{attributes=[int]$a.attributes;bytes=$length;creation=$item.CreationTimeUtc.Ticks;
-                      modified=$item.LastWriteTimeUtc.Ticks;owner=$owner;aclSha256=$digest;daclPresent=$present;
-                      daclNull=($null -eq $raw.DiscretionaryAcl);aceCount=$count;unknownAce=$unknown;outsideWriteAllow=$outside})
-              }finally{if($null -ne $body){[Array]::Clear($body,0,$body.Length)}}
+          $a=Get-StockAttributes $path
+          Need-Stock ($a.present -and (Test-StockOrdinary $a.attributes $directory)) 'ORDINARY_TYPE'
+          $item=if($directory){[IO.DirectoryInfo]::new($path)}else{[IO.FileInfo]::new($path)}
+          Need-Stock ($item.Exists -and $item.Attributes -eq $a.attributes -and
+          [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_STAMP'
+          $acl=[IO.FileSystemAclExtensions]::GetAccessControl($item,$script:sec)
+          $body=$acl.GetSecurityDescriptorBinaryForm()
+          try {
+          Need-Stock ($null -ne $body -and $body.Length -gt 0 -and $body.Length -le 65536) 'ACL_CAP'
+          $raw=[Security.AccessControl.RawSecurityDescriptor]::new($body,0)
+          $owner=if($null -eq $raw.Owner){'NONE'}elseif($raw.Owner.Value -ceq $script:trusted[0]){'SYSTEM'}
+          elseif($raw.Owner.Value -ceq $script:trusted[1]){'ADMINISTRATORS'}
+          elseif($raw.Owner.Value -ceq $script:trusted[2]){'TRUSTED_INSTALLER'}
+          elseif($raw.Owner.Value -ceq $script:callerSid){'CURRENT'}else{'OTHER'}
+          $present=($raw.ControlFlags -band [Security.AccessControl.ControlFlags]::DiscretionaryAclPresent) -ne 0
+          $count=0;$outside=0;$unknown=0;$io=0;$ap=0;$flagUnknown=0;$outsideFlag=0;$data=0;$replace=0;$deny=0
+          if($null -ne $raw.DiscretionaryAcl){
+          $count=$raw.DiscretionaryAcl.Count
+          Need-Stock ($count -ge 0 -and $count -le 128) 'ACL_CAP'
+          foreach($ace in $raw.DiscretionaryAcl){
+          if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or $null -eq $ace.SecurityIdentifier){
+          $unknown++;continue
+          }
+          $flags=[int]$ace.AceFlags;$badFlag=($flags -band 0xe0) -ne 0
+          if($badFlag){$flagUnknown++}
+          $outWrite=($ace.AccessMask -band 0x500d0156) -ne 0 -and $ace.SecurityIdentifier.Value -cnotin $script:trusted
+          if($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed){
+          if($outWrite){
+          $outside++
+          if($badFlag){$outsideFlag++}elseif(($flags -band 8) -ne 0){$io++}else{
+          $ap++
+          if(($ace.AccessMask -band 0x50000116) -ne 0){$data++}
+          if(($ace.AccessMask -band 0x100d0040) -ne 0){$replace++}
+          }
+          }
+          }elseif($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessDenied){
+          if($outWrite -and !$badFlag -and ($flags -band 8) -eq 0){$deny++}
+          }else{$unknown++}
+          }
+          }
+          Need-Stock ($outside -eq $io+$ap+$outsideFlag -and $data -le $ap -and $replace -le $ap -and
+          $data+$replace -ge $ap -and $outsideFlag -le $flagUnknown -and $deny -le $count) 'ACL_SPLIT'
+          $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($body)).ToLowerInvariant()
+          $after=Get-StockAttributes $path
+          Need-Stock ($after.present -and $after.attributes -eq $a.attributes -and
+          (Test-StockOrdinary $after.attributes $directory)) 'ACL_PATH_REPEAT'
+          $length=if($directory){0L}else{[long]$item.Length}
+          return ,([pscustomobject]@{attributes=[int]$a.attributes;bytes=$length;creation=$item.CreationTimeUtc.Ticks;
+          modified=$item.LastWriteTimeUtc.Ticks;owner=$owner;aclSha256=$digest;daclPresent=$present;
+          daclNull=($null -eq $raw.DiscretionaryAcl);aceCount=$count;unknownAce=$unknown;outsideWriteAllow=$outside;
+          outsideInheritOnly=$io;outsideApplicable=$ap;outsideUnknownFlags=$outsideFlag;unknownFlags=$flagUnknown;
+          outsideDataCreate=$data;outsideReplaceAcl=$replace;outsideDenyApplicable=$deny})
+          }finally{if($null -ne $body){[Array]::Clear($body,0,$body.Length)}}
           }
           function Test-StockSame($a,$b){
-              foreach($key in @('attributes','bytes','creation','modified','owner','aclSha256','daclPresent','daclNull',
-                      'aceCount','unknownAce','outsideWriteAllow')){
-                  if($a.$key -cne $b.$key){return $false}
-              }
-              return $true
+          foreach($key in @('attributes','bytes','creation','modified','owner','aclSha256','daclPresent','daclNull',
+          'aceCount','unknownAce','outsideWriteAllow','outsideInheritOnly','outsideApplicable','outsideUnknownFlags',
+          'unknownFlags','outsideDataCreate','outsideReplaceAcl','outsideDenyApplicable')){
+          if($a.$key -cne $b.$key){return $false}
+          }
+          return $true
           }
           function Get-StockPathClass([string]$path){
-              Need-Stock (Test-StockPath $path) 'PATH'
-              $chain=[Collections.Generic.List[string]]::new()
-              $parent=[IO.Directory]::GetParent($path)
-              while($null -ne $parent){
-                  Need-Stock ($chain.Count -lt 16) 'ANCESTOR_CAP'
-                  $chain.Add($parent.FullName);$parent=$parent.Parent
-              }
-              for($i=$chain.Count-1;$i -ge 0;$i--){
-                  $p=$chain[$i];$attr=Get-StockAttributes $p
-                  if(!$attr.present){return 'ABSENT_ANCESTOR'}
-                  Need-Stock (Test-StockOrdinary $attr.attributes $true) 'ANCESTOR_TYPE'
-                  $m=Get-StockMark $p $true
-                  if($script:dirs.ContainsKey($p)){Need-Stock (Test-StockSame $script:dirs[$p] $m) 'ANCESTOR_REPEAT'}
-                  else{Need-Stock ($script:dirs.Count -lt 64) 'ANCESTOR_CAP';$script:dirs.Add($p,$m)}
-              }
-              $attr=Get-StockAttributes $path
-              if(!$attr.present){return 'ABSENT_LEAF'}
-              Need-Stock (Test-StockOrdinary $attr.attributes $false) 'LEAF_TYPE'
-              return 'ORDINARY_FILE'
+          Need-Stock (Test-StockPath $path) 'PATH'
+          $chain=[Collections.Generic.List[string]]::new()
+          $parent=[IO.Directory]::GetParent($path)
+          while($null -ne $parent){
+          Need-Stock ($chain.Count -lt 16) 'ANCESTOR_CAP'
+          $chain.Add($parent.FullName);$parent=$parent.Parent
+          }
+          for($i=$chain.Count-1;$i -ge 0;$i--){
+          $p=$chain[$i];$attr=Get-StockAttributes $p
+          if(!$attr.present){return 'ABSENT_ANCESTOR'}
+          Need-Stock (Test-StockOrdinary $attr.attributes $true) 'ANCESTOR_TYPE'
+          $m=Get-StockMark $p $true
+          if($script:dirs.ContainsKey($p)){Need-Stock (Test-StockSame $script:dirs[$p] $m) 'ANCESTOR_REPEAT'}
+          else{Need-Stock ($script:dirs.Count -lt 64) 'ANCESTOR_CAP';$script:dirs.Add($p,$m);$script:dirOrder.Add($p)}
+          }
+          $attr=Get-StockAttributes $path
+          if(!$attr.present){return 'ABSENT_LEAF'}
+          Need-Stock (Test-StockOrdinary $attr.attributes $false) 'LEAF_TYPE'
+          return 'ORDINARY_FILE'
           }
           function Get-StockDigest([IO.FileStream]$s,[long]$n){
-              Need-Stock ($n -gt 0 -and $n -le 67108864L -and $s.Length -eq $n) 'BODY_CAP'
-              $s.Position=0;$left=$n
-              $sha=[Security.Cryptography.SHA256]::Create()
-              $buf=[byte[]]::new(65536)
-              try{
-                  while($left -gt 0){
-                      Test-StockDeadline
-                      $amount=[int][Math]::Min([long]$buf.Length,$left)
-                      $got=$s.Read($buf,0,$amount)
-                      Need-Stock ($got -gt 0 -and $got -le $amount) 'BODY_EXTENT'
-                      [void]$sha.TransformBlock($buf,0,$got,$buf,0);$left-=$got
-                  }
-                  Need-Stock ($s.Position -eq $n -and $s.ReadByte() -eq -1 -and $s.Length -eq $n) 'BODY_EXTENT'
-                  [void]$sha.TransformFinalBlock([byte[]]::new(0),0,0)
-                  return [Convert]::ToHexString($sha.Hash).ToLowerInvariant()
-              }finally{$sha.Dispose();[Array]::Clear($buf,0,$buf.Length)}
+          Need-Stock ($n -gt 0 -and $n -le 67108864L -and $s.Length -eq $n) 'BODY_CAP'
+          $s.Position=0;$left=$n
+          $sha=[Security.Cryptography.SHA256]::Create()
+          $buf=[byte[]]::new(65536)
+          try{
+          while($left -gt 0){
+          Test-StockDeadline
+          $amount=[int][Math]::Min([long]$buf.Length,$left)
+          $got=$s.Read($buf,0,$amount)
+          Need-Stock ($got -gt 0 -and $got -le $amount) 'BODY_EXTENT'
+          [void]$sha.TransformBlock($buf,0,$got,$buf,0);$left-=$got
+          }
+          Need-Stock ($s.Position -eq $n -and $s.ReadByte() -eq -1 -and $s.Length -eq $n) 'BODY_EXTENT'
+          [void]$sha.TransformFinalBlock([byte[]]::new(0),0,0)
+          return [Convert]::ToHexString($sha.Hash).ToLowerInvariant()
+          }finally{$sha.Dispose();[Array]::Clear($buf,0,$buf.Length)}
           }
           function Get-StockPe([IO.FileStream]$s,[long]$n){
-              Need-Stock ($n -ge 90 -and [BitConverter]::IsLittleEndian) 'PE_EXTENT'
-              $dos=[byte[]]::new(64);$header=[byte[]]::new(26)
-              try{
-                  $s.Position=0;$s.ReadExactly($dos,0,$dos.Length)
-                  $offset=[long][BitConverter]::ToUInt32($dos,60)
-                  Need-Stock ($dos[0] -eq 77 -and $dos[1] -eq 90 -and $offset -ge 64 -and $offset -le 1048576L -and
-                      $offset -le ($n-26L)) 'PE_DOS'
-                  $s.Position=$offset;$s.ReadExactly($header,0,$header.Length)
-                  Need-Stock ([BitConverter]::ToUInt32($header,0) -eq 0x00004550 -and
-                      [BitConverter]::ToUInt16($header,20) -ge 2 -and
-                      $offset+24L+[long][BitConverter]::ToUInt16($header,20) -le $n) 'PE_HEADER'
-                  $machine=[int][BitConverter]::ToUInt16($header,4)
-                  $magic=[int][BitConverter]::ToUInt16($header,24)
-                  $flags=[int][BitConverter]::ToUInt16($header,22)
-                  Need-Stock ($magic -cin @(267,523) -and ($flags -band 2) -ne 0) 'PE_EXECUTABLE'
-                  return ,([ordered]@{machine=$machine;magic=$magic;dll=(($flags -band 8192) -ne 0)})
-              }finally{[Array]::Clear($dos,0,$dos.Length);[Array]::Clear($header,0,$header.Length)}
+          Need-Stock ($n -ge 90 -and [BitConverter]::IsLittleEndian) 'PE_EXTENT'
+          $dos=[byte[]]::new(64);$header=[byte[]]::new(26)
+          try{
+          $s.Position=0;$s.ReadExactly($dos,0,$dos.Length)
+          $offset=[long][BitConverter]::ToUInt32($dos,60)
+          Need-Stock ($dos[0] -eq 77 -and $dos[1] -eq 90 -and $offset -ge 64 -and $offset -le 1048576L -and
+          $offset -le ($n-26L)) 'PE_DOS'
+          $s.Position=$offset;$s.ReadExactly($header,0,$header.Length)
+          Need-Stock ([BitConverter]::ToUInt32($header,0) -eq 0x00004550 -and
+          [BitConverter]::ToUInt16($header,20) -ge 2 -and
+          $offset+24L+[long][BitConverter]::ToUInt16($header,20) -le $n) 'PE_HEADER'
+          $machine=[int][BitConverter]::ToUInt16($header,4)
+          $magic=[int][BitConverter]::ToUInt16($header,24)
+          $flags=[int][BitConverter]::ToUInt16($header,22)
+          Need-Stock ($magic -cin @(267,523) -and ($flags -band 2) -ne 0) 'PE_EXECUTABLE'
+          return ,([ordered]@{machine=$machine;magic=$magic;dll=(($flags -band 8192) -ne 0)})
+          }finally{[Array]::Clear($dos,0,$dos.Length);[Array]::Clear($header,0,$header.Length)}
           }
           function Get-StockVersion([string]$path){
-              $v=[Diagnostics.FileVersionInfo]::GetVersionInfo($path)
-              return ,([ordered]@{major=[int]$v.FileMajorPart;minor=[int]$v.FileMinorPart;
-                  build=[int]$v.FileBuildPart;revision=[int]$v.FilePrivatePart})
+          $v=[Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+          return ,([ordered]@{major=[int]$v.FileMajorPart;minor=[int]$v.FileMinorPart;
+          build=[int]$v.FileBuildPart;revision=[int]$v.FilePrivatePart})
           }
           function Get-PublicStockMark($m){
-              return ,([ordered]@{owner=$m.owner;aclSha256=$m.aclSha256;daclPresent=$m.daclPresent;daclNull=$m.daclNull;
-                  aceCount=$m.aceCount;unknownAce=$m.unknownAce;outsideWriteAllow=$m.outsideWriteAllow})
+          return ,([ordered]@{owner=$m.owner;aclSha256=$m.aclSha256;daclPresent=$m.daclPresent;daclNull=$m.daclNull;
+          aceCount=$m.aceCount;unknownAce=$m.unknownAce;outsideWriteAllow=$m.outsideWriteAllow;
+          outsideInheritOnly=$m.outsideInheritOnly;outsideApplicable=$m.outsideApplicable;outsideUnknownFlags=$m.outsideUnknownFlags;
+          unknownFlags=$m.unknownFlags;outsideDataCreate=$m.outsideDataCreate;outsideReplaceAcl=$m.outsideReplaceAcl;
+          outsideDenyApplicable=$m.outsideDenyApplicable})
           }
           function Observe-StockRole($entry){
-              $script:role=$entry.role;$script:phase='PATH'
-              $class=Get-StockPathClass $entry.path
-              Need-Stock (!$script:states.ContainsKey($entry.path)) 'ROLE_ALIAS'
-              $script:states.Add($entry.path,$class)
-              if($class -cne 'ORDINARY_FILE'){
-                  Need-Stock (!$entry.bootstrap) 'BOOTSTRAP_MISSING'
-                  $script:rows.Add([ordered]@{role=$entry.role;state=$class;required=$entry.required})
-                  return
-              }
-              $script:phase='BODY'
-              $before=Get-StockMark $entry.path $false
-              Need-Stock ($before.bytes -gt 0 -and $before.bytes -le $entry.cap -and
-                  $before.bytes -le (134217728L-$script:total) -and
-                  (!$entry.bootstrap -or $before.bytes -eq $entry.bytes)) 'BODY_CAP'
-              $s=[IO.File]::Open($entry.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
-              try{
-                  Need-Stock ($s.Length -eq $before.bytes -and (Test-StockSame $before (Get-StockMark $entry.path $false))) 'POSTOPEN'
-                  $hash=Get-StockDigest $s $before.bytes
-                  Need-Stock ((!$entry.bootstrap -or $hash -ceq $entry.sha) -and
-                      (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_IDENTITY'
-                  $pe=$null;$version=$null
-                  if($entry.executable){
-                      $script:phase='PE_METADATA'
-                      $pe=Get-StockPe $s $before.bytes
-                      Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_PRESTAMP'
-                      $version=Get-StockVersion $entry.path
-                      Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_POSTSTAMP'
-                  }
-                  Need-Stock ((Get-StockDigest $s $before.bytes) -ceq $hash -and
-                      (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_REPEAT'
-                  $script:held.Add([pscustomobject]@{path=$entry.path;stream=$s;mark=$before;sha=$hash;role=$entry.role})
-                  $s=$null;$script:total+=$before.bytes
-                  $script:rows.Add([ordered]@{role=$entry.role;state='OBSERVED_INERT_METADATA';required=$entry.required;
-                      bytes=$before.bytes;sha256=$hash;pe=$pe;version=$version;acl=(Get-PublicStockMark $before)})
-              }finally{
-                  if($null -ne $s){try{$s.Dispose()}catch{$script:closed=$false;throw}}
-              }
+          $script:role=$entry.role;$script:phase='PATH'
+          $class=Get-StockPathClass $entry.path
+          Need-Stock (!$script:states.ContainsKey($entry.path)) 'ROLE_ALIAS'
+          $script:states.Add($entry.path,$class)
+          if($class -cne 'ORDINARY_FILE'){
+          Need-Stock (!$entry.bootstrap) 'BOOTSTRAP_MISSING'
+          $script:rows.Add([ordered]@{role=$entry.role;state=$class;required=$entry.required})
+          return
+          }
+          $script:phase='BODY'
+          $before=Get-StockMark $entry.path $false
+          Need-Stock ($before.bytes -gt 0 -and $before.bytes -le $entry.cap -and
+          $before.bytes -le (134217728L-$script:total) -and
+          (!$entry.bootstrap -or $before.bytes -eq $entry.bytes)) 'BODY_CAP'
+          $s=[IO.File]::Open($entry.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+          try{
+          Need-Stock ((Get-StockPathClass $entry.path) -ceq 'ORDINARY_FILE' -and
+          $s.Length -eq $before.bytes -and (Test-StockSame $before (Get-StockMark $entry.path $false))) 'POSTOPEN'
+          $hash=Get-StockDigest $s $before.bytes
+          Need-Stock ((!$entry.bootstrap -or $hash -ceq $entry.sha) -and
+          (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_IDENTITY'
+          $pe=$null;$version=$null
+          if($entry.executable){
+          $script:phase='PE_METADATA'
+          $pe=Get-StockPe $s $before.bytes
+          Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_PRESTAMP'
+          $version=Get-StockVersion $entry.path
+          Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_POSTSTAMP'
+          }
+          Need-Stock ((Get-StockDigest $s $before.bytes) -ceq $hash -and
+          (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_REPEAT'
+          $script:held.Add([pscustomobject]@{path=$entry.path;stream=$s;mark=$before;sha=$hash;role=$entry.role})
+          $s=$null;$script:total+=$before.bytes
+          $script:rows.Add([ordered]@{role=$entry.role;state='OBSERVED_INERT_METADATA';required=$entry.required;
+          bytes=$before.bytes;sha256=$hash;pe=$pe;version=$version;acl=(Get-PublicStockMark $before)})
+          }finally{
+          if($null -ne $s){try{$s.Dispose()}catch{$script:closed=$false;throw}}
+          }
           }
           function New-StockRole([string]$label,[string]$path,[long]$cap,[bool]$required,[bool]$executable){
-              return ,([ordered]@{role=$label;path=$path;cap=$cap;required=$required;executable=$executable;
-                  bootstrap=$false;bytes=0L;sha='NONE'})
+          return ,([ordered]@{role=$label;path=$path;cap=$cap;required=$required;executable=$executable;
+          bootstrap=$false;bytes=0L;sha='NONE'})
           }
           $result=$null
           try{
-              Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
-                  [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
-                  [Environment]::OSVersion.Version.Build -eq 26100 -and
-                  $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
-                  $ExecutionContext.SessionState.LanguageMode.ToString() -ceq 'FullLanguage') 'HOST'
-              Need-Stock ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
-                  $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
-                  $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
-                  $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
-                  $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
-                  $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
-                  $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
-                  $env:GITHUB_WORKFLOW_REF -ceq ('strmt7/FlitzFS/.github/workflows/' +
-                      'private-msix-stock-x64-metadata.yml@refs/heads/main')) 'EVENT'
-              $script:phase='IMAGE'
-              if($env:FLITZ_STOCK_PROFILE -ceq 'WIN25_363' -and $env:ImageOS -ceq 'win25' -and $env:ImageVersion -ceq '20261213.363.1'){
-                  $script:profile='WIN25_363';$vs='C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
-                  $cmakeVersion='3.31';$license='Copyright.txt'
-              }elseif($env:FLITZ_STOCK_PROFILE -ceq 'WIN25VS2026_340' -and $env:ImageOS -ceq 'win25-vs2026' -and
-                  $env:ImageVersion -ceq '20261213.340.1'){
-                  $script:profile='WIN25VS2026_340';$vs='C:\Program Files\Microsoft Visual Studio\18\Enterprise'
-                  $cmakeVersion='4.5';$license='LICENSE.rst'
-              }else{Need-Stock $false 'IMAGE'}
-              $script:phase='VOLUME'
-              $c=[IO.DriveInfo]::new('C:\')
-              $d=[IO.DriveInfo]::new('D:\')
-              Need-Stock ($c.IsReady -and $d.IsReady -and $c.DriveType -eq [IO.DriveType]::Fixed -and
-                  $d.DriveType -eq [IO.DriveType]::Fixed -and $c.DriveFormat -cin @('NTFS','ReFS') -and
-                  $d.DriveFormat -cin @('NTFS','ReFS')) 'VOLUME'
-              $id=[Security.Principal.WindowsIdentity]::GetCurrent()
-              try{$script:callerSid=$id.User.Value}finally{$id.Dispose()}
-              $pw='C:\Program Files\PowerShell\7'
-              Need-Stock ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
-                  [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
-                  [string]::Equals([Management.Automation.PSObject].Assembly.Location,
-                      [IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'ENGINE_PATH'
-              $bootstrap=@(
-                  [ordered]@{role='PWSH';path=[IO.Path]::Combine($pw,'pwsh.exe');cap=1048576L;required=$true;executable=$false;
-                      bootstrap=$true;bytes=301344L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'},
-                  [ordered]@{role='SMA';path=[IO.Path]::Combine($pw,'System.Management.Automation.dll');cap=33554432L;
-                      required=$true;executable=$false;
-                      bootstrap=$true;bytes=19674936L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'}
-              )
-              foreach($entry in $bootstrap){Observe-StockRole $entry}
-              Need-Stock ($script:held.Count -eq 2) 'BOOTSTRAP'
-              $kit='C:\Program Files (x86)\Windows Kits\10'
-              $cm='C:\Program Files\CMake'
-              $roles=@(
-                  (New-StockRole 'MAKEAPPX' ([IO.Path]::Combine($kit,'bin\10.0.26100.0\x64\MakeAppx.exe')) 33554432L $true $true),
-                  (New-StockRole 'MAKEPRI' ([IO.Path]::Combine($kit,'bin\10.0.26100.0\x64\MakePri.exe')) 33554432L $false $true),
-                  (New-StockRole 'SDK_LICENSE' ([IO.Path]::Combine($kit,'Licenses\10.0.26100.0\sdk_license.rtf')) 1048576L $true $false),
-                  (New-StockRole 'SDK_NOTICES' ([IO.Path]::Combine($kit,
-                      'Licenses\10.0.26100.0\sdk_third_party_notices.rtf')) 1048576L $true $false),
-                  (New-StockRole 'CMAKE_GLOBAL' ([IO.Path]::Combine($cm,'bin\cmake.exe')) 67108864L $true $true),
-                  (New-StockRole 'CMAKE_LICENSE' ([IO.Path]::Combine($cm,'doc\cmake-'+$cmakeVersion,$license)) 1048576L $false $false),
-                  (New-StockRole 'CMAKE_MODULE' ([IO.Path]::Combine($cm,'share\cmake-'+$cmakeVersion,
-                      'Modules\CMakeDetermineSystem.cmake')) 1048576L $false $false),
-                  (New-StockRole 'CMAKE_VS' ([IO.Path]::Combine($vs,
-                      'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe')) 67108864L $false $true),
-                  (New-StockRole 'MSBUILD_X64' ([IO.Path]::Combine($vs,'MSBuild\Current\Bin\amd64\MSBuild.exe')) 33554432L $true $true),
-                  (New-StockRole 'VC_DEFAULT_VERSION' ([IO.Path]::Combine($vs,
-                      'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')) 4096L $false $false)
-              )
-              foreach($entry in $roles){Observe-StockRole $entry}
-              Need-Stock ($script:rows.Count -eq 12 -and $script:states.Count -eq 12 -and $script:held.Count -ge 2 -and
-                  $script:held.Count -le 12 -and $script:total -le 134217728L) 'ROSTER'
-              $script:phase='REPEAT'
-              foreach($entry in $script:held){
-                  $script:role=$entry.role
-                  Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
-                      (Get-StockDigest $entry.stream $entry.mark.bytes) -ceq $entry.sha -and
-                      (Test-StockSame $entry.mark (Get-StockMark $entry.path $false))) 'HELD_REPEAT'
-              }
-              foreach($pair in $script:states.GetEnumerator()){
-                  Need-Stock ((Get-StockPathClass $pair.Key) -ceq $pair.Value) 'PATH_REPEAT'
-              }
-              $outside=0;$ownerOther=0;$aclUnknown=0
-              foreach($pair in $script:dirs.GetEnumerator()){
-                  Need-Stock (Test-StockSame $pair.Value (Get-StockMark $pair.Key $true)) 'ANCESTOR_REPEAT'
-                  if($pair.Value.outsideWriteAllow -gt 0){$outside++}
-                  if($pair.Value.owner -cin @('CURRENT','OTHER','NONE')){$ownerOther++}
-                  if(!$pair.Value.daclPresent -or $pair.Value.daclNull -or $pair.Value.unknownAce -ne 0){$aclUnknown++}
-              }
-              $script:phase='RECEIPT'
-              $missing=0
-              foreach($row in $script:rows){if($row.required -and $row.state -cne 'OBSERVED_INERT_METADATA'){$missing++}}
-              $result=[ordered]@{schema='flitz-fs-hosted-private-msix-stock-metadata/1';state='OBSERVED_INERT_METADATA_ONLY';
-                  profile=$script:profile;roleCount=12;heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
-                  roles=$script:rows.ToArray();ancestorCount=$script:dirs.Count;ancestorOutsideWriteAllow=$outside;
-                  ancestorCurrentOrOther=$ownerOther;ancestorAclUnknown=$aclUnknown;volumeC=$c.DriveFormat;volumeD=$d.DriveFormat;
-                  repeat=$true;knownClose=$true;fileId='UNASSESSED';effectiveAccess='UNASSESSED';rawAclSemantics='UNASSESSED';
-                  publisherSignature='UNASSESSED';runtimeClosure='UNASSESSED';sdkRights='UNASSESSED';compilerRights='UNASSESSED';
-                  cmakeRights='UNASSESSED';runtimeEligible=$false;toolExecution=$false;download=$false;build=$false;pack=$false;
-                  sign=$false;install=$false;submit=$false;upload=$false;successor=$false}
-              $script:ready=$true
+          Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
+          [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
+          [Environment]::OSVersion.Version.Build -eq 26100 -and
+          $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
+          $ExecutionContext.SessionState.LanguageMode.ToString() -ceq 'FullLanguage') 'HOST'
+          Need-Stock ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
+          $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
+          $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
+          $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
+          $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
+          $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+          $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+          $env:GITHUB_WORKFLOW_REF -ceq ('strmt7/FlitzFS/.github/workflows/' +
+          'private-msix-stock-x64-metadata.yml@refs/heads/main')) 'EVENT'
+          $script:phase='IMAGE'
+          Need-Stock ($env:FLITZ_STOCK_PROFILE -ceq 'WIN25VS2026_340' -and $env:ImageOS -ceq 'win25-vs2026' -and
+          $env:ImageVersion -ceq '20261213.340.1') 'IMAGE'
+          $script:profile='WIN25VS2026_340';$vs='C:\Program Files\Microsoft Visual Studio\18\Enterprise'
+          $cmakeVersion='4.5';$license='LICENSE.rst'
+          $script:phase='VOLUME'
+          $c=[IO.DriveInfo]::new('C:\')
+          $d=[IO.DriveInfo]::new('D:\')
+          Need-Stock ($c.IsReady -and $d.IsReady -and $c.DriveType -eq [IO.DriveType]::Fixed -and
+          $d.DriveType -eq [IO.DriveType]::Fixed -and $c.DriveFormat -cin @('NTFS','ReFS') -and
+          $d.DriveFormat -cin @('NTFS','ReFS')) 'VOLUME'
+          $id=[Security.Principal.WindowsIdentity]::GetCurrent()
+          try{$script:callerSid=$id.User.Value}finally{$id.Dispose()}
+          $pw='C:\Program Files\PowerShell\7'
+          Need-Stock ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+          [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
+          [string]::Equals([Management.Automation.PSObject].Assembly.Location,
+          [IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'ENGINE_PATH'
+          $bootstrap=@(
+          [ordered]@{role='PWSH';path=[IO.Path]::Combine($pw,'pwsh.exe');cap=1048576L;required=$true;executable=$false;
+          bootstrap=$true;bytes=301344L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'},
+          [ordered]@{role='SMA';path=[IO.Path]::Combine($pw,'System.Management.Automation.dll');cap=33554432L;
+          required=$true;executable=$false;
+          bootstrap=$true;bytes=19674936L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'}
+          )
+          foreach($entry in $bootstrap){Observe-StockRole $entry}
+          Need-Stock ($script:held.Count -eq 2) 'BOOTSTRAP'
+          $kit='C:\Program Files (x86)\Windows Kits\10'
+          $cm='C:\Program Files\CMake'
+          $roles=@(
+          (New-StockRole 'MAKEAPPX' ([IO.Path]::Combine($kit,'bin\10.0.26100.0\x64\MakeAppx.exe')) 33554432L $true $true),
+          (New-StockRole 'MAKEPRI' ([IO.Path]::Combine($kit,'bin\10.0.26100.0\x64\MakePri.exe')) 33554432L $false $true),
+          (New-StockRole 'SDK_LICENSE' ([IO.Path]::Combine($kit,'Licenses\10.0.26100.0\sdk_license.rtf')) 1048576L $true $false),
+          (New-StockRole 'SDK_NOTICES' ([IO.Path]::Combine($kit,
+          'Licenses\10.0.26100.0\sdk_third_party_notices.rtf')) 1048576L $true $false),
+          (New-StockRole 'CMAKE_GLOBAL' ([IO.Path]::Combine($cm,'bin\cmake.exe')) 67108864L $true $true),
+          (New-StockRole 'CMAKE_LICENSE' ([IO.Path]::Combine($cm,'doc\cmake-'+$cmakeVersion,$license)) 1048576L $false $false),
+          (New-StockRole 'CMAKE_MODULE' ([IO.Path]::Combine($cm,'share\cmake-'+$cmakeVersion,
+          'Modules\CMakeDetermineSystem.cmake')) 1048576L $false $false),
+          (New-StockRole 'CMAKE_VS' ([IO.Path]::Combine($vs,
+          'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe')) 67108864L $false $true),
+          (New-StockRole 'MSBUILD_X64' ([IO.Path]::Combine($vs,'MSBuild\Current\Bin\amd64\MSBuild.exe')) 33554432L $true $true),
+          (New-StockRole 'VC_DEFAULT_VERSION' ([IO.Path]::Combine($vs,
+          'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')) 4096L $false $false)
+          )
+          foreach($entry in $roles){Observe-StockRole $entry}
+          Need-Stock ($script:rows.Count -eq 12 -and $script:states.Count -eq 12 -and $script:held.Count -ge 2 -and
+          $script:held.Count -le 12 -and $script:total -le 134217728L) 'ROSTER'
+          $script:phase='REPEAT'
+          foreach($entry in $script:held){
+          $script:role=$entry.role
+          Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
+          (Get-StockDigest $entry.stream $entry.mark.bytes) -ceq $entry.sha -and
+          (Test-StockSame $entry.mark (Get-StockMark $entry.path $false))) 'HELD_REPEAT'
+          }
+          foreach($pair in $script:states.GetEnumerator()){
+          Need-Stock ((Get-StockPathClass $pair.Key) -ceq $pair.Value) 'PATH_REPEAT'
+          }
+          $outside=0;$ownerOther=0;$aclUnknown=0
+          $aclRows=[Collections.Generic.List[object]]::new()
+          Need-Stock ($script:dirOrder.Count -eq $script:dirs.Count) 'ANCESTOR_ROSTER'
+          foreach($p in $script:dirOrder){
+          $m=$script:dirs[$p]
+          Need-Stock (Test-StockSame $m (Get-StockMark $p $true)) 'ANCESTOR_REPEAT'
+          if($m.outsideWriteAllow -gt 0){$outside++}
+          if($m.owner -cin @('CURRENT','OTHER','NONE')){$ownerOther++}
+          if(!$m.daclPresent -or $m.daclNull -or $m.unknownAce -ne 0){$aclUnknown++}
+          $aclRows.Add([ordered]@{ordinal=$aclRows.Count;acl=(Get-PublicStockMark $m)})
+          }
+          $script:phase='RECEIPT'
+          $missing=0
+          foreach($row in $script:rows){if($row.required -and $row.state -cne 'OBSERVED_INERT_METADATA'){$missing++}}
+          $result=[ordered]@{schema='flitz-fs-hosted-private-msix-stock-acl-observation/1';state='OBSERVED_INERT_METADATA_ONLY';
+          profile=$script:profile;roleCount=12;heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
+          roles=$script:rows.ToArray();ancestorCount=$script:dirs.Count;ancestorOutsideWriteAllow=$outside;
+          ancestorCurrentOrOther=$ownerOther;ancestorAclUnknown=$aclUnknown;ancestorAclRows=$aclRows.ToArray();
+          volumeC=$c.DriveFormat;volumeD=$d.DriveFormat;
+          repeat=$true;knownClose=$true;fileId='UNASSESSED';effectiveAccess='UNASSESSED';rawAclSemantics='UNASSESSED';
+          publisherSignature='UNASSESSED';runtimeClosure='UNASSESSED';sdkRights='UNASSESSED';compilerRights='UNASSESSED';
+          cmakeRights='UNASSESSED';runtimeEligible=$false;toolExecution=$false;download=$false;build=$false;pack=$false;
+          sign=$false;install=$false;submit=$false;upload=$false;successor=$false}
+          $script:ready=$true
           }catch{$script:ready=$false}
           finally{
-              for($i=$script:held.Count-1;$i -ge 0;$i--){try{$script:held[$i].stream.Dispose()}catch{$script:closed=$false}}
-              if($hadPriorAutoload){$PSModuleAutoLoadingPreference=$priorAutoloadValue}
-              else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
+          for($i=$script:held.Count-1;$i -ge 0;$i--){try{$script:held[$i].stream.Dispose()}catch{$script:closed=$false}}
+          if($hadPriorAutoload){$PSModuleAutoLoadingPreference=$priorAutoloadValue}
+          else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
           }
           if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN';$script:ready=$false}
           if(!$script:ready){
-              $result=[ordered]@{schema='flitz-fs-hosted-private-msix-stock-metadata/1';state='HOLD';profile=$script:profile;
-                  phase=$script:phase;role=$script:role;predicate=$script:predicate;knownClose=$script:closed;
-                  toolExecution=$false;download=$false;build=$false;pack=$false;sign=$false;install=$false;submit=$false;successor=$false}
+          $result=[ordered]@{schema='flitz-fs-hosted-private-msix-stock-acl-observation/1';state='HOLD';profile=$script:profile;
+          phase=$script:phase;role=$script:role;predicate=$script:predicate;knownClose=$script:closed;
+          toolExecution=$false;download=$false;build=$false;pack=$false;sign=$false;install=$false;submit=$false;successor=$false}
           }
+          try{
           $json=[System.Text.Json.JsonSerializer]::Serialize([object]$result,
-              [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
-          if($json.Length -gt 32768){[Console]::WriteLine('FLITZ_FS_HOSTED_MSIX_STOCK HOLD receipt-cap successor=NO');exit 78}
-          [Console]::WriteLine('FLITZ_FS_HOSTED_MSIX_STOCK '+$json)
+          [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
+          }catch{
+          [Console]::WriteLine(('FLITZ_FS_HOSTED_MSIX_STOCK_ACL HOLD receipt-serialize knownClose={0} successor=NO' -f $script:closed))
+          exit 78
+          }
+          if($json.Length -gt 32768){[Console]::WriteLine('FLITZ_FS_HOSTED_MSIX_STOCK_ACL HOLD receipt-cap successor=NO');exit 78}
+          [Console]::WriteLine('FLITZ_FS_HOSTED_MSIX_STOCK_ACL '+$json)
           if(!$script:ready){exit 78}
