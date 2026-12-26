@@ -673,3 +673,7 @@ services, third-party notices, data, assets, and combined works remain unaffecte
 These inert authored fixture controls do not establish actual binary, asset,
 package, installation, signing, mounted-driver, commercial title, Store
 eligibility, certification, or retail distribution authority.
+
+### Original common same-job current native receipt relation
+
+Only the newly authored, copyrightable original expression owned by Efstratios Mitridis in `tools/ci/flitz_security_current_receipt.py` and `tools/ci/test_flitz_security_current_receipt.py` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent the project owner holds the applicable rights. Existing or derived expression, independently applicable grants, technical standards and interfaces, scanner and tool licenses, dependencies, external service terms, data and notices remain unchanged. The pure current-receipt relation controls do not establish native provider or source authority, invoke scanners, authorize uploads, change existing analysis scope, suppress findings, establish repository security coverage, create combined-work title, or qualify commercial or retail distribution.

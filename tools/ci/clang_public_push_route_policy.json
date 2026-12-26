@@ -9057,6 +9057,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_security_current_receipt.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_security_event_route.py",
       "100644",
       "OTHER_SELECTED"
@@ -9398,6 +9403,11 @@
     ],
     [
       "tools/ci/test_flitz_security_coverage.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_security_current_receipt.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10133,13 +10143,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
-    "current_shape_sha256": "1cf25d616c587dc7c4d4345099429972ecdce08a9832b35ee883ecc36fe40056",
+    "before_shape_sha256": "1cf25d616c587dc7c4d4345099429972ecdce08a9832b35ee883ecc36fe40056",
+    "current_shape_sha256": "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be",
     "added": [
-      "tools/ci/flitz_security_event_route.py",
-      "tools/ci/test_flitz_security_event_route.py",
-      "tools/flitzfs_private_msix_fixture.py",
-      "tools/test_flitzfs_private_msix_fixture.py"
+      "tools/ci/flitz_security_current_receipt.py",
+      "tools/ci/test_flitz_security_current_receipt.py"
     ],
     "removed": [],
     "mode_changes": []
