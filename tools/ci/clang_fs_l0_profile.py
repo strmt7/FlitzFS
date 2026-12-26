@@ -74,6 +74,29 @@ H10_STAGE_C4C_AUTHORITY = (
 )
 
 
+# Exact original root portable optional targets; this separate configuration is never the default.
+EXTENDED_OPTIONS = (
+    "FLITZFS_BUILD_FIXED_CARRIER_RESEARCH",
+    "FLITZFS_BUILD_LEGACY_CODEC_RESEARCH",
+    "FLITZFS_BUILD_STORE_COMPARISON",
+    "FLITZFS_BUILD_STORE_CRASH_PROBE",
+)
+EXTENDED_CONFIGURED = (
+    ("flitzfs_fixed_file_carrier_tests", "tests/test_fixed_file_carrier.cpp", "cxx",
+     "CMakeFiles/flitzfs_fixed_file_carrier_tests.dir/tests/test_fixed_file_carrier.cpp.o",
+     ("-I", "@SOURCE@/src", "-I", "@SOURCE@/include", "-O3", "-DNDEBUG", "-std=gnu++20")),
+    ("flitzfs_legacy_migration_compressed_tests", "tests/test_legacy_migration_compressed.cpp", "cxx",
+     "CMakeFiles/flitzfs_legacy_migration_compressed_tests.dir/tests/test_legacy_migration_compressed.cpp.o",
+     ("-I", "@SOURCE@/src", "-I", "@SOURCE@/tests", "-I", "@SOURCE@/include", "-O3", "-DNDEBUG", "-std=gnu++20")),
+    ("flitzfs_store_comparison", "tests/store_comparison.cpp", "cxx",
+     "CMakeFiles/flitzfs_store_comparison.dir/tests/store_comparison.cpp.o",
+     ("-DFLITZFS_CURRENT_STORE=1", "-I", "@SOURCE@/include", "-O3", "-DNDEBUG", "-std=gnu++20")),
+    ("flitzfs_store_crash_probe", "tests/store_crash_probe.cpp", "cxx",
+     "CMakeFiles/flitzfs_store_crash_probe.dir/tests/store_crash_probe.cpp.o",
+     ("-I", "@SOURCE@/src", "-I", "@SOURCE@/include", "-O3", "-DNDEBUG", "-std=gnu++20")),
+)
+
+
 def need(ok, reason):
     if not ok:
         raise ValueError(reason)
@@ -311,6 +334,45 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
         observation["rows"], observation["head"], observation["tree"], observation["bodies"])
 
 
+def extended_policy(doc):
+    """Derive only the exact separately selected four-context prospective graph."""
+    counts = doc["counts"]
+    need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers", "cmakeRoles",
+                                       "configuredRows", "configuredTargets", "configuredDistinctTU",
+                                       "notConfiguredTU"))
+         == (513, 484, 253, 231, 17, 166, 107, 158, 95), "extended base geometry")
+    options = dict(doc["options"])
+    need(all(options.get(key) == "OFF" for key in EXTENDED_OPTIONS)
+         and all(options.get(key) == "OFF" for key in ("FLITZFS_WITH_ZSTD", "FLITZFS_REQUIRE_ZSTD",
+                                                      "FLITZFS_WITH_LZ4", "FLITZFS_REQUIRE_LZ4",
+                                                      "FLITZFS_BOUNDED_DIGEST_COMPARISON"))
+         and options.get("FLITZFS_BUILD_TESTS") == "ON", "extended option authority")
+    census = {row[0]: row[1] for row in doc["sourceCensus"]}
+    enrolled = {row[0] for row in doc["material"]}
+    base = doc["configured"]
+    base_sources, base_targets, base_objects = ({row[index] for row in base} for index in (1, 0, 3))
+    need(len(base) == 166 and len(base_sources) == 158 and len(base_targets) == 107
+         and len(base_objects) == 166, "extended exact base rows")
+    additions = [[target, path, language, obj, list(flags)]
+                 for target, path, language, obj, flags in EXTENDED_CONFIGURED]
+    need(len(additions) == len({row[1] for row in additions}) == len({row[0] for row in additions}) == 4
+         and all(path in enrolled and census.get(path) == "potential-TU"
+                 and path not in base_sources and target not in base_targets and obj not in base_objects
+                 for target, path, _, obj, _ in additions), "extended exact new sources")
+    for key in EXTENDED_OPTIONS:
+        options[key] = "ON"
+    new_counts = {**counts, "configuredRows": 170, "configuredTargets": 111,
+                  "configuredDistinctTU": 162, "notConfiguredTU": 91}
+    return {**doc, "options": options, "configured": sorted(base + additions), "counts": new_counts}
+
+
+def derive_extended_current_policy(reference_raw, static_raw, observation, material_gate):
+    static = material_gate.decode_static(static_raw)
+    need(tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4c_additions", []))
+         == H10_STAGE_C4C_AUTHORITY, "extended current C18 authority")
+    return extended_policy(derive_current_policy(reference_raw, static_raw, observation, material_gate))
+
+
 def verify_configured(capture, policy, cache, source_material):
     """Historical fixed v1 controls only; current hosted actors use the separate gate."""
     return _verify_configured(capture, load_policy(policy), cache, source_material)
@@ -318,6 +380,15 @@ def verify_configured(capture, policy, cache, source_material):
 
 def verify_current_configured(capture, reference_raw, static_raw, observation, material_gate, cache):
     """Current immutable source and exact historical graph plus separately enrolled additions."""
+    return _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, False)
+
+
+def verify_extended_current_configured(capture, reference_raw, static_raw, observation, material_gate, cache):
+    """Separate exact four-option configuration; no change to the default graph or execution."""
+    return _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, True)
+
+
+def _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, extended):
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
     static = material_gate.decode_static(static_raw)
     standalone = tuple(tuple(row) for row in static["configuration"].get("standalone_additions", []))
@@ -333,13 +404,14 @@ def verify_current_configured(capture, reference_raw, static_raw, observation, m
     h10c4b = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4b_additions", []))
     h10c4c = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4c_additions", []))
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
-                              aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c)
+                              aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c,
+                              extended=extended)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
                        h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
-                       h10c4b_authority=(), h10c4c_authority=()):
+                       h10c4b_authority=(), h10c4c_authority=(), *, extended=False):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -558,6 +630,11 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
+    need(type(extended) is bool, "extended mode type")
+    if extended:
+        need(h10c4c_authority == H10_STAGE_C4C_AUTHORITY, "extended current C18 authority")
+        doc = extended_policy(doc)
+        configured_rows, configured_targets, configured_tu, expected_not_configured = (170, 111, 162, 91)
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")
@@ -641,7 +718,8 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
          and sum(x == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED" for x in dispositions.values())
          == doc["counts"]["headers"],
          "all tracked source role dispositions")
-    return {"state": "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY",
+    return {"state": ("FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended
+                      else "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY"),
             "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
             "cache": cache_identity, "selected_targets": configured_targets, "selected_rows": configured_rows,
             "selected_distinct_tu": configured_tu, "not_configured_tu": expected_not_configured,

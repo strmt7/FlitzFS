@@ -18,14 +18,14 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(24509,"3ec7accf3d6eb6ec20ea5ccf467d88c9e5cdf640a53c5647289c389abcfeb4ee"),
+    "clang_fs_l0_configure.py":(27467,"4d3fa40476fa01a30bb86d73e35374668bfe1c186e909a4281d2af5a241defbd"),
     "clang_known_calibration.py":(41810,"b0cb7d132c0d17afc58f413ee7f920314c12a2fe779b350e090e0da216e2b5e7"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(37671,"aabd07a2f7ac3abfe25f3b4196237741008c8ecdea2967922843dc4aa7c0f80a"),
+    "clang_fs_l0_profile.py":(42684,"e62c5d66ed3652c06335ad578183fffe5fa6564eca0934ace7275f9c14a3f541"),
     "clang_fs_l0_material.py":(44967,"86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e69db9dcc"),
     "clang_fs_l0_material_current.py":(15150,"71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5"),
     "clang_fs_l0_material_enrollment.json":(76790,"84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78"),

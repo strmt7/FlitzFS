@@ -24,7 +24,7 @@ PINS = {
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (37671, "aabd07a2f7ac3abfe25f3b4196237741008c8ecdea2967922843dc4aa7c0f80a"),
+    "clang_fs_l0_profile.py": (42684, "e62c5d66ed3652c06335ad578183fffe5fa6564eca0934ace7275f9c14a3f541"),
     "clang_fs_l0_material.py": (44967, "86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e69db9dcc"),
     "clang_fs_l0_material_current.py": (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5"),
     "clang_fs_l0_material_enrollment.json": (76790, "84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78"),
@@ -131,6 +131,37 @@ def push_basis(receipt, route=None, gate=None):
         return None
     need(route is not None and gate is not None)
     return route.pilot_basis(receipt, gate)
+
+
+EXTENDED_PARENT = "aa0683af348e2fdd15fd7657abed68c5aa2ab058"
+EXTENDED_SHAPE = "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+EXTENDED_ROSTER = (
+    (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+)
+
+
+def extended_selection(mode, job, event, receipt):
+    """The new exact configure-only job must join the verified native route."""
+    need(mode in ("baseline", "extended-portable"))
+    if mode == "baseline":
+        need(job != "automatic-extended-portable")
+        return False
+    need(job == "automatic-extended-portable" and event == "push" and type(receipt) is dict)
+    row = receipt.get("result")
+    need(type(row) is dict and row.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY"
+         and row.get("decision") == "PILOT" and row.get("before") == EXTENDED_PARENT
+         and row.get("shape_changed") is False
+         and row.get("before_shape_sha256") == row.get("current_shape_sha256") == EXTENDED_SHAPE
+         and type(row.get("changed")) is int and type(row.get("selected")) is int
+         and type(row.get("docs")) is int and row["changed"] == row["selected"] == 7 and row["docs"] == 0
+         and row.get("roster") == [list(pair) for pair in EXTENDED_ROSTER])
+    return True
 
 
 def previous_llvm(cal, report, previous, head, run_id):
@@ -282,6 +313,8 @@ def main():
                                                route_gate=push_route, static_raw=static_raw,
                                                route_raw=route_raw)
         push_basis(push_admission, push_route, push_gate)
+    extended = extended_selection(field("FLITZ_L0_PROFILE_SELECTION"), field("GITHUB_JOB"),
+                                  field("GITHUB_EVENT_NAME"), push_admission)
     stock.hosted()
     need(stock.ARTIFACTS[("cmake", "linux")] == ("4.5.2", *CMAKE))
     mark("previous-calibration")
@@ -302,7 +335,9 @@ def main():
     tracked = tracked_source(cal, observer, material_gate, static_raw, git, src, head, work, env, commands,
                              "tracked-source", deadline)
     need(observer.same_observation(initial, tracked))
-    policy = profile_gate.derive_current_policy(policy_raw, static_raw, tracked, material_gate)
+    derive = (profile_gate.derive_extended_current_policy if extended
+              else profile_gate.derive_current_policy)
+    policy = derive(policy_raw, static_raw, tracked, material_gate)
     material = tracked["bodies"]
     need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"])
     for name, body in material.items():
@@ -372,9 +407,12 @@ def main():
     _, cache = exact(build / "CMakeCache.txt", MIB, True)
     stage_material = observer.selected_bodies(material_gate, static_raw, source)
     need(stage_material == material)
-    final = profile_gate.verify_current_configured(
-        result, policy_raw, static_raw, {**tracked, "bodies": stage_material}, material_gate, cache)
-    need(final["state"] == "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
+    verify = (profile_gate.verify_extended_current_configured if extended
+              else profile_gate.verify_current_configured)
+    final = verify(result, policy_raw, static_raw, {**tracked, "bodies": stage_material}, material_gate, cache)
+    expected_state = ("FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended
+                      else "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
+    need(final["state"] == expected_state)
     mark("final-custody")
     need(source_bytes(src, policy) == source_bytes(source, policy) == material
          and observer.selected_bodies(material_gate, static_raw, src)
@@ -402,7 +440,8 @@ def main():
     # material/provision/profile/receipts, no public logs of source or paths.
     mark("receipt")
     cal.save_json(work / "private-receipt.json",
-                  {"schema": "flitz-clang-fs-l0-configuration-private/2", "head": head, "run": run_id,
+                  {"schema": ("flitz-clang-fs-l0-extended-configuration-private/1" if extended
+                              else "flitz-clang-fs-l0-configuration-private/2"), "head": head, "run": run_id,
                    "source_policy_commit": policy["sourceCommit"], "source_policy_tree": policy["sourceTree"],
                    "historical_policy_commit": reference["sourceCommit"], "historical_policy_tree": reference["sourceTree"],
                    "initial_material_receipt": initial_receipt,
@@ -417,12 +456,22 @@ def main():
                    "tracked_source_final": observer.observation_identity(final_tracked),
                    "coverage": "UNASSESSED", "push_admission": push_admission})
     counts = policy["counts"]
-    print(f"CLANG_FS_L0_CONFIG_V2 state=OBSERVED source_roles={counts['material']} configured_rows=166 "
-          f"configured_targets=107 distinct_tu=158 not_configured_tu={final['not_configured_tu']} "
-          f"headers_unassessed={counts['headers']} "
-          f"tracked_source_roles={counts['sourceRoles']} tracked_cmake_roles={counts['cmakeRoles']} "
-          "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
-          f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
+    if extended:
+        need((final["selected_rows"], final["selected_targets"], final["selected_distinct_tu"],
+              final["not_configured_tu"]) == (170, 111, 162, 91))
+        print(f"CLANG_FS_L0_EXTENDED_CONFIG_V1 state=OBSERVED source_roles={counts['material']} "
+              f"configured_rows=170 configured_targets=111 distinct_tu=162 not_configured_tu=91 "
+              f"headers_unassessed={counts['headers']} "
+              f"tracked_source_roles={counts['sourceRoles']} tracked_cmake_roles={counts['cmakeRoles']} "
+              "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
+              f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
+    else:
+        print(f"CLANG_FS_L0_CONFIG_V2 state=OBSERVED source_roles={counts['material']} configured_rows=166 "
+              f"configured_targets=107 distinct_tu=158 not_configured_tu={final['not_configured_tu']} "
+              f"headers_unassessed={counts['headers']} "
+              f"tracked_source_roles={counts['sourceRoles']} tracked_cmake_roles={counts['cmakeRoles']} "
+              "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
+              f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
 
 
 if __name__ == "__main__":
