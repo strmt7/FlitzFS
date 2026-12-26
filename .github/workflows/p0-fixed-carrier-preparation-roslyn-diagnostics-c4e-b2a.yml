@@ -1,0 +1,1070 @@
+# Source-only original additions, not an assertion of tool or combined-product rights.
+name: C4e B2a loaded compiler stock census (one-shot)
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml
+
+permissions: {}
+
+concurrency:
+  group: c4e-b2a-roslyn-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: Observe loaded compiler stock
+    # Exact current parent, metadata-only actor; cannot rearm later.
+    if: >-
+      github.event.before == '707ce115f668bbae5de3384abc15d4ff0bc3a46a' &&
+      toJSON(github.event.created) == 'false' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 8
+    env:
+      FLITZ_STOCK_PROFILE: WIN25VS2026_340
+      REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+      PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+      PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+      PUSH_AFTER: ${{ github.event.after }}
+      PUSH_BEFORE: ${{ github.event.before }}
+      PUSH_CREATED: ${{ toJSON(github.event.created) }}
+    steps:
+      - name: Observe already-loaded exact compiler stock; no compilation or target
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        env:
+          FLITZ_ROSLYN_ACTOR_1: |
+            # Newly authored original-only x64 loaded compiler stock census; no Add-Type, compiler, target, install or release.
+            Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
+            $ErrorActionPreference='Stop'
+            $WarningPreference='Stop'
+            $ProgressPreference='SilentlyContinue'
+            $priorAutoloadVariable=$ExecutionContext.SessionState.PSVariable.Get('PSModuleAutoLoadingPreference')
+            $hadPriorAutoload=$null -ne $priorAutoloadVariable
+            $priorAutoloadValue=if($hadPriorAutoload){$priorAutoloadVariable.Value}else{$null}
+            $PSModuleAutoLoadingPreference='None'
+            $script:phase='STARTUP'
+            $script:role='NONE'
+            $script:predicate='FIXED_OPERATION'
+            $script:held=[Collections.Generic.List[object]]::new()
+            $script:rows=[Collections.Generic.List[object]]::new()
+            $script:dirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
+            $script:states=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $script:dirRows=[Collections.Generic.List[object]]::new()
+            $script:dirStates=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $script:clock=[Diagnostics.Stopwatch]::StartNew()
+            $script:closed=$true
+            $script:total=0L
+            $script:digestPasses=0
+            $script:digestBytes=0L
+            $script:peReads=0
+            $script:complete=$false
+            $script:allowed=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $script:ready=$false
+            $script:loadedPass=$false
+            $script:profile='NONE'
+            $script:trusted=@('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+            $script:sec=[Security.AccessControl.AccessControlSections]::Owner -bor [Security.AccessControl.AccessControlSections]::Access
+            function Need-Stock([bool]$ok,[string]$predicate){
+              if(!$ok){$script:predicate=$predicate;throw [InvalidOperationException]::new('fixed stock metadata HOLD')}
+            }
+            function Test-StockDeadline {
+              Need-Stock ($script:clock.ElapsedMilliseconds -le 90000) 'DEADLINE'
+            }
+            function Test-StockPath([string]$path){
+              return ($script:allowed.Contains($path) -and [IO.Path]::IsPathFullyQualified($path) -and
+                $path.StartsWith('C:\',[StringComparison]::Ordinal) -and
+                [string]::Equals([IO.Path]::GetFullPath($path),$path,[StringComparison]::OrdinalIgnoreCase))
+            }
+            function Get-StockAttributes([string]$path){
+              Test-StockDeadline
+              Need-Stock (Test-StockPath $path) 'PATH'
+              try {
+                $a=[IO.File]::GetAttributes($path)
+                return ,([pscustomobject]@{present=$true;attributes=$a})
+              }catch [IO.FileNotFoundException] {
+                return ,([pscustomobject]@{present=$false;attributes=$null})
+              }catch [IO.DirectoryNotFoundException] {
+                return ,([pscustomobject]@{present=$false;attributes=$null})
+              }
+            }
+            function Test-StockOrdinary([IO.FileAttributes]$attrs,[bool]$directory){
+              $word=[uint32]$attrs
+              return ($word -ne 0 -and ($word -band 0x451640U) -eq 0 -and (($word -band 16U) -ne 0) -eq $directory)
+            }
+            function Get-StockMark([string]$path,[bool]$directory){
+              $a=Get-StockAttributes $path
+              Need-Stock ($a.present -and (Test-StockOrdinary $a.attributes $directory)) 'ORDINARY_TYPE'
+              $item=if($directory){[IO.DirectoryInfo]::new($path)}else{[IO.FileInfo]::new($path)}
+              Need-Stock ($item.Exists -and $item.Attributes -eq $a.attributes -and
+                [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_STAMP'
+              $acl=[IO.FileSystemAclExtensions]::GetAccessControl($item,$script:sec)
+              $body=$acl.GetSecurityDescriptorBinaryForm()
+              try {
+                Need-Stock ($null -ne $body -and $body.Length -gt 0 -and $body.Length -le 65536) 'ACL_CAP'
+                $raw=[Security.AccessControl.RawSecurityDescriptor]::new($body,0)
+                $owner=if($null -eq $raw.Owner){'NONE'}elseif($raw.Owner.Value -ceq $script:trusted[0]){'SYSTEM'}
+                  elseif($raw.Owner.Value -ceq $script:trusted[1]){'ADMINISTRATORS'}
+                  elseif($raw.Owner.Value -ceq $script:trusted[2]){'TRUSTED_INSTALLER'}
+                  elseif($raw.Owner.Value -ceq $script:callerSid){'CURRENT'}else{'OTHER'}
+                $present=($raw.ControlFlags -band [Security.AccessControl.ControlFlags]::DiscretionaryAclPresent) -ne 0
+                $count=0;$outside=0;$unknown=0
+                if($null -ne $raw.DiscretionaryAcl){
+                  $count=$raw.DiscretionaryAcl.Count
+                  Need-Stock ($count -ge 0 -and $count -le 128) 'ACL_CAP'
+                  foreach($ace in $raw.DiscretionaryAcl){
+                    if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or $null -eq $ace.SecurityIdentifier){
+                      $unknown++;continue
+                    }
+                    if($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed){
+                      if(($ace.AccessMask -band 0x500d0156) -ne 0 -and
+                        $ace.SecurityIdentifier.Value -cnotin $script:trusted){$outside++}
+                    }elseif($ace.AceQualifier -ne [Security.AccessControl.AceQualifier]::AccessDenied){$unknown++}
+                  }
+                }
+                $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($body)).ToLowerInvariant()
+                $after=Get-StockAttributes $path
+                Need-Stock ($after.present -and $after.attributes -eq $a.attributes -and
+                  (Test-StockOrdinary $after.attributes $directory)) 'ACL_PATH_REPEAT'
+                $length=if($directory){0L}else{[long]$item.Length}
+                return ,([pscustomobject]@{attributes=[int]$a.attributes;bytes=$length;creation=$item.CreationTimeUtc.Ticks;
+                  modified=$item.LastWriteTimeUtc.Ticks;owner=$owner;aclSha256=$digest;daclPresent=$present;
+                  daclNull=($null -eq $raw.DiscretionaryAcl);aceCount=$count;unknownAce=$unknown;outsideWriteAllow=$outside})
+              }finally{if($null -ne $body){[Array]::Clear($body,0,$body.Length)}}
+            }
+            function Test-StockSame($a,$b){
+              foreach($key in @('attributes','bytes','creation','modified','owner','aclSha256','daclPresent','daclNull',
+                  'aceCount','unknownAce','outsideWriteAllow')){
+                if($a.$key -cne $b.$key){return $false}
+              }
+              return $true
+            }
+            function Get-StockPathClass([string]$path,[bool]$directory=$false){
+              Need-Stock (Test-StockPath $path) 'PATH'
+              $chain=[Collections.Generic.List[string]]::new()
+              $parent=[IO.Directory]::GetParent($path)
+              while($null -ne $parent){
+                Need-Stock ($chain.Count -lt 16) 'ANCESTOR_CAP'
+                $chain.Add($parent.FullName);$parent=$parent.Parent
+              }
+              for($i=$chain.Count-1;$i -ge 0;$i--){
+                $p=$chain[$i];$attr=Get-StockAttributes $p
+                if(!$attr.present){return 'ABSENT_ANCESTOR'}
+                Need-Stock (Test-StockOrdinary $attr.attributes $true) 'ANCESTOR_TYPE'
+                $m=Get-StockMark $p $true
+                if($script:dirs.ContainsKey($p)){Need-Stock (Test-StockSame $script:dirs[$p] $m) 'ANCESTOR_REPEAT'}
+                else{Need-Stock ($script:dirs.Count -lt 64) 'ANCESTOR_CAP';$script:dirs.Add($p,$m)}
+              }
+              $attr=Get-StockAttributes $path
+              if(!$attr.present){return 'ABSENT_LEAF'}
+              Need-Stock (Test-StockOrdinary $attr.attributes $directory) 'LEAF_TYPE'
+              if(!$directory){return 'ORDINARY_FILE'}
+              $m=Get-StockMark $path $true
+              if($script:dirs.ContainsKey($path)){Need-Stock (Test-StockSame $script:dirs[$path] $m) 'DIRECTORY_REPEAT'}
+              else{Need-Stock ($script:dirs.Count -lt 64) 'ANCESTOR_CAP';$script:dirs.Add($path,$m)}
+              return 'ORDINARY_DIRECTORY'
+            }
+            function Get-StockDigest([IO.FileStream]$s,[long]$n){
+              Test-StockDeadline
+              Need-Stock ($n -gt 0 -and $n -le 67108864L -and $s.Length -eq $n -and
+                $script:digestPasses -lt 228 -and $n -le (402653184L-$script:digestBytes)) 'BODY_CAP'
+              $s.Position=0;$left=$n
+              $sha=[Security.Cryptography.SHA256]::Create()
+              $buf=[byte[]]::new(65536)
+              try{
+                while($left -gt 0){
+                  Test-StockDeadline
+                  $amount=[int][Math]::Min([long]$buf.Length,$left)
+                  $got=$s.Read($buf,0,$amount)
+                  Need-Stock ($got -gt 0 -and $got -le $amount) 'BODY_EXTENT'
+                  [void]$sha.TransformBlock($buf,0,$got,$buf,0);$left-=$got
+                }
+                Need-Stock ($s.Position -eq $n -and $s.ReadByte() -eq -1 -and $s.Length -eq $n) 'BODY_EXTENT'
+                [void]$sha.TransformFinalBlock([byte[]]::new(0),0,0)
+                Test-StockDeadline
+                $script:digestPasses++;$script:digestBytes+=$n
+                return [Convert]::ToHexString($sha.Hash).ToLowerInvariant()
+              }finally{$sha.Dispose();[Array]::Clear($buf,0,$buf.Length)}
+            }
+            function Get-StockPe([IO.FileStream]$s,[long]$n){
+              Need-Stock ($n -ge 90 -and [BitConverter]::IsLittleEndian) 'PE_EXTENT'
+              $dos=[byte[]]::new(64);$header=[byte[]]::new(26)
+              try{
+                $s.Position=0;$s.ReadExactly($dos,0,$dos.Length)
+                $offset=[long][BitConverter]::ToUInt32($dos,60)
+                Need-Stock ($dos[0] -eq 77 -and $dos[1] -eq 90 -and $offset -ge 64 -and $offset -le 1048576L -and
+                  $offset -le ($n-26L)) 'PE_DOS'
+                $s.Position=$offset;$s.ReadExactly($header,0,$header.Length)
+                Need-Stock ([BitConverter]::ToUInt32($header,0) -eq 0x00004550 -and
+                  [BitConverter]::ToUInt16($header,20) -ge 2 -and
+                  $offset+24L+[long][BitConverter]::ToUInt16($header,20) -le $n) 'PE_HEADER'
+                $machine=[int][BitConverter]::ToUInt16($header,4)
+                $magic=[int][BitConverter]::ToUInt16($header,24)
+                $flags=[int][BitConverter]::ToUInt16($header,22)
+                Need-Stock ($magic -cin @(267,523) -and ($flags -band 2) -ne 0) 'PE_EXECUTABLE'
+                Test-StockDeadline
+                $script:peReads++
+                return ,([ordered]@{machine=$machine;magic=$magic;dll=(($flags -band 8192) -ne 0)})
+              }finally{[Array]::Clear($dos,0,$dos.Length);[Array]::Clear($header,0,$header.Length)}
+            }
+            function Get-StockVersion([string]$path){
+              $v=[Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+              return ,([ordered]@{major=[int]$v.FileMajorPart;minor=[int]$v.FileMinorPart;
+                build=[int]$v.FileBuildPart;revision=[int]$v.FilePrivatePart})
+            }
+            function Get-PublicStockMark($m){
+              return ,([ordered]@{owner=$m.owner;aclSha256=$m.aclSha256;daclPresent=$m.daclPresent;daclNull=$m.daclNull;
+                aceCount=$m.aceCount;unknownAce=$m.unknownAce;outsideWriteAllow=$m.outsideWriteAllow})
+            }
+            function Observe-StockRole($entry){
+              $script:role=$entry.role;$script:phase='PATH'
+              $class=Get-StockPathClass $entry.path
+              Need-Stock (!$script:states.ContainsKey($entry.path)) 'ROLE_ALIAS'
+              $script:states.Add($entry.path,$class)
+              if($class -cne 'ORDINARY_FILE'){
+                Need-Stock (!$entry.bootstrap) 'BOOTSTRAP_MISSING'
+                $script:rows.Add([ordered]@{role=$entry.role;kind=$entry.kind;state=$class;required=$entry.required})
+                return
+              }
+              $script:phase='BODY'
+              $before=Get-StockMark $entry.path $false
+              Need-Stock ($before.bytes -gt 0 -and $before.bytes -le $entry.cap -and
+                $before.bytes -le (134217728L-$script:total) -and
+                (!$entry.bootstrap -or $before.bytes -eq $entry.bytes)) 'BODY_CAP'
+              $s=[IO.File]::Open($entry.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              try{
+                Need-Stock ($s.Length -eq $before.bytes -and (Test-StockSame $before (Get-StockMark $entry.path $false))) 'POSTOPEN'
+                $hash=Get-StockDigest $s $before.bytes
+                Need-Stock ((!$entry.bootstrap -or $hash -ceq $entry.sha) -and
+                  (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_IDENTITY'
+                $pe=$null;$version=$null
+                if($entry.kind -cne 'DATA'){
+                  $script:phase='PE_METADATA'
+                  $pe=Get-StockPe $s $before.bytes
+                  if($entry.kind -ceq 'NATIVE_EXE'){
+                    Need-Stock ($pe.machine -eq $script:machine -and $pe.magic -eq 523 -and !$pe.dll) 'NATIVE_PE'
+                  }elseif($entry.kind -ceq 'NATIVE_DLL'){
+                    Need-Stock ($pe.machine -eq $script:machine -and $pe.magic -eq 523 -and $pe.dll) 'NATIVE_PE'
+                  }elseif($entry.kind -ceq 'MANAGED_PE_NOMINAL'){
+                    Need-Stock ($pe.machine -cin @(332,$script:machine) -and $pe.dll) 'NOMINAL_PE'
+                  }else{Need-Stock $false 'PE_ROLE'}
+                  Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_PRESTAMP'
+                  $version=Get-StockVersion $entry.path
+                  Need-Stock (Test-StockSame $before (Get-StockMark $entry.path $false)) 'VERSION_POSTSTAMP'
+                }
+                Need-Stock ((Get-StockDigest $s $before.bytes) -ceq $hash -and
+                  (Test-StockSame $before (Get-StockMark $entry.path $false))) 'BODY_REPEAT'
+                $script:held.Add([pscustomobject]@{path=$entry.path;stream=$s;mark=$before;sha=$hash;role=$entry.role})
+                $s=$null;$script:total+=$before.bytes
+                $script:rows.Add([ordered]@{role=$entry.role;kind=$entry.kind;state='OBSERVED_INERT_METADATA';required=$entry.required;
+                  bytes=$before.bytes;sha256=$hash;pe=$pe;version=$version;acl=(Get-PublicStockMark $before)})
+              }finally{
+                if($null -ne $s){try{$s.Dispose()}catch{$script:closed=$false;throw}}
+              }
+            }
+            function Observe-StockDirectory([string]$role,[string]$path,[bool]$required){
+              $script:role=$role;$script:phase='DIRECTORY'
+              $class=Get-StockPathClass $path $true
+              Need-Stock (!$script:dirStates.ContainsKey($path) -and !$script:states.ContainsKey($path)) 'ROLE_ALIAS'
+              $script:dirStates.Add($path,$class)
+              $acl=if($class -ceq 'ORDINARY_DIRECTORY'){Get-PublicStockMark $script:dirs[$path]}else{$null}
+              $script:dirRows.Add([ordered]@{role=$role;state=$class;required=$required;acl=$acl})
+            }
+            function New-StockRole([string]$label,[string]$path,[long]$cap,[bool]$required,[string]$kind){
+              Need-Stock ($label -cmatch '\A[A-Z0-9_]{1,80}\z' -and
+                $kind -cin @('DATA','NATIVE_EXE','NATIVE_DLL','MANAGED_PE_NOMINAL') -and
+                $cap -gt 0 -and $cap -le 67108864L -and $required) 'ROLE_PROFILE'
+              return ,([ordered]@{role=$label;path=$path;cap=$cap;required=$required;kind=$kind;
+                bootstrap=$false;bytes=0L;sha='NONE'})
+            }
+            function Get-RoslynSha([byte[]]$bytes) {
+              return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+            }
+            function Read-RoslynLiteral([string]$name,$pin) {
+              Test-StockDeadline
+              $raw=[Environment]::GetEnvironmentVariable($name,[EnvironmentVariableTarget]::Process)
+              Need-Stock ($null -ne $raw -and $raw.Length -gt 0 -and $raw.Length+1 -le 32767) 'ROSLYN_LITERAL_EXTENT'
+              $utf8=[Text.UTF8Encoding]::new($false,$true)
+              $b=$utf8.GetBytes($raw)
+              try {
+                $strong=Get-RoslynSha $b
+                Need-Stock (($b.Length -eq $pin[0] -and $strong -ceq $pin[1]) -or
+                  ($b.Length -eq $pin[2] -and $strong -ceq $pin[3])) 'ROSLYN_LITERAL_PIN'
+              } finally { [Array]::Clear($b,0,$b.Length) }
+              $canonical=$raw.Replace([string][char]13+[string][char]10,[string][char]10)
+              Need-Stock (!$canonical.Contains([char]13)) 'ROSLYN_LITERAL_LF'
+              $b=$utf8.GetBytes($canonical)
+              try {
+                Need-Stock ($b.Length -eq $pin[0] -and (Get-RoslynSha $b) -ceq $pin[1]) 'ROSLYN_CANONICAL_PIN'
+              } finally { [Array]::Clear($b,0,$b.Length) }
+              Test-StockDeadline
+              return ,([ordered]@{name=$name;raw=$raw;canonical=$canonical})
+            }
+            function Repeat-RoslynLiteral($holder) {
+              Test-StockDeadline
+              Need-Stock ([string]::Equals($holder.raw,
+                [Environment]::GetEnvironmentVariable($holder.name,[EnvironmentVariableTarget]::Process),
+                [StringComparison]::Ordinal)) 'ROSLYN_LITERAL_REPEAT'
+            }
+            function Get-RoslynProfile([string]$arch) {
+              Test-StockDeadline
+              $pin=$null
+              switch -CaseSensitive ($arch) {
+                'ARM64' { $pin=@(13076L,'ffa7cb0e317bc8d975b17d4fd58a62c94c5d4b64d4c7323dde83c422acf7bbbb',13138L,'0bdc3c5bc23d65c82248e6866b337dc575e8e9c30b5527cbe41158862564bc66');break }
+                'X64' { $pin=@(13075L,'afffcd39a47fc738eb57f98bfbb6bbd77141067be8152a52faf989c9ac9bc526',13137L,'ad1192982577c8a99553fb3b874dc41c92e7d53523bfd0ca5093790de710ae65');break }
+                default { Need-Stock $false 'ROSLYN_PROFILE' }
+              }
+              Need-Stock ($arch -ceq 'X64') 'ROSLYN_STOCK_X64_ONLY'
+              $literal=Read-RoslynLiteral 'FLITZ_ROSLYN_PROFILE_X64' $pin
+              $lines=$literal.canonical.Split([char]10,[StringSplitOptions]::None)
+              Need-Stock ($lines.Length -eq 63 -and $lines[62] -ceq '') 'ROSLYN_PROFILE_ROWS'
+              $files=[object[]]::new(57);$dirs=[object[]]::new(5)
+              $labels=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+              for($i=0;$i -lt 62;$i++){
+                $f=$lines[$i].Split([char]'|')
+                if($i -lt 57){
+                  Need-Stock ($f.Length -eq 14 -and $f[0] -ceq 'F' -and
+                    $f[1] -cmatch '\A[A-Z0-9_]{1,80}\z' -and
+                    $f[2] -cin @('NATIVE_EXE','NATIVE_DLL','MANAGED_PE_NOMINAL','DATA') -and
+                    $f[3] -cmatch '\A[1-9][0-9]{0,7}\z' -and $f[4] -cmatch '\A[0-9a-f]{64}\z' -and
+                    $labels.Add($f[1])) 'ROSLYN_PROFILE_FILE'
+                  $n=[long]::Parse($f[3],[Globalization.CultureInfo]::InvariantCulture)
+                  Need-Stock ($n -gt 0 -and $n -le 67108864L) 'ROSLYN_PROFILE_FILE'
+                  $files[$i]=[ordered]@{role=$f[1];kind=$f[2];bytes=$n;sha=$f[4];line=$lines[$i]}
+                } else {
+                  Need-Stock ($f.Length -eq 7 -and $f[0] -ceq 'D' -and
+                    $f[1] -cmatch '\A[A-Z0-9_]{1,80}\z' -and $labels.Add($f[1])) 'ROSLYN_PROFILE_DIR'
+                  $dirs[$i-57]=[ordered]@{role=$f[1];line=$lines[$i]}
+                }
+              }
+              Need-Stock ($labels.Count -eq 62) 'ROSLYN_PROFILE_ROWS'
+              return ,([ordered]@{literal=$literal;files=$files;dirs=$dirs;arch=$arch})
+            }
+            function Bind-RoslynProfile($profile,$bootstrap,$roles,$directories) {
+              # Exact current C27 actor entry roster, before any role body read.
+              # The old bootstrap-only field is deliberately made true for every
+              # required exact prior pin; no path/role/cap inferred from the table.
+              $all=@($bootstrap+$roles)
+              Need-Stock ($all.Count -eq 57 -and $bootstrap.Count -eq 2 -and
+                $directories.Count -eq 5) 'ROSLYN_PROFILE_BIND'
+              for($i=0;$i -lt 57;$i++){
+                $e=$all[$i];$p=$profile.files[$i]
+                Need-Stock ($e.role -ceq $p.role -and $e.kind -ceq $p.kind -and
+                  $e.required -and $p.bytes -le $e.cap -and $e.bootstrap -eq ($i -lt 2)) 'ROSLYN_PROFILE_BIND'
+                if($i -lt 2){Need-Stock ($e.bytes -eq $p.bytes -and $e.sha -ceq $p.sha) 'ROSLYN_BOOTSTRAP'}
+                $e.bootstrap=$true
+                $e.bytes=$p.bytes
+                $e.sha=$p.sha
+              }
+              for($i=0;$i -lt 5;$i++){
+                Need-Stock ($directories[$i].role -ceq $profile.dirs[$i].role) 'ROSLYN_PROFILE_DIR_BIND'
+              }
+              Repeat-RoslynLiteral $profile.literal
+            }
+            function Convert-RoslynInt([long]$n) {
+              return $n.ToString([Globalization.CultureInfo]::InvariantCulture)
+            }
+            function Confirm-RoslynProfile($profile) {
+              Test-StockDeadline
+              Need-Stock ($script:rows.Count -eq 57 -and $script:dirRows.Count -eq 5 -and
+                $script:held.Count -eq 57 -and $script:dirs.Count -eq 5) 'ROSLYN_PROFILE_COMPLETE'
+              [long]$total=0
+              for($i=0;$i -lt 57;$i++){
+                $r=$script:rows[$i];$p=$profile.files[$i];$a=$r.acl
+                Need-Stock ($r.role -ceq $p.role -and $r.kind -ceq $p.kind -and
+                  $r.state -ceq 'OBSERVED_INERT_METADATA' -and $r.required -and
+                  $r.bytes -eq $p.bytes -and $r.sha256 -ceq $p.sha -and
+                  $a.daclPresent -and !$a.daclNull -and $a.owner -ceq 'SYSTEM' -and
+                  $a.unknownAce -eq 0 -and $a.outsideWriteAllow -eq 0) 'ROSLYN_PROFILE_OBSERVED_FILE'
+                $machine='-';$magic='-';$dll='-';$version='-'
+                if($r.kind -cne 'DATA'){
+                  Need-Stock ($null -ne $r.pe -and $null -ne $r.version) 'ROSLYN_PROFILE_PE'
+                  $machine=Convert-RoslynInt $r.pe.machine
+                  $magic=Convert-RoslynInt $r.pe.magic
+                  $dll=if($r.pe.dll){'1'}else{'0'}
+                  $version=[string]::Join('.',[string[]]@(
+                    (Convert-RoslynInt $r.version.major),(Convert-RoslynInt $r.version.minor),
+                    (Convert-RoslynInt $r.version.build),(Convert-RoslynInt $r.version.revision)))
+                }else{Need-Stock ($null -eq $r.pe -and $null -eq $r.version) 'ROSLYN_PROFILE_DATA'}
+                $line=[string]::Join('|',[string[]]@('F',$r.role,$r.kind,(Convert-RoslynInt $r.bytes),
+                  $r.sha256,$machine,$magic,$dll,$version,$a.owner,$a.aclSha256,
+                  (Convert-RoslynInt $a.aceCount),(Convert-RoslynInt $a.unknownAce),
+                  (Convert-RoslynInt $a.outsideWriteAllow)))
+                Need-Stock ($line -ceq $p.line) 'ROSLYN_PROFILE_FULL_FILE'
+                $total+=$r.bytes
+              }
+              for($i=0;$i -lt 5;$i++){
+                $r=$script:dirRows[$i];$a=$r.acl
+                Need-Stock ($r.role -ceq $profile.dirs[$i].role -and $r.required -and
+                  $r.state -ceq 'ORDINARY_DIRECTORY' -and $a.daclPresent -and !$a.daclNull) 'ROSLYN_PROFILE_OBSERVED_DIR'
+                $line=[string]::Join('|',[string[]]@('D',$r.role,$a.owner,$a.aclSha256,
+                  (Convert-RoslynInt $a.aceCount),(Convert-RoslynInt $a.unknownAce),
+                  (Convert-RoslynInt $a.outsideWriteAllow)))
+                Need-Stock ($line -ceq $profile.dirs[$i].line) 'ROSLYN_PROFILE_FULL_DIR'
+              }
+              $expected=if($profile.arch -ceq 'ARM64'){93572208L}else{82624326L}
+              Need-Stock ($total -eq $expected -and $script:total -eq $expected) 'ROSLYN_PROFILE_BYTES'
+              Repeat-RoslynLiteral $profile.literal
+            }
+            function Get-RoslynHeld([string]$role) {
+              # Closed role argument only from exact literal caller below.
+              $found=$null
+              foreach($entry in $script:held){
+                if($entry.role -ceq $role){Need-Stock ($null -eq $found) 'ROSLYN_HELD_DUPLICATE';$found=$entry}
+              }
+              Need-Stock ($null -ne $found -and $found.mark.bytes -gt 0 -and
+                $found.stream.CanRead -and $found.stream.CanSeek -and $found.stream.Length -eq $found.mark.bytes) 'ROSLYN_HELD'
+              Need-Stock (Test-StockSame $found.mark (Get-StockMark $found.path $false)) 'ROSLYN_HELD_MARK'
+              return ,$found
+            }
+            # Distinct inert loaded-stock census. No Microsoft.CodeAnalysis type
+            # literal, compiler, Add-Type, explicit Assembly.Load, target, or P/Invoke.
+            function Get-LoadedRoslynRoster {
+              Test-StockDeadline
+              $all=[AppDomain]::CurrentDomain.GetAssemblies()
+              Need-Stock ($all.Length -gt 0 -and $all.Length -le 1024) 'ROSLYN_LOADED_CAP'
+              $requested=@(
+                ,@('Microsoft.CodeAnalysis','ENGINE_MICROSOFT_CODEANALYSIS')
+                ,@('Microsoft.CodeAnalysis.CSharp','ENGINE_MICROSOFT_CODEANALYSIS_CSHARP')
+                ,@('System.Collections.Immutable','ENGINE_SYSTEM_COLLECTIONS_IMMUTABLE')
+                ,@('System.Reflection.Metadata','ENGINE_SYSTEM_REFLECTION_METADATA')
+              )
+              $rows=[object[]]::new(4)
+              for($i=0;$i -lt 4;$i++){
+                $p=$requested[$i];$entry=Get-RoslynHeld $p[1];$assembly=$null;$count=0
+                foreach($candidate in $all){
+          FLITZ_ROSLYN_ACTOR_2: |
+                  if([string]::Equals($candidate.GetName().Name,$p[0],[StringComparison]::OrdinalIgnoreCase)){
+                    $count++
+                    if($count -eq 1){$assembly=$candidate}
+                  }
+                }
+                $pathMatch=$null;$defaultContext=$null;$dynamic=$null;$state='ABSENT'
+                if($count -gt 1){$state='DUPLICATE';$assembly=$null}
+                elseif($count -eq 1){
+                  $dynamic=$assembly.IsDynamic
+                  if($dynamic){$pathMatch=$false;$defaultContext=$false}
+                  else{
+                    $pathMatch=[string]::Equals($assembly.Location,$entry.path,[StringComparison]::OrdinalIgnoreCase)
+                    $defaultContext=[object]::ReferenceEquals([Runtime.Loader.AssemblyLoadContext]::GetLoadContext($assembly),
+                      [Runtime.Loader.AssemblyLoadContext]::Default)
+                  }
+                  $state=if(!$dynamic -and $pathMatch -and $defaultContext -and
+                    [string]::Equals($assembly.GetName().Name,$p[0],[StringComparison]::Ordinal)){'PATH_CONTEXT_MATCH'}else{'IDENTITY_MISMATCH'}
+                }
+                $rows[$i]=[ordered]@{role=$p[1];name=$p[0];count=$count;assembly=$assembly;entry=$entry;
+                  state=$state;dynamic=$dynamic;pathMatch=$pathMatch;defaultContext=$defaultContext}
+              }
+              Test-StockDeadline
+              return ,$rows
+            }
+            function Read-LoadedRoslynMetadata($observed,$helper){
+              # PowerShell can resolve type literals during parsing/compilation, even
+              # inside a later branch. No metadata-library type literal in this actor.
+              # Resolve four fixed types only from the already observed held assembly.
+              Test-StockDeadline
+              Need-Stock ($helper.role -ceq 'ENGINE_SYSTEM_REFLECTION_METADATA' -and
+                $helper.state -ceq 'PATH_CONTEXT_MATCH' -and $null -ne $helper.assembly) 'ROSLYN_METADATA_HELPER'
+              $heldHelper=Get-RoslynHeld $helper.role
+              Need-Stock ([object]::ReferenceEquals($heldHelper.stream,$helper.entry.stream)) 'ROSLYN_METADATA_HELPER_HELD'
+              $a=$helper.assembly
+              $pt=$a.GetType('System.Reflection.PortableExecutable.PEReader',$false,$false)
+              $ot=$a.GetType('System.Reflection.PortableExecutable.PEStreamOptions',$false,$false)
+              $xt=$a.GetType('System.Reflection.Metadata.PEReaderExtensions',$false,$false)
+              $mt=$a.GetType('System.Reflection.Metadata.MetadataReader',$false,$false)
+              Need-Stock ($null -ne $pt -and $null -ne $ot -and $null -ne $xt -and $null -ne $mt) 'ROSLYN_METADATA_TYPE'
+              foreach($t in @($pt,$ot,$xt,$mt)){
+                Need-Stock ($null -ne $t -and [object]::ReferenceEquals($t.Assembly,$a)) 'ROSLYN_METADATA_TYPE'
+              }
+              Need-Stock $ot.IsEnum 'ROSLYN_METADATA_ENUM'
+              $leave=[Enum]::ToObject($ot,1)
+              Need-Stock ($leave.ToString() -ceq 'LeaveOpen') 'ROSLYN_METADATA_ENUM'
+              $ctor=$pt.GetConstructor([Type[]]@([IO.Stream],$ot))
+              $method=$xt.GetMethod('GetMetadataReader',[Type[]]@($pt))
+              Need-Stock ($null -ne $ctor -and $ctor.IsPublic -and !$ctor.IsStatic -and
+                [object]::ReferenceEquals($ctor.DeclaringType,$pt) -and $null -ne $method -and
+                $method.IsPublic -and $method.IsStatic -and [object]::ReferenceEquals($method.DeclaringType,$xt) -and
+                [object]::ReferenceEquals($method.ReturnType,$mt)) 'ROSLYN_METADATA_SIGNATURE'
+              $cp=@($ctor.GetParameters());$mp=@($method.GetParameters())
+              Need-Stock ($cp.Count -eq 2 -and $mp.Count -eq 1 -and
+                [object]::ReferenceEquals($cp[0].ParameterType,[IO.Stream]) -and
+                [object]::ReferenceEquals($cp[1].ParameterType,$ot) -and
+                [object]::ReferenceEquals($mp[0].ParameterType,$pt)) 'ROSLYN_METADATA_SIGNATURE'
+              $e=Get-RoslynHeld $observed.role
+              Need-Stock ([object]::ReferenceEquals($e.stream,$observed.entry.stream)) 'ROSLYN_LOADED_HOLDER'
+              $e.stream.Position=0
+              Test-StockDeadline
+              $pe=$ctor.Invoke([object[]]@($e.stream,$leave))
+              try{
+                Need-Stock ($null -ne $pe -and [object]::ReferenceEquals($pe.GetType(),$pt) -and
+                  $pe.HasMetadata) 'ROSLYN_LOADED_METADATA'
+                $mr=$method.Invoke($null,[object[]]@($pe))
+                Need-Stock ($null -ne $mr -and [object]::ReferenceEquals($mr.GetType(),$mt) -and
+                  $mr.IsAssembly) 'ROSLYN_LOADED_ASSEMBLY'
+                $module=$mr.GetModuleDefinition();$def=$mr.GetAssemblyDefinition()
+                $fileMvid=$mr.GetGuid($module.Mvid)
+                $mvid=$fileMvid -ne [guid]::Empty -and $fileMvid -eq $observed.assembly.ManifestModule.ModuleVersionId
+                $nameMatch=$mr.GetString($def.Name) -ceq $observed.name
+                $versionMatch=$def.Version.Equals($observed.assembly.GetName().Version)
+              }finally{if($null -ne $pe){try{$pe.Dispose()}catch{$script:closed=$false;throw}}}
+              Need-Stock ((Test-StockSame $e.mark (Get-StockMark $e.path $false)) -and
+                (Test-StockSame $heldHelper.mark (Get-StockMark $heldHelper.path $false))) 'ROSLYN_LOADED_HOLDER_REPEAT'
+              Test-StockDeadline
+              return ,([ordered]@{mvid=$mvid;nameMatch=$nameMatch;versionMatch=$versionMatch})
+            }
+            function Observe-LoadedRoslynStock($profile) {
+              $script:phase='ROSLYN_LOADED_ROSTER';$script:role='NONE'
+              Confirm-RoslynProfile $profile
+              $before=Get-LoadedRoslynRoster
+              $helperReady=$before[2].state -ceq 'PATH_CONTEXT_MATCH' -and
+                $before[3].state -ceq 'PATH_CONTEXT_MATCH'
+              $result=[object[]]::new(4)
+              $nominal=0;$missing=0;$mvidKnown=0;$mismatch=0
+              for($i=0;$i -lt 4;$i++){
+                $r=$before[$i];$script:role=$r.role
+                $mvid=$null;$nameMatch=$null;$versionMatch=$null;$metadata='UNASSESSED'
+                if($r.state -ceq 'ABSENT'){$missing++}
+                elseif($r.state -cne 'PATH_CONTEXT_MATCH'){$mismatch++}
+                else{
+                  $nominal++
+                  if(!$helperReady){$metadata='UNASSESSED_HELPER_ABSENT_OR_MISMATCH'}
+                  else{
+                    # Both stock helper path/default-context observations precede any
+                    # type reference. No use of arbitrary/untrusted PE data: complete
+                    # prior exact C27 SHA/extent is already repeated on held streams.
+                    Test-StockDeadline
+                    $script:phase='ROSLYN_LOADED_MVID'
+                    $match=Read-LoadedRoslynMetadata $r $before[3]
+                    $mvid=$match.mvid;$nameMatch=$match.nameMatch;$versionMatch=$match.versionMatch
+                    $metadata=if($mvid -and $nameMatch -and $versionMatch){'MATCH'}else{'MISMATCH'}
+                    if($metadata -ceq 'MATCH'){$mvidKnown++}else{$mismatch++}
+                  }
+                }
+                $result[$i]=[ordered]@{role=$r.role;count=$r.count;state=$r.state;dynamic=$r.dynamic;
+                  pathMatch=$r.pathMatch;defaultContext=$r.defaultContext;metadata=$metadata;
+                  mvidMatch=$mvid;nameMatch=$nameMatch;versionMatch=$versionMatch}
+              }
+              $script:phase='ROSLYN_LOADED_REPEAT';$script:role='NONE'
+              $after=Get-LoadedRoslynRoster
+              for($i=0;$i -lt 4;$i++){
+                $r=$before[$i];$s=$after[$i]
+                Need-Stock ($r.role -ceq $s.role -and $r.count -eq $s.count -and
+                  $r.state -ceq $s.state -and $r.pathMatch -ceq $s.pathMatch -and
+                  $r.defaultContext -ceq $s.defaultContext -and $r.dynamic -ceq $s.dynamic -and
+                  [object]::ReferenceEquals($r.assembly,$s.assembly)) 'ROSLYN_LOADED_STABLE'
+              }
+              Confirm-RoslynProfile $profile
+              Test-StockDeadline
+              $state=if($mismatch -ne 0){'HOLD_IDENTITY_MISMATCH'}
+                elseif($missing -ne 0){'HOLD_LOADED_STOCK_ABSENT'}
+                elseif(!$helperReady -or $mvidKnown -ne 4){'HOLD_METADATA_HELPER'}
+                else{'LOADED_STOCK_METADATA_ONLY'}
+              return ,([ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock/1';state=$state;
+                roles=4;nominalMatches=$nominal;missing=$missing;mvidNameVersionMatches=$mvidKnown;
+                mismatches=$mismatch;rows=$result;repeat=$true;
+                explicitStockLoad=$false;addType=$false;managedDiagnosticCompiler=$false;emit=$false;
+                candidateLoaded=$false;nativeBridge=$false;target=$false;runtimeEligible=$false;
+                loadedImageAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false})
+            }
+
+            $result=$null
+            $roslynProfile=$null;$loadedResult=$null
+            try{
+              Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
+                $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
+                $ExecutionContext.SessionState.LanguageMode.ToString() -ceq 'FullLanguage') 'HOST'
+              Need-Stock ($env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
+                $env:GITHUB_EVENT_NAME -ceq 'push' -and
+                $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
+                $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
+                $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
+                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq '707ce115f668bbae5de3384abc15d4ff0bc3a46a' -and
+                $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
+                $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -cin @('X64','ARM64') -and
+                $env:GITHUB_WORKFLOW_REF -ceq ('strmt7/FlitzFS/.github/workflows/' +
+                  'p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')) 'EVENT'
+              $script:phase='IMAGE'
+              $native=[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+              $build=[Environment]::OSVersion.Version.Build
+              if($env:FLITZ_STOCK_PROFILE -ceq 'WIN25VS2026_340' -and $env:ImageOS -ceq 'win25-vs2026' -and
+               $env:ImageVersion -ceq '20261213.340.1' -and $env:RUNNER_ARCH -ceq 'X64' -and
+               $native -eq [Runtime.InteropServices.Architecture]::X64 -and $build -eq 26100){
+                $script:profile='WIN25VS2026_340';$arch='x64';$machine=34404
+              }elseif($env:FLITZ_STOCK_PROFILE -ceq 'WIN11VS2026ARM_244' -and $env:ImageOS -ceq 'win11-vs2026-arm64' -and
+               $env:ImageVersion -ceq '20261213.244.1' -and $env:RUNNER_ARCH -ceq 'ARM64' -and
+               $native -eq [Runtime.InteropServices.Architecture]::Arm64 -and $build -eq 26200){
+                $script:profile='WIN11VS2026ARM_244';$arch='arm64';$machine=43620
+              }else{Need-Stock $false 'IMAGE'}
+              $script:machine=$machine
+              $script:phase='VOLUME'
+              $c=[IO.DriveInfo]::new('C:\')
+              Need-Stock ($c.IsReady -and $c.DriveType -eq [IO.DriveType]::Fixed -and
+                $c.DriveFormat -cin @('NTFS','ReFS')) 'VOLUME'
+              $id=[Security.Principal.WindowsIdentity]::GetCurrent()
+              try{$script:callerSid=$id.User.Value}finally{$id.Dispose()}
+              $pw='C:\Program Files\PowerShell\7'
+              Need-Stock ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
+                [string]::Equals([Management.Automation.PSObject].Assembly.Location,
+                  [IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'ENGINE_PATH'
+              # Both bootstraps independently observed in the exact C24 hosted lanes.
+              $bootstrap=@(
+                (New-StockRole 'PWSH' ([IO.Path]::Combine($pw,'pwsh.exe')) 1048576L $true 'NATIVE_EXE'),
+                (New-StockRole 'SMA' ([IO.Path]::Combine($pw,'System.Management.Automation.dll')) 33554432L $true 'MANAGED_PE_NOMINAL')
+              )
+              $bootstrap[0].bootstrap=$true;$bootstrap[1].bootstrap=$true
+              if($arch -ceq 'x64'){
+                $bootstrap[0].bytes=301344L
+                $bootstrap[0].sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'
+                $bootstrap[1].bytes=19674936L
+                $bootstrap[1].sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'
+              }else{
+                $bootstrap[0].bytes=278856L
+                $bootstrap[0].sha='895284d6545c02c524599a3bb3106bdef284ce824cea480bac559ea625389f99'
+                $bootstrap[1].bytes=22972256L
+                $bootstrap[1].sha='4f1965cb599f184de7dd56ec659c3d761bcac030f7b4e6fb6ee6cd723ee7fe40'
+              }
+              # Closed literal role groups. No filesystem discovery, wildcard,
+              # module load, user-provided path, package manager or dependency resolution.
+              $groups=@(
+                [ordered]@{prefix='ENGINE_';kind='MANAGED_PE_NOMINAL';cap=67108864L;names=@(
+                  'pwsh.dll','Microsoft.PowerShell.Commands.Utility.dll','Microsoft.CodeAnalysis.dll','Microsoft.CodeAnalysis.CSharp.dll',
+                  'System.Collections.Immutable.dll','System.Reflection.Metadata.dll','System.Memory.dll','System.Private.CoreLib.dll',
+                  'System.Private.Uri.dll','System.Runtime.dll','System.Runtime.InteropServices.dll','System.Runtime.Loader.dll',
+                  'System.Collections.dll','System.IO.FileSystem.dll','System.Security.Cryptography.dll','System.Text.Encoding.Extensions.dll',
+                  'System.Runtime.InteropServices.RuntimeInformation.dll','Microsoft.Win32.Primitives.dll','System.Runtime.Handles.dll','System.Globalization.dll',
+                  'System.Threading.dll','System.Console.dll','System.Runtime.Extensions.dll','System.IO.dll',
+                  'System.IO.FileSystem.Primitives.dll','System.Text.Encoding.dll','System.Buffers.dll','System.Linq.dll',
+                  'System.Threading.Tasks.dll','System.Reflection.dll','System.Reflection.Emit.dll','System.Text.Json.dll'
+                )},
+                [ordered]@{prefix='ENGINE_';kind='NATIVE_DLL';cap=67108864L;names=@(
+                  'hostfxr.dll','hostpolicy.dll','coreclr.dll','clrjit.dll'
+                )},
+                [ordered]@{prefix='ENGINE_';kind='DATA';cap=8388608L;names=@(
+                  'pwsh.deps.json','pwsh.runtimeconfig.json'
+                )},
+                [ordered]@{prefix='REF_AUTO_';kind='MANAGED_PE_NOMINAL';cap=16777216L;names=@(
+                  'System.Runtime.dll','System.Runtime.InteropServices.dll'
+                )},
+                [ordered]@{prefix='REF_';kind='MANAGED_PE_NOMINAL';cap=16777216L;names=@(
+                  'System.Collections.dll','System.IO.dll','System.IO.FileSystem.dll','System.IO.FileSystem.Primitives.dll',
+                  'System.Security.Cryptography.dll','System.Memory.dll','System.Runtime.Handles.dll','Microsoft.Win32.Primitives.dll',
+                  'System.Text.Encoding.dll','System.Text.Encoding.Extensions.dll','System.Globalization.dll','System.Threading.dll',
+                  'System.Runtime.InteropServices.RuntimeInformation.dll'
+                )},
+                [ordered]@{prefix='NOTICE_';kind='DATA';cap=1048576L;names=@(
+                  'LICENSE.txt','ThirdPartyNotices.txt'
+                )}
+              )
+              $roleList=[Collections.Generic.List[object]]::new()
+              foreach($group in $groups){
+                foreach($leaf in $group.names){
+                  Need-Stock ($leaf -cmatch '\A[A-Za-z0-9_.-]{1,80}\z' -and $leaf -cnotin @('.','..')) 'ROLE_LEAF'
+                  $label=$group.prefix+([IO.Path]::GetFileNameWithoutExtension($leaf) -creplace '[^A-Za-z0-9]+','_').ToUpperInvariant()
+                  $path=if($group.prefix -cin @('REF_AUTO_','REF_')){[IO.Path]::Combine($pw,'ref',$leaf)}
+                    else{[IO.Path]::Combine($pw,$leaf)}
+                  $roleList.Add((New-StockRole $label $path $group.cap $true $group.kind))
+                }
+              }
+              $roles=$roleList.ToArray()
+              $directoryRoles=@(
+                [ordered]@{role='C_ROOT';path='C:\'},
+                [ordered]@{role='PROGRAM_FILES';path='C:\Program Files'},
+                [ordered]@{role='PWSH_PARENT';path='C:\Program Files\PowerShell'},
+                [ordered]@{role='PWSH_ROOT';path=$pw},
+                [ordered]@{role='PWSH_REF';path=[IO.Path]::Combine($pw,'ref')}
+              )
+              $labels=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+              foreach($entry in @($bootstrap+$roles)){
+                Need-Stock ($script:allowed.Add($entry.path) -and $labels.Add($entry.role)) 'ROLE_ALIAS'
+              }
+              foreach($entry in $directoryRoles){
+                Need-Stock ($script:allowed.Add($entry.path) -and $labels.Add($entry.role)) 'ROLE_ALIAS'
+              }
+              Need-Stock ($bootstrap.Count -eq 2 -and $roles.Count -eq 55 -and
+                $directoryRoles.Count -eq 5 -and $script:allowed.Count -eq 62 -and $labels.Count -eq 62) 'ROSTER'
+              $script:phase='ROSLYN_LOADED_PROFILE'
+              $roslynProfile=Get-RoslynProfile $env:RUNNER_ARCH
+              Bind-RoslynProfile $roslynProfile $bootstrap $roles $directoryRoles
+              foreach($entry in $bootstrap){Observe-StockRole $entry}
+              Need-Stock ($script:held.Count -eq 2 -and $script:rows[0].version.major -eq 7 -and
+                $script:rows[0].version.minor -eq 6 -and $script:rows[0].version.build -eq 11 -and
+                $script:rows[0].version.revision -eq 500) 'BOOTSTRAP'
+              foreach($entry in $roles){Observe-StockRole $entry}
+              foreach($entry in $directoryRoles){Observe-StockDirectory $entry.role $entry.path $true}
+              Need-Stock ($script:rows.Count -eq 57 -and $script:states.Count -eq 57 -and $script:held.Count -ge 2 -and
+                $script:held.Count -le 57 -and $script:total -le 134217728L -and
+                $script:dirRows.Count -eq 5 -and $script:dirStates.Count -eq 5 -and $script:dirs.Count -le 5) 'ROSTER'
+              $script:phase='REPEAT'
+              foreach($entry in $script:held){
+                $script:role=$entry.role
+                Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
+                  (Get-StockDigest $entry.stream $entry.mark.bytes) -ceq $entry.sha -and
+                  (Test-StockSame $entry.mark (Get-StockMark $entry.path $false))) 'HELD_REPEAT'
+              }
+              foreach($pair in $script:states.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key) -ceq $pair.Value) 'PATH_REPEAT'
+              }
+              foreach($pair in $script:dirStates.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key $true) -ceq $pair.Value) 'DIRECTORY_REPEAT'
+              }
+              $outside=0;$ownerOther=0;$aclUnknown=0
+              foreach($pair in $script:dirs.GetEnumerator()){
+                Need-Stock (Test-StockSame $pair.Value (Get-StockMark $pair.Key $true)) 'ANCESTOR_REPEAT'
+                if($pair.Value.outsideWriteAllow -gt 0){$outside++}
+                if($pair.Value.owner -cin @('CURRENT','OTHER','NONE')){$ownerOther++}
+                if(!$pair.Value.daclPresent -or $pair.Value.daclNull -or $pair.Value.unknownAce -ne 0){$aclUnknown++}
+              }
+              Need-Stock ($script:digestPasses -eq 3*$script:held.Count -and
+                $script:digestBytes -eq 3L*$script:total -and $script:peReads -le $script:held.Count) 'READ_ACCOUNTING'
+              $script:phase='RECEIPT'
+              $missing=0
+              foreach($row in $script:rows){if($row.required -and $row.state -cne 'OBSERVED_INERT_METADATA'){$missing++}}
+              foreach($row in $script:dirRows){if($row.required -and $row.state -cne 'ORDINARY_DIRECTORY'){$missing++}}
+              $script:complete=$missing -eq 0
+              Need-Stock ($script:complete -and $script:held.Count -eq 57 -and
+                $script:dirs.Count -eq 5 -and $script:peReads -eq 53) 'COMPLETE_ROSTER'
+              $loadedResult=Observe-LoadedRoslynStock $roslynProfile
+              Need-Stock ($null -ne $loadedResult -and $loadedResult.roles -eq 4 -and $loadedResult.repeat) 'ROSLYN_LOADED_TYPED'
+              $script:phase='ROSLYN_LOADED_FINAL_REPEAT'
+              foreach($entry in $script:held){
+                $script:role=$entry.role
+                Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
+                  (Get-StockDigest $entry.stream $entry.mark.bytes) -ceq $entry.sha -and
+                  (Test-StockSame $entry.mark (Get-StockMark $entry.path $false))) 'ROSLYN_FINAL_HELD'
+              }
+              foreach($pair in $script:states.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key) -ceq $pair.Value) 'ROSLYN_FINAL_PATH'
+              }
+              foreach($pair in $script:dirStates.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key $true) -ceq $pair.Value) 'ROSLYN_FINAL_DIR'
+              }
+              foreach($pair in $script:dirs.GetEnumerator()){
+                Need-Stock (Test-StockSame $pair.Value (Get-StockMark $pair.Key $true)) 'ROSLYN_FINAL_ANCESTOR'
+              }
+              Need-Stock ($script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'ROSLYN_FINAL_ACCOUNTING'
+              Confirm-RoslynProfile $roslynProfile
+              $script:loadedPass=$loadedResult.state -ceq 'LOADED_STOCK_METADATA_ONLY'
+              $state=$loadedResult.state
+              $script:phase='RECEIPT';$script:role='NONE'
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock-observation/1';state=$state;
+                profile=$script:profile;arch=$env:RUNNER_ARCH;imageOS=$env:ImageOS;imageVersion=$env:ImageVersion;expectedMachine=$machine;
+                fileRoles=57;directoryRoles=5;engineRoles=40;closedReferencePinRoles=15;noticeRoles=2;
+                loadedStock=$loadedResult;explicitStockLoad=$false;
+                heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
+                fullHashPasses=$script:digestPasses;fullHashBytes=$script:digestBytes;minimalPeReads=$script:peReads;
+                roles=$script:rows.ToArray();directories=$script:dirRows.ToArray();ancestorCount=$script:dirs.Count;
+                ancestorOutsideWriteAllow=$outside;ancestorCurrentOrOther=$ownerOther;ancestorAclUnknown=$aclUnknown;
+                volumeC=$c.DriveFormat;repeat=$true;knownManagedDispose=$true;nativeHandleClose='UNASSESSED';
+                shellStartup='ALREADY_OCCURRED';shellLoader='UNASSESSED';fileId='UNASSESSED';effectiveAccess='UNASSESSED';
+                publisherSignature='UNASSESSED';runtimeClosure='UNASSESSED';autoReferenceLocations='UNASSESSED';rights='UNASSESSED';
+                runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;pythonExecution=$false;
+                compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;ownerData=$false;successor=$false}
+              $script:ready=$true
+            }catch{$script:ready=$false}
+            finally{
+              for($i=$script:held.Count-1;$i -ge 0;$i--){try{$script:held[$i].stream.Dispose()}catch{$script:closed=$false}}
+              if($hadPriorAutoload){$PSModuleAutoLoadingPreference=$priorAutoloadValue}
+              else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
+            }
+            if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN';$script:ready=$false}
+            if(!$script:ready){
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock-observation/1';state='HOLD';profile=$script:profile;
+                phase=$script:phase;role=$script:role;predicate=$script:predicate;knownManagedDispose=$script:closed;
+                nativeHandleClose='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
+                pythonExecution=$false;compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;successor=$false}
+            }
+            $json=[System.Text.Json.JsonSerializer]::Serialize([object]$result,
+              [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
+            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK HOLD receipt-cap successor=NO');return [int]78}
+            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK '+$json)
+            if(!$script:ready -or !$script:complete -or !$script:loadedPass){return [int]78}
+            return [int]0
+          FLITZ_ROSLYN_PROFILE_X64: |
+            F|PWSH|NATIVE_EXE|301344|d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734|34404|523|0|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|SMA|MANAGED_PE_NOMINAL|19674936|f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_PWSH|MANAGED_PE_NOMINAL|157496|2beb339ab933f0bf8a7e1ef207241c6c29c9a67d1ea925677ebd9d8da30f056f|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_MICROSOFT_POWERSHELL_COMMANDS_UTILITY|MANAGED_PE_NOMINAL|1656616|c2b4fa714a5e0579a5eddfefff5f3200ed686405a745319248925601dcf8da20|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_MICROSOFT_CODEANALYSIS|MANAGED_PE_NOMINAL|8132432|9c293e6acdf8d116428e8438684b9dd2af3cd8c593a7fcc0bbe8f2f310f29eaa|34404|523|1|5.0.25.56712|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_MICROSOFT_CODEANALYSIS_CSHARP|MANAGED_PE_NOMINAL|18540368|0e983dfb42546a31fa3dc1f15c0d728e088780caeed298ce1ef81e92b54f9d30|34404|523|1|5.0.25.56712|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_COLLECTIONS_IMMUTABLE|MANAGED_PE_NOMINAL|976720|b31dcba78ba0237365a41e8177eaa5c8c87f5b6cfe1fa7affafe0fdc64203794|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_REFLECTION_METADATA|MANAGED_PE_NOMINAL|1156904|2400c28cf077bfcc028922caf26d2b4c2ecf72bba5a153f39c1cc3fe406c63d2|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_MEMORY|MANAGED_PE_NOMINAL|161576|a1b4d2d9f208c01d99c725f6f4b0ce6b81e60824d45915290e80e69bbd57e0c8|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_PRIVATE_CORELIB|MANAGED_PE_NOMINAL|16033616|d13612758547cc809930abb1c3ed60e147576b9d6805d4484c9778952b778a23|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_PRIVATE_URI|MANAGED_PE_NOMINAL|255784|b6056936bd866ad12f654052bfbce23cdeba365981dfc3521cd2792ee1a04f07|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME|MANAGED_PE_NOMINAL|44840|6a8ea7e045b0483fa390b62142151b6c7801071dd9c4dfe245c52d648de48dae|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME_INTEROPSERVICES|MANAGED_PE_NOMINAL|112424|11a685279b8f4874d48ec19d343122d68e125a6eefec02f15677d3a9d63ea9e6|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME_LOADER|MANAGED_PE_NOMINAL|15656|12184de17740ff18087b29610fb85225ed31cab189e6b7d6222cbc54dc4b9935|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_COLLECTIONS|MANAGED_PE_NOMINAL|296744|03ca65abea677dd8140433d2a442975ea211718cec4bb55aaf11259866a31f4b|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_IO_FILESYSTEM|MANAGED_PE_NOMINAL|15656|d084eae5b64ff348338380f8ffa5d65a896cc403ad66f77119b6f85c68db5cd7|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_SECURITY_CRYPTOGRAPHY|MANAGED_PE_NOMINAL|2549544|bcde2eeddffb4b7fccc219c0291bf1d1c24bde9825bec2c30d46a2d03a46f6df|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_TEXT_ENCODING_EXTENSIONS|MANAGED_PE_NOMINAL|15656|d6c96a1205ff82729d99f0239714f5569950bb8e674b8de447977664f544a483|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME_INTEROPSERVICES_RUNTIMEINFORMATION|MANAGED_PE_NOMINAL|15656|70eeeb3daa02752d515037540e2c9f88dfdafcbff340a97282cc56f77a98e92e|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_MICROSOFT_WIN32_PRIMITIVES|MANAGED_PE_NOMINAL|15696|83cc64c6dfcc07bf7e4ce36b7da361ccd8dfe9829f7a880a63681dcfadd3ba19|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME_HANDLES|MANAGED_PE_NOMINAL|15696|e8c3b94d55d91f1d8b89eee46331075649fefb3ae2a549982808ffb3b914c9b0|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_GLOBALIZATION|MANAGED_PE_NOMINAL|15696|c932079634fa0b639f68a175867340d5e4bfacb4ebc1120d45fe975692a95ddb|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_THREADING|MANAGED_PE_NOMINAL|83752|34e3b89181fce042b7378381ccfe18f1856033c510e31f919420d5b043f49e65|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_CONSOLE|MANAGED_PE_NOMINAL|169768|46531dcef43c38a8366337624c76850521f24a57284bd55bea928c92b2f1d172|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_RUNTIME_EXTENSIONS|MANAGED_PE_NOMINAL|17704|65c09f5fde0c7bd89c4a9fcbb3ad779700739f48f904a291fe1f451df6980ddc|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_IO|MANAGED_PE_NOMINAL|15656|13c850a16961ceb9441c44b7737aacc5913c7c3c2b36e634dbad701455d12e21|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_IO_FILESYSTEM_PRIMITIVES|MANAGED_PE_NOMINAL|15144|5ebd12617531acec382d9380e62cab5cd2044fea13bec0642ef2b87113baf60e|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_TEXT_ENCODING|MANAGED_PE_NOMINAL|15656|6e2e78ab945480208ac75eae3119e39cc287b4e073ce43c95fbdab02a7e3e13f|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_BUFFERS|MANAGED_PE_NOMINAL|15144|1e81a9ae5ebb45fb4e3df6cd6f519a82340585d5a124b30df5aedbc6f4837856|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_LINQ|MANAGED_PE_NOMINAL|698152|ca7fb3dbcde733396ae6883b07bbd832710945e27e04e3f4245152686e5c3266|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_THREADING_TASKS|MANAGED_PE_NOMINAL|16680|2cc8da80b1317cc395117e757ed96d1ebbe0c1e1a01b983720d857b1be8c4005|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_REFLECTION|MANAGED_PE_NOMINAL|16168|6fd3ec40a7b895f358b188bed4988f54471006bbd7a99bc2b51ca1d1687e27dd|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_REFLECTION_EMIT|MANAGED_PE_NOMINAL|309072|3bf8bd522ea50b91e299d606917d26b351fb293c417fe8a5328e7449539e3227|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_SYSTEM_TEXT_JSON|MANAGED_PE_NOMINAL|1890088|e80afb8c02be74bed4bf51616fd1e796e516823d77cc58261f8727c06624d675|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_HOSTFXR|NATIVE_DLL|379688|a9079f418d751ceb5242da26c18eebc902cf7d6a5f736cccaad0da050fd9ab12|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_HOSTPOLICY|NATIVE_DLL|378704|b73a6a481080d43c40aa2dcb23fa77af724c1061c8174fed8ab84f87519da703|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_CORECLR|NATIVE_DLL|4614440|14e0754bf3a6ac6643d16b1813ac716eb20193ec741e2614c73f1b6e3b4495b2|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_CLRJIT|NATIVE_DLL|2096424|6cf6baa059419173a82f5b22b683251779e4547ec27bc22f145373f3346255a4|34404|523|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_PWSH_DEPS|DATA|99694|2e796c86aab95bbc4f9d6f53c68daf04a9e1c75d02f5beafbb84fc64958e9e9d|-|-|-|-|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|ENGINE_PWSH_RUNTIMECONFIG|DATA|790|681e3d197b32300cb4d2eb9e6bbfa44ade4cea1097856bfa6a09c4a9c986eec3|-|-|-|-|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_AUTO_SYSTEM_RUNTIME|MANAGED_PE_NOMINAL|862544|efcf9d80ce39bc035773d14f3f39a9d9ed8765002ded945d3f555d860241514b|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_AUTO_SYSTEM_RUNTIME_INTEROPSERVICES|MANAGED_PE_NOMINAL|101200|388509f2f4c123f54576373b4625f4a2d41afe3b310164b6ea58fa3c9be7b9db|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_COLLECTIONS|MANAGED_PE_NOMINAL|55120|8ede43da40de77764d4b3ff930ce226c180edd39ccbd15d6428e79c49fc67ddb|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_IO|MANAGED_PE_NOMINAL|15656|13c850a16961ceb9441c44b7737aacc5913c7c3c2b36e634dbad701455d12e21|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_IO_FILESYSTEM|MANAGED_PE_NOMINAL|15656|d084eae5b64ff348338380f8ffa5d65a896cc403ad66f77119b6f85c68db5cd7|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_IO_FILESYSTEM_PRIMITIVES|MANAGED_PE_NOMINAL|15144|5ebd12617531acec382d9380e62cab5cd2044fea13bec0642ef2b87113baf60e|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_SECURITY_CRYPTOGRAPHY|MANAGED_PE_NOMINAL|163152|2043d31e636f59c9ce6d71a3e3fdb8a6bcd41c0a89d7449c0fcd34cef0ac7528|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_MEMORY|MANAGED_PE_NOMINAL|57128|ff64c5079e5524620808d2ea56f7f1bf227fb56a77a478aceec64a65e29f795a|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_RUNTIME_HANDLES|MANAGED_PE_NOMINAL|15696|e8c3b94d55d91f1d8b89eee46331075649fefb3ae2a549982808ffb3b914c9b0|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_MICROSOFT_WIN32_PRIMITIVES|MANAGED_PE_NOMINAL|16168|3c6571afd214054f02bb946e52bd94fc3b93f48fdac0fa141ae53362364596ce|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_TEXT_ENCODING|MANAGED_PE_NOMINAL|15656|6e2e78ab945480208ac75eae3119e39cc287b4e073ce43c95fbdab02a7e3e13f|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_TEXT_ENCODING_EXTENSIONS|MANAGED_PE_NOMINAL|20816|c1df33c658248c4be4304c148bb2f011c6a40c0b7c4f438524812eb0b18ff4f5|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_GLOBALIZATION|MANAGED_PE_NOMINAL|15696|c932079634fa0b639f68a175867340d5e4bfacb4ebc1120d45fe975692a95ddb|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_THREADING|MANAGED_PE_NOMINAL|33576|34b49ffc147963f0b662f0f3d7080148d0d5573c3aaf6cc34114895fe74593d1|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|REF_SYSTEM_RUNTIME_INTEROPSERVICES_RUNTIMEINFORMATION|MANAGED_PE_NOMINAL|15656|70eeeb3daa02752d515037540e2c9f88dfdafcbff340a97282cc56f77a98e92e|332|267|1|10.0.1626.57010|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|NOTICE_LICENSE|DATA|1095|296604f12546653ed97726dc5fc2f3945d4cca1f07abd2589f531647177b06fc|-|-|-|-|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            F|NOTICE_THIRDPARTYNOTICES|DATA|210587|5a2d792aa9dae45da7579398ca08c0fbb47d78c563cce492e311b9d5eb9a2142|-|-|-|-|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
+            D|C_ROOT|TRUSTED_INSTALLER|2be10ff1f1cdd71dea36222bb4ab7cfedf49ead742784efea914733b067ead2e|6|0|2
+            D|PROGRAM_FILES|TRUSTED_INSTALLER|039c855935b9a0b9468101e995452c95da086b91a4b2ee7144f12e0d8b7ff895|13|0|1
+            D|PWSH_PARENT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
+            D|PWSH_ROOT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
+            D|PWSH_REF|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
+        run: |
+          # Fixed current-shell split literal transport for original loaded Roslyn stock census.
+          Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $WarningPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $mwPriorAutoload=$ExecutionContext.SessionState.PSVariable.Get('PSModuleAutoLoadingPreference')
+          $mwHadAutoload=$null -ne $mwPriorAutoload
+          $mwPriorValue=if($mwHadAutoload){$mwPriorAutoload.Value}else{$null}
+          $PSModuleAutoLoadingPreference='None'
+          $mwClock=[Diagnostics.Stopwatch]::StartNew()
+          $mwHeld=[Collections.Generic.List[object]]::new()
+          $mwDirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
+          $mwAllowed=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          $mwPhase='STARTUP';$mwReady=$false;$mwDisposed=$true;$mwInvoked=$false;$mwActorExit=78
+          $mwUtf8=[Text.UTF8Encoding]::new($false,$true)
+          $mwLiteral=$null;$mwBody=$null;$mwDigest='NONE'
+          $mwPieces=[Collections.Generic.List[object]]::new()
+          function Need-Mw([bool]$ok){
+            if(!$ok){throw [InvalidOperationException]::new('fixed managed stock transport HOLD')}
+          }
+          function Check-MwClock { Need-Mw ($mwClock.ElapsedMilliseconds -lt 120000) }
+          function Get-MwMark([string]$path,[bool]$directory){
+            Check-MwClock
+            Need-Mw ($mwAllowed.Contains($path) -and [IO.Path]::IsPathFullyQualified($path) -and
+              [string]::Equals([IO.Path]::GetFullPath($path),$path,[StringComparison]::OrdinalIgnoreCase))
+            $attrs=[IO.File]::GetAttributes($path);$word=[uint32]$attrs
+            Need-Mw ($word -ne 0 -and ($word -band 0x451640U) -eq 0 -and (($word -band 16U) -ne 0) -eq $directory)
+            $item=if($directory){[IO.DirectoryInfo]::new($path)}else{[IO.FileInfo]::new($path)}
+            Need-Mw ($item.Exists -and $item.Attributes -eq $attrs -and
+              [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase))
+            $acl=[IO.FileSystemAclExtensions]::GetAccessControl($item,
+              ([Security.AccessControl.AccessControlSections]::Owner -bor [Security.AccessControl.AccessControlSections]::Access))
+            $b=$acl.GetSecurityDescriptorBinaryForm()
+            try{
+              Need-Mw ($null -ne $b -and $b.Length -gt 0 -and $b.Length -le 65536 -and
+                [IO.File]::GetAttributes($path) -eq $attrs)
+              $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()
+              $length=if($directory){0L}else{[long]$item.Length}
+              Check-MwClock
+              return ,([ordered]@{attributes=[int]$attrs;bytes=$length;creation=$item.CreationTimeUtc.Ticks;
+                modified=$item.LastWriteTimeUtc.Ticks;acl=$hash})
+            }finally{if($null -ne $b){[Array]::Clear($b,0,$b.Length)}}
+          }
+          function Same-MwMark($x,$y){
+            foreach($key in @('attributes','bytes','creation','modified','acl')){
+              if($x.$key -cne $y.$key){return $false}
+            }
+            return $true
+          }
+          function Get-MwHash([IO.FileStream]$s,[long]$n){
+            Check-MwClock
+            Need-Mw ($n -gt 0 -and $n -le 33554432L -and $s.Length -eq $n)
+            $s.Position=0;$left=$n
+            $sha=[Security.Cryptography.SHA256]::Create();$buf=[byte[]]::new(65536)
+            try{
+              while($left -gt 0){
+                Check-MwClock
+                $want=[int][Math]::Min([long]$buf.Length,$left);$got=$s.Read($buf,0,$want)
+                Need-Mw ($got -gt 0 -and $got -le $want)
+                [void]$sha.TransformBlock($buf,0,$got,$buf,0);$left-=$got
+              }
+              Need-Mw ($s.Position -eq $n -and $s.ReadByte() -eq -1 -and $s.Length -eq $n)
+              [void]$sha.TransformFinalBlock([byte[]]::new(0),0,0)
+              Check-MwClock
+              return [Convert]::ToHexString($sha.Hash).ToLowerInvariant()
+            }finally{$sha.Dispose();[Array]::Clear($buf,0,$buf.Length)}
+          }
+          function Repeat-MwLiterals {
+            Need-Mw ($mwPieces.Count -eq 2)
+            foreach($p in $mwPieces){
+              Need-Mw ([string]::Equals($p.raw,[Environment]::GetEnvironmentVariable($p.name,
+                [EnvironmentVariableTarget]::Process),[StringComparison]::Ordinal))
+            }
+          }
+          function Repeat-MwShell {
+            foreach($d in $mwDirs.GetEnumerator()){
+              Need-Mw (Same-MwMark $d.Value (Get-MwMark $d.Key $true))
+            }
+            foreach($p in $mwHeld){
+              Need-Mw ((Same-MwMark $p.mark (Get-MwMark $p.path $false)) -and
+                (Get-MwHash $p.stream $p.bytes) -ceq $p.sha -and
+                (Same-MwMark $p.mark (Get-MwMark $p.path $false)))
+            }
+          }
+          try{
+            Need-Mw ($IsWindows -and [Environment]::Is64BitProcess -and
+              $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
+              $ExecutionContext.SessionState.LanguageMode.ToString() -ceq 'FullLanguage')
+            $mwPhase='EVENT'
+            Need-Mw ($env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and
+              $env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+              $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
+              $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:REPOSITORY_PRIVATE -ceq 'false' -and
+              $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
+              $env:PUSH_BEFORE -ceq '707ce115f668bbae5de3384abc15d4ff0bc3a46a' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+              $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
+              $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and
+              $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')
+            $mwPhase='IMAGE'
+            $mwArch=[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+            $mwBuild=[Environment]::OSVersion.Version.Build
+            $mwRoot='C:\Program Files\PowerShell\7'
+            $mwPw=[IO.Path]::Combine($mwRoot,'pwsh.exe')
+            $mwSma=[IO.Path]::Combine($mwRoot,'System.Management.Automation.dll')
+            if($env:FLITZ_STOCK_PROFILE -ceq 'WIN25VS2026_340' -and $env:ImageOS -ceq 'win25-vs2026' -and
+              $env:ImageVersion -ceq '20261213.340.1' -and $env:RUNNER_ARCH -ceq 'X64' -and
+              $mwArch -eq [Runtime.InteropServices.Architecture]::X64 -and $mwBuild -eq 26100){
+              $mwPins=@(
+                [ordered]@{path=$mwPw;bytes=301344L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'},
+                [ordered]@{path=$mwSma;bytes=19674936L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'})
+            }elseif($env:FLITZ_STOCK_PROFILE -ceq 'WIN11VS2026ARM_244' -and $env:ImageOS -ceq 'win11-vs2026-arm64' -and
+              $env:ImageVersion -ceq '20261213.244.1' -and $env:RUNNER_ARCH -ceq 'ARM64' -and
+              $mwArch -eq [Runtime.InteropServices.Architecture]::Arm64 -and $mwBuild -eq 26200){
+              $mwPins=@(
+                [ordered]@{path=$mwPw;bytes=278856L;sha='895284d6545c02c524599a3bb3106bdef284ce824cea480bac559ea625389f99'},
+                [ordered]@{path=$mwSma;bytes=22972256L;sha='4f1965cb599f184de7dd56ec659c3d761bcac030f7b4e6fb6ee6cd723ee7fe40'})
+            }else{Need-Mw $false}
+            $mwDrive=[IO.DriveInfo]::new('C:\')
+            Need-Mw ($mwDrive.IsReady -and $mwDrive.DriveType -eq [IO.DriveType]::Fixed -and
+              $mwDrive.DriveFormat -cin @('NTFS','ReFS') -and
+              [string]::Equals($PSHOME,$mwRoot,[StringComparison]::OrdinalIgnoreCase) -and
+              [string]::Equals([Environment]::ProcessPath,$mwPw,[StringComparison]::OrdinalIgnoreCase) -and
+              [string]::Equals([Management.Automation.PSObject].Assembly.Location,$mwSma,[StringComparison]::OrdinalIgnoreCase))
+            $mwPhase='SHELL_HOLD'
+            $mwParentPaths=@('C:\','C:\Program Files','C:\Program Files\PowerShell',$mwRoot)
+            foreach($d in $mwParentPaths){Need-Mw ($mwAllowed.Add($d))}
+            foreach($p in $mwPins){Need-Mw ($mwAllowed.Add($p.path))}
+            Need-Mw ($mwAllowed.Count -eq 6)
+            foreach($d in $mwParentPaths){$mwDirs.Add($d,(Get-MwMark $d $true))}
+            foreach($p in $mwPins){
+              $mark=Get-MwMark $p.path $false
+              Need-Mw ($mark.bytes -eq $p.bytes)
+              $stream=[IO.File]::Open($p.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              try{
+                Need-Mw ((Same-MwMark $mark (Get-MwMark $p.path $false)) -and
+                  (Get-MwHash $stream $p.bytes) -ceq $p.sha -and
+                  (Same-MwMark $mark (Get-MwMark $p.path $false)))
+                $mwHeld.Add([ordered]@{path=$p.path;bytes=$p.bytes;sha=$p.sha;mark=$mark;stream=$stream})
+                $stream=$null
+              }finally{
+                if($null -ne $stream){try{$stream.Dispose()}catch{$mwDisposed=$false;throw}}
+              }
+            }
+            Need-Mw ($mwHeld.Count -eq 2 -and $mwDirs.Count -eq 4)
+            $mwPhase='LITERAL'
+            $mwPinsLiteral=@(
+              ,@('FLITZ_ROSLYN_ACTOR_1',21306L,'20f6dae28a8c3008dfbfc2af09ec8164a08f4c6cf86d5316c35520b08446ef7b',21705L,'cbf8475bad295f01b79a7eb6e96652cfda4c2d57b10759de20a14b57e28f3cd8')
+              ,@('FLITZ_ROSLYN_ACTOR_2',21501L,'38c77d3eda440d6214590e54c2428d07d8c1f9c9f8908b4e6cf03757627a25b5',21848L,'8edc3cf4c5ff98b7a5718bd7db81ffbc95d4ae5585fe10b1c0374724ad4edfc1')
+            )
+            $mwBuilder=[Text.StringBuilder]::new()
+            foreach($p in $mwPinsLiteral){
+              Check-MwClock
+              $raw=[Environment]::GetEnvironmentVariable($p[0],[EnvironmentVariableTarget]::Process)
+              Need-Mw ($null -ne $raw -and $raw.Length -gt 0 -and $raw.Length -le 32766 -and
+                $raw.IndexOf([char]0) -lt 0)
+              $bytes=$mwUtf8.GetBytes($raw)
+              try{
+                $sha=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+                Need-Mw (($bytes.Length -eq $p[1] -and $sha -ceq $p[2]) -or
+                  ($bytes.Length -eq $p[3] -and $sha -ceq $p[4]))
+              }finally{[Array]::Clear($bytes,0,$bytes.Length)}
+              $canonical=$raw.Replace([string][char]13+[string][char]10,[string][char]10)
+              Need-Mw (!$canonical.Contains([char]13))
+              $bytes=$mwUtf8.GetBytes($canonical)
+              try{
+                Need-Mw ($bytes.Length -eq $p[1] -and
+                  [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant() -ceq $p[2])
+              }finally{[Array]::Clear($bytes,0,$bytes.Length)}
+              $mwPieces.Add([ordered]@{name=$p[0];raw=$raw})
+              [void]$mwBuilder.Append($canonical)
+            }
+            Need-Mw ($mwPieces.Count -eq 2)
+            $mwLiteral=$mwBuilder.ToString()
+            $mwBody=$mwUtf8.GetBytes($mwLiteral)
+            $mwDigest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant()
+            Need-Mw ($mwBody.Length -eq 42807 -and $mwDigest -ceq 'd6d24566400c38483d90c7aa1746b46c9225186c1346309693fa7338b9c549bb')
+            Check-MwClock
+            Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000 -and !$mwInvoked)
+            # This is the one exact immutable authored literal, never a user value,
+            # generated path, command line, arbitrary input or generic evaluation.
+            $mwPhase='FIXED_PARSE'
+            $mwBlock=[ScriptBlock]::Create($mwLiteral)
+            Repeat-MwLiterals
+            Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000)
+            $mwPhase='FIXED_CALL';$mwInvoked=$true
+            $mwReturn=@(& $mwBlock)
+            Need-Mw ($mwReturn.Count -eq 1 -and $mwReturn[0] -is [int] -and $mwReturn[0] -cin @(0,78))
+            $mwActorExit=[int]$mwReturn[0]
+            $mwPhase='REPEAT'
+            Repeat-MwLiterals
+            Need-Mw ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant() -ceq $mwDigest)
+            Repeat-MwShell
+            Check-MwClock
+            $mwReady=$true
+          }catch{$mwReady=$false}
+          finally{
+            for($i=$mwHeld.Count-1;$i -ge 0;$i--){try{$mwHeld[$i].stream.Dispose()}catch{$mwDisposed=$false}}
+            if($null -ne $mwBody){[Array]::Clear($mwBody,0,$mwBody.Length)}
+            if($mwHadAutoload){$PSModuleAutoLoadingPreference=$mwPriorValue}
+            else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
+          }
+          if(!$mwReady -or !$mwDisposed){
+            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK_TRANSPORT HOLD phase='+$mwPhase+
+              ' invoked='+$mwInvoked.ToString().ToUpperInvariant()+' managed_dispose='+$mwDisposed.ToString().ToUpperInvariant()+
+              ' new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+            exit 78
+          }
+          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
+            ' actor_exit='+$mwActorExit+' held_shell=2 ancestor_marks=4 source_repeat=YES managed_dispose=YES'+
+            ' native_close=UNASSESSED runtime_eligible=NO new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+          exit $mwActorExit

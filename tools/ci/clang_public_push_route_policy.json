@@ -162,6 +162,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10303,10 +10308,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e7a7cfa4f3b567fa46e38631347825dd49cdbf5cd24894d355f2681a036afae5",
-    "current_shape_sha256": "3c7b782f012c317091550855e5c62154f0604fef4ad767dfad3b5ba2efdaff72",
+    "before_shape_sha256": "3c7b782f012c317091550855e5c62154f0604fef4ad767dfad3b5ba2efdaff72",
+    "current_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
     "added": [
-      ".github/workflows/p0-fixed-carrier-preparation-managed-stock-c4e-b2a.yml"
+      ".github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml"
     ],
     "removed": [],
     "mode_changes": []
