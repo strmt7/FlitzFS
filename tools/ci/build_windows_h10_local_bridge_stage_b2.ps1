@@ -17,6 +17,33 @@ $WarningPreference = 'Stop'
 function Need([bool]$Value) {
     if (-not $Value) { throw 'bounded H10 B2 build refused' }
 }
+# Observation only: fixed authored selectors and numeric counts. No raw
+# cache values, generated XML, arbitrary paths or exception text are emitted.
+$script:b2Role='outer'
+$script:b2Gate='entry'
+$script:b2Ordinal=0
+$script:b2Matches=-1
+$script:b2ReadPass='none'
+$script:b2Detail='none'
+function ObserveBuild([ValidateSet('outer','platform','cache','project-core','project-digest','project-fixture')]
+                      [string]$Role,
+                      [ValidateSet('entry','configure','compile','source-repeat','codec-repeat','pe',
+                          'directory','cache-read','generator-platform','c-read','c-architecture',
+                          'cxx-read','cxx-architecture','off-flag','on-flag','runtime','home','dokan',
+                          'empty-path','project-roster','project-read','bom','declaration','xml-guard',
+                          'xml-load','xml-root','include','path-scope','duplicate','project-exact','project-repeat')]
+                      [string]$Gate,[int]$Ordinal=0) {
+    $script:b2Role=$Role
+    $script:b2Gate=$Gate
+    $script:b2Ordinal=$Ordinal
+    $script:b2Matches=-1
+    $script:b2ReadPass='none'
+    $script:b2Detail='none'
+}
+function ObserveDetail([ValidateSet('none','parent','ordinary-file','open','stamp','hash',
+    'read','repeat-join','utf8','nul-control','tool-identity')][string]$Detail) {
+    $script:b2Detail=$Detail
+}
 function OrdinaryDirectory([string]$Path) {
     Need ($Path -match '\A[A-Za-z]:\\' -and [IO.Path]::GetFullPath($Path) -ieq $Path)
     $d = [IO.DirectoryInfo]::new($Path)
@@ -30,17 +57,22 @@ function OrdinaryDirectory([string]$Path) {
     }
 }
 function PinRegular([string]$Path,[uint64]$Maximum) {
+    ObserveDetail 'parent'
     OrdinaryDirectory ([IO.Path]::GetDirectoryName($Path))
+    ObserveDetail 'ordinary-file'
     $info = [IO.FileInfo]::new($Path)
     Need ($info.Exists -and $info.Length -gt 0 -and $info.Length -le $Maximum -and
              -not ($info.Attributes -band [IO.FileAttributes]::ReparsePoint))
     $stamp = "$($info.Length)|$($info.CreationTimeUtc.Ticks)|$($info.LastWriteTimeUtc.Ticks)|$([int]$info.Attributes)"
+    ObserveDetail 'open'
     $f = [IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
     try {
         Need ($f.Length -eq $info.Length)
+        ObserveDetail 'hash'
         $sha = [Security.Cryptography.SHA256]::Create()
         try { $digest = [BitConverter]::ToString($sha.ComputeHash($f)).Replace('-','').ToLowerInvariant() }
         finally { $sha.Dispose() }
+        ObserveDetail 'stamp'
         $info.Refresh()
         Need ($f.Position -eq $f.Length -and $f.Length -eq $info.Length -and
                  $stamp -ceq "$($info.Length)|$($info.CreationTimeUtc.Ticks)|$($info.LastWriteTimeUtc.Ticks)|$([int]$info.Attributes)")
@@ -50,35 +82,55 @@ function PinRegular([string]$Path,[uint64]$Maximum) {
 
 function ToolPin {
     $observed = PinRegular $CMakeExe 128MB
+    ObserveDetail 'tool-identity'
     Need ($observed.SHA256 -ceq $CMakeSha256)
 }
 function ReadSmall([string]$Path) {
+    $script:b2ReadPass='pre-pin'
     $pin = PinRegular $Path 4MB
+    $script:b2ReadPass='none'
+    ObserveDetail 'read'
     $raw = [IO.File]::ReadAllBytes($Path)
+    $script:b2ReadPass='repeat-pin'
     $repeat = PinRegular $Path 4MB
+    $script:b2ReadPass='none'
+    ObserveDetail 'repeat-join'
     $sha = [Security.Cryptography.SHA256]::Create()
     try { $digest = [BitConverter]::ToString($sha.ComputeHash($raw)).Replace('-','').ToLowerInvariant() }
     finally { $sha.Dispose() }
     Need ($raw.Length -eq $pin.Bytes -and $digest -ceq $pin.SHA256 -and
           $repeat.Bytes -eq $pin.Bytes -and $repeat.SHA256 -ceq $pin.SHA256 -and $repeat.Stamp -ceq $pin.Stamp)
+    ObserveDetail 'utf8'
     $text = [Text.UTF8Encoding]::new($false,$true).GetString($raw)
+    ObserveDetail 'nul-control'
     Need ($text.IndexOf([char]0) -lt 0)
     return $text
 }
 function VerifyPlatform([string]$Directory,[bool]$Cxx) {
+    ObserveBuild 'platform' 'directory'
     OrdinaryDirectory $Directory
+    ObserveBuild 'platform' 'cache-read'
     $cache = ReadSmall ([IO.Path]::Combine($Directory,'CMakeCache.txt'))
     $machine=[regex]::Escape($platform)
-    Need ([regex]::Matches($cache,"(?m)^CMAKE_GENERATOR_PLATFORM:INTERNAL=$machine\r?$").Count -eq 1)
+    ObserveBuild 'platform' 'generator-platform'
+    $script:b2Matches=[regex]::Matches($cache,"(?m)^CMAKE_GENERATOR_PLATFORM:INTERNAL=$machine\r?$").Count
+    Need ($script:b2Matches -eq 1)
     $prefix = [IO.Path]::Combine($Directory,'CMakeFiles\4.5.2')
+    ObserveBuild 'platform' 'c-read'
     $c = ReadSmall ([IO.Path]::Combine($prefix,'CMakeCCompiler.cmake'))
-    Need ([regex]::Matches($c,'(?m)^set\(CMAKE_C_COMPILER_ARCHITECTURE_ID "'+$machine+'"\)\r?$').Count -eq 1)
+    ObserveBuild 'platform' 'c-architecture'
+    $script:b2Matches=[regex]::Matches($c,'(?m)^set\(CMAKE_C_COMPILER_ARCHITECTURE_ID "'+$machine+'"\)\r?$').Count
+    Need ($script:b2Matches -eq 1)
     if ($Cxx) {
+        ObserveBuild 'platform' 'cxx-read'
         $cpp = ReadSmall ([IO.Path]::Combine($prefix,'CMakeCXXCompiler.cmake'))
-        Need ([regex]::Matches($cpp,'(?m)^set\(CMAKE_CXX_COMPILER_ARCHITECTURE_ID "'+$machine+'"\)\r?$').Count -eq 1)
+        ObserveBuild 'platform' 'cxx-architecture'
+        $script:b2Matches=[regex]::Matches($cpp,'(?m)^set\(CMAKE_CXX_COMPILER_ARCHITECTURE_ID "'+$machine+'"\)\r?$').Count
+        Need ($script:b2Matches -eq 1)
     }
 }
 function VerifyCache([string]$Directory) {
+    ObserveBuild 'cache' 'cache-read'
     $cache=ReadSmall ([IO.Path]::Combine($Directory,'CMakeCache.txt'))
     $off=@('BUILD_SHARED_LIBS','FLITZFS_BUILD_TESTS','FLITZFS_BUILD_LEGACY_MIGRATION_RESEARCH',
         'FLITZFS_BUILD_BLOCK_RESEARCH','FLITZFS_BUILD_FIXED_CARRIER_RESEARCH','FLITZFS_BUILD_HOSTED_DOKAN_CARRIER',
@@ -87,18 +139,36 @@ function VerifyCache([string]$Directory) {
         'FLITZFS_BUILD_NATIVE_WRITE_CONTROL','FLITZFS_BUILD_MOUNT_PROBE','FLITZFS_BUILD_WRITE_PROBE',
         'FLITZFS_BUILD_RAM_HOST_PROBE','FLITZFS_BUILD_GPU_RAM_PROBE','FLITZFS_BUILD_HIP_ROUTE_PROBE',
         'FLITZFS_CPU_SIMD','FLITZFS_BOUNDED_DIGEST_COMPARISON','FLITZFS_REGISTER_INTEGRATION_FIXTURES')
+    $ordinal=0
     foreach ($flag in $off) {
-        Need ([regex]::Matches($cache,'(?m)^'+$flag+':BOOL=OFF\r?$').Count -eq 1)
+        $ordinal++
+        ObserveBuild 'cache' 'off-flag' $ordinal
+        $script:b2Matches=[regex]::Matches($cache,'(?m)^'+$flag+':BOOL=OFF\r?$').Count
+        Need ($script:b2Matches -eq 1)
     }
+    $ordinal=0
     foreach ($flag in @('FLITZFS_WITH_LZ4','FLITZFS_REQUIRE_LZ4','FLITZFS_WITH_ZSTD','FLITZFS_REQUIRE_ZSTD','FLITZFS_PORTABLE_CPU')) {
-        Need ([regex]::Matches($cache,'(?m)^'+$flag+':BOOL=ON\r?$').Count -eq 1)
+        $ordinal++
+        ObserveBuild 'cache' 'on-flag' $ordinal
+        $script:b2Matches=[regex]::Matches($cache,'(?m)^'+$flag+':BOOL=ON\r?$').Count
+        Need ($script:b2Matches -eq 1)
     }
-    Need ([regex]::Matches($cache,'(?m)^CMAKE_MSVC_RUNTIME_LIBRARY:STRING=MultiThreaded\r?$').Count -eq 1)
+    ObserveBuild 'cache' 'runtime'
+    $script:b2Matches=[regex]::Matches($cache,'(?m)^CMAKE_MSVC_RUNTIME_LIBRARY:STRING=MultiThreaded\r?$').Count
+    Need ($script:b2Matches -eq 1)
+    ObserveBuild 'cache' 'home'
     $home=[regex]::Matches($cache,'(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=([^\r\n]+)\r?$')
+    $script:b2Matches=$home.Count
     Need ($home.Count -eq 1 -and [IO.Path]::GetFullPath($home[0].Groups[1].Value) -ieq [IO.Path]::Combine($root,'tests\h10b2'))
-    Need ([regex]::Matches($cache,'(?m)^FLITZFS_DOKAN_SDK:PATH=C:/Program Files/Dokan/DokanLibrary-2\.3\.1\r?$').Count -eq 1)
+    ObserveBuild 'cache' 'dokan'
+    $script:b2Matches=[regex]::Matches($cache,'(?m)^FLITZFS_DOKAN_SDK:PATH=C:/Program Files/Dokan/DokanLibrary-2\.3\.1\r?$').Count
+    Need ($script:b2Matches -eq 1)
+    $ordinal=0
     foreach ($name in @('FLITZFS_WINFSP_SDK','FLITZFS_INSTALLED_AMD_PACKAGE_DIR','FLITZFS_INSTALLED_AMD_MANIFEST_SHA256')) {
-        Need ([regex]::Matches($cache,'(?m)^'+$name+':(?:PATH|STRING)=\r?$').Count -eq 1)
+        $ordinal++
+        ObserveBuild 'cache' 'empty-path' $ordinal
+        $script:b2Matches=[regex]::Matches($cache,'(?m)^'+$name+':(?:PATH|STRING)=\r?$').Count
+        Need ($script:b2Matches -eq 1)
     }
     [Console]::WriteLine("H10_B2_BUILD_SCOPE platform=$platform portable=YES static_crt=YES codecs=2 off_flags=$($off.Count) no_winfsp=YES no_app=YES")
 }
@@ -319,34 +389,49 @@ function VerifySource {
     }
     [Console]::WriteLine("H10_B2_SOURCE state=PASS roles=$($pins.Count) both_codecs=EXACT untracked_other=0")
 }
-function VerifyProject([string]$File,[string[]]$Expected) {
+function VerifyProject([string]$File,[string[]]$Expected,
+                       [ValidateSet('project-core','project-digest','project-fixture')][string]$Role) {
+    ObserveBuild $Role 'project-read'
     $text=ReadSmall $File
     # CMake 4.5.2 writes EF BB BF explicitly before its exact generated
     # MSBuild declaration. ReadSmall pins all raw bytes first. The .NET
     # Framework StringReader XML path does not consume that BOM itself.
+    ObserveBuild $Role 'bom'
     Need ($text.Length -gt 40 -and $text[0] -eq [char]0xfeff)
     $text=$text.Substring(1)
     $declaration='<?xml version="1.0" encoding="utf-8"?>'
+    ObserveBuild $Role 'declaration'
     Need ($text.StartsWith($declaration+"`r`n<Project",[StringComparison]::Ordinal) -or
           $text.StartsWith($declaration+"`n<Project",[StringComparison]::Ordinal))
+    ObserveBuild $Role 'xml-guard'
     Need ($text -notmatch '<!(DOCTYPE|ENTITY)')
+    ObserveBuild $Role 'xml-load'
     $doc=[Xml.XmlDocument]::new()
     $doc.XmlResolver=$null
     $doc.LoadXml($text)
+    ObserveBuild $Role 'xml-root'
     Need ($doc.DocumentElement.LocalName -ceq 'Project' -and
           $doc.DocumentElement.NamespaceURI -ceq 'http://schemas.microsoft.com/developer/msbuild/2003')
     $paths=@()
+    $ordinal=0
     foreach ($item in $doc.SelectNodes("//*[local-name()='ItemGroup']/*[local-name()='ClCompile']")) {
+        $ordinal++
+        ObserveBuild $Role 'include' $ordinal
         $path=$item.GetAttribute('Include')
         Need ($path -match '\A[A-Za-z]:[\\/]' -and $path -cnotmatch '\$\(|%\(')
+        ObserveBuild $Role 'path-scope' $ordinal
         $full=[IO.Path]::GetFullPath($path)
         Need ($full.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -and [IO.File]::Exists($full))
         $relative=$full.Substring($root.Length+1)
+        ObserveBuild $Role 'duplicate' $ordinal
         Need ($relative -cnotin $paths)
         $paths += $relative
     }
+    ObserveBuild $Role 'project-exact'
+    $script:b2Matches=$paths.Count
     Need ($paths.Count -eq $Expected.Count -and
         (($paths|Sort-Object) -join "\n") -ceq (($Expected|Sort-Object) -join "\n"))
+    ObserveBuild $Role 'project-repeat'
     $pin=PinRegular $File 4MB
     [Console]::WriteLine("H10_B2_PROJECT role=$([IO.Path]::GetFileName($File)) tus=$($paths.Count) bytes=$($pin.Bytes) sha256=$($pin.SHA256)")
 }
@@ -403,12 +488,14 @@ function VerifyGraph([string]$Directory) {
         'src\fixed_file_carrier_seed.cpp',
         'src\uniform_lz4_batch.cpp'
     )
+    ObserveBuild 'outer' 'project-roster'
+    $script:b2Matches=$core.Count
     Need ($core.Count -eq 50)
-    VerifyProject ([IO.Path]::Combine($Directory,'core\flitzfs_core.vcxproj')) $core
+    VerifyProject ([IO.Path]::Combine($Directory,'core\flitzfs_core.vcxproj')) $core 'project-core'
     VerifyProject ([IO.Path]::Combine($Directory,'core\flitzfs_blake3.vcxproj')) @(
-      'third_party\blake3\c\blake3.c','third_party\blake3\c\blake3_dispatch.c','third_party\blake3\c\blake3_portable.c')
+      'third_party\blake3\c\blake3.c','third_party\blake3\c\blake3_dispatch.c','third_party\blake3\c\blake3_portable.c') 'project-digest'
     VerifyProject ([IO.Path]::Combine($Directory,'flitzfs_h10_local_bridge_stage_b2_fixture.vcxproj')) @(
-      'tests\h10_transfer_stage_b2_fixture.cpp')
+      'tests\h10_transfer_stage_b2_fixture.cpp') 'project-fixture'
 }
 function InspectPe([string]$Path,[string]$Role,[bool]$CheckImports) {
     $pin=PinRegular $Path 128MB
@@ -549,22 +636,32 @@ Need ($lz.Count -eq 1)
 $lh=[IO.Path]::Combine($root,'.ci-deps\lz4\lib')
 $zpin=PinRegular $z[0].FullName 64MB
 $lpin=PinRegular $lz[0].FullName 64MB
-RunCMake (@('-S',([IO.Path]::Combine($root,'tests\h10b2')),'-B',$build,'-A',$platform,
-    '-DFLITZFS_DOKAN_SDK:PATH=C:/Program Files/Dokan/DokanLibrary-2.3.1',
-    ("-DFLITZFS_ZSTD_INCLUDE="+$zh),("-DFLITZFS_ZSTD_LIBRARY="+$z[0].FullName),
-    ("-DFLITZFS_LZ4_INCLUDE="+$lh),("-DFLITZFS_LZ4_LIBRARY="+$lz[0].FullName))+$runtime)
-VerifyPlatform $build $true
-VerifyCache $build
-VerifyGraph $build
-RunCMake @('--build',$build,'--config','Release','--target','flitzfs_h10_local_bridge_stage_b2_fixture','--parallel','2','--','/nr:false')
-VerifyPlatform $build $true
-VerifyCache $build
-VerifyGraph $build
-VerifySource
-Need ((PinRegular $z[0].FullName 64MB).SHA256 -ceq $zpin.SHA256 -and
-      (PinRegular $lz[0].FullName 64MB).SHA256 -ceq $lpin.SHA256)
-$exe=[IO.Path]::Combine($build,'Release\flitzfs_h10_local_bridge_stage_b2_fixture.exe')
-Need (-not (Test-Path -LiteralPath ([IO.Path]::Combine([IO.Path]::GetDirectoryName($exe),'dokan2.dll'))))
-InspectPe $exe 'first-party-worker-fixture' $true
-[Console]::WriteLine("H10_B2_BUILD state=PASS platform=$platform cmake=4.5.2 core_tus=50 digest_tus=3 fixture_tus=1 static_zstd=YES static_lz4=YES winfsp=NO")
+try {
+    ObserveBuild 'outer' 'configure'
+    RunCMake (@('-S',([IO.Path]::Combine($root,'tests\h10b2')),'-B',$build,'-A',$platform,
+        '-DFLITZFS_DOKAN_SDK:PATH=C:/Program Files/Dokan/DokanLibrary-2.3.1',
+        ("-DFLITZFS_ZSTD_INCLUDE="+$zh),("-DFLITZFS_ZSTD_LIBRARY="+$z[0].FullName),
+        ("-DFLITZFS_LZ4_INCLUDE="+$lh),("-DFLITZFS_LZ4_LIBRARY="+$lz[0].FullName))+$runtime)
+    VerifyPlatform $build $true
+    VerifyCache $build
+    VerifyGraph $build
+    ObserveBuild 'outer' 'compile'
+    RunCMake @('--build',$build,'--config','Release','--target','flitzfs_h10_local_bridge_stage_b2_fixture','--parallel','2','--','/nr:false')
+    VerifyPlatform $build $true
+    VerifyCache $build
+    VerifyGraph $build
+    ObserveBuild 'outer' 'source-repeat'
+    VerifySource
+    ObserveBuild 'outer' 'codec-repeat'
+    Need ((PinRegular $z[0].FullName 64MB).SHA256 -ceq $zpin.SHA256 -and
+          (PinRegular $lz[0].FullName 64MB).SHA256 -ceq $lpin.SHA256)
+    ObserveBuild 'outer' 'pe'
+    $exe=[IO.Path]::Combine($build,'Release\flitzfs_h10_local_bridge_stage_b2_fixture.exe')
+    Need (-not (Test-Path -LiteralPath ([IO.Path]::Combine([IO.Path]::GetDirectoryName($exe),'dokan2.dll'))))
+    InspectPe $exe 'first-party-worker-fixture' $true
+    [Console]::WriteLine("H10_B2_BUILD state=PASS platform=$platform cmake=4.5.2 core_tus=50 digest_tus=3 fixture_tus=1 static_zstd=YES static_lz4=YES winfsp=NO")
+} catch {
+    [Console]::WriteLine("H10_B2_BUILD_ADMISSION state=HOLD role=$script:b2Role gate=$script:b2Gate ordinal=$script:b2Ordinal observed_count=$script:b2Matches read_pass=$script:b2ReadPass detail=$script:b2Detail")
+    throw
+}
 exit 0
