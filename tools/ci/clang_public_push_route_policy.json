@@ -9042,12 +9042,22 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_configured_route_adapter.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_full_configured_sarif.py",
       "100644",
       "GATE_INPUT"
     ],
     [
       "tools/ci/flitz_native_coverage_hosted.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_private_store_evidence.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9075,6 +9085,26 @@
       "tools/ci/flitz_selected_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/flitz_store_audit_contract.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_audit_matrix.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_audit_policy.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/hip_runtime_exports.py",
@@ -9392,12 +9422,22 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/test_flitz_configured_route_adapter.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/test_flitz_full_configured_sarif.py",
       "100644",
       "GATE_INPUT"
     ],
     [
       "tools/ci/test_flitz_native_coverage_hosted.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_private_store_evidence.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9425,6 +9465,16 @@
       "tools/ci/test_flitz_selected_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_store_audit_policy.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_hip_runtime_exports.py",
@@ -10143,11 +10193,19 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "1cf25d616c587dc7c4d4345099429972ecdce08a9832b35ee883ecc36fe40056",
-    "current_shape_sha256": "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be",
+    "before_shape_sha256": "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be",
+    "current_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
     "added": [
-      "tools/ci/flitz_security_current_receipt.py",
-      "tools/ci/test_flitz_security_current_receipt.py"
+      "tools/ci/flitz_configured_route_adapter.py",
+      "tools/ci/flitz_private_store_evidence.py",
+      "tools/ci/flitz_store_audit_contract.py",
+      "tools/ci/flitz_store_audit_matrix.json",
+      "tools/ci/flitz_store_audit_policy.py",
+      "tools/ci/flitz_store_audit_security.py",
+      "tools/ci/test_flitz_configured_route_adapter.py",
+      "tools/ci/test_flitz_private_store_evidence.py",
+      "tools/ci/test_flitz_store_audit_policy.py",
+      "tools/ci/test_flitz_store_audit_security.py"
     ],
     "removed": [],
     "mode_changes": []
