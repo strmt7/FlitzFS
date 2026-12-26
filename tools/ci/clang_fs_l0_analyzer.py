@@ -41,6 +41,12 @@ PILOT=(
     ("flitzfs_core","src/native_security.cpp"),
 )
 SELECTIONS=("pilot","0","1","2","3","4","5","6","7")
+AUTO_SHARD_ZERO_BEFORE="b9b1649e192e5851fbe853a1ba683238cc53d8eb"
+AUTO_SHARD_ZERO_ROSTER=(
+    (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+)
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
         "selection","dependency","analysis","producer","final-custody","receipt")
 phase="host"
@@ -49,6 +55,21 @@ phase="host"
 def need(ok):
     if not ok:
         raise ValueError("fixed selected analyzer admission")
+
+
+def push_selection(selection,job,push_admission):
+    # Only the existing pilot job or the separately fixed one-shot shard.
+    # The caller independently verifies the same native singleton receipt.
+    if job=="calibration":
+        need(selection=="pilot")
+        return
+    need(job=="automatic-shard0" and selection=="0")
+    need(type(push_admission) is dict and type(push_admission.get("result")) is dict)
+    result=push_admission["result"]
+    need(result.get("subject")=="CURRENT_NATIVE_ROUTE_ONLY" and result.get("decision")=="PILOT"
+         and result.get("before")==AUTO_SHARD_ZERO_BEFORE and result.get("shape_changed") is False
+         and result.get("changed")==result.get("selected")==len(AUTO_SHARD_ZERO_ROSTER)
+         and result.get("docs")==0 and result.get("roster")==[list(x) for x in AUTO_SHARD_ZERO_ROSTER])
 
 
 def mark(value):
@@ -537,7 +558,6 @@ def main():
     static_raw=pin("clang_fs_l0_material_enrollment.json")
     push_admission=push_route=push_gate=None
     if field("GITHUB_EVENT_NAME")=="push":
-        need(selection=="pilot")
         push_gate=load("clang_public_push_gate.py")
         push_route=load("clang_public_push_route.py")
         route_raw=pin("clang_public_push_route_policy.json")
@@ -545,6 +565,7 @@ def main():
                                              route_gate=push_route,static_raw=static_raw,
                                              route_raw=route_raw)
         cfg.push_basis(push_admission,push_route,push_gate)
+        push_selection(selection,field("GITHUB_JOB"),push_admission)
     need(list(PILOT)==[tuple(x) for x in material_gate.SELECTION_REFERENCE["pilot"]]
          and list(SELECTIONS)==material_gate.SELECTION_REFERENCE["selections"])
     mark("calibration")

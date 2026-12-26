@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(44444,"943dabac32159c5fe6816015d32362416e36b4d9bb0d82852950a745f39a2612")
+ACTOR_PIN=(45596,"472622cb41105b756407eeb46cb7a6c42c5a78e5dbf2db76a532d84149c5aae7")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -79,6 +79,29 @@ def main():
     next(r for r in bad_current if r[1]==provision[1])[1]="src/unenrolled.cpp"
     need(refuse(lambda:m.select("pilot",current_rows,bad_current,source,build))==1)
     print("CLANG_FS_L0_PROVISION_DELTA_SYNTHETIC rows=166 shards=8 last=19 pilot=3 command_rows=166 refused=1 compiler=NO analysis=NO coverage=UNASSESSED")
+    # Separate exact one-shot source publication and job context; no supplier or analyzer.
+    pulse={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                     "before":m.AUTO_SHARD_ZERO_BEFORE,"shape_changed":False,
+                     "changed":3,"selected":3,"docs":0,
+                     "roster":[list(x) for x in m.AUTO_SHARD_ZERO_ROSTER]}}
+    m.push_selection("pilot","calibration",None)
+    m.push_selection("0","automatic-shard0",pulse)
+    refused=refuse(lambda:m.push_selection("pilot","automatic-shard0",pulse))
+    refused+=refuse(lambda:m.push_selection("0","calibration",pulse))
+    refused+=refuse(lambda:m.push_selection("0","foreign",pulse))
+    refused+=refuse(lambda:m.push_selection("0","automatic-shard0",None))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",True),("changed",4),("selected",2),("docs",1),
+        ("roster",list(reversed(pulse["result"]["roster"]))),
+        ("roster",[[x[0],"OTHER_SELECTED"] for x in pulse["result"]["roster"]]),
+        ("roster",pulse["result"]["roster"]+[["tools/ci/foreign.py","OTHER_SELECTED"]]),
+    ):
+        altered=copy.deepcopy(pulse)
+        altered["result"][key]=value
+        refused+=refuse(lambda altered=altered:m.push_selection("0","automatic-shard0",altered))
+    need(refused==14)
+    print("CLANG_FS_AUTOMATIC_SHARD_ZERO_SYNTHETIC positives=2 refused=14 supplier=NO compiler=NO analysis=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))
