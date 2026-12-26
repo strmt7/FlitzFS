@@ -1303,16 +1303,21 @@ int wmain(int argc,wchar_t** argv){
     need(matrix_suite&&!compaction_suite&&!seed_suite,"native ARM64 hosted qualification is H3 only");
     constexpr auto hosted_workflow=L"strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd-arm64.yml@refs/heads/main";
     constexpr auto hosted_arch=L"ARM64";
+    constexpr auto hosted_push_suite=L"--hosted-owned-h3";
 #elif defined(_M_X64) && !defined(_M_ARM64)
     constexpr auto hosted_workflow=L"strmt7/FlitzFS/.github/workflows/p0-dokan-fixed-vhd.yml@refs/heads/main";
     constexpr auto hosted_arch=L"X64";
+    constexpr auto hosted_push_suite=L"--hosted-owned-h7";
 #else
 #error Hosted fixed carrier qualification requires native MSVC x64 or ARM64
 #endif
     const auto head=environment(L"FLITZ_EXPECTED_HEAD");
     need(lowercase_digest(head,40)&&environment(L"GITHUB_SHA")==head&&environment(L"GITHUB_WORKFLOW_SHA")==head&&
          environment(L"GITHUB_ACTIONS")==L"true"&&environment(L"GITHUB_REPOSITORY")==L"strmt7/FlitzFS"&&
-         environment(L"GITHUB_REF")==L"refs/heads/main"&&environment(L"GITHUB_EVENT_NAME")==L"workflow_dispatch"&&
+         environment(L"GITHUB_REF")==L"refs/heads/main"&&
+         (environment(L"GITHUB_EVENT_NAME")==L"workflow_dispatch"||
+          (environment(L"GITHUB_EVENT_NAME")==L"push"&&suite==hosted_push_suite&&
+           environment(L"GITHUB_ACTOR")==L"strmt7"&&environment(L"GITHUB_TRIGGERING_ACTOR")==L"strmt7"))&&
          environment(L"GITHUB_WORKFLOW_REF")==hosted_workflow&&
          environment(L"RUNNER_OS")==L"Windows"&&environment(L"RUNNER_ARCH")==hosted_arch&&
          environment(L"RUNNER_ENVIRONMENT")==L"github-hosted"&&environment(L"GITHUB_RUN_ATTEMPT")==L"1"&&
