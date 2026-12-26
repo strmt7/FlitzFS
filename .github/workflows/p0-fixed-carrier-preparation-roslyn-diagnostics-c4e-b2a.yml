@@ -1,5 +1,5 @@
 # Source-only original additions, not an assertion of tool or combined-product rights.
-name: C4e B2a loaded compiler stock census (one-shot)
+name: C4e B2a startup binding path stock census (one-shot)
 
 "on":
   push:
@@ -15,10 +15,10 @@ concurrency:
 
 jobs:
   observe:
-    name: Observe loaded compiler stock
+    name: Observe fixed startup binding paths
     # Exact current parent, metadata-only actor; cannot rearm later.
     if: >-
-      github.event.before == '471a99f29ebc2bf430286cb43f7653934f9a64fe' &&
+      github.event.before == 'c6fbea5bd031b100d2866ed2efda205fe99624c5' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -42,11 +42,11 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
     steps:
-      - name: Observe already-loaded exact compiler stock; no compilation or target
+      - name: Observe exact startup path metadata; no load or target
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         env:
-          FLITZ_ROSLYN_ACTOR_1: |
-            # Newly authored original-only x64 loaded compiler stock census; no Add-Type, compiler, target, install or release.
+          FLITZ_ROSLYN_ACTOR_1: |2
+            # Newly authored original-only x64 startup binding path census; no load, Add-Type, compiler, target, install or release.
             Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
             $ErrorActionPreference='Stop'
             $WarningPreference='Stop'
@@ -445,7 +445,6 @@ jobs:
               for($i=0;$i -lt 4;$i++){
                 $p=$requested[$i];$entry=Get-RoslynHeld $p[1];$assembly=$null;$count=0
                 foreach($candidate in $all){
-          FLITZ_ROSLYN_ACTOR_2: |2
                   if([string]::Equals($candidate.GetName().Name,$p[0],[StringComparison]::OrdinalIgnoreCase)){
                     $count++
                     if($count -eq 1){$assembly=$candidate}
@@ -470,117 +469,227 @@ jobs:
               Test-StockDeadline
               return ,$rows
             }
-            function Read-LoadedRoslynMetadata($observed,$helper){
-              # PowerShell can resolve type literals during parsing/compilation, even
-              # inside a later branch. No metadata-library type literal in this actor.
-              # Resolve four fixed types only from the already observed held assembly.
-              Test-StockDeadline
-              Need-Stock ($helper.role -ceq 'ENGINE_SYSTEM_REFLECTION_METADATA' -and
-                $helper.state -ceq 'PATH_CONTEXT_MATCH' -and $null -ne $helper.assembly) 'ROSLYN_METADATA_HELPER'
-              $heldHelper=Get-RoslynHeld $helper.role
-              Need-Stock ([object]::ReferenceEquals($heldHelper.stream,$helper.entry.stream)) 'ROSLYN_METADATA_HELPER_HELD'
-              $a=$helper.assembly
-              $pt=$a.GetType('System.Reflection.PortableExecutable.PEReader',$false,$false)
-              $ot=$a.GetType('System.Reflection.PortableExecutable.PEStreamOptions',$false,$false)
-              $xt=$a.GetType('System.Reflection.Metadata.PEReaderExtensions',$false,$false)
-              $mt=$a.GetType('System.Reflection.Metadata.MetadataReader',$false,$false)
-              Need-Stock ($null -ne $pt -and $null -ne $ot -and $null -ne $xt -and $null -ne $mt) 'ROSLYN_METADATA_TYPE'
-              foreach($t in @($pt,$ot,$xt,$mt)){
-                Need-Stock ($null -ne $t -and [object]::ReferenceEquals($t.Assembly,$a)) 'ROSLYN_METADATA_TYPE'
+            # Distinct inert startup path census. Never call an assembly loader or
+            # inspect a path obtained from these properties. Text matching is not a
+            # binding, file identity, runtime closure, or load authorization.
+          FLITZ_ROSLYN_ACTOR_2: |2
+            function Read-StartupPathList($raw,[bool]$files) {
+              $bad=[ordered]@{state='HOLD_GRAMMAR';chars=0;entries=0;rows=@()}
+              if($null -eq $raw){return ,([ordered]@{state='NULL';chars=0;entries=0;rows=@()})}
+              if(![object]::ReferenceEquals($raw.GetType(),[string])){return ,$bad}
+              $bad.chars=$raw.Length
+              if($raw.Length -gt 1048576){return ,$bad}
+              if($raw.Length -eq 0){return ,([ordered]@{state='EMPTY';chars=0;entries=0;rows=@()})}
+              # The .NET 10 binder supports quoted/spaced aliases and native-image
+              # suffixes. This narrower profile refuses, rather than normalizes,
+              # ambiguous spellings. Only a sole trailing semicolon is admitted.
+              $parts=$raw.Split([char]';',4098,[StringSplitOptions]::None)
+              $n=$parts.Length
+              if($n -gt 1 -and $parts[$n-1].Length -eq 0){$n--}
+              if($n -lt 1 -or $n -gt 4096){return ,$bad}
+              $rows=[Collections.Generic.List[object]]::new()
+              for($i=0;$i -lt $n;$i++){
+                Test-StockDeadline
+                $path=$parts[$i]
+                if($path.Length -lt 4 -or $path.Length -gt 4096 -or
+                  $path -cnotmatch '\A[A-Za-z]:\\[\x20-\x7e]+\z'){return ,$bad}
+                $rest=$path.Substring(3)
+                if($rest -cmatch '[/~<>:"|?*]'){return ,$bad}
+                $segments=$rest.Split([char]92)
+                foreach($part in $segments){
+                  if($part.Length -eq 0 -or $part.StartsWith(' ',[StringComparison]::Ordinal) -or
+                    $part.EndsWith(' ',[StringComparison]::Ordinal) -or
+                    $part.EndsWith('.',[StringComparison]::Ordinal)){return ,$bad}
+                }
+                $leaf=$segments[$segments.Length-1];$suffix='';$name=''
+                if($files){
+                  foreach($x in @('.ni.dll','.ni.exe','.dll','.exe')){
+                    if($leaf.EndsWith($x,[StringComparison]::OrdinalIgnoreCase)){$suffix=$x;break}
+                  }
+                  if($suffix.Length -eq 0 -or $leaf.Length -le $suffix.Length){return ,$bad}
+                  $name=$leaf.Substring(0,$leaf.Length-$suffix.Length)
+                }
+                $rows.Add([ordered]@{path=$path;leaf=$leaf;name=$name;suffix=$suffix})
               }
-              Need-Stock $ot.IsEnum 'ROSLYN_METADATA_ENUM'
-              $leave=[Enum]::ToObject($ot,1)
-              Need-Stock ($leave.ToString() -ceq 'LeaveOpen') 'ROSLYN_METADATA_ENUM'
-              $ctor=$pt.GetConstructor([Type[]]@([IO.Stream],$ot))
-              $method=$xt.GetMethod('GetMetadataReader',[Type[]]@($pt))
-              Need-Stock ($null -ne $ctor -and $ctor.IsPublic -and !$ctor.IsStatic -and
-                [object]::ReferenceEquals($ctor.DeclaringType,$pt) -and $null -ne $method -and
-                $method.IsPublic -and $method.IsStatic -and [object]::ReferenceEquals($method.DeclaringType,$xt) -and
-                [object]::ReferenceEquals($method.ReturnType,$mt)) 'ROSLYN_METADATA_SIGNATURE'
-              $cp=@($ctor.GetParameters());$mp=@($method.GetParameters())
-              Need-Stock ($cp.Count -eq 2 -and $mp.Count -eq 1 -and
-                [object]::ReferenceEquals($cp[0].ParameterType,[IO.Stream]) -and
-                [object]::ReferenceEquals($cp[1].ParameterType,$ot) -and
-                [object]::ReferenceEquals($mp[0].ParameterType,$pt)) 'ROSLYN_METADATA_SIGNATURE'
-              $e=Get-RoslynHeld $observed.role
-              Need-Stock ([object]::ReferenceEquals($e.stream,$observed.entry.stream)) 'ROSLYN_LOADED_HOLDER'
-              $e.stream.Position=0
-              Test-StockDeadline
-              $pe=$ctor.Invoke([object[]]@($e.stream,$leave))
-              try{
-                Need-Stock ($null -ne $pe -and [object]::ReferenceEquals($pe.GetType(),$pt) -and
-                  $pe.HasMetadata) 'ROSLYN_LOADED_METADATA'
-                $mr=$method.Invoke($null,[object[]]@($pe))
-                Need-Stock ($null -ne $mr -and [object]::ReferenceEquals($mr.GetType(),$mt) -and
-                  $mr.IsAssembly) 'ROSLYN_LOADED_ASSEMBLY'
-                $module=$mr.GetModuleDefinition();$def=$mr.GetAssemblyDefinition()
-                $fileMvid=$mr.GetGuid($module.Mvid)
-                $mvid=$fileMvid -ne [guid]::Empty -and $fileMvid -eq $observed.assembly.ManifestModule.ModuleVersionId
-                $nameMatch=$mr.GetString($def.Name) -ceq $observed.name
-                $versionMatch=$def.Version.Equals($observed.assembly.GetName().Version)
-              }finally{if($null -ne $pe){try{$pe.Dispose()}catch{$script:closed=$false;throw}}}
-              Need-Stock ((Test-StockSame $e.mark (Get-StockMark $e.path $false)) -and
-                (Test-StockSame $heldHelper.mark (Get-StockMark $heldHelper.path $false))) 'ROSLYN_LOADED_HOLDER_REPEAT'
-              Test-StockDeadline
-              return ,([ordered]@{mvid=$mvid;nameMatch=$nameMatch;versionMatch=$versionMatch})
+              return ,([ordered]@{state='PARSED';chars=$raw.Length;entries=$n;rows=$rows.ToArray()})
             }
-            function Observe-LoadedRoslynStock($profile) {
-              $script:phase='ROSLYN_LOADED_ROSTER';$script:role='NONE'
-              Confirm-RoslynProfile $profile
-              $before=Get-LoadedRoslynRoster
-              $helperReady=$before[2].state -ceq 'PATH_CONTEXT_MATCH' -and
-                $before[3].state -ceq 'PATH_CONTEXT_MATCH'
-              $result=[object[]]::new(4)
-              $nominal=0;$missing=0;$mvidKnown=0;$mismatch=0
+            function Get-StartupTpaRows($list,$expected) {
+              $out=[object[]]::new(4);$matches=0
               for($i=0;$i -lt 4;$i++){
-                $r=$before[$i];$script:role=$r.role
-                $mvid=$null;$nameMatch=$null;$versionMatch=$null;$metadata='UNASSESSED'
-                if($r.state -ceq 'ABSENT'){$missing++}
-                elseif($r.state -cne 'PATH_CONTEXT_MATCH'){$mismatch++}
-                else{
-                  $nominal++
-                  if(!$helperReady){$metadata='UNASSESSED_HELPER_ABSENT_OR_MISMATCH'}
-                  else{
-                    # Both stock helper path/default-context observations precede any
-                    # type reference. No use of arbitrary/untrusted PE data: complete
-                    # prior exact C27 SHA/extent is already repeated on held streams.
-                    Test-StockDeadline
-                    $script:phase='ROSLYN_LOADED_MVID'
-                    $match=Read-LoadedRoslynMetadata $r $before[3]
-                    $mvid=$match.mvid;$nameMatch=$match.nameMatch;$versionMatch=$match.versionMatch
-                    $metadata=if($mvid -and $nameMatch -and $versionMatch){'MATCH'}else{'MISMATCH'}
-                    if($metadata -ceq 'MATCH'){$mvidKnown++}else{$mismatch++}
+                $e=$expected[$i];$count=0;$row=$null
+                if($list.state -ceq 'PARSED'){
+                  foreach($p in $list.rows){
+                    if([string]::Equals($p.name,$e.name,[StringComparison]::OrdinalIgnoreCase)){
+                      $count++
+                      if($count -eq 1){$row=$p}
+                    }
                   }
                 }
-                $result[$i]=[ordered]@{role=$r.role;count=$r.count;state=$r.state;dynamic=$r.dynamic;
-                  pathMatch=$r.pathMatch;defaultContext=$r.defaultContext;metadata=$metadata;
-                  mvidMatch=$mvid;nameMatch=$nameMatch;versionMatch=$versionMatch}
+                $state='UNASSESSED_GRAMMAR'
+                if($list.state -cin @('PARSED','NULL','EMPTY')){
+                  $state='ABSENT'
+                  if($count -gt 1){$state='DUPLICATE'}
+                  elseif($count -eq 1){
+                    if($row.suffix -cne '.dll' -or ![string]::Equals($row.leaf,($e.name+'.dll'),[StringComparison]::Ordinal)){
+                      $state='BINDING_ALIAS'
+                    }elseif([string]::Equals($row.path,$e.path,[StringComparison]::Ordinal)){
+                      $state='CANONICAL_HELD_TEXT_PATH';$matches++
+                    }elseif([string]::Equals($row.path,$e.path,[StringComparison]::OrdinalIgnoreCase)){
+                      $state='PATH_CASE_ALIAS'
+                    }else{$state='PATH_MISMATCH'}
+                  }
+                }
+                $out[$i]=[ordered]@{role=$e.role;count=$count;state=$state}
               }
-              $script:phase='ROSLYN_LOADED_REPEAT';$script:role='NONE'
+              return ,([ordered]@{roles=4;canonicalTextMatches=$matches;rows=$out})
+            }
+            function Get-StartupAppClass($list,[string]$root) {
+              if($list.state -cin @('NULL','EMPTY')){return 'NONE'}
+              if($list.state -ceq 'PARSED' -and $list.entries -eq 1 -and
+                [string]::Equals($list.rows[0].path,$root,[StringComparison]::Ordinal)){return 'SOLE_EXPECTED_ROOT_TEXT'}
+              return 'HOLD_OTHER_OR_ALIAS'
+            }
+            function Test-StartupRawSame($a,$b){
+              if($null -eq $a -or $null -eq $b){return ($null -eq $a -and $null -eq $b)}
+              if([object]::ReferenceEquals($a.GetType(),[string]) -and [object]::ReferenceEquals($b.GetType(),[string])){
+                return [string]::Equals($a,$b,[StringComparison]::Ordinal)
+              }
+              return [object]::ReferenceEquals($a,$b)
+            }
+            function Test-StartupControls($expected,[string]$root) {
+              $good=[string]::Join(';',[string[]]@($expected[0].path,$expected[1].path,$expected[2].path,$expected[3].path))
+              $n=0
+              foreach($v in @($good,($good+';'),($good+';C:\synthetic\Unrelated.dll'))){
+                $p=Read-StartupPathList $v $true
+                $x=Get-StartupTpaRows $p $expected
+                Need-Stock ($p.state -ceq 'PARSED' -and $x.canonicalTextMatches -eq 4) 'STARTUP_CONTROL_POSITIVE'
+                $n++
+              }
+              $p=Read-StartupPathList $null $true
+              Need-Stock ($p.state -ceq 'NULL' -and (Get-StartupTpaRows $p $expected).rows[0].state -ceq 'ABSENT') 'STARTUP_CONTROL_NULL'
+              $n++
+              $p=Read-StartupPathList '' $true
+              Need-Stock ($p.state -ceq 'EMPTY' -and (Get-StartupTpaRows $p $expected).rows[0].state -ceq 'ABSENT') 'STARTUP_CONTROL_EMPTY'
+              $n++
+              foreach($v in @(
+                [int]7,('x'*1048577),('C:\a.dll;'*4097),('C:\'+('a'*4093)+'.dll'),
+                ('"'+$expected[0].path+'"'),(' '+$expected[0].path),($expected[0].path+' '),
+                'C:/synthetic/A.dll','C:\synthetic\..\A.dll','C:\synthetic\\A.dll',
+                'synthetic\A.dll','\\?\C:\synthetic\A.dll','C:\synthetic\A.dll:stream',
+                'C:\synthetic\A.dll.','C:\SYNTH~1\A.dll',('C:\synthetic\'+[char]0x100+'.dll'),
+                'C:\synthetic\A.dat',($good+';;'),';C:\synthetic\A.dll',('C:\synthetic\A.dll'+[char]0))){
+                $p=Read-StartupPathList $v $true
+                Need-Stock ($p.state -ceq 'HOLD_GRAMMAR' -and $p.entries -eq 0 -and $p.rows.Count -eq 0 -and
+                  (Get-StartupTpaRows $p $expected).rows[0].state -ceq 'UNASSESSED_GRAMMAR') 'STARTUP_CONTROL_GRAMMAR'
+                $n++
+              }
+              $first=$expected[0].path;$name=$expected[0].name
+              $rest=[string]::Join(';',[string[]]@($expected[1].path,$expected[2].path,$expected[3].path))
+              $controls=@(
+                ,@(($root+'\'+$name.ToLowerInvariant()+'.dll'),'BINDING_ALIAS',1,3)
+                ,@(($root+'\'+$name+'.DLL'),'BINDING_ALIAS',1,3)
+                ,@(($root.ToLowerInvariant()+'\'+$name+'.dll'),'PATH_CASE_ALIAS',1,3)
+                ,@(('C:\synthetic\'+$name+'.dll'),'PATH_MISMATCH',1,3)
+                ,@(($root+'\'+$name+'.exe'),'BINDING_ALIAS',1,3)
+                ,@(($root+'\'+$name+'.ni.dll'),'BINDING_ALIAS',1,3)
+                ,@(($root+'\'+$name+'.ni.exe'),'BINDING_ALIAS',1,3)
+                ,@(($first+';'+$first),'DUPLICATE',2,3)
+                ,@(($first+';'+$root+'\'+$name+'.ni.dll'),'DUPLICATE',2,3)
+                ,@('C:\synthetic\Unrelated.dll','ABSENT',0,3)
+              )
+              foreach($c in $controls){
+                $p=Read-StartupPathList ($c[0]+';'+$rest) $true
+                $x=Get-StartupTpaRows $p $expected
+                Need-Stock ($p.state -ceq 'PARSED' -and $x.rows[0].state -ceq $c[1] -and
+                  $x.rows[0].count -eq $c[2] -and $x.canonicalTextMatches -eq $c[3]) 'STARTUP_CONTROL_ROLE'
+                $n++
+              }
+              foreach($v in @($null,'')){
+                Need-Stock ((Get-StartupAppClass (Read-StartupPathList $v $false) $root) -ceq 'NONE') 'STARTUP_CONTROL_APP_NONE'
+                $n++
+              }
+              Need-Stock ((Get-StartupAppClass (Read-StartupPathList $root $false) $root) -ceq 'SOLE_EXPECTED_ROOT_TEXT') 'STARTUP_CONTROL_APP_ROOT'
+              $n++
+              foreach($v in @(($root+'\'),$root.ToLowerInvariant(),'C:\synthetic',($root+';'+$root),('"' +$root+'"'))){
+                Need-Stock ((Get-StartupAppClass (Read-StartupPathList $v $false) $root) -ceq 'HOLD_OTHER_OR_ALIAS') 'STARTUP_CONTROL_APP_ALIAS'
+                $n++
+              }
+              Need-Stock ($n -eq 43 -and (Test-StartupRawSame $good $good) -and
+                !(Test-StartupRawSame $good ($good+';')) -and (Test-StartupRawSame $null $null) -and
+                !(Test-StartupRawSame $null '')) 'STARTUP_CONTROL_COUNT'
+              return $n
+            }
+            function Confirm-StartupLoadedRoster($before){
               $after=Get-LoadedRoslynRoster
               for($i=0;$i -lt 4;$i++){
                 $r=$before[$i];$s=$after[$i]
                 Need-Stock ($r.role -ceq $s.role -and $r.count -eq $s.count -and
                   $r.state -ceq $s.state -and $r.pathMatch -ceq $s.pathMatch -and
                   $r.defaultContext -ceq $s.defaultContext -and $r.dynamic -ceq $s.dynamic -and
-                  [object]::ReferenceEquals($r.assembly,$s.assembly)) 'ROSLYN_LOADED_STABLE'
+                  [object]::ReferenceEquals($r.assembly,$s.assembly) -and
+                  [object]::ReferenceEquals($r.entry.stream,$s.entry.stream)) 'ROSLYN_LOADED_STABLE'
+              }
+            }
+            function Observe-StartupRoslynStock($profile,[string]$root) {
+              $script:phase='ROSLYN_STARTUP_INITIAL';$script:role='NONE'
+              Confirm-RoslynProfile $profile
+              $before=Get-LoadedRoslynRoster
+              $loaded=[object[]]::new(4);$expected=[object[]]::new(4)
+              $missing=0
+              for($i=0;$i -lt 4;$i++){
+                $r=$before[$i];$script:role=$r.role
+                if($r.count -eq 0 -and $r.state -ceq 'ABSENT'){$missing++}
+                $loaded[$i]=[ordered]@{role=$r.role;count=$r.count;state=$r.state;dynamic=$r.dynamic;
+                  pathMatch=$r.pathMatch;defaultContext=$r.defaultContext;metadata='UNASSESSED';
+                  mvidMatch=$null;nameMatch=$null;versionMatch=$null}
+                $expected[$i]=[ordered]@{role=$r.role;name=$r.name;path=$r.entry.path}
+              }
+              $script:phase='ROSLYN_STARTUP_PROPERTIES';$script:role='NONE'
+              $typed=[ordered]@{state='HOLD_LOADED_STOCK_CHANGED';loadedRows=$loaded;loadedAbsent=$missing;
+                propertiesRead=0;directedControls=0;rawEqualityControls=0;tpa=$null;appPaths=$null;repeat=$false;
+                explicitStockLoad=$false;pathsOpenedFromProperties=0;rawPathsPrinted=$false;runtimeEligible=$false;
+                bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false}
+              $rawTpa=$null;$rawApp=$null
+              if($missing -eq 4){
+                $typed.directedControls=Test-StartupControls $expected $root
+                $typed.rawEqualityControls=4
+                $rawTpa=[AppContext]::GetData('TRUSTED_PLATFORM_ASSEMBLIES')
+                $rawApp=[AppContext]::GetData('APP_PATHS')
+                $typed.propertiesRead=2
+                $tpa=Read-StartupPathList $rawTpa $true
+                $app=Read-StartupPathList $rawApp $false
+                $r=Get-StartupTpaRows $tpa $expected
+                $appClass=Get-StartupAppClass $app $root
+                $typed.tpa=[ordered]@{state=$tpa.state;chars=$tpa.chars;entries=$tpa.entries;roles=4;
+                  canonicalTextMatches=$r.canonicalTextMatches;rows=$r.rows}
+                $typed.appPaths=[ordered]@{state=$app.state;chars=$app.chars;entries=$app.entries;classification=$appClass}
+                $typed.state=if($tpa.state -cne 'PARSED' -or $r.canonicalTextMatches -ne 4){'HOLD_TPA_TEXT'}
+                  elseif($appClass -cnotin @('NONE','SOLE_EXPECTED_ROOT_TEXT')){'HOLD_APP_PATHS_TEXT'}
+                  else{'STARTUP_PATH_METADATA_ONLY'}
+              }
+              Confirm-StartupLoadedRoster $before
+              if($typed.propertiesRead -eq 2){
+                Need-Stock ((Test-StartupRawSame $rawTpa ([AppContext]::GetData('TRUSTED_PLATFORM_ASSEMBLIES'))) -and
+                  (Test-StartupRawSame $rawApp ([AppContext]::GetData('APP_PATHS')))) 'STARTUP_PROPERTY_REPEAT'
+                $typed.propertiesRead=4
               }
               Confirm-RoslynProfile $profile
               Test-StockDeadline
-              $state=if($mismatch -ne 0){'HOLD_IDENTITY_MISMATCH'}
-                elseif($missing -ne 0){'HOLD_LOADED_STOCK_ABSENT'}
-                elseif(!$helperReady -or $mvidKnown -ne 4){'HOLD_METADATA_HELPER'}
-                else{'LOADED_STOCK_METADATA_ONLY'}
-              return ,([ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock/1';state=$state;
-                roles=4;nominalMatches=$nominal;missing=$missing;mvidNameVersionMatches=$mvidKnown;
-                mismatches=$mismatch;rows=$result;repeat=$true;
-                explicitStockLoad=$false;addType=$false;managedDiagnosticCompiler=$false;emit=$false;
-                candidateLoaded=$false;nativeBridge=$false;target=$false;runtimeEligible=$false;
-                loadedImageAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false})
+              return ,([ordered]@{before=$before;typed=$typed;rawTpa=$rawTpa;rawApp=$rawApp})
+            }
+            function Confirm-StartupFinal($snapshot){
+              Confirm-StartupLoadedRoster $snapshot.before
+              if($snapshot.typed.propertiesRead -eq 4){
+                Need-Stock ((Test-StartupRawSame $snapshot.rawTpa ([AppContext]::GetData('TRUSTED_PLATFORM_ASSEMBLIES'))) -and
+                  (Test-StartupRawSame $snapshot.rawApp ([AppContext]::GetData('APP_PATHS')))) 'STARTUP_PROPERTY_FINAL'
+                $snapshot.typed.propertiesRead=6
+              }
+              $snapshot.typed.repeat=$true
+              Test-StockDeadline
             }
 
             $result=$null
-            $roslynProfile=$null;$loadedResult=$null
+            $roslynProfile=$null;$startupSnapshot=$null
             try{
               Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
                 $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
@@ -590,7 +699,7 @@ jobs:
                 $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
                 $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
                 $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
-                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq '471a99f29ebc2bf430286cb43f7653934f9a64fe' -and
+                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq 'c6fbea5bd031b100d2866ed2efda205fe99624c5' -and
                 $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
                 $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
                 $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -cin @('X64','ARM64') -and
@@ -737,9 +846,9 @@ jobs:
               $script:complete=$missing -eq 0
               Need-Stock ($script:complete -and $script:held.Count -eq 57 -and
                 $script:dirs.Count -eq 5 -and $script:peReads -eq 53) 'COMPLETE_ROSTER'
-              $loadedResult=Observe-LoadedRoslynStock $roslynProfile
-              Need-Stock ($null -ne $loadedResult -and $loadedResult.roles -eq 4 -and $loadedResult.repeat) 'ROSLYN_LOADED_TYPED'
-              $script:phase='ROSLYN_LOADED_FINAL_REPEAT'
+              $startupSnapshot=Observe-StartupRoslynStock $roslynProfile $pw
+              Need-Stock ($null -ne $startupSnapshot -and $startupSnapshot.typed.loadedRows.Length -eq 4) 'ROSLYN_STARTUP_TYPED'
+              $script:phase='ROSLYN_STARTUP_FINAL_REPEAT'
               foreach($entry in $script:held){
                 $script:role=$entry.role
                 Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
@@ -757,13 +866,14 @@ jobs:
               }
               Need-Stock ($script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'ROSLYN_FINAL_ACCOUNTING'
               Confirm-RoslynProfile $roslynProfile
-              $script:loadedPass=$loadedResult.state -ceq 'LOADED_STOCK_METADATA_ONLY'
-              $state=$loadedResult.state
+              Confirm-StartupFinal $startupSnapshot
+              $script:loadedPass=$startupSnapshot.typed.state -ceq 'STARTUP_PATH_METADATA_ONLY'
+              $state=$startupSnapshot.typed.state
               $script:phase='RECEIPT';$script:role='NONE'
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock-observation/1';state=$state;
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-startup-path-observation/1';state=$state;
                 profile=$script:profile;arch=$env:RUNNER_ARCH;imageOS=$env:ImageOS;imageVersion=$env:ImageVersion;expectedMachine=$machine;
                 fileRoles=57;directoryRoles=5;engineRoles=40;closedReferencePinRoles=15;noticeRoles=2;
-                loadedStock=$loadedResult;explicitStockLoad=$false;
+                startupStock=$startupSnapshot.typed;explicitStockLoad=$false;
                 heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
                 fullHashPasses=$script:digestPasses;fullHashBytes=$script:digestBytes;minimalPeReads=$script:peReads;
                 roles=$script:rows.ToArray();directories=$script:dirRows.ToArray();ancestorCount=$script:dirs.Count;
@@ -782,18 +892,18 @@ jobs:
             }
             if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN';$script:ready=$false}
             if(!$script:ready){
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-loaded-stock-observation/1';state='HOLD';profile=$script:profile;
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-startup-path-observation/1';state='HOLD';profile=$script:profile;
                 phase=$script:phase;role=$script:role;predicate=$script:predicate;knownManagedDispose=$script:closed;
                 nativeHandleClose='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
                 pythonExecution=$false;compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;successor=$false}
             }
             $json=[System.Text.Json.JsonSerializer]::Serialize([object]$result,
               [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
-            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK HOLD receipt-cap successor=NO');return [int]78}
-            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK '+$json)
+            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK HOLD receipt-cap successor=NO');return [int]78}
+            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK '+$json)
             if(!$script:ready -or !$script:complete -or !$script:loadedPass){return [int]78}
             return [int]0
-          FLITZ_ROSLYN_PROFILE_X64: |
+          FLITZ_ROSLYN_PROFILE_X64: |2
             F|PWSH|NATIVE_EXE|301344|d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734|34404|523|0|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
             F|SMA|MANAGED_PE_NOMINAL|19674936|f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
             F|ENGINE_PWSH|MANAGED_PE_NOMINAL|157496|2beb339ab933f0bf8a7e1ef207241c6c29c9a67d1ea925677ebd9d8da30f056f|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
@@ -856,8 +966,8 @@ jobs:
             D|PWSH_PARENT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
             D|PWSH_ROOT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
             D|PWSH_REF|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
-        run: |
-          # Fixed current-shell split literal transport for original loaded Roslyn stock census.
+        run: |2
+          # Fixed current-shell split literal transport for original startup-path Roslyn stock census.
           Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
           $WarningPreference='Stop'
@@ -951,7 +1061,7 @@ jobs:
               $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
               $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:REPOSITORY_PRIVATE -ceq 'false' -and
               $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-              $env:PUSH_BEFORE -ceq '471a99f29ebc2bf430286cb43f7653934f9a64fe' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+              $env:PUSH_BEFORE -ceq 'c6fbea5bd031b100d2866ed2efda205fe99624c5' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
               $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
               $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and
               $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')
@@ -1003,8 +1113,8 @@ jobs:
             Need-Mw ($mwHeld.Count -eq 2 -and $mwDirs.Count -eq 4)
             $mwPhase='LITERAL'
             $mwPinsLiteral=@(
-              ,@('FLITZ_ROSLYN_ACTOR_1',21306L,'20f6dae28a8c3008dfbfc2af09ec8164a08f4c6cf86d5316c35520b08446ef7b',21705L,'cbf8475bad295f01b79a7eb6e96652cfda4c2d57b10759de20a14b57e28f3cd8')
-              ,@('FLITZ_ROSLYN_ACTOR_2',21501L,'078d263729799aa920da15b56eee05f46396fa695295fd89ef10c872e97b1874',21848L,'fe7d3f6f9bff73e790286be11ca46641ecaf54b171e0004d92488e962777b0b4')
+              ,@('FLITZ_ROSLYN_ACTOR_1',22680L,'6136977edd738d6082e9c3c4928d3feceb8b7a3349897e32226f6499c8b6a29f',23106L,'541f20e329fc27a1e9a92609d3654e9207f2deb0fcefe65eaa7e3b6a3803076d')
+              ,@('FLITZ_ROSLYN_ACTOR_2',24902L,'607a4bad95036ea88b138ca7b56dcd47d828b967f25dd447004fec5325e93bcd',25332L,'e69f80691127c3e98c0cbd8de1f53e092f775a298acb05aae9f63aa5fb0e6e22')
             )
             $mwBuilder=[Text.StringBuilder]::new()
             foreach($p in $mwPinsLiteral){
@@ -1032,7 +1142,7 @@ jobs:
             $mwLiteral=$mwBuilder.ToString()
             $mwBody=$mwUtf8.GetBytes($mwLiteral)
             $mwDigest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant()
-            Need-Mw ($mwBody.Length -eq 42807 -and $mwDigest -ceq '6b4eb7ea9ba0b706833884f902b919d8cb41d507813244673995c5d5770e60c6')
+            Need-Mw ($mwBody.Length -eq 47582 -and $mwDigest -ceq '761b6860335513542b68facb2b348e90d81cf29a6ab0d1896e72b100eb4aaeae')
             Check-MwClock
             Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000 -and !$mwInvoked)
             # This is the one exact immutable authored literal, never a user value,
@@ -1059,12 +1169,12 @@ jobs:
             else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
           }
           if(!$mwReady -or !$mwDisposed){
-            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK_TRANSPORT HOLD phase='+$mwPhase+
+            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK_TRANSPORT HOLD phase='+$mwPhase+
               ' invoked='+$mwInvoked.ToString().ToUpperInvariant()+' managed_dispose='+$mwDisposed.ToString().ToUpperInvariant()+
               ' new_process=NO add_type=NO emit=NO target=NO successor=NO'))
             exit 78
           }
-          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_LOADED_STOCK_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
+          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
             ' actor_exit='+$mwActorExit+' held_shell=2 ancestor_marks=4 source_repeat=YES managed_dispose=YES'+
             ' native_close=UNASSESSED runtime_eligible=NO new_process=NO add_type=NO emit=NO target=NO successor=NO'))
           exit $mwActorExit
