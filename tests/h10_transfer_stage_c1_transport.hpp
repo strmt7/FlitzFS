@@ -30,7 +30,7 @@ struct Inputs {
 inline std::optional<Digest> hash_authority(const Inputs& in)noexcept {
   w::Sha256 sha;
   constexpr std::string_view domain="FlitzFS H10 C1 controller authority v1";
-  if(!sha.start()||!sha.add(std::as_bytes(std::span(domain.data(),domain.size()))))return {};
+  if(!sha.start()||!h10_b1::sha_add(sha,std::as_bytes(std::span(domain.data(),domain.size()))))return {};
   const auto add=[&](std::wstring_view v) {
     if(v.empty()||v.size()>1024)return false;
     std::array<std::byte,4> count{};
@@ -42,7 +42,7 @@ inline std::optional<Digest> hash_authority(const Inputs& in)noexcept {
       if(ch<L' '||ch==L'"'||ch>65535)return false;
       bytes[2*i]=std::byte(ch&255U);bytes[2*i+1]=std::byte(ch>>8U);
     }
-    return sha.add(count)&&sha.add(std::span<const std::byte>(bytes).first(2*v.size()));
+    return h10_b1::sha_add(sha,count)&&h10_b1::sha_add(sha,std::span<const std::byte>(bytes).first(2*v.size()));
   };
   for(const auto& arg:in.args)if(!add(arg))return {};
   if(!add(in.volume)||!add(in.seed_hex)||!add(L"R:\\"))return {};
@@ -199,8 +199,8 @@ inline std::optional<std::string> decode_report(const Side& side,const Digest& a
 inline std::optional<Digest> terminal_payload(const Side& side,const Digest& authority)noexcept {
   w::Sha256 sha;Digest digest{};
   constexpr std::string_view domain="FlitzFS H10 C1 supervisor terminal v1";
-  if(!w::nonzero(authority)||!sha.start()||!sha.add(std::as_bytes(std::span(domain.data(),domain.size())))||
-     !sha.add(authority)||!sha.add(side)||!sha.finish(digest)||!w::nonzero(digest))return {};
+  if(!w::nonzero(authority)||!sha.start()||!h10_b1::sha_add(sha,std::as_bytes(std::span(domain.data(),domain.size())))||
+     !h10_b1::sha_add(sha,authority)||!h10_b1::sha_add(sha,side)||!sha.finish(digest)||!w::nonzero(digest))return {};
   return digest;
 }
 class SupervisorGate final {
