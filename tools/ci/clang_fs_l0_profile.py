@@ -26,6 +26,11 @@ AEAD_STRUCTURAL_AUTHORITY = (
     ("tests/aead_envelope_preflight_tests.cpp", "potential-TU"),
 )
 BRIDGE_HEADER_AUTHORITY = ("src/windows/fixed_carrier_bridge.hpp",)
+H10_STAGE_A_AUTHORITY = (
+    ("tests/h10/CMakeLists.txt", "cmake"),
+    ("tests/h10_transfer_stage_a.hpp", "header"),
+    ("tests/h10_transfer_stage_a_fixture.cpp", "potential-TU"),
+)
 
 
 def need(ok, reason):
@@ -278,11 +283,13 @@ def verify_current_configured(capture, reference_raw, static_raw, observation, m
     worker_transport = tuple(static["configuration"].get("worker_transport_header_additions", []))
     aead = tuple(tuple(row) for row in static["configuration"].get("aead_structural_additions", []))
     bridge = tuple(static["configuration"].get("bridge_header_additions", []))
-    return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport, aead, bridge)
+    h10 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_a_additions", []))
+    return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
+                              aead, bridge, h10)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
-                       aead_authority=(), bridge_authority=()):
+                       aead_authority=(), bridge_authority=(), h10_authority=()):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -303,7 +310,13 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
                                       and worker_transport_authority == WORKER_TRANSPORT_HEADER_AUTHORITY
                                       and aead_authority == AEAD_STRUCTURAL_AUTHORITY)),
          "exact bridge header material authority")
-    expected_not_configured = 90 if aead_authority else 89 if standalone_authority else 88
+    need(h10_authority in ((), H10_STAGE_A_AUTHORITY)
+         and (not h10_authority or (standalone_authority == STANDALONE_AUTHORITY
+                                   and worker_transport_authority == WORKER_TRANSPORT_HEADER_AUTHORITY
+                                   and aead_authority == AEAD_STRUCTURAL_AUTHORITY
+                                   and bridge_authority == BRIDGE_HEADER_AUTHORITY)),
+         "exact H10 stage A material authority")
+    expected_not_configured = 91 if h10_authority else 90 if aead_authority else 89 if standalone_authority else 88
     need(configured_rows in (165, 166) and configured_tu == configured_rows - 8
          and configured_targets == 107 and counts["notConfiguredTU"] == expected_not_configured,
          "fixed historical or reviewed provision geometry")
@@ -312,7 +325,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        if bridge_authority:
+        if h10_authority:
+            expected_geometry = (482, 460, 249, 211, 459, 10, 8)
+        elif bridge_authority:
             expected_geometry = (479, 458, 248, 210, 457, 9, 7)
         elif aead_authority:
             expected_geometry = (478, 457, 248, 209, 456, 9, 7)
@@ -337,6 +352,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         if bridge_authority:
             need(all(path in enrolled and path not in configured and conventional.get(path) == "header"
                      for path in bridge_authority), "bridge header material-only geometry")
+        if h10_authority:
+            need(all(path in enrolled and path not in configured
+                     and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
+                     for path, kind in h10_authority), "H10 stage A material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
@@ -349,6 +368,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     if not bridge_authority:
         need(not any(path in source_material for path in BRIDGE_HEADER_AUTHORITY),
              "bridge header material without exact authority")
+    if not h10_authority:
+        need(not any(path in source_material for path, _ in H10_STAGE_A_AUTHORITY),
+             "H10 stage A material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")

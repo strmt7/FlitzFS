@@ -504,3 +504,20 @@ release decisions are unchanged. The source control does not grant Store
 eligibility, runtime rights, package readiness or certification.
 
 - The original internal fixed-carrier local bridge in `src/windows/fixed_carrier_bridge.hpp` and corresponding hosted fixture integration compose the previously authored fixed-carrier store, Dokany v2 callback adapter and stock Windows VHD/NTFS operations. Its source adds explicit one-attempt lifetime ownership, exact native detach/close and provider drain, healthy/fault retirement gates, read-only privilege and lower-file observations, and a single otherwise-unused local-drive letter witness on a disposable standard hosted synthetic volume. It does not redistribute the stock provider, grant rights over the Dokany LGPL or other dependencies, change any driver/security policy, qualify future v3 binaries, claim physical power-loss safety, or establish Store, signing, SAC-on or commercial eligibility. No owner disk, default GUI/CLI mount, network path, automatic backing selection, deletion or unknown-retirement release is admitted. Historical attribution and grants remain unchanged.
+
+### Standalone H10 synthetic exclusive backing transfer qualification
+
+The original first-party Stage A fixture in
+`tests/h10_transfer_stage_a.hpp`,
+`tests/h10_transfer_stage_a_fixture.cpp`, its standalone
+`tests/h10/CMakeLists.txt`, and the corresponding bounded
+`tools/ci/qualify_hosted_transfer_stage_a.py` / hosted workflow are
+engineering-only. They exercise a newly created synthetic ordinary local
+file, a same-granted-access exclusive inherited file object, explicit known
+close and independent cold read; they do not activate any app, provider,
+driver, virtual disk, mounted filesystem or product feature. They reuse the
+existing first-party worker transport and record-integrity wrapper, the
+already attributed and pinned BLAKE3 portable sources, and stock Windows
+CNG/MSVC facilities. Existing BLAKE3 and all historical first-party/
+third-party notices and grants remain unchanged. No retail, package,
+signing, fee-free entitlement or new commercial-rights claim follows.
