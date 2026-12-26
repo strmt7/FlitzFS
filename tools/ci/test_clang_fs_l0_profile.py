@@ -3,6 +3,7 @@ No CMake, compiler, scanner or application execution.
 """
 import copy
 import hashlib
+import json
 import pathlib
 import os
 import re
@@ -12,10 +13,10 @@ import types
 GATE_BYTES = 45457
 GATE_SHA = "afc98597df5b6a408538499b0179ee2bdcdc225b4f29b25a0f20341175695686"
 MATERIAL_PIN = (47591, "879582a3da5baf5821e2fb7b5d7a220881014467d3c0422c3bb61d12f727506a")
-OBSERVER_PIN = (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5")
+OBSERVER_PIN = (15303, "6a2bb58345293f411e93bc951c3ab0714d775909794eabc6696f466267f1bdb3")
 ENROLLMENT_PIN = (78263, "12607e16cc25f9db0591f040e024e5c1ac29c3df938aa0e828c7b9663ed8d4d6")
 CALIBRATION_PIN = (41810, "9b6d7108e2877276adc9c7772c34b11a550c6b246b1c8cf7fed52aa943849056")
-CONFIGURE_PIN = (29752, "4d64c8508b2bfb0ddd1f30436f22de5d25e64fd2e5aa357ad4cc83d543643756")
+CONFIGURE_PIN = (29752, "dd6ce93fd5d5aa88e97b90f923ff8aadee2d44d839dc523f0417ad6dd853f42d")
 
 
 def need(ok):
@@ -1207,6 +1208,86 @@ def extended_selection_controls(configure):
     print("CLANG_FS_EXTENDED_DASHBOARD_MODE_PURE state=PASS positive=10 refused=27 configure=NO analysis=NO upload=NO")
 
 
+def observer_body_controls(observer, material_gate, static_raw):
+    # Exercise the actual selected_bodies decoder and count guard. Only the
+    # already separate held-file reader is replaced with authored fixture bytes;
+    # all selected path, mode, order and remaining-budget arguments are checked.
+    current = material_gate.decode_static(static_raw)
+    paths = {path for path, _ in material_gate.H10_STAGE_C4D_ADDITIONS}
+    need(len(paths) == 7 and len(current["material"]) == 520 and paths <= current["material"].keys())
+    prior = json.loads(static_raw)
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v16"
+    del prior["configuration"]["h10_stage_c4d_additions"]
+    for key in ("material", "conventional", "cmake"):
+        prior[key] = [row for row in prior[key] if row[0] not in paths]
+    prior_raw = material_gate.canonical_json(prior)
+    previous = material_gate.decode_static(prior_raw)
+    need(len(previous["material"]) == 513 and set(current["material"]) - set(previous["material"]) == paths)
+    sentinel = pathlib.Path("/authored-selected-material-only")
+    saved_reader = observer.held_body
+
+    def exercise(raw, expected, count, omit=None):
+        calls = []
+        total = 0
+        bodies = {role: ("authored held body:" + role + "\n").encode() for role in expected}
+        ordered = tuple(expected)
+
+        def read_body(root, role, mode, remaining):
+            nonlocal total
+            need(root == sentinel and len(calls) < count and role == ordered[len(calls)]
+                 and mode == expected[role][1] and remaining == material_gate.MATERIAL_LIMIT - total)
+            observer.need(role != omit)
+            value = bodies[role]
+            total += len(value)
+            calls.append(role)
+            return value
+
+        observer.held_body = read_body
+        result = observer.selected_bodies(material_gate, raw, sentinel)
+        need(omit is None and len(calls) == count and tuple(calls) == ordered and result == bodies)
+
+    refused = 0
+    try:
+        exercise(static_raw, current["material"], 520)
+        exercise(prior_raw, previous["material"], 513)
+        for mutation in ("missing", "empty", "extra", "wrong-kind", "prior-claim"):
+            bad = json.loads(static_raw)
+            cfg = bad["configuration"]
+            if mutation == "missing":
+                del cfg["h10_stage_c4d_additions"]
+            elif mutation == "empty":
+                cfg["h10_stage_c4d_additions"].clear()
+            elif mutation == "extra":
+                cfg["h10_stage_c4d_additions"].append(["include/foreign.hpp", "header"])
+            elif mutation == "wrong-kind":
+                cfg["h10_stage_c4d_additions"][0][1] = "potential-TU"
+            else:
+                bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v16"
+                del cfg["h10_stage_c4d_additions"]
+
+            def forbidden_reader(*args):
+                raise AssertionError("malformed authority reached selected body reader")
+
+            observer.held_body = forbidden_reader
+            try:
+                observer.selected_bodies(material_gate, material_gate.canonical_json(bad), sentinel)
+            except ValueError:
+                refused += 1
+            else:
+                raise AssertionError("admitted malformed C4d material authority")
+        try:
+            exercise(static_raw, current["material"], 520, omit=sorted(paths)[-1])
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted missing held C4d body")
+    finally:
+        observer.held_body = saved_reader
+    need(refused == 6 and observer.held_body is saved_reader)
+    print("CLANG_FS_CURRENT_MATERIAL_BODY_GUARD_PURE state=PASS current=520 historical_v16=513 "
+          "positive=2 refused=6 physical=NO git=NO scanner=NO")
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -1240,6 +1321,7 @@ def main():
     raw = policy.read_bytes()
     gate.load_policy(raw)
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)
+    observer_body_controls(observer, material_gate, static_raw)
     obs, first_receipt = observer.prepare_initial(
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     doc = synthetic_controls(gate, raw, static_raw, obs, material_gate)
