@@ -282,11 +282,12 @@ inline bool guest_observe(HANDLE h,std::wstring_view guid_path,GuestStamp& out)n
   s.created=basic.CreationTime.QuadPart;s.write=basic.LastWriteTime.QuadPart;
   s.change=basic.ChangeTime.QuadPart;s.attrs=basic.FileAttributes;out=s;return true;
 }
-inline bool fixed_letter(std::wstring_view volume)noexcept {
+inline bool fixed_letter(std::wstring_view volume,
+                         FixedCarrierLocalRoot selected=FixedCarrierLocalRoot::fixture())noexcept {
   std::array<wchar_t,64> name{};std::array<wchar_t,1024> target{};
-  const auto n=QueryDosDeviceW(L"R:",target.data(),static_cast<DWORD>(target.size()));
-  if(GetDriveTypeW(L"R:\\")!=DRIVE_FIXED||
-      !GetVolumeNameForVolumeMountPointW(L"R:\\",name.data(),static_cast<DWORD>(name.size())))return false;
+  const auto n=QueryDosDeviceW(selected.dos(),target.data(),static_cast<DWORD>(target.size()));
+  if(GetDriveTypeW(selected.root())!=DRIVE_FIXED||
+      !GetVolumeNameForVolumeMountPointW(selected.root(),name.data(),static_cast<DWORD>(name.size())))return false;
   const auto end=std::ranges::find(name,L'\0');
   return end!=name.end()&&a::ordinal(std::wstring_view(name.data(),static_cast<std::size_t>(end-name.begin())),volume)&&
     n>2&&n<target.size()&&target[n-1]==L'\0'&&target[n-2]==L'\0'&&
@@ -294,17 +295,17 @@ inline bool fixed_letter(std::wstring_view volume)noexcept {
 }
 // Independent supervisor observation of the same three current bridge
 // absence predicates. Never remove a foreign or unexpected mapping.
-inline bool fixed_letter_absent()noexcept {
+inline bool fixed_letter_absent(FixedCarrierLocalRoot selected=FixedCarrierLocalRoot::fixture())noexcept {
   std::array<wchar_t,1024> target{};std::array<wchar_t,128> volume{};
   SetLastError(ERROR_SUCCESS);
-  const auto n=QueryDosDeviceW(L"R:",target.data(),static_cast<DWORD>(target.size()));
+  const auto n=QueryDosDeviceW(selected.dos(),target.data(),static_cast<DWORD>(target.size()));
   const auto dos_error=n?ERROR_SUCCESS:GetLastError();
   SetLastError(ERROR_SUCCESS);
-  const auto named=GetVolumeNameForVolumeMountPointW(L"R:\\",volume.data(),static_cast<DWORD>(volume.size()))!=FALSE;
+  const auto named=GetVolumeNameForVolumeMountPointW(selected.root(),volume.data(),static_cast<DWORD>(volume.size()))!=FALSE;
   const auto volume_error=named?ERROR_SUCCESS:GetLastError();
   return !n&&dos_error==ERROR_FILE_NOT_FOUND&&!named&&
       (volume_error==ERROR_FILE_NOT_FOUND||volume_error==ERROR_PATH_NOT_FOUND)&&
-      GetDriveTypeW(L"R:\\")==DRIVE_NO_ROOT_DIR;
+      GetDriveTypeW(selected.root())==DRIVE_NO_ROOT_DIR;
 }
 inline bool guest_read(HANDLE h,std::wstring_view exact_path,const GuestStamp& expected,
                        bool after,const Deadline& limit,std::uint64_t& calls)noexcept {
@@ -326,16 +327,17 @@ struct GuestProof {
   a::Identity identity{};
   std::uint64_t reads=0,writes=0,flushes=0;
 };
-// Stock preprobe (no expected id), worker GUID read, or parent's exact R
-// write. The original seed guest identity is separately obtained while
+// Stock preprobe (no expected id), worker GUID read, or parent's exact
+// admitted local-root write. The original seed guest identity is separately obtained while
 // attached and then pinned into trusted authority. One OPEN_EXISTING and
 // one explicit known close. A mismatch never authorizes a successor.
 inline std::optional<GuestProof> guest(std::wstring_view volume,bool letter,bool change,
-    bool after,const a::Identity* expected,const Deadline& limit) {
+    bool after,const a::Identity* expected,const Deadline& limit,
+    FixedCarrierLocalRoot selected=FixedCarrierLocalRoot::fixture()) {
   if(volume.size()!=49||!volume.starts_with(L"\\\\?\\Volume{")||!volume.ends_with(L"}\\")||
-     (change&&(!letter||after||!expected))||(letter&&!fixed_letter(volume))||!limit.live())return {};
+     (change&&(!letter||after||!expected))||(letter&&!fixed_letter(volume,selected))||!limit.live())return {};
   const auto wanted=std::wstring(volume)+std::wstring(guest_name);
-  const auto path=letter?L"R:\\"+std::wstring(guest_name):wanted;
+  const auto path=letter?std::wstring(selected.root())+std::wstring(guest_name):wanted;
   a::ExplicitHandle file;
   if(!file.take(CreateFileW(path.c_str(),GENERIC_READ|(change?GENERIC_WRITE:0),FILE_SHARE_READ,
       nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT|(change?FILE_FLAG_WRITE_THROUGH:0),nullptr))||
@@ -347,14 +349,14 @@ inline std::optional<GuestProof> guest(std::wstring_view volume,bool letter,bool
   if(change){
     std::array<std::byte,guest_patch_bytes> bytes{};
     for(std::size_t i=0;i<bytes.size();++i)bytes[i]=guest_byte(guest_patch_at+i,true);
-    if(!fixed_letter(volume)||!guest_observe(file.get(),wanted,post)||post!=pre||
+    if(!fixed_letter(volume,selected)||!guest_observe(file.get(),wanted,post)||post!=pre||
        !write_at(file.get(),guest_patch_at,bytes,limit,proof.writes)||
        !FlushFileBuffers(file.get())||!limit.live())return {};
     ++proof.flushes;
     if(!guest_observe(file.get(),wanted,post)||post.id!=pre.id||post.created!=pre.created||
-       !guest_read(file.get(),wanted,post,true,limit,proof.reads)||!fixed_letter(volume))return {};
+       !guest_read(file.get(),wanted,post,true,limit,proof.reads)||!fixed_letter(volume,selected))return {};
   }
-  if(!file.close()||!limit.live()||(letter&&!fixed_letter(volume)))return {};
+  if(!file.close()||!limit.live()||(letter&&!fixed_letter(volume,selected)))return {};
   return proof;
 }
 inline bool stock_dokan()noexcept {

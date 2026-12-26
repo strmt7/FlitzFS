@@ -42,7 +42,11 @@ namespace c=h10_b2;
 namespace w=worker_transport;
 namespace fs=std::filesystem;
 constexpr int hold=78;
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+constexpr std::wstring_view parent_role=L"--h10-stage-c3";
+constexpr std::wstring_view child_role=L"--h10-stage-c3-worker";
+constexpr auto carrier_leaf=L"backing.flfc";
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
 namespace c1=h10_c1;
 constexpr std::wstring_view parent_role=L"--h10-stage-c1";
 constexpr std::wstring_view child_role=L"--h10-stage-c1-worker";
@@ -52,8 +56,13 @@ constexpr std::wstring_view parent_role=L"--h10-stage-b2";
 constexpr std::wstring_view child_role=L"--h10-stage-b2-child";
 constexpr auto carrier_leaf=L"backing.bin";
 #endif
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+constexpr std::wstring_view controls_role=L"--h10-stage-c3-controls";
+constexpr std::wstring_view stock_role=L"--h10-c3-stock-guest-id";
+#else
 constexpr std::wstring_view controls_role=L"--h10-stage-b2-controls";
 constexpr std::wstring_view stock_role=L"--h10-b2-stock-guest-id";
+#endif
 const char* parent_phase="host";
 enum class ChildCut:unsigned {
   context=1,handles,image,hello,authority,adopt,provider,namespace_ready,attach,bind,letter,
@@ -64,7 +73,9 @@ int child_hold()noexcept{return static_cast<int>(80U+static_cast<unsigned>(child
 bool host(){
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"ARM64";
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml@refs/heads/main";
 #elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml@refs/heads/main";
@@ -73,7 +84,9 @@ bool host(){
 #endif
 #elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"X64";
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c3-x64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-x64.yml@refs/heads/main";
 #elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c1-x64.yml@refs/heads/main";
@@ -83,7 +96,9 @@ bool host(){
 #else
 #error Stage B2 requires native Windows x64 or ARM64, not ARM64EC
 #endif
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  constexpr auto suite=L"c3";
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto suite=L"c2";
 #elif defined(FLITZFS_H10_C1_CONTROLLER)
   constexpr auto suite=L"c1";
@@ -105,7 +120,13 @@ bool host(){
     equal(L"FLITZ_PUBLIC_REPO",L"false")&&equal(L"FLITZ_P0_SUITE",suite)&&sizeof(void*)==8;
 }
 bool fixed_stage(const fs::path& stage,const fs::path& root) {
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(_M_ARM64)
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c3-arm64-";
+#else
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c3-x64-";
+#endif
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
 #if defined(_M_ARM64)
   constexpr std::wstring_view prefix=L"flitz-p0-h10-c2-arm64-";
 #else
@@ -130,8 +151,58 @@ bool fixed_stage(const fs::path& stage,const fs::path& root) {
       std::ranges::all_of(std::wstring_view(leaf).substr(prefix.size()),[](wchar_t x){
           return (x>=L'0'&&x<=L'9')||(x>=L'a'&&x<=L'f');});
 }
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+std::optional<FixedCarrierLocalRoot> fixture_root(std::uint8_t wire)noexcept {
+  if(wire!=c::fixture_selected_root)return {};
+  const std::array chars{static_cast<wchar_t>(wire),L':',L'\\'};
+  return FixedCarrierLocalRoot::parse(std::wstring_view(chars.data(),chars.size()));
+}
+// Hold each ordinary ancestor above RUNNER_TEMP without delete sharing.
+// RUNNER_TEMP and the exact stage itself have their own distinct held
+// Directory owners below. No arbitrary concurrent administrator claim.
+class HeldAncestors final {
+ public:
+  bool open(const fs::path& root){
+    if(entered_)return false;
+    entered_=true;
+    if(!a::ordinary_local(root))return false;
+    auto path=root.root_path();
+    if(path==root||!one(path))return false;
+    for(const auto& part:root.relative_path()){
+      path/=part;
+      if(path==root)break;
+      if(!one(path))return false;
+    }
+    complete_=path==root;
+    return repeat();
+  }
+  bool repeat()const {
+    if(!complete_||closing_||!count_)return false;
+    for(std::size_t i=0;i<count_;++i)if(!owners_[i].repeat())return false;
+    return true;
+  }
+  bool close(){
+    if(!repeat())return false;
+    closing_=true;
+    for(auto count=count_;count;--count)if(!owners_[count-1].close())return false;
+    return true;
+  }
+ private:
+  bool one(const fs::path& path){
+    if(count_==owners_.size()||!owners_[count_].open(path))return false;
+    ++count_;return true;
+  }
+  std::array<a::Directory,32> owners_{};
+  std::size_t count_=0;
+  bool entered_=false,complete_=false,closing_=false;
+};
+#endif
 bool fixed_paths(const c::Envelope& admission,const fs::path& root) {
   const fs::path stage(admission.stage_path),backing(admission.backing_path);
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  const auto selected=fixture_root(admission.selected_root);
+  if(!selected||!selected->distinct_path(stage.native())||!selected->distinct_path(backing.native()))return false;
+#endif
   return fixed_stage(stage,root)&&a::ordinary_local(backing)&&backing==stage/carrier_leaf;
 }
 bool live_peer(HANDLE h,w::Birth expected)noexcept {
@@ -288,6 +359,10 @@ int child(int argc,wchar_t** argv) {
       !a::page_exact(command_page,c::hello(*admitted,authority),w::Frame{},authority))return child_hold();
   const auto temp=a::environment(L"RUNNER_TEMP"),volume=c::volume_path(admitted->volume);
   if(!temp||!volume||!fixed_paths(*admitted,fs::path(*temp)))return child_hold();
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  const auto selected=fixture_root(admitted->selected_root);
+  if(!selected||!c::fixed_letter_absent(*selected))return child_hold();
+#endif
   a::Directory stage;ChildOwner ownership;
   auto inherited=handles[7];handles[7]=INVALID_HANDLE_VALUE;
   child_cut=ChildCut::adopt;
@@ -304,8 +379,14 @@ int child(int argc,wchar_t** argv) {
   if(!c::stock_dokan())return child_hold();
   const auto start_privilege=fixed_carrier_manage_volume_privilege();
   if(!start_privilege.observed)return child_hold(); // query only; no privilege adjustment
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  ownership.bridge=std::make_unique<FixedCarrierLocalBridge>(observed,admitted->seal.checkpoint.accepted,
+      c::limits,c::encoding,stage.path()/L"mount-rw",FixedCarrierLocalRole::rw,*selected,
+      fs::path(admitted->backing_path));
+#else
   ownership.bridge=std::make_unique<FixedCarrierLocalBridge>(observed,admitted->seal.checkpoint.accepted,
       c::limits,c::encoding,stage.path()/L"mount-rw",FixedCarrierLocalRole::rw);
+#endif
   auto& bridge=*ownership.bridge;
   bridge.start_provider();
   if(!deadline.live())return child_hold();
@@ -442,7 +523,8 @@ struct ExportProof {
 };
 std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& seed,
     const std::shared_ptr<c::HeldRead>& cold,a::Directory& stage,const c::Envelope& observed,
-    const c::ColdComparison& compared,const std::wstring& volume,const c::Deadline& limit) {
+    const c::ColdComparison& compared,const std::wstring& volume,const c::Deadline& limit,
+    FixedCarrierLocalRoot selected=FixedCarrierLocalRoot::fixture()) {
   const auto dir=stage.path()/L"cold-export";
   const auto path=dir/L"carrier.vhd";
   if(!a::ordinary_local(dir)||!a::ordinary_local(path)||!stage.repeat()||!a::absent(dir)||
@@ -493,7 +575,7 @@ std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& s
   if(!target_cold||target_cold.use_count()!=1||!seed->repeat()||!cold->repeat()||!parent.repeat())return {};
   const auto pre=c::observe_whole(target_cold,true);
   if(!pre||pre->raw_blake3!=compared.logical||pre->sha256!=compared.sha256||
-      pre->footer!=accepted.trailer||!target_cold->close()||!c::fixed_letter_absent()||!limit.live())return {};
+      pre->footer!=accepted.trailer||!target_cold->close()||!c::fixed_letter_absent(selected)||!limit.live())return {};
   proof.raw_pieces=pre->pieces;target_cold.reset();
   // Independently cold verified ordinary raw copy only. Neither original
   // seed nor compressed backing is attached or selected. One read-only
@@ -505,7 +587,7 @@ std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& s
   native.connection->open();native.connection->attach();
   if(native.connection->state()!=FixedVhdState::attached||!limit.live())return {};
   native.connection->bind_ntfs(volume,observed.partition_at,observed.partition_bytes,L"FLITZP0");
-  if(native.connection->state()!=FixedVhdState::attached||!c::fixed_letter_absent()||!limit.live())return {};
+  if(native.connection->state()!=FixedVhdState::attached||!c::fixed_letter_absent(selected)||!limit.live())return {};
   parent_phase="read-only-export-guest";
   const auto proof_guest=c::guest(volume,false,false,true,&observed.guest,limit);
   if(!proof_guest||proof_guest->reads!=18||proof_guest->writes||proof_guest->flushes)return {};
@@ -522,7 +604,7 @@ std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& s
   if(!post||post->raw_blake3!=pre->raw_blake3||post->sha256!=pre->sha256||
       post->footer!=pre->footer||post->pieces!=pre->pieces||!check->close()||
       !parent.repeat()||!parent.close()||!stage.repeat()||!seed->repeat()||!cold->repeat()||
-      !c::fixed_letter_absent())return {};
+      !c::fixed_letter_absent(selected))return {};
   return proof;
 }
 int parent(int argc,wchar_t** argv
@@ -533,7 +615,17 @@ int parent(int argc,wchar_t** argv
 #if defined(FLITZFS_H10_C1_CONTROLLER)
   if(!controller_gate)return hold;
 #endif
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(argc!=9||!host())return hold;
+  const auto selected_arg=std::wstring_view(argv[8]);
+  if(selected_arg.size()!=1||selected_arg[0]!=static_cast<wchar_t>(c::fixture_selected_root))return hold;
+  const auto selected=fixture_root(static_cast<std::uint8_t>(selected_arg[0]));
+  if(!selected)return hold;
+  const auto selected_root=*selected;
+#else
   if(argc!=8||!host())return hold;
+  const auto selected_root=FixedCarrierLocalRoot::fixture();
+#endif
   parent_phase="stage-admission";
   // A separate cooperative preparation/cold deadline is allowed; the
   // resident worker has one absolute lifecycle deadline, never reset at
@@ -552,6 +644,12 @@ int parent(int argc,wchar_t** argv
       !a::ordinary_local(seed_path))return hold;
   const auto volume=c::volume_path(*volume_id);
   if(!volume)return hold;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(!selected_root.distinct_path(path.native())||!selected_root.distinct_path(backing_path.native())||
+      !c::fixed_letter_absent(selected_root))return hold;
+  HeldAncestors ancestry;
+  if(!ancestry.open(fs::path(*temp)))return hold;
+#endif
   a::Directory root,stage;
   c::HeldExecutable image;
   w::Attempt attempt{};
@@ -590,8 +688,32 @@ int parent(int argc,wchar_t** argv
   HANDLE extracted=INVALID_HANDLE_VALUE;
   TransferOutputSeal initial{};
   const TransferCheckpoint checkpoint{admitted.accepted,initial_seed->raw_blake3,c::capacity};
-  if(!transfer_owner.extract(output,backing_path,checkpoint,extracted,initial)||output||
-      transfer_owner.state()!=TransferOutputState::transferred||extracted==INVALID_HANDLE_VALUE||
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  // Seed the synthetic disposable carrier once, close its exact healthy
+  // creator file object, then treat it as an EXISTING admitted carrier.
+  // Never claim uninterrupted same-file-object continuity across the last
+  // close; the independently held stage and complete trusted closed seal
+  // are the authority for the sole new OPEN_EXISTING share0 file object.
+  parent_phase="existing-creator-retire";
+  FixedCarrierOutputTransfer creator;
+  TransferOutputSeal closed{};
+  if(!ancestry.repeat()||!root.repeat()||!stage.repeat()||!source->repeat()||
+      !c::fixed_letter_absent(selected_root)||!preparation.live()||
+      !creator.retire_prepared(output,backing_path,checkpoint,closed)||output||
+      creator.state()!=TransferOutputState::retired||!closed.parent_closed||!closed.backing_closed||
+      !b::identity_match(stage.id(),closed.file.parent)||!ancestry.repeat()||
+      !root.repeat()||!stage.repeat()||!source->repeat()||!preparation.live())return hold;
+  parent_phase="existing-exclusive-reopen";
+  if(!c::fixed_letter_absent(selected_root)||
+      !transfer_owner.reopen_existing(backing_path,closed,extracted,initial)||
+      initial.file!=closed.file||initial.profile!=closed.profile||initial.raw!=closed.raw||
+      initial.checkpoint.logical!=closed.checkpoint.logical||
+      !ancestry.repeat()||!root.repeat()||!stage.repeat()||!source->repeat()||
+      !preparation.live())return hold;
+#else
+  if(!transfer_owner.extract(output,backing_path,checkpoint,extracted,initial))return hold;
+#endif
+  if(output||transfer_owner.state()!=TransferOutputState::transferred||extracted==INVALID_HANDLE_VALUE||
       !w::flag_exact(extracted,false)||!initial.parent_closed||initial.backing_closed||
       !b::identity_match(stage.id(),initial.file.parent)||!stage.repeat()||!root.repeat())return hold;
   a::ExplicitHandle local;a::Stamp before{};
@@ -606,6 +728,9 @@ int parent(int argc,wchar_t** argv
   authority_value.volume=*volume_id;authority_value.guest=*guest;
   authority_value.guest_before=c::guest_initial_sha;authority_value.guest_after=c::guest_final_sha;
   authority_value.seed_sha=*seed_sha;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  authority_value.selected_root=static_cast<std::uint8_t>(selected_root.letter());
+#endif
   const auto authority=c::encode(authority_value);
   if(!authority||!fixed_paths(authority_value,root.path())||!preparation.live())return hold;
   parent_phase="child-command-section";
@@ -691,6 +816,9 @@ int parent(int argc,wchar_t** argv
   parent_phase="parent-backing-retirement";
   if(!local.close()||!inherited_backing.close()||!stage.repeat()||!root.repeat()||
       !image.repeat()||!source->repeat()||!live_peer(process.get(),*worker)||!lifecycle.live())return hold;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(!ancestry.repeat()||!c::fixed_letter_absent(selected_root))return hold;
+#endif
   parent_phase="hello-ready";
   const auto hello=c::hello(authority_value,*authority),ready=c::ready(authority_value,*authority,*worker);
   if(!w::nonzero(hello)||!w::nonzero(ready)||!commands.side(*authority)||
@@ -712,17 +840,22 @@ int parent(int argc,wchar_t** argv
   parent_phase="controller-ready-patch-gate";
   if(!controller_gate->ready_for_patch(*volume,lifecycle)||!lifecycle.live())return hold;
 #endif
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(!ancestry.repeat()||!root.repeat()||!stage.repeat()||!c::fixed_letter(*volume,selected_root))return hold;
+  parent_phase="actual-local-selected-guest-write";
+#else
   parent_phase="actual-local-r-guest-write";
+#endif
   // Exact existing file via the one held DRIVE_FIXED letter, not a path
   // fallback. Independently trusted volume/file identity and complete
   // before/after model; one actual authored patch, one actual flush, and
   // known guest close before a STOP can be written.
-  const auto changed=c::guest(*volume,true,true,false,&authority_value.guest,lifecycle);
+  const auto changed=c::guest(*volume,true,true,false,&authority_value.guest,lifecycle,selected_root);
   if(!changed||changed->reads!=36||changed->writes!=1||changed->flushes!=1||
       changed->identity!=authority_value.guest||!live_peer(process.get(),*worker)||
       !w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT)||
       !a::page_exact(receipts.snapshot(),ready,w::Frame{},c::Packet{})||!trace.empty()||
-      !source->repeat()||!stage.repeat()||!c::fixed_letter(*volume)||!lifecycle.live())return hold;
+      !source->repeat()||!stage.repeat()||!c::fixed_letter(*volume,selected_root)||!lifecycle.live())return hold;
 #if defined(FLITZFS_H10_C1_CONTROLLER)
   parent_phase="controller-patch-complete-stop-gate";
   if(!controller_gate->patched_wait_stop(lifecycle)||!lifecycle.live())return hold;
@@ -736,7 +869,10 @@ int parent(int argc,wchar_t** argv
   if(exit!=0){
     std::cout<<"H10_B2_CHILD_HOLD phase=after-stop natural_exit="<<exit<<std::endl;return hold;
   }
-  if(!w::wait_exact(terminal_event.get(),0,WAIT_OBJECT_0)||!c::fixed_letter_absent())return hold;
+  if(!w::wait_exact(terminal_event.get(),0,WAIT_OBJECT_0)||!c::fixed_letter_absent(selected_root))return hold;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(!ancestry.repeat())return hold;
+#endif
   parent_phase="terminal-and-independent-trace";
   const auto page=receipts.snapshot(),repeat=receipts.snapshot();
   const auto packet=a::bytes_at<sizeof(c::Packet)>(page,a::side_at);
@@ -768,7 +904,7 @@ int parent(int argc,wchar_t** argv
       compared->logical!=verified->seal.checkpoint.logical||!compared->changed||
       !source->repeat()||!cold->repeat()||!stage.repeat()||!root.repeat()||!cold_limit.live())return hold;
   parent_phase="free-detached-recovery-export";
-  const auto recovered=recovery_export(source,cold,stage,*verified,*compared,*volume,cold_limit);
+  const auto recovered=recovery_export(source,cold,stage,*verified,*compared,*volume,cold_limit,selected_root);
   if(!recovered||cold.use_count()!=1||!source->repeat()||!cold->repeat()||!stage.repeat()||
       !root.repeat()||!cold_limit.live())return hold;
   parent_phase="final-retained-source";
@@ -783,6 +919,9 @@ int parent(int argc,wchar_t** argv
       !begin.close()||!ready_event.close()||!stop_event.close()||!terminal_event.close()||
       !process.close()||!image.repeat()||!image.close()||!stage.close()||!root.close())return hold;
   cold.reset();source.reset();
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  if(!c::fixed_letter_absent(selected_root)||!ancestry.close()||!cold_limit.live())return hold;
+#endif
   parent_phase="complete";
   const auto& t=trace_result->meta;
 #if defined(FLITZFS_H10_C1_CONTROLLER)
@@ -794,11 +933,21 @@ int parent(int argc,wchar_t** argv
   report<<"FLITZ_H10_STAGE_B2 state=PASS synthetic_only=YES seed_retained=YES seed_bytes="<<c::logical_extent<<
       " seed_read_calls="<<seed_calls<<" seed_read_bytes="<<seed_total<<
       " inherited=9 share_conflict=1 provider_alias_refusal=1 trace_rights_denials=3 natural_worker_exit=0"
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+      " local_drive="<<static_cast<char>(selected_root.letter())<<
+      " drive_type=FIXED exact_volume=YES exact_guest=YES parent_reads="<<changed->reads<<
+#else
       " local_drive=R drive_type=FIXED exact_volume=YES exact_guest=YES parent_reads="<<changed->reads<<
+#endif
       " patch_at="<<c::guest_patch_at<<" patch_bytes="<<c::guest_patch_bytes<<
       " parent_write_calls="<<changed->writes<<" parent_flush="<<changed->flushes<<
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+      " letter_removed=YES independent_root_absence=YES native_retired=YES provider_retired=YES carrier_closed=YES bridge_parent_closed=YES"
+      " known_backing_closes=5 observed_checkpoint=EXACT independent_cold=YES trace_rows="<<trace_result->operations<<
+#else
       " letter_removed=YES independent_r_absence=YES native_retired=YES provider_retired=YES carrier_closed=YES bridge_parent_closed=YES"
       " known_backing_closes=4 observed_checkpoint=EXACT independent_cold=YES trace_rows="<<trace_result->operations<<
+#endif
       " audit_rows="<<trace_result->audits<<" ready_rows="<<t.ready_rows<<" stop_rows="<<t.stop_rows<<
       " nonempty_writes="<<trace_result->nonempty_writes<<" sequence_delta="<<last.sequence-first.sequence<<
       " generation_delta="<<last.generation-first.generation<<" named_before="<<t.named_before<<
@@ -814,6 +963,14 @@ int parent(int argc,wchar_t** argv
       " final_raw_blake3="<<hex(compared->raw)<<" final_logical_blake3="<<hex(compared->logical)<<
       " export_sha256="<<hex(compared->sha256)<<" guest_sha256="<<hex(c::guest_final_sha)<<
       " backing_delete=NO provider=STOCK_DOKAN mount=LOCAL product=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  report<<"FLITZ_H10_STAGE_C3 state=PASS synthetic_only=YES existing_healthy=YES creator_backing_closed=YES"
+      " reopen_existing=YES reopen_no_create=YES reopen_share0=YES reopened_new_object=YES pre_read_identity=EXACT"
+      " raw_logical_match=YES selected_root="<<static_cast<char>(selected_root.letter())<<
+      " wire_root=EXACT backing_root_distinct=YES stage_root_distinct=YES local_drive=FIXED exact_guid=YES"
+      " own_removal=YES independent_absence=YES known_backing_closes=5 cold=YES free_export=YES retired=YES"
+      " product=NO owner_data=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
+#endif
 #if defined(FLITZFS_H10_C1_CONTROLLER)
   parent_phase="controller-supervisor-terminal";
   if(!controller_gate->complete(rendered.str()))return hold;
@@ -853,7 +1010,7 @@ int controls() {
   unsigned malformed=0;
   for(auto off:std::array<std::size_t,15>{0,8,16,20,44,189,857,872,2152,2156,2192,2200,3807,c::digest_at,3839}){
     auto bad=*packet;bad[off]^=std::byte{1};
-    if(off<c::digest_at)a::copy_bytes(bad,c::digest_at,c::sha_domain("FLTZ-H10-STAGE-B2-AUTHORITY-v1",
+    if(off<c::digest_at)a::copy_bytes(bad,c::digest_at,c::sha_domain(c::authority_domain,
       std::span<const std::byte>(bad).first(c::digest_at)));
     if(c::decode(bad))return hold;
     ++malformed;
@@ -914,8 +1071,71 @@ int controls() {
   }
   const auto trace_refusals=c::trace_controls();
   if(malformed!=15||mismatched!=25||early!=3||trace_refusals!=64)return hold;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  unsigned roots=0,malformed_roots=0,path_refusals=0,wire_refusals=0,owner_refusals=0;
+  for(wchar_t drive=L'D';drive<=L'Z';++drive){
+    const std::array chars{drive,L':',L'\\'};
+    const auto selected=FixedCarrierLocalRoot::parse(std::wstring_view(chars.data(),chars.size()));
+    if(!selected||selected->letter()!=drive||
+        std::wstring_view(selected->dos())!=std::wstring_view(chars.data(),2)||
+        std::wstring_view(selected->root())!=std::wstring_view(chars.data(),3))return hold;
+    ++roots;
+  }
+  constexpr std::array<std::wstring_view,9> refused_roots{
+      L"",L"C:\\",L"r:\\",L"R:",L"R:/",L"R:\\\\",L"R:\\file",L"\\\\host\\share",L"U:\\.."};
+  for(auto value:refused_roots){
+    if(FixedCarrierLocalRoot::parse(value))return hold;
+    ++malformed_roots;
+  }
+  const auto fixed=FixedCarrierLocalRoot::fixture();
+  if(!fixed.distinct_path(L"C:\\stage")||!fixed.distinct_path(L"c:\\stage")||
+      !fixed.distinct_path(L"U:\\stage"))return hold;
+  const std::array<wchar_t,8> nul_path{L'C',L':',L'\\',L'a',L'\0',L'b',L'c',L'd'};
+  std::array<wchar_t,511> long_path{};long_path.fill(L'a');
+  long_path[0]=L'C';long_path[1]=L':';long_path[2]=L'\\';
+  const std::array<std::wstring_view,7> refused_paths{
+      L"R:\\stage",L"r:\\stage",L"R:\\",L"\\\\host\\share",L"relative",
+      std::wstring_view(nul_path.data(),nul_path.size()),std::wstring_view(long_path.data(),long_path.size())};
+  for(auto path:refused_paths){
+    if(fixed.distinct_path(path))return hold;
+    ++path_refusals;
+  }
+  auto invalid=initial;invalid.selected_root=static_cast<std::uint8_t>('X');
+  if(c::encode(invalid))return hold;
+  ++wire_refusals;
+  auto bad_root=*packet;a::write_le(bad_root,c::selected_root_at,1,invalid.selected_root);
+  a::copy_bytes(bad_root,c::digest_at,c::sha_domain(c::authority_domain,
+      std::span<const std::byte>(bad_root).first(c::digest_at)));
+  if(c::decode(bad_root))return hold;
+  ++wire_refusals;
+  auto changed_root=report;
+  changed_root.selected_root=static_cast<std::uint8_t>(report.selected_root=='R'?'U':'R');
+  if(!c::encode(changed_root)||c::same_authority(initial,changed_root)||
+      c::final_matches(changed_root,initial,*packet,worker,trace))return hold;
+  ++wire_refusals;
+  // Pure precondition and sticky no-successor controls: no path open,
+  // native I/O, backing creation, provider or local mapping.
+  std::shared_ptr<StoreByteIo> none;
+  FixedCarrierOutputTransfer creator,existing;
+  TransferOutputSeal unused{};HANDLE output=INVALID_HANDLE_VALUE;
+  if(creator.retire_prepared(none,{},seal.checkpoint,unused)||
+      creator.state()!=TransferOutputState::unknown)return hold;
+  ++owner_refusals;
+  if(creator.retire_prepared(none,{},seal.checkpoint,unused))return hold;
+  ++owner_refusals;
+  if(existing.reopen_existing({},seal,output,unused)||
+      existing.state()!=TransferOutputState::unknown||output!=INVALID_HANDLE_VALUE)return hold;
+  ++owner_refusals;
+  if(existing.reopen_existing({},seal,output,unused)||output!=INVALID_HANDLE_VALUE)return hold;
+  ++owner_refusals;
+  if(roots!=23||malformed_roots!=9||path_refusals!=7||wire_refusals!=3||owner_refusals!=4)return hold;
+#endif
   std::cout<<"FLITZ_H10_B2_CONTROLS state=PASS envelope_refusals=15 terminal_refusals=25 early_occupancy=3"
     " trace_refusals=64 trace_union=3 guest_sha_kat=2 synthetic_only=YES provider=NO mount=NO"<<std::endl;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  std::cout<<"FLITZ_H10_C3_CONTROLS state=PASS roots=23 malformed_roots=9 path_refusals=7"
+    " wire_refusals=3 owner_refusals=4 synthetic_only=YES provider=NO mount=NO"<<std::endl;
+#endif
   return 0;
 }
 #if defined(FLITZFS_H10_C1_CONTROLLER)

@@ -56,6 +56,37 @@ struct Deadline {
 using Packet=std::array<std::byte,w::section_bytes-2*w::frame_bytes>;
 constexpr std::size_t digest_at=sizeof(Packet)-32,authority_join_at=880,paths_at=960;
 static_assert(sizeof(Packet)==3840&&digest_at==3808&&2192+8<digest_at);
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C2_APP_PROBE)
+#error C3 is a distinct standalone engineering route
+#endif
+static_assert(FLITZFS_H10_C3_EXISTING_ROOT==1);
+constexpr std::size_t selected_root_at=2208;
+static_assert(selected_root_at>2192+8&&selected_root_at+1<digest_at);
+constexpr std::uint32_t packet_version=2;
+constexpr std::string_view packet_magic="FLTZHTC3";
+constexpr std::string_view authority_domain="FLTZ-H10-STAGE-C3-AUTHORITY-v1";
+constexpr std::string_view response_domain="FLTZ-H10-STAGE-C3-RESPONSE-v1";
+constexpr std::string_view ready_domain="FLTZ-H10-STAGE-C3-READY-v1";
+constexpr std::string_view stop_domain="FLTZ-H10-STAGE-C3-STOP-v1";
+constexpr std::string_view terminal_domain="FLTZ-H10-STAGE-C3-TERMINAL-v1";
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+constexpr std::uint8_t fixture_selected_root='U';
+#elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+constexpr std::uint8_t fixture_selected_root='R';
+#else
+#error C3 requires native x64 or ARM64
+#endif
+constexpr bool wire_root_admitted(std::uint8_t root)noexcept{return root=='R'||root=='U';}
+#else
+constexpr std::uint32_t packet_version=1;
+constexpr std::string_view packet_magic="FLTZHTB2";
+constexpr std::string_view authority_domain="FLTZ-H10-STAGE-B2-AUTHORITY-v1";
+constexpr std::string_view response_domain="FLTZ-H10-STAGE-B2-RESPONSE-v1";
+constexpr std::string_view ready_domain="FLTZ-H10-STAGE-B2-READY-v1";
+constexpr std::string_view stop_domain="FLTZ-H10-STAGE-B2-STOP-v1";
+constexpr std::string_view terminal_domain="FLTZ-H10-STAGE-B2-TERMINAL-v1";
+#endif
 enum class Role:std::uint32_t {authority=4,terminal=5};
 struct Envelope {
   Role role=Role::authority;
@@ -72,6 +103,9 @@ struct Envelope {
   std::uint32_t trace_writes=0;
   Digest seed_sha{};
   std::uint64_t phases=0;
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  std::uint8_t selected_root=fixture_selected_root;
+#endif
 };
 inline a::Id pack_guid(const GUID& v)noexcept {
   a::Id out{};
@@ -96,7 +130,11 @@ inline std::optional<std::wstring> volume_path(const a::Id& id) {
 }
 inline bool geometry_valid(const Envelope& value)noexcept {
   const auto terminal=value.role==Role::terminal;
-  return w::nonzero(value.disk)&&w::nonzero(value.volume)&&value.disk!=value.volume&&
+  return
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+    wire_root_admitted(value.selected_root)&&
+#endif
+    w::nonzero(value.disk)&&w::nonzero(value.volume)&&value.disk!=value.volume&&
     value.partition_at&&value.partition_at%512==0&&value.partition_at<image_data&&
     value.partition_bytes&&value.partition_bytes%512==0&&value.partition_bytes<=image_data-value.partition_at&&
     value.guest.valid()&&value.guest_before==guest_initial_sha&&value.guest_after==guest_final_sha&&
@@ -145,9 +183,8 @@ inline std::optional<Packet> encode(const Envelope& value)noexcept {
       !seal_admitted(s,value.role)||!a::valid_text(value.backing_path)||!a::valid_text(value.stage_path)||!geometry_valid(value)||
       w::nonzero(value.initial_authority)!=(value.role==Role::terminal))return {};
   Packet p{};
-  constexpr std::string_view magic="FLTZHTB2";
-  for(std::size_t i=0;i<magic.size();++i)p[i]=static_cast<std::byte>(magic[i]);
-  a::write_le(p,8,4,1);a::write_le(p,12,4,static_cast<std::uint32_t>(value.role));
+  for(std::size_t i=0;i<packet_magic.size();++i)p[i]=static_cast<std::byte>(packet_magic[i]);
+  a::write_le(p,8,4,packet_version);a::write_le(p,12,4,static_cast<std::uint32_t>(value.role));
   a::write_le(p,16,4,p.size());a::copy_bytes(p,24,value.attempt);
   a::write_le(p,40,4,value.peer.pid);a::write_le(p,48,8,value.peer.creation);
   a::write_le(p,56,8,s.file.identity.volume);a::copy_bytes(p,64,s.file.identity.file);
@@ -180,14 +217,17 @@ inline std::optional<Packet> encode(const Envelope& value)noexcept {
   a::copy_bytes(p,2056,value.guest_before);a::copy_bytes(p,2088,value.guest_after);
   a::copy_bytes(p,2120,value.trace);a::write_le(p,2152,4,value.trace_writes);
   a::copy_bytes(p,2160,value.seed_sha);a::write_le(p,2192,8,value.phases);
-  const auto d=sha_domain(value.role==Role::authority?"FLTZ-H10-STAGE-B2-AUTHORITY-v1":"FLTZ-H10-STAGE-B2-RESPONSE-v1",
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  a::write_le(p,selected_root_at,1,value.selected_root);
+#endif
+  const auto d=sha_domain(value.role==Role::authority?authority_domain:response_domain,
       std::span<const std::byte>(p).first(digest_at));
   if(!w::nonzero(d))return {};
   a::copy_bytes(p,digest_at,d);return p;
 }
 inline std::optional<Envelope> decode(const Packet& p) {
   const auto role=a::read_le(p,12,4);
-  if(a::read_le(p,8,4)!=1||a::read_le(p,16,4)!=p.size()||
+  if(a::read_le(p,8,4)!=packet_version||a::read_le(p,16,4)!=p.size()||
       (role!=static_cast<std::uint32_t>(Role::authority)&&role!=static_cast<std::uint32_t>(Role::terminal)))return {};
   auto backing=get_text(p,paths_at,a::read_le(p,872,4));
   auto stage=get_text(p,paths_at+512,a::read_le(p,876,4));
@@ -213,6 +253,9 @@ inline std::optional<Envelope> decode(const Packet& p) {
       a::bytes_at<16>(p,2016),{u(2032),a::bytes_at<16>(p,2040)},
       a::bytes_at<32>(p,2056),a::bytes_at<32>(p,2088),a::bytes_at<32>(p,2120),
       d(2152),a::bytes_at<32>(p,2160),u(2192)};
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+  result.selected_root=static_cast<std::uint8_t>(a::read_le(p,selected_root_at,1));
+#endif
   const auto exact=encode(result);
   if(!exact||*exact!=p)return {};
   return result;
@@ -222,20 +265,24 @@ inline w::Frame hello(const Envelope& a0,const Packet& p)noexcept{
   return w::frame(w::Kind::hello,a0.attempt,a0.peer,digest(p));
 }
 inline w::Frame ready(const Envelope& a0,const Packet& p,w::Birth worker)noexcept{
-  const auto d=sha_domain("FLTZ-H10-STAGE-B2-READY-v1",digest(p));
+  const auto d=sha_domain(ready_domain,digest(p));
   return w::nonzero(d)?w::frame(w::Kind::ready,a0.attempt,worker,d):w::Frame{};
 }
 inline w::Frame stop(const Envelope& a0,const Packet& p)noexcept{
-  const auto d=sha_domain("FLTZ-H10-STAGE-B2-STOP-v1",digest(p));
+  const auto d=sha_domain(stop_domain,digest(p));
   return w::nonzero(d)?w::frame(w::Kind::stop,a0.attempt,a0.peer,d):w::Frame{};
 }
 inline w::Frame terminal(const Envelope& a0,const Packet& p,w::Birth worker)noexcept{
-  const auto d=sha_domain("FLTZ-H10-STAGE-B2-TERMINAL-v1",p);
+  const auto d=sha_domain(terminal_domain,p);
   return w::nonzero(d)?w::frame(w::Kind::terminal,a0.attempt,worker,d):w::Frame{};
 }
 
 inline bool same_authority(const Envelope& x,const Envelope& y)noexcept {
-  return x.attempt==y.attempt&&x.backing_path==y.backing_path&&x.stage_path==y.stage_path&&
+  return
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+      x.selected_root==y.selected_root&&
+#endif
+      x.attempt==y.attempt&&x.backing_path==y.backing_path&&x.stage_path==y.stage_path&&
       x.disk==y.disk&&x.partition_at==y.partition_at&&x.partition_bytes==y.partition_bytes&&
       x.volume==y.volume&&x.guest==y.guest&&x.guest_before==y.guest_before&&
       x.guest_after==y.guest_after&&x.seed_sha==y.seed_sha;
@@ -337,7 +384,9 @@ class HeldExecutable final {
     const auto n=GetModuleFileNameW(nullptr,name.data(),static_cast<DWORD>(name.size()));
     if(!n||n>=name.size())return false;
     path_=fs::path(std::wstring_view(name.data(),n));
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+    constexpr auto expected_image=L"flitzfs_h10_local_bridge_stage_c3_fixture.exe";
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
     constexpr auto expected_image=L"flitzfs_volume_app.exe";
 #elif defined(FLITZFS_H10_C1_CONTROLLER)
     constexpr auto expected_image=L"flitzfs_h10_local_bridge_stage_c1_fixture.exe";

@@ -805,12 +805,42 @@ class Output final:public NativeVolumeRangeIo
       fail("transfer borrowed precondition");
     // No pathname file open. The parent pin is independently held, and the
     // supervisor's exact expected parent/file observation must match later.
+    prepare_transfer_parent(path);
+    prepare_transfer_handle(borrowed,path);
+  }
+  void prepare_transfer_existing(HANDLE& owner,const std::filesystem::path& path,
+                                 const TransferFileIdentity& expected_parent) {
+    if(!transfer_borrowed_||handle_!=INVALID_HANDLE_VALUE||owner!=INVALID_HANDLE_VALUE||
+        !transfer_contract_admitted(contract_)||!capacity_||capacity_>maximum_windows_file_bytes)
+      fail("transfer existing precondition");
+    // Pin and bind the independently expected ordinary fixed local parent
+    // BEFORE the sole pathname open. Resolve through its actual volume
+    // path, never a new drive choice or alternate file name.
+    prepare_transfer_parent(path);
+    FILE_ATTRIBUTE_TAG_INFO parent_attributes{};
+    constexpr DWORD nonlocal=FILE_ATTRIBUTE_OFFLINE|FILE_ATTRIBUTE_RECALL_ON_OPEN|
+        FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS|FILE_ATTRIBUTE_DEVICE|FILE_ATTRIBUTE_VIRTUAL;
+    if(transfer_identity(parent_pin_.handle)!=expected_parent||
+        !GetFileInformationByHandleEx(parent_pin_.handle,FileAttributeTagInfo,&parent_attributes,
+                                      sizeof(parent_attributes))||
+        !(parent_attributes.FileAttributes&FILE_ATTRIBUTE_DIRECTORY)||
+        (parent_attributes.FileAttributes&(FILE_ATTRIBUTE_REPARSE_POINT|nonlocal)))
+      fail("transfer existing parent identity and ordinary class");
+    const auto target=transfer_target(parent_pin_,path);
+    owner=CreateFileW(target.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_OVERLAPPED,nullptr);
+    if(!owner||owner==INVALID_HANDLE_VALUE)fail("transfer existing exclusive open");
+    prepare_transfer_handle(owner,path);
+  }
+  void prepare_transfer_parent(const std::filesystem::path& path) {
     path_policy(path);memory_headroom();parent_path_=path.parent_path();
     if(!path.is_absolute()||path.lexically_normal()!=path||GetDriveTypeW(path.root_path().c_str())!=DRIVE_FIXED)
       fail("transfer fixed ordinary path");
     pin_volume_directory(parent_pin_,path);
     if(parent_pin_.drive_type!=DRIVE_FIXED)fail("transfer fixed parent");
     admit_volume_space(parent_pin_.volume_root,0,volume_lifetime_);
+  }
+  void prepare_transfer_handle(HANDLE borrowed,const std::filesystem::path& path) {
     handle_=borrowed; // non-owning until commit_transfer_borrow()
     const auto stamp=transfer_stamp(handle_,parent_pin_,path);
     if(stamp.extent>capacity_)fail("transfer backing exceeds capacity");
@@ -987,6 +1017,19 @@ class TransferDigest final {
   blake3_hasher state_{};
 };
 
+bool transfer_closed_stamp_admitted(const TransferFileStamp& s)noexcept {
+  constexpr DWORD forbidden=FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|
+      FILE_ATTRIBUTE_COMPRESSED|FILE_ATTRIBUTE_ENCRYPTED|FILE_ATTRIBUTE_SPARSE_FILE|
+      FILE_ATTRIBUTE_READONLY|FILE_ATTRIBUTE_OFFLINE|FILE_ATTRIBUTE_RECALL_ON_OPEN|
+      FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS|FILE_ATTRIBUTE_DEVICE|FILE_ATTRIBUTE_VIRTUAL;
+  const auto identity=[](const TransferFileIdentity& id){
+    return id.volume&&std::ranges::any_of(id.file,[](std::byte value){return value!=std::byte{};});
+  };
+  return identity(s.identity)&&identity(s.parent)&&s.identity!=s.parent&&
+      s.identity.volume==s.parent.volume&&s.created>0&&s.written>0&&s.changed>0&&
+      s.extent&&s.extent<=FixedCarrierOutputTransfer::maximum_raw_bytes&&s.attributes&&
+      !(s.attributes&forbidden);
+}
 bool same_transfer_owner(const TransferOutputSeal& a,const TransferOutputSeal& b)noexcept {
   return a.file.identity==b.file.identity&&a.file.parent==b.file.parent&&
       a.file.created==b.file.created&&a.profile==b.profile&&transfer_contract_equal(a.contract,b.contract);
@@ -1084,6 +1127,7 @@ struct FixedCarrierOutputTransfer::Attempt {
   std::shared_ptr<Output> output;
   std::filesystem::path path;
   TransferOutputSeal initial{};
+  HANDLE reopened=INVALID_HANDLE_VALUE; // retained on an uncertain borrowed preparation
   bool provider_given=false;
 };
 FixedCarrierOutputTransfer::FixedCarrierOutputTransfer():attempt_(std::make_unique<Attempt>()){}
@@ -1115,6 +1159,63 @@ bool FixedCarrierOutputTransfer::extract(std::shared_ptr<StoreByteIo>& sole_outp
     receipt=checked;
     a.state=TransferOutputState::transferred;
     a.output.reset(); // backing extracted; both local events and parent retired
+    return true;
+  }catch(...){return false;}
+}
+bool FixedCarrierOutputTransfer::retire_prepared(std::shared_ptr<StoreByteIo>& sole_output,
+    const std::filesystem::path& path,const TransferCheckpoint& checkpoint,
+    TransferOutputSeal& receipt)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::fresh)return false;
+  a.state=TransferOutputState::unknown;
+  if(!sole_output||sole_output.use_count()!=1||!transfer_checkpoint_admitted(checkpoint))return false;
+  try {
+    a.path=path;
+    a.output=std::dynamic_pointer_cast<Output>(sole_output);
+    if(!a.output)return false;
+    sole_output.reset();
+    if(a.output.use_count()!=1)return false;
+    auto checked=verify_transfer_output(a.output,a.path,checkpoint);
+    if(a.output.use_count()!=1||!a.output->finish_transfer(nullptr,checked))return false;
+    receipt=checked;
+    a.state=TransferOutputState::retired;
+    a.output.reset();
+    return true;
+  }catch(...){return false;}
+}
+bool FixedCarrierOutputTransfer::reopen_existing(const std::filesystem::path& path,
+    const TransferOutputSeal& closed,HANDLE& outgoing,TransferOutputSeal& receipt)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::fresh)return false;
+  a.state=TransferOutputState::unknown;
+  if(outgoing!=INVALID_HANDLE_VALUE||!closed.parent_closed||!closed.backing_closed||
+      closed.event_closes<1||closed.event_closes>2||
+      !transfer_checkpoint_admitted(closed.checkpoint)||
+      !transfer_contract_admitted(closed.contract)||!transfer_digest_nonzero(closed.raw)||
+      !transfer_closed_stamp_admitted(closed.file)||
+      closed.raw_pieces!=(closed.file.extent/65536+(closed.file.extent%65536!=0))||
+      closed.logical_pieces!=(closed.checkpoint.accepted.data_bytes/FixedFileCarrier::seed_piece_bytes+
+          (closed.checkpoint.accepted.data_bytes%FixedFileCarrier::seed_piece_bytes!=0)+1)||
+      closed.read_calls<closed.raw_pieces||closed.read_calls>maximum_read_calls||
+      closed.read_bytes<closed.file.extent||closed.read_bytes>maximum_read_bytes)return false;
+  try {
+    a.path=path;
+    // Allocate before the exclusive ordinary OPEN_EXISTING. If an open or
+    // subsequent preparation is uncertain, this sole Attempt owns the
+    // parent and the raw newly opened handle; it must never retry or close
+    // an uncertain file object through a destructor.
+    a.output=std::make_shared<Output>(Output::TransferBorrowTag{},closed.contract,closed.checkpoint.capacity);
+    a.output->prepare_transfer_existing(a.reopened,a.path,closed.file.parent);
+    auto checked=verify_transfer_output(a.output,a.path,closed.checkpoint,&closed);
+    if(a.output.use_count()!=1||checked.file!=closed.file||checked.profile!=closed.profile||
+        !transfer_contract_equal(checked.contract,closed.contract)||checked.raw!=closed.raw)
+      return false;
+    a.output->commit_transfer_borrow(a.reopened);
+    if(a.reopened!=INVALID_HANDLE_VALUE||
+        !a.output->finish_transfer(&outgoing,checked))return false;
+    receipt=checked;
+    a.state=TransferOutputState::transferred;
+    a.output.reset();
     return true;
   }catch(...){return false;}
 }
