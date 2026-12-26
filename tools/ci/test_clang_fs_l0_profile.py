@@ -15,7 +15,7 @@ MATERIAL_PIN = (44967, "86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e
 OBSERVER_PIN = (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5")
 ENROLLMENT_PIN = (76790, "84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78")
 CALIBRATION_PIN = (41810, "b0cb7d132c0d17afc58f413ee7f920314c12a2fe779b350e090e0da216e2b5e7")
-CONFIGURE_PIN = (27467, "4d3fa40476fa01a30bb86d73e35374668bfe1c186e909a4281d2af5a241defbd")
+CONFIGURE_PIN = (29489, "26e7254f49ad90728e20ef14de7cc1e4910ce6e2155e1c6eee9396f4db6f9927")
 
 
 def need(ok):
@@ -1036,6 +1036,67 @@ def extended_selection_controls(configure):
         reject("extended-portable", "automatic-extended-portable", "push", bad)
     need(refused == 21 and receipt["result"]["roster"] == roster)
     print("CLANG_FS_EXTENDED_PORTABLE_MODE_PURE state=PASS positive=3 refused=21 configure=NO analysis=NO")
+
+    full_roster = [
+        [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"],
+        ["tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+        ["tools/ci/test_flitz_full_configured_sarif.py", "GATE_INPUT"],
+    ]
+    full_receipt = {"result": {
+        "subject": "CURRENT_NATIVE_ROUTE_ONLY", "decision": "PILOT",
+        "before": "d4564a8f5c00d312de0bfc2fadd919c204e63c78", "shape_changed": False,
+        "before_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
+        "current_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
+        "changed": 8, "selected": 8, "docs": 0, "roster": full_roster,
+    }}
+    jobs = tuple("automatic-extended-dashboard-" + str(i) for i in range(9))
+    merge = "automatic-extended-dashboard-merge"
+    need(configure.EXTENDED_DASHBOARD_JOBS == jobs and configure.EXTENDED_DASHBOARD_MERGE_JOB == merge)
+    for job in (*jobs, merge):
+        need(select("extended-dashboard", job, "push", full_receipt) is True)
+    refused = 0
+    for mode, job, event, result in (
+        ("baseline", jobs[0], "push", full_receipt),
+        ("baseline", merge, "push", full_receipt),
+        ("extended-portable", jobs[0], "push", full_receipt),
+        ("extended-dashboard", "automatic-extended-portable", "push", receipt),
+        ("extended-dashboard", "automatic-dashboard-0", "push", full_receipt),
+        ("extended-dashboard", "automatic-extended-dashboard-9", "push", full_receipt),
+        ("extended-dashboard", merge, "workflow_dispatch", full_receipt),
+        ("extended-dashboard", jobs[0], "push", None),
+        ("extended-dashboard", jobs[0], "push", {"result": []}),
+        ("extended-dashboard", jobs[0], "push", receipt),
+    ):
+        reject(mode, job, event, result)
+    for key, value in (
+        ("subject", "HISTORICAL"),
+        ("decision", "NOT_SELECTED"),
+        ("before", "0" * 40),
+        ("shape_changed", True),
+        ("shape_changed", 0),
+        ("before_shape_sha256", "0" * 64),
+        ("current_shape_sha256", "0" * 64),
+        ("changed", 7),
+        ("changed", True),
+        ("selected", 7),
+        ("selected", True),
+        ("docs", 1),
+        ("docs", False),
+        ("roster", full_roster[:-1]),
+        ("roster", list(reversed(full_roster))),
+        ("roster", full_roster[:-1] + [full_roster[0]]),
+        ("roster", full_roster[:-1] + [[full_roster[-1][0], "OTHER_SELECTED"]]),
+    ):
+        bad = copy.deepcopy(full_receipt)
+        bad["result"][key] = value
+        reject("extended-dashboard", jobs[0], "push", bad)
+    need(refused == 27 and full_receipt["result"]["roster"] == full_roster)
+    print("CLANG_FS_EXTENDED_DASHBOARD_MODE_PURE state=PASS positive=10 refused=27 configure=NO analysis=NO upload=NO")
 
 
 def main():

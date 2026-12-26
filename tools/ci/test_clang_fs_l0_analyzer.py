@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(60762,"c70ebbe70831ee31494dd91623257f25042a9265cd162cdc2b720fa956a6ac73")
+ACTOR_PIN=(65466,"ed8c1989f683bc8e70998132d6422010ecac551b5dbe94ca1f4dc6e8997420d4")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -249,6 +249,98 @@ def main():
     need(refused==8)
     m.phase="host";m.dashboard_predicate="unclassified";m.dashboard_unit=-1
     print("CLANG_FS_DASHBOARD_HOLD_SYNTHETIC positives=2 refused=8 raw=NO scanner=NO upload=NO")
+    # Separate exact extended 170-context graph and current job authority.
+    additions=(
+        ("flitzfs_fixed_file_carrier_tests","tests/test_fixed_file_carrier.cpp"),
+        ("flitzfs_legacy_migration_compressed_tests","tests/test_legacy_migration_compressed.cpp"),
+        ("flitzfs_store_comparison","tests/store_comparison.cpp"),
+        ("flitzfs_store_crash_probe","tests/store_crash_probe.cpp"),
+    )
+    extended=sorted([*current,*[[target,src,"cxx",f"CMakeFiles/{target}.dir/{src}.o",["-std=gnu++20"]]
+                                for target,src in additions]])
+    extended_rows=[]
+    for target,src,lang,obj,flags in sorted(extended,key=lambda x:x[3]):
+        i=len(extended_rows)
+        report=reports+f"/unit-{i:05d}.sarif"
+        extended_rows.append({"source":source+"/"+src,"target":target,"object":build+"/"+obj,
+                              "directory":build,"report":report,
+                              "argv":[compiler[lang],*(x.replace("@SOURCE@",source) for x in flags),
+                                      "--analyze","-Xanalyzer","-analyzer-output=sarif","-o",report,source+"/"+src]})
+    extended_shards=[m.select_extended(str(i),extended_rows,extended,source,build) for i in range(9)]
+    need([len(x) for x in extended_shards]==[21]*8+[2]
+         and [i for x in extended_shards for i in x]==list(range(170)))
+    for i,r in enumerate(extended_rows):
+        dep=f"/fixture/work/unit-{i:05d}.d"
+        d,a,t=m.commands(r,i,dep,compiler,extended=True)
+        need(a==r["argv"][:-6]+["-fno-caret-diagnostics"]+r["argv"][-6:]
+             and d==r["argv"][:-6]+["-M","-MF",dep,"-MT",t,r["source"]])
+    graph_refused=0
+    for value in ("pilot","off","9","08","-1",True,8,None):
+        graph_refused+=refuse(lambda value=value:m.select_extended(value,extended_rows,extended,source,build))
+    graph_refused+=refuse(lambda:m.select_extended("0",current_rows,current,source,build))
+    graph_refused+=refuse(lambda:m.select("0",extended_rows,extended,source,build))
+    for mutation in ("duplicate","source","object","order","short","target"):
+        changed=copy.deepcopy(extended_rows)
+        if mutation=="duplicate":changed[0]=copy.deepcopy(changed[1])
+        elif mutation=="source":changed[0]["source"]="/foreign.cpp"
+        elif mutation=="object":changed[0]["object"]=build+"/foreign.o"
+        elif mutation=="order":changed[0],changed[1]=changed[1],changed[0]
+        elif mutation=="short":changed.pop()
+        else:changed[0]["target"]="foreign"
+        graph_refused+=refuse(lambda changed=changed:m.select_extended("0",changed,extended,source,build))
+    for value in (166,167,168,169):
+        graph_refused+=refuse(lambda value=value:m.commands(extended_rows[value],value,
+                                    f"/fixture/work/unit-{value:05d}.d",compiler))
+    graph_refused+=refuse(lambda:m.commands(extended_rows[169],170,"/fixture/work/unit-00170.d",compiler,extended=True))
+    graph_refused+=refuse(lambda:m.commands(extended_rows[169],169,"/fixture/work/unit-00169.d",compiler,extended=1))
+    need(graph_refused==22)
+    print("CLANG_FS_EXTENDED_DASHBOARD_GRAPH_SYNTHETIC rows=170 shards=9 final=2 command_rows=170 refused=22 compiler=NO analysis=NO")
+    full={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                    "before":m.AUTO_EXTENDED_DASHBOARD_BEFORE,"shape_changed":False,
+                    "before_shape_sha256":m.AUTO_EXTENDED_DASHBOARD_SHAPE,
+                    "current_shape_sha256":m.AUTO_EXTENDED_DASHBOARD_SHAPE,
+                    "changed":8,"selected":8,"docs":0,
+                    "roster":[list(x) for x in m.AUTO_EXTENDED_DASHBOARD_ROSTER]}}
+    jobs=tuple("automatic-extended-dashboard-"+str(i) for i in range(9))
+    merge="automatic-extended-dashboard-merge"
+    need(m.AUTO_EXTENDED_DASHBOARD_JOBS==jobs and m.AUTO_EXTENDED_DASHBOARD_MERGE_JOB==merge
+         and len(m.AUTO_EXTENDED_DASHBOARD_ROSTER)==8)
+    for i,job in enumerate(jobs):m.push_selection(str(i),job,full,str(i))
+    m.push_selection("off",merge,full)
+    full_refused=0
+    for selection,job,receipt,matrix_shard in (
+        ("pilot",jobs[0],full,"0"),("off",jobs[0],full,"0"),("8",jobs[0],full,"8"),
+        ("0",jobs[8],full,"0"),("8",jobs[8],full,"7"),("8",jobs[8],full,8),
+        (8,jobs[8],full,"8"),("8",jobs[8],full,None),("8",jobs[8],None,"8"),
+        ("0","automatic-dashboard-0",full,"0"),("8","automatic-extended-dashboard-9",full,"8"),
+        ("0",jobs[0],dashboard,"0"),("off",merge,full,"0"),("8",merge,full,None),
+        ("pilot",merge,full,None),("off",merge,None,None),("0","automatic-all-configured",full,"0"),
+    ):
+        full_refused+=refuse(lambda selection=selection,job=job,receipt=receipt,matrix_shard=matrix_shard:
+                             m.push_selection(selection,job,receipt,matrix_shard))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",True),("shape_changed",0),("changed",7),("changed",True),
+        ("selected",7),("selected",True),("docs",1),("docs",False),
+        ("before_shape_sha256","0"*64),("current_shape_sha256","0"*64),
+        ("roster",list(reversed(full["result"]["roster"]))),
+        ("roster",full["result"]["roster"][:-1]),
+        ("roster",[[x[0],"OTHER_SELECTED"] for x in full["result"]["roster"]]),
+    ):
+        altered=copy.deepcopy(full);altered["result"][key]=value
+        full_refused+=refuse(lambda altered=altered:m.push_selection("0",jobs[0],altered,"0"))
+        full_refused+=refuse(lambda altered=altered:m.push_selection("off",merge,altered,None))
+    need(full_refused==49)
+    print("CLANG_FS_EXTENDED_DASHBOARD_SELECTION_SYNTHETIC positives=10 refused=49 indices=170 shards=9 merge=1 supplier=NO compiler=NO analysis=NO upload=NO")
+    m.dashboard_extended=True;m.phase="dashboard-producer"
+    m.dashboard_checkpoint("unit-route",169)
+    need(m.dashboard_hold_marker()=="CLANG_FS_L0_ANALYZER_V2 state=HOLD phase=dashboard-producer predicate=unit-route unit=169 repository_coverage=UNASSESSED")
+    extended_hold=0
+    for label,unit in (("unit-route",170),("unit-route",True),("unit-route",-1),("material-census",169)):
+        extended_hold+=refuse(lambda label=label,unit=unit:m.dashboard_checkpoint(label,unit))
+    need(extended_hold==4)
+    m.dashboard_extended=False;m.phase="host";m.dashboard_predicate="unclassified";m.dashboard_unit=-1
+    print("CLANG_FS_EXTENDED_DASHBOARD_HOLD_SYNTHETIC positive=1 refused=4 raw=NO scanner=NO upload=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))

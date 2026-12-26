@@ -9,6 +9,7 @@ import base64
 import hashlib
 import json
 import re
+from collections import namedtuple
 
 CATEGORY = "flitz-clang-fs-linux-cpu-configured-first-party-v1"
 SCHEMA = "flitz-fs-configured-clang-shard/1"
@@ -17,6 +18,23 @@ MAX_SHARD_RESULTS = 128
 MAX_RESULTS = 8 * MAX_SHARD_RESULTS
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 ROSTER = (166, 158, 95, 223)
+EXTENDED_ROSTER = (170, 162, 91, 231)
+EXTENDED_SCHEMA = "flitz-fs-configured-clang-shard/2"
+EXTENDED_CATEGORY = "flitz-clang-fs-linux-cpu-extended-configured-first-party-v1"
+EXTENDED_MAX_RESULTS = 9 * MAX_SHARD_RESULTS
+# Two explicit reviewed profiles only. No caller-supplied geometry or
+# automatic promotion from the historical complete 166-unit dashboard.
+Scope = namedtuple(
+    "Scope", "roster shards targets census_rows material_rows tu_count max_results schema receipt_schema category"
+)
+BASE_SCOPE = Scope(
+    ROSTER, 8, 107, 476, 504, 253, MAX_RESULTS, SCHEMA,
+    "flitz-clang-fs-l0-analyzer-private/2", CATEGORY,
+)
+EXTENDED_SCOPE = Scope(
+    EXTENDED_ROSTER, 9, 111, 484, 513, 253, EXTENDED_MAX_RESULTS, EXTENDED_SCHEMA,
+    "flitz-clang-fs-l0-extended-analyzer-private/1", EXTENDED_CATEGORY,
+)
 CENSUS_METADATA_ONLY = ("tools/dev/packed_inode_compatibility.cpp", 18331, "d67bf6fa354b40c8900b238fc0c7e5213f1a0077")
 STATIC_METADATA_ONLY = {
     "tools/dev/compatibility/CMakeLists.txt": ("cmake", "100644", "1953c223ef5a5502da98a8a40ea3998e5fa98bbc"),
@@ -29,6 +47,11 @@ BINDING_KEYS = frozenset(("head", "tree", "manifest", "graph", "compiler", "rout
 def need(ok):
     if not ok:
         raise ValueError("fixed complete configured FS SARIF admission")
+
+
+def scope(extended=False):
+    need(type(extended) is bool)
+    return EXTENDED_SCOPE if extended else BASE_SCOPE
 
 
 def exact_int(value, lower, upper):
@@ -67,19 +90,21 @@ def binding(value):
     return value
 
 
-def shard_indices(shard):
-    need(exact_int(shard, 0, 7))
-    return list(range(shard * 21, min(shard * 21 + 21, ROSTER[0])))
+def shard_indices(shard, *, extended=False):
+    profile = scope(extended)
+    need(exact_int(shard, 0, profile.shards - 1))
+    return list(range(shard * 21, min(shard * 21 + 21, profile.roster[0])))
 
 
-def shard_record(value, expected, census, selected):
+def shard_record(value, expected, census, selected, *, extended=False):
+    profile = scope(extended)
     need(type(value) is dict)
     need(set(value) == {"schema", "binding", "shard", "roster", "receipt", "aggregate", "routes"})
-    need(value["schema"] == SCHEMA and binding(value["binding"]) == binding(expected))
-    need(type(value["roster"]) is list and value["roster"] == list(ROSTER))
+    need(value["schema"] == profile.schema and binding(value["binding"]) == binding(expected))
+    need(type(value["roster"]) is list and value["roster"] == list(profile.roster))
     need(all(type(v) is int for v in value["roster"]))
     need(hex_string(value["receipt"], 64))
-    indices = shard_indices(value["shard"])
+    indices = shard_indices(value["shard"], extended=extended)
     count = len(indices)
     aggregate = value["aggregate"]
     need(type(aggregate) is dict)
@@ -116,15 +141,16 @@ def shard_record(value, expected, census, selected):
     return value
 
 
-def encode_shard(value, expected, census, selected):
-    row = shard_record(value, expected, census, selected)
+def encode_shard(value, expected, census, selected, *, extended=False):
+    row = shard_record(value, expected, census, selected, extended=extended)
     raw = canonical(row)
     text = base64.b64encode(raw).decode("ascii")
     need(0 < len(text) <= OUTPUT_LIMIT)
     return text
 
 
-def decode_shard(text, expected, census, selected):
+def decode_shard(text, expected, census, selected, *, extended=False):
+    scope(extended)
     need(type(text) is str and 0 < len(text) <= OUTPUT_LIMIT and text.isascii())
     need(re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", text) is not None)
     try:
@@ -135,11 +161,11 @@ def decode_shard(text, expected, census, selected):
     except (ValueError, UnicodeError, RecursionError):
         raise ValueError("fixed configured SARIF transport") from None
     need(canonical(value) == raw and base64.b64encode(raw).decode("ascii") == text)
-    return shard_record(value, expected, census, selected)
+    return shard_record(value, expected, census, selected, extended=extended)
 
 
 def from_verified_receipt(
-    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None
+    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None, *, extended=False
 ):
     """Produce only from an already complete, independently held same-job receipt.
 
@@ -153,8 +179,9 @@ def from_verified_receipt(
             checkpoint(label, unit)
 
     stage("receipt-binding")
+    profile = scope(extended)
     binding(expected)
-    indices = shard_indices(shard)
+    indices = shard_indices(shard, extended=extended)
     need(type(raw) is bytes and 0 < len(raw) <= selected.CAP)
     receipt = selected.json_body(raw)
     need(type(receipt) is dict and type(current) is dict)
@@ -171,7 +198,7 @@ def from_verified_receipt(
         need(current[role] == expected[role])
     stage("receipt-authority")
     need(
-        receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/2"
+        receipt.get("schema") == profile.receipt_schema
         and receipt.get("head") == expected["head"]
         and receipt.get("run") == expected["run"]
         and receipt.get("current_tree") == expected["tree"]
@@ -189,19 +216,22 @@ def from_verified_receipt(
     counts = policy.get("counts")
     need(type(counts) is dict)
     for key, value in (
-        ("configuredRows", 166),
-        ("configuredDistinctTU", 158),
-        ("configuredTargets", 107),
-        ("notConfiguredTU", 95),
-        ("headers", 223),
+        ("configuredRows", profile.roster[0]),
+        ("configuredDistinctTU", profile.roster[1]),
+        ("configuredTargets", profile.targets),
+        ("notConfiguredTU", profile.roster[2]),
+        ("headers", profile.roster[3]),
     ):
         need(type(counts.get(key)) is int and counts[key] == value)
     stage("census-graph")
     census_rows = policy["sourceCensus"]
     census = selected.source_census(census_rows, 40)
-    need(len(census_rows) == 476 and hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"])
+    need(
+        len(census_rows) == profile.census_rows
+        and hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"]
+    )
     configured = policy.get("configured")
-    need(type(configured) is list and len(configured) == ROSTER[0])
+    need(type(configured) is list and len(configured) == profile.roster[0])
     need(hashlib.sha256(canonical(configured)).hexdigest() == expected["graph"])
     normalized = []
     for row in configured:
@@ -212,8 +242,11 @@ def from_verified_receipt(
         need(language in ("c", "cxx") and type(flags) is list and len(flags) <= 128)
         need(all(type(flag) is str and 0 < len(flag) <= 4096 for flag in flags))
         normalized.append((obj, target, path))
-    need(len({row[0] for row in normalized}) == 166 and len({row[2] for row in normalized}) == 158)
-    need(len({row[1] for row in normalized}) == 107)
+    need(
+        len({row[0] for row in normalized}) == profile.roster[0]
+        and len({row[2] for row in normalized}) == profile.roster[1]
+    )
+    need(len({row[1] for row in normalized}) == profile.targets)
     normalized.sort()
     for root in (source, build):
         need(type(root) is str and root.startswith("/") and not root.endswith("/") and "//" not in root)
@@ -222,7 +255,7 @@ def from_verified_receipt(
     stage("material-census")
     material = {}
     material_native = {}
-    need(type(policy.get("material")) is list and len(policy["material"]) == 504)
+    need(type(policy.get("material")) is list and len(policy["material"]) == profile.material_rows)
     for row in policy["material"]:
         need(type(row) is list and len(row) == 4)
         name, extent, digest, native = row
@@ -309,32 +342,35 @@ def from_verified_receipt(
     need(type(aggregate.get("textminimal_warning_headers")) is int)
     need(total == aggregate["textminimal_warning_headers"] == projected_aggregate["reported_findings"])
     row = {
-        "schema": SCHEMA,
+        "schema": profile.schema,
         "binding": expected.copy(),
         "shard": shard,
-        "roster": list(ROSTER),
+        "roster": list(profile.roster),
         "receipt": hashlib.sha256(raw).hexdigest(),
         "aggregate": projected_aggregate,
         "routes": routes,
     }
     stage("encode")
-    return encode_shard(row, expected, census, selected)
+    return encode_shard(row, expected, census, selected, extended=extended)
 
 
-def merge_shards(outputs, expected, census_rows, pins, read_verified, selected):
+def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, *, extended=False):
     """Pure bounded merge; source bytes from independent exact current checkout."""
+    profile = scope(extended)
     binding(expected)
     census = selected.source_census(census_rows, 40)
     need(hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"])
-    need(len(census_rows) == 476 and sum(row[1] == "header" for row in census_rows) == ROSTER[3])
-    need(sum(row[1] == "potential-TU" for row in census_rows) == 253)
-    need(type(outputs) is list and len(outputs) == 8 and type(pins) is dict)
+    need(
+        len(census_rows) == profile.census_rows and sum(row[1] == "header" for row in census_rows) == profile.roster[3]
+    )
+    need(sum(row[1] == "potential-TU" for row in census_rows) == profile.tu_count)
+    need(type(outputs) is list and len(outputs) == profile.shards and type(pins) is dict)
     need(callable(read_verified))
-    rows = [decode_shard(output, expected, census, selected) for output in outputs]
-    need([row["shard"] for row in rows] == list(range(8)))
-    need(len({row["receipt"] for row in rows}) == 8)
+    rows = [decode_shard(output, expected, census, selected, extended=extended) for output in outputs]
+    need([row["shard"] for row in rows] == list(range(profile.shards)))
+    need(len({row["receipt"] for row in rows}) == profile.shards)
     indices = [record["unit"] for shard in rows for record in shard["routes"]]
-    need(indices == list(range(ROSTER[0])))
+    need(indices == list(range(profile.roster[0])))
     unique = {}
     source_bodies = {}
     producer = outside = routed = source_total = 0
@@ -361,7 +397,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected):
                 need(row["index"] == index)
                 row["occurrences"].append(record["unit"])
                 routed += 1
-                need(routed <= MAX_RESULTS)
+                need(routed <= profile.max_results)
     need(routed + outside == producer)
     for path, body in source_bodies.items():
         need(read_verified(path) == body)
@@ -370,7 +406,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected):
     results = []
     for (rule, path, line, column), row in sorted(unique.items()):
         occurrences = sorted(row["occurrences"])
-        need(occurrences and all(exact_int(unit, 0, ROSTER[0] - 1) for unit in occurrences))
+        need(occurrences and all(exact_int(unit, 0, profile.roster[0] - 1) for unit in occurrences))
         results.append(
             {
                 "ruleId": rule,
@@ -399,7 +435,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected):
         "version": "2.1.0",
         "runs": [
             {
-                "automationDetails": {"id": CATEGORY + "/"},
+                "automationDetails": {"id": profile.category + "/"},
                 "tool": {
                     "driver": {
                         "name": "Clang Static Analyzer",
@@ -418,10 +454,10 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected):
                     "sourceTree": expected["tree"],
                     "materialManifestSHA256": expected["manifest"],
                     "configuredGraphSHA256": expected["graph"],
-                    "configuredUnitCount": ROSTER[0],
-                    "distinctTranslationUnits": ROSTER[1],
-                    "unconfiguredPotentialTUs": ROSTER[2],
-                    "headersUnassessed": ROSTER[3],
+                    "configuredUnitCount": profile.roster[0],
+                    "distinctTranslationUnits": profile.roster[1],
+                    "unconfiguredPotentialTUs": profile.roster[2],
+                    "headersUnassessed": profile.roster[3],
                     "producerFindings": producer,
                     "routedOccurrences": routed,
                     "firstPartyResults": len(results),

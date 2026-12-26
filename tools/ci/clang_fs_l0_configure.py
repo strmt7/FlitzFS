@@ -146,12 +146,48 @@ EXTENDED_ROSTER = (
 )
 
 
+EXTENDED_DASHBOARD_PARENT = "d4564a8f5c00d312de0bfc2fadd919c204e63c78"
+EXTENDED_DASHBOARD_SHAPE = "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+EXTENDED_DASHBOARD_JOBS = tuple("automatic-extended-dashboard-" + str(i) for i in range(9))
+EXTENDED_DASHBOARD_MERGE_JOB = "automatic-extended-dashboard-merge"
+EXTENDED_DASHBOARD_ROSTER = (
+    (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+    ("tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+    ("tools/ci/test_flitz_full_configured_sarif.py", "GATE_INPUT"),
+)
+
+
+def extended_dashboard_job(job):
+    return job in EXTENDED_DASHBOARD_JOBS or job == EXTENDED_DASHBOARD_MERGE_JOB
+
+
+def extended_dashboard_selection(job, event, receipt):
+    """The distinct fixed nine-shard and merge configuration mode."""
+    need(extended_dashboard_job(job) and event == "push" and type(receipt) is dict)
+    row = receipt.get("result")
+    need(type(row) is dict and row.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY"
+         and row.get("decision") == "PILOT" and row.get("before") == EXTENDED_DASHBOARD_PARENT
+         and row.get("shape_changed") is False
+         and row.get("before_shape_sha256") == row.get("current_shape_sha256") == EXTENDED_DASHBOARD_SHAPE
+         and type(row.get("changed")) is int and type(row.get("selected")) is int
+         and type(row.get("docs")) is int and row["changed"] == row["selected"] == len(EXTENDED_DASHBOARD_ROSTER)
+         and row["docs"] == 0 and row.get("roster") == [list(pair) for pair in EXTENDED_DASHBOARD_ROSTER])
+    return True
+
+
 def extended_selection(mode, job, event, receipt):
-    """The new exact configure-only job must join the verified native route."""
-    need(mode in ("baseline", "extended-portable"))
+    """Only the fixed separate extended jobs may select the wider graph."""
+    need(mode in ("baseline", "extended-portable", "extended-dashboard"))
     if mode == "baseline":
-        need(job != "automatic-extended-portable")
+        need(job != "automatic-extended-portable" and not extended_dashboard_job(job))
         return False
+    if mode == "extended-dashboard":
+        return extended_dashboard_selection(job, event, receipt)
     need(job == "automatic-extended-portable" and event == "push" and type(receipt) is dict)
     row = receipt.get("result")
     need(type(row) is dict and row.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY"

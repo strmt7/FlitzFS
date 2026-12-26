@@ -11,17 +11,22 @@ SELECTED = None
 
 class CompleteConfiguredSarifTests(unittest.TestCase):
     def setUp(self):
+        self.fixture(False)
+
+    def fixture(self, extended):
         self.module = M
         self.selected = SELECTED
         self.assertIsNotNone(self.module)
         self.assertIsNotNone(self.selected)
+        self.extended = extended
+        self.profile = self.module.scope(extended)
         self.bodies = {"src/a.cpp": b"first\nsecond\n", "include/flitzfs/a.hpp": b"header\r\n"}
         self.census = []
         for name, kind in (
             ("src/a.cpp", "potential-TU"),
             ("include/flitzfs/a.hpp", "header"),
             *((f"src/synthetic{i:03d}.cpp", "potential-TU") for i in range(251)),
-            *((f"include/flitzfs/synthetic{i:03d}.hpp", "header") for i in range(222)),
+            *((f"include/flitzfs/synthetic{i:03d}.hpp", "header") for i in range(self.profile.roster[3] - 1)),
         ):
             raw = self.bodies.get(name, b"")
             self.census.append([name, kind, len(raw), self.selected.source_native(raw, 40)])
@@ -42,8 +47,8 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "attempt": 1,
         }
         self.rows = []
-        for shard in range(8):
-            indices = self.module.shard_indices(shard)
+        for shard in range(self.profile.shards):
+            indices = self.module.shard_indices(shard, extended=self.extended)
             records = [
                 {
                     "unit": i,
@@ -56,10 +61,10 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             ]
             self.rows.append(
                 {
-                    "schema": self.module.SCHEMA,
+                    "schema": self.profile.schema,
                     "binding": self.binding.copy(),
                     "shard": shard,
-                    "roster": list(self.module.ROSTER),
+                    "roster": list(self.profile.roster),
                     "receipt": hashlib.sha256(f"fixture-shard-{shard}".encode()).hexdigest(),
                     "aggregate": {
                         **dict.fromkeys(
@@ -81,7 +86,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         self.location(0, 0, 1, 2, "deadcode.DeadStores")
         self.location(1, 0, 2, 1, "deadcode.DeadStores")
         self.location(42, 0, 1, 2, "deadcode.DeadStores")
-        self.location(165, 1, 1, 4, "cplusplus.Move")
+        self.location(self.profile.roster[0] - 1, 1, 1, 4, "cplusplus.Move")
         self.rows[0]["routes"][2]["producer_findings"] = 1
         self.rows[0]["routes"][2]["withheld_by_policy"] = 1
         self.rows[0]["aggregate"]["reported_findings"] += 1
@@ -97,7 +102,10 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
 
     def outputs(self, rows=None):
         census = self.selected.source_census(self.census, 40)
-        return [self.module.encode_shard(row, self.binding, census, self.selected) for row in (rows or self.rows)]
+        return [
+            self.module.encode_shard(row, self.binding, census, self.selected, extended=self.extended)
+            for row in (rows or self.rows)
+        ]
 
     def merge(self, outputs=None, **changes):
         args = {
@@ -107,6 +115,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "pins": self.pins,
             "read_verified": lambda path: self.bodies[path],
             "selected": self.selected,
+            "extended": self.extended,
         }
         return self.module.merge_shards(**(args | changes))
 
@@ -257,9 +266,11 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
 
     def producer_fixture(self, shard):
         expected = self.binding.copy()
-        tus = sorted(row[0] for row in self.census if row[1] == "potential-TU")[:158]
+        tus = sorted(row[0] for row in self.census if row[1] == "potential-TU")[:self.profile.roster[1]]
         configured = [
-            [f"target{i % 107:03d}", tus[i % 158], "cxx", f"object/unit-{i:03d}.o", ["-std=c++20"]] for i in range(166)
+            [f"target{i % self.profile.targets:03d}", tus[i % self.profile.roster[1]],
+             "cxx", f"object/unit-{i:03d}.o", ["-std=c++20"]]
+            for i in range(self.profile.roster[0])
         ]
         expected["graph"] = hashlib.sha256(self.module.canonical(configured)).hexdigest()
         material = []
@@ -267,18 +278,18 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             if name != self.module.CENSUS_METADATA_ONLY[0]:
                 digest = hashlib.sha256(self.bodies.get(name, b"")).hexdigest()
                 material.append([name, extent, digest, native])
-        for i in range(29):
+        for i in range(self.profile.material_rows - (self.profile.census_rows - 1)):
             name = f"synthetic/material{i:03d}.txt"
             material.append([name, 0, hashlib.sha256(b"").hexdigest(), self.selected.source_native(b"", 40)])
         policy = {
             "sourceCommit": expected["head"],
             "sourceTree": expected["tree"],
             "counts": {
-                "configuredRows": 166,
-                "configuredDistinctTU": 158,
-                "configuredTargets": 107,
-                "notConfiguredTU": 95,
-                "headers": 223,
+                "configuredRows": self.profile.roster[0],
+                "configuredDistinctTU": self.profile.roster[1],
+                "configuredTargets": self.profile.targets,
+                "notConfiguredTU": self.profile.roster[2],
+                "headers": self.profile.roster[3],
             },
             "sourceCensus": self.census,
             "configured": configured,
@@ -328,7 +339,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
                 }
             )
         receipt = {
-            "schema": "flitz-clang-fs-l0-analyzer-private/2",
+            "schema": self.profile.receipt_schema,
             "head": expected["head"],
             "run": expected["run"],
             "current_tree": expected["tree"],
@@ -339,7 +350,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "selection": str(shard),
             "product_build": False,
             "repository_coverage": "UNASSESSED",
-            "indices": self.module.shard_indices(shard),
+            "indices": self.module.shard_indices(shard, extended=self.extended),
             "units": units,
             "public_finding_routes": route["routes"],
             "aggregate": {**aggregate, "textminimal_warning_headers": aggregate["reported_findings"]},
@@ -348,7 +359,9 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
 
     def producer_output(self, args, checkpoint=None):
         receipt, *tail = args
-        return self.module.from_verified_receipt(self.module.canonical(receipt), *tail, self.selected, checkpoint)
+        return self.module.from_verified_receipt(
+            self.module.canonical(receipt), *tail, self.selected, checkpoint, extended=self.extended
+        )
 
     def test_exact_complete_producer_receipt_join_and_dry_merge(self):
         args = [self.producer_fixture(shard) for shard in range(8)]
@@ -478,5 +491,145 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             self.producer_output(args)
         args = self.producer_fixture(0)
         args[3]["material"][0] = ["synthetic/extra.txt", 0, "0" * 64, "0" * 40]
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+
+    def test_explicit_extended_full170_nine_shards_and_exact_dedup(self):
+        self.fixture(True)
+        self.assertEqual(self.profile.roster, (170, 162, 91, 231))
+        self.assertEqual((self.profile.shards, self.profile.targets, self.profile.census_rows,
+                          self.profile.material_rows, self.profile.tu_count, self.profile.max_results),
+                         (9, 111, 484, 513, 253, 1152))
+        self.assertEqual([len(self.module.shard_indices(i, extended=True)) for i in range(9)], [21] * 8 + [2])
+        self.assertEqual(self.module.shard_indices(8, extended=True), [168, 169])
+        self.location(166, 0, 2, 1, "deadcode.DeadStores")
+        self.location(168, 0, 1, 2, "deadcode.DeadStores")
+        direct = self.merge()
+        run = direct["runs"][0]
+        self.assertEqual(run["automationDetails"]["id"], self.module.EXTENDED_CATEGORY + "/")
+        props = run["properties"]
+        self.assertEqual(
+            (
+                props["configuredUnitCount"], props["distinctTranslationUnits"], props["unconfiguredPotentialTUs"],
+                props["headersUnassessed"], props["producerFindings"], props["routedOccurrences"],
+                props["firstPartyResults"], props["deduplicatedOccurrences"], props["outsideSelectedFirstPartyScope"],
+            ),
+            (170, 162, 91, 231, 7, 6, 3, 3, 1),
+        )
+        self.assertEqual(props["repositoryCoverage"], "UNASSESSED")
+        duplicate = next(row for row in run["results"] if row["properties"]["producerOccurrences"] == 3)
+        self.assertEqual(duplicate["properties"]["producerUnits"], [0, 42, 168])
+        args = [self.producer_fixture(shard) for shard in range(9)]
+        self.assertEqual(args[-1][0]["indices"], [168, 169])
+        self.assertEqual(args[-1][0]["schema"], self.profile.receipt_schema)
+        complete = self.merge([self.producer_output(row) for row in args], expected=args[0][1])
+        self.assertEqual(complete["runs"][0]["results"], run["results"])
+        self.assertEqual(complete["runs"][0]["properties"]["configuredGraphSHA256"], args[0][1]["graph"])
+
+    def test_extended_and_historical_receipts_never_mix(self):
+        historical = self.producer_fixture(0)
+        base_outputs = self.outputs()
+        base_census = self.selected.source_census(self.census, 40)
+        base_binding = self.binding.copy()
+        self.fixture(True)
+        outputs = self.outputs()
+        census = self.selected.source_census(self.census, 40)
+        for bad in (None, 0, 1, "extended", [], {}):
+            with self.subTest(mode=bad), self.assertRaises(ValueError):
+                self.module.shard_indices(0, extended=bad)
+        with self.assertRaises(ValueError):
+            self.module.shard_indices(8)
+        with self.assertRaises(ValueError):
+            self.module.shard_indices(9, extended=True)
+        for shard in (True, False, -1):
+            with self.subTest(shard=shard), self.assertRaises(ValueError):
+                self.module.shard_indices(shard, extended=True)
+        with self.assertRaises(ValueError):
+            self.module.decode_shard(outputs[0], self.binding, census, self.selected)
+        with self.assertRaises(ValueError):
+            self.module.decode_shard(base_outputs[0], base_binding, base_census, self.selected, extended=True)
+        with self.assertRaises(ValueError):
+            self.merge(extended=False)
+        with self.assertRaises(ValueError):
+            self.producer_output(historical)
+        for key, value in (("schema", self.module.SCHEMA), ("roster", list(self.module.ROSTER))):
+            bad = copy.deepcopy(self.rows)
+            bad[0][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.outputs(bad)
+        args = self.producer_fixture(0)
+        args[0]["schema"] = "flitz-clang-fs-l0-analyzer-private/2"
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(0)
+        receipt, *tail = args
+        with self.assertRaises(ValueError):
+            self.module.from_verified_receipt(self.module.canonical(receipt), *tail, self.selected)
+
+    def test_extended_last_two_and_all_nine_are_mandatory(self):
+        self.fixture(True)
+        outputs = self.outputs()
+        for bad in (outputs[:-1], [*outputs[:7], outputs[8], outputs[7]], [*outputs[:-1], outputs[0]]):
+            with self.assertRaises(ValueError):
+                self.merge(bad)
+        for bad_units in ([168], [169, 168], [168, 170], [True, 169]):
+            args = self.producer_fixture(8)
+            args[0]["indices"] = bad_units
+            with self.subTest(indices=bad_units), self.assertRaises(ValueError):
+                self.producer_output(args)
+        bad = copy.deepcopy(self.rows)
+        bad[-1]["routes"].pop()
+        with self.assertRaises(ValueError):
+            self.outputs(bad)
+        bad = copy.deepcopy(self.rows)
+        bad[-1]["aggregate"]["selected"] = 21
+        with self.assertRaises(ValueError):
+            self.outputs(bad)
+        bad = copy.deepcopy(self.rows)
+        bad[-1]["receipt"] = bad[0]["receipt"]
+        with self.assertRaises(ValueError):
+            self.merge(self.outputs(bad))
+        rows = copy.deepcopy(self.rows)
+        for shard in rows:
+            shard["aggregate"]["reported_findings"] = 0
+            for record in shard["routes"]:
+                record.update(producer_findings=0, withheld_by_policy=0, routes=[])
+        complete_zero = self.merge(self.outputs(rows))["runs"][0]
+        self.assertEqual(complete_zero["results"], [])
+        self.assertEqual(complete_zero["properties"]["configuredUnitCount"], 170)
+        self.assertEqual(complete_zero["properties"]["repositoryCoverage"], "UNASSESSED")
+
+    def test_extended_exact_graph_and_locked_material_census(self):
+        self.fixture(True)
+        for field in ("configuredRows", "configuredDistinctTU", "configuredTargets", "notConfiguredTU", "headers"):
+            args = self.producer_fixture(8)
+            args[3]["counts"][field] -= 1
+            with self.subTest(count=field), self.assertRaises(ValueError):
+                self.producer_output(args)
+        for field, column in (("extent", 1), ("native", 3)):
+            args = self.producer_fixture(8)
+            name = self.census[-2][0]
+            row = next(item for item in args[3]["material"] if item[0] == name)
+            row[column] = row[column] + 1 if column == 1 else "0" * 40
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.producer_output(args)
+        args = self.producer_fixture(8)
+        del args[-1][self.module.CENSUS_METADATA_ONLY[0]]
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(8)
+        args[3]["material"].pop()
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(8)
+        args[3]["sourceCensus"] = args[3]["sourceCensus"][:-1]
+        census_hash = hashlib.sha256(self.module.canonical(args[3]["sourceCensus"])).hexdigest()
+        args[1]["census"] = args[2]["census"] = census_hash
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(8)
+        args[3]["configured"][169][0] = "foreign"
+        graph_hash = hashlib.sha256(self.module.canonical(args[3]["configured"])).hexdigest()
+        args[1]["graph"] = args[2]["graph"] = graph_hash
         with self.assertRaises(ValueError):
             self.producer_output(args)
