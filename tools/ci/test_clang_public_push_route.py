@@ -119,9 +119,42 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_common_current_receipt(self):
+    def historical_common_store_graph(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = {
+            ".github/workflows/flitz-store-preflight.yml",
+            "tools/ci/flitz_security_current_held.py",
+            "tools/ci/flitz_security_current_held_bootstrap.py",
+            "tools/ci/flitz_store_preflight.py",
+            "tools/ci/flitz_store_preflight_hosted.py",
+            "tools/ci/flitz_store_preflight_native_route.py",
+            "tools/ci/test_flitz_security_current_held.py",
+            "tools/ci/test_flitz_store_preflight.py",
+            "tools/ci/test_flitz_store_preflight_hosted.py",
+            "tools/ci/test_flitz_store_preflight_native_route.py",
+        }
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be",
+            "current_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
+            "added": [
+                "tools/ci/flitz_configured_route_adapter.py",
+                "tools/ci/flitz_private_store_evidence.py",
+                "tools/ci/flitz_store_audit_contract.py",
+                "tools/ci/flitz_store_audit_matrix.json",
+                "tools/ci/flitz_store_audit_policy.py",
+                "tools/ci/flitz_store_audit_security.py",
+                "tools/ci/test_flitz_configured_route_adapter.py",
+                "tools/ci/test_flitz_private_store_evidence.py",
+                "tools/ci/test_flitz_store_audit_policy.py",
+                "tools/ci/test_flitz_store_audit_security.py",
+            ], "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_common_current_receipt(self):
+        doc, static = self.historical_common_store_graph()
         paths = {
             "tools/ci/flitz_configured_route_adapter.py",
             "tools/ci/flitz_private_store_evidence.py",
@@ -632,12 +665,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2038)
+        self.assertEqual(len(rows), 2048)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1284)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1294)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1305,6 +1338,8 @@ class RouteTests(unittest.TestCase):
     def test_exact_common_store_and_configured_graph_route_transition(self):
         prior_doc, prior_static = self.historical_common_current_receipt()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_common_store_graph()
+        base = leaves_for(doc, static)
         expected = [
             "tools/ci/flitz_configured_route_adapter.py",
             "tools/ci/flitz_private_store_evidence.py",
@@ -1317,16 +1352,56 @@ class RouteTests(unittest.TestCase):
             "tools/ci/test_flitz_store_audit_policy.py",
             "tools/ci/test_flitz_store_audit_security.py",
         ]
-        self.assertEqual(self.doc["transition"]["added"], expected)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["added"], expected)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 12, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {path: role for path, _, role in doc["rows"]}
+        for path in expected:
+            self.assertEqual(roles[path], "OTHER_SELECTED")
+            changed = dict(base)
+            changed_path(changed, path)
+            change = self.classify(changed, base, doc, static_raw=encode(static))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
+
+    def test_exact_common_store_preflight_and_held_source_route_transition(self):
+        prior_doc, prior_static = self.historical_common_store_graph()
+        before = leaves_for(prior_doc, prior_static)
+        expected = [
+            ".github/workflows/flitz-store-preflight.yml",
+            "tools/ci/flitz_security_current_held.py",
+            "tools/ci/flitz_security_current_held_bootstrap.py",
+            "tools/ci/flitz_store_preflight.py",
+            "tools/ci/flitz_store_preflight_hosted.py",
+            "tools/ci/flitz_store_preflight_native_route.py",
+            "tools/ci/test_flitz_security_current_held.py",
+            "tools/ci/test_flitz_store_preflight.py",
+            "tools/ci/test_flitz_store_preflight_hosted.py",
+            "tools/ci/test_flitz_store_preflight_native_route.py",
+        ]
+        existing = ".github/workflows/flitz-security-coverage-receipt.yml"
+        self.assertEqual(self.doc["transition"]["added"], expected)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", existing)
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 13, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
         roles = {path: role for path, _, role in self.doc["rows"]}
+        self.assertEqual(roles[existing], "OTHER_SELECTED")
+        self.assertIn([existing, "OTHER_SELECTED"], result["roster"])
         for path in expected:
             self.assertEqual(roles[path], "OTHER_SELECTED")
             change = self.classify(self.content_change(path))

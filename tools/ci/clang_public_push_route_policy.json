@@ -92,6 +92,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-store-preflight.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-workflow-lint.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9067,6 +9072,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_security_current_held.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_security_current_held_bootstrap.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_security_current_receipt.py",
       "100644",
       "OTHER_SELECTED"
@@ -9103,6 +9118,21 @@
     ],
     [
       "tools/ci/flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_preflight.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_preflight_hosted.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_preflight_native_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9447,6 +9477,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/test_flitz_security_current_held.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/test_flitz_security_current_receipt.py",
       "100644",
       "OTHER_SELECTED"
@@ -9473,6 +9508,21 @@
     ],
     [
       "tools/ci/test_flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_preflight.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_preflight_hosted.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_preflight_native_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10193,19 +10243,19 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e10482a443146fe6410ccb17cac130847ff5a3246164933e2c9a08a9bd91f9be",
-    "current_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
+    "before_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
+    "current_shape_sha256": "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f",
     "added": [
-      "tools/ci/flitz_configured_route_adapter.py",
-      "tools/ci/flitz_private_store_evidence.py",
-      "tools/ci/flitz_store_audit_contract.py",
-      "tools/ci/flitz_store_audit_matrix.json",
-      "tools/ci/flitz_store_audit_policy.py",
-      "tools/ci/flitz_store_audit_security.py",
-      "tools/ci/test_flitz_configured_route_adapter.py",
-      "tools/ci/test_flitz_private_store_evidence.py",
-      "tools/ci/test_flitz_store_audit_policy.py",
-      "tools/ci/test_flitz_store_audit_security.py"
+      ".github/workflows/flitz-store-preflight.yml",
+      "tools/ci/flitz_security_current_held.py",
+      "tools/ci/flitz_security_current_held_bootstrap.py",
+      "tools/ci/flitz_store_preflight.py",
+      "tools/ci/flitz_store_preflight_hosted.py",
+      "tools/ci/flitz_store_preflight_native_route.py",
+      "tools/ci/test_flitz_security_current_held.py",
+      "tools/ci/test_flitz_store_preflight.py",
+      "tools/ci/test_flitz_store_preflight_hosted.py",
+      "tools/ci/test_flitz_store_preflight_native_route.py"
     ],
     "removed": [],
     "mode_changes": []
