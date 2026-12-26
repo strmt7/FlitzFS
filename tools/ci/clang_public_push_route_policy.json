@@ -232,6 +232,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/private-msix-stock-x64-metadata.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/ram-host.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10243,19 +10248,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "8ba31e6f4693cef282c185ffe400235a15191f0212c7931b2cc7389e3ce56a76",
-    "current_shape_sha256": "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f",
+    "before_shape_sha256": "d6d5322d4df0eb2646705559f4299e52e37a695dbf8ffeca948f62b8aa155f2f",
+    "current_shape_sha256": "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5",
     "added": [
-      ".github/workflows/flitz-store-preflight.yml",
-      "tools/ci/flitz_security_current_held.py",
-      "tools/ci/flitz_security_current_held_bootstrap.py",
-      "tools/ci/flitz_store_preflight.py",
-      "tools/ci/flitz_store_preflight_hosted.py",
-      "tools/ci/flitz_store_preflight_native_route.py",
-      "tools/ci/test_flitz_security_current_held.py",
-      "tools/ci/test_flitz_store_preflight.py",
-      "tools/ci/test_flitz_store_preflight_hosted.py",
-      "tools/ci/test_flitz_store_preflight_native_route.py"
+      ".github/workflows/private-msix-stock-x64-metadata.yml"
     ],
     "removed": [],
     "mode_changes": []
