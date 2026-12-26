@@ -20,11 +20,13 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         for name, kind in (
             ("src/a.cpp", "potential-TU"),
             ("include/flitzfs/a.hpp", "header"),
-            *((f"src/synthetic{i:03d}.cpp", "potential-TU") for i in range(252)),
+            *((f"src/synthetic{i:03d}.cpp", "potential-TU") for i in range(251)),
             *((f"include/flitzfs/synthetic{i:03d}.hpp", "header") for i in range(222)),
         ):
             raw = self.bodies.get(name, b"")
             self.census.append([name, kind, len(raw), self.selected.source_native(raw, 40)])
+        name, extent, native = self.module.CENSUS_METADATA_ONLY
+        self.census.append([name, "potential-TU", extent, native])
         self.pins = {
             name: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()} for name, raw in self.bodies.items()
         }
@@ -262,9 +264,10 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         expected["graph"] = hashlib.sha256(self.module.canonical(configured)).hexdigest()
         material = []
         for name, _, extent, native in self.census:
-            digest = hashlib.sha256(self.bodies.get(name, b"")).hexdigest()
-            material.append([name, extent, digest, native])
-        for i in range(28):
+            if name != self.module.CENSUS_METADATA_ONLY[0]:
+                digest = hashlib.sha256(self.bodies.get(name, b"")).hexdigest()
+                material.append([name, extent, digest, native])
+        for i in range(29):
             name = f"synthetic/material{i:03d}.txt"
             material.append([name, 0, hashlib.sha256(b"").hexdigest(), self.selected.source_native(b"", 40)])
         policy = {
@@ -341,11 +344,11 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "public_finding_routes": route["routes"],
             "aggregate": {**aggregate, "textminimal_warning_headers": aggregate["reported_findings"]},
         }
-        return receipt, expected, current, policy, source, build, shard
+        return receipt, expected, current, policy, source, build, shard, self.module.STATIC_METADATA_ONLY.copy()
 
-    def producer_output(self, args):
+    def producer_output(self, args, checkpoint=None):
         receipt, *tail = args
-        return self.module.from_verified_receipt(self.module.canonical(receipt), *tail, self.selected)
+        return self.module.from_verified_receipt(self.module.canonical(receipt), *tail, self.selected, checkpoint)
 
     def test_exact_complete_producer_receipt_join_and_dry_merge(self):
         args = [self.producer_fixture(shard) for shard in range(8)]
@@ -427,12 +430,53 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
                 self.producer_output(args)
         for column, difference in ((1, 1), (3, "0" * 40)):
             args = self.producer_fixture(0)
-            name = self.census[-1][0]
+            name = self.census[-2][0]
             row = next(item for item in args[3]["material"] if item[0] == name)
             row[column] = row[column] + difference if column == 1 else difference
             with self.subTest(column=column), self.assertRaises(ValueError):
                 self.producer_output(args)
         args = self.producer_fixture(0)
         args[3]["material"].pop()
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+
+    def test_exact_metadata_only_census_authority_and_first_predicate(self):
+        name, extent, native = self.module.CENSUS_METADATA_ONLY
+        trace = []
+        self.producer_output(self.producer_fixture(0), lambda label, unit: trace.append((label, unit)))
+        self.assertIn(("material-census", -1), trace)
+        self.assertIn(("unit-identity", 0), trace)
+        self.assertEqual(trace[-1], ("encode", -1))
+        for field, value in ((0, "tools/dev/foreign.cpp"), (1, "header"), (2, extent + 1), (3, "0" * 40)):
+            args = self.producer_fixture(0)
+            args[3]["sourceCensus"] = copy.deepcopy(args[3]["sourceCensus"])
+            args[3]["sourceCensus"][-1][field] = value
+            digest = hashlib.sha256(self.module.canonical(args[3]["sourceCensus"])).hexdigest()
+            args[1]["census"] = args[2]["census"] = digest
+            trace = []
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.producer_output(args, lambda label, unit: trace.append((label, unit)))
+            self.assertEqual(trace[-1], ("material-census", -1))
+        args = self.producer_fixture(0)
+        del args[-1][name]
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        for field, value in ((0, "header"), (1, "100755"), (2, "0" * 40)):
+            args = self.producer_fixture(0)
+            row = list(args[-1][name])
+            row[field] = value
+            args[-1][name] = tuple(row)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.producer_output(args)
+        args = self.producer_fixture(0)
+        args[-1]["src/foreign.cpp"] = ("potential-TU", "100644", "0" * 40)
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(0)
+        args[3]["material"][-1] = [name, extent, "0" * 64, native]
+        with self.assertRaises(ValueError):
+            self.producer_output(args)
+        args = self.producer_fixture(0)
+        args[3]["material"][0] = ["synthetic/extra.txt", 0, "0" * 64, "0" * 40]
         with self.assertRaises(ValueError):
             self.producer_output(args)

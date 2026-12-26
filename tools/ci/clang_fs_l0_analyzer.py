@@ -34,7 +34,7 @@ PINS={
     "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
     "clang_public_push_route_policy.json":(208424,"51ad03fe0d409bda88244762cf9c9b936eb8041f604824684c9a753d40a3f657"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
-    "flitz_full_configured_sarif.py":(18951,"6fdee9a2ea5b9a83f22bf635c96b1cd23c66788000ca2f0264766af7f719d735"),
+    "flitz_full_configured_sarif.py":(20580,"a659f179de079f366df0338ef4f843c5414d6f3371b8df4ef023caf5d68f25f1"),
     "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
 }
 PILOT=(
@@ -95,30 +95,45 @@ AUTO_FINDING_RECHECK_TARGETS=(
     (137,"flitzfs_native_volume_file_tests","tests/test_native_volume_file.cpp","CMakeFiles/flitzfs_native_volume_file_tests.dir/tests/test_native_volume_file.cpp.o"),
     (153,"flitzfs_staged_paged_rebuild_tests","tests/test_staged_paged_rebuild.cpp","CMakeFiles/flitzfs_staged_paged_rebuild_tests.dir/tests/test_staged_paged_rebuild.cpp.o"),
 )
-AUTO_DASHBOARD_BEFORE="f4d9b0c60fca49a3635626d177579e2baa9497b9"
-AUTO_DASHBOARD_BEFORE_SHAPE="1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+AUTO_DASHBOARD_BEFORE="89a99bd2568f8d17e2538dee6d2c085afec9a292"
+AUTO_DASHBOARD_BEFORE_SHAPE="d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
 AUTO_DASHBOARD_CURRENT_SHAPE="d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
 AUTO_DASHBOARD_JOBS=tuple("automatic-dashboard-"+str(i) for i in range(8))
 AUTO_DASHBOARD_MERGE_JOB="automatic-dashboard-merge"
 AUTO_DASHBOARD_ROSTER=(
     (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
-    (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
     ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
-    ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
-    ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
-    ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
-    ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
-    ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+    ("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT"),
     ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
-    ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
-    ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
     ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
-    ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
-    ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+    ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
 )
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
         "selection","dependency","analysis","producer","final-custody","receipt","dashboard-producer","dashboard-merge")
 phase="host"
+DASHBOARD_PREDICATES=(
+    "route-complete","load-module","basis","receipt-read","receipt-binding","receipt-authority","policy-counts",
+    "census-graph","material-census","unit-roster","unit-identity","unit-commands","unit-producer","unit-route",
+    "aggregate","encode","receipt-repeat","output-path","output-write","output-repeat",
+    "merge-authority","merge-basis","merge-payload","merge-custody",
+)
+dashboard_predicate="unclassified"
+dashboard_unit=-1
+
+
+def dashboard_checkpoint(label, unit=-1):
+    global dashboard_predicate,dashboard_unit
+    need(label in DASHBOARD_PREDICATES and type(unit) is int
+         and ((0<=unit<166) if label.startswith("unit-") and label!="unit-roster" else unit==-1))
+    dashboard_predicate,dashboard_unit=label,unit
+
+
+def dashboard_hold_marker():
+    need(phase in ("dashboard-producer","dashboard-merge")
+         and dashboard_predicate in (*DASHBOARD_PREDICATES,"unclassified")
+         and type(dashboard_unit) is int and -1<=dashboard_unit<166)
+    return ("CLANG_FS_L0_ANALYZER_V2 state=HOLD phase="+phase
+            +" predicate="+dashboard_predicate+" unit="+str(dashboard_unit)+" repository_coverage=UNASSESSED")
 
 
 def need(ok):
@@ -159,7 +174,7 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
     need(type(push_admission) is dict and type(push_admission.get("result")) is dict)
     result=push_admission["result"]
     need(result.get("subject")=="CURRENT_NATIVE_ROUTE_ONLY" and result.get("decision")=="PILOT"
-         and result.get("before")==expected_before and result.get("shape_changed") is dashboard_job
+         and result.get("before")==expected_before and result.get("shape_changed") is False
          and result.get("changed")==result.get("selected")==len(expected_roster)
          and result.get("docs")==0 and result.get("roster")==[list(x) for x in expected_roster])
     if dashboard_job:
@@ -189,6 +204,7 @@ def dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,initia
 def dashboard_output(temporary, encoded, limit):
     need(type(encoded) is str and encoded.isascii() and 0<len(encoded)<=limit
          and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",encoded) is not None)
+    dashboard_checkpoint("output-path")
     path=Path(os.environ["GITHUB_OUTPUT"])
     need(path.is_absolute() and path.is_relative_to(temporary) and path.resolve(strict=True)==path)
     def stamp(st):
@@ -200,12 +216,14 @@ def dashboard_output(temporary, encoded, limit):
     fd=os.open(path,os.O_RDWR|os.O_APPEND|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
         need(stamp(os.fstat(fd))==stamp(before))
+        dashboard_checkpoint("output-write")
         need(os.write(fd,body)==len(body))
         os.fsync(fd)
         current=os.fstat(fd)
         need(current.st_dev==before.st_dev and current.st_ino==before.st_ino
              and current.st_mode==before.st_mode and current.st_nlink==1 and current.st_size==len(body)
              and stamp(path.lstat())==stamp(current))
+        dashboard_checkpoint("output-repeat")
         need(os.lseek(fd,0,os.SEEK_SET)==0)
         observed=bytearray()
         while len(observed)<=len(body):
@@ -909,10 +927,13 @@ def main():
     mark("receipt")
     if dashboard_merge:
         mark("dashboard-merge")
+        dashboard_checkpoint("merge-authority")
         need(indices==[] and unit_receipts==[])
         full,selected=load("flitz_full_configured_sarif.py"),load("flitz_selected_sarif.py")
+        dashboard_checkpoint("merge-basis")
         expected,_=dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,initial_receipt,
                                   config_pin,push_admission,cal,llvm_files,banner)
+        dashboard_checkpoint("merge-payload")
         outputs=[os.environ.get("FLITZ_DASHBOARD_PAYLOAD_"+str(i)) for i in range(8)]
         def read_verified(name):
             need(name in project_pins and name in material)
@@ -920,6 +941,7 @@ def main():
             need(observed==project_pins[name] and body==material[name])
             return body
         doc=full.merge_shards(outputs,expected,policy["sourceCensus"],project_pins,read_verified,selected)
+        dashboard_checkpoint("merge-custody")
         raw=full.canonical(doc)
         out=work/"complete-configured-first-party.sarif"
         cfg.save(out,raw)
@@ -993,14 +1015,20 @@ def main():
     if state=="HOLD_SELECTED":raise SystemExit(78)
     if dashboard_shard:
         mark("dashboard-producer")
+        dashboard_checkpoint("route-complete")
         need(state=="OBSERVED_SELECTED" and route_summary["observed_units"]==len(indices)
              and route_summary["unassessed_units"]==route_summary["held_units"]==0)
+        dashboard_checkpoint("load-module")
         full,selected=load("flitz_full_configured_sarif.py"),load("flitz_selected_sarif.py")
+        dashboard_checkpoint("basis")
         expected,current_identity=dashboard_basis(full,head,run,policy,tracked,manifest_pin,derived_pin,
                                                   initial_receipt,config_pin,push_admission,cal,llvm_files,banner)
+        dashboard_checkpoint("receipt-read")
         result_pin,result_body=cfg.exact(work/"private-receipt.json",selected.CAP,True)
+        locked_excluded=material_gate.decode_static(static_raw)["excluded"]
         encoded=full.from_verified_receipt(result_body,expected,current_identity,policy,str(source),str(build),
-                                           int(selection),selected)
+                                           int(selection),locked_excluded,selected,dashboard_checkpoint)
+        dashboard_checkpoint("receipt-repeat")
         need(cfg.exact(work/"private-receipt.json",selected.CAP)==result_pin
              and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
              and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
@@ -1017,5 +1045,8 @@ if __name__=="__main__":
     try:main()
     except Exception:
         need(phase in PHASES)
-        print("CLANG_FS_L0_ANALYZER_V2 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
+        if phase in ("dashboard-producer","dashboard-merge"):
+            print(dashboard_hold_marker(),flush=True)
+        else:
+            print("CLANG_FS_L0_ANALYZER_V2 state=HOLD phase="+phase+" repository_coverage=UNASSESSED",flush=True)
         raise SystemExit(78) from None
