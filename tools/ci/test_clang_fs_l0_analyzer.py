@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(45658,"932fe18f4e34e3b9514750d7bcb085cfb61f2a23138c9a001dd5ad123e1e2055")
+ACTOR_PIN=(46581,"10ca7c5ea22c0fc31053ec59be08d3b4e9bbbd7bb82d17fa87bd0348b89af6e0")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -102,6 +102,43 @@ def main():
         refused+=refuse(lambda altered=altered:m.push_selection("0","automatic-shard0",altered))
     need(refused==14)
     print("CLANG_FS_AUTOMATIC_SHARD_ZERO_SYNTHETIC positives=2 refused=14 supplier=NO compiler=NO analysis=NO")
+    all_pulse={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                         "before":m.AUTO_ALL_SHARDS_BEFORE,"shape_changed":False,
+                         "changed":4,"selected":4,"docs":0,
+                         "roster":[list(x) for x in m.AUTO_ALL_SHARDS_ROSTER]}}
+    need(m.AUTO_ALL_SHARDS_SELECTIONS==tuple(str(i) for i in range(8)))
+    for shard in m.AUTO_ALL_SHARDS_SELECTIONS:
+        m.push_selection(shard,"automatic-all-configured",all_pulse,shard)
+    rejected=0
+    for selection,job,receipt,matrix_shard in (
+        ("8","automatic-all-configured",all_pulse,"8"),
+        ("00","automatic-all-configured",all_pulse,"00"),
+        ("off","automatic-all-configured",all_pulse,"off"),
+        ("pilot","automatic-all-configured",all_pulse,"pilot"),
+        ("0","automatic-all-configured",all_pulse,"1"),
+        ("0","automatic-all-configured",all_pulse,None),
+        ("0","automatic-all-configured",all_pulse,0),
+        (0,"automatic-all-configured",all_pulse,"0"),
+        ("0","automatic-shard0",all_pulse,None),
+        ("0","automatic-all-configured",pulse,"0"),
+        ("pilot","calibration",None,"0"),
+        ("0","foreign",all_pulse,"0"),
+        ("0","automatic-all-configured",None,"0"),
+    ):
+        rejected+=refuse(lambda selection=selection,job=job,receipt=receipt,matrix_shard=matrix_shard:
+                         m.push_selection(selection,job,receipt,matrix_shard))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",True),("changed",5),("selected",3),("docs",1),
+        ("roster",list(reversed(all_pulse["result"]["roster"]))),
+        ("roster",[[x[0],"OTHER_SELECTED"] for x in all_pulse["result"]["roster"]]),
+        ("roster",all_pulse["result"]["roster"]+[["tools/ci/foreign.py","OTHER_SELECTED"]]),
+    ):
+        altered=copy.deepcopy(all_pulse)
+        altered["result"][key]=value
+        rejected+=refuse(lambda altered=altered:m.push_selection("0","automatic-all-configured",altered,"0"))
+    need(rejected==23)
+    print("CLANG_FS_AUTOMATIC_ALL_SHARDS_SYNTHETIC positives=8 refused=23 indices=166 supplier=NO compiler=NO analysis=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))

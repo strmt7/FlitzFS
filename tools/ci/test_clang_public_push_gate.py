@@ -48,6 +48,24 @@ def inline_join(raw):
         ]
         print("CLANG_FS_AUTOMATIC_SHARD_ZERO_PULSE state=ADMITTED indices=0-20 supplier=PENDING")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") == "automatic-all-configured":
+        shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+        windows = {"0":"0-20","1":"21-41","2":"42-62","3":"63-83",
+                   "4":"84-104","5":"105-125","6":"126-146","7":"147-165"}
+        assert type(shard) is str and shard in windows
+        row = result["result"]
+        assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+        assert row["before"] == "3363664d3a53aeb2ed778d10d051b4c893e1243a" and row["shape_changed"] is False
+        assert row["changed"] == 4 and row["selected"] == 4 and row["docs"] == 0
+        assert row["roster"] == [
+            [".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"],
+            ["tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"],
+            ["tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"],
+            ["tools/ci/test_clang_public_push_gate.py","GATE_INPUT"],
+        ]
+        print("CLANG_FS_AUTOMATIC_ALL_SHARDS_PULSE state=ADMITTED shard="+shard+
+              " indices="+windows[shard]+" supplier=PENDING")
+        write_route("continue")
     else:
         assert os.environ.get("GITHUB_JOB") == "calibration"
         write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -58,6 +76,42 @@ else:
 ''').body[0]
     branches=[n for n in body.body if isinstance(n,ast.If)]
     need(len(branches)==1 and ast.dump(branches[0])==ast.dump(expected))
+
+def matrix_join(raw):
+    """Exact fixed eight-job matrix shape and two selection joins; no YAML execution."""
+    text=raw.decode("utf-8","strict")
+    first="  automatic-all-configured:\n"
+    last="  manual-selected-upload:\n"
+    need(text.count(first)==1 and text.count(last)==1)
+    expected='''    name: Clang one-shot configured shard ${{ matrix.shard }} (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '3363664d3a53aeb2ed778d10d051b4c893e1243a' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: ['0','1','2','3','4','5','6','7']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+'''
+    need(text.split(first,1)[1].split(last,1)[0]==expected)
+    need(text.count("github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
+    need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ github.job == 'automatic-all-configured' && matrix.shard || '' }}") == 2)
+
 
 def main():
     need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
@@ -178,8 +232,50 @@ def main():
             inline_refused+=1
         else:
             need(False)
-    need(observed==41 and inline_refused==6)
-    print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=11 roster="+str(len(paths))+" workflow=NO scanner=NO")
+    matrix_join(raw)
+    matrix_refused=0
+    matrix_mutations=(
+        (b"max-parallel: 2", b"max-parallel: 3"),
+        (b"fail-fast: false", b"fail-fast: true"),
+        (b"shard: ['0','1','2','3','4','5','6','7']", b"shard: ['0','1','2','3','4','5','6']"),
+        (b"shard: ['0','1','2','3','4','5','6','7']", b"shard: ['0','1','2','3','4','5','6','6']"),
+        (b"github.event.before == '3363664d3a53aeb2ed778d10d051b4c893e1243a'", b"github.event.before == '0000000000000000000000000000000000000000'"),
+    )
+    for needle_before,needle_after in matrix_mutations:
+        need(raw.count(needle_before)==1)
+        try:
+            matrix_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            matrix_refused+=1
+        else:
+            need(False)
+    selection_needle=b"github.event_name == 'push' && (github.job == 'automatic-all-configured' && matrix.shard || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
+    need(raw.count(selection_needle)==2)
+    try:
+        matrix_join(raw.replace(selection_needle,b"inputs.analysis_selection",1))
+    except AssertionError:
+        matrix_refused+=1
+    else:
+        need(False)
+    all_directed=(
+        (b'os.environ.get("GITHUB_JOB") == "automatic-all-configured"', b'os.environ.get("GITHUB_JOB") == "foreign"'),
+        (b'row["before"] == "3363664d3a53aeb2ed778d10d051b4c893e1243a"', b'row["before"] == "0000000000000000000000000000000000000000"'),
+        (b'row["changed"] == 4 and row["selected"] == 4', b'row["changed"] == 3 and row["selected"] == 4'),
+        (b'["tools/ci/test_clang_public_push_gate.py","GATE_INPUT"]', b'["tools/ci/foreign.py","GATE_INPUT"]'),
+        (b'assert type(shard) is str and shard in windows', b'assert type(shard) is str'),
+    )
+    for needle_before,needle_after in all_directed:
+        need(raw.count(needle_before)==1)
+        try:
+            inline_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            inline_refused+=1
+        else:
+            need(False)
+    need(matrix_refused==6 and observed==41 and inline_refused==11)
+    print("CLANG_PUBLIC_PUSH_INLINE_SYNTHETIC positives=2 refusals=16 roster="+str(len(paths))+" workflow=NO scanner=NO")
+    print("CLANG_FS_AUTOMATIC_ALL_SHARDS_MATRIX_SYNTHETIC positives=1 refused=6 shards=8 max_parallel=2 upload=NO")
+
 
     # Later ordinary pushes use both actual native commits and the complete
     # native diff, not nonexistent GitHub Actions commit path arrays.

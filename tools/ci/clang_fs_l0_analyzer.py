@@ -48,6 +48,14 @@ AUTO_SHARD_ZERO_ROSTER=(
     ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
     ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
 )
+AUTO_ALL_SHARDS_BEFORE="3363664d3a53aeb2ed778d10d051b4c893e1243a"
+AUTO_ALL_SHARDS_ROSTER=(
+    (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+)
+AUTO_ALL_SHARDS_SELECTIONS=("0","1","2","3","4","5","6","7")
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
         "selection","dependency","analysis","producer","final-custody","receipt")
 phase="host"
@@ -58,19 +66,28 @@ def need(ok):
         raise ValueError("fixed selected analyzer admission")
 
 
-def push_selection(selection,job,push_admission):
-    # Only the existing pilot job or the separately fixed one-shot shard.
-    # The caller independently verifies the same native singleton receipt.
+def push_selection(selection,job,push_admission,matrix_shard=None):
+    # The ordinary pilot and historical shard zero retain their exact branches.
+    # A separate fixed singleton matrix may select only its exact string shard.
     if job=="calibration":
-        need(selection=="pilot")
+        need(selection=="pilot" and matrix_shard in (None,""))
         return
-    need(job=="automatic-shard0" and selection=="0")
+    if job=="automatic-shard0":
+        need(selection=="0" and matrix_shard in (None,""))
+        expected_before=AUTO_SHARD_ZERO_BEFORE
+        expected_roster=AUTO_SHARD_ZERO_ROSTER
+    else:
+        need(job=="automatic-all-configured" and type(selection) is str
+             and selection in AUTO_ALL_SHARDS_SELECTIONS and type(matrix_shard) is str
+             and matrix_shard==selection)
+        expected_before=AUTO_ALL_SHARDS_BEFORE
+        expected_roster=AUTO_ALL_SHARDS_ROSTER
     need(type(push_admission) is dict and type(push_admission.get("result")) is dict)
     result=push_admission["result"]
     need(result.get("subject")=="CURRENT_NATIVE_ROUTE_ONLY" and result.get("decision")=="PILOT"
-         and result.get("before")==AUTO_SHARD_ZERO_BEFORE and result.get("shape_changed") is False
-         and result.get("changed")==result.get("selected")==len(AUTO_SHARD_ZERO_ROSTER)
-         and result.get("docs")==0 and result.get("roster")==[list(x) for x in AUTO_SHARD_ZERO_ROSTER])
+         and result.get("before")==expected_before and result.get("shape_changed") is False
+         and result.get("changed")==result.get("selected")==len(expected_roster)
+         and result.get("docs")==0 and result.get("roster")==[list(x) for x in expected_roster])
 
 
 def mark(value):
@@ -566,7 +583,7 @@ def main():
                                              route_gate=push_route,static_raw=static_raw,
                                              route_raw=route_raw)
         cfg.push_basis(push_admission,push_route,push_gate)
-        push_selection(selection,field("GITHUB_JOB"),push_admission)
+        push_selection(selection,field("GITHUB_JOB"),push_admission,os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD"))
     need(list(PILOT)==[tuple(x) for x in material_gate.SELECTION_REFERENCE["pilot"]]
          and list(SELECTIONS)==material_gate.SELECTION_REFERENCE["selections"])
     mark("calibration")
