@@ -91,6 +91,196 @@ def policy_for(bodies):
     }
 
 
+# Independent reviewed historical roster: intentionally explicit complete key
+# sets rather than deriving expectations from the validator's declaration.
+_SCHEMA_EXPECTATIONS = (
+    ("flitz-fs-clang-l0-material-enrollment-v2", ()),
+    ("flitz-fs-clang-l0-material-enrollment-v3", (
+        "configured_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v4", (
+        "configured_additions", "header_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v5", (
+        "configured_additions", "header_additions", "standalone_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v6", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v7", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v8", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v9", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v10", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v11", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v12", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v13", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v14", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v15", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v16", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v17", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v18", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+    )),
+    ("flitz-fs-clang-l0-material-enrollment-v19", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+        "h10_stage_c4e_b1_additions",
+    )),
+)
+_SCHEMA_PIN_NAMES = frozenset(("reference_sha256", "options_sha256", "selection_sha256"))
+_SCHEMA_AUTHORITY_ERRORS = {
+    "configured_additions": "static configured addition",
+    "header_additions": "static header addition",
+    "standalone_additions": "static standalone addition",
+    "worker_transport_header_additions": "static worker transport header addition",
+    "aead_structural_additions": "static AEAD structural addition",
+    "bridge_header_additions": "static bridge header addition",
+    "h10_stage_a_additions": "static H10 Stage A addition",
+    "h10_stage_b1_additions": "static H10 Stage B1 addition",
+    "h10_stage_b2_additions": "static H10 Stage B2 addition",
+    "h10_stage_c1_additions": "static H10 Stage C1 addition",
+    "h10_stage_c2_additions": "static H10 Stage C2 addition",
+    "h10_stage_c3_additions": "static H10 Stage C3 addition",
+    "h10_stage_c4b_additions": "static H10 Stage C4b addition",
+    "h10_stage_c4c_additions": "static H10 Stage C4c addition",
+    "h10_stage_c4d_additions": "static H10 Stage C4d addition",
+    "h10_stage_c4e_a1_additions": "static H10 Stage C4e A1 addition",
+    "h10_stage_c4e_b1_additions": "static H10 Stage C4e B1 addition",
+}
+
+
+def closed_schema_fixtures(static_raw):
+    """Project exact reviewed current enrollment backwards; no candidate calls."""
+    latest = json.loads(static_raw)
+    current_schema, current_keys = _SCHEMA_EXPECTATIONS[-1]
+    if latest["schema"] != current_schema or set(latest["configuration"]) != _SCHEMA_PIN_NAMES | set(current_keys):
+        raise AssertionError("independent exact current schema roster")
+    result = []
+    for schema, keys in _SCHEMA_EXPECTATIONS:
+        prior = copy.deepcopy(latest)
+        prior["schema"] = schema
+        inactive = set(current_keys) - set(keys)
+        removed = set()
+        for key in inactive:
+            rows = prior["configuration"].pop(key)
+            if key == "configured_additions":
+                removed.update(row[1] for row in rows)
+            elif key in ("header_additions", "bridge_header_additions", "worker_transport_header_additions"):
+                removed.update(rows)
+            else:
+                removed.update(row[0] for row in rows)
+        for ledger in ("material", "conventional", "cmake"):
+            prior[ledger] = [row for row in prior[ledger] if row[0] not in removed]
+        if set(prior["configuration"]) != _SCHEMA_PIN_NAMES | set(keys):
+            raise AssertionError("independent projected schema roster")
+        result.append((schema, keys, prior))
+    return latest, result
+
+
+def closed_schema_refusals(latest, fixtures):
+    """Finite directed JSON-domain controls, independent expected refusal labels."""
+    all_authority_keys = set(_SCHEMA_EXPECTATIONS[-1][1])
+    for schema, keys, prior in fixtures:
+        for key in sorted(keys):
+            missing = copy.deepcopy(prior)
+            del missing["configuration"][key]
+            yield (schema, "missing-active", key), missing, "static configuration authority"
+            for variant, value in (("wrong-type", {}), ("empty", []),
+                                   ("duplicate", prior["configuration"][key] + prior["configuration"][key][:1])):
+                wrong = copy.deepcopy(prior)
+                wrong["configuration"][key] = value
+                yield (schema, variant, key), wrong, _SCHEMA_AUTHORITY_ERRORS[key]
+        for key in sorted(all_authority_keys - set(keys)):
+            extra = copy.deepcopy(prior)
+            extra["configuration"][key] = copy.deepcopy(latest["configuration"][key])
+            yield (schema, "inactive-extra", key), extra, "static configuration authority"
+        for key in sorted(_SCHEMA_PIN_NAMES):
+            missing = copy.deepcopy(prior)
+            del missing["configuration"][key]
+            yield (schema, "missing-pin", key), missing, "static configuration authority"
+        extra = copy.deepcopy(prior)
+        extra["configuration"]["unknown_authority"] = []
+        yield (schema, "unknown-extra", ""), extra, "static configuration authority"
+    for schema, _keys, _prior in fixtures[:-1]:
+        relabel = copy.deepcopy(latest)
+        relabel["schema"] = schema
+        yield (schema, "relabel-current", ""), relabel, "static configuration authority"
+    invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
+                       "flitz-fs-clang-l0-material-enrollment-v20", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
+                       " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
+                       "", None, True, 19, [], {})
+    for i, bad in enumerate(invalid_schemas):
+        invalid = copy.deepcopy(latest)
+        invalid["schema"] = bad
+        yield ("invalid", "schema-value", str(i)), invalid, "static policy schema"
+
+
 class MaterialTests(unittest.TestCase):
     def setUp(self):
         self.bodies, self.tree, self.rows, self.commit, self.head = make_fixture()
@@ -1151,6 +1341,44 @@ class MaterialTests(unittest.TestCase):
         p["material"][0][3] = "unknown"
         with self.assertRaisesRegex(ValueError, "static material authority"):
             self.build(static=json.dumps(p).encode())
+
+    def test_closed_schema_all_reviewed_authorities(self):
+        latest, fixtures = closed_schema_fixtures(REAL_STATIC)
+        self.assertEqual(len(fixtures), 18)
+        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 18)
+        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 153)
+        self.assertEqual(sum(17 - len(keys) for _schema, keys, _prior in fixtures), 153)
+        for schema, keys, prior in fixtures:
+            with self.subTest(schema=schema):
+                decoded = M.decode_static(json.dumps(prior, sort_keys=True).encode())
+                self.assertEqual(set(decoded["configuration"]), _SCHEMA_PIN_NAMES | set(keys))
+                self.assertEqual(decoded["configuration"], prior["configuration"])
+                self.assertEqual(decoded["material"],
+                                 {row[0]: tuple(row[1:]) for row in prior["material"]})
+                self.assertEqual(decoded["conventional"],
+                                 {row[0]: tuple(row[1:]) for row in prior["conventional"]})
+                self.assertEqual(decoded["cmake"], {row[0]: row[1] for row in prior["cmake"]})
+                self.assertEqual(decoded["excluded"],
+                                 {row[0]: tuple(row[1:]) for row in prior["excluded"]})
+                self.assertEqual(decoded["fixed"],
+                                 {row[0]: tuple(row[1:]) for row in prior["fixed"]})
+        self.assertEqual(fixtures[-1][2], latest)
+        self.assertTrue({"h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+                         "h10_stage_c4e_b1_additions"} <= set(latest["configuration"]))
+
+    def test_closed_schema_exact_positive_and_refusal_matrix(self):
+        latest, fixtures = closed_schema_fixtures(REAL_STATIC)
+        observed = {}
+        for case, malformed, expected in closed_schema_refusals(latest, fixtures):
+            with self.subTest(case=case):
+                observed[case[1]] = observed.get(case[1], 0) + 1
+                with self.assertRaises(ValueError) as failure:
+                    M.decode_static(json.dumps(malformed, sort_keys=True).encode())
+                self.assertEqual(str(failure.exception), expected)
+        self.assertEqual(observed, {"missing-active": 153, "wrong-type": 153,
+                                    "empty": 153, "duplicate": 153, "inactive-extra": 153,
+                                    "missing-pin": 54, "unknown-extra": 18,
+                                    "relabel-current": 17, "schema-value": 14})
 
     def test_material_extent_limits(self):
         self.bodies["src/a.cpp"] = b""
