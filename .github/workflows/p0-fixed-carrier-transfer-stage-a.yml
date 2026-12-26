@@ -80,13 +80,13 @@ jobs:
           & $git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('LICENSING.md',44676,'c8cebb757282e312b3a383ceb02f55f26733e826774536d3b29a298c30598ebd',45315,'c0c0734ab26cc62bb988c4d8d8d8b5f5680c9895e33d9fd48479f1bbf20e2d1c'),
+            @('LICENSING.md',46213,'57218397fff6e097f1695323cdc56a11c0042ad0b41f249b090e665a0b933a0b',46858,'e6b9388b0d4d3f9c5532b0393357642218da4c178a384ce90506be3a3b0650a5'),
             @('src\record_digest.cpp',561,'b68ca2a3b9da77944069f9f93deb553d6b5dadbe91c5f07cdf19599249c3c238',575,'94890dd139f77e01bdaebcd59fe8ec7f71239e4c6103e412de0c09231590b134'),
             @('src\record_digest.hpp',344,'dbde2f3e8f2618a066ae352a61c1f30e5c3f8abf5731cc083740119177866dfe',355,'56d0004bec8ceb5829218a2c7858029d8b05d59967dad038009af8096f8b4686'),
             @('src\windows\fixed_carrier_worker_transport.hpp',38103,'c37299a884ede50c89968e3aa23540df7abb742dac1cca9ccb8b33f589eaf288',38846,'8fe630a206f4c5adb9afa4ea6c9ff1d2bbf5f6ff174ee223e92c86790f32cf44'),
             @('tests\blake3_vectors.hpp',2840,'84e2f578b1a057d94e4c9abe0c6e0eeb565c22c3d3e1901045e49bfec78bf3bd',2883,'8cb071deb3a601ecfb193461502684ce1b6700ece4d0a5cc4f273b7806e92f2c'),
             @('tests\h10\CMakeLists.txt',1912,'28b14d11987b62949c29002f74f94a3bcf659447f19c4005e7a2e95febc78d57',1953,'aa6f8496f0c7fa9234a835aadf4954ec96f88128901f605ebe1b807f6f59a698'),
-            @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
+            @('tests\h10_transfer_stage_a.hpp',30225,'d0dcc75d21b0e3f38fe01c1c1ebc839ed6eac9d0097af505ca3eba97a8e6fe6a',30844,'594d9ab6219276ab9360d33ede3e1c1d7f39c7b95d319294d4d0f034e057fd93'),
             @('tests\h10_transfer_stage_a_fixture.cpp',21761,'f1abb43f00f968b3f38664c2ef18847e43282cdce51842f587babea6ae9110b3',22143,'db9f4dee1d8f9bd38c8bb7561c17d8d37da0e811b8b80c3c9ee7215be7a66cbd'),
             @('third_party\blake3\LICENSE_A2',11361,'00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e',11563,'3da8137480af96e14b27ac9474c6a76a0102596493e5ab075ba98c7ffc64d552'),
             @('third_party\blake3\LICENSE_A2LLVM',12267,'a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc',12486,'b944109ea368e9bf114cb87a21a7ccf11edb6621fe0bd8357ae51dced0afbbb3'),
@@ -99,7 +99,7 @@ jobs:
             @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
             @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
-            @('tools\ci\qualify_hosted_transfer_stage_a.py',28975,'157cac0d1614e4afcaee9f084b6fe80a5d1d8c463a941314237339e75e1521c7',29472,'7493374de8d530b20ab322b9528fa23e7f38994eeeea8b9c37f4e9c0145bfb28'),
+            @('tools\ci\qualify_hosted_transfer_stage_a.py',28975,'265547b5b701cbb40516add34f6a48a2cc1cb858951871510292ba5ef03b499c',29472,'0d798179f336dae121b2cabfd339a26f4c8da332ea215ed3851126a406e54738'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
           foreach ($pin in $pins) {
