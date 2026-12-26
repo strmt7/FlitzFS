@@ -616,3 +616,12 @@ protection. The synthetic engineering tests do not establish physical
 power-loss atomicity, production user authority, mounted C4 operation,
 commercial title, signing, Store acceptance or distribution rights. Prior
 free recovery/export and lawful rights remain unaffected.
+
+## H10 Stage C4c durable maintained application engineering source
+
+Only newly authored, copyrightable original expression owned by Efstratios Mitridis in the following distinct synthetic engineering roles is designated under [Flitz-Noncommercial-1.0](LICENSES/Flitz-Noncommercial-1.0.txt):
+
+- `tests/h10_c4c_initial_cold.hpp`, `tests/h10_c4c_final_cold.hpp`, `tests/h10_c4c_mounted_journal.hpp`, `tests/h10_c4c_journal_transport.hpp`, `tests/h10_c4c_journal_roles.hpp`, `tests/h10_c4c_journal_process.hpp`, `tests/h10_c4c_controller_side.hpp`, `tests/h10_c4c_controller_transport.hpp`, and `tests/h10c4c/CMakeLists.txt`.
+- `tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1`, `tools/ci/p0_h10_local_bridge_stage_c4c_x64.ps1`, `tools/ci/p0_h10_local_bridge_stage_c4c_arm64.ps1`, `tools/ci/prepare_hosted_h10_c4c_arm64_cmake.py`, and `.github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml` and `.github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml`.
+
+This designation excludes existing or derived Stage A/B1/B2/C1/C2/C3/C4b code, interfaces and fixture material, standard algorithms and APIs, dependencies and data, third-party and historical grants, and any combined application or distribution. Modifications to existing maintained mixed-source roles do not independently relicense underlying material or revoke prior grants. Stock Windows, Dokany, SDK, codec and tool rights remain separate; no title, commercial distribution, WHCP, signing, Store approval, physical durability or retail readiness is established by this engineering scope.

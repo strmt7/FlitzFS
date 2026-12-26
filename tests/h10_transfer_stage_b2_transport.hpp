@@ -56,7 +56,31 @@ struct Deadline {
 using Packet=std::array<std::byte,w::section_bytes-2*w::frame_bytes>;
 constexpr std::size_t digest_at=sizeof(Packet)-32,authority_join_at=880,paths_at=960;
 static_assert(sizeof(Packet)==3840&&digest_at==3808&&2192+8<digest_at);
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C2_APP_PROBE)
+#error C4c is a distinct maintained durable-app engineering route
+#endif
+static_assert(FLITZFS_H10_C4C_DURABLE_APP==1);
+constexpr std::size_t selected_root_at=2208,durable_intent_at=2240,durable_prior_at=2272,durable_generation_at=2304;
+static_assert(selected_root_at>2192+8&&selected_root_at+1<durable_intent_at&&
+              durable_intent_at+32==durable_prior_at&&durable_prior_at+32==durable_generation_at&&
+              durable_generation_at+8<digest_at);
+constexpr std::uint32_t packet_version=3;
+constexpr std::string_view packet_magic="FLTZH4CW";
+constexpr std::string_view authority_domain="FLTZ-H10-STAGE-C4C-AUTHORITY-v1";
+constexpr std::string_view response_domain="FLTZ-H10-STAGE-C4C-RESPONSE-v1";
+constexpr std::string_view ready_domain="FLTZ-H10-STAGE-C4C-READY-v1";
+constexpr std::string_view stop_domain="FLTZ-H10-STAGE-C4C-STOP-v1";
+constexpr std::string_view terminal_domain="FLTZ-H10-STAGE-C4C-TERMINAL-v1";
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+constexpr std::uint8_t fixture_selected_root='U';
+#elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+constexpr std::uint8_t fixture_selected_root='R';
+#else
+#error C4c requires native x64 or ARM64
+#endif
+constexpr bool wire_root_admitted(std::uint8_t root)noexcept{return root=='R'||root=='U';}
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
 #if defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C2_APP_PROBE)
 #error C3 is a distinct standalone engineering route
 #endif
@@ -103,8 +127,15 @@ struct Envelope {
   std::uint32_t trace_writes=0;
   Digest seed_sha{};
   std::uint64_t phases=0;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   std::uint8_t selected_root=fixture_selected_root;
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  // Exact prior CLEAN and live INTENT full-record links from the held
+  // supervisor's separately verified physical journal. Integrity only;
+  // the worker never receives a journal handle or reopens the journal.
+  Digest durable_intent{},durable_prior{};
+  std::uint64_t durable_generation=0;
 #endif
 };
 inline a::Id pack_guid(const GUID& v)noexcept {
@@ -131,8 +162,12 @@ inline std::optional<std::wstring> volume_path(const a::Id& id) {
 inline bool geometry_valid(const Envelope& value)noexcept {
   const auto terminal=value.role==Role::terminal;
   return
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
     wire_root_admitted(value.selected_root)&&
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+    w::nonzero(value.durable_intent)&&w::nonzero(value.durable_prior)&&
+    value.durable_intent!=value.durable_prior&&value.durable_generation==2&&
 #endif
     w::nonzero(value.disk)&&w::nonzero(value.volume)&&value.disk!=value.volume&&
     value.partition_at&&value.partition_at%512==0&&value.partition_at<image_data&&
@@ -217,8 +252,12 @@ inline std::optional<Packet> encode(const Envelope& value)noexcept {
   a::copy_bytes(p,2056,value.guest_before);a::copy_bytes(p,2088,value.guest_after);
   a::copy_bytes(p,2120,value.trace);a::write_le(p,2152,4,value.trace_writes);
   a::copy_bytes(p,2160,value.seed_sha);a::write_le(p,2192,8,value.phases);
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   a::write_le(p,selected_root_at,1,value.selected_root);
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  a::copy_bytes(p,durable_intent_at,value.durable_intent);a::copy_bytes(p,durable_prior_at,value.durable_prior);
+  a::write_le(p,durable_generation_at,8,value.durable_generation);
 #endif
   const auto d=sha_domain(value.role==Role::authority?authority_domain:response_domain,
       std::span<const std::byte>(p).first(digest_at));
@@ -253,8 +292,13 @@ inline std::optional<Envelope> decode(const Packet& p) {
       a::bytes_at<16>(p,2016),{u(2032),a::bytes_at<16>(p,2040)},
       a::bytes_at<32>(p,2056),a::bytes_at<32>(p,2088),a::bytes_at<32>(p,2120),
       d(2152),a::bytes_at<32>(p,2160),u(2192)};
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   result.selected_root=static_cast<std::uint8_t>(a::read_le(p,selected_root_at,1));
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  result.durable_intent=a::bytes_at<32>(p,durable_intent_at);
+  result.durable_prior=a::bytes_at<32>(p,durable_prior_at);
+  result.durable_generation=a::read_le(p,durable_generation_at,8);
 #endif
   const auto exact=encode(result);
   if(!exact||*exact!=p)return {};
@@ -279,8 +323,12 @@ inline w::Frame terminal(const Envelope& a0,const Packet& p,w::Birth worker)noex
 
 inline bool same_authority(const Envelope& x,const Envelope& y)noexcept {
   return
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
       x.selected_root==y.selected_root&&
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+      x.durable_intent==y.durable_intent&&x.durable_prior==y.durable_prior&&
+      x.durable_generation==y.durable_generation&&
 #endif
       x.attempt==y.attempt&&x.backing_path==y.backing_path&&x.stage_path==y.stage_path&&
       x.disk==y.disk&&x.partition_at==y.partition_at&&x.partition_bytes==y.partition_bytes&&
@@ -384,7 +432,9 @@ class HeldExecutable final {
     const auto n=GetModuleFileNameW(nullptr,name.data(),static_cast<DWORD>(name.size()));
     if(!n||n>=name.size())return false;
     path_=fs::path(std::wstring_view(name.data(),n));
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+    constexpr auto expected_image=L"flitzfs_volume_app.exe";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
     constexpr auto expected_image=L"flitzfs_h10_local_bridge_stage_c3_fixture.exe";
 #elif defined(FLITZFS_H10_C2_APP_PROBE)
     constexpr auto expected_image=L"flitzfs_volume_app.exe";

@@ -1,0 +1,181 @@
+# Original-only scope: LICENSES/Flitz-Noncommercial-1.0.txt; existing and derived,
+# third-party and historical rights remain independently applicable.
+name: H10 C4c synthetic local drive engineering app (X64 hosted only)
+
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  carrier:
+    name: H10 C4c maintained engineering app X64
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == 1 }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ github.sha }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+      FLITZ_P0_SUITE: 'c4c'
+    steps:
+      - name: Require exact owner public first-attempt free hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:FLITZ_P0_SUITE -cne 'c4c' -or
+              $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_ACTOR -cne 'strmt7' -or
+              $env:GITHUB_TRIGGERING_ACTOR -cne 'strmt7' -or
+              $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
+              $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml@refs/heads/main' -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne 'X64' -or
+              $env:FLITZ_PUBLIC_REPO -cne 'false') {
+            throw 'C4c hosted entry refused'
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c4c-x64'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout already exists' }
+      - name: Read exact immutable C4c source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-h10-local-bridge-stage-c4c-x64
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Read exact current Zstandard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: p0-h10-local-bridge-stage-c4c-x64/.ci-deps/zstd
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - name: Read exact current LZ4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
+          path: p0-h10-local-bridge-stage-c4c-x64/.ci-deps/lz4
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+          architecture: x64
+          check-latest: false
+      - name: Stage exact native CMake and verify selected BLAKE3 source
+        working-directory: p0-h10-local-bridge-stage-c4c-x64
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c4c-x64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'provision role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'provision bytes refused' }
+          }
+          python -I -B tools/ci/prepare_hosted_tools.py cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I -B tools/ci/verify_blake3_sources.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify exact C4c sources and run isolated synthetic engineering app
+        shell: powershell
+        working-directory: p0-h10-local-bridge-stage-c4c-x64
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c4c-x64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\p0_h10_local_bridge_stage_c4c_x64.ps1',50178,'54675ffcd065cf1edd2fb73643a34601e5cdfd062de3db1d12990c6548352354',50955,'584be2117d8905345982cb3b6ea90db69e869ef71d20e17041c44d0a4073ea99'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1',69027,'4034f8f21856f2ee77f78aef1d73e23c7250c4805847a70c1258a611bd230101',69804,'2bff80c1fe58401aa6e86d5e358e8d0f7399f425a6e9886fa2b1e825deee7989'),
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
+            @('src\windows\fixed_carrier_bridge.hpp',44347,'0a055c6d407e2e23919e7427de559b6f10ebc3547bc7d38ce731620ddd7465b3',45173,'24fba0323897db2f4c3ea9f7ab48f51147541ae9f678cc4c39604b4bddabbfc2'),
+            @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
+            @('src\windows\fixed_carrier_vhd.hpp',30136,'6655f964e4730f63a4371ad8c234cb161102358345d9812dfb841aa60a717c9b',30710,'9b5ada07ced65519f12c0f0b503001a76bb93766504261fb5fe0394a5c3fcc30'),
+            @('src\windows\fixed_carrier_output_transfer.hpp',7503,'906d2d8eb6fa5b2277300b830aaa2237e14e76a1ae15521495d8fad231b909fd',7660,'cb985a0da43306c7749adba42959e7ba8eda7b00fd8e5e051bc37e7b1e066c3f'),
+            @('src\windows\volume_attachment.hpp',3431,'7f2a62ad6d1d1e9e11a9f7244f835151fe198c61ff40dd6ec54fc968ff5f17f4',3511,'1bc7a6b1c1727db7a285fc4cb7e5f0503c0c45af1080cd9da9200f748f19174e'),
+            @('src\windows\volume_controller.hpp',4001,'9bb482f26d2b77339b013a441780fc36a52ee18d8a4835e30ad22d89db0c7848',4092,'d3f1a7a77426fb11f66b493c142605e62f29f2a026fb5a53f7aaac6f510aefcb'),
+            @('src\windows\volume_controller.cpp',24543,'d753e0f8baabb75e004a9504ef5ce109d92c15c5b7b7a6403d05aaab4d6152ee',25006,'591e618e8ae7fd9f9d127937d7782692ce1394995c12bbc9c1cbf74d060ba6f6'),
+            @('src\windows\volume_app.cpp',25302,'2640f5b8f51e4778ef76bb4109bd7d412c0290d4ceb6b0e2398b05e5b040e3d3',25790,'2221a40fc45b0df8f8dc9d4c12beb2b03a85512974a6d047cf2678d89aeb7cfd'),
+            @('src\windows\fixed_carrier_controller_observer.hpp',11159,'ad9128dff807791a0b4d5553b25a9bf51ae6da53bd99069e4d52182a63310b19',11385,'973fc4847dea6560543f1b4a9e9aac8dc6d588c708c320eb25fc5d8c9626e2c0'),
+            @('tests\h10_transfer_stage_c1_transport.hpp',25319,'16a15739df9409e6be0e52a14e8448691f67771cae2ab61619353adab7fc093e',25772,'56a44aaca063c612657e928f9037442cd7ef31c03aa67be7c6f923ff120b6b52'),
+            @('tests\h10_transfer_stage_c1_controls.hpp',9790,'5958996586515c3b0daef794cf8530409ce41aefd03cbcca7903028365dc3349',9984,'856d63399faf272d285c20cda40fd882bd02c58b1a4a1e93ee7107cc1f4e82c0'),
+            @('src\store_file.cpp',68422,'bf3b0514e6d3cf1c5ff8164699fafbe42f140382892bec7a211c85aec653bb8e',69766,'a6df8cdea6edc58191ba1b24a0f2fae96f82dbe62654a8db07e3b849b8311f4c'),
+            @('tests\h10_transfer_stage_b2_backing.hpp',23686,'a969e37774cab058fe0933eeffc7a2acdb995a062b2216678f177835864e42f1',24105,'232c39abc4a2ccb7f4e17fbf37c20e0d12066c13658ee8840485b122b569b014'),
+            @('tests\h10_transfer_stage_b2_fixture.cpp',125585,'eab65de44b00c831485b1d7c62c44f237808bc78922032f9ca9bca69fbdbee96',127682,'8146cd9be006342689aa48bf5062779a0a03fa911ea2250d43da1ca70c9ef375'),
+            @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
+            @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
+            @('tests\h10_transfer_stage_b2_transport.hpp',31463,'94a1e377a3a4cf39c1f0501058972286f256f518cb7086acd3b4ab49c4ff3e77',32024,'bdbb22b40326eb91f75e34a2808827ea412f45023cda73b984d3361b8dc6bf20'),
+            @('tests\h10_c4_durable_receipt.hpp',20402,'007618112bbc1dcd2af442fea2c6cac30ffadd9f5c49ca238c87beb563be2087',20752,'f2930908b545693ccc2e1f0e8c6355824d500de5c5f46a1f90621e42305907ff'),
+            @('tests\h10_c4b_journal_transport.hpp',10061,'7b5b71e7e3e0be8e7f2200b51c77aeb01cb056777de9ec0073d69708aa1069aa',10234,'203da447290d2ea1d2d5a79f0e1a49c2f138615ab170051fc9b017ea391425d3'),
+            @('tests\h10_c4b_native_journal.hpp',37063,'5a7fa6850c67702f8f10efbe263ba5de1d8d8175de3d11e41184f8620b751494',37691,'bf8fc35c64cc6370e48ae4301ee0c007fb5fa7c3c794d5dbc3720a16fad2f0df'),
+            @('tests\h10_c4c_controller_side.hpp',8707,'53c8c1e3e2d8b9d6627c8eb8862cae506fbd7c35fce72d6633dc6bffea6987c4',8850,'01909e35febdcfac47e489aae4c599daed5c910654ffc25c7174467dcda1de0c'),
+            @('tests\h10_c4c_controller_transport.hpp',17336,'dbea7010bd9687997bbd7a6f61b3e17203c691a22675d1418364fdab63e3478a',17622,'4a9c2fa8eb91b5d09df0df51cd707555a31a828571c6be6a75f855cbe5ff565a'),
+            @('tests\h10_c4c_final_cold.hpp',4989,'966ec6a600a22bf007852fd6771f97e62c326fb041897eaa5007ef971358fd90',5078,'ce7356b1e6d32da2225ad37a5b89492a76d903cdad4cdd94063ddbaf1d4afd8a'),
+            @('tests\h10_c4c_initial_cold.hpp',7103,'444f249f21f2d7a862333f9f52f01b6b6e198cf3c76884a17fa6834007acc0a1',7225,'58e77c275dbd964e6a6389e08235713eb5b7e88ae89a7d7e4a5fb84c4f506a50'),
+            @('tests\h10_c4c_journal_process.hpp',14130,'a93cadec8f94a213a34539f01981a6e3ba70f057479c45fa7f78fa0fd4251bea',14351,'df245843d34b0fb6eed88ac28143fd7e2b7dd76e260cb6aa81d29f3c2efd03df'),
+            @('tests\h10_c4c_journal_roles.hpp',12266,'60a404b5bf109d41bf1e5122be54df776b650af7f4e20dc3bb27b59b636cbea9',12461,'3913702941915fa4339086acadd2545c2fe1e116a86613ddb6a17d1bc7dfa5fe'),
+            @('tests\h10_c4c_journal_transport.hpp',15433,'8d0735c66ab5c6aa3fed2c6631ac16a292b076566283bbc7395222f5076ed973',15694,'5dafddc831aefef63ee8a05728cbb83e57c8d27ec0c4b31e781bd8fcabf37db8'),
+            @('tests\h10_c4c_mounted_journal.hpp',17243,'20bc28b608e02eb4f833d99cf85264a58961a9041f9e5f3315a8604c8518ab05',17535,'8785900a4e8b95703ddfc3076b6e89eeb5bc4d031a95bf8858abe6fb2298a2c7'),
+            @('tests\h10c4c\CMakeLists.txt',5855,'202b5fcb69c28bf80d31a0a76b03ee0f44590ae6a012b3c8c0278aea4b0eb8de',5966,'2f7a756ee72c7f17b2ade7f38874b5645d8c2d4fb096ae78f3e10760c996e99d'),
+            @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
+            @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
+            @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
+            @('LICENSING.md',42285,'7b6827b613c4f56954a71079da7cac6a4faba3a812a4614fbba0a376d3556726',42912,'8a22fed97875dc6daf35b6bd6feb0d9067512333371d47d92403cf97e0f782df')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'candidate role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'candidate bytes refused' }
+          }
+          $source = Join-Path $root 'tools\ci\p0_h10_local_bridge_stage_c4c_x64.ps1'
+          foreach ($script in @($source,(Join-Path $root 'tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1'))) {
+            $tokens = $null
+            $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$parseErrors)
+            if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
+          }
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD -QualificationSuite $env:FLITZ_P0_SUITE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

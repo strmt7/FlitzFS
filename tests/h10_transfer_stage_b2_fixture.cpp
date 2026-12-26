@@ -18,6 +18,14 @@
 #include "h10_transfer_stage_b2_backing.hpp"
 #include "h10_transfer_stage_b2_trace_controls.hpp"
 #include <iostream>
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+#include "h10_c4c_controller_transport.hpp"
+#include "windows/volume_controller.hpp"
+#include <cstdio>
+#include <io.h>
+#include <sstream>
+static_assert(FLITZFS_H10_C4C_DURABLE_APP==1);
+#endif
 #if defined(FLITZFS_H10_C2_APP_PROBE)
 #if !defined(FLITZFS_H10_C1_CONTROLLER)
 #error H10 C2 requires the exact C1 controller branch
@@ -42,7 +50,14 @@ namespace c=h10_b2;
 namespace w=worker_transport;
 namespace fs=std::filesystem;
 constexpr int hold=78;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+namespace c4c=h10_c4c;
+namespace cp=h10_c4c::ipc;
+namespace cc=h10_c4c::ctl;
+constexpr std::wstring_view parent_role=L"--h10-stage-c4c";
+constexpr std::wstring_view child_role=L"--h10-stage-c4c-worker";
+constexpr auto carrier_leaf=L"carrier.flfc";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
 constexpr std::wstring_view parent_role=L"--h10-stage-c3";
 constexpr std::wstring_view child_role=L"--h10-stage-c3-worker";
 constexpr auto carrier_leaf=L"backing.flfc";
@@ -56,7 +71,10 @@ constexpr std::wstring_view parent_role=L"--h10-stage-b2";
 constexpr std::wstring_view child_role=L"--h10-stage-b2-child";
 constexpr auto carrier_leaf=L"backing.bin";
 #endif
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+constexpr std::wstring_view controls_role=L"--h10-stage-c4c-controls";
+constexpr std::wstring_view stock_role=L"--h10-c4c-stock-guest-id";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
 constexpr std::wstring_view controls_role=L"--h10-stage-c3-controls";
 constexpr std::wstring_view stock_role=L"--h10-c3-stock-guest-id";
 #else
@@ -73,7 +91,9 @@ int child_hold()noexcept{return static_cast<int>(80U+static_cast<unsigned>(child
 bool host(){
 #if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"ARM64";
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml@refs/heads/main";
 #elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml@refs/heads/main";
@@ -84,7 +104,9 @@ bool host(){
 #endif
 #elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
   constexpr auto arch=L"X64";
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml@refs/heads/main";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c3-x64.yml@refs/heads/main";
 #elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-x64.yml@refs/heads/main";
@@ -96,7 +118,9 @@ bool host(){
 #else
 #error Stage B2 requires native Windows x64 or ARM64, not ARM64EC
 #endif
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  constexpr auto suite=L"c4c";
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
   constexpr auto suite=L"c3";
 #elif defined(FLITZFS_H10_C2_APP_PROBE)
   constexpr auto suite=L"c2";
@@ -120,7 +144,13 @@ bool host(){
     equal(L"FLITZ_PUBLIC_REPO",L"false")&&equal(L"FLITZ_P0_SUITE",suite)&&sizeof(void*)==8;
 }
 bool fixed_stage(const fs::path& stage,const fs::path& root) {
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+#if defined(_M_ARM64)
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c4c-arm64-";
+#else
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-c4c-x64-";
+#endif
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
 #if defined(_M_ARM64)
   constexpr std::wstring_view prefix=L"flitz-p0-h10-c3-arm64-";
 #else
@@ -151,7 +181,7 @@ bool fixed_stage(const fs::path& stage,const fs::path& root) {
       std::ranges::all_of(std::wstring_view(leaf).substr(prefix.size()),[](wchar_t x){
           return (x>=L'0'&&x<=L'9')||(x>=L'a'&&x<=L'f');});
 }
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
 std::optional<FixedCarrierLocalRoot> fixture_root(std::uint8_t wire)noexcept {
   if(wire!=c::fixture_selected_root)return {};
   const std::array chars{static_cast<wchar_t>(wire),L':',L'\\'};
@@ -199,7 +229,7 @@ class HeldAncestors final {
 #endif
 bool fixed_paths(const c::Envelope& admission,const fs::path& root) {
   const fs::path stage(admission.stage_path),backing(admission.backing_path);
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   const auto selected=fixture_root(admission.selected_root);
   if(!selected||!selected->distinct_path(stage.native())||!selected->distinct_path(backing.native()))return false;
 #endif
@@ -348,6 +378,10 @@ int child(int argc,wchar_t** argv) {
       !live_peer(ipc[6].get(),*supervisor)||!commands.map(ipc[0].get(),FILE_MAP_READ)||
       !receipts.map(ipc[1].get(),FILE_MAP_WRITE)||w::nonzero(receipts.snapshot())||
       !trace.map(trace_handle.get(),FILE_MAP_WRITE)||!trace.empty()||!trace_handle.close())return child_hold();
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  const auto session=c4c::d::ipc::self_session(*worker);
+  if(!session||!c4c::d::ipc::exact_session(*supervisor,*worker,*session))return child_hold();
+#endif
   child_cut=ChildCut::hello;
   if(!deadline.live()||!w::wait_exact(ipc[2].get(),deadline.left(),WAIT_OBJECT_0)||!deadline.live()||
       !live_peer(ipc[6].get(),*supervisor))return child_hold();
@@ -359,7 +393,7 @@ int child(int argc,wchar_t** argv) {
       !a::page_exact(command_page,c::hello(*admitted,authority),w::Frame{},authority))return child_hold();
   const auto temp=a::environment(L"RUNNER_TEMP"),volume=c::volume_path(admitted->volume);
   if(!temp||!volume||!fixed_paths(*admitted,fs::path(*temp)))return child_hold();
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   const auto selected=fixture_root(admitted->selected_root);
   if(!selected||!c::fixed_letter_absent(*selected))return child_hold();
 #endif
@@ -379,7 +413,7 @@ int child(int argc,wchar_t** argv) {
   if(!c::stock_dokan())return child_hold();
   const auto start_privilege=fixed_carrier_manage_volume_privilege();
   if(!start_privilege.observed)return child_hold(); // query only; no privilege adjustment
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   ownership.bridge=std::make_unique<FixedCarrierLocalBridge>(observed,admitted->seal.checkpoint.accepted,
       c::limits,c::encoding,stage.path()/L"mount-rw",FixedCarrierLocalRole::rw,*selected,
       fs::path(admitted->backing_path));
@@ -607,6 +641,11 @@ std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& s
       !c::fixed_letter_absent(selected))return {};
   return proof;
 }
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+} // namespace
+int flitzfs::detail::h10_c4c::MountedSupervisor::run(int argc,wchar_t** argv,ctl::SupervisorGate* controller_gate) {
+  if(!controller_gate||!controller_gate->prepared())return hold;
+#else
 int parent(int argc,wchar_t** argv
 #if defined(FLITZFS_H10_C1_CONTROLLER)
     ,c1::SupervisorGate* controller_gate
@@ -615,7 +654,8 @@ int parent(int argc,wchar_t** argv
 #if defined(FLITZFS_H10_C1_CONTROLLER)
   if(!controller_gate)return hold;
 #endif
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#endif
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   if(argc!=9||!host())return hold;
   const auto selected_arg=std::wstring_view(argv[8]);
   if(selected_arg.size()!=1||selected_arg[0]!=static_cast<wchar_t>(c::fixture_selected_root))return hold;
@@ -644,7 +684,7 @@ int parent(int argc,wchar_t** argv
       !a::ordinary_local(seed_path))return hold;
   const auto volume=c::volume_path(*volume_id);
   if(!volume)return hold;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   if(!selected_root.distinct_path(path.native())||!selected_root.distinct_path(backing_path.native())||
       !c::fixed_letter_absent(selected_root))return hold;
   HeldAncestors ancestry;
@@ -655,7 +695,10 @@ int parent(int argc,wchar_t** argv
   w::Attempt attempt{};
   const auto self=w::process_birth(GetCurrentProcess());
   if(!self||!w::exact_random(attempt)||!root.open(fs::path(*temp))||!stage.open(path)||
-      !root.repeat()||!stage.repeat()||!image.open()||!a::absent(backing_path)||
+      !root.repeat()||!stage.repeat()||!image.open()||
+#if !defined(FLITZFS_H10_C4C_DURABLE_APP)
+      !a::absent(backing_path)||
+#endif
       !a::absent(path/L"mount-rw")||!a::absent(path/L"cold-export")||!preparation.live())return hold;
   parent_phase="maintained-stock-seed";
   // Stock producer already detached the exact authorised fixed VHD. Hold
@@ -664,10 +707,37 @@ int parent(int argc,wchar_t** argv
   // Source lifetime has an absolute fixture-wide separate cooperative cap.
   c::Deadline source_limit(3*c::stage_ms);
   auto source=std::make_shared<c::HeldRead>();
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  const auto trusted=controller_gate->prepared();
+  if(!trusted||!prepared_receipt(*trusted)||!b::identity_match(stage.id(),trusted->closed.file.parent)||
+     !source->open(seed_path,stage,source_limit,nullptr,&trusted->seed_stamp)||
+     source->admitted()!=trusted->seed_stamp||source->extent()!=c::logical_extent)return hold;
+#else
   if(!source->open(seed_path,stage,source_limit)||source->extent()!=c::logical_extent)return hold;
+#endif
   const auto initial_seed=c::observe_whole(source,true);
   if(!initial_seed||initial_seed->sha256!=*seed_sha||initial_seed->pieces!=65||
       !c::guest_model_sha(false)||!c::guest_model_sha(true))return hold;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  if(initial_seed->sha256!=trusted->seed.sha256||initial_seed->raw_blake3!=trusted->seed.raw_blake3||
+     initial_seed->footer!=trusted->seed.footer||initial_seed->pieces!=trusted->seed.pieces||
+     source->calls()!=65||!source->repeat()||!root.repeat()||!stage.repeat()||!ancestry.repeat())return hold;
+  struct JournalOwner {
+    std::unique_ptr<MountedJournal> value=std::make_unique<MountedJournal>();
+    bool closed=false;
+    ~JournalOwner(){if(!closed&&value){value->hold();(void)value.release();}}
+  } journal;
+  std::shared_ptr<StoreByteIo> output; // never a supervisor creator/writer alias
+  FixedCarrierOutputTransfer transfer_owner;
+  HANDLE extracted=INVALID_HANDLE_VALUE;
+  TransferOutputSeal initial{};
+  parent_phase="durable-live-intent";
+  if(!journal.value->begin(backing_path,stage,*trusted,attempt,selected_root,preparation)||
+     !ancestry.repeat()||!root.repeat()||!stage.repeat()||!source->repeat()||!preparation.live())return hold;
+  parent_phase="durable-exclusive-reopen";
+  if(!journal.value->reopen(transfer_owner,stage,extracted,initial,preparation)||
+     !ancestry.repeat()||!root.repeat()||!stage.repeat()||!source->repeat()||!preparation.live())return hold;
+#else
   const auto source_id=c::owner_token(c::backing_token(source->admitted().file));
   StoreIdentity target_id=attempt;
   if(!w::nonzero(source_id)||source_id==target_id)return hold;
@@ -713,6 +783,7 @@ int parent(int argc,wchar_t** argv
 #else
   if(!transfer_owner.extract(output,backing_path,checkpoint,extracted,initial))return hold;
 #endif
+#endif
   if(output||transfer_owner.state()!=TransferOutputState::transferred||extracted==INVALID_HANDLE_VALUE||
       !w::flag_exact(extracted,false)||!initial.parent_closed||initial.backing_closed||
       !b::identity_match(stage.id(),initial.file.parent)||!stage.repeat()||!root.repeat())return hold;
@@ -728,10 +799,14 @@ int parent(int argc,wchar_t** argv
   authority_value.volume=*volume_id;authority_value.guest=*guest;
   authority_value.guest_before=c::guest_initial_sha;authority_value.guest_after=c::guest_final_sha;
   authority_value.seed_sha=*seed_sha;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   authority_value.selected_root=static_cast<std::uint8_t>(selected_root.letter());
 #endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  const auto authority=journal.value->worker_authority(authority_value,stage,preparation);
+#else
   const auto authority=c::encode(authority_value);
+#endif
   if(!authority||!fixed_paths(authority_value,root.path())||!preparation.live())return hold;
   parent_phase="child-command-section";
   c::PageView commands,receipts;c::TraceView trace;
@@ -792,6 +867,10 @@ int parent(int argc,wchar_t** argv
   parent_phase="child-process-birth";
   const auto worker=w::process_birth(process.get());
   if(!worker||worker->pid!=process_info.dwProcessId||*worker==*self)return hold;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  const auto session=d::ipc::self_session(*self);
+  if(!session||!d::ipc::exact_session(*self,*worker,*session))return hold;
+#endif
   parent_phase="child-process-live";
   if(!live_peer(process.get(),*worker))return hold;
   parent_phase="child-process-image";
@@ -816,7 +895,7 @@ int parent(int argc,wchar_t** argv
   parent_phase="parent-backing-retirement";
   if(!local.close()||!inherited_backing.close()||!stage.repeat()||!root.repeat()||
       !image.repeat()||!source->repeat()||!live_peer(process.get(),*worker)||!lifecycle.live())return hold;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   if(!ancestry.repeat()||!c::fixed_letter_absent(selected_root))return hold;
 #endif
   parent_phase="hello-ready";
@@ -836,11 +915,11 @@ int parent(int argc,wchar_t** argv
       !w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT)||
       !a::page_exact(receipts.snapshot(),ready,w::Frame{},c::Packet{})||!trace.empty()||
       !live_peer(process.get(),*worker)||!w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT))return hold;
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   parent_phase="controller-ready-patch-gate";
   if(!controller_gate->ready_for_patch(*volume,lifecycle)||!lifecycle.live())return hold;
 #endif
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   if(!ancestry.repeat()||!root.repeat()||!stage.repeat()||!c::fixed_letter(*volume,selected_root))return hold;
   parent_phase="actual-local-selected-guest-write";
 #else
@@ -856,7 +935,7 @@ int parent(int argc,wchar_t** argv
       !w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT)||
       !a::page_exact(receipts.snapshot(),ready,w::Frame{},c::Packet{})||!trace.empty()||
       !source->repeat()||!stage.repeat()||!c::fixed_letter(*volume,selected_root)||!lifecycle.live())return hold;
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   parent_phase="controller-patch-complete-stop-gate";
   if(!controller_gate->patched_wait_stop(lifecycle)||!lifecycle.live())return hold;
 #endif
@@ -870,7 +949,7 @@ int parent(int argc,wchar_t** argv
     std::cout<<"H10_B2_CHILD_HOLD phase=after-stop natural_exit="<<exit<<std::endl;return hold;
   }
   if(!w::wait_exact(terminal_event.get(),0,WAIT_OBJECT_0)||!c::fixed_letter_absent(selected_root))return hold;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   if(!ancestry.repeat())return hold;
 #endif
   parent_phase="terminal-and-independent-trace";
@@ -898,6 +977,9 @@ int parent(int argc,wchar_t** argv
   if(!b::identity_match(stage.id(),verified->seal.file.parent)||
       !cold->open(backing_path,stage,cold_limit,&verified->seal.file)||
       !cold->repeat()||!source->repeat())return hold;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  if(!b::same_preclose(cold->admitted(),verified->seal.file,true))return hold;
+#endif
   const auto compared=c::compare_cold(source,cold,verified->seal,
       std::span<const c::Interval>(scratch).first(trace_result->intervals));
   if(!compared||cold.use_count()!=1||compared->raw!=verified->seal.raw||
@@ -911,10 +993,30 @@ int parent(int argc,wchar_t** argv
   const auto final_source=c::observe_whole(source,true);
   if(!final_source||final_source->raw_blake3!=initial_seed->raw_blake3||
       final_source->sha256!=initial_seed->sha256||final_source->footer!=initial_seed->footer||
-      final_source->pieces!=65||source->calls()!=390||source.use_count()!=1||
+      final_source->pieces!=65||
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+      source->calls()!=195||
+#else
+      source->calls()!=390||
+#endif
+      source.use_count()!=1||
       !cold->repeat()||!stage.repeat()||!root.repeat()||!cold_limit.live())return hold;
   const auto cold_calls=cold->calls(),cold_bytes=cold->bytes(),cold_native_reads=cold->native_reads();
   const auto seed_calls=source->calls(),seed_total=source->bytes();
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  if(!cold->close()||!source->close()||!commands.close()||!receipts.close()||
+      !begin.close()||!ready_event.close()||!stop_event.close()||!terminal_event.close()||
+      !process.close()||!image.repeat()||!image.close())return hold;
+  cold.reset();source.reset();
+  parent_phase="durable-known-retirement-clean";
+  RetiredReceipt durable_retired{};
+  if(!ancestry.repeat()||!root.repeat()||!stage.repeat()||!c::fixed_letter_absent(selected_root)||
+     !journal.value->complete_after_verified_mount(stage,verified->seal,*trace_result,*compared,durable_retired,cold_limit)||
+     journal.value->state()!=MountedJournal::State::retired_closed)return hold;
+  journal.closed=true;
+  if(!stage.repeat()||!stage.close()||!root.repeat()||!root.close()||
+     !c::fixed_letter_absent(selected_root)||!ancestry.close()||!cold_limit.live())return hold;
+#else
   if(!cold->close()||!source->close()||!commands.close()||!receipts.close()||
       !begin.close()||!ready_event.close()||!stop_event.close()||!terminal_event.close()||
       !process.close()||!image.repeat()||!image.close()||!stage.close()||!root.close())return hold;
@@ -922,9 +1024,10 @@ int parent(int argc,wchar_t** argv
 #if defined(FLITZFS_H10_C3_EXISTING_ROOT)
   if(!c::fixed_letter_absent(selected_root)||!ancestry.close()||!cold_limit.live())return hold;
 #endif
+#endif
   parent_phase="complete";
   const auto& t=trace_result->meta;
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   std::ostringstream rendered;
   auto& report=rendered;
 #else
@@ -933,7 +1036,7 @@ int parent(int argc,wchar_t** argv
   report<<"FLITZ_H10_STAGE_B2 state=PASS synthetic_only=YES seed_retained=YES seed_bytes="<<c::logical_extent<<
       " seed_read_calls="<<seed_calls<<" seed_read_bytes="<<seed_total<<
       " inherited=9 share_conflict=1 provider_alias_refusal=1 trace_rights_denials=3 natural_worker_exit=0"
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
       " local_drive="<<static_cast<char>(selected_root.letter())<<
       " drive_type=FIXED exact_volume=YES exact_guest=YES parent_reads="<<changed->reads<<
 #else
@@ -941,7 +1044,7 @@ int parent(int argc,wchar_t** argv
 #endif
       " patch_at="<<c::guest_patch_at<<" patch_bytes="<<c::guest_patch_bytes<<
       " parent_write_calls="<<changed->writes<<" parent_flush="<<changed->flushes<<
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
       " letter_removed=YES independent_root_absence=YES native_retired=YES provider_retired=YES carrier_closed=YES bridge_parent_closed=YES"
       " known_backing_closes=5 observed_checkpoint=EXACT independent_cold=YES trace_rows="<<trace_result->operations<<
 #else
@@ -971,12 +1074,18 @@ int parent(int argc,wchar_t** argv
       " own_removal=YES independent_absence=YES known_backing_closes=5 cold=YES free_export=YES retired=YES"
       " product=NO owner_data=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
 #endif
-#if defined(FLITZFS_H10_C1_CONTROLLER)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  parent_phase="controller-supervisor-terminal";
+  if(!controller_gate->complete(rendered.str(),attempt,durable_retired))return hold;
+#elif defined(FLITZFS_H10_C1_CONTROLLER)
   parent_phase="controller-supervisor-terminal";
   if(!controller_gate->complete(rendered.str()))return hold;
 #endif
   return 0;
 }
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+namespace {
+#endif
 int controls() {
   parent_phase="pure-controls";
   c::Envelope initial{};
@@ -1000,6 +1109,9 @@ int controls() {
   initial.guest.volume=9;initial.guest.id[0]=std::byte{6};
   initial.guest_before=c::guest_initial_sha;initial.guest_after=c::guest_final_sha;
   initial.seed_sha[0]=std::byte{7};
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  initial.durable_intent[0]=std::byte{11};initial.durable_prior[0]=std::byte{12};initial.durable_generation=2;
+#endif
   const auto packet=c::encode(initial);
   if(!packet||!c::guest_model_sha(false)||!c::guest_model_sha(true)||
      c::pack_guid(c::unpack_guid(initial.disk))!=initial.disk)return hold;
@@ -1071,7 +1183,7 @@ int controls() {
   }
   const auto trace_refusals=c::trace_controls();
   if(malformed!=15||mismatched!=25||early!=3||trace_refusals!=64)return hold;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C4C_DURABLE_APP)
   unsigned roots=0,malformed_roots=0,path_refusals=0,wire_refusals=0,owner_refusals=0;
   for(wchar_t drive=L'D';drive<=L'Z';++drive){
     const std::array chars{drive,L':',L'\\'};
@@ -1129,10 +1241,42 @@ int controls() {
   if(existing.reopen_existing({},seal,output,unused)||output!=INVALID_HANDLE_VALUE)return hold;
   ++owner_refusals;
   if(roots!=23||malformed_roots!=9||path_refusals!=7||wire_refusals!=3||owner_refusals!=4)return hold;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  unsigned durable_refusals=0;
+  for(unsigned defect=0;defect<5;++defect){
+    auto bad=initial;
+    if(defect==0)bad.durable_intent={};
+    if(defect==1)bad.durable_prior={};
+    if(defect==2)bad.durable_prior=bad.durable_intent;
+    if(defect==3)bad.durable_generation=1;
+    if(defect==4)bad.durable_generation=4;
+    if(c::encode(bad))return hold;
+    ++durable_refusals;
+  }
+  for(unsigned defect=0;defect<3;++defect){
+    auto bad=report;
+    if(defect==0)bad.durable_intent[0]^=std::byte{1};
+    if(defect==1)bad.durable_prior[0]^=std::byte{1};
+    if(defect==2)bad.durable_generation=4;
+    if(c::same_authority(initial,bad)||c::final_matches(bad,initial,*packet,worker,trace))return hold;
+    ++durable_refusals;
+  }
+  for(auto off:std::array<std::size_t,3>{2209,2239,2312}){
+    auto bad=*packet;bad[off]^=std::byte{1};
+    a::copy_bytes(bad,c::digest_at,c::sha_domain(c::authority_domain,
+      std::span<const std::byte>(bad).first(c::digest_at)));
+    if(c::decode(bad))return hold;
+    ++durable_refusals;
+  }
+  if(durable_refusals!=11)return hold;
+#endif
 #endif
   std::cout<<"FLITZ_H10_B2_CONTROLS state=PASS envelope_refusals=15 terminal_refusals=25 early_occupancy=3"
     " trace_refusals=64 trace_union=3 guest_sha_kat=2 synthetic_only=YES provider=NO mount=NO"<<std::endl;
-#if defined(FLITZFS_H10_C3_EXISTING_ROOT)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  std::cout<<"FLITZ_H10_C4C_ROOT_CONTROLS state=PASS roots=23 malformed_roots=9 path_refusals=7"
+    " wire_refusals=3 owner_refusals=4 durable_refusals=11 synthetic_only=YES provider=NO mount=NO"<<std::endl;
+#elif defined(FLITZFS_H10_C3_EXISTING_ROOT)
   std::cout<<"FLITZ_H10_C3_CONTROLS state=PASS roots=23 malformed_roots=9 path_refusals=7"
     " wire_refusals=3 owner_refusals=4 synthetic_only=YES provider=NO mount=NO"<<std::endl;
 #endif
@@ -1330,6 +1474,504 @@ int c1_controls() {
   return 0;
 }
 #endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+constexpr std::array<std::string_view,83> c4c_supervisor_phases={"actual-local-r-guest-write","actual-local-selected-guest-write","child-admission-image-repeat","child-arguments","child-attribute-list","child-backing-duplicate","child-backing-inheritance","child-backing-owner","child-begin-copy-close","child-begin-event","child-command-copy-close","child-command-section","child-original-process-close","child-preparation-deadline","child-process-birth","child-process-create","child-process-handle","child-process-image","child-process-live","child-process-restrict","child-ready-copy-close","child-ready-event","child-receipt-copy-close","child-receipt-section","child-restricted-birth","child-stop-copy-close","child-stop-event","child-supervisor-copy-close","child-supervisor-reference","child-terminal-copy-close","child-terminal-event","child-thread-close","child-thread-handle","child-trace-copy-close","child-trace-create","child-trace-full-close","child-trace-full-flags","child-trace-parent-empty","child-trace-parent-exec-denial","child-trace-parent-exec-invalid-parameter","child-trace-parent-exec-other-error","child-trace-parent-exec-unexpected-map","child-trace-parent-map","child-trace-parent-write-denial","child-trace-read-close","child-trace-read-duplicate","child-trace-read-owner","child-trace-worker-exec-denial","child-trace-write-duplicate","child-trace-write-owner","complete","controller-complete","controller-held-supervisor-prepare","controller-outer-admission","controller-patch-complete-stop-gate","controller-patch-observation","controller-pure-controls","controller-ready","controller-ready-patch-gate","controller-retired","controller-retiring","controller-supervisor-terminal","durable-exclusive-reopen","durable-known-retirement-clean","durable-live-intent","exact-output-extract","existing-creator-retire","existing-exclusive-reopen","final-retained-source","free-detached-recovery-export","hello-ready","host","independent-cold","maintained-stock-seed","parent-backing-retirement","pure-controls","read-only-export-guest","read-only-export-native-open","read-only-export-retire","stage-admission","stock-id-probe","stop-and-held-natural-exit","terminal-and-independent-trace"};
+int c4c_supervisor_hold()noexcept {
+  for(std::size_t i=0;i<c4c_supervisor_phases.size();++i)
+    if(c4c_supervisor_phases[i]==parent_phase)return static_cast<int>(100+i);
+  return 99;
+}
+const char* c4c_supervisor_cut(DWORD code)noexcept {
+  if(code==0)return "controller-supervisor-zero-unaccepted";
+  if(code==90)return "controller-supervisor-admission";
+  if(code==98)return "controller-supervisor-internal";
+  if(code>=100&&code-100<c4c_supervisor_phases.size())return c4c_supervisor_phases[code-100].data();
+  return "controller-supervisor-other-hold";
+}
+std::optional<cp::Inputs> c4c_inputs(int argc,wchar_t** argv,int expected){
+  if(argc!=expected||!host())return {};
+  const auto temp=a::environment(L"RUNNER_TEMP"),seed_hex=a::environment(L"FLITZ_H2_SEED_SHA256");
+  if(!temp||!seed_hex)return {};
+  const auto seed=parse_hex<32>(*seed_hex);
+  const auto volume_id=parse_volume(argv[3]),disk=parse_guid(argv[4]);
+  const auto offset=decimal(argv[5]),length=decimal(argv[6]);
+  const auto guest=parse_guest(argv[7]);const auto root_arg=std::wstring_view(argv[8]);
+  const fs::path stage(argv[2]),backing=stage/carrier_leaf;
+  if(!seed||!w::nonzero(*seed)||!volume_id||!disk||!offset||!length||!*offset||
+     *offset%512||*offset>=c::image_data||!*length||*length%512||*length>c::image_data-*offset||
+     !guest||root_arg.size()!=1||root_arg[0]!=static_cast<wchar_t>(c::fixture_selected_root)||
+     !fixed_stage(stage,fs::path(*temp))||!a::ordinary_local(backing)||
+     !a::ordinary_local(stage/L"authored-empty-fixed.vhd"))return {};
+  const auto selected=fixture_root(static_cast<std::uint8_t>(root_arg[0]));
+  const auto volume=c::volume_path(*volume_id);
+  if(!selected||!selected->distinct_path(stage.native())||!selected->distinct_path(backing.native())||!volume)return {};
+  cp::Inputs value{};
+  for(std::size_t i=0;i<value.args.size();++i)value.args[i]=argv[i+2];
+  value.volume=*volume;value.seed_hex=*seed_hex;
+  return cp::hash_inputs(value)&&cp::seed_text_matches(value.seed_hex,*seed)?
+      std::optional<cp::Inputs>{std::move(value)}:std::nullopt;
+}
+int c4c_supervisor(int argc,wchar_t** argv)noexcept {
+  struct GateOwner {
+    std::unique_ptr<cc::SupervisorGate> value;
+    bool closed=false;
+    ~GateOwner(){if(!closed&&value)(void)value.release();}
+  } gate;
+  try {
+    const auto input=c4c_inputs(argc,argv,9+static_cast<int>(cc::control_handles));
+    if(!input)return 90;
+    const auto seed=parse_hex<32>(input->seed_hex);const auto root=fixture_root(c::fixture_selected_root);
+    if(!seed||!root)return 90;
+    gate.value=std::make_unique<cc::SupervisorGate>();
+    if(!gate.value->admit(*input,*seed,*root,std::span<wchar_t* const>(argv+9,cc::control_handles)))return 90;
+    const auto result=c4c::MountedSupervisor::run(9,argv,gate.value.get());
+    if(result!=0)return c4c_supervisor_hold();
+    gate.closed=true;return 0;
+  }catch(...){return 98;}
+}
+int c4c_journal_child(int argc,wchar_t** argv){
+  const auto input=c4c_inputs(argc,argv,9+static_cast<int>(c4c::journal_child_handles));
+  if(!input)return hold;
+  const auto seed=parse_hex<32>(input->seed_hex);const auto root=fixture_root(c::fixture_selected_root);
+  if(!seed||!root)return hold;
+  return c4c::journal_process_child(*input,*seed,*root,std::span<wchar_t* const>(argv+9,c4c::journal_child_handles));
+}
+
+struct SeedCopyProof {a::Stamp positive{},negative{};std::uint64_t reads=0,writes=0,native_writes=0;};
+std::optional<SeedCopyProof> c4c_seed_copy(a::Directory& positive,a::Directory& negative,
+    const Digest& expected,const FixedCarrierLocalRoot& root,const c::Deadline& limit){
+  struct Owner {
+    std::shared_ptr<c::HeldRead> source=std::make_shared<c::HeldRead>(),verify=std::make_shared<c::HeldRead>();
+    a::ExplicitHandle output;
+  };
+  auto owner=std::make_unique<Owner>();
+  auto refuse=[&]()->std::optional<SeedCopyProof>{
+    if(owner->source)owner->source->hold();if(owner->verify)owner->verify->hold();
+    owner->output.unknown();(void)owner.release();return {};
+  };
+  try{
+    const auto source_path=positive.path()/L"authored-empty-fixed.vhd";
+    const auto target_path=negative.path()/L"authored-empty-fixed.vhd";
+    if(positive.id()==negative.id()||positive.id().volume!=negative.id().volume||
+       !positive.repeat()||!negative.repeat()||!root.distinct_path(source_path.native())||
+       !root.distinct_path(target_path.native())||!c::fixed_letter_absent(root)||
+       !owner->source->open(source_path,positive,limit)||!a::absent(target_path)||
+       !c4c::seed_stamp_admitted(owner->source->admitted()))return refuse();
+    const auto first=c::observe_whole(owner->source,true);
+    if(!first||first->sha256!=expected||first->pieces!=65||owner->source->calls()!=65||
+       !owner->source->repeat()||!positive.repeat()||!negative.repeat()||!limit.live())return refuse();
+    const auto destination=volume_file_destination(target_path);
+    if(destination.available_growth<c::logical_extent||destination.geometry.maximum_extent<c::logical_extent)return refuse();
+    a::Stamp initial{},stamp{};
+    if(!owner->output.take(CreateFileW(target_path.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,CREATE_NEW,
+        FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OPEN_REPARSE_POINT,nullptr))||!w::flag_exact(owner->output.get(),false)||
+       !a::ordinary_stamp(owner->output.get(),target_path,initial)||initial.extent||
+       initial.file.volume!=negative.id().volume||initial.file==negative.id()||initial.file==positive.id()||
+       initial.file==owner->source->admitted().file||initial.attrs&c::forbidden_regular||
+       !positive.repeat()||!negative.repeat()||!limit.live())return refuse();
+    std::uint64_t at=0,writes=0,native=0;
+    std::vector<std::byte> buffer(FixedFileCarrier::seed_piece_bytes);
+    const auto exact=[&](std::uint64_t extent){
+      return owner->output.owned()&&positive.repeat()&&negative.repeat()&&owner->source->repeat()&&
+         a::ordinary_stamp(owner->output.get(),target_path,stamp)&&stamp.file==initial.file&&
+         stamp.creation==initial.creation&&!(stamp.attrs&c::forbidden_regular)&&stamp.links==1&&stamp.extent==extent&&limit.live();
+    };
+    for(;at<c::logical_extent;){
+      const auto n=static_cast<std::size_t>((std::min)(c::logical_extent-at,std::uint64_t{buffer.size()}));
+      auto bytes=std::span(buffer).first(n);owner->source->read_exact(at,bytes);
+      if(!exact(at)||!c::write_at(owner->output.get(),at,bytes,limit,native))return refuse();
+      at+=n;++writes;if(!exact(at))return refuse();
+    }
+    if(writes!=65||native!=1025||owner->source->calls()!=130||!exact(at)||
+       !FlushFileBuffers(owner->output.get())||!exact(at)||!c::fixed_letter_absent(root))return refuse();
+    const auto target_stamp=stamp;
+    // New read-only object after the known writer close, as in the
+    // maintained raw export. Birth/identity/extent/attrs/link exact before
+    // content; acquire the full post-close stamp only after exact bytes.
+    if(!owner->output.close()||!owner->verify->open(target_path,negative,limit,nullptr,&target_stamp)||
+       !a::same_file(owner->verify->admitted(),target_stamp)||!owner->verify->repeat())return refuse();
+    const auto other=c::observe_whole(owner->verify,true);
+    const auto final=c::observe_whole(owner->source,true);
+    if(!other||!final||other->raw_blake3!=first->raw_blake3||other->sha256!=first->sha256||
+       other->footer!=first->footer||other->pieces!=65||final->raw_blake3!=first->raw_blake3||
+       final->sha256!=first->sha256||final->footer!=first->footer||final->pieces!=65||
+       owner->source->calls()!=195||owner->verify->calls()!=65||!owner->source->repeat()||
+       !owner->verify->repeat()||!positive.repeat()||!negative.repeat()||!limit.live())return refuse();
+    SeedCopyProof result{owner->source->admitted(),owner->verify->admitted(),195,65,1025};
+    if(!c4c::seed_stamp_admitted(result.positive)||!c4c::seed_stamp_admitted(result.negative)||
+       result.positive.file==result.negative.file||!owner->verify->close()||!owner->source->close())return refuse();
+    owner->verify.reset();owner->source.reset();
+    if(!positive.repeat()||!negative.repeat()||!c::fixed_letter_absent(root)||!limit.live())return refuse();
+    return result;
+  }catch(...){return refuse();}
+}
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+int c4c_outer(int argc,wchar_t** argv){
+  parent_phase="controller-outer-admission";
+  const auto input=c4c_inputs(argc,argv,10);
+  const auto temp=a::environment(L"RUNNER_TEMP");
+  const auto root=fixture_root(c::fixture_selected_root);
+  if(!input||!temp||!root||!c::fixed_letter_absent(*root))return hold;
+  const auto seed_sha=parse_hex<32>(input->seed_hex);
+  const auto guest_id=parse_guest(input->args[5]);
+  const fs::path positive(input->args[0]),negative(argv[9]),selected_path=positive/carrier_leaf;
+  if(!seed_sha||!guest_id||positive==negative||!fixed_stage(negative,fs::path(*temp))||
+     !root->distinct_path(negative.native())||!a::ordinary_local(negative/carrier_leaf))return hold;
+  auto negative_input=*input;negative_input.args[0]=negative.native();
+  struct OuterOwner {
+    HeldAncestors ancestry;a::Directory root,positive,negative;c::HeldExecutable image;
+    std::array<w::Attempt,6> invocations{};unsigned children=0;
+    std::uint64_t reads=0,writes=0,flushes=0,events=0,known_slot_closes=0;
+  };
+  struct OuterGuard {
+    std::unique_ptr<OuterOwner> value=std::make_unique<OuterOwner>();
+    bool closed=false;
+    ~OuterGuard(){if(!closed&&value)(void)value.release();}
+  } guard;
+  auto& owner=*guard.value;
+  c::Deadline preparation;
+  const auto self=w::process_birth(GetCurrentProcess());
+  const auto logon=self?c4c::d::ipc::self_session(*self):std::nullopt;
+  if(!self||!logon||!owner.ancestry.open(fs::path(*temp))||!owner.root.open(fs::path(*temp))||
+     !owner.positive.open(positive)||!owner.negative.open(negative)||
+     owner.positive.id()==owner.negative.id()||owner.positive.id().volume!=owner.negative.id().volume||
+     !owner.image.open()||!owner.ancestry.repeat()||!owner.root.repeat()||
+     !owner.positive.repeat()||!owner.negative.repeat()||!preparation.live())return hold;
+  parent_phase="durable-negative-seed-copy";
+  const auto copied=c4c_seed_copy(owner.positive,owner.negative,*seed_sha,*root,preparation);
+  if(!copied||!owner.ancestry.repeat()||!owner.root.repeat()||!owner.positive.repeat()||
+     !owner.negative.repeat()||!preparation.live())return hold;
+  const auto journal_process=[&](const cp::Inputs& args,const a::Stamp& seed,cp::Role role,
+      const std::array<c4::RecordBytes,2>& pair,const Digest& trace,const Digest& decoded,
+      cp::Envelope& result){
+    if(owner.children>=owner.invocations.size()||!owner.ancestry.repeat()||!owner.root.repeat()||
+       !owner.positive.repeat()||!owner.negative.repeat()||!owner.image.repeat()||!c::fixed_letter_absent(*root))return false;
+    cp::Envelope command{};command.role=role;command.seed_sha=*seed_sha;command.seed_stamp=seed;
+    command.trace=trace;command.decoded_sha=decoded;
+    const auto hash=cp::hash_inputs(args);
+    if(!hash||!w::exact_random(command.invocation))return false;
+    for(unsigned i=0;i<owner.children;++i)if(owner.invocations[i]==command.invocation)return false;
+    command.input=*hash;command.root=static_cast<std::uint8_t>(root->letter());
+    if(role!=cp::Role::prepare){command.records=2;command.pair=pair;}
+    auto session=std::make_unique<c4c::JournalProcess>();c::Deadline lifecycle;
+    try{
+      if(!session->run(owner.image,args,*seed_sha,*self,*logon,command,result,lifecycle)){
+        parent_phase=session->phase();(void)session.release();return false;
+      }
+    }catch(...){parent_phase=session->phase();(void)session.release();return false;}
+    owner.invocations[owner.children++]=command.invocation;
+    for(const auto& row:result.counts){owner.reads+=row.reads;owner.writes+=row.writes;
+      owner.flushes+=row.flushes;owner.events+=row.event_closes;}
+    if(role!=cp::Role::refuse_writable)owner.known_slot_closes+=2;
+    return owner.ancestry.repeat()&&owner.root.repeat()&&owner.positive.repeat()&&owner.negative.repeat()&&
+        owner.image.repeat()&&c::fixed_letter_absent(*root)&&lifecycle.live();
+  };
+  const std::array<c4::RecordBytes,2> no_pair{};
+  cp::Envelope positive_report{},negative_report{};
+  parent_phase="durable-positive-prepare";
+  if(!journal_process(*input,copied->positive,cp::Role::prepare,no_pair,Digest{},*seed_sha,positive_report))return hold;
+  const auto prepared=cp::prepared(positive_report);
+  if(!prepared||prepared->seed_stamp!=copied->positive||
+     !b::identity_match(owner.positive.id(),prepared->closed.file.parent))return hold;
+  parent_phase="durable-negative-prepare";
+  if(!journal_process(negative_input,copied->negative,cp::Role::prepare,no_pair,Digest{},*seed_sha,negative_report))return hold;
+  const auto negative_prepared=cp::prepared(negative_report);
+  if(!negative_prepared||negative_prepared->seed_stamp!=copied->negative||
+     !b::identity_match(owner.negative.id(),negative_prepared->closed.file.parent)||
+     negative_prepared->anchor.journal==prepared->anchor.journal||negative_prepared->anchor.carrier==prepared->anchor.carrier||
+     negative_prepared->anchor.parent==prepared->anchor.parent||negative_prepared->anchor.directory==prepared->anchor.directory||
+     negative_prepared->anchor.slot0==prepared->anchor.slot0||negative_prepared->anchor.slot1==prepared->anchor.slot1||
+     !owner.ancestry.repeat()||!owner.positive.repeat()||!owner.negative.repeat()||!c::fixed_letter_absent(*root))return hold;
+  const auto channel=cc::Channel::create_selected_fixture(input->volume,root->root());
+  if(!channel)return hold;
+  struct SessionOwner {
+    std::unique_ptr<cc::ControllerSession> value;
+    bool closed=false;
+    ~SessionOwner(){
+      if(!closed&&value){
+        if(const auto code=value->observed_exit())parent_phase=c4c_supervisor_cut(*code);
+        (void)value.release(); // unknown worker/process is never force-retired
+      }
+    }
+  } session{std::make_unique<cc::ControllerSession>(channel)};
+  c::Deadline limit(cc::control_ms);
+  parent_phase="controller-held-supervisor-prepare";
+  if(!session.value->prepare(*input,*prepared,*root)||!session.value->start_relay()||!limit.live())return hold;
+  struct Window {
+    HWND h=CreateWindowExW(0,L"STATIC",L"FlitzFS C4c synthetic controller",0,
+        0,0,0,0,HWND_MESSAGE,nullptr,GetModuleHandleW(nullptr),nullptr);
+    ~Window(){if(h)(void)DestroyWindow(h);}
+  } window;
+  if(!window.h)return hold;
+  std::atomic<unsigned> factory_calls{};
+  VolumeController controller(window.h,{},{},[&](const VolumeFileRequest& request)
+        ->std::unique_ptr<FixedCarrierObserver> {
+    if(request.kind!=VolumeFileKind::fixed_carrier||request.action!=VolumeFileAction::open_existing||
+       request.path!=selected_path||factory_calls.fetch_add(1)!=0)return {};
+    return std::make_unique<FixedCarrierResidentObserver>(channel);
+  });
+  const auto selection=VolumeCommand{VolumeCommandKind::attach_file,{},{},
+      VolumeFileRequest{VolumeFileAction::open_existing,selected_path,VolumeFileKind::fixed_carrier}};
+  const auto wait_view=[&](auto predicate){
+    while(limit.live()){
+      MSG message{};
+      while(PeekMessageW(&message,window.h,VolumeController::completion_message,
+                        VolumeController::completion_message,PM_REMOVE)){
+        if(!limit.live()||message.wParam||message.lParam)return false;
+        controller.acknowledge_notification();
+      }
+      const auto view=controller.view();
+      if(view.notification_failed||channel->stage()==cc::Stage::unknown||
+          (view.attachment.state==VolumeAttachmentState::blocked&&view.attachment.status==-1))return false;
+      if(predicate(view))return limit.live();
+      if(view.stopped)return false;
+      Sleep(10);
+    }
+    return false;
+  };
+  const auto attached=[&](const VolumeControllerView& view){
+    return !view.busy&&view.attachment.fixed_carrier&&view.attachment.persistent&&
+      view.attachment.state==VolumeAttachmentState::attached&&view.attachment.location==root->root()&&
+      view.attachment.fixed_volume_guid==input->volume&&view.attachment.backing_path==selected_path.native()&&
+      !view.attachment.mount_path_check_available&&!view.can_select_fixed_file()&&!view.can_select_file();
+  };
+  parent_phase="controller-ready";
+  if(!controller.view().can_select_fixed_file()||controller.view().can_select_file()||
+      !controller.submit(selection)||!wait_view(attached)||factory_calls.load()!=1||
+      !c::fixed_letter(input->volume,*root)||!limit.live())return hold;
+  // Independently read the exact prepatch guest via the actual controller
+  // root, with the original stock file identity, and close before the
+  // existing B2 supervisor is allowed its one synthetic named mutation.
+  const auto before=c::guest(input->volume,true,false,false,&*guest_id,limit,*root);
+  if(!before||before->reads!=18||before->writes||before->flushes||
+      before->identity!=*guest_id||!attached(controller.view())||!channel->request_fixture_patch())return hold;
+  parent_phase="controller-patch-observation";
+  if(!wait_view([&](const VolumeControllerView& view){
+      return attached(view)&&channel->stage()==cc::Stage::patch_complete;})||
+      !c::fixed_letter(input->volume,*root)||!limit.live())return hold;
+  const auto after=c::guest(input->volume,true,false,true,&*guest_id,limit,*root);
+  if(!after||after->reads!=18||after->writes||after->flushes||after->identity!=*guest_id||
+      !attached(controller.view())||!c::fixed_letter(input->volume,*root))return hold;
+  parent_phase="controller-retiring";
+  if(!controller.submit({VolumeCommandKind::detach,{},{}})||
+      !wait_view([&](const VolumeControllerView& view){
+        return !view.busy&&view.attachment.fixed_carrier&&view.attachment.retained()&&
+          view.attachment.state==VolumeAttachmentState::blocked&&view.attachment.status==0&&
+          view.attachment.location.empty()&&view.attachment.fixed_volume_guid.empty()&&
+          channel->stage()==cc::Stage::retiring;})||
+      controller.submit({VolumeCommandKind::detach,{},{}})||controller.submit(selection)||
+      controller.stop(false)||!channel->acknowledge_fixture_retiring())return hold;
+  parent_phase="controller-retired";
+  if(!wait_view([&](const VolumeControllerView& view){
+        return !view.busy&&view.attachment.fixed_carrier&&view.attachment.persistent&&
+          view.attachment.state==VolumeAttachmentState::detached&&view.attachment.status==0&&
+          view.attachment.location.empty()&&view.attachment.fixed_volume_guid.empty()&&
+          view.can_exit_without_discard()&&channel->stage()==cc::Stage::retired;})||
+      !session.value->join_retired()||!c::fixed_letter_absent(*root)||!limit.live()||
+      !controller.stop(false)||!wait_view([](const VolumeControllerView& view){return view.stopped;}))return hold;
+  if(controller.view().message!="Local fixed carrier observer retired. Backing retained."||
+      !channel->retire_local()||!session.value->report()||
+      !c::fixed_letter_absent(*root)||!limit.live())return hold;
+  const auto terminal=session.value->report();
+  if(!terminal)return hold;
+  session.closed=true;
+  const std::array<c4::RecordBytes,2> clean_pair{terminal->retired.intent,terminal->retired.clean};
+  cp::Envelope clean{},left{},recovery{},refused{};
+  parent_phase="durable-independent-clean-restart";
+  if(!journal_process(*input,copied->positive,cp::Role::verify_clean,clean_pair,terminal->retired.trace,
+      terminal->retired.decoded_sha,clean))return hold;
+  parent_phase="durable-negative-intent";
+  if(!journal_process(negative_input,copied->negative,cp::Role::leave_intent,negative_prepared->pair,
+      Digest{},*seed_sha,left))return hold;
+  parent_phase="durable-independent-recovery";
+  if(!journal_process(negative_input,copied->negative,cp::Role::verify_recovery,left.pair,
+      Digest{},*seed_sha,recovery))return hold;
+  parent_phase="durable-active-writable-refusal";
+  if(!journal_process(negative_input,copied->negative,cp::Role::refuse_writable,left.pair,
+      Digest{},*seed_sha,refused))return hold;
+  // Six child processes plus held controller supervisor and its native
+  // worker. The mounted supervisor independently checked its exact 4/2/2/6
+  // journal I/O and two known closes before terminal, separate from children.
+  if(owner.children!=6||owner.reads!=13||owner.writes!=5||owner.flushes!=5||owner.events!=18||
+     owner.known_slot_closes!=10||!owner.ancestry.repeat()||!owner.root.repeat()||
+     !owner.positive.repeat()||!owner.negative.repeat()||!owner.image.repeat()||!c::fixed_letter_absent(*root)||
+     !owner.negative.close()||!owner.positive.close()||!owner.root.close()||!owner.ancestry.close()||
+     !owner.image.close()||!c::fixed_letter_absent(*root))return hold;
+  guard.closed=true;parent_phase="controller-complete";
+  std::cout<<terminal->line;
+  std::cout<<"FLITZ_H10_STAGE_C4C state=PASS synthetic_only=YES app_entry=WINMAIN app_image=MAINTAINED_VOLUME_APP"
+      " engineering_opt_in=YES role_dispatch=CLOSED controller=MAINTAINED supervisor=HELD process_chain=9"
+      " journal_children=6 natural_journal=6 journal_inherited=4 control_inherited=9 control_rights_denials=9"
+      " local_root="<<static_cast<char>(root->letter())<<" exact_guid=YES outer_guest_reads=36 outer_guest_writes=0"
+      " patch_gate=1 patch_done=1 stop_requests=1 duplicate_stop_refused=YES retiring_observed=YES natural_supervisor_exit=0"
+      " terminal_integrity=YES durable_before_reopen=YES durable_clean_after_retirement=YES independent_clean_restart=1"
+      " negative_intent=1 recovery_only=1 active_writable_refused=1 active_refusal_reads=2 active_refusal_writes=0"
+      " active_refusal_retirement=UNASSESSED slot_reads=17 slot_writes=7 slot_flushes=7 io_event_closes=24 known_slot_closes=12"
+      " seed_copy_reads=195 seed_copy_writes=65 seed_copy_native_writes=1025 prep_creators=2 prep_seed_reads=780"
+      " supervisor_seed_reads=195 cold=YES free_export=YES retired=YES local_event_closes=4 backing_delete=NO gui_visible=NO"
+      " legacy_fallback=NO product=NO owner_data=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
+  return 0;
+}
+#endif
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+bool c4c_role(std::wstring_view role)noexcept{
+  return role==controls_role||role==stock_role||role==parent_role||
+      role==cc::supervisor_role||role==child_role||role==c4c::journal_child_role;
+}
+bool c4c_output_pipes()noexcept{
+  const HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE),errors=GetStdHandle(STD_ERROR_HANDLE);
+  if(!output||output==INVALID_HANDLE_VALUE||!errors||errors==INVALID_HANDLE_VALUE||output==errors||
+     GetFileType(output)!=FILE_TYPE_PIPE||GetFileType(errors)!=FILE_TYPE_PIPE)return false;
+  const auto out_fd=_fileno(stdout),err_fd=_fileno(stderr);
+  return out_fd>=0&&err_fd>=0&&out_fd!=err_fd&&
+      reinterpret_cast<HANDLE>(_get_osfhandle(out_fd))==output&&
+      reinterpret_cast<HANDLE>(_get_osfhandle(err_fd))==errors;
+}
+int c4c_controls(){
+  parent_phase="durable-pure-controls";
+  constexpr std::array allowed{controls_role,stock_role,parent_role,cc::supervisor_role,child_role,c4c::journal_child_role};
+  constexpr std::array<std::wstring_view,9> refused{
+      L"",L"--check-installation",L"--h10-stage-b2",L"--h10-stage-c3",L"--h10-stage-c4cx",
+      L"--H10-stage-c4c",L" --h10-stage-c4c",L"--h10-stage-c4c ",L"--other"};
+  for(auto role:allowed)if(!c4c_role(role))return hold;
+  for(auto role:refused)if(c4c_role(role))return hold;
+  TransferOutputSeal initial{};
+  initial.file.identity.volume=7;initial.file.identity.file[0]=std::byte{2};
+  initial.file.parent.volume=7;initial.file.parent.file[0]=std::byte{3};
+  initial.file.created=12;initial.file.written=13;initial.file.changed=14;initial.file.extent=131075;
+  initial.file.attributes=FILE_ATTRIBUTE_ARCHIVE;
+  initial.profile={c::capacity*2,4096,512,4096,4096,4096,0,4096,false,false};
+  initial.contract=b::contract;
+  StoreIdentity identity{};identity[0]=std::byte{4};
+  std::array<std::byte,512> footer{};footer[0]=std::byte{1};Digest body{};body[0]=std::byte{4};
+  initial.checkpoint={{identity,2,8,13,c::image_data,footer},body,c::capacity};
+  initial.raw[0]=std::byte{5};initial.read_calls=13;initial.read_bytes=131075;initial.raw_pieces=3;initial.logical_pieces=65;
+  initial.event_closes=1;initial.parent_closed=initial.backing_closed=true;
+  const auto sealed=c4c::d::convert(initial);
+  if(!sealed)return hold;
+  c4::Anchor anchor{};anchor.journal[0]=8;anchor.carrier=c4c::d::convert(initial.file.identity);
+  anchor.parent=c4c::d::convert(initial.file.parent);
+  anchor.directory.volume=anchor.slot0.volume=anchor.slot1.volume=7;
+  anchor.directory.file[0]=9;anchor.slot0.file[0]=10;anchor.slot1.file[0]=11;
+  anchor.directory_created=16;anchor.slot0_created=17;anchor.slot1_created=18;anchor.carrier_created=12;
+  c4::Record boot{};boot.anchor=anchor;
+  const auto boot_bytes=c4::encode(boot);
+  if(!boot_bytes)return hold;
+  auto clean=boot;clean.phase=c4::Phase::clean;clean.slot=1;clean.journal_generation=1;
+  clean.previous=c4::full_link(*boot_bytes);clean.seal=*sealed;
+  const auto clean_bytes=c4::encode(clean);
+  if(!clean_bytes)return hold;
+  c4c::PreparedReceipt prepared{};prepared.closed=initial;prepared.anchor=anchor;
+  prepared.pair={*boot_bytes,*clean_bytes};prepared.seed={body,Digest{},footer,65};prepared.seed.sha256[0]=std::byte{7};
+  prepared.seed_stamp.file.volume=7;prepared.seed_stamp.file.id[0]=std::byte{12};
+  prepared.seed_stamp.extent=c::logical_extent;prepared.seed_stamp.creation=20;prepared.seed_stamp.write=21;
+  prepared.seed_stamp.change=22;prepared.seed_stamp.attrs=FILE_ATTRIBUTE_ARCHIVE;prepared.seed_stamp.links=1;
+  if(!c4c::prepared_receipt(prepared))return hold;
+  cp::Envelope command{};command.role=cp::Role::controller;command.parent={5,11};command.child={6,15};
+  command.session=1;command.invocation[0]=std::byte{13};command.input[0]=std::byte{14};
+  command.seed_sha=prepared.seed.sha256;command.seed_stamp=prepared.seed_stamp;
+  command.decoded_sha=command.seed_sha;command.records=2;command.pair=prepared.pair;
+  const auto packet=cp::encode(command);
+  if(!packet||!cp::decode(*packet)||!cp::prepared(*cp::decode(*packet)))return hold;
+  unsigned malformed=0;
+  for(auto off:std::array<std::size_t,12>{0,8,12,16,168,169,170,304,344,384+1008,1456+1040,3807}){
+    auto bad=*packet;bad[off]^=std::byte{0x80};
+    a::copy_bytes(bad,cp::digest_at,c::sha_domain(cp::packet_domain,
+        std::span<const std::byte>(bad).first(cp::digest_at)));
+    if(cp::decode(bad))return hold;
+    ++malformed;
+  }
+  w::Attempt worker{};worker[0]=std::byte{15};
+  const auto prior=c4::evaluate(prepared.pair[0],prepared.pair[1],anchor);
+  const auto intent=c4::proposed_intent(prior,command.root,c4c::d::octets(worker));
+  const auto intent_bytes=intent?c4::encode(*intent):std::nullopt;
+  if(!intent_bytes)return hold;
+  auto final=initial;final.file.extent+=65536;final.raw[0]=std::byte{6};
+  ++final.raw_pieces;final.read_bytes+=65536;final.checkpoint.accepted.sequence+=2;
+  final.checkpoint.accepted.generation+=4;final.checkpoint.logical[0]=std::byte{8};
+  const auto final_seal=c4c::d::convert(final);
+  const auto active=c4::evaluate(*intent_bytes,prepared.pair[1],anchor);
+  const auto next=final_seal?c4::proposed_clean(active,*final_seal):std::nullopt;
+  const auto next_bytes=next?c4::encode(*next):std::nullopt;
+  if(!next_bytes)return hold;
+  c4c::RetiredReceipt retired{};retired.closed=final;retired.intent=*intent_bytes;retired.clean=*next_bytes;
+  retired.trace[0]=std::byte{9};retired.decoded_sha[0]=std::byte{10};retired.writes=2;
+  std::ostringstream rendered;
+  rendered<<"FLITZ_H10_STAGE_B2 state=PASS synthetic_only=YES seed_retained=YES seed_bytes=67109376 seed_read_calls=195"
+      " seed_read_bytes=201328128 inherited=9 share_conflict=1 provider_alias_refusal=1 trace_rights_denials=3"
+      " natural_worker_exit=0 local_drive="<<static_cast<char>(c::fixture_selected_root)<<" drive_type=FIXED exact_volume=YES exact_guest=YES"
+      " parent_reads=36 patch_at=65520 patch_bytes=4096 parent_write_calls=1 parent_flush=1"
+      " letter_removed=YES independent_root_absence=YES native_retired=YES provider_retired=YES carrier_closed=YES"
+      " bridge_parent_closed=YES known_backing_closes=5 observed_checkpoint=EXACT independent_cold=YES trace_rows=40"
+      " audit_rows=8 ready_rows=10 stop_rows=20 nonempty_writes=2 sequence_delta=2 generation_delta=4"
+      " named_before=2 named_after=3 named_final=7 lower_before=4 lower_after=5 lower_final=12"
+      " cleanup=3 close=3 union_intervals=1 changed_bytes=4096 init_raw_bytes=131075 final_raw_bytes=196611"
+      " cold_read_calls=20 cold_read_bytes=393222 cold_native_reads=25 cold_pieces=65 free_export=YES export_writes=65"
+      " export_native_writes=1025 export_pieces=65 export_guest_reads=18 export_readonly_attach_retired=YES"
+      " trace_sha256="<<hex(retired.trace)<<" seed_sha256="<<hex(command.seed_sha)
+      <<" final_raw_blake3="<<hex(final.raw)<<" final_logical_blake3="<<hex(final.checkpoint.logical)
+      <<" export_sha256="<<hex(retired.decoded_sha)<<" guest_sha256="<<hex(c::guest_final_sha)
+      <<" backing_delete=NO provider=STOCK_DOKAN mount=LOCAL product=NO physical=UNASSESSED retail=UNASSESSED\n";
+  const auto report=rendered.str();
+  const auto side=cc::encode_report(report,command,*packet,prepared,worker,retired);
+  if(!side||!cc::decode_report(*side,command,*packet,prepared)||!w::nonzero(cc::terminal_payload(*side,*packet)))return hold;
+  unsigned side_refusals=0;
+  for(auto off:std::array<std::size_t,11>{0,8,12,16,48,64,96,128,160+1040,1232,1280}){
+    auto bad=*side;bad[off]^=std::byte{0x80};
+    if(cc::decode_report(bad,command,*packet,prepared))return hold;
+    ++side_refusals;
+  }
+  auto prepare=command;prepare.role=cp::Role::prepare;prepare.records=0;prepare.pair={};
+  auto leave=command;leave.role=cp::Role::leave_intent;leave.invocation=worker;
+  const auto prepare_packet=cp::encode(prepare),leave_packet=cp::encode(leave);
+  if(!prepare_packet||!leave_packet)return hold;
+  auto report_prepare=c4c::process_report(prepare,*prepare_packet);report_prepare.records=2;
+  report_prepare.pair=prepared.pair;report_prepare.counts=cp::expected_counts(prepare.role,cp::Direction::terminal);
+  auto report_leave=c4c::process_report(leave,*leave_packet);report_leave.pair={*intent_bytes,*clean_bytes};
+  report_leave.counts=cp::expected_counts(leave.role,cp::Direction::terminal);
+  if(!cp::encode(report_prepare)||!cp::joined(prepare,*prepare_packet,report_prepare)||
+     !cp::encode(report_leave)||!cp::joined(leave,*leave_packet,report_leave))return hold;
+  unsigned command_refusals=0;
+  auto changed=report_leave;changed.pair[1]=*next_bytes;
+  if(cp::joined(leave,*leave_packet,changed))return hold;++command_refusals;
+  changed=report_leave;changed.counts[0].writes=0;
+  if(cp::encode(changed))return hold;++command_refusals;
+  auto recovery=command;recovery.role=cp::Role::verify_recovery;recovery.pair=report_leave.pair;
+  const auto recovery_packet=cp::encode(recovery);
+  if(!recovery_packet)return hold;
+  auto report_recovery=c4c::process_report(recovery,*recovery_packet);
+  report_recovery.counts=cp::expected_counts(recovery.role,cp::Direction::terminal);
+  if(!cp::joined(recovery,*recovery_packet,report_recovery))return hold;
+  auto refusal=recovery;refusal.role=cp::Role::refuse_writable;
+  const auto refusal_packet=cp::encode(refusal);
+  if(!refusal_packet)return hold;
+  auto report_refusal=c4c::process_report(refusal,*refusal_packet);
+  report_refusal.counts=cp::expected_counts(refusal.role,cp::Direction::terminal);
+  if(!cp::joined(refusal,*refusal_packet,report_refusal))return hold;
+  changed=report_refusal;changed.flags=1;
+  if(cp::encode(changed))return hold;++command_refusals;
+  auto verify=command;verify.role=cp::Role::verify_clean;verify.pair={retired.intent,retired.clean};
+  verify.trace=retired.trace;verify.decoded_sha=retired.decoded_sha;
+  const auto verify_packet=cp::encode(verify);
+  if(!verify_packet)return hold;
+  auto report_verify=c4c::process_report(verify,*verify_packet);
+  report_verify.counts=cp::expected_counts(verify.role,cp::Direction::terminal);
+  if(!cp::joined(verify,*verify_packet,report_verify))return hold;
+  changed=report_verify;changed.decoded_sha=command.seed_sha;
+  if(cp::encode(changed))return hold;++command_refusals;
+  const auto root=fixture_root(c::fixture_selected_root);
+  if(!root)return hold;
+  a::Directory unopened;c::Deadline pure_limit;
+  if(c4c::MountedPreparation::run(prepare,*packet,unopened,*root,pure_limit)||
+     c4c::MountedRecovery::run(leave,*packet,unopened,*root,pure_limit))return hold;
+  command_refusals+=2;
+  if(malformed!=12||side_refusals!=11||command_refusals!=6)return hold;
+  std::cout<<"FLITZ_H10_STAGE_C4C_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED role_accepts=6 role_refusals=9"
+      " journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6 native_mount=NO provider=NO gui_visible=NO"<<std::endl;
+  return 0;
+}
+#endif
 #if defined(FLITZFS_H10_C2_APP_PROBE)
 bool c2_role(std::wstring_view role)noexcept {
   return role==controls_role||role==stock_role||role==parent_role||
@@ -1359,6 +2001,35 @@ int c2_controls() {
 }
 #endif
 } // namespace
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+namespace {
+int c4c_dispatch_impl(int argc,wchar_t** argv) {
+  if(argc<2||!argv||!argv[1]||!c4c_role(argv[1]))return hold;
+  const auto role=std::wstring_view(argv[1]);
+  if((role==controls_role||role==stock_role||role==parent_role)&&!c4c_output_pipes())return hold;
+  try {
+    if(role==child_role)return child(argc,argv);
+    if(role==cc::supervisor_role)return c4c_supervisor(argc,argv);
+    if(role==c4c::journal_child_role)return c4c_journal_child(argc,argv);
+    if(!host())return hold;
+    int result=hold;
+    if(role==stock_role)result=stock(argc,argv);
+    else if(role==controls_role&&argc==2){result=controls();if(result==0)result=c4c_controls();}
+    else if(role==parent_role)result=c4c_outer(argc,argv);
+    if(result==hold)std::cerr<<"FLITZ_H10_STAGE_C4C state=HOLD phase="<<parent_phase<<" retirement=UNKNOWN\n";
+    return result;
+  }catch(...){
+    if(role==child_role)return child_hold();
+    std::cerr<<"FLITZ_H10_STAGE_C4C state=HOLD phase="<<parent_phase<<" retirement=UNKNOWN\n";
+    return hold;
+  }
+}
+} // namespace
+namespace flitzfs::detail {
+bool h10_c4c_app_role(std::wstring_view role)noexcept{return c4c_role(role);}
+int h10_c4c_app_dispatch(int argc,wchar_t** argv){return c4c_dispatch_impl(argc,argv);}
+} // namespace flitzfs::detail
+#else
 #if defined(FLITZFS_H10_C2_APP_PROBE)
 namespace {
 int c2_dispatch_impl(int argc,wchar_t** argv) {
@@ -1423,3 +2094,4 @@ bool h10_c2_app_role(std::wstring_view role)noexcept {return c2_role(role);}
 int h10_c2_app_dispatch(int argc,wchar_t** argv) {return c2_dispatch_impl(argc,argv);}
 } // namespace flitzfs::detail
 #endif
+#endif // distinct C4c engineering app dispatch
