@@ -157,9 +157,9 @@ function VerifyCache([string]$Directory) {
     $script:b2Matches=[regex]::Matches($cache,'(?m)^CMAKE_MSVC_RUNTIME_LIBRARY:STRING=MultiThreaded\r?$').Count
     Need ($script:b2Matches -eq 1)
     ObserveBuild 'cache' 'home'
-    $home=[regex]::Matches($cache,'(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=([^\r\n]+)\r?$')
-    $script:b2Matches=$home.Count
-    Need ($home.Count -eq 1 -and [IO.Path]::GetFullPath($home[0].Groups[1].Value) -ieq [IO.Path]::Combine($root,'tests\h10b2'))
+    $cacheHomeMatches=[regex]::Matches($cache,'(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=([^\r\n]+)\r?$')
+    $script:b2Matches=$cacheHomeMatches.Count
+    Need ($cacheHomeMatches.Count -eq 1 -and [IO.Path]::GetFullPath($cacheHomeMatches[0].Groups[1].Value) -ieq [IO.Path]::Combine($root,'tests\h10b2'))
     ObserveBuild 'cache' 'dokan'
     $script:b2Matches=[regex]::Matches($cache,'(?m)^FLITZFS_DOKAN_SDK:PATH=C:/Program Files/Dokan/DokanLibrary-2\.3\.1\r?$').Count
     Need ($script:b2Matches -eq 1)
