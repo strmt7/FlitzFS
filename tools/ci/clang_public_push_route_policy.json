@@ -132,6 +132,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-carrier-seed-export-push.yml",
       "100644",
       "OTHER_SELECTED"
@@ -6877,6 +6882,11 @@
       "MATERIAL"
     ],
     [
+      "src/windows/fixed_carrier_output_transfer.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/windows/fixed_carrier_vhd.hpp",
       "100644",
       "MATERIAL"
@@ -7472,12 +7482,27 @@
       "MATERIAL"
     ],
     [
+      "tests/h10_transfer_output_stage_b1.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_transfer_output_stage_b1_fixture.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/h10_transfer_stage_a.hpp",
       "100644",
       "MATERIAL"
     ],
     [
       "tests/h10_transfer_stage_a_fixture.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10b/CMakeLists.txt",
       "100644",
       "MATERIAL"
     ],
@@ -8827,6 +8852,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/qualify_hosted_transfer_stage_a.py",
       "100644",
       "OTHER_SELECTED"
@@ -9678,10 +9708,15 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e37e922869304e0fd1368aab9d39e3f2123c79945e86a7d5ab9128b0b79df9bb",
-    "current_shape_sha256": "23ba053c8f00b4b6ea810d2f5ef1cce26631e2c891daf7726897a8f15196a7b0",
+    "before_shape_sha256": "23ba053c8f00b4b6ea810d2f5ef1cce26631e2c891daf7726897a8f15196a7b0",
+    "current_shape_sha256": "fa263ed22df18517ecb9781db2033f21e00119db9deb83782ffdc3ebb408b461",
     "added": [
-      "docs/P0_LOCAL_BRIDGE_ROADMAP.md"
+      ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+      "src/windows/fixed_carrier_output_transfer.hpp",
+      "tests/h10_transfer_output_stage_b1.hpp",
+      "tests/h10_transfer_output_stage_b1_fixture.cpp",
+      "tests/h10b/CMakeLists.txt",
+      "tools/ci/qualify_hosted_output_transfer_stage_b1.py"
     ],
     "removed": [],
     "mode_changes": []
