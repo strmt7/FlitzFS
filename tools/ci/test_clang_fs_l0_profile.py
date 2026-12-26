@@ -16,7 +16,7 @@ MATERIAL_PIN = (41147, "48486cdd6d9a296cecb83ff808cd74f2a84653e649390ffd862a1e77
 OBSERVER_PIN = (15639, "9284d16023101b73fa6502a6d3d2fc1923e976501374725860a2849f93497c0c")
 ENROLLMENT_PIN = (79662, "4254949b982989579d572c17abf7efb3cf54c673a9ec05e07420cedc8890c0c6")
 CALIBRATION_PIN = (41810, "309cf4613842fedc0f9b1f5248ae4f3218778c135455fcc148b60cf5978222d1")
-CONFIGURE_PIN = (35237, "00ce0f55a3e6d5844edae28e4f445dacc8e6abe954ff0e67966e4098a7911923")
+CONFIGURE_PIN = (36827, "8a426732cbb9aa558c4982c301bfe03c0b05f44a6c96b5e00ff00f6796393985")
 
 
 def need(ok):
@@ -1627,6 +1627,87 @@ def extended_selection_controls(configure):
     print("CLANG_FS_EXTENDED_DASHBOARD_MODE_PURE state=PASS positive=10 refused=27 configure=NO analysis=NO upload=NO")
 
 
+def receipt_dashboard_selection_controls(configure):
+    """Separate current exact dashboard; prior receipt and dashboard modes remain closed."""
+    select = configure.extended_selection
+    refused = 0
+
+    def reject(mode, job, event, result):
+        nonlocal refused
+        try:
+            select(mode, job, event, result)
+        except ValueError:
+            refused += 1
+        else:
+            need(False)
+
+    full_roster = [
+        [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"],
+        ["tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+        ["tools/ci/test_flitz_full_configured_sarif.py", "GATE_INPUT"],
+    ]
+    full_receipt = {"result": {
+        "subject": "CURRENT_NATIVE_ROUTE_ONLY", "decision": "PILOT",
+        "before": "685824dc4baf45f4b8498ff7cb898df05b3e9370", "shape_changed": False,
+        "before_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
+        "current_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
+        "changed": 8, "selected": 8, "docs": 0, "roster": full_roster,
+    }}
+    jobs = tuple("automatic-receipt-dashboard-" + str(i) for i in range(9))
+    merge = "automatic-receipt-dashboard-merge"
+    need(configure.RECEIPT_DASHBOARD_JOBS == jobs and configure.RECEIPT_DASHBOARD_MERGE_JOB == merge)
+    for job in (*jobs, merge):
+        need(select("receipt-dashboard", job, "push", full_receipt) == "extended-receipts")
+    refused = 0
+    for mode, job, event, result in (
+        ("baseline", jobs[0], "push", full_receipt),
+        ("baseline", merge, "push", full_receipt),
+        ("extended-portable", jobs[0], "push", full_receipt),
+        ("receipt-dashboard", "automatic-extended-portable", "push", full_receipt),
+        ("receipt-dashboard", "automatic-extended-receipts-portable", "push", full_receipt),
+        ("receipt-dashboard", "automatic-extended-dashboard-0", "push", full_receipt),
+        ("extended-receipts", jobs[0], "push", full_receipt),
+        ("extended-dashboard", jobs[0], "push", full_receipt),
+        ("receipt-dashboard", "automatic-dashboard-0", "push", full_receipt),
+        ("receipt-dashboard", "automatic-receipt-dashboard-9", "push", full_receipt),
+        ("receipt-dashboard", merge, "workflow_dispatch", full_receipt),
+        ("receipt-dashboard", jobs[0], "push", None),
+        ("receipt-dashboard", jobs[0], "push", {"result": []}),
+        ("receipt-dashboard", jobs[0], "push", {"result": {}}),
+    ):
+        reject(mode, job, event, result)
+    for key, value in (
+        ("subject", "HISTORICAL"),
+        ("decision", "NOT_SELECTED"),
+        ("before", "0" * 40),
+        ("shape_changed", True),
+        ("shape_changed", 0),
+        ("before_shape_sha256", "0" * 64),
+        ("current_shape_sha256", "0" * 64),
+        ("changed", 7),
+        ("changed", True),
+        ("selected", 7),
+        ("selected", True),
+        ("docs", 1),
+        ("docs", False),
+        ("roster", full_roster[:-1]),
+        ("roster", list(reversed(full_roster))),
+        ("roster", full_roster[:-1] + [full_roster[0]]),
+        ("roster", full_roster[:-1] + [[full_roster[-1][0], "OTHER_SELECTED"]]),
+    ):
+        bad = copy.deepcopy(full_receipt)
+        bad["result"][key] = value
+        reject("receipt-dashboard", jobs[0], "push", bad)
+    need(refused == 31 and full_receipt["result"]["roster"] == full_roster)
+    print("CLANG_FS_RECEIPT_DASHBOARD_MODE_PURE state=PASS positive=10 refused=31 configure=NO analysis=NO upload=NO")
+
+
+
 def observer_body_controls(observer, material_gate, static_raw):
     # Exercise the actual selected_bodies decoder and count guard. Only the
     # already separate held-file reader is replaced with authored fixture bytes;
@@ -1818,6 +1899,7 @@ def main():
     configure = load_gate(configure_module, CONFIGURE_PIN, "flitz_extended_configure_mode")
     extended_selection_controls(configure)
     receipt_selection_controls(configure)
+    receipt_dashboard_selection_controls(configure)
     raw = policy.read_bytes()
     gate.load_policy(raw)
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)

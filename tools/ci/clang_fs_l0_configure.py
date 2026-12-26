@@ -162,6 +162,13 @@ EXTENDED_DASHBOARD_ROSTER = (
 )
 
 
+RECEIPT_DASHBOARD_PARENT = "685824dc4baf45f4b8498ff7cb898df05b3e9370"
+RECEIPT_DASHBOARD_SHAPE = "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f"
+RECEIPT_DASHBOARD_JOBS = tuple("automatic-receipt-dashboard-" + str(i) for i in range(9))
+RECEIPT_DASHBOARD_MERGE_JOB = "automatic-receipt-dashboard-merge"
+RECEIPT_DASHBOARD_ROSTER = EXTENDED_DASHBOARD_ROSTER
+
+
 RECEIPTS_PARENT = "a07b11413089189bdd28348e0a5f25beea3165e5"
 RECEIPTS_SHAPE = "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8"
 RECEIPTS_JOB = "automatic-extended-receipts-portable"
@@ -234,12 +241,33 @@ def extended_dashboard_selection(job, event, receipt):
     return True
 
 
+def receipt_dashboard_job(job):
+    return job in RECEIPT_DASHBOARD_JOBS or job == RECEIPT_DASHBOARD_MERGE_JOB
+
+
+def receipt_dashboard_selection(job, event, receipt):
+    """Distinct current receipts172 fixed nine-shard and merge configuration."""
+    need(receipt_dashboard_job(job) and event == "push" and type(receipt) is dict)
+    row = receipt.get("result")
+    need(type(row) is dict and row.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY"
+         and row.get("decision") == "PILOT" and row.get("before") == RECEIPT_DASHBOARD_PARENT
+         and row.get("shape_changed") is False
+         and row.get("before_shape_sha256") == row.get("current_shape_sha256") == RECEIPT_DASHBOARD_SHAPE
+         and type(row.get("changed")) is int and type(row.get("selected")) is int
+         and type(row.get("docs")) is int and row["changed"] == row["selected"] == len(RECEIPT_DASHBOARD_ROSTER)
+         and row["docs"] == 0 and row.get("roster") == [list(pair) for pair in RECEIPT_DASHBOARD_ROSTER])
+    return "extended-receipts"
+
+
 def extended_selection(mode, job, event, receipt):
     """Only the fixed separate extended jobs may select the wider graph."""
-    need(mode in ("baseline", "extended-portable", "extended-dashboard", "extended-receipts"))
+    need(type(mode) is str and mode in ("baseline", "extended-portable", "extended-dashboard", "extended-receipts", "receipt-dashboard"))
     if mode == "baseline":
-        need(job not in ("automatic-extended-portable", RECEIPTS_JOB) and not extended_dashboard_job(job))
+        need(job not in ("automatic-extended-portable", RECEIPTS_JOB) and not extended_dashboard_job(job)
+             and not receipt_dashboard_job(job))
         return False
+    if mode == "receipt-dashboard":
+        return receipt_dashboard_selection(job, event, receipt)
     if mode == "extended-receipts":
         return receipts_selection(job, event, receipt)
     if mode == "extended-dashboard":

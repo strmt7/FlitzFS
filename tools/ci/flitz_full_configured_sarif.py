@@ -22,8 +22,12 @@ EXTENDED_ROSTER = (170, 162, 91, 231)
 EXTENDED_SCHEMA = "flitz-fs-configured-clang-shard/2"
 EXTENDED_CATEGORY = "flitz-clang-fs-linux-cpu-extended-configured-first-party-v1"
 EXTENDED_MAX_RESULTS = 9 * MAX_SHARD_RESULTS
-# Two explicit reviewed profiles only. No caller-supplied geometry or
-# automatic promotion from the historical complete 166-unit dashboard.
+RECEIPT_ROSTER = (172, 164, 93, 239)
+RECEIPT_SCHEMA = "flitz-fs-configured-clang-shard/3"
+RECEIPT_CATEGORY = "flitz-clang-fs-linux-cpu-receipt-configured-first-party-v1"
+RECEIPT_MAX_RESULTS = 9 * MAX_SHARD_RESULTS
+# Three explicit reviewed profiles only. No caller-supplied geometry or
+# automatic promotion from either historical complete dashboard.
 Scope = namedtuple(
     "Scope", "roster shards targets census_rows material_rows tu_count max_results schema receipt_schema category"
 )
@@ -34,6 +38,10 @@ BASE_SCOPE = Scope(
 EXTENDED_SCOPE = Scope(
     EXTENDED_ROSTER, 9, 111, 484, 513, 253, EXTENDED_MAX_RESULTS, EXTENDED_SCHEMA,
     "flitz-clang-fs-l0-extended-analyzer-private/1", EXTENDED_CATEGORY,
+)
+RECEIPT_SCOPE = Scope(
+    RECEIPT_ROSTER, 9, 113, 496, 527, 257, RECEIPT_MAX_RESULTS, RECEIPT_SCHEMA,
+    "flitz-clang-fs-l0-receipt-dashboard-analyzer-private/1", RECEIPT_CATEGORY,
 )
 CENSUS_METADATA_ONLY = ("tools/dev/packed_inode_compatibility.cpp", 18331, "d67bf6fa354b40c8900b238fc0c7e5213f1a0077")
 STATIC_METADATA_ONLY = {
@@ -49,9 +57,9 @@ def need(ok):
         raise ValueError("fixed complete configured FS SARIF admission")
 
 
-def scope(extended=False):
-    need(type(extended) is bool)
-    return EXTENDED_SCOPE if extended else BASE_SCOPE
+def scope(extended=False, receipt_dashboard=False):
+    need(type(extended) is bool and type(receipt_dashboard) is bool and not (extended and receipt_dashboard))
+    return RECEIPT_SCOPE if receipt_dashboard else EXTENDED_SCOPE if extended else BASE_SCOPE
 
 
 def exact_int(value, lower, upper):
@@ -90,21 +98,21 @@ def binding(value):
     return value
 
 
-def shard_indices(shard, *, extended=False):
-    profile = scope(extended)
+def shard_indices(shard, *, extended=False, receipt_dashboard=False):
+    profile = scope(extended, receipt_dashboard)
     need(exact_int(shard, 0, profile.shards - 1))
     return list(range(shard * 21, min(shard * 21 + 21, profile.roster[0])))
 
 
-def shard_record(value, expected, census, selected, *, extended=False):
-    profile = scope(extended)
+def shard_record(value, expected, census, selected, *, extended=False, receipt_dashboard=False):
+    profile = scope(extended, receipt_dashboard)
     need(type(value) is dict)
     need(set(value) == {"schema", "binding", "shard", "roster", "receipt", "aggregate", "routes"})
     need(value["schema"] == profile.schema and binding(value["binding"]) == binding(expected))
     need(type(value["roster"]) is list and value["roster"] == list(profile.roster))
     need(all(type(v) is int for v in value["roster"]))
     need(hex_string(value["receipt"], 64))
-    indices = shard_indices(value["shard"], extended=extended)
+    indices = shard_indices(value["shard"], extended=extended, receipt_dashboard=receipt_dashboard)
     count = len(indices)
     aggregate = value["aggregate"]
     need(type(aggregate) is dict)
@@ -141,16 +149,16 @@ def shard_record(value, expected, census, selected, *, extended=False):
     return value
 
 
-def encode_shard(value, expected, census, selected, *, extended=False):
-    row = shard_record(value, expected, census, selected, extended=extended)
+def encode_shard(value, expected, census, selected, *, extended=False, receipt_dashboard=False):
+    row = shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard)
     raw = canonical(row)
     text = base64.b64encode(raw).decode("ascii")
     need(0 < len(text) <= OUTPUT_LIMIT)
     return text
 
 
-def decode_shard(text, expected, census, selected, *, extended=False):
-    scope(extended)
+def decode_shard(text, expected, census, selected, *, extended=False, receipt_dashboard=False):
+    scope(extended, receipt_dashboard)
     need(type(text) is str and 0 < len(text) <= OUTPUT_LIMIT and text.isascii())
     need(re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", text) is not None)
     try:
@@ -161,11 +169,11 @@ def decode_shard(text, expected, census, selected, *, extended=False):
     except (ValueError, UnicodeError, RecursionError):
         raise ValueError("fixed configured SARIF transport") from None
     need(canonical(value) == raw and base64.b64encode(raw).decode("ascii") == text)
-    return shard_record(value, expected, census, selected, extended=extended)
+    return shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard)
 
 
 def from_verified_receipt(
-    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None, *, extended=False
+    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None, *, extended=False, receipt_dashboard=False
 ):
     """Produce only from an already complete, independently held same-job receipt.
 
@@ -179,9 +187,9 @@ def from_verified_receipt(
             checkpoint(label, unit)
 
     stage("receipt-binding")
-    profile = scope(extended)
+    profile = scope(extended, receipt_dashboard)
     binding(expected)
-    indices = shard_indices(shard, extended=extended)
+    indices = shard_indices(shard, extended=extended, receipt_dashboard=receipt_dashboard)
     need(type(raw) is bytes and 0 < len(raw) <= selected.CAP)
     receipt = selected.json_body(raw)
     need(type(receipt) is dict and type(current) is dict)
@@ -351,12 +359,12 @@ def from_verified_receipt(
         "routes": routes,
     }
     stage("encode")
-    return encode_shard(row, expected, census, selected, extended=extended)
+    return encode_shard(row, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard)
 
 
-def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, *, extended=False):
+def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, *, extended=False, receipt_dashboard=False):
     """Pure bounded merge; source bytes from independent exact current checkout."""
-    profile = scope(extended)
+    profile = scope(extended, receipt_dashboard)
     binding(expected)
     census = selected.source_census(census_rows, 40)
     need(hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"])
@@ -366,7 +374,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
     need(sum(row[1] == "potential-TU" for row in census_rows) == profile.tu_count)
     need(type(outputs) is list and len(outputs) == profile.shards and type(pins) is dict)
     need(callable(read_verified))
-    rows = [decode_shard(output, expected, census, selected, extended=extended) for output in outputs]
+    rows = [decode_shard(output, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard) for output in outputs]
     need([row["shard"] for row in rows] == list(range(profile.shards)))
     need(len({row["receipt"] for row in rows}) == profile.shards)
     indices = [record["unit"] for shard in rows for record in shard["routes"]]

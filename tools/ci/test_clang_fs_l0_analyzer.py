@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(65466,"ecd0994b4227d51db8b05c273178744c3bba1a6b13495d1b6b07cb38d79b7ac3")
+ACTOR_PIN=(69567,"dd8f4cd7e397cdde8a76dbb19958f4c527141c1f44bf429325783d2df89a892b")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -341,6 +341,99 @@ def main():
     need(extended_hold==4)
     m.dashboard_extended=False;m.phase="host";m.dashboard_predicate="unclassified";m.dashboard_unit=-1
     print("CLANG_FS_EXTENDED_DASHBOARD_HOLD_SYNTHETIC positive=1 refused=4 raw=NO scanner=NO upload=NO")
+    # Separate exact receipt 172-context graph and current job authority.
+    receipt_additions=(
+        ("flitzfs_h10_c4_durable_receipt_controls","tests/hosted_h10_c4_durable_receipt_controls.cpp"),
+        ("flitzfs_h10_c4d_witness_model_controls","tests/hosted_h10_c4d_witness_model_controls.cpp"),
+    )
+    receipt_policy=sorted([*extended,*[[target,src,"cxx",f"CMakeFiles/{target}.dir/{src}.o",["-std=gnu++20"]]
+                                for target,src in receipt_additions]])
+    receipt_rows=[]
+    for target,src,lang,obj,flags in sorted(receipt_policy,key=lambda x:x[3]):
+        i=len(receipt_rows)
+        report=reports+f"/unit-{i:05d}.sarif"
+        receipt_rows.append({"source":source+"/"+src,"target":target,"object":build+"/"+obj,
+                              "directory":build,"report":report,
+                              "argv":[compiler[lang],*(x.replace("@SOURCE@",source) for x in flags),
+                                      "--analyze","-Xanalyzer","-analyzer-output=sarif","-o",report,source+"/"+src]})
+    receipt_shards=[m.select_receipt_dashboard(str(i),receipt_rows,receipt_policy,source,build) for i in range(9)]
+    need([len(x) for x in receipt_shards]==[21]*8+[4]
+         and [i for x in receipt_shards for i in x]==list(range(172)))
+    for i,r in enumerate(receipt_rows):
+        dep=f"/fixture/work/unit-{i:05d}.d"
+        d,a,t=m.commands(r,i,dep,compiler,receipt_dashboard=True)
+        need(a==r["argv"][:-6]+["-fno-caret-diagnostics"]+r["argv"][-6:]
+             and d==r["argv"][:-6]+["-M","-MF",dep,"-MT",t,r["source"]])
+    graph_refused=0
+    for value in ("pilot","off","9","08","-1",True,8,None):
+        graph_refused+=refuse(lambda value=value:m.select_receipt_dashboard(value,receipt_rows,receipt_policy,source,build))
+    graph_refused+=refuse(lambda:m.select_receipt_dashboard("0",current_rows,current,source,build))
+    graph_refused+=refuse(lambda:m.select("0",receipt_rows,receipt_policy,source,build))
+    for mutation in ("duplicate","source","object","order","short","target"):
+        changed=copy.deepcopy(receipt_rows)
+        if mutation=="duplicate":changed[0]=copy.deepcopy(changed[1])
+        elif mutation=="source":changed[0]["source"]="/foreign.cpp"
+        elif mutation=="object":changed[0]["object"]=build+"/foreign.o"
+        elif mutation=="order":changed[0],changed[1]=changed[1],changed[0]
+        elif mutation=="short":changed.pop()
+        else:changed[0]["target"]="foreign"
+        graph_refused+=refuse(lambda changed=changed:m.select_receipt_dashboard("0",changed,receipt_policy,source,build))
+    for value in (170,171):
+        graph_refused+=refuse(lambda value=value:m.commands(receipt_rows[value],value,
+                                    f"/fixture/work/unit-{value:05d}.d",compiler,extended=True))
+    graph_refused+=refuse(lambda:m.commands(receipt_rows[171],172,"/fixture/work/unit-00172.d",compiler,receipt_dashboard=True))
+    graph_refused+=refuse(lambda:m.commands(receipt_rows[171],171,"/fixture/work/unit-00171.d",compiler,receipt_dashboard=1))
+    graph_refused+=refuse(lambda:m.select_receipt_dashboard("0",extended_rows,extended,source,build))
+    graph_refused+=refuse(lambda:m.select_extended("0",receipt_rows,receipt_policy,source,build))
+    graph_refused+=refuse(lambda:m.commands(receipt_rows[171],171,"/fixture/work/unit-00171.d",compiler,extended=True,receipt_dashboard=True))
+    need(graph_refused==23)
+    print("CLANG_FS_RECEIPT_DASHBOARD_GRAPH_SYNTHETIC rows=172 shards=9 final=4 command_rows=172 refused=23 compiler=NO analysis=NO")
+    receipt_full={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
+                    "before":m.AUTO_RECEIPT_DASHBOARD_BEFORE,"shape_changed":False,
+                    "before_shape_sha256":m.AUTO_RECEIPT_DASHBOARD_SHAPE,
+                    "current_shape_sha256":m.AUTO_RECEIPT_DASHBOARD_SHAPE,
+                    "changed":8,"selected":8,"docs":0,
+                    "roster":[list(x) for x in m.AUTO_RECEIPT_DASHBOARD_ROSTER]}}
+    jobs=tuple("automatic-receipt-dashboard-"+str(i) for i in range(9))
+    merge="automatic-receipt-dashboard-merge"
+    need(m.AUTO_RECEIPT_DASHBOARD_JOBS==jobs and m.AUTO_RECEIPT_DASHBOARD_MERGE_JOB==merge
+         and len(m.AUTO_RECEIPT_DASHBOARD_ROSTER)==8)
+    for i,job in enumerate(jobs):m.push_selection(str(i),job,receipt_full,str(i))
+    m.push_selection("off",merge,receipt_full)
+    receipt_refused=0
+    for selection,job,receipt,matrix_shard in (
+        ("pilot",jobs[0],receipt_full,"0"),("off",jobs[0],receipt_full,"0"),("8",jobs[0],receipt_full,"8"),
+        ("0",jobs[8],receipt_full,"0"),("8",jobs[8],receipt_full,"7"),("8",jobs[8],receipt_full,8),
+        (8,jobs[8],receipt_full,"8"),("8",jobs[8],receipt_full,None),("8",jobs[8],None,"8"),
+        ("0","automatic-dashboard-0",receipt_full,"0"),("8","automatic-receipt-dashboard-9",receipt_full,"8"),
+        ("0",jobs[0],dashboard,"0"),("0",jobs[0],full,"0"),("0","automatic-extended-dashboard-0",receipt_full,"0"),("off",merge,receipt_full,"0"),("8",merge,receipt_full,None),
+        ("pilot",merge,receipt_full,None),("off",merge,None,None),("0","automatic-all-configured",receipt_full,"0"),
+    ):
+        receipt_refused+=refuse(lambda selection=selection,job=job,receipt=receipt,matrix_shard=matrix_shard:
+                             m.push_selection(selection,job,receipt,matrix_shard))
+    for key,value in (
+        ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
+        ("shape_changed",True),("shape_changed",0),("changed",7),("changed",True),
+        ("selected",7),("selected",True),("docs",1),("docs",False),
+        ("before_shape_sha256","0"*64),("current_shape_sha256","0"*64),
+        ("roster",list(reversed(receipt_full["result"]["roster"]))),
+        ("roster",receipt_full["result"]["roster"][:-1]),
+        ("roster",[[x[0],"OTHER_SELECTED"] for x in receipt_full["result"]["roster"]]),
+    ):
+        altered=copy.deepcopy(receipt_full);altered["result"][key]=value
+        receipt_refused+=refuse(lambda altered=altered:m.push_selection("0",jobs[0],altered,"0"))
+        receipt_refused+=refuse(lambda altered=altered:m.push_selection("off",merge,altered,None))
+    need(receipt_refused==51)
+    print("CLANG_FS_RECEIPT_DASHBOARD_SELECTION_SYNTHETIC positives=10 refused=51 indices=172 shards=9 merge=1 supplier=NO compiler=NO analysis=NO upload=NO")
+    m.dashboard_receipt=True;m.phase="dashboard-producer"
+    m.dashboard_checkpoint("unit-route",171)
+    need(m.dashboard_hold_marker()=="CLANG_FS_L0_ANALYZER_V2 state=HOLD phase=dashboard-producer predicate=unit-route unit=171 repository_coverage=UNASSESSED")
+    receipt_hold=0
+    for label,unit in (("unit-route",172),("unit-route",True),("unit-route",-1),("material-census",171)):
+        receipt_hold+=refuse(lambda label=label,unit=unit:m.dashboard_checkpoint(label,unit))
+    need(receipt_hold==4)
+    m.dashboard_receipt=False;m.phase="host";m.dashboard_predicate="unclassified";m.dashboard_unit=-1
+    print("CLANG_FS_RECEIPT_DASHBOARD_HOLD_SYNTHETIC positive=1 refused=4 raw=NO scanner=NO upload=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))
