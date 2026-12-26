@@ -197,6 +197,16 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-hosted-metadata-only.yml",
       "100644",
       "OTHER_SELECTED"
@@ -7547,6 +7557,46 @@
       "MATERIAL"
     ],
     [
+      "tests/h10_c4c_controller_side.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_controller_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_final_cold.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_initial_cold.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_journal_process.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_journal_roles.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_journal_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4c_mounted_journal.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/h10_transfer_output_stage_b1.hpp",
       "100644",
       "MATERIAL"
@@ -7628,6 +7678,11 @@
     ],
     [
       "tests/h10c4b/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10c4c/CMakeLists.txt",
       "100644",
       "MATERIAL"
     ],
@@ -8757,6 +8812,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/build_windows_native.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -9012,6 +9072,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/p0_h10_local_bridge_stage_c4c_arm64.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/p0_h10_local_bridge_stage_c4c_x64.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/p0_hosted_metadata_only.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -9038,6 +9108,11 @@
     ],
     [
       "tools/ci/prepare_hosted_h10_c3_arm64_cmake.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/prepare_hosted_h10_c4c_arm64_cmake.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9938,11 +10013,24 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37",
-    "current_shape_sha256": "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472",
+    "before_shape_sha256": "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472",
+    "current_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
     "added": [
-      "tools/ci/flitz_full_configured_sarif.py",
-      "tools/ci/test_flitz_full_configured_sarif.py"
+      ".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml",
+      ".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml",
+      "tests/h10_c4c_controller_side.hpp",
+      "tests/h10_c4c_controller_transport.hpp",
+      "tests/h10_c4c_final_cold.hpp",
+      "tests/h10_c4c_initial_cold.hpp",
+      "tests/h10_c4c_journal_process.hpp",
+      "tests/h10_c4c_journal_roles.hpp",
+      "tests/h10_c4c_journal_transport.hpp",
+      "tests/h10_c4c_mounted_journal.hpp",
+      "tests/h10c4c/CMakeLists.txt",
+      "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+      "tools/ci/p0_h10_local_bridge_stage_c4c_arm64.ps1",
+      "tools/ci/p0_h10_local_bridge_stage_c4c_x64.ps1",
+      "tools/ci/prepare_hosted_h10_c4c_arm64_cmake.py"
     ],
     "removed": [],
     "mode_changes": []

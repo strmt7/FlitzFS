@@ -31,6 +31,26 @@ class FixedCarrierControllerChannel final:public std::enable_shared_from_this<Fi
         !value->retire_ack_.open())return {};
     return value;
   }
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  // Separate engineering-only selected local root. Never choose a drive
+  // or perform a namespace operation here; the held supervisor validates
+  // actual mapping before the relay can publish the attached snapshot.
+  static std::shared_ptr<FixedCarrierControllerChannel> create_selected_fixture(std::wstring guid,std::wstring root) {
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+    constexpr std::wstring_view selected=L"U:\\";
+#elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+    constexpr std::wstring_view selected=L"R:\\";
+#else
+#error C4c requires exact native Windows x64 or ARM64
+#endif
+    if(root!=selected||guid.size()!=49||!guid.starts_with(L"\\\\?\\Volume{")||!guid.ends_with(L"}\\"))return {};
+    auto value=std::shared_ptr<FixedCarrierControllerChannel>(
+        new FixedCarrierControllerChannel(std::move(guid),std::move(root)));
+    if(!value->begin_.open()||!value->patch_.open()||!value->stop_.open()||
+        !value->retire_ack_.open())return {};
+    return value;
+  }
+#endif
   ~FixedCarrierControllerChannel(){
     // Only local event objects. A relay retains a strong channel reference
     // while it can signal/wait; unknown native ownership lives elsewhere.
@@ -68,7 +88,11 @@ class FixedCarrierControllerChannel final:public std::enable_shared_from_this<Fi
       case Stage::starting:row.state=FixedCarrierObserverState::starting;break;
       case Stage::attached:case Stage::patch_complete:
         row.state=FixedCarrierObserverState::attached;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+        row.volume_location=guid_;row.local_root=root_;break;
+#else
         row.volume_location=guid_;row.local_root=L"R:\\";break;
+#endif
       case Stage::retiring:row.state=FixedCarrierObserverState::retiring;break;
       case Stage::retired:row.state=FixedCarrierObserverState::retired;break;
       default:row.state=FixedCarrierObserverState::unknown;row.status=-1;break;
@@ -161,7 +185,12 @@ class FixedCarrierControllerChannel final:public std::enable_shared_from_this<Fi
     HANDLE get()const noexcept{return handle_;}
    private:HANDLE handle_=nullptr;
   };
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  explicit FixedCarrierControllerChannel(std::wstring guid):guid_(std::move(guid)),root_(L"R:\\"){}
+  FixedCarrierControllerChannel(std::wstring guid,std::wstring root):guid_(std::move(guid)),root_(std::move(root)){}
+#else
   explicit FixedCarrierControllerChannel(std::wstring guid):guid_(std::move(guid)){}
+#endif
   bool notify() noexcept {
     try {
       std::lock_guard lock(notify_lock_);
@@ -170,6 +199,9 @@ class FixedCarrierControllerChannel final:public std::enable_shared_from_this<Fi
     } catch(...) {return false;}
   }
   const std::wstring guid_;
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  const std::wstring root_;
+#endif
   LocalEvent begin_,patch_,stop_,retire_ack_,notification_;
   std::atomic<Stage> stage_{Stage::starting};
   std::atomic<bool> begun_{},patch_requested_{},stop_requested_{},retire_acknowledged_{},relay_taken_{},relay_released_{};

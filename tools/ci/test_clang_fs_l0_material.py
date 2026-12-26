@@ -122,8 +122,17 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def historical_v14(self):
+    def historical_v15(self):
         prior = json.loads(REAL_STATIC)
+        paths = {path for path, _ in M.H10_STAGE_C4C_ADDITIONS}
+        prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v15"
+        del prior["configuration"]["h10_stage_c4c_additions"]
+        for role in ("material", "conventional", "cmake"):
+            prior[role] = [row for row in prior[role] if row[0] not in paths]
+        return prior
+
+    def historical_v14(self):
+        prior = self.historical_v15()
         paths = {path for path, _ in M.H10_STAGE_C4B_ADDITIONS}
         prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v14"
         del prior["configuration"]["h10_stage_c4b_additions"]
@@ -231,18 +240,18 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 504)
-        self.assertEqual(doc["counts"]["sourceRoles"], 476)
+        self.assertEqual(doc["counts"]["material"], 513)
+        self.assertEqual(doc["counts"]["sourceRoles"], 484)
         self.assertEqual(doc["counts"]["potentialTU"], 253)
-        self.assertEqual(doc["counts"]["headers"], 223)
+        self.assertEqual(doc["counts"]["headers"], 231)
         self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
         self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
         self.assertEqual(doc["counts"]["notConfiguredTU"], 95)
         self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
-        self.assertEqual(doc["counts"]["stagedCmake"], 14)
+        self.assertEqual(doc["counts"]["stagedCmake"], 15)
         self.assertEqual(doc["c1Commit"], args[0]["c1Commit"])
-        self.assertEqual(doc["counts"]["cmakeRoles"], 16)
+        self.assertEqual(doc["counts"]["cmakeRoles"], 17)
         self.assertNotIn("tests/store_entitlement_gate_tests.cpp",
                          {row[1] for row in doc["configured"]})
         self.assertNotIn("tests/aead_envelope_preflight_tests.cpp",
@@ -260,9 +269,17 @@ class MaterialTests(unittest.TestCase):
                            + M.H10_STAGE_A_ADDITIONS + M.H10_STAGE_B1_ADDITIONS
                            + M.H10_STAGE_B2_ADDITIONS + M.H10_STAGE_C1_ADDITIONS
                            + M.H10_STAGE_C2_ADDITIONS + M.H10_STAGE_C3_ADDITIONS
-                           + M.H10_STAGE_C4B_ADDITIONS):
+                           + M.H10_STAGE_C4B_ADDITIONS + M.H10_STAGE_C4C_ADDITIONS):
             roster = doc["cmakeCensus"] if kind == "cmake" else doc["sourceCensus"]
             self.assertEqual(sum(row[0] == path for row in roster), 1)
+
+    def test_historical_v15_graph_and_material_counts_are_unchanged(self):
+        args = self.compose_fixture(self.historical_v15())
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual([doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                         "headers", "configuredRows", "configuredTargets", "configuredDistinctTU",
+                         "notConfiguredTU", "cmakeRoles")], [504, 476, 253, 223, 166, 107, 158, 95, 16])
 
     def test_historical_v14_graph_and_material_counts_are_unchanged(self):
         args = self.compose_fixture(self.historical_v14())
@@ -390,7 +407,8 @@ class MaterialTests(unittest.TestCase):
                      *(p for p, _ in M.H10_STAGE_C1_ADDITIONS),
                      *(p for p, _ in M.H10_STAGE_C2_ADDITIONS),
                      *(p for p, _ in M.H10_STAGE_C3_ADDITIONS),
-                     *(p for p, _ in M.H10_STAGE_C4B_ADDITIONS)):
+                     *(p for p, _ in M.H10_STAGE_C4B_ADDITIONS),
+                     *(p for p, _ in M.H10_STAGE_C4C_ADDITIONS)):
             bodies = dict(args[-1])
             bodies.pop(path)
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "body closure"):
@@ -398,11 +416,11 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 504)
-        self.assertEqual(len(p["conventional"]), 476)
+        self.assertEqual(len(p["material"]), 513)
+        self.assertEqual(len(p["conventional"]), 484)
         self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 253)
-        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 223)
-        self.assertEqual(len(p["cmake"]), 16)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 231)
+        self.assertEqual(len(p["cmake"]), 17)
         self.assertEqual(len(p["fixed"]), 18)
         self.assertEqual(set(p["excluded"]), {
             "tools/dev/packed_inode_compatibility.cpp",
@@ -441,6 +459,9 @@ class MaterialTests(unittest.TestCase):
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
         self.assertEqual(p["configuration"]["h10_stage_c4b_additions"], M.H10_STAGE_C4B_ADDITIONS)
         for path, kind in M.H10_STAGE_C4B_ADDITIONS:
+            self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
+        self.assertEqual(p["configuration"]["h10_stage_c4c_additions"], M.H10_STAGE_C4C_ADDITIONS)
+        for path, kind in M.H10_STAGE_C4C_ADDITIONS:
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
 
     def test_h8_explicit_header_only_delta(self):
@@ -760,7 +781,7 @@ class MaterialTests(unittest.TestCase):
                 M.decode_static(json.dumps(bad).encode())
 
     def test_h10_stage_c4b_explicit_standalone_delta(self):
-        static = json.loads(REAL_STATIC)
+        static = self.historical_v15()
         for path, role in M.H10_STAGE_C4B_ADDITIONS:
             other = "cmake" if role == "cmake" else "conventional"
             for change in ("missing-role", "wrong-mode"):
@@ -786,6 +807,35 @@ class MaterialTests(unittest.TestCase):
                 bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v14"
                 del cfg["h10_stage_c4b_additions"]
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "static H10 Stage C4b addition"):
+                M.decode_static(json.dumps(bad).encode())
+
+    def test_h10_stage_c4c_explicit_standalone_delta(self):
+        static = json.loads(REAL_STATIC)
+        for path, role in M.H10_STAGE_C4C_ADDITIONS:
+            other = "cmake" if role == "cmake" else "conventional"
+            for change in ("missing-role", "wrong-mode"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", other):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                else:
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad[other] if row[0] == path)[1 if other == "cmake" else 2] = "100755"
+                with self.subTest(path=path, change=change), self.assertRaisesRegex(ValueError, "static H10 Stage C4c addition"):
+                    M.decode_static(json.dumps(bad).encode())
+        for change in ("missing", "extra", "wrong", "v15-claim"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"]
+            if change == "missing":
+                cfg["h10_stage_c4c_additions"].clear()
+            elif change == "extra":
+                cfg["h10_stage_c4c_additions"].append(["include/foreign.hpp", "header"])
+            elif change == "wrong":
+                cfg["h10_stage_c4c_additions"][0][1] = "potential-TU"
+            else:
+                bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v15"
+                del cfg["h10_stage_c4c_additions"]
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "static H10 Stage C4c addition"):
                 M.decode_static(json.dumps(bad).encode())
 
     def test_provision_explicit_graph_delta_only(self):

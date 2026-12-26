@@ -18,7 +18,16 @@
 #include <string_view>
 #include <stdexcept>
 
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+#if defined(FLITZFS_H10_C3_EXISTING_ROOT) || defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_H10_C2_APP_PROBE) || defined(FLITZFS_BUILD_EXPLORER_APP) || defined(FLITZFS_EXPLORER_FILE_BACKING)
+#error H10 C4c requires only the distinct durable synthetic app variant
+#endif
+static_assert(FLITZFS_H10_C4C_DURABLE_APP==1);
+namespace flitzfs::detail {
+  bool h10_c4c_app_role(std::wstring_view role)noexcept;
+  int h10_c4c_app_dispatch(int argc,wchar_t** argv);
+}
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
 #if !defined(FLITZFS_H10_C1_CONTROLLER) || defined(FLITZFS_BUILD_EXPLORER_APP) || defined(FLITZFS_EXPLORER_FILE_BACKING)
 #error H10 C2 app probe requires only the synthetic C1 controller
 #endif
@@ -403,7 +412,18 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command_line,int) {
-#if defined(FLITZFS_H10_C2_APP_PROBE)
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+  // Distinct engineering-only durable maintained app image. No ordinary
+  // GUI, tray, legacy provider, default attach, or owner file activation.
+  (void)instance;
+  if(!command_line||!*command_line)return 2;
+  int count=0;
+  std::unique_ptr<wchar_t*,decltype(&LocalFree)> arguments(
+      CommandLineToArgvW(GetCommandLineW(),&count),&LocalFree);
+  if(!arguments||count<2||!arguments.get()[1]||
+     !flitzfs::detail::h10_c4c_app_role(arguments.get()[1]))return 2;
+  return flitzfs::detail::h10_c4c_app_dispatch(count,arguments.get());
+#elif defined(FLITZFS_H10_C2_APP_PROBE)
   // Engineering-only app image. No normal GUI, tray or legacy activation.
   // Exactly the private hosted roles may enter the held C1 protocol.
   (void)instance;

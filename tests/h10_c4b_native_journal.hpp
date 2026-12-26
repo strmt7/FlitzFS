@@ -10,6 +10,7 @@
 #include <new>
 #include <memory>
 
+namespace flitzfs::detail::h10_c4c { class MountedJournal; }
 namespace flitzfs::detail::h10_c4b {
 namespace a=h10_a;
 namespace b=h10_b1;
@@ -239,31 +240,9 @@ class Journal final {
   std::array<NativeCounts,2> counts()const noexcept{return {slots_[0].counts(),slots_[1].counts()};}
   // Caller provides exact independently accepted known-closed creator seal.
   bool create(const fs::path& stage,const TransferOutputSeal& closed,const c::Id& id,const b::Deadline& limit)noexcept{
-    if(state_!=JournalState::fresh)return fail();
-    state_=JournalState::unknown;
-    try{
-      const auto seal=convert(closed);
-      if(!seal||!c::nonzero(id)||!paths(stage)||!ancestors_.open(stage)||
-         ancestors_.stage().id!=convert(closed.file.parent)||!limit.live())return false;
-      if(!CreateDirectoryW(directory_path_.c_str(),nullptr)||!directory_.open(directory_path_)||
-          !repeat_directories()||!limit.live())return false;
-      if(!slots_[0].open(slot_paths_[0],true,true,limit)||!repeat_directories()||
-          !slots_[1].open(slot_paths_[1],true,true,limit)||!repeat_directories())return false;
-      trusted_={id,directory_.stamp().id,convert(slots_[0].stamp().file),convert(slots_[1].stamp().file),
-        convert(closed.file.identity),convert(closed.file.parent),directory_.stamp().creation,
-        slots_[0].stamp().creation,slots_[1].stamp().creation,static_cast<std::uint64_t>(closed.file.created)};
-      if(!expected_carrier(trusted_,closed)||!repeat_all(limit)||
-         !cold_closed_initial(stage_path_/fs::path(backing_leaf),trusted_,closed,limit)||!repeat_all(limit))return false;
-      c::Record bootstrap{};bootstrap.anchor=trusted_;
-      const auto boot=c::encode(bootstrap);
-      if(!boot||!write_slot(0,*boot,limit))return false;
-      c::Record clean=bootstrap;clean.phase=c::Phase::clean;clean.slot=1;clean.journal_generation=1;
-      clean.previous=c::full_link(*boot);clean.seal=*seal;const auto record=c::encode(clean);
-      if(!record||!write_slot(1,*record,limit))return false;
-      records_={*boot,*record};current_=c::evaluate(records_[0],records_[1],trusted_);
-      if(current_.state()!=c::PairState::clean_candidate||!repeat_all(limit))return false;
-      writable_=true;state_=JournalState::clean;return true;
-    }catch(...){return false;}
+    return create_initial(stage,closed,id,limit,[&](const c::Anchor& trusted){
+      return cold_closed_initial(stage_path_/fs::path(backing_leaf),trusted,closed,limit);
+    });
   }
   // New process/object admission: never learn the trusted anchor from records.
   bool open_existing(const fs::path& stage,const c::Anchor& expected,Access access,
@@ -376,6 +355,65 @@ class Journal final {
   }
   void hold()noexcept{(void)fail();}
  private:
+  friend class h10_c4c::MountedJournal;
+  // Shared private held-slot preparation; the original fixed B1 entry
+  // still directly invokes its exact independent initial cold observer.
+  // C4c must provide its own exact actual stock-seed cold observer, never
+  // an exported predicate or a caller-provided trusted receipt flag.
+  template<class InitialObserver>
+  bool create_initial(const fs::path& stage,const TransferOutputSeal& closed,const c::Id& id,
+      const b::Deadline& limit,InitialObserver observe_initial)noexcept{
+    if(state_!=JournalState::fresh)return fail();
+    state_=JournalState::unknown;
+    try{
+      const auto seal=convert(closed);
+      if(!seal||!c::nonzero(id)||!paths(stage)||!ancestors_.open(stage)||
+         ancestors_.stage().id!=convert(closed.file.parent)||!limit.live())return false;
+      if(!CreateDirectoryW(directory_path_.c_str(),nullptr)||!directory_.open(directory_path_)||
+          !repeat_directories()||!limit.live())return false;
+      if(!slots_[0].open(slot_paths_[0],true,true,limit)||!repeat_directories()||
+          !slots_[1].open(slot_paths_[1],true,true,limit)||!repeat_directories())return false;
+      trusted_={id,directory_.stamp().id,convert(slots_[0].stamp().file),convert(slots_[1].stamp().file),
+        convert(closed.file.identity),convert(closed.file.parent),directory_.stamp().creation,
+        slots_[0].stamp().creation,slots_[1].stamp().creation,static_cast<std::uint64_t>(closed.file.created)};
+      if(!expected_carrier(trusted_,closed)||!repeat_all(limit)||
+         !observe_initial(trusted_)||!repeat_all(limit))return false;
+      c::Record bootstrap{};bootstrap.anchor=trusted_;
+      const auto boot=c::encode(bootstrap);
+      if(!boot||!write_slot(0,*boot,limit))return false;
+      c::Record clean=bootstrap;clean.phase=c::Phase::clean;clean.slot=1;clean.journal_generation=1;
+      clean.previous=c::full_link(*boot);clean.seal=*seal;const auto record=c::encode(clean);
+      if(!record||!write_slot(1,*record,limit))return false;
+      records_={*boot,*record};current_=c::evaluate(records_[0],records_[1],trusted_);
+      if(current_.state()!=c::PairState::clean_candidate||!repeat_all(limit))return false;
+      writable_=true;state_=JournalState::clean;return true;
+    }catch(...){return false;}
+  }
+  // Only the existing fixed nonprovider completion and distinct C4c friend
+  // invoke this after their actual independent closed-backing/retirement
+  // verification. No public receipt or caller-supplied publication method.
+  bool publish_checked_clean(const TransferOutputSeal& retired,const b::Deadline& limit)noexcept{
+    if(state_!=JournalState::unknown||!entered_intent_||!reopened_||!writable_||clean_publication_ready_||
+       current_.state()!=c::PairState::recovery_only||!expected_carrier(trusted_,retired))return false;
+    const auto checked=convert(retired);
+    const auto clean=checked?c::proposed_clean(current_,*checked):std::nullopt;
+    const auto bytes=clean?c::encode(*clean):std::nullopt;
+    if(!bytes||!repeat_all(limit)||!write_slot(1,*bytes,limit))return false;
+    records_[1]=*bytes;current_=c::evaluate(records_[0],records_[1],trusted_);
+    if(current_.state()!=c::PairState::clean_candidate||!repeat_all(limit))return false;
+    clean_publication_ready_=true;return true;
+  }
+  bool commit_checked_clean(const TransferOutputSeal& retired,TransferOutputSeal* receipt=nullptr)noexcept{
+    // Private callers reach this only after the actual slot publication.
+    // Never permit a private state transition from a mere receipt value.
+    const auto checked=convert(retired);
+    if(state_!=JournalState::unknown||!clean_publication_ready_||!entered_intent_||!reopened_||!writable_||
+       current_.state()!=c::PairState::clean_candidate||!current_.latest()||!checked||
+       current_.latest()->seal!=*checked||!expected_carrier(trusted_,retired))return false;
+    static_assert(std::is_nothrow_copy_assignable_v<TransferOutputSeal>);
+    if(receipt)*receipt=retired;
+    clean_publication_ready_=false;state_=JournalState::clean;return true;
+  }
   bool paths(const fs::path& stage){
     if(!a::ordinary_local(stage)||stage==stage.root_path())return false;
     stage_path_=stage;directory_path_=stage/fs::path(journal_leaf);
@@ -398,6 +436,7 @@ class Journal final {
   c::Anchor trusted_{},attempted_{};std::array<c::RecordBytes,2> records_{};c::Pair current_{};
   AdmissionRefusal refusal_=AdmissionRefusal::none;c::Seal attempted_seal_{};
   JournalState state_=JournalState::fresh;bool writable_=false,entered_intent_=false,reopened_=false,directory_probed_=false;
+  bool clean_publication_ready_=false;
 };
 
 namespace cold_detail {
@@ -562,13 +601,8 @@ inline bool Journal::complete_no_provider(const fs::path& backing,const Transfer
         !attempt->cold->repeat()||!repeat_all(limit)||!attempt->cold->close()||!limit.live())return refuse();
     attempt->cold.reset(); // exact prior native backing owners all retired
     attempt.reset();
-    const auto checked=convert(retired);
-    const auto clean=checked?c::proposed_clean(current_,*checked):std::nullopt;
-    const auto bytes=clean?c::encode(*clean):std::nullopt;
-    if(!bytes||!repeat_all(limit)||!write_slot(1,*bytes,limit))return false;
-    records_[1]=*bytes;current_=c::evaluate(records_[0],records_[1],trusted_);
-    if(current_.state()!=c::PairState::clean_candidate||!repeat_all(limit))return false;
-    result=retired;state_=JournalState::clean;return true;
+    if(!publish_checked_clean(retired,limit))return false;
+    return commit_checked_clean(retired,&result);
   }catch(...){return refuse();}
 }
 inline bool cold_closed_initial(const fs::path& backing,const c::Anchor& authority,
