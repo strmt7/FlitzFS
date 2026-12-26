@@ -122,8 +122,8 @@ jobs:
           git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('tools\ci\p0_h10_local_bridge_stage_c4c_x64.ps1',50178,'54675ffcd065cf1edd2fb73643a34601e5cdfd062de3db1d12990c6548352354',50955,'584be2117d8905345982cb3b6ea90db69e869ef71d20e17041c44d0a4073ea99'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1',69027,'4034f8f21856f2ee77f78aef1d73e23c7250c4805847a70c1258a611bd230101',69804,'2bff80c1fe58401aa6e86d5e358e8d0f7399f425a6e9886fa2b1e825deee7989'),
+            @('tools\ci\p0_h10_local_bridge_stage_c4c_x64.ps1',50247,'53c1cb6706647cd6f60e1450ca8383e6342d9f119a9703081fb282859b52179d',51024,'ad72367d7a0c4ad477c5d732929d3d647eb12d0d58997ff3f14b6d314443b95b'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1',69027,'f8489df1d6c85e6bf70ac6d56dc2d9eb0e21b4ae074a0853d79cf60aa76d96dd',69804,'9820ec2c6d22a0df9a92522876f151abd051677ce59d3d1f7f6c5c061a00a77e'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('src\windows\fixed_carrier_bridge.hpp',44347,'0a055c6d407e2e23919e7427de559b6f10ebc3547bc7d38ce731620ddd7465b3',45173,'24fba0323897db2f4c3ea9f7ab48f51147541ae9f678cc4c39604b4bddabbfc2'),
@@ -139,13 +139,13 @@ jobs:
             @('tests\h10_transfer_stage_c1_controls.hpp',9790,'5958996586515c3b0daef794cf8530409ce41aefd03cbcca7903028365dc3349',9984,'856d63399faf272d285c20cda40fd882bd02c58b1a4a1e93ee7107cc1f4e82c0'),
             @('src\store_file.cpp',68422,'bf3b0514e6d3cf1c5ff8164699fafbe42f140382892bec7a211c85aec653bb8e',69766,'a6df8cdea6edc58191ba1b24a0f2fae96f82dbe62654a8db07e3b849b8311f4c'),
             @('tests\h10_transfer_stage_b2_backing.hpp',23686,'a969e37774cab058fe0933eeffc7a2acdb995a062b2216678f177835864e42f1',24105,'232c39abc4a2ccb7f4e17fbf37c20e0d12066c13658ee8840485b122b569b014'),
-            @('tests\h10_transfer_stage_b2_fixture.cpp',125585,'eab65de44b00c831485b1d7c62c44f237808bc78922032f9ca9bca69fbdbee96',127682,'8146cd9be006342689aa48bf5062779a0a03fa911ea2250d43da1ca70c9ef375'),
+            @('tests\h10_transfer_stage_b2_fixture.cpp',127006,'3018cd30a069099c3f189fea069b063dd58f4a9a7aef28b747c378df028c9a81',129125,'86dccf2c49453aa23726be927a3b04fa3f2220f54bca7b92ecac5b0e706c7561'),
             @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
             @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
             @('tests\h10_transfer_stage_b2_transport.hpp',31463,'94a1e377a3a4cf39c1f0501058972286f256f518cb7086acd3b4ab49c4ff3e77',32024,'bdbb22b40326eb91f75e34a2808827ea412f45023cda73b984d3361b8dc6bf20'),
-            @('tests\h10_c4_durable_receipt.hpp',20402,'007618112bbc1dcd2af442fea2c6cac30ffadd9f5c49ca238c87beb563be2087',20752,'f2930908b545693ccc2e1f0e8c6355824d500de5c5f46a1f90621e42305907ff'),
+            @('tests\h10_c4_durable_receipt.hpp',20422,'04b7355838b342479d32cef6aec2c6cafc65e85d23887b3231fbecb422f268ec',20772,'28753fd4b441b760f8a62997127376b5f93ccfe06aa8e09f5275e1032f5a9bd5'),
             @('tests\h10_c4b_journal_transport.hpp',10061,'7b5b71e7e3e0be8e7f2200b51c77aeb01cb056777de9ec0073d69708aa1069aa',10234,'203da447290d2ea1d2d5a79f0e1a49c2f138615ab170051fc9b017ea391425d3'),
-            @('tests\h10_c4b_native_journal.hpp',37063,'5a7fa6850c67702f8f10efbe263ba5de1d8d8175de3d11e41184f8620b751494',37691,'bf8fc35c64cc6370e48ae4301ee0c007fb5fa7c3c794d5dbc3720a16fad2f0df'),
+            @('tests\h10_c4b_native_journal.hpp',38566,'9d75c6e4862bc800099fc3616ec67e5a2de136653e5d00805bcd1adc705aaa4f',39226,'3178e0db43dd74ac5dcc15dbeba8b0135d247a29e232c0b57e9d52bdedab4151'),
             @('tests\h10_c4c_controller_side.hpp',8707,'53c8c1e3e2d8b9d6627c8eb8862cae506fbd7c35fce72d6633dc6bffea6987c4',8850,'01909e35febdcfac47e489aae4c599daed5c910654ffc25c7174467dcda1de0c'),
             @('tests\h10_c4c_controller_transport.hpp',17336,'dbea7010bd9687997bbd7a6f61b3e17203c691a22675d1418364fdab63e3478a',17622,'4a9c2fa8eb91b5d09df0df51cd707555a31a828571c6be6a75f855cbe5ff565a'),
             @('tests\h10_c4c_final_cold.hpp',4989,'966ec6a600a22bf007852fd6771f97e62c326fb041897eaa5007ef971358fd90',5078,'ce7356b1e6d32da2225ad37a5b89492a76d903cdad4cdd94063ddbaf1d4afd8a'),

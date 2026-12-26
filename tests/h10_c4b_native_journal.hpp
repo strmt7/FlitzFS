@@ -7,6 +7,9 @@
 // No arbitrary user path, driver, native mounted provider, or product route.
 #include "h10_c4_durable_receipt.hpp"
 #include "h10_transfer_output_stage_b1.hpp"
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+#include "h10_transfer_stage_b2_transport.hpp"
+#endif
 #include <new>
 #include <memory>
 
@@ -25,6 +28,35 @@ constexpr DWORD directory_share=FILE_SHARE_READ|FILE_SHARE_WRITE;
 constexpr DWORD regular_flags=FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OVERLAPPED|FILE_FLAG_OPEN_REPARSE_POINT;
 constexpr DWORD journal_forbidden_attributes=c::forbidden_attributes;
 static_assert(sizeof(c::RecordBytes)==4096&&sizeof(wchar_t)==2);
+#if defined(FLITZFS_H10_C4C_DURABLE_APP)
+// C4c supplies its existing absolute B2 phase deadline. Do not start a
+// new timer or enlarge the previous B1 journal's 120-second cap. Each
+// conversion retains the exact source birth and the smaller original cap.
+class JournalDeadline final {
+ public:
+  JournalDeadline(const h10_b2::Deadline& source)noexcept
+      :born_(source.born),cap_((std::min)(source.cap,b::stage_ms)){}
+  ULONGLONG born()const noexcept{return born_;}
+  DWORD cap()const noexcept{return cap_;}
+  constexpr DWORD remaining_at(ULONGLONG now)const noexcept{
+    if(now<born_)return 0;
+    const auto elapsed=now-born_;
+    return elapsed>=cap_?0:static_cast<DWORD>(cap_-elapsed);
+  }
+  DWORD left()const noexcept{return remaining_at(GetTickCount64());}
+  bool live()const noexcept{return left()!=0;}
+ private:
+  const ULONGLONG born_;
+  const DWORD cap_;
+};
+static_assert(std::is_constructible_v<JournalDeadline,const h10_b2::Deadline&>&&
+              !std::is_constructible_v<JournalDeadline,const b::Deadline&>);
+#else
+// The original independent B1/C4b route retains the identical type, timer,
+// signatures, saturation and all existing acquisition/retirement behavior.
+using JournalDeadline=b::Deadline;
+static_assert(std::is_same_v<JournalDeadline,b::Deadline>);
+#endif
 
 template<std::size_t N> std::array<c::Byte,N> octets(const std::array<std::byte,N>& in)noexcept{
   std::array<c::Byte,N> out{};
@@ -135,7 +167,7 @@ struct Cell {
 };
 class Slot final {
  public:
-  bool open(const fs::path& path,bool create,bool writable,const b::Deadline& limit){
+  bool open(const fs::path& path,bool create,bool writable,const JournalDeadline& limit){
     if(owner_.state()!=a::Ownership::empty||!a::ordinary_local(path)||!limit.live()||(create&&!writable))return fail();
     path_=path;writable_=writable;created_=create;
     const DWORD access=writable?GENERIC_READ|GENERIC_WRITE:GENERIC_READ;
@@ -143,12 +175,12 @@ class Slot final {
         !w::flag_exact(owner_.get(),false)||!observe(stamp_)||stamp_.extent!=(create?0:4096)||!limit.live())return fail();
     return true;
   }
-  bool repeat(const b::Deadline& limit)noexcept{
+  bool repeat(const JournalDeadline& limit)noexcept{
     a::Stamp now{};
     if(!owner_.owned()||pending_||!limit.live()||!observe(now)||now!=stamp_)return fail();
     return true;
   }
-  bool read(c::RecordBytes& out,const b::Deadline& limit)noexcept{
+  bool read(c::RecordBytes& out,const JournalDeadline& limit)noexcept{
     if(stamp_.extent!=4096||counts_.reads>=3||!repeat(limit))return fail();
     c::RecordBytes result{};
     if(!operation(false,result,limit)||!repeat(limit))return fail();
@@ -156,7 +188,7 @@ class Slot final {
   }
   // Sole 4096-byte write per held owner, followed by one flush and readback.
   // Caller separately repeats all held ancestor/state authority before/after.
-  template<class Authority> bool publish(const c::RecordBytes& value,const b::Deadline& limit,Authority authority)noexcept{
+  template<class Authority> bool publish(const c::RecordBytes& value,const JournalDeadline& limit,Authority authority)noexcept{
     if(!writable_||counts_.writes||counts_.flushes||!c::decode(value)||
        stamp_.extent!=(created_?0:4096)||!repeat(limit)||!authority())return fail();
     c::Publication receipt(value);
@@ -178,7 +210,7 @@ class Slot final {
     if(record->phase!=c::Phase::bootstrap&&(!receipt.repeated(true,observed)||!receipt.accepted()))return fail();
     return repeat(limit);
   }
-  bool sharing_refused(const b::Deadline& limit)noexcept{
+  bool sharing_refused(const JournalDeadline& limit)noexcept{
     if(conflict_probed_||!repeat(limit))return fail();conflict_probed_=true;
     SetLastError(ERROR_SUCCESS);
     const auto h=CreateFileW(path_.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
@@ -188,7 +220,7 @@ class Slot final {
     if(unexpected.take(h))(void)unexpected.close();
     return fail();
   }
-  bool close(const b::Deadline& limit)noexcept{if(!repeat(limit))return false;return owner_.close();}
+  bool close(const JournalDeadline& limit)noexcept{if(!repeat(limit))return false;return owner_.close();}
   const a::Stamp& stamp()const noexcept{return stamp_;}
   NativeCounts counts()const noexcept{return counts_;}
  private:
@@ -196,7 +228,7 @@ class Slot final {
     return owner_.owned()&&a::ordinary_stamp(owner_.get(),path_,now)&&now.attrs&&
       !(now.attrs&journal_forbidden_attributes)&&now.links==1&&(now.extent==0||now.extent==4096);
   }
-  bool operation(bool write,c::RecordBytes& body,const b::Deadline& limit)noexcept{
+  bool operation(bool write,c::RecordBytes& body,const JournalDeadline& limit)noexcept{
     if(!owner_.owned()||pending_||!limit.live()||(write&&!writable_))return fail();
     auto cell=std::unique_ptr<Cell>(new(std::nothrow) Cell);
     if(!cell)return fail();
@@ -226,7 +258,7 @@ class Slot final {
 enum class JournalState { fresh,held,live_intent,clean,closed,unknown };
 enum class Access { read_only,read_write };
 enum class AdmissionRefusal { none,slot_identity,checkpoint_binding };
-inline bool cold_closed_initial(const fs::path&,const c::Anchor&,const TransferOutputSeal&,const b::Deadline&)noexcept;
+inline bool cold_closed_initial(const fs::path&,const c::Anchor&,const TransferOutputSeal&,const JournalDeadline&)noexcept;
 class Journal final {
  public:
   Journal()=default;Journal(const Journal&)=delete;Journal& operator=(const Journal&)=delete;
@@ -239,14 +271,14 @@ class Journal final {
   bool live_clean_candidate()const noexcept{return state_==JournalState::live_intent&&entered_intent_&&writable_;}
   std::array<NativeCounts,2> counts()const noexcept{return {slots_[0].counts(),slots_[1].counts()};}
   // Caller provides exact independently accepted known-closed creator seal.
-  bool create(const fs::path& stage,const TransferOutputSeal& closed,const c::Id& id,const b::Deadline& limit)noexcept{
+  bool create(const fs::path& stage,const TransferOutputSeal& closed,const c::Id& id,const JournalDeadline& limit)noexcept{
     return create_initial(stage,closed,id,limit,[&](const c::Anchor& trusted){
       return cold_closed_initial(stage_path_/fs::path(backing_leaf),trusted,closed,limit);
     });
   }
   // New process/object admission: never learn the trusted anchor from records.
   bool open_existing(const fs::path& stage,const c::Anchor& expected,Access access,
-      const b::Deadline& limit)noexcept{
+      const JournalDeadline& limit)noexcept{
     if(state_!=JournalState::fresh)return fail();state_=JournalState::unknown;
     try{
       attempted_=expected;
@@ -287,7 +319,7 @@ class Journal final {
     for(const auto& row:counts())if(row.reads||row.writes||row.flushes||row.event_closes)return false;
     return true;
   }
-  bool clean_matches(const TransferOutputSeal& closed,const b::Deadline& limit)noexcept{
+  bool clean_matches(const TransferOutputSeal& closed,const JournalDeadline& limit)noexcept{
     const auto s=convert(closed);
     if(state_!=JournalState::clean||!current_.latest()||!s||!expected_carrier(trusted_,closed)||
        !repeat_all(limit))return fail();
@@ -309,7 +341,7 @@ class Journal final {
     for(const auto& row:counts())if(row.reads!=1||row.writes||row.flushes||row.event_closes!=1)return false;
     return true;
   }
-  bool start_intent(c::Byte root,const c::Id& id,const TransferOutputSeal& closed,const b::Deadline& limit)noexcept{
+  bool start_intent(c::Byte root,const c::Id& id,const TransferOutputSeal& closed,const JournalDeadline& limit)noexcept{
     if(!intent_candidate()||!clean_matches(closed,limit))return fail();
     entered_intent_=true;state_=JournalState::unknown;
     const auto r=c::proposed_intent(current_,root,id);if(!r)return false;
@@ -318,25 +350,25 @@ class Journal final {
     if(current_.state()!=c::PairState::recovery_only||!repeat_all(limit))return false;
     state_=JournalState::live_intent;return true;
   }
-  bool matches(const c::RecordBytes& latest,const b::Deadline& limit)noexcept{
+  bool matches(const c::RecordBytes& latest,const JournalDeadline& limit)noexcept{
     if((state_!=JournalState::clean&&state_!=JournalState::held&&state_!=JournalState::live_intent)||
         !current_.latest()||!repeat_all(limit))return fail();
     const auto body=c::encode(*current_.latest());
     return body&&*body==latest?true:fail();
   }
-  bool pair_bytes(std::array<c::RecordBytes,2>& out,const b::Deadline& limit)noexcept{
+  bool pair_bytes(std::array<c::RecordBytes,2>& out,const JournalDeadline& limit)noexcept{
     if((state_!=JournalState::clean&&state_!=JournalState::held&&state_!=JournalState::live_intent)||
         !repeat_all(limit))return fail();
     out=records_;return true;
   }
-  bool existing_directory_refused(const b::Deadline& limit)noexcept{
+  bool existing_directory_refused(const JournalDeadline& limit)noexcept{
     if(directory_probed_||state_!=JournalState::clean||reopened_||!repeat_all(limit))return fail();
     directory_probed_=true;SetLastError(ERROR_SUCCESS);
     if(CreateDirectoryW(directory_path_.c_str(),nullptr)||GetLastError()!=ERROR_ALREADY_EXISTS||
         !repeat_all(limit))return fail();
     return true;
   }
-  bool sharing_refused(const b::Deadline& limit)noexcept{
+  bool sharing_refused(const JournalDeadline& limit)noexcept{
     if(state_!=JournalState::clean&&state_!=JournalState::held)return fail();
     if(!repeat_all(limit)||!slots_[0].sharing_refused(limit)||!repeat_all(limit))return fail();
     return true;
@@ -345,8 +377,8 @@ class Journal final {
   // same-carrier C3 strict no-write retirement and independent full cold; a
   // reopened recovery_only pair never has a live intent.
   bool complete_no_provider(const fs::path&,const TransferOutputSeal&,TransferOutputSeal&,
-                            const b::Deadline&)noexcept;
-  bool close(const b::Deadline& limit)noexcept{
+                            const JournalDeadline&)noexcept;
+  bool close(const JournalDeadline& limit)noexcept{
     if(state_!=JournalState::clean&&state_!=JournalState::held&&state_!=JournalState::live_intent)return fail();
     if(!repeat_all(limit))return fail();state_=JournalState::unknown;
     if(!slots_[1].close(limit)||!slots_[0].close(limit)||!directory_.close()||!ancestors_.close()||!limit.live())
@@ -362,7 +394,7 @@ class Journal final {
   // an exported predicate or a caller-provided trusted receipt flag.
   template<class InitialObserver>
   bool create_initial(const fs::path& stage,const TransferOutputSeal& closed,const c::Id& id,
-      const b::Deadline& limit,InitialObserver observe_initial)noexcept{
+      const JournalDeadline& limit,InitialObserver observe_initial)noexcept{
     if(state_!=JournalState::fresh)return fail();
     state_=JournalState::unknown;
     try{
@@ -392,7 +424,7 @@ class Journal final {
   // Only the existing fixed nonprovider completion and distinct C4c friend
   // invoke this after their actual independent closed-backing/retirement
   // verification. No public receipt or caller-supplied publication method.
-  bool publish_checked_clean(const TransferOutputSeal& retired,const b::Deadline& limit)noexcept{
+  bool publish_checked_clean(const TransferOutputSeal& retired,const JournalDeadline& limit)noexcept{
     if(state_!=JournalState::unknown||!entered_intent_||!reopened_||!writable_||clean_publication_ready_||
        current_.state()!=c::PairState::recovery_only||!expected_carrier(trusted_,retired))return false;
     const auto checked=convert(retired);
@@ -421,13 +453,13 @@ class Journal final {
     return a::ordinary_local(directory_path_)&&a::ordinary_local(slot_paths_[0])&&a::ordinary_local(slot_paths_[1]);
   }
   bool repeat_directories()noexcept{return ancestors_.repeat()&&directory_.repeat();}
-  bool repeat_all(const b::Deadline& limit)noexcept{
+  bool repeat_all(const JournalDeadline& limit)noexcept{
     return limit.live()&&repeat_directories()&&slots_[0].repeat(limit)&&slots_[1].repeat(limit)&&repeat_directories();
   }
-  bool read_slot(std::size_t i,c::RecordBytes& out,const b::Deadline& limit)noexcept{
+  bool read_slot(std::size_t i,c::RecordBytes& out,const JournalDeadline& limit)noexcept{
     return i<2&&repeat_all(limit)&&slots_[i].read(out,limit)&&repeat_all(limit);
   }
-  bool write_slot(std::size_t i,const c::RecordBytes& body,const b::Deadline& limit)noexcept{
+  bool write_slot(std::size_t i,const c::RecordBytes& body,const JournalDeadline& limit)noexcept{
     return i<2&&repeat_all(limit)&&slots_[i].publish(body,limit,[this]()noexcept{return repeat_directories();})&&repeat_all(limit);
   }
   bool fail()noexcept{if(state_!=JournalState::closed)state_=JournalState::unknown;return false;}
@@ -446,7 +478,7 @@ namespace cold_detail {
 using namespace h10_b1;
 class StrictColdInput final:public StoreByteIo {
  public:
-  bool open(const fs::path& path,const TransferFileStamp& prior,const Deadline& limit){
+  bool open(const fs::path& path,const TransferFileStamp& prior,const JournalDeadline& limit){
     if(!a::ordinary_local(path)||owner_.state()!=a::Ownership::empty||!limit.live())return false;
     path_=path;limit_=&limit;
     if(!owner_.take(CreateFileW(path.c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,
@@ -507,7 +539,7 @@ class StrictColdInput final:public StoreByteIo {
   }
   mutable a::ExplicitHandle owner_;
   fs::path path_;
-  const Deadline* limit_=nullptr;
+  const JournalDeadline* limit_=nullptr;
   a::Stamp stamp_{};
   mutable std::uint64_t calls_=0,bytes_=0,native_reads_=0;
 };
@@ -566,7 +598,7 @@ struct NoProviderAttempt {
   std::shared_ptr<cold_detail::StrictColdInput> cold=std::make_shared<cold_detail::StrictColdInput>();
 };
 inline bool Journal::complete_no_provider(const fs::path& backing,const TransferOutputSeal& initial,
-      TransferOutputSeal& result,const b::Deadline& limit)noexcept{
+      TransferOutputSeal& result,const JournalDeadline& limit)noexcept{
   if(!live_clean_candidate())return fail();
   state_=JournalState::unknown;
   std::unique_ptr<NoProviderAttempt> attempt;
@@ -606,7 +638,7 @@ inline bool Journal::complete_no_provider(const fs::path& backing,const Transfer
   }catch(...){return refuse();}
 }
 inline bool cold_closed_initial(const fs::path& backing,const c::Anchor& authority,
-       const TransferOutputSeal& sealed,const b::Deadline& limit)noexcept{
+       const TransferOutputSeal& sealed,const JournalDeadline& limit)noexcept{
   // Independent fresh-process caller separately retains the exact ancestor
   // chain and verifies the prior natural process retirement. No journal edit.
   if(!expected_carrier(authority,sealed)||sealed.checkpoint.logical!=b::model_digest(false))return false;

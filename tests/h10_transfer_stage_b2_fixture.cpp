@@ -1830,6 +1830,27 @@ bool c4c_output_pipes()noexcept{
 }
 int c4c_controls(){
   parent_phase="durable-pure-controls";
+  const c::Deadline ordinary_deadline,retained_deadline(3*c::stage_ms),invalid_deadline(0);
+  const auto exact_deadline=[](const c::Deadline& source,DWORD expected_cap){
+    const c4c::d::JournalDeadline first(source),again(source);
+    const auto born=source.born;
+    if(source.cap!=expected_cap||!born||
+       born>(std::numeric_limits<ULONGLONG>::max)()-b::stage_ms||
+       first.born()!=born||again.born()!=born||
+       first.cap()!=b::stage_ms||again.cap()!=b::stage_ms||
+       first.remaining_at(born)!=b::stage_ms||
+       first.remaining_at(born+b::stage_ms-1)!=1||
+       first.remaining_at(born+b::stage_ms)!=0||again.remaining_at(born-1)!=0)return false;
+    const auto source_before=source.left(),capped=first.left(),repeated=again.left(),source_after=source.left();
+    return source_before&&capped&&repeated&&source_after&&capped<=source_before&&
+        repeated<=capped&&source_after<=source_before;
+  };
+  const c4c::d::JournalDeadline refused_deadline(invalid_deadline);
+  if(!exact_deadline(ordinary_deadline,c::stage_ms)||
+     !exact_deadline(retained_deadline,3*c::stage_ms)||
+     refused_deadline.born()!=invalid_deadline.born||refused_deadline.cap()!=0||
+     refused_deadline.remaining_at(invalid_deadline.born)!=0||refused_deadline.left()!=0||
+     refused_deadline.live()||invalid_deadline.live())return hold;
   constexpr std::array allowed{controls_role,stock_role,parent_role,cc::supervisor_role,child_role,c4c::journal_child_role};
   constexpr std::array<std::wstring_view,9> refused{
       L"",L"--check-installation",L"--h10-stage-b2",L"--h10-stage-c3",L"--h10-stage-c4cx",
@@ -1968,7 +1989,8 @@ int c4c_controls(){
   command_refusals+=2;
   if(malformed!=12||side_refusals!=11||command_refusals!=6)return hold;
   std::cout<<"FLITZ_H10_STAGE_C4C_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED role_accepts=6 role_refusals=9"
-      " journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6 native_mount=NO provider=NO gui_visible=NO"<<std::endl;
+      " journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6"
+      " deadline_capped=2 deadline_expiry_refusals=4 deadline_zero_refused=1 native_mount=NO provider=NO gui_visible=NO"<<std::endl;
   return 0;
 }
 #endif
