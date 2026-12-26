@@ -81,7 +81,7 @@ class VolumeController final {
   FileAttachmentFactory make_file_attachment_;
   FixedObserverFactory make_fixed_observer_;
   std::unique_ptr<FixedCarrierObserver> fixed_observer_;
-  std::wstring fixed_backing_path_,fixed_volume_location_;
+  std::wstring fixed_backing_path_,fixed_volume_location_,fixed_local_root_;
   bool fixed_unknown_=false,fixed_retire_requested_=false,fixed_retired_=false;
   std::optional<VolumeCommand> command_;VolumeControllerView view_;
   bool stop_requested_=false,discard_on_stop_=false,notified_=false;
