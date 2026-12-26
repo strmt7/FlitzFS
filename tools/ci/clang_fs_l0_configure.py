@@ -18,20 +18,20 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (41810, "b0cb7d132c0d17afc58f413ee7f920314c12a2fe779b350e090e0da216e2b5e7"),
+    "clang_known_calibration.py": (41810, "9b6d7108e2877276adc9c7772c34b11a550c6b246b1c8cf7fed52aa943849056"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (42684, "e62c5d66ed3652c06335ad578183fffe5fa6564eca0934ace7275f9c14a3f541"),
-    "clang_fs_l0_material.py": (44967, "86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e69db9dcc"),
+    "clang_fs_l0_profile.py": (45457, "afc98597df5b6a408538499b0179ee2bdcdc225b4f29b25a0f20341175695686"),
+    "clang_fs_l0_material.py": (47591, "879582a3da5baf5821e2fb7b5d7a220881014467d3c0422c3bb61d12f727506a"),
     "clang_fs_l0_material_current.py": (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5"),
-    "clang_fs_l0_material_enrollment.json": (76790, "84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78"),
+    "clang_fs_l0_material_enrollment.json": (78263, "12607e16cc25f9db0591f040e024e5c1ac29c3df938aa0e828c7b9663ed8d4d6"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
-    "clang_public_push_route_policy.json": (210533, "fa5bc2cbf6378bb3787b59678f3dd86cbe17ba380c953f823d7a8aa0decdbb72"),
+    "clang_public_push_route_policy.json": (211196, "9cd5e1836cda380eb792e5a597ac156ea5fd802490d376c260408111cf295a50"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
@@ -493,10 +493,12 @@ def main():
                    "coverage": "UNASSESSED", "push_admission": push_admission})
     counts = policy["counts"]
     if extended:
-        need((final["selected_rows"], final["selected_targets"], final["selected_distinct_tu"],
-              final["not_configured_tu"]) == (170, 111, 162, 91))
+        need((counts["material"], counts["sourceRoles"], counts["potentialTU"], counts["headers"],
+              counts["cmakeRoles"], final["selected_rows"], final["selected_targets"], final["selected_distinct_tu"],
+              final["not_configured_tu"]) in ((513, 484, 253, 231, 17, 170, 111, 162, 91),
+                                             (520, 490, 255, 235, 18, 170, 111, 162, 93)))
         print(f"CLANG_FS_L0_EXTENDED_CONFIG_V1 state=OBSERVED source_roles={counts['material']} "
-              f"configured_rows=170 configured_targets=111 distinct_tu=162 not_configured_tu=91 "
+              f"configured_rows=170 configured_targets=111 distinct_tu=162 not_configured_tu={final['not_configured_tu']} "
               f"headers_unassessed={counts['headers']} "
               f"tracked_source_roles={counts['sourceRoles']} tracked_cmake_roles={counts['cmakeRoles']} "
               "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
