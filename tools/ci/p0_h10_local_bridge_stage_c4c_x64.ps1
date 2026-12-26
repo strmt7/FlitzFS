@@ -654,7 +654,7 @@ try {
     $expectedControls = @(
         'FLITZ_H10_B2_CONTROLS state=PASS envelope_refusals=15 terminal_refusals=25 early_occupancy=3 trace_refusals=64 trace_union=3 guest_sha_kat=2 synthetic_only=YES provider=NO mount=NO',
         'FLITZ_H10_C4C_ROOT_CONTROLS state=PASS roots=23 malformed_roots=9 path_refusals=7 wire_refusals=3 owner_refusals=4 durable_refusals=11 synthetic_only=YES provider=NO mount=NO',
-        'FLITZ_H10_STAGE_C4C_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED role_accepts=6 role_refusals=9 journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6 deadline_capped=2 deadline_expiry_refusals=4 deadline_zero_refused=1 native_mount=NO provider=NO gui_visible=NO'
+        'FLITZ_H10_STAGE_C4C_CONTROLS state=PASS app_entry=WINMAIN role_dispatch=CLOSED role_accepts=6 role_refusals=9 journal_capsule_refusals=12 terminal_side_refusals=11 command_refusals=6 report_refusals=4 deadline_capped=2 deadline_expiry_refusals=4 deadline_zero_refused=1 native_mount=NO provider=NO gui_visible=NO'
     ) -join "`r`n"
     Require ($controls.Exit -eq 0 -and $controls.Err -ceq '' -and
         $controls.Out -ceq ($expectedControls + "`r`n"))
