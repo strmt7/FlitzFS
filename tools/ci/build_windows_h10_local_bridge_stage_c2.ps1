@@ -745,7 +745,7 @@ try {
     VerifyCache $build
     VerifyGraph $build $false
     ObserveBuild 'outer' 'compile'
-    RunCMake @('--build',$build,'--config','Release','--target','flitzfs_volume_app','--parallel','2','--','/nr:false')
+    RunCMake @('--build',$build,'--config','Release','--target','core/flitzfs_volume_app','--parallel','2','--','/nr:false')
     VerifyPlatform $build $true
     VerifyCache $build
     VerifyGraph $build $true
