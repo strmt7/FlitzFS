@@ -65,7 +65,7 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           ACTUAL_HEAD: ${{ github.sha }}
-          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-extended-portable' && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ || "$EXPECTED_HEAD" != "$ACTUAL_HEAD" ]]; then
@@ -158,7 +158,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (39075, "6fa232d3210831787fe0806760cfe0bd43bb5d07aaa792a5883e8254fa58fdf4", "00d67202123ac1615d312307b85e9150fa976a8e"),
+              "tools/ci/test_clang_public_push_gate.py": (45029, "04a28bcc9fb781033c6469db3e865a3fde76ee801cf90fb9047cc90cb93385c7", "0e6cc656944ddb33c9e4914cecd00a7de47325ec"),
               "tools/ci/clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245", "2aa062cdc47496c0af747ff11340edaaf301e4a6"),
               "tools/ci/test_clang_public_push_route.py": (65887, "173b5efddd592d9e36e042f4eaf09497dc4b9aea169290e91a0352e5f8c06ba7", "763c4c8d8518140e5dbba815fcd8b5b31e984fea"),
               "tools/ci/clang_public_push_route_policy.json": (210533, "fa5bc2cbf6378bb3787b59678f3dd86cbe17ba380c953f823d7a8aa0decdbb72", "a88e4b7f12582c1a5ba7d890a0f9a81a4e738f46"),
@@ -359,6 +359,27 @@ jobs:
                       print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
                             " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
                   write_route("continue")
+              elif os.environ.get("GITHUB_JOB") == "automatic-extended-portable":
+                  row = result["result"]
+                  assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD") == ""
+                  assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+                  assert row["before"] == "aa0683af348e2fdd15fd7657abed68c5aa2ab058" and row["shape_changed"] is False
+                  assert row["before_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+                  assert row["current_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+                  assert row["changed"] == row["selected"] == 7 and row["docs"] == 0
+                  extended_roster = (
+                      (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+                      ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+                      ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+                      ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+                  )
+                  assert row["roster"] == [list(pair) for pair in extended_roster]
+                  print("CLANG_FS_EXTENDED_PORTABLE_PULSE state=ADMITTED base_rows=166 prospective_rows=170 supplier=PENDING "
+                        "analyzer=NO upload=NO")
+                  write_route("continue")
               else:
                   assert os.environ.get("GITHUB_JOB") == "calibration"
                   write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -464,15 +485,16 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 62789 and hashlib.sha256(raw).hexdigest() == "cf3b799096ea43de7b4e153827a89c326e5c6fb7a97172da6a830e2e39b13d21"
+          assert len(raw) == 70462 and hashlib.sha256(raw).hexdigest() == "567efba2eb3c96cac1d22b1d4e371fa3e3551d631cb44b579456d43136556d73"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
-                      "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py", str(Path.cwd())]
+                      "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py",
+                      "tools/ci/clang_fs_l0_configure.py", str(Path.cwd())]
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
       - name: Verify synthetic selected dependency and analyzer report boundaries
-        if: steps.route.outputs.selection == 'continue' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
+        if: steps.route.outputs.selection == 'continue' && github.job != 'automatic-extended-portable' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
         shell: bash
         run: |
           set -euo pipefail
@@ -484,8 +506,8 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (60762, "b068dcafc63ae5bcf2b333a3dea5cf55f2f353f1970f386d986bc88feba12e0f"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (23091, "642926a8bc1685ade4baccbeef83ab8d9ecdf1adce8ed33008e31a1c938ad8fa"),
+              "tools/ci/clang_fs_l0_analyzer.py": (60762, "c70ebbe70831ee31494dd91623257f25042a9265cd162cdc2b720fa956a6ac73"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (23091, "51d7dc4b198e0e7680d718659e0dc7474d58e8f975ac9fb8258416a4b1b7149b"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
               "tools/ci/flitz_full_configured_sarif.py": (20580, "a659f179de079f366df0338ef4f843c5414d6f3371b8df4ef023caf5d68f25f1"),
@@ -548,6 +570,7 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+          FLITZ_L0_PROFILE_SELECTION: ${{ github.job == 'automatic-extended-portable' && 'extended-portable' || 'baseline' }}
         run: |
           set -euo pipefail
           python -I -B -S - <<'PY'
@@ -557,19 +580,19 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 24509 and hashlib.sha256(raw).hexdigest() == "3ec7accf3d6eb6ec20ea5ccf467d88c9e5cdf640a53c5647289c389abcfeb4ee"
+          assert len(raw) == 27467 and hashlib.sha256(raw).hexdigest() == "4d3fa40476fa01a30bb86d73e35374668bfe1c186e909a4281d2af5a241defbd"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
       - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports
         id: dashboard_analysis
-        if: steps.route.outputs.selection == 'continue' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
+        if: steps.route.outputs.selection == 'continue' && github.job != 'automatic-extended-portable' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
         timeout-minutes: 100
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
           FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
-          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
+          FLITZ_ANALYSIS_SELECTION: ${{ github.event_name == 'push' && (github.job == 'automatic-extended-portable' && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection }}
           FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}
         run: |
           set -euo pipefail
@@ -580,7 +603,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 60762 and hashlib.sha256(raw).hexdigest() == "b068dcafc63ae5bcf2b333a3dea5cf55f2f353f1970f386d986bc88feba12e0f"
+          assert len(raw) == 60762 and hashlib.sha256(raw).hexdigest() == "c70ebbe70831ee31494dd91623257f25042a9265cd162cdc2b720fa956a6ac73"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -626,8 +649,8 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (60762, "b068dcafc63ae5bcf2b333a3dea5cf55f2f353f1970f386d986bc88feba12e0f", "9d4007955fc1c75d1503a5b2cbacf33e5c78438e"),
-              "tools/ci/clang_fs_l0_profile.py": (37671, "aabd07a2f7ac3abfe25f3b4196237741008c8ecdea2967922843dc4aa7c0f80a", "2ef661868bf909f906f235dff30cb6b96f94355a"),
+              "tools/ci/clang_fs_l0_analyzer.py": (60762, "c70ebbe70831ee31494dd91623257f25042a9265cd162cdc2b720fa956a6ac73", "2581b056360804e9768141c6094e0ad17cf4190d"),
+              "tools/ci/clang_fs_l0_profile.py": (42684, "e62c5d66ed3652c06335ad578183fffe5fa6564eca0934ace7275f9c14a3f541", "9dc4f78007e7596574a4cffa6667a04af57a0b19"),
               "tools/ci/clang_fs_l0_material.py": (44967, "86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e69db9dcc", "2f2cab3c8680f967bc99c401181d73eadaeacb80"),
               "tools/ci/clang_fs_l0_material_current.py": (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5", "39e18cdfa8724b7d04142342ffc5c3b8af73f8d2"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (76790, "84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78", "bb77a70f9c4a02fbeee9e127cbb1ea253bfafd17"),
@@ -751,6 +774,26 @@ jobs:
           sha: ${{ github.sha }}
           category: flitz-clang-fs-l0-pilot-first-party-v1
           wait-for-processing: true
+
+  automatic-extended-portable:
+    name: Clang one-shot extended portable configuration (Linux x64; no analyzer or upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'aa0683af348e2fdd15fd7657abed68c5aa2ab058' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
 
   automatic-shard0:
     name: Clang one-shot configured shard zero (Linux x64; no upload)

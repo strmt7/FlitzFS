@@ -9,12 +9,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 37671
-GATE_SHA = "aabd07a2f7ac3abfe25f3b4196237741008c8ecdea2967922843dc4aa7c0f80a"
+GATE_BYTES = 42684
+GATE_SHA = "e62c5d66ed3652c06335ad578183fffe5fa6564eca0934ace7275f9c14a3f541"
 MATERIAL_PIN = (44967, "86aca901326a30f82e430377f20432d791f4a21ba7e2ebaddbe20d4e69db9dcc")
 OBSERVER_PIN = (15150, "71d01ffd37ed46ce230083cf08b815a28267dffc8001c3d78d6864d46efd40d5")
 ENROLLMENT_PIN = (76790, "84f06659c448c8b593c90131c810f41627cac82b729787c58dc0c76c6fa7eb78")
 CALIBRATION_PIN = (41810, "b0cb7d132c0d17afc58f413ee7f920314c12a2fe779b350e090e0da216e2b5e7")
+CONFIGURE_PIN = (27467, "4d3fa40476fa01a30bb86d73e35374668bfe1c186e909a4281d2af5a241defbd")
 
 
 def need(ok):
@@ -39,7 +40,8 @@ def load_gate(path, pin, name):
     return mod
 
 
-def synthetic_capture(doc):
+def synthetic_capture(doc, *, extended=False):
+    targets, units = (111, 170) if extended else (107, 166)
     src, build, reports = "/owned/source", "/owned/source/build-portable", "/owned/reports"
     compiler = {"c": "/qualified/llvm/bin/clang", "cxx": "/qualified/llvm/bin/clang++"}
     subject = {"source_root": src, "build_root": build, "report_root": reports,
@@ -55,10 +57,10 @@ def synthetic_capture(doc):
         rows.append({"source": source, "target": target, "object": output, "directory": build,
                      "report": report, "argv": argv})
     cfg = {"state": "SELECTED_CMAKE_CONFIGURATION_CONSISTENCY_ONLY",
-           "complete_repository_coverage": "UNASSESSED", "selected_targets": 107,
-           "selected_units": 166, "all_configured_targets": 107, "subject": subject,
+           "complete_repository_coverage": "UNASSESSED", "selected_targets": targets,
+           "selected_units": units, "all_configured_targets": targets, "subject": subject,
            "admission": {"state": "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION",
-                         "whole_repository_coverage": "UNASSESSED", "selected_units": 166,
+                         "whole_repository_coverage": "UNASSESSED", "selected_units": units,
                          "rows": rows}}
     cap = {"state": "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY",
            "repository_coverage": "UNASSESSED", "configuration": cfg}
@@ -893,12 +895,155 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     return doc
 
 
+def extended_controls(gate, raw, static_raw, obs, material_gate, base):
+    base_before = copy.deepcopy(base)
+    doc = gate.derive_extended_current_policy(raw, static_raw, obs, material_gate)
+    need(base == base_before
+         and {key for key, value in doc["options"].items() if base["options"][key] != value}
+             == set(gate.EXTENDED_OPTIONS)
+         and all(doc["options"][key] == "ON" and base["options"][key] == "OFF" for key in gate.EXTENDED_OPTIONS)
+         and [row for row in doc["configured"] if row not in base["configured"]]
+             == [[target, path, language, obj, list(flags)]
+                 for target, path, language, obj, flags in gate.EXTENDED_CONFIGURED]
+         and all(row in doc["configured"] for row in base["configured"])
+         and tuple(doc["counts"][key] for key in ("configuredRows", "configuredTargets", "configuredDistinctTU",
+                                                 "notConfiguredTU", "headers")) == (170, 111, 162, 91, 231))
+    capture, cache = synthetic_capture(doc, extended=True)
+    material = obs["bodies"]
+    result = gate.verify_extended_current_configured(capture, raw, static_raw, obs, material_gate, cache)
+    need(result["state"] == "FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
+         and result["selected_rows"] == 170 and result["selected_targets"] == 111
+         and result["selected_distinct_tu"] == 162 and result["not_configured_tu"] == 91
+         and result["headers_dependency_coverage_unassessed"] == 231
+         and result["source_material_roles"] == 513
+         and result["dispositions"]["tools/dev/packed_inode_compatibility.cpp"] == "NOT_CONFIGURED_IN_L0"
+         and all(result["dispositions"][path] == "CONFIGURED_TU"
+                 for _, path, _, _, _ in gate.EXTENDED_CONFIGURED)
+         and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED"
+         and result["actors_executed_by_this_gate"] is False)
+    refused = 0
+
+    def reject(c=capture, x=cache, m=material):
+        nonlocal refused
+        try:
+            gate.verify_extended_current_configured(c, raw, static_raw, {**obs, "bodies": m}, material_gate, x)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible extended profile")
+
+    baseline_capture, baseline_cache = synthetic_capture(base)
+    reject(c=baseline_capture, x=baseline_cache)
+    try:
+        gate.verify_current_configured(capture, raw, static_raw, obs, material_gate, cache)
+    except ValueError:
+        refused += 1
+    else:
+        raise AssertionError("extended profile admitted as default")
+    for key in gate.EXTENDED_OPTIONS:
+        reject(x=cache.replace(key.encode() + b":BOOL=ON", key.encode() + b":BOOL=OFF"))
+    for _, path, _, _, _ in gate.EXTENDED_CONFIGURED:
+        reject(m={k: v for k, v in material.items() if k != path})
+    reject(x=cache.replace(b"FLITZFS_BUILD_WINFSP:BOOL=OFF", b"FLITZFS_BUILD_WINFSP:BOOL=ON"))
+    for key, value in (("selected_units", True), ("selected_targets", 107)):
+        bad = copy.deepcopy(capture)
+        bad["configuration"][key] = value
+        reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["subject"]["expected"].pop()
+    reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["admission"]["rows"].pop()
+    reject(c=bad)
+    bad = copy.deepcopy(capture)
+    bad["configuration"]["admission"]["rows"][0]["argv"].insert(1, "-Wno-everything")
+    reject(c=bad)
+    for target, path, _, _, _ in gate.EXTENDED_CONFIGURED:
+        for key, value in (("target", "foreign"), ("object", "/owned/source/build-portable/foreign.o"),
+                           ("source", "/owned/source/tests/foreign.cpp")):
+            bad = copy.deepcopy(capture)
+            chosen = next(row for row in bad["configuration"]["admission"]["rows"] if row["target"] == target)
+            need(chosen["source"].endswith("/" + path))
+            chosen[key] = value
+            reject(c=bad)
+    need(refused == 28)
+    print("CLANG_FS_EXTENDED_PORTABLE_CONFIGURATION_PURE state=PASS base_rows=166 prospective_rows=170 "
+          "targets=111 distinct_tu=162 not_configured_tu=91 refused=28 configure=NO analysis=NO")
+
+
+
+def extended_selection_controls(configure):
+    """The new exact one-shot role is never a generic alternate analysis mode."""
+    roster = [
+        [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"],
+        ["tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"],
+        ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+    ]
+    receipt = {"result": {
+        "subject": "CURRENT_NATIVE_ROUTE_ONLY", "decision": "PILOT",
+        "before": "aa0683af348e2fdd15fd7657abed68c5aa2ab058", "shape_changed": False,
+        "before_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
+        "current_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
+        "changed": 7, "selected": 7, "docs": 0, "roster": roster,
+    }}
+    select = configure.extended_selection
+    need(select("baseline", "calibration", "push", receipt) is False)
+    need(select("baseline", "manual-selected-upload", "workflow_dispatch", None) is False)
+    need(select("extended-portable", "automatic-extended-portable", "push", receipt) is True)
+    refused = 0
+
+    def reject(mode, job, event, result):
+        nonlocal refused
+        try:
+            select(mode, job, event, result)
+        except ValueError:
+            refused += 1
+        else:
+            need(False)
+
+    for mode, job, event, result in (
+        ("other", "automatic-extended-portable", "push", receipt),
+        ("baseline", "automatic-extended-portable", "push", receipt),
+        ("extended-portable", "calibration", "push", receipt),
+        ("extended-portable", "automatic-extended-portable", "workflow_dispatch", receipt),
+        ("extended-portable", "automatic-extended-portable", "push", None),
+        ("extended-portable", "automatic-extended-portable", "push", {"result": []}),
+    ):
+        reject(mode, job, event, result)
+    for key, value in (
+        ("subject", "HISTORICAL"),
+        ("decision", "NOT_SELECTED"),
+        ("before", "0" * 40),
+        ("shape_changed", True),
+        ("shape_changed", 0),
+        ("before_shape_sha256", "0" * 64),
+        ("current_shape_sha256", "0" * 64),
+        ("changed", 6),
+        ("selected", 6),
+        ("docs", 1),
+        ("docs", False),
+        ("roster", roster[:-1]),
+        ("roster", list(reversed(roster))),
+        ("roster", roster[:-1] + [roster[0]]),
+        ("roster", roster[:-1] + [[roster[-1][0], "OTHER_SELECTED"]]),
+    ):
+        bad = copy.deepcopy(receipt)
+        bad["result"][key] = value
+        reject("extended-portable", "automatic-extended-portable", "push", bad)
+    need(refused == 21 and receipt["result"]["roster"] == roster)
+    print("CLANG_FS_EXTENDED_PORTABLE_MODE_PURE state=PASS positive=3 refused=21 configure=NO analysis=NO")
+
+
 def main():
-    need(len(sys.argv) == 8 and sys.flags.isolated and sys.flags.no_site
+    need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
          and sys.version_info[:3] == (3,15,3) and sys.platform == "linux"
          and os.uname().machine == "x86_64")
-    module, policy, material_module, observer_module, enrollment, calibration_module, source = (
+    module, policy, material_module, observer_module, enrollment, calibration_module, configure_module, source = (
         pathlib.Path(x).absolute() for x in sys.argv[1:])
     fixed = {"RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
              "RUNNER_ARCH": "X64", "GITHUB_REPOSITORY": "strmt7/FlitzFS",
@@ -921,12 +1066,15 @@ def main():
     material_gate = load_gate(material_module, MATERIAL_PIN, "flitz_material_pure")
     observer = load_gate(observer_module, OBSERVER_PIN, "flitz_material_observer")
     cal = load_gate(calibration_module, CALIBRATION_PIN, "flitz_material_calibration")
+    configure = load_gate(configure_module, CONFIGURE_PIN, "flitz_extended_configure_mode")
+    extended_selection_controls(configure)
     raw = policy.read_bytes()
     gate.load_policy(raw)
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)
     obs, first_receipt = observer.prepare_initial(
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     doc = synthetic_controls(gate, raw, static_raw, obs, material_gate)
+    extended_controls(gate, raw, static_raw, obs, material_gate, doc)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))

@@ -135,6 +135,27 @@ def inline_join(raw):
             print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
                   " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") == "automatic-extended-portable":
+        row = result["result"]
+        assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD") == ""
+        assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+        assert row["before"] == "aa0683af348e2fdd15fd7657abed68c5aa2ab058" and row["shape_changed"] is False
+        assert row["before_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+        assert row["current_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+        assert row["changed"] == row["selected"] == 7 and row["docs"] == 0
+        extended_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+        )
+        assert row["roster"] == [list(pair) for pair in extended_roster]
+        print("CLANG_FS_EXTENDED_PORTABLE_PULSE state=ADMITTED base_rows=166 prospective_rows=170 supplier=PENDING "
+              "analyzer=NO upload=NO")
+        write_route("continue")
     else:
         assert os.environ.get("GITHUB_JOB") == "calibration"
         write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
@@ -445,10 +466,47 @@ def matrix_join(raw):
     need(text.count("      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports\n        id: dashboard_analysis\n")==1)
     need(text.count("    permissions:\n      security-events: write")==0)
     need(text.count("      security-events: write")==1)
-    need(text.count("github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
+    need(text.count("github.event_name == 'push' && (github.job == 'automatic-extended-portable' && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
     need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
     need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n  FLITZ_DASHBOARD_SELECTION: ''\n\njobs:\n") == 1)
     need(text.count("matrix.shard") == 4)
+
+
+def extended_join(raw):
+    """Check the separate configuration-only job and both analysis exclusions."""
+    text=raw.decode("utf-8","strict")
+    first="  automatic-extended-portable:\n"
+    last="  automatic-shard0:\n"
+    need(text.count(first)==1 and text.count(last)==1 and text.index(first)<text.index(last))
+    expected='''  automatic-extended-portable:
+    name: Clang one-shot extended portable configuration (Linux x64; no analyzer or upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == 'aa0683af348e2fdd15fd7657abed68c5aa2ab058' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+'''
+    need(text.split(first,1)[1].split(last,1)[0]==expected[len(first):])
+    need(text.count("        if: steps.route.outputs.selection == 'continue' && github.job != 'automatic-extended-portable' && (github.event_name == 'push' || inputs.analysis_selection != 'off')\n")==2)
+    need(text.count("          FLITZ_L0_PROFILE_SELECTION: ${{ github.job == 'automatic-extended-portable' && 'extended-portable' || 'baseline' }}\n")==1)
+    step="      - name: Observe actual exact FS L0 CMake and compile-command configuration\n"
+    end="      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports\n"
+    need(text.count(step)==1 and text.count(end)==1)
+    need("          FLITZ_L0_PROFILE_SELECTION: ${{ github.job == 'automatic-extended-portable' && 'extended-portable' || 'baseline' }}\n" in text.split(step,1)[1].split(end,1)[0])
+    need(text.count("      security-events: write")==1)
 
 
 def main():
@@ -591,7 +649,7 @@ def main():
             matrix_refused+=1
         else:
             need(False)
-    selection_needle=b"github.event_name == 'push' && (env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
+    selection_needle=b"github.event_name == 'push' && (github.job == 'automatic-extended-portable' && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection"
     need(raw.count(selection_needle)==2)
     try:
         matrix_join(raw.replace(selection_needle,b"inputs.analysis_selection",1))
@@ -694,6 +752,46 @@ def main():
             need(False)
     need(dashboard_inline==8 and dashboard_jobs_refused==8)
     print("CLANG_FS_DASHBOARD_ROUTE_SYNTHETIC inline_refused=8 jobs_refused=8 shards=8 chains=2 merge=1 upload=NO")
+
+
+    extended_inline=0
+    for needle_before,needle_after in (
+        (b'os.environ.get("GITHUB_JOB") == "automatic-extended-portable"', b'os.environ.get("GITHUB_JOB") == "foreign"'),
+        (b'row["before"] == "aa0683af348e2fdd15fd7657abed68c5aa2ab058"', b'row["before"] == "'+b'0'*40+b'"'),
+        (b'row["before_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"', b'row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'row["current_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"', b'row["current_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'row["changed"] == row["selected"] == 7', b'row["changed"] == row["selected"] == 6'),
+        (b'assert row["roster"] == [list(pair) for pair in extended_roster]', b'assert row["roster"]'),
+        (b'assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD") == ""',
+         b'assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD") == "0"'),
+    ):
+        need(raw.count(needle_before)==1)
+        try:
+            inline_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            extended_inline+=1
+        else:
+            need(False)
+    extended_join(raw)
+    extended_jobs=0
+    for needle_before,needle_after,count in (
+        (b"automatic-extended-portable:\n", b"automatic-foreign:\n", 1),
+        (b"github.event.before == 'aa0683af348e2fdd15fd7657abed68c5aa2ab058'", b"github.event.before == '"+b'0'*40+b"'", 1),
+        (b"Clang one-shot extended portable configuration (Linux x64; no analyzer or upload)",
+         b"Clang arbitrary extended configuration", 1),
+        (b"github.job != 'automatic-extended-portable'", b"github.job != 'foreign'", 2),
+        (b"FLITZ_L0_PROFILE_SELECTION: ${{ github.job == 'automatic-extended-portable' && 'extended-portable' || 'baseline' }}",
+         b"FLITZ_L0_PROFILE_SELECTION: 'extended-portable'", 1),
+    ):
+        need(raw.count(needle_before)==count)
+        try:
+            extended_join(raw.replace(needle_before,needle_after,1))
+        except AssertionError:
+            extended_jobs+=1
+        else:
+            need(False)
+    need(extended_inline==7 and extended_jobs==5)
+    print("CLANG_FS_EXTENDED_PORTABLE_ROUTE_SYNTHETIC inline_refused=7 jobs_refused=5 analyzer=NO upload=NO")
 
 
     # Later ordinary pushes use both actual native commits and the complete
