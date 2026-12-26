@@ -116,7 +116,7 @@ jobs:
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
             @('src\windows\fixed_carrier_vhd.hpp',30136,'6655f964e4730f63a4371ad8c234cb161102358345d9812dfb841aa60a717c9b',30710,'9b5ada07ced65519f12c0f0b503001a76bb93766504261fb5fe0394a5c3fcc30'),
             @('src\windows\fixed_carrier_bridge.hpp',39665,'3361c6f2a35b65cd5142fd550becc50735d593ee953631fe205f8ba95b68e55d',40417,'30b4c5a07a47122c4dcee8adf0e4d02de60a93b8339802c86e2f8ff0892ec878'),
-            @('tests\hosted_fixed_vhd_dokan.cpp',82753,'d1f667add74e10b0777f0806b42c57faa4b17453d45fdc2a82dd5c104917e66c',84274,'ad0e1d8208e8f775a07c10d36ee8d17d7ee5de418bfa1db612b345a7853896cd'),
+            @('tests\hosted_fixed_vhd_dokan.cpp',83071,'dd95b68a9c45a495d5f747c0be562b7ade54bbabe018695ce4c5d82fd9d94d80',84597,'b9e6b6a5add9fc6ebbb064018a60cf48695ae8da47fdc85da9ad25085349404c'),
             @('tests\hosted_fixed_vhd_matrix.hpp',58819,'b706fa87635f056a26c264186e92b04287bb6629423ef0959a84b28f69e1cca8',59780,'301878c16479af4571f8fa5671c4d159fef6cf336259d5f1f5c28648b0b351b7'),
             @('src\fixed_file_carrier.hpp',27461,'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7',28040,'4e456b3f073adacd4539d2da0113a8e0b518333c4d4fcdab95ff4d93cc4f8860'),
             @('src\fixed_file_carrier_seed.cpp',34407,'583eeb8e0b0ed5586b5b8780e8c5bbf9994ace44875bc78eca627690df46f13f',35116,'835e21d356a103fb98209db204c812eaabd71652b0dbc4a348c7c26f9d08762c'),
