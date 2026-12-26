@@ -411,14 +411,34 @@ inline bool denied_map(HANDLE section,DWORD requested)noexcept {
   if(!view)return GetLastError()==ERROR_ACCESS_DENIED;
   (void)UnmapViewOfFile(view);return false;
 }
-inline bool trace_section(TraceView& parent,w::Handle& child)noexcept {
+inline bool trace_section(TraceView& parent,w::Handle& child,const char*& phase)noexcept {
+  phase="child-trace-create";
   w::Handle full(CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,
                                     static_cast<DWORD>(trace_section_bytes),nullptr));
-  if(!full.valid()||!w::flag_exact(full.get(),false))return false;
+  if(!full.valid())return false;
+  phase="child-trace-full-flags";
+  if(!w::flag_exact(full.get(),false))return false;
+  phase="child-trace-read-duplicate";
   auto read=w::duplicate(full.get(),SECTION_MAP_READ,false);
+  phase="child-trace-write-duplicate";
   child=w::duplicate(full.get(),SECTION_MAP_WRITE,true);
-  return read.valid()&&child.valid()&&full.close()&&denied_map(read.get(),FILE_MAP_WRITE)&&
-      denied_map(read.get(),FILE_MAP_EXECUTE)&&denied_map(child.get(),FILE_MAP_EXECUTE)&&
-      parent.map(read.get(),FILE_MAP_READ)&&parent.empty()&&read.close();
+  phase="child-trace-read-owner";
+  if(!read.valid())return false;
+  phase="child-trace-write-owner";
+  if(!child.valid())return false;
+  phase="child-trace-full-close";
+  if(!full.close())return false;
+  phase="child-trace-parent-write-denial";
+  if(!denied_map(read.get(),FILE_MAP_WRITE))return false;
+  phase="child-trace-parent-exec-denial";
+  if(!denied_map(read.get(),FILE_MAP_EXECUTE))return false;
+  phase="child-trace-worker-exec-denial";
+  if(!denied_map(child.get(),FILE_MAP_EXECUTE))return false;
+  phase="child-trace-parent-map";
+  if(!parent.map(read.get(),FILE_MAP_READ))return false;
+  phase="child-trace-parent-empty";
+  if(!parent.empty())return false;
+  phase="child-trace-read-close";
+  return read.close();
 }
 } // namespace flitzfs::detail::h10_b2
