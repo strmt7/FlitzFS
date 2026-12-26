@@ -405,9 +405,9 @@ class TraceView final {
   void* data_=nullptr;
   bool admitted_=false,writable_=false,published_=false;
 };
-// Diagnostic classification only for the already observed parent execute
-// request. ERROR_ACCESS_DENIED remains the sole accepted denial; other errors
-// and unexpected mappings are still HOLD, with the original sole unmap.
+// Execute-negative requests use the documented read or write base access
+// plus FILE_MAP_EXECUTE on the unchanged non-executable section. Only
+// ERROR_ACCESS_DENIED is accepted; other errors/maps HOLD, with one unmap.
 inline bool denied_map(HANDLE section,DWORD requested,const char** parent_exec_phase=nullptr)noexcept {
   SetLastError(ERROR_SUCCESS);
   auto* view=MapViewOfFile(section,requested,0,0,trace_section_bytes);
@@ -442,9 +442,9 @@ inline bool trace_section(TraceView& parent,w::Handle& child,const char*& phase)
   phase="child-trace-parent-write-denial";
   if(!denied_map(read.get(),FILE_MAP_WRITE))return false;
   phase="child-trace-parent-exec-denial";
-  if(!denied_map(read.get(),FILE_MAP_EXECUTE,&phase))return false;
+  if(!denied_map(read.get(),FILE_MAP_READ|FILE_MAP_EXECUTE,&phase))return false;
   phase="child-trace-worker-exec-denial";
-  if(!denied_map(child.get(),FILE_MAP_EXECUTE))return false;
+  if(!denied_map(child.get(),FILE_MAP_WRITE|FILE_MAP_EXECUTE))return false;
   phase="child-trace-parent-map";
   if(!parent.map(read.get(),FILE_MAP_READ))return false;
   phase="child-trace-parent-empty";
