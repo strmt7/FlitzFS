@@ -1,0 +1,170 @@
+# Original-only scope: LICENSES/Flitz-Noncommercial-1.0.txt; existing and derived,
+# third-party and historical rights remain independently applicable.
+name: H10 C2 synthetic local drive engineering app (X64 hosted only)
+
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/p0-h10-local-bridge-stage-c2-x64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  carrier:
+    name: H10 C2 maintained engineering app X64
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == 1 }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ github.sha }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+      FLITZ_P0_SUITE: 'c2'
+    steps:
+      - name: Require exact owner public first-attempt free hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:FLITZ_P0_SUITE -cne 'c2' -or
+              $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_ACTOR -cne 'strmt7' -or
+              $env:GITHUB_TRIGGERING_ACTOR -cne 'strmt7' -or
+              $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
+              $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-c2-x64.yml@refs/heads/main' -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne 'X64' -or
+              $env:FLITZ_PUBLIC_REPO -cne 'false') {
+            throw 'C2 hosted entry refused'
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c2-x64'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout already exists' }
+      - name: Read exact immutable C2 source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-h10-local-bridge-stage-c2-x64
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Read exact current Zstandard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: p0-h10-local-bridge-stage-c2-x64/.ci-deps/zstd
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - name: Read exact current LZ4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: 36f36d0f3e59668936da3d2b3a48e85cd1613062
+          path: p0-h10-local-bridge-stage-c2-x64/.ci-deps/lz4
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+          architecture: x64
+          check-latest: false
+      - name: Stage exact native CMake and verify selected BLAKE3 source
+        working-directory: p0-h10-local-bridge-stage-c2-x64
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c2-x64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'provision role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'provision bytes refused' }
+          }
+          python -I -B tools/ci/prepare_hosted_tools.py cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I -B tools/ci/verify_blake3_sources.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify exact C2 sources and run isolated synthetic engineering app
+        shell: powershell
+        working-directory: p0-h10-local-bridge-stage-c2-x64
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-h10-local-bridge-stage-c2-x64'
+          $head = & git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $pins = @(
+            @('tools\ci\p0_h10_local_bridge_stage_c2_x64.ps1',49465,'90f52b921816c7a852cf163448ef0cb197facdf58de963d0483a4312d4540649',50245,'e7e3e53b964de097a865b28780727206882da44445faa61b2a810eb81e01379a'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c2.ps1',66730,'5b25ec2c9a3653c934854afde5d2a47f1dee17f5179077451595c12877ebb1b6',67496,'d723004c56bac40a2e97fe215f74d8f37f3ee020f602b7165c31fa6593595446'),
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
+            @('src\windows\fixed_carrier_bridge.hpp',40051,'dd360490f55f784fd8b057a2033e0b707a6197d31cc20312652dd446fbda8ebf',40811,'bfafe8e899d2769204f96b9bc384eae7aaf8e91f0a1459863d52003d2156e3c9'),
+            @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
+            @('src\windows\fixed_carrier_vhd.hpp',30136,'6655f964e4730f63a4371ad8c234cb161102358345d9812dfb841aa60a717c9b',30710,'9b5ada07ced65519f12c0f0b503001a76bb93766504261fb5fe0394a5c3fcc30'),
+            @('src\windows\fixed_carrier_output_transfer.hpp',6417,'d401bf577a4f0ad4283f3b672efb87a44d2b37b362da6964177cff5ac5bf38c5',6557,'6998c543c2021f908883e2224f24fe973b7b93f1943f6aca11ee7b96ec799455'),
+            @('src\windows\volume_attachment.hpp',3431,'7f2a62ad6d1d1e9e11a9f7244f835151fe198c61ff40dd6ec54fc968ff5f17f4',3511,'1bc7a6b1c1727db7a285fc4cb7e5f0503c0c45af1080cd9da9200f748f19174e'),
+            @('src\windows\volume_controller.hpp',4001,'9bb482f26d2b77339b013a441780fc36a52ee18d8a4835e30ad22d89db0c7848',4092,'d3f1a7a77426fb11f66b493c142605e62f29f2a026fb5a53f7aaac6f510aefcb'),
+            @('src\windows\volume_controller.cpp',24543,'d753e0f8baabb75e004a9504ef5ce109d92c15c5b7b7a6403d05aaab4d6152ee',25006,'591e618e8ae7fd9f9d127937d7782692ce1394995c12bbc9c1cbf74d060ba6f6'),
+            @('src\windows\volume_app.cpp',24213,'921501a2573675981681044b36d49e074550996a48fb9d3162d9890e1fbacaf0',24681,'b523004566cfd2d4b0a5b2b9f09f76d84a6d8fb047c60256bec5684cc18a6b25'),
+            @('src\windows\fixed_carrier_controller_observer.hpp',9612,'70a137dd56e3ee7acd3237d2f0a6c7989910215e0bdf95527d81a03bb1b49eb0',9806,'bcb798a27ba87bf261aca6d0831271a1b9ee439d6e558e4b62c89f70bf0ba7ef'),
+            @('tests\h10_transfer_stage_c1_transport.hpp',25319,'16a15739df9409e6be0e52a14e8448691f67771cae2ab61619353adab7fc093e',25772,'56a44aaca063c612657e928f9037442cd7ef31c03aa67be7c6f923ff120b6b52'),
+            @('tests\h10_transfer_stage_c1_controls.hpp',9790,'5958996586515c3b0daef794cf8530409ce41aefd03cbcca7903028365dc3349',9984,'856d63399faf272d285c20cda40fd882bd02c58b1a4a1e93ee7107cc1f4e82c0'),
+            @('src\store_file.cpp',62480,'8e344bc502324018652e89959bea133713f62bd2046fced8c792e40ea8a5468e',63723,'9c7cb389ee8bfda3975ca50dbb4dce0ddaed2950177c39e19e84be1af00a88c9'),
+            @('tests\h10_transfer_stage_b2_backing.hpp',23338,'8435380b35e77f71105912c4c733446619dd37b83fb654f89f66630ad019d708',23755,'4591d0b9a834c6166a63fc4a5002475b57c1f9af1e72d98ef4504f20574decde'),
+            @('tests\h10_transfer_stage_b2_fixture.cpp',70642,'c40850be4e0ee9bcccf1438da70979141fa7b2a9dee4ef578ff5ca88ff22ee56',71847,'db3d9f9b2bbdf52192f2214ef15ffd304022337112274e0ac6a2d1749d7053ca'),
+            @('tests\h10_transfer_stage_b2_trace.hpp',19591,'cc8e4c735ab9028a4dfa8da05ce4489cd82453a4f495573862cd5de3ffc11af4',19955,'73c0e94995f4ea9e06d359a3b100afda5705feaaeec227f41d2c2f661d7f0b89'),
+            @('tests\h10_transfer_stage_b2_trace_controls.hpp',7112,'fd4fbc40f968bec18dfd1f6b9ab29e5ba1b50b7a0123b7330fa7ee52b1e31634',7231,'b93836a886bfcf877777039d98b6a2cb63f0b945ce5159c3a441effa4c740cfd'),
+            @('tests\h10_transfer_stage_b2_transport.hpp',26277,'565f5539744238a946f58a9d643f9e8d28e6772002b62ebba42191a61e3c46ea',26739,'92660d624f491ebcbd4673704da82ccf1cceaffefa679d6c6aba524c220fa890'),
+            @('tests\h10c2\CMakeLists.txt',5725,'878261efca9709547adc0690f99b5dc06bc23a971691bb9fe7a9f228d5a3724e',5833,'02bd88f5a7ccfced3655e919178aeaadad5e30a659dcdd5c6377d5343ffa54cd'),
+            @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
+            @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
+            @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
+            @('LICENSING.md',38119,'85f08caffe84b7fa6abe8e4a9cdda9c1117fa266959adc78a8b85034b2a413bc',38711,'54c6bf3518c26ed9095a6360e8634222e1ac60e1fdbe445b0de257ed9ec75321')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'candidate role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'candidate bytes refused' }
+          }
+          $source = Join-Path $root 'tools\ci\p0_h10_local_bridge_stage_c2_x64.ps1'
+          foreach ($script in @($source,(Join-Path $root 'tools\ci\build_windows_h10_local_bridge_stage_c2.ps1'))) {
+            $tokens = $null
+            $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$parseErrors)
+            if (@($parseErrors).Count -ne 0) { throw 'stock parser refused' }
+          }
+          & $source -ExpectedHead $env:FLITZ_EXPECTED_HEAD -QualificationSuite $env:FLITZ_P0_SUITE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

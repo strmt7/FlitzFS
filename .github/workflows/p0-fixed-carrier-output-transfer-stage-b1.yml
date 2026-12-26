@@ -91,7 +91,7 @@ jobs:
             @('.gitattributes',415,'1a7c058f3648ee7d947217ba83d5329821ef94a0a159034d56321403a2e78983',423,'87d5b635972b760f83016e171afd43006d736e868c23abc094d0573b34d561eb'),
             @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
             @('LICENSES\Flitz-Noncommercial-1.0.txt',5540,'e842a14275498f8bf5ae15f0f4f97cc84eca676f4648c7db4565543878c8d722',5572,'f7ebdf1128738af97e02c5e78a1361660606a3cff6acd5057d74c52d6f70f1b3'),
-            @('LICENSING.md',36810,'c4a1de932ed25ee071f773ffa87cd70cc83e1706349bd4d3daf31385c7f62dbe',37396,'c5f757562d81ec7d2e7ecf087b5368053b73ebd0ffe9b53c69bf511185f12f48'),
+            @('LICENSING.md',38119,'85f08caffe84b7fa6abe8e4a9cdda9c1117fa266959adc78a8b85034b2a413bc',38711,'54c6bf3518c26ed9095a6360e8634222e1ac60e1fdbe445b0de257ed9ec75321'),
             @('cmake\WindowsAsanRuntime.cmake',3611,'dbe4777503cdc4ceab21405a524a878ab85aa5a035ab4a9f0efc9daa72ebf70f',3693,'a3830a8432e0f6c732f12b43f559b760582b280902f224671b2e50437801f8dd'),
             @('src\fixed_file_carrier.hpp',27461,'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7',28040,'4e456b3f073adacd4539d2da0113a8e0b518333c4d4fcdab95ff4d93cc4f8860'),
             @('src\fixed_file_carrier_seed.cpp',34407,'583eeb8e0b0ed5586b5b8780e8c5bbf9994ace44875bc78eca627690df46f13f',35116,'835e21d356a103fb98209db204c812eaabd71652b0dbc4a348c7c26f9d08762c'),
@@ -118,7 +118,7 @@ jobs:
             @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
             @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
-            @('tools\ci\qualify_hosted_output_transfer_stage_b1.py',62754,'8ab19f9f6a2724909628a50d7b2598180eb6f72b855379c7c43222d1a040f439',63562,'0681083f0b2bb82a82bf2e74b38a8d91d4a6dff0e110ae91ff9848664f424f47'),
+            @('tools\ci\qualify_hosted_output_transfer_stage_b1.py',62754,'ef687e0608f2763d5abc499fbf36966c93579630739df61b4c82662af3eb6e5d',63562,'7c71f7fd5536b0d3a520f262ef2f4a7615c6339dc42a04820510ea829a367c70'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
           foreach ($pin in $pins) {
