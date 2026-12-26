@@ -123,7 +123,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_c4c_x64.ps1',50265,'e1c8ee249cf8ec195c7bcac89d9e6c62eb0fbff6d56d9c6f31304f0d9e6bdb7a',51042,'dbf725636c5988d4873207ff194c6fef1bc0ea711e2da8d43ee0ad46dee5bd15'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1',69027,'0fe1e249813dd93f681d47fc1b7206c58dbb07728f2cc6514ab251e2d4cfa780',69804,'0a7fc7d68cf93b436a5e310fff2f905239256b7b76de3d1e6343742fd43c03df'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c4c.ps1',69027,'72e7db78b348658da6662a8b925acdbfb6e1e8b25550b415e14ee489abca8ada',69804,'086dc4ead5a2d15e373fe01b7e519f62fa8204df085055851376a09530f1657b'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
             @('src\windows\fixed_carrier_bridge.hpp',44347,'0a055c6d407e2e23919e7427de559b6f10ebc3547bc7d38ce731620ddd7465b3',45173,'24fba0323897db2f4c3ea9f7ab48f51147541ae9f678cc4c39604b4bddabbfc2'),
@@ -157,7 +157,7 @@ jobs:
             @('tests\h10c4c\CMakeLists.txt',5855,'202b5fcb69c28bf80d31a0a76b03ee0f44590ae6a012b3c8c0278aea4b0eb8de',5966,'2f7a756ee72c7f17b2ade7f38874b5645d8c2d4fb096ae78f3e10760c996e99d'),
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
             @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
-            @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
+            @('CMakeLists.txt',136486,'48e94db9ceb2b6b17e5ada7afba43a4f4363755f48b16c406bf9261931b3a90f',138446,'2ef5e6a29bb83c0b2898cfd435bec0bb3b338d76561473b61d8183c968a0582a'),
             @('LICENSING.md',43588,'11e24b1112f0cfa9480005dfb90de2432736517ec3c727e230d274e9859f3a74',44221,'0c0b8ad84a0db8cedb427bda65c3494e0dfbb66d375c8d2a79feaf5d47a01e6d')
           )
           foreach ($pin in $pins) {

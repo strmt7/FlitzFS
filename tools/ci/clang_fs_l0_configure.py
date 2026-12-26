@@ -24,7 +24,7 @@ PINS = {
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (45457, "afc98597df5b6a408538499b0179ee2bdcdc225b4f29b25a0f20341175695686"),
+    "clang_fs_l0_profile.py": (51021, "bee96d1797f094ca321acf861519a6d940754a86b48451c1a266d98fc346c5f5"),
     "clang_fs_l0_material.py": (47591, "879582a3da5baf5821e2fb7b5d7a220881014467d3c0422c3bb61d12f727506a"),
     "clang_fs_l0_material_current.py": (15303, "6a2bb58345293f411e93bc951c3ab0714d775909794eabc6696f466267f1bdb3"),
     "clang_fs_l0_material_enrollment.json": (78263, "12607e16cc25f9db0591f040e024e5c1ac29c3df938aa0e828c7b9663ed8d4d6"),
@@ -162,6 +162,60 @@ EXTENDED_DASHBOARD_ROSTER = (
 )
 
 
+RECEIPTS_PARENT = "a07b11413089189bdd28348e0a5f25beea3165e5"
+RECEIPTS_SHAPE = "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8"
+RECEIPTS_JOB = "automatic-extended-receipts-portable"
+RECEIPTS_ROSTER = (
+    (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+    (".github/workflows/p0-dokan-fixed-vhd-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-dokan-fixed-vhd.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-detached-group.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-fixed-carrier-seed-export-push.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml", "OTHER_SELECTED"),
+    (".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml", "OTHER_SELECTED"),
+    ("CMakeLists.txt", "MATERIAL"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_b2.ps1", "OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c1.ps1", "OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c2.ps1", "OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c3.ps1", "OTHER_SELECTED"),
+    ("tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1", "OTHER_SELECTED"),
+    ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+    ("tools/ci/qualify_hosted_durable_receipt_stage_c4b.py", "OTHER_SELECTED"),
+    ("tools/ci/qualify_hosted_output_transfer_stage_b1.py", "OTHER_SELECTED"),
+    ("tools/ci/qualify_hosted_protected_witness_stage_c4d.py", "OTHER_SELECTED"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+)
+
+
+def receipts_selection(job, event, receipt):
+    """Distinct one-shot current C19 receipt-control configuration only."""
+    need(job == RECEIPTS_JOB and event == "push" and type(receipt) is dict)
+    row = receipt.get("result")
+    need(type(row) is dict and row.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY"
+         and row.get("decision") == "PILOT" and row.get("before") == RECEIPTS_PARENT
+         and row.get("shape_changed") is False
+         and row.get("before_shape_sha256") == row.get("current_shape_sha256") == RECEIPTS_SHAPE
+         and type(row.get("changed")) is int and type(row.get("selected")) is int
+         and type(row.get("docs")) is int and row["changed"] == row["selected"] == len(RECEIPTS_ROSTER)
+         and row["docs"] == 0 and row.get("roster") == [list(pair) for pair in RECEIPTS_ROSTER])
+    return "extended-receipts"
+
+
 def extended_dashboard_job(job):
     return job in EXTENDED_DASHBOARD_JOBS or job == EXTENDED_DASHBOARD_MERGE_JOB
 
@@ -182,10 +236,12 @@ def extended_dashboard_selection(job, event, receipt):
 
 def extended_selection(mode, job, event, receipt):
     """Only the fixed separate extended jobs may select the wider graph."""
-    need(mode in ("baseline", "extended-portable", "extended-dashboard"))
+    need(mode in ("baseline", "extended-portable", "extended-dashboard", "extended-receipts"))
     if mode == "baseline":
-        need(job != "automatic-extended-portable" and not extended_dashboard_job(job))
+        need(job not in ("automatic-extended-portable", RECEIPTS_JOB) and not extended_dashboard_job(job))
         return False
+    if mode == "extended-receipts":
+        return receipts_selection(job, event, receipt)
     if mode == "extended-dashboard":
         return extended_dashboard_selection(job, event, receipt)
     need(job == "automatic-extended-portable" and event == "push" and type(receipt) is dict)
@@ -349,8 +405,11 @@ def main():
                                                route_gate=push_route, static_raw=static_raw,
                                                route_raw=route_raw)
         push_basis(push_admission, push_route, push_gate)
-    extended = extended_selection(field("FLITZ_L0_PROFILE_SELECTION"), field("GITHUB_JOB"),
-                                  field("GITHUB_EVENT_NAME"), push_admission)
+    selection = extended_selection(field("FLITZ_L0_PROFILE_SELECTION"), field("GITHUB_JOB"),
+                                    field("GITHUB_EVENT_NAME"), push_admission)
+    receipts = selection == "extended-receipts"
+    extended = selection is True
+    need(receipts or extended or selection is False)
     stock.hosted()
     need(stock.ARTIFACTS[("cmake", "linux")] == ("4.5.2", *CMAKE))
     mark("previous-calibration")
@@ -371,8 +430,8 @@ def main():
     tracked = tracked_source(cal, observer, material_gate, static_raw, git, src, head, work, env, commands,
                              "tracked-source", deadline)
     need(observer.same_observation(initial, tracked))
-    derive = (profile_gate.derive_extended_current_policy if extended
-              else profile_gate.derive_current_policy)
+    derive = (profile_gate.derive_receipt_extended_current_policy if receipts else
+              profile_gate.derive_extended_current_policy if extended else profile_gate.derive_current_policy)
     policy = derive(policy_raw, static_raw, tracked, material_gate)
     material = tracked["bodies"]
     need(profile_gate.verify_material(material, policy["material"]) == policy["counts"]["materialBytes"])
@@ -443,11 +502,12 @@ def main():
     _, cache = exact(build / "CMakeCache.txt", MIB, True)
     stage_material = observer.selected_bodies(material_gate, static_raw, source)
     need(stage_material == material)
-    verify = (profile_gate.verify_extended_current_configured if extended
-              else profile_gate.verify_current_configured)
+    verify = (profile_gate.verify_receipt_extended_current_configured if receipts else
+              profile_gate.verify_extended_current_configured if extended else profile_gate.verify_current_configured)
     final = verify(result, policy_raw, static_raw, {**tracked, "bodies": stage_material}, material_gate, cache)
-    expected_state = ("FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended
-                      else "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
+    expected_state = ("FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if receipts else
+                      "FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended else
+                      "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
     need(final["state"] == expected_state)
     mark("final-custody")
     need(source_bytes(src, policy) == source_bytes(source, policy) == material
@@ -475,9 +535,11 @@ def main():
     # Each config reply was re-read by capture. Preserve complete private
     # material/provision/profile/receipts, no public logs of source or paths.
     mark("receipt")
+    schema = ("flitz-clang-fs-l0-receipt-extended-configuration-private/1" if receipts else
+              "flitz-clang-fs-l0-extended-configuration-private/1" if extended else
+              "flitz-clang-fs-l0-configuration-private/2")
     cal.save_json(work / "private-receipt.json",
-                  {"schema": ("flitz-clang-fs-l0-extended-configuration-private/1" if extended
-                              else "flitz-clang-fs-l0-configuration-private/2"), "head": head, "run": run_id,
+                  {"schema": schema, "head": head, "run": run_id,
                    "source_policy_commit": policy["sourceCommit"], "source_policy_tree": policy["sourceTree"],
                    "historical_policy_commit": reference["sourceCommit"], "historical_policy_tree": reference["sourceTree"],
                    "initial_material_receipt": initial_receipt,
@@ -492,7 +554,17 @@ def main():
                    "tracked_source_final": observer.observation_identity(final_tracked),
                    "coverage": "UNASSESSED", "push_admission": push_admission})
     counts = policy["counts"]
-    if extended:
+    if receipts:
+        need((counts["material"], counts["sourceRoles"], counts["potentialTU"], counts["headers"],
+              counts["cmakeRoles"], final["selected_rows"], final["selected_targets"], final["selected_distinct_tu"],
+              final["not_configured_tu"]) == (520, 490, 255, 235, 18, 172, 113, 164, 91))
+        print(f"CLANG_FS_L0_RECEIPTS_EXTENDED_CONFIG_V1 state=OBSERVED source_roles={counts['material']} "
+              "configured_rows=172 configured_targets=113 distinct_tu=164 not_configured_tu=91 "
+              f"headers_unassessed={counts['headers']} "
+              f"tracked_source_roles={counts['sourceRoles']} tracked_cmake_roles={counts['cmakeRoles']} "
+              "manifest_sha256="+observer.identity(tracked["manifest"])["sha256"]+" "
+              f"configure_diagnostics={int(bool(err))} product_build=NO analyzer=NO repository_coverage=UNASSESSED")
+    elif extended:
         need((counts["material"], counts["sourceRoles"], counts["potentialTU"], counts["headers"],
               counts["cmakeRoles"], final["selected_rows"], final["selected_targets"], final["selected_distinct_tu"],
               final["not_configured_tu"]) in ((513, 484, 253, 231, 17, 170, 111, 162, 91),

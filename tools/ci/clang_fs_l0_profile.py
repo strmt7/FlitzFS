@@ -106,6 +106,21 @@ EXTENDED_CONFIGURED = (
      ("-I", "@SOURCE@/src", "-I", "@SOURCE@/include", "-O3", "-DNDEBUG", "-std=gnu++20")),
 )
 
+# This third independently selected configuration is current C19 only.
+RECEIPT_OPTION = "FLITZFS_BUILD_PORTABLE_RECEIPT_RESEARCH"
+RECEIPT_ROOT_PIN = (
+    136486, "48e94db9ceb2b6b17e5ada7afba43a4f4363755f48b16c406bf9261931b3a90f",
+    "b3964d9669c7f0b3454d1c98fa09e7e9d36d8e01",
+)
+RECEIPT_CONFIGURED = (
+    ("flitzfs_h10_c4_durable_receipt_controls", "tests/hosted_h10_c4_durable_receipt_controls.cpp", "cxx",
+     "CMakeFiles/flitzfs_h10_c4_durable_receipt_controls.dir/tests/hosted_h10_c4_durable_receipt_controls.cpp.o",
+     ("-O3", "-DNDEBUG", "-std=gnu++20")),
+    ("flitzfs_h10_c4d_witness_model_controls", "tests/hosted_h10_c4d_witness_model_controls.cpp", "cxx",
+     "CMakeFiles/flitzfs_h10_c4d_witness_model_controls.dir/tests/hosted_h10_c4d_witness_model_controls.cpp.o",
+     ("-O3", "-DNDEBUG", "-std=gnu++20")),
+)
+
 
 def need(ok, reason):
     if not ok:
@@ -313,6 +328,10 @@ def exact_cache(raw, source, build, compiler, options):
         values[name] = (kind, value)
     for name, value in options.items():
         need(values.get(name) == ("BOOL", value), "actual profile option")
+    # Earlier exact CMake bodies did not declare this option. Do not admit
+    # an injected later option in a historical cache, or ON in the base.
+    if RECEIPT_OPTION not in options:
+        need(RECEIPT_OPTION not in values, "foreign receipt profile option")
     for name, item in {
         "FLITZFS_DOKAN_SDK": ("PATH", ""),
         "CMAKE_EXPORT_COMPILE_COMMANDS": ("BOOL", "ON"),
@@ -333,15 +352,25 @@ def exact_cache(raw, source, build, compiler, options):
     return {"bytes": len(raw), "sha256": digest(raw)}
 
 
+def receipt_root_observed(source_material):
+    raw = source_material.get("CMakeLists.txt")
+    return (type(raw) is bytes and len(raw) == RECEIPT_ROOT_PIN[0]
+            and digest(raw) == RECEIPT_ROOT_PIN[1] and native_blob(raw) == RECEIPT_ROOT_PIN[2])
+
+
 def derive_current_policy(reference_raw, static_raw, observation, material_gate):
     """Only the fixed historical reference and verified current native observation."""
     reference = load_policy(reference_raw)
     need(type(observation) is dict and set(observation) ==
          {"head", "tree", "manifest", "commit", "rows", "bodies", "summary"},
          "current observation shape")
-    return material_gate.compose_current_policy(
+    doc = material_gate.compose_current_policy(
         reference, static_raw, observation["manifest"], observation["commit"],
         observation["rows"], observation["head"], observation["tree"], observation["bodies"])
+    need(RECEIPT_OPTION not in doc["options"], "historical receipt option absence")
+    if receipt_root_observed(observation["bodies"]):
+        doc = {**doc, "options": {**doc["options"], RECEIPT_OPTION: "OFF"}}
+    return doc
 
 
 def extended_policy(doc):
@@ -388,6 +417,49 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
     return extended_policy(doc)
 
 
+def receipt_extended_policy(doc):
+    """Exact C19 root and the distinct 170+2 receipt-control configuration."""
+    counts = doc["counts"]
+    geometry = tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers", "cmakeRoles",
+                                             "configuredRows", "configuredTargets", "configuredDistinctTU",
+                                             "notConfiguredTU"))
+    need(geometry == (520, 490, 255, 235, 18, 166, 107, 158, 97), "receipt base geometry")
+    need([row for row in doc["material"] if row[0] == "CMakeLists.txt"] ==
+         [["CMakeLists.txt", *RECEIPT_ROOT_PIN]] and doc["options"].get(RECEIPT_OPTION) == "OFF",
+         "receipt exact root option authority")
+    extended = extended_policy(doc)
+    options = dict(extended["options"])
+    need(options[RECEIPT_OPTION] == "OFF", "receipt prior option OFF")
+    census = {row[0]: row[1] for row in extended["sourceCensus"]}
+    enrolled = {row[0] for row in extended["material"]}
+    base = extended["configured"]
+    sources, targets, objects = ({row[index] for row in base} for index in (1, 0, 3))
+    need(len(base) == len(objects) == 170 and len(sources) == 162 and len(targets) == 111,
+         "receipt exact preceding rows")
+    additions = [[target, path, language, obj, list(flags)]
+                 for target, path, language, obj, flags in RECEIPT_CONFIGURED]
+    need(len(additions) == len({row[1] for row in additions}) == len({row[0] for row in additions}) ==
+         len({row[3] for row in additions}) == 2 and
+         all(path in enrolled and census.get(path) == "potential-TU" and
+             path not in sources and target not in targets and obj not in objects
+             for target, path, _, obj, _ in additions), "receipt exact new sources")
+    options[RECEIPT_OPTION] = "ON"
+    new_counts = {**extended["counts"], "configuredRows": 172, "configuredTargets": 113,
+                  "configuredDistinctTU": 164, "notConfiguredTU": 91}
+    return {**extended, "options": options, "configured": sorted(base + additions), "counts": new_counts}
+
+
+def derive_receipt_extended_current_policy(reference_raw, static_raw, observation, material_gate):
+    static = material_gate.decode_static(static_raw)
+    need(tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4c_additions", []))
+         == H10_STAGE_C4C_AUTHORITY and
+         tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4d_additions", []))
+         == H10_STAGE_C4D_AUTHORITY, "receipt exact C19 authority")
+    doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
+    need(receipt_root_observed(observation["bodies"]), "receipt exact current root body")
+    return receipt_extended_policy(doc)
+
+
 def verify_configured(capture, policy, cache, source_material):
     """Historical fixed v1 controls only; current hosted actors use the separate gate."""
     return _verify_configured(capture, load_policy(policy), cache, source_material)
@@ -403,7 +475,14 @@ def verify_extended_current_configured(capture, reference_raw, static_raw, obser
     return _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, True)
 
 
-def _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, extended):
+def verify_receipt_extended_current_configured(capture, reference_raw, static_raw, observation, material_gate, cache):
+    """Distinct C19 four preceding options plus one new option, 172 rows."""
+    return _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache,
+                                   False, receipts=True)
+
+
+def _verify_current_profile(capture, reference_raw, static_raw, observation, material_gate, cache, extended,
+                            *, receipts=False):
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
     static = material_gate.decode_static(static_raw)
     standalone = tuple(tuple(row) for row in static["configuration"].get("standalone_additions", []))
@@ -421,13 +500,14 @@ def _verify_current_profile(capture, reference_raw, static_raw, observation, mat
     h10c4d = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4d_additions", []))
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
                               aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c,
-                              h10c4d, extended=extended)
+                              h10c4d, extended=extended, receipts=receipts)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
                        h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
-                       h10c4b_authority=(), h10c4c_authority=(), h10c4d_authority=(), *, extended=False):
+                       h10c4b_authority=(), h10c4c_authority=(), h10c4d_authority=(), *, extended=False,
+                       receipts=False):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
     """
@@ -669,8 +749,17 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
-    need(type(extended) is bool, "extended mode type")
-    if extended:
+    need(type(extended) is bool and type(receipts) is bool and not (extended and receipts),
+         "fixed distinct profile modes")
+    current_root = receipt_root_observed(source_material)
+    need((current_root and doc["options"].get(RECEIPT_OPTION) == "OFF") or
+         (not current_root and RECEIPT_OPTION not in doc["options"]), "base receipt option authority")
+    if receipts:
+        need(current_root and h10c4c_authority == H10_STAGE_C4C_AUTHORITY and
+             h10c4d_authority == H10_STAGE_C4D_AUTHORITY, "receipt current C19 authority")
+        doc = receipt_extended_policy(doc)
+        configured_rows, configured_targets, configured_tu, expected_not_configured = (172, 113, 164, 91)
+    elif extended:
         need(h10c4c_authority == H10_STAGE_C4C_AUTHORITY, "extended preceding C18 authority")
         doc = extended_policy(doc)
         configured_rows, configured_targets, configured_tu, expected_not_configured = (
@@ -758,8 +847,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
          and sum(x == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED" for x in dispositions.values())
          == doc["counts"]["headers"],
          "all tracked source role dispositions")
-    return {"state": ("FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended
-                      else "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY"),
+    state = ("FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if receipts else
+             "FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" if extended else
+             "FS_L0_SELECTED_CONFIGURATION_COMPOSITION_ONLY")
+    return {"state": state,
             "source_material_roles": len(source_material), "source_material_bytes": actual_material_bytes,
             "cache": cache_identity, "selected_targets": configured_targets, "selected_rows": configured_rows,
             "selected_distinct_tu": configured_tu, "not_configured_tu": expected_not_configured,
