@@ -124,11 +124,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_c2_arm64.ps1',63643,'91fe334ce446b1ca40b6e2beee1da264182207109cf1affd8ca801bc5f70ed9e',64645,'31371c3a67cc04d28ea5fcc58e7e929a9679ce83ff71ab42e326362b80d645d7'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c2.ps1',66739,'e2e44ee8fa8e963d6eaa344dbae72fcfe270bb5894ef3b7b9aef2686d6a023e6',67505,'296546a554493e87dcbb49ecdfa0cd85807d59ef639638fb467d9c460da8dea8'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c2.ps1',66739,'1ea013fc157c00952f6fe914e78ab46a1ba07af8e3c9784ac79ccfea9bd5c848',67505,'4584af5184f72fe90d10c03b41381b00e14dd244215bf1ecf05fded2e06e11c3'),
             @('tools\ci\prepare_hosted_h10_c2_arm64_cmake.py',11877,'49ea764295cbccaae3b91410c3370cf023f09ea4f874a417e3784a0e6400f7b1',12104,'1f9c8eb4744eefc29e5a33ac3794941b5ee84726383458e2be3b014d11607084'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
-            @('src\windows\fixed_carrier_bridge.hpp',44347,'0a055c6d407e2e23919e7427de559b6f10ebc3547bc7d38ce731620ddd7465b3',45173,'24fba0323897db2f4c3ea9f7ab48f51147541ae9f678cc4c39604b4bddabbfc2'),
+            @('src\windows\fixed_carrier_bridge.hpp',44445,'05f9bba1c9e5f7c036d582aa4b440c28dc2226bf3737960c85d0523f63cc017c',45271,'a60717d6a2a638bdee7306236bff1c68965e5e81cee3a19124284769b7322688'),
             @('src\windows\fixed_carrier_dokan.hpp',38760,'3e2d07cc5a54a632125c8207317f95c0ccedd4d4286fad3c56509ddef45afc6a',39576,'f22944ae8a1e38e431a426b91d2dbaae2207747058a4adf301803f3f7df3ece3'),
             @('src\windows\fixed_carrier_vhd.hpp',30136,'6655f964e4730f63a4371ad8c234cb161102358345d9812dfb841aa60a717c9b',30710,'9b5ada07ced65519f12c0f0b503001a76bb93766504261fb5fe0394a5c3fcc30'),
             @('src\windows\fixed_carrier_output_transfer.hpp',7503,'906d2d8eb6fa5b2277300b830aaa2237e14e76a1ae15521495d8fad231b909fd',7660,'cb985a0da43306c7749adba42959e7ba8eda7b00fd8e5e051bc37e7b1e066c3f'),
@@ -147,9 +147,9 @@ jobs:
             @('tests\h10_transfer_stage_b2_transport.hpp',31463,'94a1e377a3a4cf39c1f0501058972286f256f518cb7086acd3b4ab49c4ff3e77',32024,'bdbb22b40326eb91f75e34a2808827ea412f45023cda73b984d3361b8dc6bf20'),
             @('tests\h10c2\CMakeLists.txt',5725,'878261efca9709547adc0690f99b5dc06bc23a971691bb9fe7a9f228d5a3724e',5833,'02bd88f5a7ccfced3655e919178aeaadad5e30a659dcdd5c6377d5343ffa54cd'),
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
-            @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
+            @('tests\h10_transfer_stage_a.hpp',30225,'d0dcc75d21b0e3f38fe01c1c1ebc839ed6eac9d0097af505ca3eba97a8e6fe6a',30844,'594d9ab6219276ab9360d33ede3e1c1d7f39c7b95d319294d4d0f034e057fd93'),
             @('CMakeLists.txt',136486,'48e94db9ceb2b6b17e5ada7afba43a4f4363755f48b16c406bf9261931b3a90f',138446,'2ef5e6a29bb83c0b2898cfd435bec0bb3b338d76561473b61d8183c968a0582a'),
-            @('LICENSING.md',44676,'c8cebb757282e312b3a383ceb02f55f26733e826774536d3b29a298c30598ebd',45315,'c0c0734ab26cc62bb988c4d8d8d8b5f5680c9895e33d9fd48479f1bbf20e2d1c')
+            @('LICENSING.md',46213,'57218397fff6e097f1695323cdc56a11c0042ad0b41f249b090e665a0b933a0b',46858,'e6b9388b0d4d3f9c5532b0393357642218da4c178a384ce90506be3a3b0650a5')
           )
           foreach ($pin in $pins) {
             $p = Join-Path $root $pin[0]

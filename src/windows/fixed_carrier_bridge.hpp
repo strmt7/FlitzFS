@@ -798,26 +798,26 @@ class FixedCarrierLocalBridge final {
           std::chrono::steady_clock::now()-start).count();
       observer(result);
     };
-    const auto hold=[&](const char* cause){
+    const auto retirement_unknown=[&](const char* cause){
       report("HOLD",cause);
       throw std::runtime_error("fixed carrier callback retirement unknown");
     };
     while(result.attempts<601){
-      if(std::chrono::steady_clock::now()>=until)hold("deadline");
-      if(!running())hold("provider-not-running");
+      if(std::chrono::steady_clock::now()>=until)retirement_unknown("deadline");
+      if(!running())retirement_unknown("provider-not-running");
       ++result.attempts;
       result.snapshot=a.callback.begin_or_poll_retirement();
       if(result.attempts==1)report("OBSERVED","initial");
-      if(result.snapshot.state==State::refused)hold("lifecycle");
-      if(std::chrono::steady_clock::now()>=until)hold("deadline");
+      if(result.snapshot.state==State::refused)retirement_unknown("lifecycle");
+      if(std::chrono::steady_clock::now()>=until)retirement_unknown("deadline");
       if(result.snapshot.state==State::complete){
-        if(!running())hold("provider-not-running");
+        if(!running())retirement_unknown("provider-not-running");
         report("PASS","all-contexts-closed");
         return;
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
-    hold("attempt-limit");
+    retirement_unknown("attempt-limit");
   }
 
   std::unique_ptr<Attempt> attempt_;

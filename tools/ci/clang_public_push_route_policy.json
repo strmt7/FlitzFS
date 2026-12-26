@@ -142,6 +142,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
       "100644",
       "OTHER_SELECTED"
@@ -7627,6 +7632,21 @@
       "MATERIAL"
     ],
     [
+      "tests/h10_c4e_anchor_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4e_native_anchor.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/h10_c4e_native_anchor_scenario.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/h10_transfer_output_stage_b1.hpp",
       "100644",
       "MATERIAL"
@@ -7722,6 +7742,11 @@
       "MATERIAL"
     ],
     [
+      "tests/h10c4e/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/hosted_digest_limits.hpp",
       "100644",
       "MATERIAL"
@@ -7758,6 +7783,11 @@
     ],
     [
       "tests/hosted_h10_c4e_anchor_model_controls.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/hosted_h10_c4e_native_anchor.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -9202,6 +9232,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/qualify_hosted_independent_anchor_stage_c4e.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
       "100644",
       "OTHER_SELECTED"
@@ -10068,11 +10103,16 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8",
-    "current_shape_sha256": "0b4a2b87734a9138abc5c8b6f1eba22096a05070db947068c37f49e70e9b173e",
+    "before_shape_sha256": "0b4a2b87734a9138abc5c8b6f1eba22096a05070db947068c37f49e70e9b173e",
+    "current_shape_sha256": "e985f38b49f1247a192e4040669b8d7667a4b5cc1f7e0bfa83f71bbedda46475",
     "added": [
-      "tests/h10_c4e_anchor_model.hpp",
-      "tests/hosted_h10_c4e_anchor_model_controls.cpp"
+      ".github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml",
+      "tests/h10_c4e_anchor_transport.hpp",
+      "tests/h10_c4e_native_anchor.hpp",
+      "tests/h10_c4e_native_anchor_scenario.hpp",
+      "tests/h10c4e/CMakeLists.txt",
+      "tests/hosted_h10_c4e_native_anchor.cpp",
+      "tools/ci/qualify_hosted_independent_anchor_stage_c4e.py"
     ],
     "removed": [],
     "mode_changes": []

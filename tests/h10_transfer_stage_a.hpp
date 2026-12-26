@@ -495,7 +495,7 @@ class PageView final {
     if(!data_||VirtualQuery(data_,&memory,sizeof(memory))!=sizeof(memory)||
        memory.BaseAddress!=data_||memory.RegionSize<wt::section_bytes||
        memory.State!=MEM_COMMIT||memory.Type!=MEM_MAPPED||
-       memory.Protect!=(access==FILE_MAP_WRITE?PAGE_READWRITE:PAGE_READONLY))return false;
+       memory.Protect!=static_cast<DWORD>(access==FILE_MAP_WRITE?PAGE_READWRITE:PAGE_READONLY))return false;
     writable_=access==FILE_MAP_WRITE;admitted_=true;return true;
   }
   wt::Page snapshot()const noexcept {
