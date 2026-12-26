@@ -90,8 +90,10 @@ struct FixedCarrierLocalReadyObservation {
   std::int64_t elapsed_ms=0;
 };
 struct FixedCarrierLocalLowerObservation {
-  DWORD drive=0,volume_flags=0,expected_flags=0,attributes=0,path_error=0,identity_error=0,close_error=0;
-  bool root_exact=false,volume_observed=false,carrier_filesystem=false,role_flags_exact=false,attributes_observed=false;
+  DWORD drive=0,volume_flags=0,expected_flags=0,attributes=0,expected_attributes=0,file_type=0;
+  DWORD open_error=0,identity_error=0,close_error=0;
+  bool root_exact=false,volume_observed=false,carrier_filesystem=false,role_flags_exact=false;
+  bool open_attempted=false,handle_opened=false,attributes_observed=false,attributes_exact=false;
   bool identity_exact=false,handle_retired=false,admitted=false;
 };
 struct FixedCarrierLocalDrainObservation {
@@ -683,27 +685,33 @@ class FixedCarrierLocalBridge final {
        r.drive!=DRIVE_FIXED||(r.volume_flags&FILE_VOLUME_IS_COMPRESSED))
       return r;
     const auto path=file();
-    const auto attr=GetFileAttributesW(path.c_str());
-    r.attributes_observed=attr!=INVALID_FILE_ATTRIBUTES;
-    r.path_error=r.attributes_observed?ERROR_SUCCESS:GetLastError();
-    r.attributes=r.attributes_observed?attr:0;
     constexpr DWORD forbidden=FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|
                               FILE_ATTRIBUTE_COMPRESSED|FILE_ATTRIBUTE_ENCRYPTED;
-    if(!r.attributes_observed||(r.attributes&forbidden))return r;
-    // The exact adapter denies reparse opens. Its already-owned ordinary
-    // namespace has one carrier file and no links; open only attributes
-    // with all sharing, no data writes, no path or option fallback.
+    r.expected_attributes=a.read_only?FILE_ATTRIBUTE_READONLY:FILE_ATTRIBUTE_NORMAL;
+    // The stock GetFileAttributesW path probe was observed to request
+    // FILE_OPEN_REPARSE_POINT, which this exact adapter deliberately denies.
+    // Its owned namespace has only one ordinary carrier file, no reparse
+    // or links. Observe attributes and identity on the same single admitted
+    // attributes-only handle. Do not broaden options, access, sharing, or
+    // retry with another path if this held observation cannot be completed.
+    r.open_attempted=true;
     const auto h=CreateFileW(path.c_str(),FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
-    if(!h||h==INVALID_HANDLE_VALUE){r.identity_error=GetLastError();return r;}
+    r.handle_opened=h&&h!=INVALID_HANDLE_VALUE;
+    r.open_error=r.handle_opened?ERROR_SUCCESS:GetLastError();
+    if(!r.handle_opened)return r;
     a.metadata_handle=h;
     BY_HANDLE_FILE_INFORMATION info{};
     const auto observed=GetFileInformationByHandle(h,&info)!=FALSE;
     r.identity_error=observed?ERROR_SUCCESS:GetLastError();
+    r.attributes_observed=observed;
+    r.attributes=observed?info.dwFileAttributes:0;
+    r.attributes_exact=observed&&!(r.attributes&forbidden)&&r.attributes==r.expected_attributes;
+    r.file_type=GetFileType(h);
     const auto length=(static_cast<std::uint64_t>(info.nFileSizeHigh)<<32U)|info.nFileSizeLow;
-    r.identity_exact=observed&&GetFileType(h)==FILE_TYPE_DISK&&!(info.dwFileAttributes&forbidden)&&
-        info.dwFileAttributes==r.attributes&&info.dwVolumeSerialNumber==0x46534c54U&&
-        info.nFileIndexHigh==0&&info.nFileIndexLow==2&&info.nNumberOfLinks==1&&length==a.carrier->size();
+    r.identity_exact=r.attributes_exact&&r.file_type==FILE_TYPE_DISK&&
+        info.dwVolumeSerialNumber==0x46534c54U&&info.nFileIndexHigh==0&&info.nFileIndexLow==2&&
+        info.nNumberOfLinks==1&&length==a.carrier->size();
     r.handle_retired=CloseHandle(h)!=FALSE;
     r.close_error=r.handle_retired?ERROR_SUCCESS:GetLastError();
     if(r.handle_retired)a.metadata_handle=INVALID_HANDLE_VALUE;
