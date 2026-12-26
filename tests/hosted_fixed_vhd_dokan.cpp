@@ -809,8 +809,12 @@ class Mount final {
                <<" volume_compressed="<<((v.volume_flags&FILE_VOLUME_IS_COMPRESSED)?1:0)
                <<" supports_encryption="<<((v.volume_flags&FILE_SUPPORTS_ENCRYPTION)?1:0)
                <<" supports_file_compression="<<((v.volume_flags&FILE_FILE_COMPRESSION)?1:0)
+               <<" path_probe=NO attributes_source=HELD_HANDLE"
+               <<" open_attempted="<<(v.open_attempted?1:0)<<" handle_opened="<<(v.handle_opened?1:0)
                <<" attributes_observed="<<(v.attributes_observed?1:0)<<" attributes="<<v.attributes
-               <<" path_error="<<v.path_error<<" identity_error="<<v.identity_error<<" close_error="<<v.close_error
+               <<" expected_attributes="<<v.expected_attributes<<" attributes_exact="<<(v.attributes_exact?1:0)
+               <<" file_type="<<v.file_type<<" open_error="<<v.open_error
+               <<" identity_error="<<v.identity_error<<" close_error="<<v.close_error
                <<" file_compressed="<<((v.attributes&FILE_ATTRIBUTE_COMPRESSED)?1:0)
                <<" file_encrypted="<<((v.attributes&FILE_ATTRIBUTE_ENCRYPTED)?1:0)
                <<" identity_exact="<<(v.identity_exact?1:0)<<" handle_retired="<<(v.handle_retired?1:0)
