@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(59330,"e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420")
+ACTOR_PIN=(60762,"96b11e4145cbf7b4c23b00bfa8276222a9605f5782f4974a136399fdf74f5eb3")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -187,15 +187,15 @@ def main():
     need(rejected==30 and sum(len(current_shards[int(shard)]) for shard in m.AUTO_FINDING_RECHECK_SELECTIONS)==61)
     print("CLANG_FS_FINDING_RECHECK_SYNTHETIC positives=3 refused=30 indices=61 targets=3 supplier=NO compiler=NO analysis=NO")
     dashboard={"result":{"subject":"CURRENT_NATIVE_ROUTE_ONLY","decision":"PILOT",
-                         "before":m.AUTO_DASHBOARD_BEFORE,"shape_changed":True,
+                         "before":m.AUTO_DASHBOARD_BEFORE,"shape_changed":False,
                          "before_shape_sha256":m.AUTO_DASHBOARD_BEFORE_SHAPE,
                          "current_shape_sha256":m.AUTO_DASHBOARD_CURRENT_SHAPE,
-                         "changed":14,"selected":14,"docs":0,
+                         "changed":6,"selected":6,"docs":0,
                          "roster":[list(x) for x in m.AUTO_DASHBOARD_ROSTER]}}
     need(m.AUTO_DASHBOARD_JOBS==tuple("automatic-dashboard-"+str(i) for i in range(8)))
     need(m.AUTO_DASHBOARD_MERGE_JOB=="automatic-dashboard-merge")
-    need(len(m.AUTO_DASHBOARD_ROSTER)==14
-         and sum(role=="ENROLLED_TRANSITION" for _,role in m.AUTO_DASHBOARD_ROSTER)==2)
+    need(len(m.AUTO_DASHBOARD_ROSTER)==6
+         and all(role=="GATE_INPUT" for _,role in m.AUTO_DASHBOARD_ROSTER))
     for i,job in enumerate(m.AUTO_DASHBOARD_JOBS):
         m.push_selection(str(i),job,dashboard,str(i))
     m.push_selection("off",m.AUTO_DASHBOARD_MERGE_JOB,dashboard)
@@ -223,11 +223,11 @@ def main():
                                   m.push_selection(selection,job,receipt,matrix_shard))
     for key,value in (
         ("subject","OLD_ROUTE"),("decision","NOT_SELECTED"),("before","0"*40),
-        ("shape_changed",False),("shape_changed",1),("before_shape_sha256","0"*64),
-        ("current_shape_sha256","0"*64),("changed",13),("selected",13),("docs",1),
+        ("shape_changed",True),("shape_changed",1),("before_shape_sha256","0"*64),
+        ("current_shape_sha256","0"*64),("changed",5),("selected",5),("docs",1),
         ("roster",list(reversed(dashboard["result"]["roster"]))),
         ("roster",dashboard["result"]["roster"][:-1]),
-        ("roster",[[x[0],"GATE_INPUT"] for x in dashboard["result"]["roster"]]),
+        ("roster",[[x[0],"ENROLLED_TRANSITION"] for x in dashboard["result"]["roster"]]),
     ):
         altered=copy.deepcopy(dashboard)
         altered["result"][key]=value
@@ -237,6 +237,18 @@ def main():
                                   m.push_selection("off","automatic-dashboard-merge",altered,None))
     need(dashboard_refused==43)
     print("CLANG_FS_DASHBOARD_SELECTION_SYNTHETIC positives=9 refused=43 indices=166 shards=8 merge=1 supplier=NO compiler=NO analysis=NO upload=NO")
+    m.phase="dashboard-producer"
+    m.dashboard_checkpoint("material-census")
+    need(m.dashboard_hold_marker()=="CLANG_FS_L0_ANALYZER_V2 state=HOLD phase=dashboard-producer predicate=material-census unit=-1 repository_coverage=UNASSESSED")
+    m.dashboard_checkpoint("unit-route",165)
+    need(m.dashboard_hold_marker()=="CLANG_FS_L0_ANALYZER_V2 state=HOLD phase=dashboard-producer predicate=unit-route unit=165 repository_coverage=UNASSESSED")
+    refused=0
+    for label,unit in (("bad",0),("unit-route",-1),("unit-route",166),("unit-route",True),
+                       ("material-census",0),("unit-roster",0),("output-path",1),("merge-custody",False)):
+        refused+=refuse(lambda label=label,unit=unit:m.dashboard_checkpoint(label,unit))
+    need(refused==8)
+    m.phase="host";m.dashboard_predicate="unclassified";m.dashboard_unit=-1
+    print("CLANG_FS_DASHBOARD_HOLD_SYNTHETIC positives=2 refused=8 raw=NO scanner=NO upload=NO")
     bad=0
     for value in ("off","8","-1","00","1\n","pilot ","all",True,None):
         bad+=refuse(lambda value=value:m.select(value,rows,policy,source,build))

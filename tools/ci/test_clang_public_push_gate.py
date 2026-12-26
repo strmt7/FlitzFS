@@ -116,25 +116,17 @@ def inline_join(raw):
         assert (job=="automatic-dashboard-merge" and shard=="") or (job in dashboard_jobs and shard==str(dashboard_jobs.index(job)))
         row = result["result"]
         assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
-        assert row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9" and row["shape_changed"] is True
-        assert row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+        assert row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292" and row["shape_changed"] is False
+        assert row["before_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
         assert row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
-        assert row["changed"] == row["selected"] == 14 and row["docs"] == 0
+        assert row["changed"] == row["selected"] == 6 and row["docs"] == 0
         dashboard_roster = (
             (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
-            (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
             ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
-            ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
-            ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
-            ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
-            ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
-            ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+            ("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT"),
             ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
-            ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
-            ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
             ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
-            ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
-            ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+            ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
         )
         assert row["roster"] == [list(pair) for pair in dashboard_roster]
         if job=="automatic-dashboard-merge":
@@ -223,7 +215,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 0 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -247,7 +239,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 1 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -271,7 +263,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 2 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -296,7 +288,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 3 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -321,7 +313,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 4 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -346,7 +338,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 5 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -371,7 +363,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 6 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -396,7 +388,7 @@ def matrix_join(raw):
     name: Clang complete configured dry-run shard 7 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -421,7 +413,7 @@ def matrix_join(raw):
     name: Clang complete configured SARIF dry-run merge (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -666,11 +658,12 @@ def main():
     print("CLANG_FS_FINDING_RECHECK_ROUTE_SYNTHETIC inline_refused=5 matrix_refused=4 shards=3 max_parallel=2 upload=NO")
     dashboard_inline=0
     for needle_before,needle_after in (
-        (b'row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9"', b'row["before"] == "0000000000000000000000000000000000000000"'),
-        (b'row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"', b'row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292"', b'row["before"] == "0000000000000000000000000000000000000000"'),
+        (b'row["before_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"', b'row["before_shape_sha256"] == "'+b'0'*64+b'"'),
         (b'row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"', b'row["current_shape_sha256"] == "'+b'0'*64+b'"'),
-        (b'row["changed"] == row["selected"] == 14', b'row["changed"] == row["selected"] == 13'),
-        (b'("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION")', b'("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT")'),
+        (b'row["changed"] == row["selected"] == 6', b'row["changed"] == row["selected"] == 5'),
+        (b'("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT")', b'("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION")'),
+        (b'row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292" and row["shape_changed"] is False', b'row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292" and row["shape_changed"] is True'),
         (b'job=="automatic-dashboard-merge" and shard==""', b'job=="automatic-dashboard-merge"'),
         (b'shard==str(dashboard_jobs.index(job))', b'shard in dashboard_windows'),
     ):
@@ -699,8 +692,8 @@ def main():
             dashboard_jobs_refused+=1
         else:
             need(False)
-    need(dashboard_inline==7 and dashboard_jobs_refused==8)
-    print("CLANG_FS_DASHBOARD_ROUTE_SYNTHETIC inline_refused=7 jobs_refused=8 shards=8 chains=2 merge=1 upload=NO")
+    need(dashboard_inline==8 and dashboard_jobs_refused==8)
+    print("CLANG_FS_DASHBOARD_ROUTE_SYNTHETIC inline_refused=8 jobs_refused=8 shards=8 chains=2 merge=1 upload=NO")
 
 
     # Later ordinary pushes use both actual native commits and the complete

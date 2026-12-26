@@ -158,7 +158,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (39446, "89453cd617702e35f75bb730dfd73d67eb72df591cf92a69e3ed5910a6863183", "81a854c415e2b959377b10c3d714a6b57e768011"),
+              "tools/ci/test_clang_public_push_gate.py": (39075, "6fa232d3210831787fe0806760cfe0bd43bb5d07aaa792a5883e8254fa58fdf4", "00d67202123ac1615d312307b85e9150fa976a8e"),
               "tools/ci/clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245", "2aa062cdc47496c0af747ff11340edaaf301e4a6"),
               "tools/ci/test_clang_public_push_route.py": (62225, "9d6f716f9dc00dd317277317a2e5a2321471dc90b9ef6e192610b76f08b67310", "de04ee45e4c23fc1e4fba33aa72190c4ce051bff"),
               "tools/ci/clang_public_push_route_policy.json": (208424, "51ad03fe0d409bda88244762cf9c9b936eb8041f604824684c9a753d40a3f657", "bc42a5b504fc98bd231319aa8418eea09942d885"),
@@ -340,25 +340,17 @@ jobs:
                   assert (job=="automatic-dashboard-merge" and shard=="") or (job in dashboard_jobs and shard==str(dashboard_jobs.index(job)))
                   row = result["result"]
                   assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
-                  assert row["before"] == "f4d9b0c60fca49a3635626d177579e2baa9497b9" and row["shape_changed"] is True
-                  assert row["before_shape_sha256"] == "1ab22a86076663143b692c7d03d1891f38480b18280612bd339c6e813f872c37"
+                  assert row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292" and row["shape_changed"] is False
+                  assert row["before_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
                   assert row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
-                  assert row["changed"] == row["selected"] == 14 and row["docs"] == 0
+                  assert row["changed"] == row["selected"] == 6 and row["docs"] == 0
                   dashboard_roster = (
                       (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
-                      (".github/workflows/clang-known-calibration.yml","GATE_INPUT"),
                       ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
-                      ("tools/ci/clang_fs_l0_configure.py","GATE_INPUT"),
-                      ("tools/ci/clang_known_calibration.py","GATE_INPUT"),
-                      ("tools/ci/clang_public_push_route.py","GATE_INPUT"),
-                      ("tools/ci/clang_public_push_route_policy.json","GATE_INPUT"),
-                      ("tools/ci/flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+                      ("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT"),
                       ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
-                      ("tools/ci/test_clang_fs_l0_profile.py","GATE_INPUT"),
-                      ("tools/ci/test_clang_known_calibration.py","GATE_INPUT"),
                       ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
-                      ("tools/ci/test_clang_public_push_route.py","GATE_INPUT"),
-                      ("tools/ci/test_flitz_full_configured_sarif.py","ENROLLED_TRANSITION"),
+                      ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
                   )
                   assert row["roster"] == [list(pair) for pair in dashboard_roster]
                   if job=="automatic-dashboard-merge":
@@ -492,12 +484,12 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (59330, "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (22156, "d787aa133c51c1fa1e8b3c9d70ea8d90e8143b8ea4e6a33a048796a4c512a020"),
+              "tools/ci/clang_fs_l0_analyzer.py": (60762, "96b11e4145cbf7b4c23b00bfa8276222a9605f5782f4974a136399fdf74f5eb3"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (23091, "e0402bb2bd6b2176914e77d2de8e2ffbb4c915251428acbe9c6ad4c9d099de1f"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
-              "tools/ci/flitz_full_configured_sarif.py": (18951, "6fdee9a2ea5b9a83f22bf635c96b1cd23c66788000ca2f0264766af7f719d735"),
-              "tools/ci/test_flitz_full_configured_sarif.py": (18843, "378d60931e8d8d6bc059cc73e0a1895fac48028475f4da250de7ee5a32ceba77"),
+              "tools/ci/flitz_full_configured_sarif.py": (20580, "a659f179de079f366df0338ef4f843c5414d6f3371b8df4ef023caf5d68f25f1"),
+              "tools/ci/test_flitz_full_configured_sarif.py": (21315, "a7d1c5219f93e190712b853f7ccc76f442d26b556b2722c11a277807983d0a64"),
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
           }
           for name, (size, digest) in files.items():
@@ -527,8 +519,8 @@ jobs:
           dashboard_fixture.M = dashboard_module("exact_complete_configured_sarif", "tools/ci/flitz_full_configured_sarif.py")
           dashboard_fixture.SELECTED = dashboard_module("exact_selected_sarif_donor", "tools/ci/flitz_selected_sarif.py")
           tests = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(dashboard_fixture))
-          assert tests.testsRun == 10 and tests.wasSuccessful() and not tests.skipped
-          print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS tests=10 fixture_contexts=166 shard_count=8 source_roles=3 upload=NO git=NO compiler=NO scanner=NO")
+          assert tests.testsRun == 11 and tests.wasSuccessful() and not tests.skipped
+          print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS tests=11 fixture_contexts=166 shard_count=8 source_roles=3 upload=NO git=NO compiler=NO scanner=NO")
           PY
       - name: Verify publisher attestation and run six exact known cases including nested headers
         if: steps.route.outputs.selection == 'continue'
@@ -588,7 +580,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 59330 and hashlib.sha256(raw).hexdigest() == "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420"
+          assert len(raw) == 60762 and hashlib.sha256(raw).hexdigest() == "96b11e4145cbf7b4c23b00bfa8276222a9605f5782f4974a136399fdf74f5eb3"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -634,7 +626,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (59330, "e76b4d91922bd339570c553747fd701a570c6239a72362d11b8ce022a3a73420", "5fa0c2b4ffa43f2fa1b06702da193f0d19904581"),
+              "tools/ci/clang_fs_l0_analyzer.py": (60762, "96b11e4145cbf7b4c23b00bfa8276222a9605f5782f4974a136399fdf74f5eb3", "f886a041afd16b07ae86db839d66c80563f206a2"),
               "tools/ci/clang_fs_l0_profile.py": (35420, "8868b9a72c612887725170d359a9423bbe61c01eba7c925b6aaf320321f289e4", "ed5385f43c4d9a7222bbdff7b44fd33128d3fd92"),
               "tools/ci/clang_fs_l0_material.py": (42374, "54cdc8aa1e7ccae0e7801c13c6357015ebf33d786cc3e5f7ae1fe611de4dec76", "e4bda05fd96131d8e0b2a3f7fd4f660379fc76a7"),
               "tools/ci/clang_fs_l0_material_current.py": (14997, "66f30d6b01ee5380eede097e559d455278e8f7267af7f89c0f428aafeaad6b22", "74dd17b7c88e3ef9681a6e6ccd54fe2d6f0762fc"),
@@ -838,7 +830,7 @@ jobs:
     name: Clang complete configured dry-run shard 0 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -862,7 +854,7 @@ jobs:
     name: Clang complete configured dry-run shard 1 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -886,7 +878,7 @@ jobs:
     name: Clang complete configured dry-run shard 2 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -911,7 +903,7 @@ jobs:
     name: Clang complete configured dry-run shard 3 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -936,7 +928,7 @@ jobs:
     name: Clang complete configured dry-run shard 4 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -961,7 +953,7 @@ jobs:
     name: Clang complete configured dry-run shard 5 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -986,7 +978,7 @@ jobs:
     name: Clang complete configured dry-run shard 6 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -1011,7 +1003,7 @@ jobs:
     name: Clang complete configured dry-run shard 7 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
@@ -1036,7 +1028,7 @@ jobs:
     name: Clang complete configured SARIF dry-run merge (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == 'f4d9b0c60fca49a3635626d177579e2baa9497b9' &&
+          github.event.before == '89a99bd2568f8d17e2538dee6d2c085afec9a292' &&
           github.event.after == github.sha &&
           github.workflow_sha == github.sha &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&

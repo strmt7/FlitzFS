@@ -17,6 +17,12 @@ MAX_SHARD_RESULTS = 128
 MAX_RESULTS = 8 * MAX_SHARD_RESULTS
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 ROSTER = (166, 158, 95, 223)
+CENSUS_METADATA_ONLY = ("tools/dev/packed_inode_compatibility.cpp", 18331, "d67bf6fa354b40c8900b238fc0c7e5213f1a0077")
+STATIC_METADATA_ONLY = {
+    "tools/dev/compatibility/CMakeLists.txt": ("cmake", "100644", "1953c223ef5a5502da98a8a40ea3998e5fa98bbc"),
+    "tools/dev/legacy_codec_cross/CMakeLists.txt": ("cmake", "100644", "a88d0e89507bb9578c1e21a7dc2cf5e3fa308b53"),
+    CENSUS_METADATA_ONLY[0]: ("potential-TU", "100644", CENSUS_METADATA_ONLY[2]),
+}
 BINDING_KEYS = frozenset(("head", "tree", "manifest", "graph", "compiler", "route_shape", "census", "run", "attempt"))
 
 
@@ -132,7 +138,9 @@ def decode_shard(text, expected, census, selected):
     return shard_record(value, expected, census, selected)
 
 
-def from_verified_receipt(raw, expected, current, policy, source, build, shard, selected):
+def from_verified_receipt(
+    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None
+):
     """Produce only from an already complete, independently held same-job receipt.
 
     The caller obtains current from the exact final custody observer, not from
@@ -140,6 +148,11 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
     receipt and normalized configured-row join and does not authenticate a hex
     string or launch a tool.
     """
+    def stage(label, unit=-1):
+        if checkpoint is not None:
+            checkpoint(label, unit)
+
+    stage("receipt-binding")
     binding(expected)
     indices = shard_indices(shard)
     need(type(raw) is bytes and 0 < len(raw) <= selected.CAP)
@@ -156,6 +169,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
     need(current["tree"] == expected["tree"] and current["manifest"]["sha256"] == expected["manifest"])
     for role in ("graph", "compiler", "route_shape", "census"):
         need(current[role] == expected[role])
+    stage("receipt-authority")
     need(
         receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/2"
         and receipt.get("head") == expected["head"]
@@ -169,6 +183,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         and receipt.get("product_build") is False
         and receipt.get("repository_coverage") == "UNASSESSED"
     )
+    stage("policy-counts")
     need(type(policy) is dict and policy.get("sourceCommit") == expected["head"])
     need(policy.get("sourceTree") == expected["tree"])
     counts = policy.get("counts")
@@ -181,6 +196,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         ("headers", 223),
     ):
         need(type(counts.get(key)) is int and counts[key] == value)
+    stage("census-graph")
     census_rows = policy["sourceCensus"]
     census = selected.source_census(census_rows, 40)
     need(len(census_rows) == 476 and hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"])
@@ -203,6 +219,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         need(type(root) is str and root.startswith("/") and not root.endswith("/") and "//" not in root)
         need(all(p not in ("", ".", "..") for p in root[1:].split("/")))
     need(build == source + "/build-portable")
+    stage("material-census")
     material = {}
     material_native = {}
     need(type(policy.get("material")) is list and len(policy["material"]) == 504)
@@ -213,7 +230,22 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         need(exact_int(extent, 0, selected.CAP) and hex_string(digest, 64) and hex_string(native, 40))
         material[name] = {"bytes": extent, "sha256": digest}
         material_native[name] = (extent, native)
-    need(all(material_native.get(name) == (extent, native) for name, extent, native in census))
+    # The current material observer already proved these static native locks.
+    # Only the one exact metadata-only conventional TU is outside held material.
+    need(type(locked_excluded) is dict and locked_excluded == STATIC_METADATA_ONLY)
+    name, extent, native = CENSUS_METADATA_ONLY
+    absent = [row for row in census if row[0] not in material_native]
+    need(absent == [CENSUS_METADATA_ONLY])
+    need([row for row in census_rows if row[0] == name] == [[name, "potential-TU", extent, native]])
+    need(CENSUS_METADATA_ONLY[0] not in {row[2] for row in normalized})
+    need(
+        all(
+            material_native.get(name) == (extent, native)
+            for name, extent, native in census
+            if name != CENSUS_METADATA_ONLY[0]
+        )
+    )
+    stage("unit-roster")
     units, routes, aggregate = (receipt.get(name) for name in ("units", "public_finding_routes", "aggregate"))
     need(type(receipt.get("indices")) is list and receipt["indices"] == indices)
     need(all(type(index) is int for index in receipt["indices"]))
@@ -233,6 +265,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         projected_aggregate[key] = aggregate[key]
     total = 0
     for index, unit, route in zip(indices, units, routes, strict=True):
+        stage("unit-identity", index)
         obj, target, path = normalized[index]
         need(type(unit) is dict and type(unit.get("index")) is int and unit["index"] == index)
         need(unit.get("state") == "OBSERVED")
@@ -243,10 +276,12 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         count = unit.get("producer_findings")
         need(exact_int(count, 0, 64) and type(route) is dict)
         need(route.get("unit") == index and route.get("producer_findings") == count)
+        stage("unit-commands", index)
         for key in ("dependency_command", "analyzer_command"):
             command = unit.get(key)
             need(type(command) is dict and command.get("reason") == "natural" and command.get("retired") is True)
             need(type(command.get("rc")) is int and command["rc"] == 0)
+        stage("unit-producer", index)
         report = unit.get("report")
         need(type(report) is dict and set(report) == {"bytes", "sha256"})
         need(exact_int(report["bytes"], 1, selected.CAP) and hex_string(report["sha256"], 64))
@@ -255,6 +290,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         need(type(geometry) is dict and geometry.get("state") == "OBSERVED_PRODUCER_LOCATION_JOIN")
         need(type(text) is dict and text.get("state") == "OBSERVED_TEXTMINIMAL_SARIF_JOIN")
         need(type(text.get("warning_headers")) is int and text["warning_headers"] == count)
+        stage("unit-route", index)
         dependencies = unit.get("dependencies")
         need(type(dependencies) is dict and type(dependencies.get("roles")) is dict)
         roles = dependencies["roles"]
@@ -269,6 +305,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
             need(type(identity["bytes"]) is int and identity["bytes"] == extent and hex_string(identity["sha256"], 64))
             need(material.get(name) == identity)
         total += count
+    stage("aggregate")
     need(type(aggregate.get("textminimal_warning_headers")) is int)
     need(total == aggregate["textminimal_warning_headers"] == projected_aggregate["reported_findings"])
     row = {
@@ -280,6 +317,7 @@ def from_verified_receipt(raw, expected, current, policy, source, build, shard, 
         "aggregate": projected_aggregate,
         "routes": routes,
     }
+    stage("encode")
     return encode_shard(row, expected, census, selected)
 
 
