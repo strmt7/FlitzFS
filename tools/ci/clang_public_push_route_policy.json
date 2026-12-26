@@ -772,6 +772,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/P0_LOCAL_BRIDGE_ROADMAP.md",
+      "100644",
+      "DOC_ONLY"
+    ],
+    [
       "docs/PAGED_OBJECT_STORE.md",
       "100644",
       "DOC_ONLY"
@@ -9673,14 +9678,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "2cdb5012362dca498fb2908d73dbb24bb2042ab928927fdadc9fd2e929942d32",
-    "current_shape_sha256": "e37e922869304e0fd1368aab9d39e3f2123c79945e86a7d5ab9128b0b79df9bb",
+    "before_shape_sha256": "e37e922869304e0fd1368aab9d39e3f2123c79945e86a7d5ab9128b0b79df9bb",
+    "current_shape_sha256": "23ba053c8f00b4b6ea810d2f5ef1cce26631e2c891daf7726897a8f15196a7b0",
     "added": [
-      ".github/workflows/p0-fixed-carrier-transfer-stage-a.yml",
-      "tests/h10/CMakeLists.txt",
-      "tests/h10_transfer_stage_a.hpp",
-      "tests/h10_transfer_stage_a_fixture.cpp",
-      "tools/ci/qualify_hosted_transfer_stage_a.py"
+      "docs/P0_LOCAL_BRIDGE_ROADMAP.md"
     ],
     "removed": [],
     "mode_changes": []
