@@ -41,11 +41,12 @@ PILOT=(
     ("flitzfs_core","src/native_security.cpp"),
 )
 SELECTIONS=("pilot","0","1","2","3","4","5","6","7")
-AUTO_SHARD_ZERO_BEFORE="b9b1649e192e5851fbe853a1ba683238cc53d8eb"
+AUTO_SHARD_ZERO_BEFORE="d09c9ab00f6a553ed29100cf561fe7e4912b7bb9"
 AUTO_SHARD_ZERO_ROSTER=(
     (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
     ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
     ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
 )
 PHASES=("host","source","calibration","retained-configuration","current-configuration",
         "selection","dependency","analysis","producer","final-custody","receipt")
