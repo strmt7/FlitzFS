@@ -9147,6 +9147,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_store_ui_selector.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/hip_runtime_exports.py",
       "100644",
       "OTHER_SELECTED"
@@ -9533,6 +9538,11 @@
     ],
     [
       "tools/ci/test_flitz_store_preflight_native_route.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_ui_selector.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10253,10 +10263,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "c2848ed76c66bbf0c33f7982a344d17c8b2500780769a510675a24d4943055e5",
-    "current_shape_sha256": "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916",
+    "before_shape_sha256": "7343b8a220a8660c89ab2616473a037a5cfa48bc6cc0003d6fcbff684bf17916",
+    "current_shape_sha256": "1c9c2ef79cb5a9f69162ff6cec2d28e25c62cc2e1df2511009ca0ffbc5bf4650",
     "added": [
-      ".github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml"
+      "tools/ci/flitz_store_ui_selector.py",
+      "tools/ci/test_flitz_store_ui_selector.py"
     ],
     "removed": [],
     "mode_changes": []

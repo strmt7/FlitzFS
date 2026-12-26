@@ -96,6 +96,34 @@ jobs:
           done
           test "${#files[@]}" -gt 0
           test "${#files[@]}" -le 256
+          # The official Windows 11 ARM64 VS2026 image is GA, but 1.7.12
+          # predates that one hosted label. Its documented known-label extension
+          # is used only for the exact historical B2a workflow; no ignore/glob.
+          known_label_path='.github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml'
+          split_lint_roster() {
+            local name
+            ordinary_files=()
+            label_files=()
+            for name in "${files[@]}"; do
+              if [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_label_path" ]]; then
+                label_files+=("$name")
+              else
+                ordinary_files+=("$name")
+              fi
+            done
+            (( ${#label_files[@]} <= 1 && ${#ordinary_files[@]} > 0 &&
+               ${#ordinary_files[@]} + ${#label_files[@]} == ${#files[@]} ))
+          }
+          split_lint_roster || exit 78
+          if (( ${#label_files[@]} == 1 )); then
+            # This exact body has only the independently observed standard hosted
+            # x64/ARM64 matrix labels; its owner-event pulse remains expired.
+            test "$(git ls-files --stage -- "$known_label_path")" = \
+              "100644 65ea008d64460ba725026d2c8aa3acfb8bffaf76 0"$'\t'"$known_label_path"
+            test "$(wc -c < "$known_label_path")" -eq 26425
+            label_body=$(sha256sum -- "$known_label_path")
+            test "${label_body%% *}" = c344beeb85ff30ddb943a818cc38ee8e9c13a0a4587b00be546a7e997f4f44ba
+          fi
           roster_sha=$(printf '%s\0' "${files[@]}" | sha256sum)
           roster_sha=${roster_sha%% *}
           printf 'repository=%s commit=%s tree=%s workflow_roster_sha256=%s\n' \
@@ -125,9 +153,29 @@ jobs:
             ulimit -f 2048
             env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$scratch" "$scratch/actionlint" \
               -shellcheck= -pyflakes= -no-color -config-file "$scratch/cfg.yml" \
-              -format "$report" -- "${files[@]}"
+              -format "$report" -- "${ordinary_files[@]}"
           ) > "$scratch/out" 2> "$scratch/stderr" || rc=$?
           test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
+          if (( ${#label_files[@]} == 1 )); then
+            # Keep any operational direct exit sticky across both lint calls.
+            case "$rc" in 0|1) ;; *) rc=78 ;; esac
+            # Actionlint uses this namespace for additional labels. It does not
+            # change the GitHub-hosted runner or filter any diagnostic.
+            printf '%s\n' 'self-hosted-runner:' '  labels:' \
+              '    - windows-11-vs2026-arm' > "$scratch/cfg.yml"
+            label_rc=0
+            (
+              ulimit -f 2048
+              env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$scratch" "$scratch/actionlint" \
+                -shellcheck= -pyflakes= -no-color -config-file "$scratch/cfg.yml" \
+                -format "$report" -- "${label_files[@]}"
+            ) >> "$scratch/out" 2> "$scratch/stderr" || label_rc=$?
+            test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
+            case "$label_rc" in 0|1) ;; *) label_rc=78 ;; esac
+            printf 'actionlint_official_label_extension=windows-11-vs2026-arm workflows=1 exit=%s\n' "$label_rc"
+            if [[ "$rc" == 78 || "$label_rc" == 78 ]]; then rc=78
+            elif test "$rc" -eq 0; then rc=$label_rc; fi
+          fi
           count=0
           row_re='^[.]github/workflows/[A-Za-z0-9._-]+[.]ya?ml:[0-9]+:[0-9]+ \[[a-z0-9-]+\]$'
           while IFS= read -r row; do
