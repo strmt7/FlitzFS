@@ -546,28 +546,44 @@ int parent(int argc,wchar_t** argv) {
   authority_value.seed_sha=*seed_sha;
   const auto authority=c::encode(authority_value);
   if(!authority||!fixed_paths(authority_value,root.path())||!preparation.live())return hold;
-  parent_phase="exact-child-admission";
+  parent_phase="child-command-section";
   c::PageView commands,receipts;c::TraceView trace;
   std::array<w::Handle,7> inherited_ipc{};w::Handle trace_child;
   w::Handle begin,ready_event,stop_event,terminal_event;
-  if(!c::section(commands,inherited_ipc[0],FILE_MAP_WRITE,FILE_MAP_READ)||
-      !c::section(receipts,inherited_ipc[1],FILE_MAP_READ,FILE_MAP_WRITE)||
-      !w::make_event(begin,inherited_ipc[2],EVENT_MODIFY_STATE,SYNCHRONIZE)||
-      !w::make_event(ready_event,inherited_ipc[3],SYNCHRONIZE,EVENT_MODIFY_STATE)||
-      !w::make_event(stop_event,inherited_ipc[4],EVENT_MODIFY_STATE,SYNCHRONIZE)||
-      !w::make_event(terminal_event,inherited_ipc[5],SYNCHRONIZE,EVENT_MODIFY_STATE)||
-      !c::trace_section(trace,trace_child))return hold;
+  if(!c::section(commands,inherited_ipc[0],FILE_MAP_WRITE,FILE_MAP_READ))return hold;
+  parent_phase="child-receipt-section";
+  if(!c::section(receipts,inherited_ipc[1],FILE_MAP_READ,FILE_MAP_WRITE))return hold;
+  parent_phase="child-begin-event";
+  if(!w::make_event(begin,inherited_ipc[2],EVENT_MODIFY_STATE,SYNCHRONIZE))return hold;
+  parent_phase="child-ready-event";
+  if(!w::make_event(ready_event,inherited_ipc[3],SYNCHRONIZE,EVENT_MODIFY_STATE))return hold;
+  parent_phase="child-stop-event";
+  if(!w::make_event(stop_event,inherited_ipc[4],EVENT_MODIFY_STATE,SYNCHRONIZE))return hold;
+  parent_phase="child-terminal-event";
+  if(!w::make_event(terminal_event,inherited_ipc[5],SYNCHRONIZE,EVENT_MODIFY_STATE))return hold;
+  if(!c::trace_section(trace,trace_child,parent_phase))return hold;
+  parent_phase="child-supervisor-reference";
   inherited_ipc[6]=w::duplicate(GetCurrentProcess(),PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,true);
   a::ExplicitHandle inherited_backing;
   HANDLE duplicate=nullptr;
-  if(!inherited_ipc[6].valid()||
-      !DuplicateHandle(GetCurrentProcess(),local.get(),GetCurrentProcess(),&duplicate,0,TRUE,DUPLICATE_SAME_ACCESS)||
-      !inherited_backing.take(duplicate)||!w::flag_exact(duplicate,true))return hold;
+  if(!inherited_ipc[6].valid())return hold;
+  parent_phase="child-backing-duplicate";
+  if(!DuplicateHandle(GetCurrentProcess(),local.get(),GetCurrentProcess(),&duplicate,0,TRUE,DUPLICATE_SAME_ACCESS))return hold;
+  parent_phase="child-backing-owner";
+  if(!inherited_backing.take(duplicate))return hold;
+  parent_phase="child-backing-inheritance";
+  if(!w::flag_exact(duplicate,true))return hold;
   std::array<HANDLE,9> inheritance{};
   for(std::size_t i=0;i<inherited_ipc.size();++i)inheritance[i]=inherited_ipc[i].get();
   inheritance[7]=inherited_backing.get();inheritance[8]=trace_child.get();
   c::Attributes9 attributes;
-  if(!attributes.create(inheritance)||!image.repeat()||!preparation.live())return hold;
+  parent_phase="child-attribute-list";
+  if(!attributes.create(inheritance))return hold;
+  parent_phase="child-admission-image-repeat";
+  if(!image.repeat())return hold;
+  parent_phase="child-preparation-deadline";
+  if(!preparation.live())return hold;
+  parent_phase="child-arguments";
   auto args=L"\""+image.path().native()+L"\" "+std::wstring(child_role);
   for(auto h:inheritance)args+=L" "+std::to_wstring(reinterpret_cast<std::uintptr_t>(h));
   if(args.size()>4096)return hold;
@@ -576,17 +592,39 @@ int parent(int argc,wchar_t** argv) {
   PROCESS_INFORMATION process_info{};
   const auto image_parent=image.path().parent_path();
   c::Deadline lifecycle;
+  parent_phase="child-process-create";
   if(!CreateProcessW(image.path().c_str(),args.data(),nullptr,nullptr,TRUE,EXTENDED_STARTUPINFO_PRESENT,
                       nullptr,image_parent.c_str(),&startup.StartupInfo,&process_info))return hold;
   w::Handle process(process_info.hProcess),thread(process_info.hThread);
-  if(!process.valid()||!thread.valid()||!thread.close())return hold;
+  parent_phase="child-process-handle";
+  if(!process.valid())return hold;
+  parent_phase="child-thread-handle";
+  if(!thread.valid())return hold;
+  parent_phase="child-thread-close";
+  if(!thread.close())return hold;
+  parent_phase="child-process-birth";
   const auto worker=w::process_birth(process.get());
-  if(!worker||worker->pid!=process_info.dwProcessId||*worker==*self||
-      !live_peer(process.get(),*worker)||!image.child_image(process.get()))return hold;
+  if(!worker||worker->pid!=process_info.dwProcessId||*worker==*self)return hold;
+  parent_phase="child-process-live";
+  if(!live_peer(process.get(),*worker))return hold;
+  parent_phase="child-process-image";
+  if(!image.child_image(process.get()))return hold;
+  parent_phase="child-process-restrict";
   auto restricted=w::duplicate(process.get(),PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,false);
-  if(!restricted.valid()||w::process_birth(restricted.get())!=worker||!process.close())return hold;
+  if(!restricted.valid())return hold;
+  parent_phase="child-restricted-birth";
+  if(w::process_birth(restricted.get())!=worker)return hold;
+  parent_phase="child-original-process-close";
+  if(!process.close())return hold;
   process=std::move(restricted);
-  for(auto& h:inherited_ipc)if(!h.close())return hold;
+  constexpr std::array<const char*,7> close_phases{"child-command-copy-close","child-receipt-copy-close",
+      "child-begin-copy-close","child-ready-copy-close","child-stop-copy-close","child-terminal-copy-close",
+      "child-supervisor-copy-close"};
+  for(std::size_t i=0;i<inherited_ipc.size();++i){
+    parent_phase=close_phases[i];
+    if(!inherited_ipc[i].close())return hold;
+  }
+  parent_phase="child-trace-copy-close";
   if(!trace_child.close())return hold;
   parent_phase="parent-backing-retirement";
   if(!local.close()||!inherited_backing.close()||!stage.repeat()||!root.repeat()||
