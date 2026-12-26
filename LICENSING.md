@@ -643,3 +643,16 @@ This designation excludes existing or derived C4/C4d implementation and fixture 
 Only copyrightable newly authored original expression owned by Efstratios Mitridis in the separate `tests/h10_c4e_native_anchor.hpp`, `tests/h10_c4e_native_anchor_scenario.hpp`, `tests/h10_c4e_anchor_transport.hpp`, `tests/hosted_h10_c4e_native_anchor.cpp`, `tests/h10c4e/CMakeLists.txt`, `tools/ci/qualify_hosted_independent_anchor_stage_c4e.py` and `.github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml` is designated under [Flitz Noncommercial License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt).
 
 This designation excludes existing or derived H10 Stage A, B1, C4, C4d and C4e portable implementation and fixture material, maintained code, standard algorithms and fields, interfaces, Microsoft Windows or DPAPI terms, dependencies, data, third-party and historical grants, and any combined product. It does not assert new title for the separate mechanical warning corrections in existing sources or revoke earlier permissions. The standalone fixture is scoped to independently selected synthetic anchor and slot identities, creation-time private access descriptors and current-user protection; it is not actual owner or carrier custody, arbitrary content authentication, prior native retirement, physical durability or coherent rollback protection. It does not authorize writable restart, provider, mount, production defaults, signing, WHCP, commercial distribution, Store acceptance or release. Existing free recovery and export remain unaffected.
+
+## Original shared security shadow route planning source
+
+Only the newly authored, copyrightable original expression owned by Efstratios
+Mitridis in the exact `tools/ci/flitz_security_route.py` and
+`tools/ci/test_flitz_security_route.py` paths is designated under the existing
+[Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+to the extent he holds those rights. Existing or derived material, independently
+applicable terms, standard interfaces, Git/GitHub materials and services,
+technical facts, test data, evidence, historical grants, third-party notices
+and combined works remain unaffected. The shadow planner does not authorize
+scanner execution, new supplier acquisition, security-event publication,
+product redistribution, commercial title, or security coverage claims.
