@@ -182,6 +182,16 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-hosted-metadata-only.yml",
       "100644",
       "OTHER_SELECTED"
@@ -7592,6 +7602,11 @@
       "MATERIAL"
     ],
     [
+      "tests/h10c3/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/hosted_digest_limits.hpp",
       "100644",
       "MATERIAL"
@@ -8702,6 +8717,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/build_windows_native.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -8942,6 +8962,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/p0_h10_local_bridge_stage_c3_arm64.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/p0_h10_local_bridge_stage_c3_x64.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/p0_hosted_metadata_only.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -8963,6 +8993,11 @@
     ],
     [
       "tools/ci/prepare_hosted_h10_c2_arm64_cmake.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/prepare_hosted_h10_c3_arm64_cmake.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9853,16 +9888,16 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f3dce0ffc7506604bc78908656d8cb00da8dd59a7c2d47e47ae44a8bebc97822",
-    "current_shape_sha256": "8094cf0594290255806430c30c06339aed85dbdabffc0db1a9acf8cf30f78465",
+    "before_shape_sha256": "8094cf0594290255806430c30c06339aed85dbdabffc0db1a9acf8cf30f78465",
+    "current_shape_sha256": "40e01701921419a5d2ffa7a0e63acfeaf11c7004d6f9ed9a9f112631e2701031",
     "added": [
-      ".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml",
-      ".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml",
-      "tests/h10c2/CMakeLists.txt",
-      "tools/ci/build_windows_h10_local_bridge_stage_c2.ps1",
-      "tools/ci/p0_h10_local_bridge_stage_c2_arm64.ps1",
-      "tools/ci/p0_h10_local_bridge_stage_c2_x64.ps1",
-      "tools/ci/prepare_hosted_h10_c2_arm64_cmake.py"
+      ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
+      ".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml",
+      "tests/h10c3/CMakeLists.txt",
+      "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
+      "tools/ci/p0_h10_local_bridge_stage_c3_arm64.ps1",
+      "tools/ci/p0_h10_local_bridge_stage_c3_x64.ps1",
+      "tools/ci/prepare_hosted_h10_c3_arm64_cmake.py"
     ],
     "removed": [],
     "mode_changes": []

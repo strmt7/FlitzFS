@@ -162,7 +162,8 @@ def validate_static(doc: dict) -> dict:
                            "flitz-fs-clang-l0-material-enrollment-v10",
                            "flitz-fs-clang-l0-material-enrollment-v11",
                            "flitz-fs-clang-l0-material-enrollment-v12",
-                           "flitz-fs-clang-l0-material-enrollment-v13")
+                           "flitz-fs-clang-l0-material-enrollment-v13",
+                           "flitz-fs-clang-l0-material-enrollment-v14")
          and all(type(doc[k]) is list for k in ("material", "conventional", "cmake",
                                                  "excluded", "fixed")),
          "static policy schema")
@@ -236,7 +237,8 @@ def validate_static(doc: dict) -> dict:
                                   "flitz-fs-clang-l0-material-enrollment-v10",
                                   "flitz-fs-clang-l0-material-enrollment-v11",
                                   "flitz-fs-clang-l0-material-enrollment-v12",
-                                  "flitz-fs-clang-l0-material-enrollment-v13")
+                                  "flitz-fs-clang-l0-material-enrollment-v13",
+                                  "flitz-fs-clang-l0-material-enrollment-v14")
     h8_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v4",
                                 "flitz-fs-clang-l0-material-enrollment-v5",
                                 "flitz-fs-clang-l0-material-enrollment-v6",
@@ -246,7 +248,8 @@ def validate_static(doc: dict) -> dict:
                                 "flitz-fs-clang-l0-material-enrollment-v10",
                                 "flitz-fs-clang-l0-material-enrollment-v11",
                                 "flitz-fs-clang-l0-material-enrollment-v12",
-                                "flitz-fs-clang-l0-material-enrollment-v13")
+                                "flitz-fs-clang-l0-material-enrollment-v13",
+                                "flitz-fs-clang-l0-material-enrollment-v14")
     standalone = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v5",
                                   "flitz-fs-clang-l0-material-enrollment-v6",
                                   "flitz-fs-clang-l0-material-enrollment-v7",
@@ -255,7 +258,8 @@ def validate_static(doc: dict) -> dict:
                                   "flitz-fs-clang-l0-material-enrollment-v10",
                                   "flitz-fs-clang-l0-material-enrollment-v11",
                                   "flitz-fs-clang-l0-material-enrollment-v12",
-                                  "flitz-fs-clang-l0-material-enrollment-v13")
+                                  "flitz-fs-clang-l0-material-enrollment-v13",
+                                  "flitz-fs-clang-l0-material-enrollment-v14")
     worker_header = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v6",
                                       "flitz-fs-clang-l0-material-enrollment-v7",
                                       "flitz-fs-clang-l0-material-enrollment-v8",
@@ -263,35 +267,44 @@ def validate_static(doc: dict) -> dict:
                                       "flitz-fs-clang-l0-material-enrollment-v10",
                                       "flitz-fs-clang-l0-material-enrollment-v11",
                                       "flitz-fs-clang-l0-material-enrollment-v12",
-                                      "flitz-fs-clang-l0-material-enrollment-v13")
+                                      "flitz-fs-clang-l0-material-enrollment-v13",
+                                      "flitz-fs-clang-l0-material-enrollment-v14")
     aead = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v7",
                               "flitz-fs-clang-l0-material-enrollment-v8",
                               "flitz-fs-clang-l0-material-enrollment-v9",
                               "flitz-fs-clang-l0-material-enrollment-v10",
                               "flitz-fs-clang-l0-material-enrollment-v11",
                               "flitz-fs-clang-l0-material-enrollment-v12",
-                              "flitz-fs-clang-l0-material-enrollment-v13")
+                              "flitz-fs-clang-l0-material-enrollment-v13",
+                              "flitz-fs-clang-l0-material-enrollment-v14")
     bridge = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v8",
                                 "flitz-fs-clang-l0-material-enrollment-v9",
                                 "flitz-fs-clang-l0-material-enrollment-v10",
                                 "flitz-fs-clang-l0-material-enrollment-v11",
                                 "flitz-fs-clang-l0-material-enrollment-v12",
-                                "flitz-fs-clang-l0-material-enrollment-v13")
+                                "flitz-fs-clang-l0-material-enrollment-v13",
+                                "flitz-fs-clang-l0-material-enrollment-v14")
     h10 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v9",
                              "flitz-fs-clang-l0-material-enrollment-v10",
                              "flitz-fs-clang-l0-material-enrollment-v11",
                              "flitz-fs-clang-l0-material-enrollment-v12",
-                             "flitz-fs-clang-l0-material-enrollment-v13")
+                             "flitz-fs-clang-l0-material-enrollment-v13",
+                             "flitz-fs-clang-l0-material-enrollment-v14")
     h10b = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v10",
                               "flitz-fs-clang-l0-material-enrollment-v11",
                               "flitz-fs-clang-l0-material-enrollment-v12",
-                              "flitz-fs-clang-l0-material-enrollment-v13")
+                              "flitz-fs-clang-l0-material-enrollment-v13",
+                              "flitz-fs-clang-l0-material-enrollment-v14")
     h10b2 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v11",
                                "flitz-fs-clang-l0-material-enrollment-v12",
-                               "flitz-fs-clang-l0-material-enrollment-v13")
+                               "flitz-fs-clang-l0-material-enrollment-v13",
+                               "flitz-fs-clang-l0-material-enrollment-v14")
     h10c1 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v12",
-                               "flitz-fs-clang-l0-material-enrollment-v13")
-    h10c2 = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v13"
+                               "flitz-fs-clang-l0-material-enrollment-v13",
+                               "flitz-fs-clang-l0-material-enrollment-v14")
+    h10c2 = doc["schema"] in ("flitz-fs-clang-l0-material-enrollment-v13",
+                               "flitz-fs-clang-l0-material-enrollment-v14")
+    h10c3 = doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v14"
     cfg = _exact_shape(doc["configuration"], pin_names
                        | ({"configured_additions"} if provision else set())
                        | ({"header_additions"} if h8_header else set())
@@ -303,7 +316,8 @@ def validate_static(doc: dict) -> dict:
                        | ({"h10_stage_b1_additions"} if h10b else set())
                        | ({"h10_stage_b2_additions"} if h10b2 else set())
                        | ({"h10_stage_c1_additions"} if h10c1 else set())
-                       | ({"h10_stage_c2_additions"} if h10c2 else set()),
+                       | ({"h10_stage_c2_additions"} if h10c2 else set())
+                       | ({"h10_stage_c3_additions"} if h10c3 else set()),
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
     if provision:
@@ -404,6 +418,15 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in H10_STAGE_C2_ADDITIONS), "static H10 Stage C2 addition")
+    if h10c3:
+        need(cfg["h10_stage_c3_additions"] == H10_STAGE_C3_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and cmake.get(path) == "100644"
+                     for path, kind in H10_STAGE_C3_ADDITIONS),
+             "static H10 Stage C3 addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in H10_STAGE_C3_ADDITIONS), "static H10 Stage C3 addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -588,6 +611,12 @@ H10_STAGE_C2_ADDITIONS = [
 ]
 
 
+# Exact standalone healthy closed/reopened C3 fixture; no top-level configuration or new TU.
+H10_STAGE_C3_ADDITIONS = [
+    ["tests/h10c3/CMakeLists.txt", "cmake"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -666,9 +695,10 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     h10b2 = static["configuration"].get("h10_stage_b2_additions", [])
     h10c1 = static["configuration"].get("h10_stage_c1_additions", [])
     h10c2 = static["configuration"].get("h10_stage_c2_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 if k == "cmake"}
+    h10c3 = static["configuration"].get("h10_stage_c3_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -676,12 +706,13 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and h10b2 in ([], H10_STAGE_B2_ADDITIONS)
          and h10c1 in ([], H10_STAGE_C1_ADDITIONS)
          and h10c2 in ([], H10_STAGE_C2_ADDITIONS)
+         and h10c3 in ([], H10_STAGE_C3_ADDITIONS)
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

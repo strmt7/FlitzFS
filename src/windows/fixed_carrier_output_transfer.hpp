@@ -105,6 +105,23 @@ class FixedCarrierOutputTransfer final {
                const std::filesystem::path&,const TransferCheckpoint&,
                HANDLE& output,TransferOutputSeal&) noexcept;
 
+  // Separately retire a sole already-created healthy carrier. This returns
+  // a closed backing receipt, not a transferable handle. No pathname open.
+  // All prior provider/writer/capture owners must already be retired.
+  bool retire_prepared(std::shared_ptr<StoreByteIo>& sole_output,
+                       const std::filesystem::path&,const TransferCheckpoint&,
+                       TransferOutputSeal&) noexcept;
+
+  // Explicit admission of an EXISTING private healthy carrier after a
+  // previously accepted known close. Open exactly once with exclusive
+  // read/write access, no creation/truncation, bind the original parent,
+  // full file stamp, profile and checkpoint before payload verification.
+  // On success the new file object is transferred without further reopen.
+  // This is NOT uninterrupted same-file-object continuity across the
+  // last-close gap; the trusted caller supplies the prior closed seal.
+  bool reopen_existing(const std::filesystem::path&,const TransferOutputSeal& closed,
+                       HANDLE& output,TransferOutputSeal&) noexcept;
+
   // Prepare against the borrowed inherited exact file, complete read-only
   // validation, then take the actual handle by noexcept final assignment.
   // On refusal the caller still owns its original handle and must HOLD.

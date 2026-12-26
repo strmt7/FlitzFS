@@ -21,6 +21,7 @@
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -109,6 +110,42 @@ struct FixedCarrierLocalDrainObservation {
 struct FixedCarrierLocalPrivilege {
   bool observed=false,present=false,enabled=false;
 };
+// A selected local root is only an ASCII D: through Z: root, not a path,
+// device name, arbitrary mount point, network mapping or fallback chooser.
+// It represents a caller's intent; actual availability/identity is checked
+// separately in the same serialized logon/device namespace as assignment.
+class FixedCarrierLocalRoot final {
+ public:
+  static constexpr std::optional<FixedCarrierLocalRoot> parse(std::wstring_view root) noexcept {
+    if(root.size()!=3||root[0]<L'D'||root[0]>L'Z'||root[1]!=L':'||root[2]!=L'\\')return {};
+    return FixedCarrierLocalRoot(root[0]);
+  }
+  static constexpr FixedCarrierLocalRoot fixture()noexcept{return FixedCarrierLocalRoot(L'R');}
+  constexpr wchar_t letter()const noexcept{return dos_[0];}
+  constexpr const wchar_t* dos()const noexcept{return dos_.data();}
+  constexpr const wchar_t* root()const noexcept{return root_.data();}
+  // Refuse malformed roots, not merely a matching drive. Accept only the
+  // conventional local drive form here; the separate held ordinary parent
+  // and backing checks establish actual fixed local path identity.
+  constexpr bool distinct_path(std::wstring_view path)const noexcept {
+    if(path.size()<4||path.size()>=511||path.find(L'\0')!=std::wstring_view::npos||
+        path[1]!=L':'||path[2]!=L'\\')return false;
+    auto drive=path[0];
+    if(drive>=L'a'&&drive<=L'z')drive=static_cast<wchar_t>(drive-L'a'+L'A');
+    return drive>=L'A'&&drive<=L'Z'&&drive!=letter();
+  }
+ private:
+  constexpr explicit FixedCarrierLocalRoot(wchar_t letter)noexcept
+      :dos_{letter,L':',L'\0'},root_{letter,L':',L'\\',L'\0'}{}
+  std::array<wchar_t,3> dos_{};
+  std::array<wchar_t,4> root_{};
+};
+static_assert(FixedCarrierLocalRoot::parse(L"D:\\")&&FixedCarrierLocalRoot::parse(L"Z:\\"));
+static_assert(!FixedCarrierLocalRoot::parse(L"C:\\")&&!FixedCarrierLocalRoot::parse(L"r:\\")&&
+              !FixedCarrierLocalRoot::parse(L"R:")&&!FixedCarrierLocalRoot::parse(L"R:\\file"));
+static_assert(FixedCarrierLocalRoot::fixture().distinct_path(L"C:\\stage")&&
+              !FixedCarrierLocalRoot::fixture().distinct_path(L"r:\\stage")&&
+              !FixedCarrierLocalRoot::fixture().distinct_path(L"\\\\host\\share"));
 enum class FixedCarrierLocalLetter : std::uint8_t { unused, mapped, retired, unknown };
 struct FixedCarrierLocalLetterObservation {
   const char* operation="unassessed";
@@ -158,6 +195,18 @@ class FixedCarrierLocalBridge final {
                           PagedStoreLimits limits,StoreCompressionOptions encoding,
                           std::filesystem::path directory,FixedCarrierLocalRole role)
       :attempt_(admit(std::move(backing),accepted,limits,encoding,std::move(directory),role)){}
+  // Explicit selected-root route only for real read/write local carrier
+  // admission. The independently held backing path is supplied by its
+  // owner, not inferred from a raw/shared provider pointer.
+  template<class Backing>
+    requires std::derived_from<Backing,StoreByteIo>&&
+             std::derived_from<Backing,FixedCarrierFlushObservation>
+  FixedCarrierLocalBridge(std::shared_ptr<Backing> backing,FixedCarrierBinding accepted,
+                          PagedStoreLimits limits,StoreCompressionOptions encoding,
+                          std::filesystem::path directory,FixedCarrierLocalRole role,
+                          FixedCarrierLocalRoot selected,const std::filesystem::path& backing_path)
+      :attempt_(admit(std::move(backing),accepted,limits,encoding,std::move(directory),role,
+                      &selected,&backing_path)){}
   FixedCarrierLocalBridge(const FixedCarrierLocalBridge&)=delete;
   FixedCarrierLocalBridge& operator=(const FixedCarrierLocalBridge&)=delete;
   FixedCarrierLocalBridge(FixedCarrierLocalBridge&&)=delete;
@@ -196,6 +245,8 @@ class FixedCarrierLocalBridge final {
     // creating the one new directory; never delete or choose a fallback.
     a.state=FixedCarrierLocalState::unknown;
     a.parent->verify(a.directory);
+    if(a.explicit_root)
+      check(letter_absence(a.root,"provider-preflight").exact,"selected local root still absent");
     check(std::filesystem::create_directory(a.directory)&&std::filesystem::is_empty(a.directory),
           "fresh mount directory");
     const auto attr=GetFileAttributesW(a.directory.c_str());
@@ -283,10 +334,11 @@ class FixedCarrierLocalBridge final {
     a.state=FixedCarrierLocalState::native_bound;
   }
 
-  // One fixed synthetic hosted local drive witness only. The caller has
-  // admitted and bound the exact local NTFS volume on its owned VHD. R:
-  // must be wholly unused, not remapped or borrowed. The caller serializes
-  // all namespace operations in a disposable host; this is not a defense
+  // One admitted local drive witness only. The caller has admitted and
+  // bound the exact local NTFS volume on its owned VHD. The explicitly
+  // selected root (or prior fixed synthetic R: route) must be wholly unused,
+  // not remapped or borrowed. The caller serializes all namespace operations
+  // in the same logon/device namespace; this is not an atomic comparison
   // against an arbitrary concurrent administrator changing mount points.
   template<class Observer>
   void assign_fixture_letter(Observer&& report){
@@ -297,11 +349,11 @@ class FixedCarrierLocalBridge final {
           a.native&&a.native->state()==FixedVhdState::attached&&!a.bound_volume.empty(),
           "exact local drive witness role");
     // All three absence observations must agree before the sole assign.
-    const auto preflight=letter_absence("assign-preflight");
+    const auto preflight=letter_absence(a.root,"assign-preflight");
     report(preflight);
     check(preflight.exact,"exact unused local drive letter");
     a.letter=FixedCarrierLocalLetter::unknown;
-    const auto assigned=SetVolumeMountPointW(L"R:\\",a.bound_volume.c_str())!=FALSE;
+    const auto assigned=SetVolumeMountPointW(a.root.root(),a.bound_volume.c_str())!=FALSE;
     const auto error=assigned?ERROR_SUCCESS:GetLastError();
     FixedCarrierLocalLetterObservation result{};
     if(assigned)result=letter_current("assign",a.letter_target,a.letter_target_chars);
@@ -335,10 +387,10 @@ class FixedCarrierLocalBridge final {
     report(preflight);
     a.letter=FixedCarrierLocalLetter::unknown;
     check(preflight.exact,"exact owned local drive removal identity");
-    const auto removed=DeleteVolumeMountPointW(L"R:\\")!=FALSE;
+    const auto removed=DeleteVolumeMountPointW(a.root.root())!=FALSE;
     const auto error=removed?ERROR_SUCCESS:GetLastError();
     FixedCarrierLocalLetterObservation result{};
-    if(removed)result=letter_absence("remove");
+    if(removed)result=letter_absence(a.root,"remove");
     result.operation="remove";result.api_called=true;result.api_success=removed;result.operation_error=error;
     report(result);
     check(removed&&result.exact,"exact owned drive removal and absence");
@@ -536,10 +588,12 @@ class FixedCarrierLocalBridge final {
     Attempt(std::unique_ptr<ParentAuthority> authority,std::shared_ptr<StoreByteIo> io,
             std::shared_ptr<FixedCarrierFlushObservation> observe,
             FixedCarrierBinding binding,PagedStoreLimits limits,StoreCompressionOptions encoding,
-            std::filesystem::path mount,FixedCarrierLocalRole mount_role)
+            std::filesystem::path mount,FixedCarrierLocalRole mount_role,
+            FixedCarrierLocalRoot admitted_root,bool explicit_selection)
         :parent(std::move(authority)),backing(std::move(io)),observation(std::move(observe)),
          accepted(binding),directory(std::move(mount)),
          role(mount_role),read_only(fixed_carrier_local_read_only(role)),
+         root(admitted_root),explicit_root(explicit_selection),
          carrier(FixedFileCarrier::resume_retired_healthy(backing,"carrier.vhd",accepted,limits,encoding)),
          callback(*carrier,directory.native(),*observation,read_only),
          options(callback.options()),operations(callback.operations()){}
@@ -551,6 +605,8 @@ class FixedCarrierLocalBridge final {
     const std::filesystem::path directory;
     const FixedCarrierLocalRole role;
     const bool read_only;
+    const FixedCarrierLocalRoot root;
+    const bool explicit_root;
     const std::unique_ptr<FixedFileCarrier> carrier;
     DokanFixedCarrier callback;
     DOKAN_OPTIONS options;
@@ -569,7 +625,8 @@ class FixedCarrierLocalBridge final {
   template<class Backing>
   static std::unique_ptr<Attempt> admit(std::shared_ptr<Backing> backing,FixedCarrierBinding binding,
          PagedStoreLimits limits,StoreCompressionOptions encoding,std::filesystem::path directory,
-         FixedCarrierLocalRole role){
+         FixedCarrierLocalRole role,const FixedCarrierLocalRoot* selected=nullptr,
+         const std::filesystem::path* backing_path=nullptr){
     const auto name=fixed_carrier_local_directory(role);
     const auto text=directory.native();
     check(backing&&!name.empty()&&text.size()>3&&text.size()<511&&
@@ -577,11 +634,19 @@ class FixedCarrierLocalBridge final {
           text.find(L'\0')==std::wstring::npos&&directory.is_absolute()&&
           directory.lexically_normal()==directory&&directory.filename().native()==name,
           "exact owned bridge directory role");
+    const auto root=selected?*selected:FixedCarrierLocalRoot::fixture();
+    if(selected){
+      check(role==FixedCarrierLocalRole::rw&&backing_path&&backing_path->is_absolute()&&
+          backing_path->lexically_normal()==*backing_path&&
+          root.distinct_path(backing_path->native())&&root.distinct_path(directory.native())&&
+          GetDriveTypeW(backing_path->root_path().c_str())==DRIVE_FIXED&&
+          letter_absence(root,"admission-preflight").exact,"admissible unused selected local root");
+    }
     auto parent=std::make_unique<ParentAuthority>(directory);
     auto io=std::static_pointer_cast<StoreByteIo>(backing);
     auto observe=std::static_pointer_cast<FixedCarrierFlushObservation>(std::move(backing));
     return std::make_unique<Attempt>(std::move(parent),std::move(io),std::move(observe),binding,limits,encoding,
-                                     std::move(directory),role);
+                                     std::move(directory),role,root,selected!=nullptr);
   }
   static void check(bool accepted,const char* message){
     if(!accepted)throw std::runtime_error(message);
@@ -599,18 +664,19 @@ class FixedCarrierLocalBridge final {
     return CompareStringOrdinal(a.data(),static_cast<int>(a.size()),b.data(),
                                 static_cast<int>(b.size()),TRUE)==CSTR_EQUAL;
   }
-  static FixedCarrierLocalLetterObservation letter_absence(const char* operation)noexcept {
+  static FixedCarrierLocalLetterObservation letter_absence(const FixedCarrierLocalRoot& root,
+                                                            const char* operation)noexcept {
     FixedCarrierLocalLetterObservation result{};
     result.operation=operation;
     std::array<wchar_t,1024> device{};
     SetLastError(ERROR_SUCCESS);
-    result.dos_chars=QueryDosDeviceW(L"R:",device.data(),static_cast<DWORD>(device.size()));
+    result.dos_chars=QueryDosDeviceW(root.dos(),device.data(),static_cast<DWORD>(device.size()));
     result.dos_error=result.dos_chars?ERROR_SUCCESS:GetLastError();
     std::array<wchar_t,128> volume{};
     SetLastError(ERROR_SUCCESS);
-    result.volume_named=GetVolumeNameForVolumeMountPointW(L"R:\\",volume.data(),static_cast<DWORD>(volume.size()))!=FALSE;
+    result.volume_named=GetVolumeNameForVolumeMountPointW(root.root(),volume.data(),static_cast<DWORD>(volume.size()))!=FALSE;
     result.volume_error=result.volume_named?ERROR_SUCCESS:GetLastError();
-    result.drive=GetDriveTypeW(L"R:\\");
+    result.drive=GetDriveTypeW(root.root());
     result.exact=!result.dos_chars&&result.dos_error==ERROR_FILE_NOT_FOUND&&!result.volume_named&&
            (result.volume_error==ERROR_FILE_NOT_FOUND||result.volume_error==ERROR_PATH_NOT_FOUND)&&
            result.drive==DRIVE_NO_ROOT_DIR;
@@ -623,14 +689,14 @@ class FixedCarrierLocalBridge final {
     const auto& expected=attempt_->bound_volume;
     std::array<wchar_t,128> volume{};
     if(expected.empty()||expected.size()>=volume.size())return result;
-    result.drive=GetDriveTypeW(L"R:\\");
-    result.volume_named=GetVolumeNameForVolumeMountPointW(L"R:\\",volume.data(),
+    result.drive=GetDriveTypeW(attempt_->root.root());
+    result.volume_named=GetVolumeNameForVolumeMountPointW(attempt_->root.root(),volume.data(),
         static_cast<DWORD>(volume.size()))!=FALSE;
     result.volume_error=result.volume_named?ERROR_SUCCESS:GetLastError();
     const auto end=std::find(volume.begin(),volume.end(),L'\0');
     result.volume_exact=result.volume_named&&end!=volume.end()&&equal_path(expected,
        std::wstring_view(volume.data(),static_cast<std::size_t>(end-volume.begin())));
-    chars=QueryDosDeviceW(L"R:",target.data(),static_cast<DWORD>(target.size()));
+    chars=QueryDosDeviceW(attempt_->root.dos(),target.data(),static_cast<DWORD>(target.size()));
     result.dos_chars=chars;
     result.dos_error=chars?ERROR_SUCCESS:GetLastError();
     if(chars>=3&&chars<=target.size()){
