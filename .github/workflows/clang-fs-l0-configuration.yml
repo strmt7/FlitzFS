@@ -215,7 +215,7 @@ jobs:
           fixture.POLICY = bodies[route_policy]
           result = unittest.TextTestRunner(verbosity=2).run(
               unittest.defaultTestLoader.loadTestsFromModule(fixture))
-          assert result.testsRun == 32 and result.wasSuccessful() and not result.skipped
+          assert result.testsRun == 33 and result.wasSuccessful() and not result.skipped
           print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=33 git_execution=NO scanner=NO")
 
           def write_route(selection):
@@ -333,7 +333,7 @@ jobs:
           fixture.REAL_REFERENCE = bodies[reference]
           suite = unittest.defaultTestLoader.loadTestsFromModule(fixture)
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 33 and result.wasSuccessful() and not result.skipped
+          assert result.testsRun == 35 and result.wasSuccessful() and not result.skipped
           assert all(Path(name).read_bytes() == raw for name, raw in bodies.items())
           print("CLANG_FS_L0_MATERIAL_PURE_V2 tests=35 git_execution=NO configure=NO analysis=NO")
           PY
