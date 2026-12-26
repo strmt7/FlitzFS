@@ -98,32 +98,49 @@ jobs:
           test "${#files[@]}" -le 256
           # The official Windows 11 ARM64 VS2026 image is GA, but 1.7.12
           # predates that one hosted label. Its documented known-label extension
-          # is used only for the exact historical B2a workflow; no ignore/glob.
+          # is used only for these two exact B2a workflows; no ignore/glob.
           known_label_path='.github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml'
+          known_managed_label_path='.github/workflows/p0-fixed-carrier-preparation-managed-stock-c4e-b2a.yml'
           split_lint_roster() {
-            local name
+            local name old_count=0 managed_count=0
             ordinary_files=()
             label_files=()
             for name in "${files[@]}"; do
               if [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_label_path" ]]; then
                 label_files+=("$name")
+                old_count=$((old_count + 1))
+              elif [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_managed_label_path" ]]; then
+                label_files+=("$name")
+                managed_count=$((managed_count + 1))
               else
                 ordinary_files+=("$name")
               fi
             done
-            (( ${#label_files[@]} <= 1 && ${#ordinary_files[@]} > 0 &&
+            (( old_count <= 1 && managed_count <= 1 && ${#label_files[@]} <= 2 &&
+               ${#ordinary_files[@]} > 0 &&
                ${#ordinary_files[@]} + ${#label_files[@]} == ${#files[@]} ))
           }
+          label_tuple() {
+            case "$1" in
+              "$known_label_path")
+                printf '%s\n' '100644 65ea008d64460ba725026d2c8aa3acfb8bffaf76 26425 c344beeb85ff30ddb943a818cc38ee8e9c13a0a4587b00be546a7e997f4f44ba' ;;
+              "$known_managed_label_path")
+                printf '%s\n' '100644 a9d2e4175e4ae0ef60ffc993311d64ebe2ef1369 45239 862a6961e0c36575f464e2b2889a92dd77d498711440dc75368f695c9f528f3c' ;;
+              *) return 78 ;;
+            esac
+          }
           split_lint_roster || exit 78
-          if (( ${#label_files[@]} == 1 )); then
-            # This exact body has only the independently observed standard hosted
-            # x64/ARM64 matrix labels; its owner-event pulse remains expired.
-            test "$(git ls-files --stage -- "$known_label_path")" = \
-              "100644 65ea008d64460ba725026d2c8aa3acfb8bffaf76 0"$'\t'"$known_label_path"
-            test "$(wc -c < "$known_label_path")" -eq 26425
-            label_body=$(sha256sum -- "$known_label_path")
-            test "${label_body%% *}" = c344beeb85ff30ddb943a818cc38ee8e9c13a0a4587b00be546a7e997f4f44ba
-          fi
+          # Each admitted ARM label path is still fully linted and independently
+          # byte/native pinned. The old owner-event pulse remains expired.
+          for label_path in "${label_files[@]}"; do
+            tuple=$(label_tuple "$label_path") || exit 78
+            IFS=' ' read -r label_mode label_native label_size label_sha <<< "$tuple"
+            test "$(git ls-files --stage -- "$label_path")" = \
+              "$label_mode $label_native 0"$'\t'"$label_path"
+            test "$(wc -c < "$label_path")" -eq "$label_size"
+            label_body=$(sha256sum -- "$label_path")
+            test "${label_body%% *}" = "$label_sha"
+          done
           roster_sha=$(printf '%s\0' "${files[@]}" | sha256sum)
           roster_sha=${roster_sha%% *}
           printf 'repository=%s commit=%s tree=%s workflow_roster_sha256=%s\n' \
@@ -156,7 +173,7 @@ jobs:
               -format "$report" -- "${ordinary_files[@]}"
           ) > "$scratch/out" 2> "$scratch/stderr" || rc=$?
           test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
-          if (( ${#label_files[@]} == 1 )); then
+          if (( ${#label_files[@]} > 0 )); then
             # Keep any operational direct exit sticky across both lint calls.
             case "$rc" in 0|1) ;; *) rc=78 ;; esac
             # Actionlint uses this namespace for additional labels. It does not
@@ -172,7 +189,7 @@ jobs:
             ) >> "$scratch/out" 2> "$scratch/stderr" || label_rc=$?
             test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
             case "$label_rc" in 0|1) ;; *) label_rc=78 ;; esac
-            printf 'actionlint_official_label_extension=windows-11-vs2026-arm workflows=1 exit=%s\n' "$label_rc"
+            printf 'actionlint_official_label_extension=windows-11-vs2026-arm workflows=%s exit=%s\n' "${#label_files[@]}" "$label_rc"
             if [[ "$rc" == 78 || "$label_rc" == 78 ]]; then rc=78
             elif test "$rc" -eq 0; then rc=$label_rc; fi
           fi
