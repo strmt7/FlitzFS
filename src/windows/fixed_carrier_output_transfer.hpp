@@ -59,6 +59,25 @@ struct TransferOutputSeal {
 };
 static_assert(std::is_nothrow_copy_assignable_v<TransferOutputSeal>);
 
+// Distinct B2 observation path after an independently validated actual
+// bridge trace, explicit healthy carrier close, and every native/provider
+// owner retired. The trace digest is an unkeyed integrity join, not proof
+// of the caller's authority. The caller must independently verify its
+// canonical finite trace and closure before admission. This is deliberately
+// NOT a TransferCheckpoint with an independently expected logical digest.
+struct TransferObservedRetirement {
+  FixedCarrierBinding accepted{};
+  FixedCarrierReceipt closed{};
+  Digest trace_digest{};
+  std::uint64_t capacity=0;
+  std::uint32_t trace_nonempty_writes=0;
+};
+struct TransferObservedOutputSeal {
+  TransferOutputSeal observed{};
+  Digest trace_digest{};
+};
+static_assert(std::is_nothrow_copy_assignable_v<TransferObservedOutputSeal>);
+
 enum class TransferOutputState : std::uint8_t { fresh, active, transferred, retired, unknown };
 
 // One attempt, exclusive control thread. The caller must separately prove
@@ -102,6 +121,17 @@ class FixedCarrierOutputTransfer final {
   // post-write checkpoint and all bytes before explicitly closing events,
   // backing, and parent. A failed close is uncertain, never retried.
   bool retire(const TransferCheckpoint& expected,TransferOutputSeal&) noexcept;
+
+  // Separate B2 observed final raw/logical seal: the final binding and
+  // nonempty write count come from the already closed actual bridge, not
+  // a generic latest-checkpoint choice. Caller independently proves all
+  // lifecycle facts in TransferObservedRetirement's contract. This child
+  // observation is not acceptance of intended user writes; a supervisor
+  // must independently cold-verify the complete file AND expected guest
+  // semantics after exact natural worker exit. Existing strict retire()
+  // remains independently expected and cannot select this route.
+  bool retire_observed_after_bridge(const TransferObservedRetirement&,
+                                    TransferObservedOutputSeal&) noexcept;
  private:
   struct Attempt;
   std::unique_ptr<Attempt> attempt_;

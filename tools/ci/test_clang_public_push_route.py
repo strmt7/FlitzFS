@@ -119,9 +119,39 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_c11(self):
+    def historical_c12(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        material_paths = {path for path, _ in M.H10_STAGE_B2_ADDITIONS}
+        paths = material_paths | {
+            ".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml",
+            ".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml",
+            "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+            "tools/ci/p0_h10_local_bridge_stage_b2_arm64.ps1",
+            "tools/ci/p0_h10_local_bridge_stage_b2_x64.ps1",
+            "tools/ci/prepare_hosted_h10_b2_arm64_cmake.py",
+        }
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v10"
+        del static["configuration"]["h10_stage_b2_additions"]
+        for role in ("material", "conventional", "cmake"):
+            static[role] = [row for row in static[role] if row[0] not in material_paths]
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "23ba053c8f00b4b6ea810d2f5ef1cce26631e2c891daf7726897a8f15196a7b0",
+            "current_shape_sha256": "fa263ed22df18517ecb9781db2033f21e00119db9deb83782ffdc3ebb408b461",
+            "added": [
+                ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+                "src/windows/fixed_carrier_output_transfer.hpp",
+                "tests/h10_transfer_output_stage_b1.hpp",
+                "tests/h10_transfer_output_stage_b1_fixture.cpp",
+                "tests/h10b/CMakeLists.txt",
+                "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
+            ], "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_c11(self):
+        doc, static = self.historical_c12()
         material_paths = {path for path, _ in M.H10_STAGE_B1_ADDITIONS}
         paths = material_paths | {".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
                                  "tools/ci/qualify_hosted_output_transfer_stage_b1.py"}
@@ -261,12 +291,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 1941)
-        self.assertEqual(len(static["material"]), 486)
+        self.assertEqual(len(rows), 1953)
+        self.assertEqual(len(static["material"]), 492)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 29)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1230)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1236)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -496,14 +526,16 @@ class RouteTests(unittest.TestCase):
             ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
             "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
         })
-        self.assertEqual(self.doc["transition"]["added"], expected)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+        doc, static = self.historical_c12()
+        current = leaves_for(doc, static)
+        self.assertEqual(doc["transition"]["added"], expected)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
                          R.digest(R.shape_bytes(shape(before))))
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
-                         R.digest(R.shape_bytes(shape(self.base))))
-        current = self.content_change(self.policy_role, "LICENSING.md",
-                                      "tools/ci/clang_fs_l0_material_enrollment.json")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(current))))
+        for changed in (self.policy_role, "LICENSING.md", "tools/ci/clang_fs_l0_material_enrollment.json"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 9, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
         roles = {path: role for path, _, role in self.doc["rows"]}
@@ -513,6 +545,37 @@ class RouteTests(unittest.TestCase):
             change = self.classify(self.content_change(path))
             self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, role]]))
         for path in ("src/store_file.cpp", "src/windows/positioned_file_io.hpp"):
+            change = self.classify(self.content_change(path))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "MATERIAL"]]))
+
+    def test_exact_h10_stage_b2_route_transition(self):
+        old_doc, old_static = self.historical_c12()
+        before = leaves_for(old_doc, old_static)
+        expected = sorted({path for path, _ in M.H10_STAGE_B2_ADDITIONS} | {
+            ".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml",
+            ".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml",
+            "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+            "tools/ci/p0_h10_local_bridge_stage_b2_arm64.ps1",
+            "tools/ci/p0_h10_local_bridge_stage_b2_x64.ps1",
+            "tools/ci/prepare_hosted_h10_b2_arm64_cmake.py",
+        })
+        self.assertEqual(self.doc["transition"]["added"], expected)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(before))))
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+                         R.digest(R.shape_bytes(shape(self.base))))
+        current = self.content_change(self.policy_role, "LICENSING.md",
+                                      "tools/ci/clang_fs_l0_material_enrollment.json")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 15, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {path: role for path, _, role in self.doc["rows"]}
+        for path in expected:
+            role = "MATERIAL" if path in dict(M.H10_STAGE_B2_ADDITIONS) else "OTHER_SELECTED"
+            self.assertEqual(roles[path], role)
+            change = self.classify(self.content_change(path))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, role]]))
+        for path in ("src/store_file.cpp", "src/windows/fixed_carrier_output_transfer.hpp"):
             change = self.classify(self.content_change(path))
             self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "MATERIAL"]]))
 

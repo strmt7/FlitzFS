@@ -1,0 +1,820 @@
+// License scope: only copyrightable newly authored original expression owned
+// by Efstratios Mitridis in this file is designated under
+// LICENSES/Flitz-Noncommercial-1.0.txt. Existing or derived material, standard
+// interfaces, dependencies, data, historical grants and combined products
+// remain under their independently applicable terms. No title, distribution
+// or commercial release approval is asserted.
+// Private H10 B2: one same-privilege hosted worker, one stock synthetic seed,
+// one compressed backing object transfer, one actual local R guest mutation,
+// explicit retirement, independent cold and free raw export. Never a normal
+// GUI/CLI/provider activation, owner disk, retail distribution or rights gate.
+#include "windows/fixed_carrier_dokan.hpp"
+#include <objbase.h>
+#include <initguid.h>
+#include <virtdisk.h>
+#undef INITGUID
+#include <guiddef.h>
+#include <winioctl.h>
+#include "h10_transfer_stage_b2_backing.hpp"
+#include "h10_transfer_stage_b2_trace_controls.hpp"
+#include <iostream>
+
+namespace {
+using namespace flitzfs;
+using namespace flitzfs::detail;
+namespace a=h10_a;
+namespace b=h10_b1;
+namespace c=h10_b2;
+namespace w=worker_transport;
+namespace fs=std::filesystem;
+constexpr int hold=78;
+constexpr std::wstring_view parent_role=L"--h10-stage-b2";
+constexpr std::wstring_view child_role=L"--h10-stage-b2-child";
+constexpr std::wstring_view controls_role=L"--h10-stage-b2-controls";
+constexpr std::wstring_view stock_role=L"--h10-b2-stock-guest-id";
+const char* parent_phase="host";
+enum class ChildCut:unsigned {
+  context=1,handles,image,hello,authority,adopt,provider,namespace_ready,attach,bind,letter,
+  guest_initial,ready,stop,guest_final,remove,detach,drain,seal,trace,output_retire,terminal,close
+};
+ChildCut child_cut=ChildCut::context;
+int child_hold()noexcept{return static_cast<int>(80U+static_cast<unsigned>(child_cut));}
+bool host(){
+#if defined(_M_ARM64) && !defined(_M_X64) && !defined(_M_ARM64EC)
+  constexpr auto arch=L"ARM64";
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml@refs/heads/main";
+#elif defined(_M_X64) && !defined(_M_ARM64) && !defined(_M_ARM64EC)
+  constexpr auto arch=L"X64";
+  constexpr auto workflow=L"strmt7/FlitzFS/.github/workflows/p0-h10-local-bridge-stage-b2-x64.yml@refs/heads/main";
+#else
+#error Stage B2 requires native Windows x64 or ARM64, not ARM64EC
+#endif
+  const auto head=a::environment(L"FLITZ_EXPECTED_HEAD");
+  const auto equal=[](const wchar_t* name,std::wstring_view value){
+    const auto actual=a::environment(name);return actual&&*actual==value;
+  };
+  return head&&head->size()==40&&std::ranges::all_of(*head,[](wchar_t x){
+      return (x>=L'0'&&x<=L'9')||(x>=L'a'&&x<=L'f');})&&
+    equal(L"GITHUB_ACTIONS",L"true")&&equal(L"GITHUB_REPOSITORY",L"strmt7/FlitzFS")&&
+    equal(L"GITHUB_REF",L"refs/heads/main")&&equal(L"GITHUB_EVENT_NAME",L"push")&&
+    equal(L"GITHUB_ACTOR",L"strmt7")&&equal(L"GITHUB_TRIGGERING_ACTOR",L"strmt7")&&
+    equal(L"GITHUB_SHA",*head)&&equal(L"GITHUB_WORKFLOW_SHA",*head)&&equal(L"GITHUB_WORKFLOW_REF",workflow)&&
+    equal(L"GITHUB_RUN_ATTEMPT",L"1")&&equal(L"RUNNER_ENVIRONMENT",L"github-hosted")&&
+    equal(L"RUNNER_OS",L"Windows")&&equal(L"RUNNER_ARCH",arch)&&
+    equal(L"FLITZ_PUBLIC_REPO",L"false")&&equal(L"FLITZ_P0_SUITE",L"b2")&&sizeof(void*)==8;
+}
+bool fixed_stage(const fs::path& stage,const fs::path& root) {
+#if defined(_M_ARM64)
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-b2-arm64-";
+#else
+  constexpr std::wstring_view prefix=L"flitz-p0-h10-b2-x64-";
+#endif
+  const auto leaf=stage.filename().native();
+  return a::ordinary_local(root)&&a::ordinary_local(stage)&&stage.parent_path()==root&&
+      leaf.starts_with(prefix)&&leaf.size()==prefix.size()+32&&
+      std::ranges::all_of(std::wstring_view(leaf).substr(prefix.size()),[](wchar_t x){
+          return (x>=L'0'&&x<=L'9')||(x>=L'a'&&x<=L'f');});
+}
+bool fixed_paths(const c::Envelope& admission,const fs::path& root) {
+  const fs::path stage(admission.stage_path),backing(admission.backing_path);
+  return fixed_stage(stage,root)&&a::ordinary_local(backing)&&backing==stage/L"backing.bin";
+}
+bool live_peer(HANDLE h,w::Birth expected)noexcept {
+  return w::wait_exact(h,0,WAIT_TIMEOUT)&&w::process_birth(h)==std::optional<w::Birth>{expected};
+}
+template<std::size_t N> std::string hex(const std::array<std::byte,N>& bytes){
+  constexpr std::string_view chars="0123456789abcdef";
+  std::string s;for(auto v:bytes){const auto n=std::to_integer<unsigned>(v);s+=chars[n>>4U];s+=chars[n&15U];}
+  return s;
+}
+template<std::size_t N> std::optional<std::array<std::byte,N>> parse_hex(std::wstring_view s)noexcept {
+  if(s.size()!=2*N)return {};
+  std::array<std::byte,N> out{};
+  const auto digit=[](wchar_t v)->unsigned {
+    if(v>=L'0'&&v<=L'9')return static_cast<unsigned>(v-L'0');
+    if(v>=L'a'&&v<=L'f')return static_cast<unsigned>(v-L'a')+10;
+    return 16;
+  };
+  for(std::size_t i=0;i<N;++i){
+    const auto hi=digit(s[2*i]),lo=digit(s[2*i+1]);
+    if(hi>15||lo>15)return {};
+    out[i]=static_cast<std::byte>((hi<<4U)|lo);
+  }
+  return out;
+}
+std::optional<std::uint64_t> decimal(std::wstring_view s)noexcept {
+  if(s.empty()||s.size()>12||s.front()==L'0')return {};
+  std::uint64_t out=0;
+  for(auto x:s){if(x<L'0'||x>L'9')return {};out=10*out+static_cast<unsigned>(x-L'0');}
+  return out;
+}
+std::optional<a::Id> parse_guid(std::wstring_view text) {
+  if(text.size()!=38||text.front()!=L'{'||text.back()!=L'}')return {};
+  GUID value{};const std::wstring copy(text);
+  if(CLSIDFromString(copy.c_str(),&value)!=S_OK)return {};
+  const auto result=c::pack_guid(value);
+  return w::nonzero(result)?std::optional<a::Id>{result}:std::nullopt;
+}
+std::optional<a::Id> parse_volume(std::wstring_view path) {
+  if(path.size()!=49||!path.starts_with(L"\\\\?\\Volume{")||!path.ends_with(L"}\\"))return {};
+  const auto result=parse_guid(path.substr(10,38));
+  const auto canonical=result?c::volume_path(*result):std::nullopt;
+  return canonical&&a::ordinal(*canonical,path)?result:std::nullopt;
+}
+std::array<std::byte,24> encode_guest(const a::Identity& id)noexcept {
+  std::array<std::byte,24> q{};a::write_le(q,0,8,id.volume);a::copy_bytes(q,8,id.id);return q;
+}
+std::optional<a::Identity> parse_guest(std::wstring_view text)noexcept {
+  const auto bytes=parse_hex<24>(text);
+  if(!bytes)return {};
+  a::Identity id{a::read_le(*bytes,0,8),a::bytes_at<16>(*bytes,8)};
+  return id.valid()?std::optional<a::Identity>{id}:std::nullopt;
+}
+bool sharing_refused(const fs::path& path)noexcept {
+  SetLastError(ERROR_SUCCESS);
+  const auto h=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+                    FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+  if(h==INVALID_HANDLE_VALUE)return GetLastError()==ERROR_SHARING_VIOLATION;
+  a::ExplicitHandle unexpected;
+  if(unexpected.take(h))(void)unexpected.close();
+  return false;
+}
+int stock(int argc,wchar_t** argv){
+  parent_phase="stock-id-probe";
+  if(argc!=7||std::wstring_view(argv[1])!=stock_role||!host())return hold;
+  c::Deadline limit;
+  const auto root_path=a::environment(L"RUNNER_TEMP");
+  const fs::path path(argv[2]);
+  const auto volume=parse_volume(argv[3]);
+  const auto disk=decimal(argv[4]),offset=decimal(argv[5]),length=decimal(argv[6]);
+  if(!root_path||!fixed_stage(path,fs::path(*root_path))||!volume||!disk||!*disk||
+      *disk>(std::numeric_limits<DWORD>::max)()||!offset||!length||
+      *offset>=c::image_data||*offset%512||!*length||*length%512||*length>c::image_data-*offset)return hold;
+  a::Directory root,stage;
+  if(!root.open(fs::path(*root_path))||!stage.open(path)||!root.repeat()||!stage.repeat()||
+      !c::guest_model_sha(false)||!limit.live())return hold;
+  const auto exact=c::volume_path(*volume);
+  if(!exact)return hold;
+  // Only the already bound synthetic stock volume, no raw-device open,
+  // format, roaming search, attach, policy adjustment or alternate path.
+  wait_fixed_vhd_ntfs({*exact,static_cast<DWORD>(*disk),*offset,*length,c::image_data,L"FLITZP0"});
+  const auto proof=c::guest(*exact,false,false,false,nullptr,limit);
+  if(!proof||proof->reads!=18||proof->writes||proof->flushes||!stage.repeat()||!root.repeat()||
+      !stage.close()||!root.close())return hold;
+  std::cout<<"FLITZ_H10_B2_STOCK_GUEST state=PASS synthetic_identity="<<hex(encode_guest(proof->identity))<<
+    " bytes="<<c::guest_bytes<<" sha256="<<hex(c::guest_initial_sha)<<" read_calls=18 closed=YES"<<std::endl;
+  return 0;
+}
+std::vector<c::Operation> operations(const FixedCarrierLocalBridge& bridge) {
+  const auto source=bridge.trace();std::vector<c::Operation> out;
+  if(source.empty()||source.size()>c::trace_limit)throw std::runtime_error("B2 actual trace count");
+  out.reserve(source.size());
+  for(const auto& row:source){
+    if(row.offset<0)throw std::runtime_error("B2 negative trace range");
+    out.push_back({row.operation,row.flags,static_cast<std::uint32_t>(row.status),row.requested,
+        row.transferred,static_cast<std::uint64_t>(row.offset),row.sequence,row.generation});
+  }
+  return out;
+}
+bool prefix(const std::vector<c::Operation>& prior,const std::vector<c::Operation>& all)noexcept {
+  return prior.size()<=all.size()&&std::equal(prior.begin(),prior.end(),all.begin(),
+    [](const c::Operation& x,const c::Operation& y){
+      return x.op==y.op&&x.flags==y.flags&&x.status==y.status&&x.requested==y.requested&&
+        x.transferred==y.transferred&&x.offset==y.offset&&x.sequence==y.sequence&&x.generation==y.generation;
+    });
+}
+std::uint64_t named(const std::vector<c::Operation>& rows)noexcept {
+  return static_cast<std::uint64_t>(std::ranges::count_if(rows,[](const c::Operation& row){
+    return row.op=='F'&&!row.status;
+  }));
+}
+struct ChildOwner {
+  FixedCarrierOutputTransfer output;
+  std::unique_ptr<FixedCarrierLocalBridge> bridge;
+  // No release of an uncertain carrier/session/provider on failure. The
+  // separately scoped synthetic process may naturally end without a success
+  // receipt; this does not certify persistent custody after process exit.
+  ~ChildOwner(){if(bridge&&!fixed_carrier_local_sealed(bridge->state()))(void)bridge.release();}
+};
+int child(int argc,wchar_t** argv) {
+  child_cut=ChildCut::context;
+  if(argc!=11||std::wstring_view(argv[1])!=child_role||!host())return child_hold();
+  c::Deadline deadline;
+  child_cut=ChildCut::handles;
+  std::array<HANDLE,9> handles{};
+  for(std::size_t i=0;i<handles.size();++i){
+    const auto parsed=w::parse_handle(argv[2+i]);
+    if(!parsed||!w::flag_exact(*parsed,true))return child_hold();
+    handles[i]=*parsed;
+  }
+  if(!c::inherited_shape(handles))return child_hold();
+  std::array<w::Handle,7> ipc{};
+  for(std::size_t i=0;i<ipc.size();++i){
+    ipc[i]=w::Handle(handles[i]);
+    if(!SetHandleInformation(handles[i],HANDLE_FLAG_INHERIT,0)||!w::flag_exact(handles[i],false))return child_hold();
+  }
+  w::Handle trace_handle(handles[8]);
+  if(!SetHandleInformation(trace_handle.get(),HANDLE_FLAG_INHERIT,0)||!w::flag_exact(trace_handle.get(),false))return child_hold();
+  child_cut=ChildCut::image;
+  c::HeldExecutable image;c::PageView commands,receipts;c::TraceView trace;
+  const auto supervisor=w::process_birth(ipc[6].get()),worker=w::process_birth(GetCurrentProcess());
+  if(!supervisor||!worker||*supervisor==*worker||!image.open()||!image.child_image(ipc[6].get())||
+      !live_peer(ipc[6].get(),*supervisor)||!commands.map(ipc[0].get(),FILE_MAP_READ)||
+      !receipts.map(ipc[1].get(),FILE_MAP_WRITE)||w::nonzero(receipts.snapshot())||
+      !trace.map(trace_handle.get(),FILE_MAP_WRITE)||!trace.empty()||!trace_handle.close())return child_hold();
+  child_cut=ChildCut::hello;
+  if(!deadline.live()||!w::wait_exact(ipc[2].get(),deadline.left(),WAIT_OBJECT_0)||!deadline.live()||
+      !live_peer(ipc[6].get(),*supervisor))return child_hold();
+  const auto command_page=commands.snapshot();
+  const auto authority=a::bytes_at<sizeof(c::Packet)>(command_page,a::side_at);
+  const auto admitted=c::decode(authority);
+  child_cut=ChildCut::authority;
+  if(!admitted||admitted->role!=c::Role::authority||admitted->peer!=*supervisor||
+      !a::page_exact(command_page,c::hello(*admitted,authority),w::Frame{},authority))return child_hold();
+  const auto temp=a::environment(L"RUNNER_TEMP"),volume=c::volume_path(admitted->volume);
+  if(!temp||!volume||!fixed_paths(*admitted,fs::path(*temp)))return child_hold();
+  a::Directory stage;ChildOwner ownership;
+  auto inherited=handles[7];handles[7]=INVALID_HANDLE_VALUE;
+  child_cut=ChildCut::adopt;
+  if(!stage.open(fs::path(admitted->stage_path))||!b::identity_match(stage.id(),admitted->seal.file.parent)||
+      !stage.repeat()||!SetHandleInformation(inherited,HANDLE_FLAG_INHERIT,0)||!w::flag_exact(inherited,false)||
+      !ownership.output.adopt(inherited,fs::path(admitted->backing_path),admitted->seal)||
+      inherited!=INVALID_HANDLE_VALUE||ownership.output.state()!=TransferOutputState::active||
+      !stage.repeat()||!image.repeat()||!live_peer(ipc[6].get(),*supervisor)||!deadline.live())return child_hold();
+  auto provider=ownership.output.active_provider();
+  if(!provider||ownership.output.active_provider())return child_hold();
+  auto observed=std::make_shared<c::ObservedBacking>(std::move(provider));
+  if(provider)return child_hold();
+  child_cut=ChildCut::provider;
+  if(!c::stock_dokan())return child_hold();
+  const auto start_privilege=fixed_carrier_manage_volume_privilege();
+  if(!start_privilege.observed)return child_hold(); // query only; no privilege adjustment
+  ownership.bridge=std::make_unique<FixedCarrierLocalBridge>(observed,admitted->seal.checkpoint.accepted,
+      c::limits,c::encoding,stage.path()/L"mount-rw",FixedCarrierLocalRole::rw);
+  auto& bridge=*ownership.bridge;
+  bridge.start_provider();
+  if(!deadline.live())return child_hold();
+  child_cut=ChildCut::namespace_ready;
+  bridge.prepare_namespace([](const FixedCarrierLocalVolumeObservation&){},[](const FixedCarrierLocalReadyObservation&){});
+  if(!deadline.live())return child_hold();
+  child_cut=ChildCut::attach;
+  FixedCarrierLocalLowerObservation lower{};
+  bridge.attach_native({c::unpack_guid(admitted->disk),c::image_data,512},nullptr,
+                       [&](const FixedCarrierLocalLowerObservation& value){lower=value;});
+  if(!lower.admitted||!lower.handle_retired||!lower.role_flags_exact||lower.drive!=DRIVE_FIXED||
+     !deadline.live())return child_hold();
+  child_cut=ChildCut::bind;
+  bridge.bind_native(*volume,admitted->partition_at,admitted->partition_bytes,L"FLITZP0");
+  if(!deadline.live())return child_hold();
+  child_cut=ChildCut::letter;
+  unsigned letter_pass=0;
+  bridge.assign_fixture_letter([&](const FixedCarrierLocalLetterObservation& v){if(v.exact)++letter_pass;});
+  if(letter_pass!=2||!bridge.fixture_letter_exact()||!deadline.live())return child_hold();
+  child_cut=ChildCut::guest_initial;
+  const auto before=c::guest(*volume,false,false,false,&admitted->guest,deadline);
+  if(!before||before->reads!=18||before->writes||before->flushes||!bridge.fixture_letter_exact())return child_hold();
+  const auto ready_prefix=operations(bridge);const auto lower_before=observed->successful();
+  const auto ready=c::ready(*admitted,authority,*worker);
+  child_cut=ChildCut::ready;
+  if(!w::nonzero(ready)||!trace.empty()||!stage.repeat()||!live_peer(ipc[6].get(),*supervisor)||
+      !receipts.publish(0,ready)||!SetEvent(ipc[3].get())||!deadline.live())return child_hold();
+  child_cut=ChildCut::stop;
+  const auto stop=c::stop(*admitted,authority);
+  if(!w::nonzero(stop)||!w::wait_exact(ipc[4].get(),deadline.left(),WAIT_OBJECT_0)||!deadline.live()||
+      !live_peer(ipc[6].get(),*supervisor)||
+      !a::page_exact(commands.snapshot(),c::hello(*admitted,authority),stop,authority)||
+      !stage.repeat()||!bridge.fixture_letter_exact())return child_hold();
+  const auto stop_prefix=operations(bridge);const auto lower_after=observed->successful();
+  if(!prefix(ready_prefix,stop_prefix)||ready_prefix.size()>=stop_prefix.size()||
+      named(ready_prefix)>=named(stop_prefix)||lower_before>=lower_after)return child_hold();
+  child_cut=ChildCut::guest_final;
+  const auto after=c::guest(*volume,false,false,true,&admitted->guest,deadline);
+  if(!after||after->reads!=18||after->writes||after->flushes||!bridge.fixture_letter_exact())return child_hold();
+  child_cut=ChildCut::remove;
+  bridge.remove_fixture_letter([&](const FixedCarrierLocalLetterObservation& v){if(v.exact)++letter_pass;});
+  if(letter_pass!=4||!deadline.live())return child_hold();
+  child_cut=ChildCut::detach;
+  bridge.detach_native();
+  if(bridge.state()!=FixedCarrierLocalState::native_retired||!deadline.live())return child_hold();
+  child_cut=ChildCut::drain;
+  unsigned drain_pass=0;
+  bridge.retire_provider([&](const FixedCarrierLocalDrainObservation& v){
+    if(std::string_view(v.result)=="PASS"&&v.snapshot.state==DokanFixedCarrier::DrainState::complete&&
+       !v.snapshot.active&&!v.snapshot.cleaned&&
+       v.snapshot.cleanup==v.snapshot.close&&!v.snapshot.fault)++drain_pass;
+  });
+  if(drain_pass!=1||bridge.state()!=FixedCarrierLocalState::provider_retired||!deadline.live())return child_hold();
+  child_cut=ChildCut::seal;
+  const auto closed=bridge.seal_healthy();
+  if(bridge.state()!=FixedCarrierLocalState::healthy_sealed||bridge.fenced()||bridge.active_contexts()||
+      closed.transferred||!deadline.live())return child_hold();
+  const auto all=operations(bridge);const auto counters=bridge.counters();
+  if(!prefix(ready_prefix,all)||!prefix(stop_prefix,all)||!counters.mounted||!counters.unmounted||
+      counters.lifecycle_fault||counters.failed_flush||counters.cleanup!=counters.close||observed->refused())
+    return child_hold();
+  std::vector<c::Audit> audit;audit.reserve(c::audit_limit);
+  const auto census=bridge.observe_open_audit([&](std::size_t index,const DokanFixedCarrier::OpenTrace& v){
+    if(index!=audit.size()||audit.size()>=c::audit_limit)throw std::runtime_error("B2 actual audit range");
+    c::Audit row{};
+    row.value={v.kind,v.access,v.mapped,v.options,v.share,v.disposition,v.flags,
+      static_cast<std::uint32_t>(v.requestor),static_cast<std::uint32_t>(v.reason),static_cast<std::uint32_t>(v.status)};
+    row.mapped_valid=v.mapped_valid;audit.push_back(row);
+  });
+  if(census.limit||census.complete!=census.reserved||census.complete!=audit.size())return child_hold();
+  const auto last_privilege=fixed_carrier_manage_volume_privilege();
+  if(!last_privilege.observed||last_privilege.present!=start_privilege.present||
+      last_privilege.enabled!=start_privilege.enabled)return child_hold();
+  const auto& original=admitted->seal.checkpoint.accepted;
+  c::TraceMeta meta{};
+  meta.attempt=admitted->attempt;meta.initial_sequence=original.sequence;meta.initial_generation=original.generation;
+  meta.final_sequence=closed.sequence;meta.final_generation=closed.generation;
+  meta.reads=counters.reads;meta.writes=counters.writes;meta.written=counters.written;
+  meta.named=counters.named_flush;meta.committed=counters.committed_flush;meta.failed=counters.failed_flush;
+  meta.cleanup=counters.cleanup;meta.close=counters.close;
+  meta.lower_success=observed->successful();meta.lower_refused=observed->refused();
+  meta.named_before=named(ready_prefix);meta.named_after=named(stop_prefix);
+  meta.lower_before=lower_before;meta.lower_after=lower_after;meta.active=0;meta.cleaned=0;
+  meta.ready_rows=static_cast<std::uint32_t>(ready_prefix.size());meta.stop_rows=static_cast<std::uint32_t>(stop_prefix.size());
+  // Parent STOP is published only after the parent has verified and closed
+  // its known exact guest operation, and worker independently checks the
+  // intended guest bytes via the held exact GUID route before removal.
+  meta.phases=c::phase_mask;meta.authority=c::digest(authority);
+  const c::TraceExpected wanted{meta.attempt,meta.initial_sequence,meta.initial_generation,
+      meta.final_sequence,meta.final_generation,meta.authority};
+  child_cut=ChildCut::trace;
+  std::vector<std::byte> page(c::trace_section_bytes);
+  std::vector<c::Interval> scratch(c::trace_limit);
+  const auto checked=c::encode_trace(page,meta,all,audit,wanted,scratch);
+  if(!checked||!deadline.live())return child_hold();
+  auto final=original;final.sequence=closed.sequence;final.generation=closed.generation;
+  // Sealed bridge has retired its native, callback, parent and carrier
+  // authority. Destroy it and the sole issued wrapper before Output checks
+  // that the remaining underlying strong owner is its one transfer control.
+  ownership.bridge.reset();observed.reset();DokanShutdown();
+  child_cut=ChildCut::output_retire;
+  TransferObservedOutputSeal sealed{};
+  const TransferObservedRetirement observed_final{final,closed,checked->digest,c::capacity,checked->nonempty_writes};
+  if(!deadline.live()||!stage.repeat()||
+      !ownership.output.retire_observed_after_bridge(observed_final,sealed)||
+      ownership.output.state()!=TransferOutputState::retired||sealed.trace_digest!=checked->digest||
+      !sealed.observed.backing_closed||!sealed.observed.parent_closed||
+      !stage.repeat()||!image.repeat()||!live_peer(ipc[6].get(),*supervisor)||!deadline.live()||!stage.close())
+    return child_hold();
+  auto report=*admitted;report.role=c::Role::terminal;report.peer=*worker;report.seal=sealed.observed;
+  report.initial_authority=c::digest(authority);report.trace=checked->digest;report.trace_writes=checked->nonempty_writes;
+  report.phases=meta.phases;
+  const auto reply=c::encode(report);
+  child_cut=ChildCut::terminal;
+  if(!reply||!c::final_matches(report,*admitted,authority,*worker,*checked)||!trace.publish(page)||!trace.close())
+    return child_hold();
+  const auto terminal=c::terminal(*admitted,*reply,*worker);
+  if(!w::nonzero(terminal)||!receipts.side(*reply)||!receipts.publish(1,terminal)||
+      !SetEvent(ipc[5].get())||!deadline.live()||!commands.close()||!receipts.close())return child_hold();
+  child_cut=ChildCut::close;
+  for(auto& h:ipc)if(!h.close())return child_hold();
+  return image.close()?0:child_hold();
+}
+
+struct ColdNativeOwner {
+  std::unique_ptr<FixedVhdConnection> connection;
+  ~ColdNativeOwner(){
+    if(connection&&connection->state()!=FixedVhdState::retired)(void)connection.release();
+  }
+};
+struct ExportProof {
+  a::Stamp file{};
+  std::uint64_t writes=0,native_writes=0,raw_pieces=0,guest_reads=0;
+};
+std::optional<ExportProof> recovery_export(const std::shared_ptr<c::HeldRead>& seed,
+    const std::shared_ptr<c::HeldRead>& cold,a::Directory& stage,const c::Envelope& observed,
+    const c::ColdComparison& compared,const std::wstring& volume,const c::Deadline& limit) {
+  const auto dir=stage.path()/L"cold-export";
+  const auto path=dir/L"carrier.vhd";
+  if(!a::ordinary_local(dir)||!a::ordinary_local(path)||!stage.repeat()||!a::absent(dir)||
+      !CreateDirectoryW(dir.c_str(),nullptr)||!stage.repeat()||!a::absent(path)||!limit.live())return {};
+  a::Directory parent;if(!parent.open(dir)||!parent.repeat())return {};
+  auto target=std::make_shared<c::RawTarget>();
+  if(!target->create(path,parent,limit)||target->identity()==cold->admitted().file||
+      target->identity()==seed->admitted().file||
+      parent.id().volume!=cold->admitted().file.volume||
+      target->identity().volume!=cold->admitted().file.volume)return {};
+  const auto src=c::backing_token(cold->admitted().file),dst=c::backing_token(target->identity());
+  const auto source_owner=c::owner_token(src),target_owner=c::owner_token(dst);
+  if(!w::nonzero(src)||!w::nonzero(dst)||src==dst||!w::nonzero(source_owner)||
+      !w::nonzero(target_owner)||source_owner==target_owner||
+      !seed->repeat()||!cold->repeat()||!parent.repeat())return {};
+  const auto& accepted=observed.seal.checkpoint.accepted;
+  const FixedCarrierSeedExportAuthority authority{source_owner,target_owner,src,dst,cold->extent(),
+      cold->content_revision(),c::logical_extent,compared.logical};
+  ExportProof proof{};
+  std::shared_ptr<c::HeldRead> target_cold;
+  {
+    FixedFileCarrier::SeedExport export_once(cold,accepted,authority,c::export_limits);
+    export_once.stage(target);
+    if(export_once.state()!=FixedCarrierSeedExportState::pending_cold||
+       export_once.failure()!=FixedCarrierSeedExportFailure::none||target.use_count()!=1||
+       !parent.repeat()||!cold->repeat()||!seed->repeat())return {};
+    proof.writes=target->writes();proof.native_writes=target->native_writes();
+    if(proof.writes!=65||proof.native_writes!=1025||!target->close(proof.file))return {};
+    target.reset(); // known native close, sole writer strong owner expired
+    target_cold=std::make_shared<c::HeldRead>();
+    if(!target_cold->open(path,parent,limit,nullptr,&proof.file)||
+       c::backing_token(target_cold->admitted().file)!=dst||!target_cold->repeat())return {};
+    export_once.verify_cold(target_cold,target_owner,dst,target_cold->content_revision(),true);
+    if(export_once.state()!=FixedCarrierSeedExportState::verified||
+       export_once.failure()!=FixedCarrierSeedExportFailure::none)return {};
+    const auto receipt=export_once.take_verified();
+    if(!receipt||export_once.take_verified()||receipt->accepted.image!=accepted.image||
+       receipt->accepted.inode!=accepted.inode||receipt->accepted.sequence!=accepted.sequence||
+       receipt->accepted.generation!=accepted.generation||receipt->accepted.data_bytes!=accepted.data_bytes||
+       receipt->accepted.trailer!=accepted.trailer||receipt->source_backing_digest!=compared.raw||
+       receipt->target_extent!=c::logical_extent||receipt->cold_revision!=1||
+       receipt->authority.source_owner!=source_owner||receipt->authority.target_owner!=target_owner||
+       receipt->authority.source_backing!=src||receipt->authority.target_backing!=dst||
+       receipt->authority.source_extent!=cold->extent()||receipt->authority.source_revision!=1||
+       receipt->authority.target_capacity!=c::logical_extent||receipt->authority.logical_digest!=compared.logical)
+      return {};
+  }
+  if(!target_cold||target_cold.use_count()!=1||!seed->repeat()||!cold->repeat()||!parent.repeat())return {};
+  const auto pre=c::observe_whole(target_cold,true);
+  if(!pre||pre->raw_blake3!=compared.logical||pre->sha256!=compared.sha256||
+      pre->footer!=accepted.trailer||!target_cold->close()||!c::fixed_letter_absent()||!limit.live())return {};
+  proof.raw_pieces=pre->pieces;target_cold.reset();
+  // Independently cold verified ordinary raw copy only. Neither original
+  // seed nor compressed backing is attached or selected. One read-only
+  // stock API connection, no drive-letter assignment and no fallback.
+  parent_phase="read-only-export-native-open";
+  ColdNativeOwner native;
+  native.connection=std::make_unique<FixedVhdConnection>(path,FixedVhdRole::carrier,
+      FixedVhdGeometry{c::unpack_guid(observed.disk),c::image_data,512},true);
+  native.connection->open();native.connection->attach();
+  if(native.connection->state()!=FixedVhdState::attached||!limit.live())return {};
+  native.connection->bind_ntfs(volume,observed.partition_at,observed.partition_bytes,L"FLITZP0");
+  if(native.connection->state()!=FixedVhdState::attached||!c::fixed_letter_absent()||!limit.live())return {};
+  parent_phase="read-only-export-guest";
+  const auto proof_guest=c::guest(volume,false,false,true,&observed.guest,limit);
+  if(!proof_guest||proof_guest->reads!=18||proof_guest->writes||proof_guest->flushes)return {};
+  proof.guest_reads=proof_guest->reads;
+  parent_phase="read-only-export-retire";
+  native.connection->detach();
+  if(native.connection->state()!=FixedVhdState::retired||!limit.live())return {};
+  native.connection.reset();
+  // A new read-only held raw object after known read-only VHD detach;
+  // repeat complete bytes, not just unchanged metadata before attachment.
+  auto check=std::make_shared<c::HeldRead>();
+  if(!check->open(path,parent,limit,nullptr,&proof.file))return {};
+  const auto post=c::observe_whole(check,true);
+  if(!post||post->raw_blake3!=pre->raw_blake3||post->sha256!=pre->sha256||
+      post->footer!=pre->footer||post->pieces!=pre->pieces||!check->close()||
+      !parent.repeat()||!parent.close()||!stage.repeat()||!seed->repeat()||!cold->repeat()||
+      !c::fixed_letter_absent())return {};
+  return proof;
+}
+int parent(int argc,wchar_t** argv) {
+  if(argc!=8||!host())return hold;
+  parent_phase="stage-admission";
+  // A separate cooperative preparation/cold deadline is allowed; the
+  // resident worker has one absolute lifecycle deadline, never reset at
+  // READY, STOP or a failed observation.
+  c::Deadline preparation;
+  const auto temp=a::environment(L"RUNNER_TEMP"),seed_hex=a::environment(L"FLITZ_H2_SEED_SHA256");
+  if(!temp||!seed_hex)return hold;
+  const auto seed_sha=parse_hex<32>(*seed_hex);
+  const auto volume_id=parse_volume(argv[3]),disk=parse_guid(argv[4]);
+  const auto offset=decimal(argv[5]),length=decimal(argv[6]);
+  const auto guest=parse_guest(argv[7]);
+  const fs::path path(argv[2]),backing_path=path/L"backing.bin",seed_path=path/L"authored-empty-fixed.vhd";
+  if(!seed_sha||!w::nonzero(*seed_sha)||!volume_id||!disk||!offset||!length||!*offset||
+      *offset%512||*offset>=c::image_data||!*length||*length%512||*length>c::image_data-*offset||
+      !guest||!fixed_stage(path,fs::path(*temp))||!a::ordinary_local(backing_path)||
+      !a::ordinary_local(seed_path))return hold;
+  const auto volume=c::volume_path(*volume_id);
+  if(!volume)return hold;
+  a::Directory root,stage;
+  c::HeldExecutable image;
+  w::Attempt attempt{};
+  const auto self=w::process_birth(GetCurrentProcess());
+  if(!self||!w::exact_random(attempt)||!root.open(fs::path(*temp))||!stage.open(path)||
+      !root.repeat()||!stage.repeat()||!image.open()||!a::absent(backing_path)||
+      !a::absent(path/L"mount-rw")||!a::absent(path/L"cold-export")||!preparation.live())return hold;
+  parent_phase="maintained-stock-seed";
+  // Stock producer already detached the exact authorised fixed VHD. Hold
+  // that same read-only ordinary share0 source throughout preparation,
+  // transfer and independent cold/export. Distinct from the worker image.
+  // Source lifetime has an absolute fixture-wide separate cooperative cap.
+  c::Deadline source_limit(3*c::stage_ms);
+  auto source=std::make_shared<c::HeldRead>();
+  if(!source->open(seed_path,stage,source_limit)||source->extent()!=c::logical_extent)return hold;
+  const auto initial_seed=c::observe_whole(source,true);
+  if(!initial_seed||initial_seed->sha256!=*seed_sha||initial_seed->pieces!=65||
+      !c::guest_model_sha(false)||!c::guest_model_sha(true))return hold;
+  const auto source_id=c::owner_token(c::backing_token(source->admitted().file));
+  StoreIdentity target_id=attempt;
+  if(!w::nonzero(source_id)||source_id==target_id)return hold;
+  const auto destination=volume_file_destination(backing_path);
+  if(destination.available_growth<c::capacity||destination.geometry.maximum_extent<c::capacity||
+      !stage.repeat()||!source->repeat())return hold;
+  auto output=new_volume_file(backing_path,b::contract,c::capacity,destination.volume_root);
+  const FixedCarrierSeedBinding seed{source_id,source->content_revision(),c::image_data,
+      initial_seed->footer,initial_seed->raw_blake3};
+  const auto prior_calls=source->calls();
+  const auto admitted=FixedFileCarrier::provision_verified_seed(source,output,seed,target_id,c::limits,c::encoding);
+  if(source->calls()-prior_calls!=195||source->content_revision()!=1||admitted.seed_digest!=initial_seed->raw_blake3||
+      admitted.accepted.image!=target_id||admitted.accepted.data_bytes!=c::image_data||
+      admitted.accepted.trailer!=initial_seed->footer||output.use_count()!=1||!source->repeat()||
+      !stage.repeat()||!root.repeat()||!preparation.live())return hold;
+  parent_phase="exact-output-extract";
+  FixedCarrierOutputTransfer transfer_owner;
+  HANDLE extracted=INVALID_HANDLE_VALUE;
+  TransferOutputSeal initial{};
+  const TransferCheckpoint checkpoint{admitted.accepted,initial_seed->raw_blake3,c::capacity};
+  if(!transfer_owner.extract(output,backing_path,checkpoint,extracted,initial)||output||
+      transfer_owner.state()!=TransferOutputState::transferred||extracted==INVALID_HANDLE_VALUE||
+      !w::flag_exact(extracted,false)||!initial.parent_closed||initial.backing_closed||
+      !b::identity_match(stage.id(),initial.file.parent)||!stage.repeat()||!root.repeat())return hold;
+  a::ExplicitHandle local;a::Stamp before{};
+  if(!local.take(extracted)||!a::ordinary_stamp(local.get(),backing_path,before)||
+      !b::same_preclose(before,initial.file,true)||!sharing_refused(backing_path)||
+      before.file==source->admitted().file||before.file.volume!=source->admitted().file.volume)return hold;
+  extracted=INVALID_HANDLE_VALUE;
+  c::Envelope authority_value{};
+  authority_value.attempt=attempt;authority_value.peer=*self;authority_value.seal=initial;
+  authority_value.backing_path=backing_path.native();authority_value.stage_path=path.native();
+  authority_value.disk=*disk;authority_value.partition_at=*offset;authority_value.partition_bytes=*length;
+  authority_value.volume=*volume_id;authority_value.guest=*guest;
+  authority_value.guest_before=c::guest_initial_sha;authority_value.guest_after=c::guest_final_sha;
+  authority_value.seed_sha=*seed_sha;
+  const auto authority=c::encode(authority_value);
+  if(!authority||!fixed_paths(authority_value,root.path())||!preparation.live())return hold;
+  parent_phase="exact-child-admission";
+  c::PageView commands,receipts;c::TraceView trace;
+  std::array<w::Handle,7> inherited_ipc{};w::Handle trace_child;
+  w::Handle begin,ready_event,stop_event,terminal_event;
+  if(!c::section(commands,inherited_ipc[0],FILE_MAP_WRITE,FILE_MAP_READ)||
+      !c::section(receipts,inherited_ipc[1],FILE_MAP_READ,FILE_MAP_WRITE)||
+      !w::make_event(begin,inherited_ipc[2],EVENT_MODIFY_STATE,SYNCHRONIZE)||
+      !w::make_event(ready_event,inherited_ipc[3],SYNCHRONIZE,EVENT_MODIFY_STATE)||
+      !w::make_event(stop_event,inherited_ipc[4],EVENT_MODIFY_STATE,SYNCHRONIZE)||
+      !w::make_event(terminal_event,inherited_ipc[5],SYNCHRONIZE,EVENT_MODIFY_STATE)||
+      !c::trace_section(trace,trace_child))return hold;
+  inherited_ipc[6]=w::duplicate(GetCurrentProcess(),PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,true);
+  a::ExplicitHandle inherited_backing;
+  HANDLE duplicate=nullptr;
+  if(!inherited_ipc[6].valid()||
+      !DuplicateHandle(GetCurrentProcess(),local.get(),GetCurrentProcess(),&duplicate,0,TRUE,DUPLICATE_SAME_ACCESS)||
+      !inherited_backing.take(duplicate)||!w::flag_exact(duplicate,true))return hold;
+  std::array<HANDLE,9> inheritance{};
+  for(std::size_t i=0;i<inherited_ipc.size();++i)inheritance[i]=inherited_ipc[i].get();
+  inheritance[7]=inherited_backing.get();inheritance[8]=trace_child.get();
+  c::Attributes9 attributes;
+  if(!attributes.create(inheritance)||!image.repeat()||!preparation.live())return hold;
+  auto args=L"\""+image.path().native()+L"\" "+std::wstring(child_role);
+  for(auto h:inheritance)args+=L" "+std::to_wstring(reinterpret_cast<std::uintptr_t>(h));
+  if(args.size()>4096)return hold;
+  STARTUPINFOEXW startup{};
+  startup.StartupInfo.cb=static_cast<DWORD>(sizeof(startup));startup.lpAttributeList=attributes.get();
+  PROCESS_INFORMATION process_info{};
+  const auto image_parent=image.path().parent_path();
+  c::Deadline lifecycle;
+  if(!CreateProcessW(image.path().c_str(),args.data(),nullptr,nullptr,TRUE,EXTENDED_STARTUPINFO_PRESENT,
+                      nullptr,image_parent.c_str(),&startup.StartupInfo,&process_info))return hold;
+  w::Handle process(process_info.hProcess),thread(process_info.hThread);
+  if(!process.valid()||!thread.valid()||!thread.close())return hold;
+  const auto worker=w::process_birth(process.get());
+  if(!worker||worker->pid!=process_info.dwProcessId||*worker==*self||
+      !live_peer(process.get(),*worker)||!image.child_image(process.get()))return hold;
+  auto restricted=w::duplicate(process.get(),PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,false);
+  if(!restricted.valid()||w::process_birth(restricted.get())!=worker||!process.close())return hold;
+  process=std::move(restricted);
+  for(auto& h:inherited_ipc)if(!h.close())return hold;
+  if(!trace_child.close())return hold;
+  parent_phase="parent-backing-retirement";
+  if(!local.close()||!inherited_backing.close()||!stage.repeat()||!root.repeat()||
+      !image.repeat()||!source->repeat()||!live_peer(process.get(),*worker)||!lifecycle.live())return hold;
+  parent_phase="hello-ready";
+  const auto hello=c::hello(authority_value,*authority),ready=c::ready(authority_value,*authority,*worker);
+  if(!w::nonzero(hello)||!w::nonzero(ready)||!commands.side(*authority)||
+      !commands.publish(0,hello)||!SetEvent(begin.get())||!lifecycle.live())return hold;
+  const std::array wait_handles{ready_event.get(),process.get()};
+  const auto observed=WaitForMultipleObjects(static_cast<DWORD>(wait_handles.size()),
+      wait_handles.data(),FALSE,lifecycle.left());
+  if(observed==WAIT_OBJECT_0+1){
+    DWORD child_exit=0;
+    if(w::exited_birth(process.get(),*worker,child_exit))
+      std::cout<<"H10_B2_CHILD_HOLD phase=before-ready natural_exit="<<child_exit<<std::endl;
+    return hold;
+  }
+  if(observed!=WAIT_OBJECT_0||!lifecycle.live()||!live_peer(process.get(),*worker)||
+      !w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT)||
+      !a::page_exact(receipts.snapshot(),ready,w::Frame{},c::Packet{})||!trace.empty()||
+      !live_peer(process.get(),*worker)||!w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT))return hold;
+  parent_phase="actual-local-r-guest-write";
+  // Exact existing file via the one held DRIVE_FIXED letter, not a path
+  // fallback. Independently trusted volume/file identity and complete
+  // before/after model; one actual authored patch, one actual flush, and
+  // known guest close before a STOP can be written.
+  const auto changed=c::guest(*volume,true,true,false,&authority_value.guest,lifecycle);
+  if(!changed||changed->reads!=36||changed->writes!=1||changed->flushes!=1||
+      changed->identity!=authority_value.guest||!live_peer(process.get(),*worker)||
+      !w::wait_exact(terminal_event.get(),0,WAIT_TIMEOUT)||
+      !a::page_exact(receipts.snapshot(),ready,w::Frame{},c::Packet{})||!trace.empty()||
+      !source->repeat()||!stage.repeat()||!c::fixed_letter(*volume)||!lifecycle.live())return hold;
+  parent_phase="stop-and-held-natural-exit";
+  const auto stop=c::stop(authority_value,*authority);
+  if(!w::nonzero(stop)||!commands.publish(1,stop)||!SetEvent(stop_event.get())||!lifecycle.live()||
+      !w::wait_exact(process.get(),lifecycle.left(),WAIT_OBJECT_0)||!lifecycle.live())return hold;
+  DWORD exit=0;
+  if(!w::exited_birth(process.get(),*worker,exit))return hold;
+  if(exit!=0){
+    std::cout<<"H10_B2_CHILD_HOLD phase=after-stop natural_exit="<<exit<<std::endl;return hold;
+  }
+  if(!w::wait_exact(terminal_event.get(),0,WAIT_OBJECT_0)||!c::fixed_letter_absent())return hold;
+  parent_phase="terminal-and-independent-trace";
+  const auto page=receipts.snapshot(),repeat=receipts.snapshot();
+  const auto packet=a::bytes_at<sizeof(c::Packet)>(page,a::side_at);
+  const auto verified=c::decode(packet);
+  if(page!=repeat||!verified||verified->role!=c::Role::terminal||
+      !w::nonzero(c::terminal(authority_value,packet,*worker))||
+      !a::page_exact(page,ready,c::terminal(authority_value,packet,*worker),packet)||
+      !a::page_exact(commands.snapshot(),hello,stop,*authority)||
+      !stage.repeat()||!root.repeat()||!image.repeat()||!source->repeat()||!lifecycle.live())return hold;
+  std::vector<std::byte> trace_page(c::trace_section_bytes),trace_repeat(c::trace_section_bytes);
+  std::vector<c::Interval> scratch(c::trace_limit);
+  if(!trace.snapshot(trace_page)||!trace.snapshot(trace_repeat)||trace_page!=trace_repeat||!trace.close())return hold;
+  const auto& first=authority_value.seal.checkpoint.accepted;const auto& last=verified->seal.checkpoint.accepted;
+  const c::TraceExpected expected{attempt,first.sequence,first.generation,last.sequence,last.generation,c::digest(*authority)};
+  const auto trace_result=c::decode_trace(trace_page,expected,scratch);
+  if(!trace_result||!c::final_matches(*verified,authority_value,*authority,*worker,*trace_result)||
+      !source->repeat()||!stage.repeat()||!root.repeat())return hold;
+  // No accepted worker ownership remains; only now reopen a distinct
+  // cold read-only object and independently observe accepted geometry.
+  parent_phase="independent-cold";
+  c::Deadline cold_limit;
+  auto cold=std::make_shared<c::HeldRead>();
+  if(!b::identity_match(stage.id(),verified->seal.file.parent)||
+      !cold->open(backing_path,stage,cold_limit,&verified->seal.file)||
+      !cold->repeat()||!source->repeat())return hold;
+  const auto compared=c::compare_cold(source,cold,verified->seal,
+      std::span<const c::Interval>(scratch).first(trace_result->intervals));
+  if(!compared||cold.use_count()!=1||compared->raw!=verified->seal.raw||
+      compared->logical!=verified->seal.checkpoint.logical||!compared->changed||
+      !source->repeat()||!cold->repeat()||!stage.repeat()||!root.repeat()||!cold_limit.live())return hold;
+  parent_phase="free-detached-recovery-export";
+  const auto recovered=recovery_export(source,cold,stage,*verified,*compared,*volume,cold_limit);
+  if(!recovered||cold.use_count()!=1||!source->repeat()||!cold->repeat()||!stage.repeat()||
+      !root.repeat()||!cold_limit.live())return hold;
+  parent_phase="final-retained-source";
+  const auto final_source=c::observe_whole(source,true);
+  if(!final_source||final_source->raw_blake3!=initial_seed->raw_blake3||
+      final_source->sha256!=initial_seed->sha256||final_source->footer!=initial_seed->footer||
+      final_source->pieces!=65||source->calls()!=390||source.use_count()!=1||
+      !cold->repeat()||!stage.repeat()||!root.repeat()||!cold_limit.live())return hold;
+  const auto cold_calls=cold->calls(),cold_bytes=cold->bytes(),cold_native_reads=cold->native_reads();
+  const auto seed_calls=source->calls(),seed_total=source->bytes();
+  if(!cold->close()||!source->close()||!commands.close()||!receipts.close()||
+      !begin.close()||!ready_event.close()||!stop_event.close()||!terminal_event.close()||
+      !process.close()||!image.repeat()||!image.close()||!stage.close()||!root.close())return hold;
+  cold.reset();source.reset();
+  parent_phase="complete";
+  const auto& t=trace_result->meta;
+  std::cout<<"FLITZ_H10_STAGE_B2 state=PASS synthetic_only=YES seed_retained=YES seed_bytes="<<c::logical_extent<<
+      " seed_read_calls="<<seed_calls<<" seed_read_bytes="<<seed_total<<
+      " inherited=9 share_conflict=1 provider_alias_refusal=1 trace_rights_denials=3 natural_worker_exit=0"
+      " local_drive=R drive_type=FIXED exact_volume=YES exact_guest=YES parent_reads="<<changed->reads<<
+      " patch_at="<<c::guest_patch_at<<" patch_bytes="<<c::guest_patch_bytes<<
+      " parent_write_calls="<<changed->writes<<" parent_flush="<<changed->flushes<<
+      " letter_removed=YES independent_r_absence=YES native_retired=YES provider_retired=YES carrier_closed=YES bridge_parent_closed=YES"
+      " known_backing_closes=4 observed_checkpoint=EXACT independent_cold=YES trace_rows="<<trace_result->operations<<
+      " audit_rows="<<trace_result->audits<<" ready_rows="<<t.ready_rows<<" stop_rows="<<t.stop_rows<<
+      " nonempty_writes="<<trace_result->nonempty_writes<<" sequence_delta="<<last.sequence-first.sequence<<
+      " generation_delta="<<last.generation-first.generation<<" named_before="<<t.named_before<<
+      " named_after="<<t.named_after<<" named_final="<<t.named<<" lower_before="<<t.lower_before<<
+      " lower_after="<<t.lower_after<<" lower_final="<<t.lower_success<<" cleanup="<<t.cleanup<<" close="<<t.close<<
+      " union_intervals="<<trace_result->intervals<<" changed_bytes="<<compared->changed<<
+      " init_raw_bytes="<<initial.file.extent<<" final_raw_bytes="<<verified->seal.file.extent<<
+      " cold_read_calls="<<cold_calls<<" cold_read_bytes="<<cold_bytes<<" cold_native_reads="<<cold_native_reads<<
+      " cold_pieces="<<compared->pieces<<" free_export=YES export_writes="<<recovered->writes<<
+      " export_native_writes="<<recovered->native_writes<<" export_pieces="<<recovered->raw_pieces<<
+      " export_guest_reads="<<recovered->guest_reads<<" export_readonly_attach_retired=YES"
+      " trace_sha256="<<hex(trace_result->digest)<<" seed_sha256="<<hex(initial_seed->sha256)<<
+      " final_raw_blake3="<<hex(compared->raw)<<" final_logical_blake3="<<hex(compared->logical)<<
+      " export_sha256="<<hex(compared->sha256)<<" guest_sha256="<<hex(c::guest_final_sha)<<
+      " backing_delete=NO provider=STOCK_DOKAN mount=LOCAL product=NO physical=UNASSESSED retail=UNASSESSED"<<std::endl;
+  return 0;
+}
+int controls() {
+  parent_phase="pure-controls";
+  c::Envelope initial{};
+  initial.attempt[0]=std::byte{1};initial.peer={5,11};
+  auto& seal=initial.seal;
+  seal.file.identity.volume=7;seal.file.identity.file[0]=std::byte{2};
+  seal.file.parent.volume=7;seal.file.parent.file[0]=std::byte{3};
+  seal.file.created=12;seal.file.written=13;seal.file.changed=14;seal.file.extent=131075;
+  seal.file.attributes=FILE_ATTRIBUTE_ARCHIVE;
+  seal.profile={c::capacity*2,4096,512,4096,4096,4096,0,4096,false,false};
+  seal.contract=b::contract;
+  StoreIdentity identity{};identity[0]=std::byte{4};
+  std::array<std::byte,512> footer{};footer[0]=std::byte{1};
+  Digest body{};body[0]=std::byte{4};
+  seal.checkpoint={{identity,2,8,13,c::image_data,footer},body,c::capacity};
+  seal.raw[0]=std::byte{5};seal.read_calls=13;seal.read_bytes=131075;seal.raw_pieces=3;seal.logical_pieces=65;
+  seal.event_closes=1;seal.parent_closed=true;
+  initial.stage_path=L"C:\\synthetic\\stage";initial.backing_path=initial.stage_path+L"\\backing.bin";
+  initial.disk[0]=std::byte{4};initial.volume[0]=std::byte{5};
+  initial.partition_at=1048576;initial.partition_bytes=c::image_data-initial.partition_at;
+  initial.guest.volume=9;initial.guest.id[0]=std::byte{6};
+  initial.guest_before=c::guest_initial_sha;initial.guest_after=c::guest_final_sha;
+  initial.seed_sha[0]=std::byte{7};
+  const auto packet=c::encode(initial);
+  if(!packet||!c::guest_model_sha(false)||!c::guest_model_sha(true)||
+     c::pack_guid(c::unpack_guid(initial.disk))!=initial.disk)return hold;
+  const auto decoded=c::decode(*packet);
+  if(!decoded||!c::same_authority(initial,*decoded)||c::encode(*decoded)!=packet)return hold;
+  const auto volume=c::volume_path(initial.volume);
+  if(!volume||parse_volume(*volume)!=std::optional<a::Id>{initial.volume})return hold;
+  unsigned malformed=0;
+  for(auto off:std::array<std::size_t,15>{0,8,16,20,44,189,857,872,2152,2156,2192,2200,3807,c::digest_at,3839}){
+    auto bad=*packet;bad[off]^=std::byte{1};
+    if(off<c::digest_at)a::copy_bytes(bad,c::digest_at,c::sha_domain("FLTZ-H10-STAGE-B2-AUTHORITY-v1",
+      std::span<const std::byte>(bad).first(c::digest_at)));
+    if(c::decode(bad))return hold;
+    ++malformed;
+  }
+  const w::Birth worker{6,15};
+  auto report=initial;report.role=c::Role::terminal;report.peer=worker;report.initial_authority=c::digest(*packet);
+  report.seal.backing_closed=true;report.seal.file.extent+=65536;report.seal.raw[0]=std::byte{6};
+  ++report.seal.raw_pieces;report.seal.read_bytes+=65536;
+  report.seal.checkpoint.accepted.sequence+=2;report.seal.checkpoint.accepted.generation+=4;
+  report.seal.checkpoint.logical[0]=std::byte{8};
+  report.trace[0]=std::byte{9};report.trace_writes=2;report.phases=c::phase_mask;
+  c::TraceVerified trace{};
+  trace.meta.attempt=initial.attempt;trace.meta.authority=c::digest(*packet);trace.meta.initial_sequence=8;
+  trace.meta.initial_generation=13;trace.meta.final_sequence=10;trace.meta.final_generation=17;
+  trace.meta.phases=c::phase_mask;trace.digest=report.trace;trace.nonempty_writes=2;
+  const auto reply=c::encode(report);
+  if(!reply||!c::decode(*reply)||!c::final_matches(report,initial,*packet,worker,trace))return hold;
+  unsigned mismatched=0;
+  for(unsigned defect=0;defect<25;++defect){
+    auto bad=report;
+    if(defect==0)bad.seal.file.identity.file[0]^=std::byte{1};
+    if(defect==1)bad.seal.file.parent.file[0]^=std::byte{1};
+    if(defect==2)++bad.seal.file.created;
+    if(defect==3)++bad.seal.checkpoint.accepted.sequence;
+    if(defect==4)++bad.seal.checkpoint.accepted.generation;
+    if(defect==5)bad.seal.checkpoint.logical=seal.checkpoint.logical;
+    if(defect==6)bad.initial_authority[0]^=std::byte{1};
+    if(defect==7)bad.seal.raw=seal.raw;
+    if(defect==8)bad.seal.backing_closed=false;
+    if(defect==9)bad.seal.parent_closed=false;
+    if(defect==10)bad.attempt[0]^=std::byte{1};
+    if(defect==11)++bad.peer.creation;
+    if(defect==12)bad.backing_path+=L"x";
+    if(defect==13)bad.disk[1]^=std::byte{1};
+    if(defect==14)bad.volume[1]^=std::byte{1};
+    if(defect==15)bad.partition_at+=512;
+    if(defect==16)bad.partition_bytes-=512;
+    if(defect==17)bad.guest.id[1]^=std::byte{1};
+    if(defect==18)++bad.guest.volume;
+    if(defect==19)bad.guest_before[1]^=std::byte{1};
+    if(defect==20)bad.guest_after[1]^=std::byte{1};
+    if(defect==21)bad.trace[1]^=std::byte{1};
+    if(defect==22)++bad.trace_writes;
+    if(defect==23)bad.seed_sha[1]^=std::byte{1};
+    if(defect==24)bad.phases^=1;
+    if(c::final_matches(bad,initial,*packet,worker,trace))return hold;
+    ++mismatched;
+  }
+  w::Page page{};const auto ready=c::ready(initial,*packet,worker);
+  if(!w::nonzero(ready))return hold;
+  a::copy_bytes(page,0,ready);
+  if(!a::page_exact(page,ready,w::Frame{},c::Packet{}))return hold;
+  unsigned early=0;
+  for(auto off:std::array<std::size_t,3>{w::frame_bytes,a::side_at,w::section_bytes-1}){
+    auto bad=page;bad[off]^=std::byte{1};
+    if(a::page_exact(bad,ready,w::Frame{},c::Packet{}))return hold;
+    ++early;
+  }
+  const auto trace_refusals=c::trace_controls();
+  if(malformed!=15||mismatched!=25||early!=3||trace_refusals!=64)return hold;
+  std::cout<<"FLITZ_H10_B2_CONTROLS state=PASS envelope_refusals=15 terminal_refusals=25 early_occupancy=3"
+    " trace_refusals=64 trace_union=3 guest_sha_kat=2 synthetic_only=YES provider=NO mount=NO"<<std::endl;
+  return 0;
+}
+} // namespace
+int wmain(int argc,wchar_t** argv) {
+  const bool child_mode=argc>=2&&std::wstring_view(argv[1])==child_role;
+  try {
+    if(child_mode)return child(argc,argv);
+    if(!host()||argc<2)return hold;
+    const auto role=std::wstring_view(argv[1]);
+    int result=hold;
+    if(role==stock_role)result=stock(argc,argv);
+    else if(role==controls_role&&argc==2)result=controls();
+    else if(role==parent_role)result=parent(argc,argv);
+    if(result==hold)std::cerr<<"FLITZ_H10_STAGE_B2 state=HOLD phase="<<parent_phase<<" retirement=UNKNOWN\n";
+    return result;
+  }catch(...){
+    if(child_mode)return child_hold();
+    std::cerr<<"FLITZ_H10_STAGE_B2 state=HOLD phase="<<parent_phase<<" retirement=UNKNOWN\n";return hold;
+  }
+}

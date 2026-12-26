@@ -543,3 +543,38 @@ prior applicable terms pending separate title and combined-work review.
 All historical grants and required notices remain intact. This is bounded
 internal engineering source, not a retail, driver, signing, distribution,
 Store eligibility or commercial release qualification.
+
+## Original shared OSV input-visibility development source
+
+Only the copyrightable original expression owned by Efstratios Mitridis in `tools/ci/release_osv_inputs.py` is designated under the existing Flitz Noncommercial Source License 1.0. The exact same authored body appears in FlitzRAM as `tools/release_osv_inputs.py`, introduced at `f72a5c8df19006db02848b0d050ce15fb4afbf88555a4f15107c1df396c0b224`, and later in FlitzFS at `1a0314b84bca11af1d2cbf7756731f04c90a373b`. The shared lineage and distinct repository histories remain preserved; this notice does not claim independent creation of the second copy or title based solely on account authorship. It excludes third-party or derived portions, system APIs, tools, data and dependencies. Prior grants, applicable upstream terms, and independently granted rights remain unchanged. No product binary, external tool, OSV coverage, redistribution right or commercial release is qualified by this notice.
+
+## Covered original private resident local bridge qualification
+
+Only newly authored copyrightable original expression owned by Efstratios
+Mitridis in the following distinct Stage B2 source and synthetic qualification
+files is included under the existing Flitz Noncommercial Source License 1.0:
+
+- New Stage B2 declarations in `src/windows/fixed_carrier_output_transfer.hpp`
+- `tests/h10_transfer_stage_b2_trace.hpp`
+- `tests/h10_transfer_stage_b2_trace_controls.hpp`
+- `tests/h10_transfer_stage_b2_transport.hpp`
+- `tests/h10_transfer_stage_b2_backing.hpp`
+- `tests/h10_transfer_stage_b2_fixture.cpp`
+- `tests/h10b2/CMakeLists.txt`
+- `tools/ci/p0_h10_local_bridge_stage_b2_x64.ps1`
+- `tools/ci/p0_h10_local_bridge_stage_b2_arm64.ps1`
+- `tools/ci/build_windows_h10_local_bridge_stage_b2.ps1`
+- `tools/ci/prepare_hosted_h10_b2_arm64_cmake.py`
+- `.github/workflows/p0-h10-local-bridge-stage-b2-x64.yml`
+- `.github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml`
+
+This designation does not change rights in earlier or adapted code and
+interfaces, the existing mixed store implementation, stock Dokany components
+and their separate license and signing conditions, Windows and compiler
+facilities, BLAKE3, Zstandard or LZ4, test data, evidence or the combined
+application. Existing modified source and independently derived expressions
+retain their applicable terms pending separate title and combined-work
+review. All historical grants and required notices remain intact. This is
+bounded hosted synthetic engineering, not authorisation to ship a third-party
+driver, alter app defaults, remove legacy recovery, or claim retail, Store
+eligibility, fee-free signing, title or commercial release.
