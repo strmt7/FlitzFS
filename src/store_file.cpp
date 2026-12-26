@@ -210,15 +210,16 @@ bool transfer_contract_admitted(StoreIoContract c) noexcept {
 bool transfer_digest_nonzero(const Digest& digest) noexcept {
   return std::ranges::any_of(digest,[](std::byte b){return b!=std::byte{};});
 }
-bool transfer_checkpoint_admitted(const TransferCheckpoint& c) noexcept {
-  const auto& a=c.accepted;
-  return c.capacity>0&&c.capacity<=2ULL*1024*1024*1024&&
+bool transfer_binding_admitted(const FixedCarrierBinding& a,std::uint64_t capacity) noexcept {
+  return capacity>0&&capacity<=2ULL*1024*1024*1024&&
       std::ranges::any_of(a.image,[](std::byte b){return b!=std::byte{};})&&
       a.inode&&a.sequence&&a.generation>1&&a.data_bytes>=FixedFileCarrier::minimum_data_bytes&&
       a.data_bytes<=FixedCarrierOutputTransfer::maximum_logical_bytes&&
       a.data_bytes%FixedFileCarrier::trailer_bytes==0&&
-      std::ranges::any_of(a.trailer,[](std::byte b){return b!=std::byte{};})&&
-      transfer_digest_nonzero(c.logical);
+      std::ranges::any_of(a.trailer,[](std::byte b){return b!=std::byte{};});
+}
+bool transfer_checkpoint_admitted(const TransferCheckpoint& c) noexcept {
+  return transfer_binding_admitted(c.accepted,c.capacity)&&transfer_digest_nonzero(c.logical);
 }
 std::wstring transfer_target(const PinnedDirectory& parent,const std::filesystem::path& path) {
   auto target=parent.volume_path;
@@ -990,10 +991,26 @@ bool same_transfer_owner(const TransferOutputSeal& a,const TransferOutputSeal& b
   return a.file.identity==b.file.identity&&a.file.parent==b.file.parent&&
       a.file.created==b.file.created&&a.profile==b.profile&&transfer_contract_equal(a.contract,b.contract);
 }
+enum class TransferLogicalProof { exact_expected, observed_after_bridge };
 TransferOutputSeal verify_transfer_output(const std::shared_ptr<Output>& output,
       const std::filesystem::path& path,const TransferCheckpoint& checkpoint,
-      const TransferOutputSeal* trusted=nullptr,bool exact_initial_stamp=true) {
-  if(!output||!transfer_checkpoint_admitted(checkpoint))fail("transfer trusted checkpoint");
+      const TransferOutputSeal* trusted=nullptr,bool exact_initial_stamp=true,
+      TransferLogicalProof proof=TransferLogicalProof::exact_expected) {
+  if(!output)fail("transfer trusted checkpoint");
+  // No fallback from the exact B1 route. The sole observed caller provides
+  // an exact previous owner and trace-final binding, with no claimed
+  // expected logical digest. It may observe a changed post-write stamp.
+  switch(proof){
+    case TransferLogicalProof::exact_expected:
+      if(!transfer_checkpoint_admitted(checkpoint))fail("transfer trusted checkpoint");
+      break;
+    case TransferLogicalProof::observed_after_bridge:
+      if(!trusted||exact_initial_stamp||!transfer_binding_admitted(checkpoint.accepted,checkpoint.capacity)||
+          transfer_digest_nonzero(checkpoint.logical))
+        fail("transfer exact observed bridge binding");
+      break;
+    default:fail("transfer logical proof role");
+  }
   // Compare the independently admitted owner before issuing ANY backing
   // content read; a changed post-write stamp is allowed only at retirement.
   auto seal=output->observe_transfer(path,checkpoint);
@@ -1045,7 +1062,13 @@ TransferOutputSeal verify_transfer_output(const std::shared_ptr<Output>& output,
           static_cast<std::uint32_t>(FixedFileCarrier::trailer_bytes));
     if(!std::ranges::equal(footer,binding.trailer))fail("transfer accepted exact trailer");
     logical.add(footer);++seal.logical_pieces;
-    if(logical.finish()!=checkpoint.logical)fail("transfer complete expected logical digest");
+    const auto complete_logical=logical.finish();
+    if(proof==TransferLogicalProof::exact_expected){
+      if(complete_logical!=checkpoint.logical)fail("transfer complete expected logical digest");
+    }else{
+      if(!transfer_digest_nonzero(complete_logical))fail("transfer observed logical digest");
+      seal.checkpoint.logical=complete_logical; // observed, not independently expected
+    }
   }
   seal.read_calls=read->calls();seal.read_bytes=read->bytes();(void)read->extent();
   const auto repeated=output->observe_transfer(path,checkpoint);
@@ -1147,6 +1170,41 @@ bool FixedCarrierOutputTransfer::retire(const TransferCheckpoint& checkpoint,
     if(a.output.use_count()!=1||!same_transfer_owner(checked,a.initial)||
         !a.output->finish_transfer(nullptr,checked))return false;
     receipt=checked;
+    a.state=TransferOutputState::retired;
+    a.output.reset();
+    return true;
+  }catch(...){return false;}
+}
+bool FixedCarrierOutputTransfer::retire_observed_after_bridge(const TransferObservedRetirement& authority,
+    TransferObservedOutputSeal& receipt)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::active)return false;
+  a.state=TransferOutputState::unknown;
+  const auto& original=a.initial.checkpoint.accepted;
+  const auto& final=authority.accepted;
+  const auto& closed=authority.closed;
+  const auto writes=static_cast<std::uint64_t>(authority.trace_nonempty_writes);
+  // One previously issued provider owner, now fully retired. The exact
+  // caller-side bounded trace independently joins this healthy close to
+  // its previously admitted initial binding. Never ask for latest.
+  if(!a.output||a.output.use_count()!=1||!a.provider_given||
+      !transfer_binding_admitted(final,authority.capacity)||
+      authority.capacity!=a.initial.checkpoint.capacity||final.image!=original.image||
+      final.inode!=original.inode||final.data_bytes!=original.data_bytes||final.trailer!=original.trailer||
+      !transfer_digest_nonzero(authority.trace_digest)||!writes||writes>8192||
+      final.sequence<original.sequence||final.sequence-original.sequence!=writes||
+      final.generation<original.generation||final.generation-original.generation!=2*writes||
+      closed.inode!=final.inode||closed.sequence!=final.sequence||closed.generation!=final.generation||
+      closed.checkpoint_generation!=final.generation-1||closed.transferred)
+    return false;
+  try {
+    const TransferCheckpoint observation{final,{},authority.capacity};
+    auto checked=verify_transfer_output(a.output,a.path,observation,&a.initial,false,
+                                        TransferLogicalProof::observed_after_bridge);
+    if(a.output.use_count()!=1||!same_transfer_owner(checked,a.initial)||
+        !a.output->finish_transfer(nullptr,checked))return false;
+    receipt.observed=checked;
+    receipt.trace_digest=authority.trace_digest;
     a.state=TransferOutputState::retired;
     a.output.reset();
     return true;
