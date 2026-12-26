@@ -656,3 +656,20 @@ technical facts, test data, evidence, historical grants, third-party notices
 and combined works remain unaffected. The shadow planner does not authorize
 scanner execution, new supplier acquisition, security-event publication,
 product redistribution, commercial title, or security coverage claims.
+
+### Original common native event route and terminal evidence intent
+
+Only the newly authored, copyrightable original expression owned by Efstratios Mitridis in `tools/ci/flitz_security_event_route.py` and `tools/ci/test_flitz_security_event_route.py` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent the project owner holds the applicable rights. Existing or derived expression, independently applicable grants, technical standards and interfaces, scanner and tool licenses, dependencies, external service terms, data and notices remain unchanged. The pure source receipt and method intent controls do not establish native provider authority, invoke scanners, authorize uploads, change existing analysis scope, suppress findings, establish repository security coverage, create combined-work title, or qualify commercial or retail distribution.
+
+## Original provider-free private MSIX fixture controls
+
+Only the newly authored, copyrightable original expression owned by Efstratios
+Mitridis in the exact `tools/flitzfs_private_msix_fixture.py` and
+`tools/test_flitzfs_private_msix_fixture.py` paths is designated under the existing
+[Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt),
+to the extent he holds those rights. Existing or derived material, independently
+applicable grants, PE/MSIX/PNG standards and interfaces, Microsoft tools and
+services, third-party notices, data, assets, and combined works remain unaffected.
+These inert authored fixture controls do not establish actual binary, asset,
+package, installation, signing, mounted-driver, commercial title, Store
+eligibility, certification, or retail distribution authority.

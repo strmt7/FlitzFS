@@ -119,9 +119,28 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_c21(self):
+    def historical_common_r1c(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = {
+            "tools/ci/flitz_security_event_route.py",
+            "tools/ci/test_flitz_security_event_route.py",
+            "tools/flitzfs_private_msix_fixture.py",
+            "tools/test_flitzfs_private_msix_fixture.py",
+        }
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "e985f38b49f1247a192e4040669b8d7667a4b5cc1f7e0bfa83f71bbedda46475",
+            "current_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
+            "added": [
+                "tools/ci/flitz_security_route.py",
+                "tools/ci/test_flitz_security_route.py",
+            ], "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_c21(self):
+        doc, static = self.historical_common_r1c()
         paths = {
             "tools/ci/flitz_security_route.py",
             "tools/ci/test_flitz_security_route.py",
@@ -569,12 +588,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2022)
+        self.assertEqual(len(rows), 2026)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1268)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1272)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1147,18 +1166,51 @@ class RouteTests(unittest.TestCase):
     def test_exact_common_security_shadow_route_transition(self):
         prior_doc, prior_static = self.historical_c21()
         before = leaves_for(prior_doc, prior_static)
+        common_doc, common_static = self.historical_common_r1c()
+        base = leaves_for(common_doc, common_static)
         expected = [
             "tools/ci/flitz_security_route.py",
             "tools/ci/test_flitz_security_route.py",
         ]
+        self.assertEqual(common_doc["transition"]["added"], expected)
+        self.assertEqual(common_doc["transition"]["before_shape_sha256"], "e985f38b49f1247a192e4040669b8d7667a4b5cc1f7e0bfa83f71bbedda46475")
+        self.assertEqual(common_doc["transition"]["current_shape_sha256"], "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), common_doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), common_doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md"):
+            changed_path(current, path)
+        result = self.classify(current, before, common_doc, static_raw=encode(common_static))
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
+        roles = {path: role for path, _, role in common_doc["rows"]}
+        for path in expected:
+            self.assertEqual(roles[path], "OTHER_SELECTED")
+            changed = dict(base)
+            changed_path(changed, path)
+            change = self.classify(changed, base, common_doc, static_raw=encode(common_static))
+            self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, common_doc, static_raw=encode(common_static)))
+
+    def test_exact_common_native_event_and_private_msix_route_transition(self):
+        prior_doc, prior_static = self.historical_common_r1c()
+        before = leaves_for(prior_doc, prior_static)
+        expected = [
+            "tools/ci/flitz_security_event_route.py",
+            "tools/ci/test_flitz_security_event_route.py",
+            "tools/flitzfs_private_msix_fixture.py",
+            "tools/test_flitzfs_private_msix_fixture.py",
+        ]
         self.assertEqual(self.doc["transition"]["added"], expected)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "e985f38b49f1247a192e4040669b8d7667a4b5cc1f7e0bfa83f71bbedda46475")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f")
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "1cf25d616c587dc7c4d4345099429972ecdce08a9832b35ee883ecc36fe40056")
         self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
         self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
         current = self.content_change(self.policy_role, "LICENSING.md")
         result = self.classify(current, before)
-        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 6, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), expected)
         roles = {path: role for path, _, role in self.doc["rows"]}
         for path in expected:

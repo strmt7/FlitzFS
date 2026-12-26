@@ -9057,6 +9057,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_security_event_route.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_security_route.py",
       "100644",
       "OTHER_SELECTED"
@@ -9393,6 +9398,11 @@
     ],
     [
       "tools/ci/test_flitz_security_coverage.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_security_event_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10082,12 +10092,22 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/flitzfs_private_msix_fixture.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/rocm-sdk-lock.json",
       "100644",
       "OTHER_SELECTED"
     ],
     [
       "tools/store_manifest_eligibility.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/test_flitzfs_private_msix_fixture.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10113,11 +10133,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e985f38b49f1247a192e4040669b8d7667a4b5cc1f7e0bfa83f71bbedda46475",
-    "current_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
+    "before_shape_sha256": "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f",
+    "current_shape_sha256": "1cf25d616c587dc7c4d4345099429972ecdce08a9832b35ee883ecc36fe40056",
     "added": [
-      "tools/ci/flitz_security_route.py",
-      "tools/ci/test_flitz_security_route.py"
+      "tools/ci/flitz_security_event_route.py",
+      "tools/ci/test_flitz_security_event_route.py",
+      "tools/flitzfs_private_msix_fixture.py",
+      "tools/test_flitzfs_private_msix_fixture.py"
     ],
     "removed": [],
     "mode_changes": []
