@@ -80,7 +80,7 @@ jobs:
           & $git -C $root diff --quiet HEAD --
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
-            @('LICENSING.md',43588,'11e24b1112f0cfa9480005dfb90de2432736517ec3c727e230d274e9859f3a74',44221,'0c0b8ad84a0db8cedb427bda65c3494e0dfbb66d375c8d2a79feaf5d47a01e6d'),
+            @('LICENSING.md',44676,'c8cebb757282e312b3a383ceb02f55f26733e826774536d3b29a298c30598ebd',45315,'c0c0734ab26cc62bb988c4d8d8d8b5f5680c9895e33d9fd48479f1bbf20e2d1c'),
             @('src\record_digest.cpp',561,'b68ca2a3b9da77944069f9f93deb553d6b5dadbe91c5f07cdf19599249c3c238',575,'94890dd139f77e01bdaebcd59fe8ec7f71239e4c6103e412de0c09231590b134'),
             @('src\record_digest.hpp',344,'dbde2f3e8f2618a066ae352a61c1f30e5c3f8abf5731cc083740119177866dfe',355,'56d0004bec8ceb5829218a2c7858029d8b05d59967dad038009af8096f8b4686'),
             @('src\windows\fixed_carrier_worker_transport.hpp',38103,'c37299a884ede50c89968e3aa23540df7abb742dac1cca9ccb8b33f589eaf288',38846,'8fe630a206f4c5adb9afa4ea6c9ff1d2bbf5f6ff174ee223e92c86790f32cf44'),
@@ -99,7 +99,7 @@ jobs:
             @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
             @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
-            @('tools\ci\qualify_hosted_transfer_stage_a.py',28975,'64586677f0db3e06cacd26b3f765fdbce2befb93617258a86ec5f8ae6075c3f0',29472,'5c2c71939518ad11975f45aa39e6884503f741ab0e18d4b8712ae98a003e9fe3'),
+            @('tools\ci\qualify_hosted_transfer_stage_a.py',28975,'157cac0d1614e4afcaee9f084b6fe80a5d1d8c463a941314237339e75e1521c7',29472,'7493374de8d530b20ab322b9528fa23e7f38994eeeea8b9c37f4e9c0145bfb28'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
           )
           foreach ($pin in $pins) {

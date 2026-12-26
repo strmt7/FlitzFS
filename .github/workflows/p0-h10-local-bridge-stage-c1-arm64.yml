@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
           $pins = @(
             @('tools\ci\p0_h10_local_bridge_stage_c1_arm64.ps1',62903,'c4afe2b2f26ffa7d0f62cd733adcd75397f0df841f2b70cb213f13d74c27f5dd',63898,'ac4ed94f5d5405c603f0a72e0ff7e161e77bf2322361ca75b8d531c943a858a3'),
-            @('tools\ci\build_windows_h10_local_bridge_stage_c1.ps1',64474,'1fc82b0870b47dd999f8fbe19f18a81e42ece9243bc93ef1291121076106418c',65205,'ec9c8a67dc55f34c55d545a6caea84954c543f3d71e573962b88e28257f354f7'),
+            @('tools\ci\build_windows_h10_local_bridge_stage_c1.ps1',64474,'be54c4f69a0e9f627b208fe3dcd1a873b268484c4f17a6b7f4b470b8dfd3ac75',65205,'00769a4ff43f0cab7c4420c28102d7e8d4fd0bc12c17608259d1478fb7bed75c'),
             @('tools\ci\prepare_hosted_h10_c1_arm64_cmake.py',11868,'b73f33d327b8d782d2ebe930a7da5fac87a245578d990d4da16918e8b1744b5a',12095,'3bda942c0b6e64ad3ebc2e32d8b1c67f4b5c1e18aa64349484a48d92d8b06ad5'),
             @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
             @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2'),
@@ -148,7 +148,7 @@ jobs:
             @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
             @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
             @('CMakeLists.txt',136486,'48e94db9ceb2b6b17e5ada7afba43a4f4363755f48b16c406bf9261931b3a90f',138446,'2ef5e6a29bb83c0b2898cfd435bec0bb3b338d76561473b61d8183c968a0582a'),
-            @('LICENSING.md',43588,'11e24b1112f0cfa9480005dfb90de2432736517ec3c727e230d274e9859f3a74',44221,'0c0b8ad84a0db8cedb427bda65c3494e0dfbb66d375c8d2a79feaf5d47a01e6d')
+            @('LICENSING.md',44676,'c8cebb757282e312b3a383ceb02f55f26733e826774536d3b29a298c30598ebd',45315,'c0c0734ab26cc62bb988c4d8d8d8b5f5680c9895e33d9fd48479f1bbf20e2d1c')
           )
           foreach ($pin in $pins) {
             $p = Join-Path $root $pin[0]

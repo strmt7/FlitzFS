@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 51021
-GATE_SHA = "bee96d1797f094ca321acf861519a6d940754a86b48451c1a266d98fc346c5f5"
-MATERIAL_PIN = (47591, "879582a3da5baf5821e2fb7b5d7a220881014467d3c0422c3bb61d12f727506a")
-OBSERVER_PIN = (15303, "6a2bb58345293f411e93bc951c3ab0714d775909794eabc6696f466267f1bdb3")
-ENROLLMENT_PIN = (78263, "12607e16cc25f9db0591f040e024e5c1ac29c3df938aa0e828c7b9663ed8d4d6")
-CALIBRATION_PIN = (41810, "9b6d7108e2877276adc9c7772c34b11a550c6b246b1c8cf7fed52aa943849056")
-CONFIGURE_PIN = (34848, "90cbf9da7d16cdb074d6871c2b9ca39c6f76eac75b76f4a7da2cebfc57575aa8")
+GATE_BYTES = 53940
+GATE_SHA = "d9d2929279a8cd99948f9dbc8c9b3066410606291cbc89a9d84584d6190d6cf7"
+MATERIAL_PIN = (49953, "f09e13d2ebda0852a2405c92b0f1a6b6ac60a79f4278fea3d9e57dca8b08cff5")
+OBSERVER_PIN = (15471, "d158c05e6e17514ae3cf57169b334f001468dc7296e8b7765f694281c5ea0fd2")
+ENROLLMENT_PIN = (78704, "ff96b91399416ec9721749fceae0ec75e1df1e949d491f42cdfbcf934209260f")
+CALIBRATION_PIN = (41810, "a6fb7f54d272b5af705ae5a44ca1f76c71037246374231acd43a40843da75d43")
+CONFIGURE_PIN = (35057, "dbaf3ee53d52645c887ad77ed1c284dee127773d4b20b3693abed10e2d3f240d")
 
 
 def need(ok):
@@ -87,8 +87,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     need(result["selected_rows"] == 166 and result["selected_targets"] == 107
          and result["source_material_bytes"] == doc["counts"]["materialBytes"]
          and result["selected_distinct_tu"] == 158
-         and result["not_configured_tu"] == 97 and result["headers_dependency_coverage_unassessed"] == 235
-         and result["source_material_roles"] == 520
+         and result["not_configured_tu"] == 98 and result["headers_dependency_coverage_unassessed"] == 236
+         and result["source_material_roles"] == 522
          and result["dispositions"]["tests/store_entitlement_gate_tests.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["dispositions"]["include/flitz/commerce/store_entitlement_gate.hpp"]
              == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
@@ -151,6 +151,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
          and "tests/h10c4d/CMakeLists.txt" not in result["dispositions"]
          and result["dispositions"]["tests/hosted_h10_c4d_native_protected_witness.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["dispositions"]["tests/hosted_h10_c4d_witness_model_controls.cpp"] == "NOT_CONFIGURED_IN_L0"
+         and result["dispositions"]["tests/h10_c4e_anchor_model.hpp"] == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
+         and result["dispositions"]["tests/hosted_h10_c4e_anchor_model_controls.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["actors_executed_by_this_gate"] is False
          and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED")
     refused = 0
@@ -365,14 +367,62 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
         reject(m={**material, path: bytes([body[0] ^ 1]) + body[1:]})
         reject_forged_source(path)
     need(refused == 172)
+    h10c4e_a1_paths = {path for path, _ in gate.H10_STAGE_C4E_A1_AUTHORITY}
+    need(gate.H10_STAGE_C4E_A1_AUTHORITY == (
+        ("tests/h10_c4e_anchor_model.hpp", "header"),
+        ("tests/hosted_h10_c4e_anchor_model_controls.cpp", "potential-TU"),
+    ))
+    for path in sorted(h10c4e_a1_paths):
+        reject(m={k:v for k,v in material.items() if k != path})
+        body = material[path]
+        reject(m={**material, path: bytes([body[0] ^ 1]) + body[1:]})
+        reject_forged_source(path)
+    need(refused == 178)
+
+    # Reconstruct the preceding v17 base, extended, and receipt graphs
+    # synthetically; none is a claim of historical native custody.
+    preceding_v17 = copy.deepcopy(doc)
+    preceding_v17["material"] = [row for row in doc["material"] if row[0] not in h10c4e_a1_paths]
+    preceding_v17["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] not in h10c4e_a1_paths]
+    preceding_v17["cmakeCensus"] = [row for row in doc["cmakeCensus"] if row[0] not in h10c4e_a1_paths]
+    preceding_v17_material = {k:v for k,v in material.items() if k not in h10c4e_a1_paths}
+    preceding_v17["counts"].update(material=520, materialBytes=sum(len(v) for v in preceding_v17_material.values()),
+                                    sourceRoles=490, potentialTU=255, headers=235, notConfiguredTU=97,
+                                    stagedConventional=489, cmakeRoles=18, stagedCmake=16)
+    prior_v17_authority = (
+        gate.STANDALONE_AUTHORITY, gate.WORKER_TRANSPORT_HEADER_AUTHORITY,
+        gate.AEAD_STRUCTURAL_AUTHORITY, gate.BRIDGE_HEADER_AUTHORITY,
+        gate.H10_STAGE_A_AUTHORITY, gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
+        gate.H10_STAGE_C1_AUTHORITY, gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
+        gate.H10_STAGE_C4B_AUTHORITY, gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+    previous_v17 = gate._verify_configured(capture, preceding_v17, cache, preceding_v17_material,
+                                           *prior_v17_authority)
+    need(previous_v17["source_material_roles"] == 520 and previous_v17["not_configured_tu"] == 97
+         and previous_v17["headers_dependency_coverage_unassessed"] == 235
+         and previous_v17["selected_distinct_tu"] == 158
+         and not h10c4e_a1_paths.intersection(previous_v17["dispositions"]))
+    for previous_policy, mode, graph in (
+        (gate.extended_policy(preceding_v17), "extended", (170, 111, 162, 93)),
+        (gate.receipt_extended_policy(preceding_v17), "receipts", (172, 113, 164, 91)),
+    ):
+        prior_capture, prior_cache = synthetic_capture(previous_policy, extended=mode == "extended",
+                                                        receipts=mode == "receipts")
+        previous_graph = gate._verify_configured(prior_capture, preceding_v17, prior_cache, preceding_v17_material,
+                                                  *prior_v17_authority, extended=mode == "extended",
+                                                  receipts=mode == "receipts")
+        need(tuple(previous_graph[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                                    "not_configured_tu")) == graph
+             and previous_graph["source_material_roles"] == 520
+             and previous_graph["headers_dependency_coverage_unassessed"] == 235
+             and not h10c4e_a1_paths.intersection(previous_graph["dispositions"]))
 
     # Reconstruct preceding v16 through v4 composition geometries from current
     # held bodies. This is synthetic projection, not historical custody.
-    preceding_v16 = copy.deepcopy(doc)
-    preceding_v16["material"] = [row for row in doc["material"] if row[0] not in h10c4d_paths]
-    preceding_v16["sourceCensus"] = [row for row in doc["sourceCensus"] if row[0] not in h10c4d_paths]
-    preceding_v16["cmakeCensus"] = [row for row in doc["cmakeCensus"] if row[0] not in h10c4d_paths]
-    preceding_v16_material = {k:v for k,v in material.items() if k not in h10c4d_paths}
+    preceding_v16 = copy.deepcopy(preceding_v17)
+    preceding_v16["material"] = [row for row in preceding_v17["material"] if row[0] not in h10c4d_paths]
+    preceding_v16["sourceCensus"] = [row for row in preceding_v17["sourceCensus"] if row[0] not in h10c4d_paths]
+    preceding_v16["cmakeCensus"] = [row for row in preceding_v17["cmakeCensus"] if row[0] not in h10c4d_paths]
+    preceding_v16_material = {k:v for k,v in preceding_v17_material.items() if k not in h10c4d_paths}
     preceding_v16["counts"].update(material=513, materialBytes=sum(len(v) for v in preceding_v16_material.values()),
                                     sourceRoles=484, potentialTU=253, headers=231, notConfiguredTU=95,
                                     stagedConventional=483, cmakeRoles=17, stagedCmake=15)
@@ -615,7 +665,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -628,7 +678,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -652,7 +702,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -673,7 +723,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -696,7 +746,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -722,7 +772,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B2_AUTHORITY, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -747,7 +797,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, authority, gate.H10_STAGE_C1_AUTHORITY,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -773,7 +823,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY, authority,
                                     gate.H10_STAGE_C2_AUTHORITY, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -799,7 +849,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
                                     gate.H10_STAGE_C1_AUTHORITY, authority, gate.H10_STAGE_C3_AUTHORITY,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -826,7 +876,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
                                     gate.H10_STAGE_C1_AUTHORITY, gate.H10_STAGE_C2_AUTHORITY, authority,
                                     gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -852,7 +902,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
                                     gate.H10_STAGE_C1_AUTHORITY, gate.H10_STAGE_C2_AUTHORITY,
                                     gate.H10_STAGE_C3_AUTHORITY, authority,
-                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4C_AUTHORITY, gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -879,7 +929,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
                                     gate.H10_STAGE_C1_AUTHORITY, gate.H10_STAGE_C2_AUTHORITY,
                                     gate.H10_STAGE_C3_AUTHORITY, gate.H10_STAGE_C4B_AUTHORITY, authority,
-                                    gate.H10_STAGE_C4D_AUTHORITY)
+                                    gate.H10_STAGE_C4D_AUTHORITY, gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -896,7 +946,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
         refused += 1
     else:
         raise AssertionError("admitted v16 authority in preceding v15 geometry")
-    need(refused == 236)
+    need(refused == 242)
     for authority in ((), gate.H10_STAGE_C4D_AUTHORITY[:-1], tuple(reversed(gate.H10_STAGE_C4D_AUTHORITY)),
                       ((gate.H10_STAGE_C4D_AUTHORITY[0][0], "potential-TU"), *gate.H10_STAGE_C4D_AUTHORITY[1:]),
                       (*gate.H10_STAGE_C4D_AUTHORITY, ("foreign/CMakeLists.txt", "cmake"))):
@@ -907,7 +957,8 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
                                     gate.H10_STAGE_B1_AUTHORITY, gate.H10_STAGE_B2_AUTHORITY,
                                     gate.H10_STAGE_C1_AUTHORITY, gate.H10_STAGE_C2_AUTHORITY,
                                     gate.H10_STAGE_C3_AUTHORITY, gate.H10_STAGE_C4B_AUTHORITY,
-                                    gate.H10_STAGE_C4C_AUTHORITY, authority)
+                                    gate.H10_STAGE_C4C_AUTHORITY, authority,
+                                    gate.H10_STAGE_C4E_A1_AUTHORITY)
         except ValueError:
             refused += 1
         else:
@@ -925,7 +976,24 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
         refused += 1
     else:
         raise AssertionError("admitted v17 authority in preceding v16 geometry")
-    need(refused == 242)
+    need(refused == 248)
+    for authority in ((), gate.H10_STAGE_C4E_A1_AUTHORITY[:-1], tuple(reversed(gate.H10_STAGE_C4E_A1_AUTHORITY)),
+                      ((gate.H10_STAGE_C4E_A1_AUTHORITY[0][0], "potential-TU"), *gate.H10_STAGE_C4E_A1_AUTHORITY[1:]),
+                      (*gate.H10_STAGE_C4E_A1_AUTHORITY, ("foreign/CMakeLists.txt", "cmake"))):
+        try:
+            gate._verify_configured(capture, doc, cache, material, *prior_v17_authority, authority)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted incompatible H10 stage C4e A1 authority")
+    try:
+        gate._verify_configured(capture, preceding_v17, cache, preceding_v17_material,
+                                *prior_v17_authority, gate.H10_STAGE_C4E_A1_AUTHORITY)
+    except ValueError:
+        refused += 1
+    else:
+        raise AssertionError("admitted v18 authority in preceding v17 geometry")
+    need(refused == 254)
 
     # Fabricated tracked-tree records use actual independently enrolled source
     # identities. This tests the metadata join, not a live Git process.
@@ -936,7 +1004,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             for path, (count, oid) in roles.items()}
     tracked = b"".join(rows[path] for path in sorted(rows))
     got = gate.verify_tracked_tree(tracked, doc)
-    need(got["conventional"] == 490 and got["cmake"] == 18 and got["material"] == 520
+    need(got["conventional"] == 492 and got["cmake"] == 18 and got["material"] == 522
          and got["repository_coverage"] == "UNASSESSED")
     fixture = "tests/test_legacy_migration_compressed.cpp"
     bad = [tracked[:-1], tracked + rows[fixture],
@@ -982,6 +1050,9 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
     for path in sorted(h10c4d_paths):
         bad.extend((tracked.replace(rows[path], b"", 1),
                     tracked.replace(rows[path], rows[path].replace(b"100644 ", b"120000 ", 1), 1)))
+    for path in sorted(h10c4e_a1_paths):
+        bad.extend((tracked.replace(rows[path], b"", 1),
+                    tracked.replace(rows[path], rows[path].replace(b"100644 ", b"120000 ", 1), 1)))
     for candidate in bad:
         try:
             gate.verify_tracked_tree(candidate, doc)
@@ -989,7 +1060,7 @@ def synthetic_controls(gate, raw, static_raw, obs, material_gate):
             refused += 1
         else:
             raise AssertionError("admitted incompatible tracked tree")
-    need(refused == 345)
+    need(refused == 361)
     return doc
 
 
@@ -1005,15 +1076,17 @@ def extended_controls(gate, raw, static_raw, obs, material_gate, base):
                  for target, path, language, obj, flags in gate.EXTENDED_CONFIGURED]
          and all(row in doc["configured"] for row in base["configured"])
          and tuple(doc["counts"][key] for key in ("configuredRows", "configuredTargets", "configuredDistinctTU",
-                                                 "notConfiguredTU", "headers")) == (170, 111, 162, 93, 235))
+                                                 "notConfiguredTU", "headers")) == (170, 111, 162, 94, 236))
     capture, cache = synthetic_capture(doc, extended=True)
     material = obs["bodies"]
     result = gate.verify_extended_current_configured(capture, raw, static_raw, obs, material_gate, cache)
     need(result["state"] == "FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
          and result["selected_rows"] == 170 and result["selected_targets"] == 111
-         and result["selected_distinct_tu"] == 162 and result["not_configured_tu"] == 93
-         and result["headers_dependency_coverage_unassessed"] == 235
-         and result["source_material_roles"] == 520
+         and result["selected_distinct_tu"] == 162 and result["not_configured_tu"] == 94
+         and result["headers_dependency_coverage_unassessed"] == 236
+         and result["source_material_roles"] == 522
+         and result["dispositions"]["tests/h10_c4e_anchor_model.hpp"] == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"
+         and result["dispositions"]["tests/hosted_h10_c4e_anchor_model_controls.cpp"] == "NOT_CONFIGURED_IN_L0"
          and result["dispositions"]["tools/dev/packed_inode_compatibility.cpp"] == "NOT_CONFIGURED_IN_L0"
          and all(result["dispositions"][path] == "CONFIGURED_TU"
                  for _, path, _, _, _ in gate.EXTENDED_CONFIGURED)
@@ -1067,7 +1140,8 @@ def extended_controls(gate, raw, static_raw, obs, material_gate, base):
     need(refused == 28)
     # Exact current and preceding extended cases each require their own base
     # material geometry; neither cross-generation hybrid may be admitted.
-    for field, value in (("material", 513), ("notConfiguredTU", 95)):
+    for field, value in (("material", 513), ("notConfiguredTU", 95),
+                         ("material", 520), ("notConfiguredTU", 97)):
         bad = copy.deepcopy(base)
         bad["counts"][field] = value
         try:
@@ -1075,10 +1149,10 @@ def extended_controls(gate, raw, static_raw, obs, material_gate, base):
         except ValueError:
             refused += 1
         else:
-            raise AssertionError("admitted mixed C18/C19 extended geometry")
-    need(refused == 30)
+            raise AssertionError("admitted mixed C18/C19/C20 extended geometry")
+    need(refused == 32)
     print("CLANG_FS_EXTENDED_PORTABLE_CONFIGURATION_PURE state=PASS base_rows=166 prospective_rows=170 "
-          "targets=111 distinct_tu=162 not_configured_tu=93 refused=30 configure=NO analysis=NO")
+          "targets=111 distinct_tu=162 not_configured_tu=94 refused=32 configure=NO analysis=NO")
 
 
 
@@ -1106,15 +1180,17 @@ def receipt_extended_controls(gate, raw, static_raw, obs, material_gate, base):
          all(row in doc["configured"] for row in preceding["configured"]) and
          tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU", "headers", "cmakeRoles",
                                                "configuredRows", "configuredTargets", "configuredDistinctTU",
-                                               "notConfiguredTU")) == (520, 490, 255, 235, 18, 172, 113, 164, 91))
+                                               "notConfiguredTU")) == (522, 492, 256, 236, 18, 172, 113, 164, 92))
     capture, cache = synthetic_capture(doc, receipts=True)
     material = obs["bodies"]
     need(gate.receipt_root_observed(material))
     result = gate.verify_receipt_extended_current_configured(capture, raw, static_raw, obs, material_gate, cache)
     need(result["state"] == "FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY" and
          result["selected_rows"] == 172 and result["selected_targets"] == 113 and
-         result["selected_distinct_tu"] == 164 and result["not_configured_tu"] == 91 and
-         result["headers_dependency_coverage_unassessed"] == 235 and result["source_material_roles"] == 520 and
+         result["selected_distinct_tu"] == 164 and result["not_configured_tu"] == 92 and
+         result["headers_dependency_coverage_unassessed"] == 236 and result["source_material_roles"] == 522 and
+         result["dispositions"]["tests/h10_c4e_anchor_model.hpp"] == "HEADER_DEPENDENCY_COVERAGE_UNASSESSED" and
+         result["dispositions"]["tests/hosted_h10_c4e_anchor_model_controls.cpp"] == "NOT_CONFIGURED_IN_L0" and
          all(result["dispositions"][path] == "CONFIGURED_TU" for _, path, _, _, _ in expected) and
          result["dispositions"]["tests/hosted_h10_c4b_native_journal.cpp"] == "NOT_CONFIGURED_IN_L0" and
          result["dispositions"]["tests/hosted_h10_c4d_native_protected_witness.cpp"] == "NOT_CONFIGURED_IN_L0" and
@@ -1192,7 +1268,8 @@ def receipt_extended_controls(gate, raw, static_raw, obs, material_gate, base):
         else:
             raise AssertionError("admitted incompatible receipt authority")
 
-    for field, value in (("material", 513), ("notConfiguredTU", 95), ("configuredRows", 165)):
+    for field, value in (("material", 513), ("notConfiguredTU", 95), ("configuredRows", 165),
+                         ("material", 520), ("notConfiguredTU", 97)):
         bad = copy.deepcopy(base)
         bad["counts"][field] = value
         reject_policy(bad)
@@ -1214,6 +1291,9 @@ def receipt_extended_controls(gate, raw, static_raw, obs, material_gate, base):
     st = json.loads(static_raw.decode("ascii"))
     st["configuration"]["h10_stage_c4d_additions"] = []
     reject(st=material_gate.canonical_json(st))
+    st = json.loads(static_raw.decode("ascii"))
+    st["configuration"]["h10_stage_c4e_a1_additions"] = []
+    reject(st=material_gate.canonical_json(st))
     # The historical option roster remains exact when the older root did not
     # declare this option; an extra even-OFF receipt row is not its authority.
     old_options = {key: value for key, value in base["options"].items() if key != option}
@@ -1227,9 +1307,9 @@ def receipt_extended_controls(gate, raw, static_raw, obs, material_gate, base):
         refused += 1
     else:
         raise AssertionError("foreign receipt option admitted in historical cache")
-    need(refused == 39)
+    need(refused == 42)
     print("CLANG_FS_RECEIPTS_EXTENDED_CONFIGURATION_PURE state=PASS base_rows=166 preceding_rows=170 "
-          "prospective_rows=172 targets=113 distinct_tu=164 not_configured_tu=91 refused=39 configure=NO analysis=NO")
+          "prospective_rows=172 targets=113 distinct_tu=164 not_configured_tu=92 refused=42 configure=NO analysis=NO")
 
 
 def receipt_selection_controls(configure):
@@ -1449,16 +1529,27 @@ def observer_body_controls(observer, material_gate, static_raw):
     # already separate held-file reader is replaced with authored fixture bytes;
     # all selected path, mode, order and remaining-budget arguments are checked.
     current = material_gate.decode_static(static_raw)
+    anchor_paths = {path for path, _ in material_gate.H10_STAGE_C4E_A1_ADDITIONS}
+    need(len(anchor_paths) == 2 and len(current["material"]) == 522 and anchor_paths <= current["material"].keys())
+    prior_v17 = json.loads(static_raw)
+    prior_v17["schema"] = "flitz-fs-clang-l0-material-enrollment-v17"
+    del prior_v17["configuration"]["h10_stage_c4e_a1_additions"]
+    for key in ("material", "conventional", "cmake"):
+        prior_v17[key] = [row for row in prior_v17[key] if row[0] not in anchor_paths]
+    prior_v17_raw = material_gate.canonical_json(prior_v17)
+    previous_v17 = material_gate.decode_static(prior_v17_raw)
+    need(len(previous_v17["material"]) == 520 and
+         set(current["material"]) - set(previous_v17["material"]) == anchor_paths)
     paths = {path for path, _ in material_gate.H10_STAGE_C4D_ADDITIONS}
-    need(len(paths) == 7 and len(current["material"]) == 520 and paths <= current["material"].keys())
-    prior = json.loads(static_raw)
+    need(len(paths) == 7 and paths <= previous_v17["material"].keys())
+    prior = json.loads(prior_v17_raw)
     prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v16"
     del prior["configuration"]["h10_stage_c4d_additions"]
     for key in ("material", "conventional", "cmake"):
         prior[key] = [row for row in prior[key] if row[0] not in paths]
     prior_raw = material_gate.canonical_json(prior)
     previous = material_gate.decode_static(prior_raw)
-    need(len(previous["material"]) == 513 and set(current["material"]) - set(previous["material"]) == paths)
+    need(len(previous["material"]) == 513 and set(previous_v17["material"]) - set(previous["material"]) == paths)
     sentinel = pathlib.Path("/authored-selected-material-only")
     saved_reader = observer.held_body
 
@@ -1484,10 +1575,11 @@ def observer_body_controls(observer, material_gate, static_raw):
 
     refused = 0
     try:
-        exercise(static_raw, current["material"], 520)
+        exercise(static_raw, current["material"], 522)
+        exercise(prior_v17_raw, previous_v17["material"], 520)
         exercise(prior_raw, previous["material"], 513)
         for mutation in ("missing", "empty", "extra", "wrong-kind", "prior-claim"):
-            bad = json.loads(static_raw)
+            bad = json.loads(prior_v17_raw)
             cfg = bad["configuration"]
             if mutation == "missing":
                 del cfg["h10_stage_c4d_additions"]
@@ -1512,16 +1604,44 @@ def observer_body_controls(observer, material_gate, static_raw):
             else:
                 raise AssertionError("admitted malformed C4d material authority")
         try:
-            exercise(static_raw, current["material"], 520, omit=sorted(paths)[-1])
+            exercise(prior_v17_raw, previous_v17["material"], 520, omit=sorted(paths)[-1])
         except ValueError:
             refused += 1
         else:
             raise AssertionError("admitted missing held C4d body")
+        need(refused == 6)
+        for mutation in ("missing", "empty", "extra", "wrong-kind", "prior-claim"):
+            bad = json.loads(static_raw)
+            cfg = bad["configuration"]
+            if mutation == "missing":
+                del cfg["h10_stage_c4e_a1_additions"]
+            elif mutation == "empty":
+                cfg["h10_stage_c4e_a1_additions"].clear()
+            elif mutation == "extra":
+                cfg["h10_stage_c4e_a1_additions"].append(["include/foreign.hpp", "header"])
+            elif mutation == "wrong-kind":
+                cfg["h10_stage_c4e_a1_additions"][0][1] = "potential-TU"
+            else:
+                bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v17"
+                del cfg["h10_stage_c4e_a1_additions"]
+            observer.held_body = forbidden_reader
+            try:
+                observer.selected_bodies(material_gate, material_gate.canonical_json(bad), sentinel)
+            except ValueError:
+                refused += 1
+            else:
+                raise AssertionError("admitted malformed C4e A1 material authority")
+        try:
+            exercise(static_raw, current["material"], 522, omit=sorted(anchor_paths)[-1])
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("admitted missing held C4e A1 body")
     finally:
         observer.held_body = saved_reader
-    need(refused == 6 and observer.held_body is saved_reader)
-    print("CLANG_FS_CURRENT_MATERIAL_BODY_GUARD_PURE state=PASS current=520 historical_v16=513 "
-          "positive=2 refused=6 physical=NO git=NO scanner=NO")
+    need(refused == 12 and observer.held_body is saved_reader)
+    print("CLANG_FS_CURRENT_MATERIAL_BODY_GUARD_PURE state=PASS current=522 historical_v17=520 historical_v16=513 "
+          "positive=3 refused=12 physical=NO git=NO scanner=NO")
 
 
 def main():
@@ -1569,9 +1689,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=520 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=490 cmake=18 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=97 refused=345"
+          + " material=522 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=492 cmake=18 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=98 refused=361"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

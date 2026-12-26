@@ -7622,6 +7622,11 @@
       "MATERIAL"
     ],
     [
+      "tests/h10_c4e_anchor_model.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/h10_transfer_output_stage_b1.hpp",
       "100644",
       "MATERIAL"
@@ -7748,6 +7753,11 @@
     ],
     [
       "tests/hosted_h10_c4d_witness_model_controls.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/hosted_h10_c4e_anchor_model_controls.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10058,18 +10068,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a",
-    "current_shape_sha256": "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8",
+    "before_shape_sha256": "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8",
+    "current_shape_sha256": "0b4a2b87734a9138abc5c8b6f1eba22096a05070db947068c37f49e70e9b173e",
     "added": [
-      ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml",
-      "tests/h10_c4d_native_protected_witness.hpp",
-      "tests/h10_c4d_native_witness_scenario.hpp",
-      "tests/h10_c4d_protected_witness_transport.hpp",
-      "tests/h10_c4d_witness_model.hpp",
-      "tests/h10c4d/CMakeLists.txt",
-      "tests/hosted_h10_c4d_native_protected_witness.cpp",
-      "tests/hosted_h10_c4d_witness_model_controls.cpp",
-      "tools/ci/qualify_hosted_protected_witness_stage_c4d.py"
+      "tests/h10_c4e_anchor_model.hpp",
+      "tests/hosted_h10_c4e_anchor_model_controls.cpp"
     ],
     "removed": [],
     "mode_changes": []

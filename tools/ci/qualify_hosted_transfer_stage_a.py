@@ -40,7 +40,7 @@ PASS_MARKER=(b"FLITZ_H10_STAGE_A state=PASS synthetic_only=YES raw_bytes=131075 
              b"raw_final_sha256=47192bcf45f9f2a7feee042f47470e68bb2cd51b3f579791e1a1595c4288b698 "
              b"synthetic_backing_unlinked=NO provider=NO mount=NO checkpoint=UNASSESSED\n")
 ROLE_PINS=(
-    ("LICENSING.md",43588,"11e24b1112f0cfa9480005dfb90de2432736517ec3c727e230d274e9859f3a74",44221,"0c0b8ad84a0db8cedb427bda65c3494e0dfbb66d375c8d2a79feaf5d47a01e6d"),
+    ("LICENSING.md",44676,"c8cebb757282e312b3a383ceb02f55f26733e826774536d3b29a298c30598ebd",45315,"c0c0734ab26cc62bb988c4d8d8d8b5f5680c9895e33d9fd48479f1bbf20e2d1c"),
     ("src/record_digest.cpp",561,"b68ca2a3b9da77944069f9f93deb553d6b5dadbe91c5f07cdf19599249c3c238",575,"94890dd139f77e01bdaebcd59fe8ec7f71239e4c6103e412de0c09231590b134"),
     ("src/record_digest.hpp",344,"dbde2f3e8f2618a066ae352a61c1f30e5c3f8abf5731cc083740119177866dfe",355,"56d0004bec8ceb5829218a2c7858029d8b05d59967dad038009af8096f8b4686"),
     ("src/windows/fixed_carrier_worker_transport.hpp",38103,"c37299a884ede50c89968e3aa23540df7abb742dac1cca9ccb8b33f589eaf288",38846,"8fe630a206f4c5adb9afa4ea6c9ff1d2bbf5f6ff174ee223e92c86790f32cf44"),
