@@ -515,6 +515,8 @@ struct FixedObserverControl {
   std::atomic<HANDLE> wake{nullptr};
   std::atomic<unsigned> factory{},begun{},retire{},disconnect{};
   std::atomic<bool> begin_unknown{},retire_unknown{},bad_location{},early_retired{};
+  std::atomic<unsigned> root_variant{};
+  std::atomic<bool> changed_guid{},initial_starting{},stray_root{},stray_guid{};
   std::atomic<VolumeFileAction> last_action{VolumeFileAction::open_existing};
   void change(FixedCarrierObserverState value) {
     state=value;
@@ -528,7 +530,8 @@ class FixtureFixedObserver final:public FixedCarrierObserver {
   ~FixtureFixedObserver() override {value_.wake=nullptr;++value_.disconnect;}
   bool begin(HANDLE notify) noexcept override {
     value_.wake=notify;++value_.begun;
-    value_.state=value_.early_retired.load()?FixedCarrierObserverState::retired:FixedCarrierObserverState::attached;
+    value_.state=value_.early_retired.load()?FixedCarrierObserverState::retired:
+        value_.initial_starting.load()?FixedCarrierObserverState::starting:FixedCarrierObserverState::attached;
     return !value_.begin_unknown.load();
   }
   bool request_retirement() noexcept override {
@@ -537,9 +540,19 @@ class FixtureFixedObserver final:public FixedCarrierObserver {
   }
   FixedCarrierObserverSnapshot observe() override {
     FixedCarrierObserverSnapshot row;row.state=value_.state.load();
-    if(row.state==FixedCarrierObserverState::attached)
+    constexpr std::array roots{L"R:\\",L"",L"r:\\",L"R:/",L"R:\\directory",L"\\\\server\\share\\",
+        L"C:\\",L"A:\\",L"R:",L"S:\\"};
+    constexpr auto good_guid=L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\";
+    constexpr auto other_guid=L"\\\\?\\Volume{22345678-9abc-def0-1234-56789abcdef0}\\";
+    if(row.state==FixedCarrierObserverState::attached) {
       row.volume_location=value_.bad_location.load()?L"C:\\not-a-volume":
-          L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\";
+          value_.changed_guid.load()?other_guid:good_guid;
+      const auto root=value_.root_variant.load();
+      row.local_root=root<roots.size()?roots[root]:L"";
+    } else {
+      if(value_.stray_root.load())row.local_root=roots[0];
+      if(value_.stray_guid.load())row.volume_location=good_guid;
+    }
     return row;
   }
  private:
@@ -792,7 +805,8 @@ void fixed_observer_route_tests() {
       require(controller.submit(selected(action)),"Exact fixed file-only request refused");
       wait_state(controller,VolumeAttachmentState::attached);
       const auto view=controller.view();require(view.attachment.fixed_carrier && view.attachment.persistent &&
-          view.attachment.location==L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\" &&
+          view.attachment.location==L"R:\\" &&
+          view.attachment.fixed_volume_guid==L"\\\\?\\Volume{12345678-9abc-def0-1234-56789abcdef0}\\" &&
           view.attachment.backing_path==good.native() && !view.can_select_fixed_file() &&
           value.last_action.load()==action,"Fixed attached observer projection mismatch");
       require(!controller.submit(selected()) && !controller.submit({VolumeCommandKind::attach,{},{}}) &&
@@ -845,7 +859,7 @@ void fixed_observer_route_tests() {
       const auto view=controller.view();
       require(view.attachment.fixed_carrier && view.attachment.retained() &&
           view.attachment.state==VolumeAttachmentState::blocked && view.attachment.location.empty() &&
-          !view.attachment.mount_path_check_available && value.disconnect.load()==0,
+          view.attachment.fixed_volume_guid.empty() && !view.attachment.mount_path_check_available && value.disconnect.load()==0,
           "Fixed unknown did not retain observer with no usable mount location");
       // Exceptional destruction joins only this local controller. The fake
       // observer's destructor represents no worker stop or backing release.
@@ -880,6 +894,91 @@ void fixed_observer_route_tests() {
     }
     require(value.disconnect.load()==1 && value.retire.load()==1,"Stale fixed stop caused a native action");
   }
+  // Syntax is not OS mapping proof. The authored observer exercises the
+  // controller's local-root/GUID projection and sticky state guards only.
+  const auto require_root_hold=[&](VolumeController& controller,FixedObserverControl& value) {
+    // A cooperative retiring row is blocked with status zero. Require the
+    // actual sticky status before the adversarial row may be changed again.
+    until([&]{const auto view=controller.view();return !view.busy &&
+        view.attachment.state==VolumeAttachmentState::blocked && view.attachment.status==-1;},
+        GetTickCount64()+10000);
+    const auto view=controller.view();
+    require(view.attachment.fixed_carrier && view.attachment.retained() &&
+        view.attachment.location.empty() && view.attachment.fixed_volume_guid.empty() &&
+        !view.attachment.mount_path_check_available && !controller.stop(false) &&
+        !controller.submit({VolumeCommandKind::detach,{},{}}) &&
+        !controller.submit({VolumeCommandKind::discard,{},{}}) && !controller.submit(selected()) &&
+        value.disconnect.load()==0,"Fixed local identity HOLD released or exposed a mount");
+  };
+  for(unsigned root=1;root<=8;++root) {
+    FixedObserverControl value;value.root_variant=root;
+    {
+      VolumeController controller(window.h,{},{},factory(value));
+      require(controller.submit(selected()),"Fixed malformed-root fixture admission");
+      require_root_hold(controller,value);
+      value.root_variant=0;value.change(FixedCarrierObserverState::attached);
+      require_root_hold(controller,value);
+    }
+    require(value.retire.load()==0 && value.disconnect.load()==1,"Malformed root caused remote action");
+  }
+  {
+    FixedObserverControl value;
+    const auto same_backing=std::filesystem::path(L"R:\\flitz-authored\\candidate.flfc");
+    {
+      VolumeController controller(window.h,{},{},[&](const VolumeFileRequest& request) {
+        if(request.kind!=VolumeFileKind::fixed_carrier || request.path!=same_backing)
+          throw std::runtime_error("Fixed same-root fixture request changed");
+        ++value.factory;
+        return std::make_unique<FixtureFixedObserver>(value);
+      });
+      auto command=selected();command.file->path=same_backing;
+      require(controller.submit(std::move(command)),"Fixed same-root fixture admission");
+      require_root_hold(controller,value);
+    }
+    require(value.retire.load()==0 && value.disconnect.load()==1,"Backing root caused remote action");
+  }
+  for(unsigned change=0;change<2;++change) {
+    FixedObserverControl value;
+    {
+      VolumeController controller(window.h,{},{},factory(value));
+      require(controller.submit(selected()),"Fixed changed identity fixture admission");
+      wait_state(controller,VolumeAttachmentState::attached);
+      if(change==0)value.root_variant=9;
+      else value.changed_guid=true;
+      value.change(FixedCarrierObserverState::attached);
+      require_root_hold(controller,value);
+      value.root_variant=0;value.changed_guid=false;
+      value.change(FixedCarrierObserverState::attached);
+      require_root_hold(controller,value);
+    }
+    require(value.retire.load()==0 && value.disconnect.load()==1,"Changed identity caused remote action");
+  }
+  for(unsigned stray=0;stray<3;++stray) {
+    FixedObserverControl value;
+    value.initial_starting=stray==0;
+    value.stray_root=stray<=1;
+    {
+      VolumeController controller(window.h,{},{},factory(value));
+      require(controller.submit(selected()),"Fixed nonattached identity fixture admission");
+      if(stray!=0) {
+        wait_state(controller,VolumeAttachmentState::attached);
+        require(controller.submit({VolumeCommandKind::detach,{},{}}),"Fixed nonattached retirement fixture");
+        wait_state(controller,VolumeAttachmentState::blocked);
+        if(stray==2) {
+          value.stray_guid=true;
+          value.change(FixedCarrierObserverState::retired);
+        }
+      }
+      require_root_hold(controller,value);
+      value.stray_root=false;value.stray_guid=false;
+      value.change(FixedCarrierObserverState::retired);
+      require_root_hold(controller,value);
+    }
+    require(value.retire.load()==(stray==0?0u:1u) && value.disconnect.load()==1,
+        "Nonattached identity caused retry or remote release");
+  }
+  std::cout<<"FLITZ_FS_H10_C1_LOCAL_ROOT_MODEL state=PASS malformed_root=8 backing_root=1 changed_identity=2 stray_nonattached=3 "
+      <<"root_and_guid_distinct=YES sticky_unknown=YES native_mount=NO\n";
   std::cout<<"FLITZ_FS_H9A_FILE_OBSERVER_ROUTE state=PASS legacy=1 fixed=2 invalid_syntax=12 invalid_enums=2 "
       <<"sticky_unknown=4 stale_stop=1 no_fallback=YES no_implicit_remount=YES observer_disconnect_only=YES "
       <<"resident_worker=NO transport=NO native_mount=NO file_io=NO\n";

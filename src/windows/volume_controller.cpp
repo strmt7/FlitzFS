@@ -50,8 +50,8 @@ bool fixed_file_syntax(const std::filesystem::path& path) noexcept {
   return false;
 }
 bool fixed_volume_syntax(std::wstring_view path) noexcept {
-  // A location is display-only until the separately authenticated supervisor
-  // has proved the exact held Windows volume. Never convert other namespaces.
+  // The GUID is an identity field, not a local-drive path. A separately held
+  // supervisor proves the actual mapping and its exact native volume.
   if(path.size()!=49 || !path.starts_with(L"\\\\?\\Volume{") ||
       path[47]!=L'}' || path[48]!=L'\\')return false;
   bool nonzero=false;
@@ -66,6 +66,12 @@ bool fixed_volume_syntax(std::wstring_view path) noexcept {
     }
   }
   return nonzero;
+}
+bool fixed_local_root_syntax(std::wstring_view root,std::wstring_view backing) noexcept {
+  // Fixed, canonical D:..Z: root only; never the backing volume's own root.
+  return root.size()==3 && root[0]>=L'D' && root[0]<=L'Z' &&
+      root[1]==L':' && root[2]==L'\\' && !backing.empty() &&
+      root[0]!=fixed_ascii_upper(backing[0]);
 }
 std::string attachment_message(const VolumeAttachmentView& attachment) {
   const std::string volume=attachment.fixed_carrier?"Fixed carrier":
@@ -155,6 +161,7 @@ VolumeAttachment* VolumeController::active_attachment() const noexcept {
 void VolumeController::reset_fixed_observer() noexcept {
   // No native stop, detach or discard call exists on this observer interface.
   fixed_observer_.reset();fixed_backing_path_.clear();fixed_volume_location_.clear();
+  fixed_local_root_.clear();
   fixed_unknown_=false;fixed_retire_requested_=false;fixed_retired_=false;
 }
 void VolumeController::begin_fixed_observer(const VolumeFileRequest& request) {
@@ -171,7 +178,7 @@ void VolumeController::begin_fixed_observer(const VolumeFileRequest& request) {
 }
 void VolumeController::request_fixed_retirement() noexcept {
   if(!fixed_observer_ || fixed_unknown_ || fixed_retired_ || fixed_retire_requested_ ||
-      fixed_volume_location_.empty()) {
+      (fixed_volume_location_.empty() || fixed_local_root_.empty())) {
     // No implicit retry, no successor, no unproved release.
     fixed_unknown_=true;return;
   }
@@ -189,7 +196,8 @@ VolumeAttachmentView VolumeController::fixed_attachment_view() {
   VolumeAttachmentView out;
   out.persistent=true;out.fixed_carrier=true;out.backing_path=fixed_backing_path_;
   const auto unknown=[&]() {
-    fixed_unknown_=true;out.state=VolumeAttachmentState::blocked;out.status=-1;out.location.clear();
+    fixed_unknown_=true;out.state=VolumeAttachmentState::blocked;out.status=-1;
+    out.location.clear();out.fixed_volume_guid.clear();
   };
   if(!fixed_observer_ || fixed_unknown_) {unknown();return out;}
   try {
@@ -200,27 +208,34 @@ VolumeAttachmentView VolumeController::fixed_attachment_view() {
     }
     switch(next.state) {
       case FixedCarrierObserverState::starting:
-        if(next.status || !next.volume_location.empty() || !fixed_volume_location_.empty() ||
-            fixed_retire_requested_)unknown();
+        if(next.status || !next.volume_location.empty() || !next.local_root.empty() ||
+            !fixed_volume_location_.empty() || !fixed_local_root_.empty() || fixed_retire_requested_)unknown();
         else out.state=VolumeAttachmentState::starting;
         break;
       case FixedCarrierObserverState::attached:
         if(next.status || !fixed_volume_syntax(next.volume_location) ||
-            (!fixed_volume_location_.empty() && fixed_volume_location_!=next.volume_location)) {
+            !fixed_local_root_syntax(next.local_root,fixed_backing_path_) ||
+            (!fixed_volume_location_.empty() && fixed_volume_location_!=next.volume_location) ||
+            (!fixed_local_root_.empty() && fixed_local_root_!=next.local_root)) {
           unknown();break;
         }
-        fixed_volume_location_=next.volume_location;
+        fixed_volume_location_=next.volume_location;fixed_local_root_=next.local_root;
         if(fixed_retire_requested_)out.state=VolumeAttachmentState::blocked;
-        else {out.state=VolumeAttachmentState::attached;out.location=fixed_volume_location_;}
+        else {
+          out.state=VolumeAttachmentState::attached;out.location=fixed_local_root_;
+          out.fixed_volume_guid=fixed_volume_location_;
+        }
         break;
       case FixedCarrierObserverState::retiring:
-        if(!fixed_retire_requested_ || next.status || !next.volume_location.empty())unknown();
+        if(!fixed_retire_requested_ || next.status || !next.volume_location.empty() ||
+            !next.local_root.empty())unknown();
         else out.state=VolumeAttachmentState::blocked;
         break;
       case FixedCarrierObserverState::retired:
         // No release on an unexpected early "retired" row. The real observer
-        // is separately responsible for H8B receipt and cold verification.
-        if(!fixed_retire_requested_ || next.status || !next.volume_location.empty())unknown();
+        // is separately responsible for exact resident worker and cold verification.
+        if(!fixed_retire_requested_ || next.status || !next.volume_location.empty() ||
+            !next.local_root.empty())unknown();
         else {fixed_retired_=true;out.state=VolumeAttachmentState::detached;}
         break;
       case FixedCarrierObserverState::unknown:default:unknown();break;
@@ -438,7 +453,8 @@ void VolumeController::run() noexcept {
     if(fixed_observer_) {
       fixed_unknown_=true;view_.attachment.state=VolumeAttachmentState::blocked;
       view_.attachment.persistent=true;view_.attachment.fixed_carrier=true;
-      view_.attachment.location.clear();view_.attachment.mount_path_check_available=false;
+      view_.attachment.location.clear();view_.attachment.fixed_volume_guid.clear();
+      view_.attachment.mount_path_check_available=false;
     } else if(const auto backend=active_attachment();backend && backend->retains_volume())
       view_.attachment.state=VolumeAttachmentState::blocked;
     view_.message="Controller terminated after an internal failure.";notify();

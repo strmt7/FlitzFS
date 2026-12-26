@@ -16,8 +16,8 @@ struct VolumeFileRequest {
 };
 
 // The fixed-carrier route is intentionally a separate resident-worker observer
-// interface. The eventual authenticated supervisor, not this application
-// controller, owns the provider, backing handles and native retirement.
+// interface. The separately held supervisor, not this application controller,
+// owns the provider, backing handles and native retirement.
 // A factory may construct/connect an observer only, never begin native work.
 // Calls here must be bounded and nonblocking with respect to native work;
 // false means admission/transport is uncertain, not proven rollback. Destruction
@@ -28,13 +28,16 @@ struct FixedCarrierObserverSnapshot {
   FixedCarrierObserverState state=FixedCarrierObserverState::unknown;
   std::wstring volume_location;
   std::int32_t status=0;
+  // Attached only: the exact local fixed-drive root, separately checked by
+  // the held supervisor against volume_location. Never a path fallback.
+  std::wstring local_root;
 };
 class FixedCarrierObserver {
  public:
   virtual ~FixedCarrierObserver()=default;
   virtual bool begin(HANDLE state_changed) noexcept=0;
   virtual bool request_retirement() noexcept=0;
-  // 'retired' is reserved for the independently authenticated one-shot worker
+  // 'retired' is reserved for the held, independently observed one-shot worker
   // receipt with exact cold checkpoint. No inference from path disappearance,
   // elapsed time, connection loss, process exit alone or a native API status.
   virtual FixedCarrierObserverSnapshot observe()=0;
@@ -50,6 +53,9 @@ struct VolumeAttachmentView {
   std::wstring backing_path;
   bool mount_path_check_available=false;
   bool fixed_carrier=false;
+  // Fixed attached views expose the checked local root in location and the
+  // matching immutable volume GUID separately. Other states expose neither.
+  std::wstring fixed_volume_guid;
   bool operator==(const VolumeAttachmentView&) const = default;
   bool retained() const noexcept {
     return state!=VolumeAttachmentState::unavailable && state!=VolumeAttachmentState::empty;
