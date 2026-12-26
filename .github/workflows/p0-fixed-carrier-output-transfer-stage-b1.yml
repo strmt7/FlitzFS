@@ -1,0 +1,143 @@
+# License scope: only copyrightable newly authored original expression owned
+# by Efstratios Mitridis in this file is designated under
+# LICENSES/Flitz-Noncommercial-1.0.txt. Existing or derived material, standard
+# interfaces, dependencies, data, historical grants and combined products
+# remain under their independently applicable terms. No title, distribution
+# or commercial release approval is asserted.
+name: P0 compressed Output ownership transfer Stage B1 (hosted push only)
+
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    name: P0 compressed Output transfer Stage B1 (${{ matrix.arch }})
+    if: ${{ toJSON(github.event.repository.private) == 'false' && github.repository == 'strmt7/FlitzFS' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.workflow_sha == github.sha }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: X64
+            image: windows-2025
+            python: x64
+          - arch: ARM64
+            image: windows-11-arm
+            python: arm64
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 45
+    env:
+      FLITZ_EXPECTED_HEAD: "${{ github.sha }}"
+      FLITZ_PUBLIC_REPO: "${{ toJSON(github.event.repository.private) }}"
+      FLITZ_H10_ARCH: "${{ matrix.arch }}"
+    steps:
+      - name: Require exact owner public first-attempt free hosted context
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if ($env:FLITZ_EXPECTED_HEAD -cnotmatch '\A[a-f0-9]{40}\z' -or
+              $env:GITHUB_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_SHA -cne $env:FLITZ_EXPECTED_HEAD -or
+              $env:GITHUB_WORKFLOW_REF -cne 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml@refs/heads/main' -or
+              $env:GITHUB_ACTIONS -cne 'true' -or $env:GITHUB_REPOSITORY -cne 'strmt7/FlitzFS' -or
+              $env:GITHUB_REF -cne 'refs/heads/main' -or $env:GITHUB_EVENT_NAME -cne 'push' -or
+              $env:GITHUB_ACTOR -cne 'strmt7' -or $env:GITHUB_TRIGGERING_ACTOR -cne 'strmt7' -or
+              $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+              $env:RUNNER_OS -cne 'Windows' -or $env:FLITZ_H10_ARCH -cnotin @('X64','ARM64') -or
+              $env:RUNNER_ARCH -cne $env:FLITZ_H10_ARCH -or $env:FLITZ_PUBLIC_REPO -cne 'false') {
+            throw 'hosted H10 Stage B1 entry refused'
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'p0-fixed-carrier-output-transfer-stage-b1'
+          if (Test-Path -LiteralPath $destination) { throw 'checkout already exists' }
+      - name: Read exact pushed source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          path: p0-fixed-carrier-output-transfer-stage-b1
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+          architecture: "${{ matrix.python }}"
+          check-latest: false
+      - name: Admit exact source and independently verify selected BLAKE3 source
+        shell: pwsh
+        working-directory: p0-fixed-carrier-output-transfer-stage-b1
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:GITHUB_WORKSPACE 'p0-fixed-carrier-output-transfer-stage-b1'
+          $git = 'C:\Program Files\Git\bin\git.exe'
+          $head = & $git -C $root rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or @($head).Count -ne 1 -or $head -cne $env:FLITZ_EXPECTED_HEAD) {
+            throw 'checkout head refused'
+          }
+          & $git -C $root diff --quiet HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'tracked source changed' }
+          $unknown = @(& $git -C $root ls-files --others)
+          if ($LASTEXITCODE -ne 0 -or $unknown.Count -ne 0) { throw 'untracked source refused' }
+          $pins = @(
+            @('.gitattributes',415,'1a7c058f3648ee7d947217ba83d5329821ef94a0a159034d56321403a2e78983',423,'87d5b635972b760f83016e171afd43006d736e868c23abc094d0573b34d561eb'),
+            @('CMakeLists.txt',135485,'4f71799ab251660242d0577371282bda3ffdfd894a2066ebaa7483d30b58e932',137430,'4e25353d5f9dc4af42ebddc8d76661eb28080d2f3fca2320803b3b41faa2c3a6'),
+            @('LICENSES\Flitz-Noncommercial-1.0.txt',5540,'e842a14275498f8bf5ae15f0f4f97cc84eca676f4648c7db4565543878c8d722',5572,'f7ebdf1128738af97e02c5e78a1361660606a3cff6acd5057d74c52d6f70f1b3'),
+            @('LICENSING.md',32894,'d1e7dfeda62a0b7ce53e473136e0a9b45bf4580b5e522921d26641c203951082',33439,'64fb3bf8f77680cf2df33545ef222dd1bb792f3e3854e5fd01a8f955a5c7cd64'),
+            @('cmake\WindowsAsanRuntime.cmake',3611,'dbe4777503cdc4ceab21405a524a878ab85aa5a035ab4a9f0efc9daa72ebf70f',3693,'a3830a8432e0f6c732f12b43f559b760582b280902f224671b2e50437801f8dd'),
+            @('src\fixed_file_carrier.hpp',27461,'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7',28040,'4e456b3f073adacd4539d2da0113a8e0b518333c4d4fcdab95ff4d93cc4f8860'),
+            @('src\fixed_file_carrier_seed.cpp',34407,'583eeb8e0b0ed5586b5b8780e8c5bbf9994ace44875bc78eca627690df46f13f',35116,'835e21d356a103fb98209db204c812eaabd71652b0dbc4a348c7c26f9d08762c'),
+            @('src\record_digest.cpp',561,'b68ca2a3b9da77944069f9f93deb553d6b5dadbe91c5f07cdf19599249c3c238',575,'94890dd139f77e01bdaebcd59fe8ec7f71239e4c6103e412de0c09231590b134'),
+            @('src\record_digest.hpp',344,'dbde2f3e8f2618a066ae352a61c1f30e5c3f8abf5731cc083740119177866dfe',355,'56d0004bec8ceb5829218a2c7858029d8b05d59967dad038009af8096f8b4686'),
+            @('src\store_file.cpp',59177,'b73809d006f22f09b6c5cc82a28df1c3f5370f5623458ad218f756b239bf3c67',60362,'82c970669c50121580cbee470a58456be4cfca3ca51183aa88c5f66c39e1a3a5'),
+            @('src\store_file.hpp',4828,'8d4ad6d75c91bba44f8379535355f90beed83fe8a82ce94762593c92e90dde49',4922,'e31b0b59e11210469fdbc6676fdacfc44569a20a534eacf111e50929b7da5e0f'),
+            @('src\windows\fixed_carrier_output_transfer.hpp',4872,'efba5cf69453bb38a4d623e29a43af9cd37b94d99364519614711876c8c65754',4982,'dbe1759f80f59c3694b9a071ef10c185632220b0e5b3034bd9fb259251c6e8ca'),
+            @('src\windows\fixed_carrier_worker_transport.hpp',38103,'c37299a884ede50c89968e3aa23540df7abb742dac1cca9ccb8b33f589eaf288',38846,'8fe630a206f4c5adb9afa4ea6c9ff1d2bbf5f6ff174ee223e92c86790f32cf44'),
+            @('src\windows\positioned_file_io.hpp',4097,'d457f9761beb350a96c494ef5c0717f768227045af92b563f15ed90e929ebb2b',4197,'b43edeaa60586cf39647aad4397dad4fd1d894f3c53268dfaa6fb9ac8ef1146e'),
+            @('tests\blake3_vectors.hpp',2840,'84e2f578b1a057d94e4c9abe0c6e0eeb565c22c3d3e1901045e49bfec78bf3bd',2883,'8cb071deb3a601ecfb193461502684ce1b6700ece4d0a5cc4f273b7806e92f2c'),
+            @('tests\h10_transfer_output_stage_b1.hpp',26032,'28cc9a6c707781051ec40226449624b8d404e2f110e593670805c136f43b59db',26481,'5b77706729f61f00aef8bd705a2d0ec6e8eb1fd53d2203476840111726bddfab'),
+            @('tests\h10_transfer_output_stage_b1_fixture.cpp',32041,'598cf6c128e54f2945c808ff05a4e6c080a3c35dc859fe586c00ff13200b7545',32590,'b032829476ad69d65bc10e0e6a4f2da25bbcf874b20d95f672985640b77ff746'),
+            @('tests\h10_transfer_stage_a.hpp',30207,'e995bf0cf96fe8b400c7c761640d8ce74766710b7f92821da98cbc64aac557d4',30826,'5b413aa381515e93ef0fac4559211861496f82e1d2175a0c785325cc89a6531a'),
+            @('tests\h10b\CMakeLists.txt',3965,'317efdae8e0b361ef3feccb3420db014b0acbf1d5104dd4d7dc9309b3e32589b',4041,'d126a2f4a2aabbde507e44b740edf5ec4ca25a287cd638599bb755aa935f9ae6'),
+            @('third_party\blake3\LICENSE_A2',11361,'00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e',11563,'3da8137480af96e14b27ac9474c6a76a0102596493e5ab075ba98c7ffc64d552'),
+            @('third_party\blake3\LICENSE_A2LLVM',12267,'a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc',12486,'b944109ea368e9bf114cb87a21a7ccf11edb6621fe0bd8357ae51dced0afbbb3'),
+            @('third_party\blake3\LICENSE_CC0',7048,'a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499',7169,'f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328'),
+            @('third_party\blake3\c\blake3.c',28945,'b118ddf7cf9e6e5ef3fded72dcb1acf9dfdc4ea923cbe4605900ad6ee9afe1af',29596,'8d5332f5a6d6f8b50c9598d7ce3bea3fa57f4f831258164df4a6c5f72f0b1004'),
+            @('third_party\blake3\c\blake3.h',2923,'46d19744aa113945880479fbbb7405e60f0be6ab6a64cc9a7f516206a97bbeea',3009,'7fb4f9019658f1bfe9b9151081f1fbbe3efd27c8135b902963f837cbdd081430'),
+            @('third_party\blake3\c\blake3_dispatch.c',9189,'134f21550138c0af6312925c988aeee35df287e4119e8ad1d206fccdb2238fe3',9521,'848e6405067c7036a07963174dbca69702f689c8011bb2589f48bcc5c0605246'),
+            @('third_party\blake3\c\blake3_impl.h',12054,'d388dca3574602c8849805ea3c8c0a12d082ac0e428756f305e111942f099af4',12387,'984691acb6d9f09f491baee57e8f89f66931e5aa27e76c8023056f33589f5fad'),
+            @('third_party\blake3\c\blake3_portable.c',5889,'2bc25b0dad67b4329d0b49cfa075ab2b0d04e424addbddc4e9c389c52a192524',6049,'abddd44072ff36b41766ebc42bfac9c19d5c304fa6420e0e418d419dd67a4971'),
+            @('third_party\blake3\provenance.json',3286,'2c15297cf25f3374c0f8d49efc420e4df6a9e8d6073d67c3e2e966e59d1ed82e',3380,'f1d4b71797c34f9a5710ceaaf7d06427ee257eed0ff1eab26281a3c05a22f4dd'),
+            @('third_party\blake3\test_vectors\test_vectors.json',31922,'dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624',32139,'a44da60f3b729087c08fb13e1edfbe84d2dbbdc225bfa8c0467bec45ab349a29'),
+            @('tools\ci\prepare_hosted_tools.py',23773,'d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15',24276,'8ba2b2cb7a8a5648033723d114fb84f27d3171cdd9f30e1b3db75876aa12691a'),
+            @('tools\ci\qualify_hosted_output_transfer_stage_b1.py',62754,'92d7c0b5aa4562d1b88f8fcb72bd3bd92c41db20de19ec17dda7003897466149',63562,'97af5495f7849af38d11587c2517e876847f017b00e46862c4b75dbaad61c657'),
+            @('tools\ci\verify_blake3_sources.py',2065,'1da2e518eb639cc6a9b2d58c32027fd4a48d0ac788faaf18641a2ff4bd68bf0c',2096,'d559a3e497390b3eee526bdf16156d9a3f530322030e6333711db6450ed73be2')
+          )
+          foreach ($pin in $pins) {
+            $p = Join-Path $root $pin[0]
+            $f = Get-Item -LiteralPath $p
+            if ($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'H10 source role refused'
+            }
+            $digest = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (-not (($f.Length -eq $pin[1] -and $digest -ceq $pin[2]) -or
+                      ($f.Length -eq $pin[3] -and $digest -ceq $pin[4]))) { throw 'H10 source bytes refused' }
+          }
+          python -I -S -B tools/ci/verify_blake3_sources.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and execute only the standalone native H10 B1 Output transfer
+        shell: pwsh
+        working-directory: p0-fixed-carrier-output-transfer-stage-b1
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          python -I -S -B tools/ci/qualify_hosted_output_transfer_stage_b1.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -17,12 +17,21 @@ class PositionedFileIo final {
   PositionedFileIo():event_(CreateEventW(nullptr,TRUE,FALSE,nullptr)) {
     if(!event_)throw std::runtime_error("FlitzFS store file: cannot allocate an I/O completion event");
   }
-  ~PositionedFileIo(){CloseHandle(event_);}
+  ~PositionedFileIo(){if(event_)CloseHandle(event_);}
+  // Only after the owning serialized caller has confirmed all operations
+  // retired. Invalidate before the one OS close attempt; failure is UNKNOWN
+  // and must not be retried on the old numeric value.
+  bool retire_known_once() noexcept {
+    if(!event_)return false;
+    const auto event=event_;event_=nullptr;
+    return CloseHandle(event)!=FALSE;
+  }
   PositionedFileIo(const PositionedFileIo&)=delete;
   PositionedFileIo& operator=(const PositionedFileIo&)=delete;
 
   PositionedFileIoResult read(HANDLE file,std::uint64_t offset,void* buffer,DWORD bytes,
       const StoreCaptureReadScope* capture=nullptr) const noexcept {
+    if(!event_)return {ERROR_INVALID_HANDLE,0};
     if(capture && capture->interrupted())return {ERROR_OPERATION_ABORTED,0};
     auto operation=at(offset);
     const auto issued=ReadFile(file,buffer,bytes,nullptr,&operation);
@@ -32,6 +41,7 @@ class PositionedFileIo final {
   }
 
   PositionedFileIoResult write(HANDLE file,std::uint64_t offset,const void* buffer,DWORD bytes) const noexcept {
+    if(!event_)return {ERROR_INVALID_HANDLE,0};
     auto operation=at(offset);
     const auto issued=WriteFile(file,buffer,bytes,nullptr,&operation);
     return complete(file,operation,issued?ERROR_SUCCESS:GetLastError());
@@ -39,6 +49,7 @@ class PositionedFileIo final {
 
   PositionedFileIoResult control(HANDLE file,DWORD command,void* input,DWORD input_bytes,
       void* output=nullptr,DWORD output_bytes=0) const noexcept {
+    if(!event_)return {ERROR_INVALID_HANDLE,0};
     auto operation=at(0);
     DWORD immediate=0;
     const auto issued=DeviceIoControl(file,command,input,input_bytes,output,output_bytes,&immediate,&operation);

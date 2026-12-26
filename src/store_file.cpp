@@ -21,6 +21,9 @@
 #include "windows/maintenance_backing.hpp"
 #define NOMINMAX
 #include "windows/positioned_file_io.hpp"
+#include "windows/fixed_carrier_output_transfer.hpp"
+#include "blake3.h"
+#include <cstring>
 #include "windows/volume_file_lifetime.hpp"
 #include <winioctl.h>
 #else
@@ -179,6 +182,78 @@ VolumeFileGeometry query_volume_file_geometry(HANDLE file,const std::wstring& vo
   }
   return volume_file_geometry(filesystem,(flags&FILE_SUPPORTS_SPARSE_FILES)!=0,cluster_bytes);
 }
+// Internal same-file-object transfer observations; no arbitrary handle-mask
+// inference, no attempt to reopen the inherited backing or change its path.
+TransferFileIdentity transfer_identity(HANDLE h) {
+  FILE_ID_INFO id{};
+  if(h==INVALID_HANDLE_VALUE||!h||GetFileType(h)!=FILE_TYPE_DISK||
+      !GetFileInformationByHandleEx(h,FileIdInfo,&id,sizeof(id))||!id.VolumeSerialNumber)
+    fail("transfer held file identity");
+  TransferFileIdentity out{};out.volume=id.VolumeSerialNumber;
+  static_assert(sizeof(id.FileId.Identifier)==sizeof(out.file));
+  std::memcpy(out.file.data(),id.FileId.Identifier,out.file.size());
+  if(std::ranges::all_of(out.file,[](std::byte b){return b==std::byte{};}))
+    fail("transfer zero file identity");
+  return out;
+}
+bool transfer_contract_equal(StoreIoContract a,StoreIoContract b) noexcept {
+  return a.write_failure_unit_bytes==b.write_failure_unit_bytes&&
+      a.successful_flush_persists==b.successful_flush_persists&&
+      a.isolated_range_reclamation==b.isolated_range_reclamation&&
+      a.isolated_tail_truncation==b.isolated_tail_truncation;
+}
+bool transfer_contract_admitted(StoreIoContract c) noexcept {
+  // Stage B preserves the actual C9 ordinary dense provider contract.
+  return c.write_failure_unit_bytes==4096&&c.successful_flush_persists&&
+      !c.isolated_range_reclamation&&!c.isolated_tail_truncation;
+}
+bool transfer_digest_nonzero(const Digest& digest) noexcept {
+  return std::ranges::any_of(digest,[](std::byte b){return b!=std::byte{};});
+}
+bool transfer_checkpoint_admitted(const TransferCheckpoint& c) noexcept {
+  const auto& a=c.accepted;
+  return c.capacity>0&&c.capacity<=2ULL*1024*1024*1024&&
+      std::ranges::any_of(a.image,[](std::byte b){return b!=std::byte{};})&&
+      a.inode&&a.sequence&&a.generation>1&&a.data_bytes>=FixedFileCarrier::minimum_data_bytes&&
+      a.data_bytes<=FixedCarrierOutputTransfer::maximum_logical_bytes&&
+      a.data_bytes%FixedFileCarrier::trailer_bytes==0&&
+      std::ranges::any_of(a.trailer,[](std::byte b){return b!=std::byte{};})&&
+      transfer_digest_nonzero(c.logical);
+}
+std::wstring transfer_target(const PinnedDirectory& parent,const std::filesystem::path& path) {
+  auto target=parent.volume_path;
+  if(target.empty())fail("transfer empty parent");
+  if(target.back()!=L'\\')target+=L'\\';
+  target+=path.filename().native();
+  return target;
+}
+TransferFileStamp transfer_stamp(HANDLE file,const PinnedDirectory& parent,
+                                  const std::filesystem::path& path) {
+  if(parent.drive_type!=DRIVE_FIXED||GetDriveTypeW(parent.volume_root.c_str())!=DRIVE_FIXED||
+      !same_windows_path(opened_path(parent.handle,VOLUME_NAME_GUID),parent.volume_path)||
+      !same_windows_path(opened_path(file,VOLUME_NAME_GUID),transfer_target(parent,path)))
+    fail("transfer fixed local parent/path identity");
+  FILE_ATTRIBUTE_TAG_INFO pa{},fa{};FILE_STANDARD_INFO info{};FILE_BASIC_INFO basic{};
+  // Private dense local stage only: conservatively refuse the recall-on-open
+  // bit even where this metadata class may report its overlapping EA bit.
+  constexpr DWORD nonlocal=FILE_ATTRIBUTE_OFFLINE|FILE_ATTRIBUTE_RECALL_ON_OPEN|
+      FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS|FILE_ATTRIBUTE_DEVICE|FILE_ATTRIBUTE_VIRTUAL;
+  if(!GetFileInformationByHandleEx(parent.handle,FileAttributeTagInfo,&pa,sizeof(pa))||
+      !(pa.FileAttributes&FILE_ATTRIBUTE_DIRECTORY)||(pa.FileAttributes&(FILE_ATTRIBUTE_REPARSE_POINT|nonlocal))||
+      !GetFileInformationByHandleEx(file,FileAttributeTagInfo,&fa,sizeof(fa))||
+      (fa.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|
+          FILE_ATTRIBUTE_COMPRESSED|FILE_ATTRIBUTE_ENCRYPTED|FILE_ATTRIBUTE_SPARSE_FILE|FILE_ATTRIBUTE_READONLY|
+          nonlocal))||
+      !GetFileInformationByHandleEx(file,FileStandardInfo,&info,sizeof(info))||info.Directory||
+      info.DeletePending||info.NumberOfLinks!=1||info.EndOfFile.QuadPart<=0||info.AllocationSize.QuadPart<0||
+      !GetFileInformationByHandleEx(file,FileBasicInfo,&basic,sizeof(basic))||
+      basic.FileAttributes!=fa.FileAttributes)
+    fail("transfer exact ordinary held backing properties");
+  const auto id=transfer_identity(file),parent_id=transfer_identity(parent.handle);
+  if(id.volume!=parent_id.volume||id==parent_id)fail("transfer parent/file identity");
+  return {id,parent_id,basic.CreationTime.QuadPart,basic.LastWriteTime.QuadPart,
+          basic.ChangeTime.QuadPart,static_cast<std::uint64_t>(info.EndOfFile.QuadPart),fa.FileAttributes};
+}
 #endif
 class Input final:public StoreByteIo {
   mutable std::mutex mutex_;
@@ -212,6 +287,7 @@ class Output final:public NativeVolumeRangeIo
   std::uint64_t capacity_; // Clamped by the opened backing before the provider is shared.
 #ifdef _WIN32
   const bool volume_file_;
+  bool transfer_borrowed_=false,transfer_stopping_=false;
   bool sparse_=false;
   std::uint64_t admitted_extent_=0;
   PinnedDirectory parent_pin_;
@@ -436,7 +512,7 @@ class Output final:public NativeVolumeRangeIo
   }
   ~Output() override {
 #ifdef _WIN32
-    if(handle_!=INVALID_HANDLE_VALUE) CloseHandle(handle_);
+    if(!transfer_borrowed_&&handle_!=INVALID_HANDLE_VALUE) CloseHandle(handle_);
 #else
     if(fd_>=0) ::close(fd_);
     if(parent_>=0) ::close(parent_);
@@ -451,7 +527,9 @@ class Output final:public NativeVolumeRangeIo
   StoreIoContract contract() const noexcept override { return contract_; }
 #ifdef _WIN32
  protected:
-  bool allows_writer() const noexcept override {return volume_lifetime_.current();}
+  bool allows_writer() const noexcept override {
+    return !transfer_borrowed_&&!transfer_stopping_&&volume_lifetime_.current();
+  }
  public:
   std::optional<VolumeFileProfile> volume_profile() const noexcept {
     return volume_lifetime_.current()?volume_profile_:std::nullopt;
@@ -713,6 +791,102 @@ class Output final:public NativeVolumeRangeIo
     }
 #endif
   }
+
+#ifdef _WIN32
+  // Only FixedCarrierOutputTransfer uses this initially unowned object. All
+  // allocation and read-only admission take place before the final commit.
+  struct TransferBorrowTag {};
+  Output(TransferBorrowTag,StoreIoContract c,std::uint64_t capacity)
+      :contract_(c),capacity_(capacity),volume_file_(true),transfer_borrowed_(true) {}
+  void prepare_transfer_borrow(HANDLE borrowed,const std::filesystem::path& path) {
+    if(!transfer_borrowed_||handle_!=INVALID_HANDLE_VALUE||borrowed==INVALID_HANDLE_VALUE||!borrowed||
+        !transfer_contract_admitted(contract_)||!capacity_||capacity_>maximum_windows_file_bytes)
+      fail("transfer borrowed precondition");
+    // No pathname file open. The parent pin is independently held, and the
+    // supervisor's exact expected parent/file observation must match later.
+    path_policy(path);memory_headroom();parent_path_=path.parent_path();
+    if(!path.is_absolute()||path.lexically_normal()!=path||GetDriveTypeW(path.root_path().c_str())!=DRIVE_FIXED)
+      fail("transfer fixed ordinary path");
+    pin_volume_directory(parent_pin_,path);
+    if(parent_pin_.drive_type!=DRIVE_FIXED)fail("transfer fixed parent");
+    admit_volume_space(parent_pin_.volume_root,0,volume_lifetime_);
+    handle_=borrowed; // non-owning until commit_transfer_borrow()
+    const auto stamp=transfer_stamp(handle_,parent_pin_,path);
+    if(stamp.extent>capacity_)fail("transfer backing exceeds capacity");
+    const auto disk=validate_volume_storage(handle_,contract_);
+    const auto geometry=query_volume_file_geometry(handle_,parent_pin_.volume_root);
+    constrain_volume_extent(geometry,true);
+    if(stamp.extent>capacity_)fail("transfer backing exceeds geometry");
+    constexpr auto alignment_flags=STORAGE_INFO_FLAGS_ALIGNED_DEVICE|STORAGE_INFO_FLAGS_PARTITION_ALIGNED_ON_DEVICE;
+    volume_profile_=VolumeFileProfile{geometry.maximum_extent,geometry.allocation_unit_bytes,
+        disk.LogicalBytesPerSector,disk.PhysicalBytesPerSectorForAtomicity,disk.PhysicalBytesPerSectorForPerformance,
+        disk.FileSystemEffectivePhysicalBytesPerSectorForAtomicity,disk.Flags&alignment_flags,
+        contract_.write_failure_unit_bytes,false,false};
+    demand_io_.emplace();
+    extent_=admitted_extent_=stamp.extent;
+    published_extent_.store(extent_,std::memory_order_release);
+  }
+  void commit_transfer_borrow(HANDLE& owner) noexcept {
+    // All values were already bound against this same serialized handle.
+    transfer_borrowed_=false;
+    owner=INVALID_HANDLE_VALUE;
+  }
+  TransferOutputSeal observe_transfer(const std::filesystem::path& path,const TransferCheckpoint& checkpoint) {
+    std::unique_lock demand(mutex_,std::try_to_lock);
+    std::unique_lock capture(capture_mutex_,std::try_to_lock);
+    if(!demand||!capture||has_writer()||!volume_file_||sparse_||transfer_stopping_||
+        !demand_io_||!volume_profile_||!transfer_contract_admitted(contract_)||
+        path.parent_path()!=parent_path_||capacity_!=checkpoint.capacity)
+      fail("transfer retired exclusive volume owner");
+#ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+    if(volume_observer_)fail("transfer no live provider observation callback");
+#endif
+    volume_lifetime_.check();
+    const auto stamp=transfer_stamp(handle_,parent_pin_,path);
+    const auto disk=validate_volume_storage(handle_,contract_);
+    const auto geometry=query_volume_file_geometry(handle_,parent_pin_.volume_root);
+    constexpr auto alignment_flags=STORAGE_INFO_FLAGS_ALIGNED_DEVICE|STORAGE_INFO_FLAGS_PARTITION_ALIGNED_ON_DEVICE;
+    const VolumeFileProfile now{geometry.maximum_extent,geometry.allocation_unit_bytes,
+        disk.LogicalBytesPerSector,disk.PhysicalBytesPerSectorForAtomicity,disk.PhysicalBytesPerSectorForPerformance,
+        disk.FileSystemEffectivePhysicalBytesPerSectorForAtomicity,disk.Flags&alignment_flags,
+        contract_.write_failure_unit_bytes,parent_pin_.drive_type==DRIVE_REMOVABLE,false};
+    if(now!=*volume_profile_||stamp.extent>capacity_||
+        stamp.extent>FixedCarrierOutputTransfer::maximum_raw_bytes)
+      fail("transfer exact live geometry/extent");
+    refresh_extent();
+    if(stamp.extent!=extent_)fail("transfer extent changed");
+    TransferOutputSeal result{};
+    result.file=stamp;result.profile=now;result.contract=contract_;result.checkpoint=checkpoint;
+    return result;
+  }
+  bool finish_transfer(HANDLE* extracted,TransferOutputSeal& receipt) {
+    std::unique_lock demand(mutex_,std::try_to_lock);
+    std::unique_lock capture(capture_mutex_,std::try_to_lock);
+    if(!demand||!capture||has_writer()||transfer_borrowed_||transfer_stopping_||
+        !demand_io_||handle_==INVALID_HANDLE_VALUE||(extracted&&*extracted!=INVALID_HANDLE_VALUE))
+      return false;
+    // The trusted controller has already retired all aliases and previous
+    // operations. After this one-way point there can be no new writer.
+    transfer_stopping_=true;
+    if(!demand_io_->retire_known_once())return false;
+    ++receipt.event_closes;
+    if(capture_io_){
+      if(!capture_io_->retire_known_once())return false;
+      ++receipt.event_closes;
+    }
+    if(!extracted){
+      const auto ending=handle_;handle_=INVALID_HANDLE_VALUE;
+      if(!CloseHandle(ending))return false;
+      receipt.backing_closed=true;
+    }
+    if(parent_pin_.handle==INVALID_HANDLE_VALUE)return false;
+    const auto parent=parent_pin_.handle;parent_pin_.handle=INVALID_HANDLE_VALUE;
+    if(!CloseHandle(parent))return false;
+    receipt.parent_closed=true;
+    if(extracted){*extracted=handle_;handle_=INVALID_HANDLE_VALUE;}
+    return true;
+  }
+#endif
 };
 }
 std::shared_ptr<StoreByteIo> new_store_file(const std::filesystem::path& path,StoreIoContract c) {
@@ -751,6 +925,233 @@ VolumeFileGeometry volume_file_geometry(std::wstring_view filesystem,bool suppor
   return {maximum,cluster_bytes,nullptr};
 }
 #ifdef _WIN32
+namespace {
+// The read-only verifier never lends out the actual Output. Charge attempted
+// provider reads before each dispatch; this is not a native syscall count
+// (an individual exact read may require more than one completed request).
+class TransferReadBudget final:public StoreByteIo {
+ public:
+  TransferReadBudget(std::shared_ptr<Output> exact,std::uint64_t extent)
+      :exact_(std::move(exact)),extent_(extent){}
+  std::uint64_t extent()const override {
+    if(denied_)fail("transfer verifier read already refused");
+    try {
+      if(exact_->extent()!=extent_)fail("transfer verifier backing extent changed");
+      return extent_;
+    }catch(...){denied_=true;throw;}
+  }
+  void read_exact(std::uint64_t at,std::span<std::byte> out)const override {
+    if(denied_)fail("transfer verifier read already refused");
+    try {
+      const auto n=static_cast<std::uint64_t>(out.size());
+      if(at>extent_||n>extent_-at)fail("transfer exact read range");
+      if(!n)return;
+      if(calls_>=FixedCarrierOutputTransfer::maximum_read_calls||
+          n>FixedCarrierOutputTransfer::maximum_read_bytes-bytes_)
+        fail("transfer exact read budget");
+      ++calls_;bytes_+=n;
+      exact_->read_exact(at,out);
+    }catch(...){denied_=true;throw;}
+  }
+  StoreIoContract contract()const noexcept override{return {};}
+  void verify_backing()const override{(void)extent();}
+  void write_exact(std::uint64_t,std::span<const std::byte>)override{deny();}
+  void admit_write(std::uint64_t)override{deny();}
+  void flush()override{deny();}
+  std::uint64_t calls()const noexcept{return calls_;}
+  std::uint64_t bytes()const noexcept{return bytes_;}
+ protected:
+  bool allows_writer()const noexcept override{return false;}
+ private:
+  [[noreturn]] static void deny(){fail("transfer read-only verifier");}
+  const std::shared_ptr<Output> exact_;
+  const std::uint64_t extent_;
+  mutable std::uint64_t calls_=0,bytes_=0;
+  mutable bool denied_=false;
+};
+
+class TransferDigest final {
+ public:
+  TransferDigest()noexcept{blake3_hasher_init(&state_);}
+  void add(std::span<const std::byte> bytes)noexcept{
+    blake3_hasher_update(&state_,bytes.data(),bytes.size());
+  }
+  Digest finish()const noexcept{
+    Digest result{};
+    static_assert(BLAKE3_OUT_LEN==32);
+    blake3_hasher_finalize(&state_,reinterpret_cast<std::uint8_t*>(result.data()),result.size());
+    return result;
+  }
+ private:
+  blake3_hasher state_{};
+};
+
+bool same_transfer_owner(const TransferOutputSeal& a,const TransferOutputSeal& b)noexcept {
+  return a.file.identity==b.file.identity&&a.file.parent==b.file.parent&&
+      a.file.created==b.file.created&&a.profile==b.profile&&transfer_contract_equal(a.contract,b.contract);
+}
+TransferOutputSeal verify_transfer_output(const std::shared_ptr<Output>& output,
+      const std::filesystem::path& path,const TransferCheckpoint& checkpoint,
+      const TransferOutputSeal* trusted=nullptr,bool exact_initial_stamp=true) {
+  if(!output||!transfer_checkpoint_admitted(checkpoint))fail("transfer trusted checkpoint");
+  // Compare the independently admitted owner before issuing ANY backing
+  // content read; a changed post-write stamp is allowed only at retirement.
+  auto seal=output->observe_transfer(path,checkpoint);
+  if(trusted&&(!same_transfer_owner(seal,*trusted)||(exact_initial_stamp&&seal.file!=trusted->file)))
+    fail("transfer pre-read exact held authority");
+  auto read=std::make_shared<TransferReadBudget>(output,seal.file.extent);
+  TransferDigest raw,logical;
+  std::vector<std::byte> buffer(65536);
+  for(std::uint64_t at=0;at<seal.file.extent;){
+    const auto n=static_cast<std::size_t>((std::min)(std::uint64_t{buffer.size()},seal.file.extent-at));
+    auto piece=std::span(buffer).first(n);
+    read->read_exact(at,piece);raw.add(piece);at+=n;++seal.raw_pieces;
+  }
+  seal.raw=raw.finish();
+  {
+    const auto& binding=checkpoint.accepted;
+    auto objects=PagedObjectStoreSnapshot::open(read,PagedStoreLimits{checkpoint.capacity});
+    objects.verify_all();
+    const auto mirror=objects.info();
+    if(!mirror.mirrored_payloads||mirror.degraded_roots||mirror.degraded_metadata||
+        mirror.degraded_payloads||mirror.generation!=binding.generation)
+      fail("transfer accepted mirror");
+    const auto image=NativeFilesystemSnapshot::open(std::move(objects));
+    image.verify_all();
+    const auto info=image.storage_info();
+    if(image.image_storage().kind!=NativeImageKind::indexed_paged||image.identity()!=binding.image||
+        image.sequence()!=binding.sequence||info.generation!=binding.generation||
+        !info.replicated_checkpoint||info.degraded_root||info.degraded_checkpoint||
+        info.checkpoint_generation!=binding.generation-1||image.needs_session_recovery())
+      fail("transfer exact retired checkpoint");
+    const auto root=image.stat("");
+    if(!root.directory||!root.inode)fail("transfer exact singleton root");
+    const auto entries=image.list_inode_page(root.inode,{},2);
+    const auto file=image.stat(FixedFileCarrier::seed_file_name);
+    if(entries.next||entries.entries.size()!=1||
+        entries.entries.front().path!=FixedFileCarrier::seed_file_name||
+        entries.entries.front().inode!=binding.inode||entries.entries.front().directory||
+        file.directory||file.inode!=binding.inode||file.path!=FixedFileCarrier::seed_file_name||
+        file.logical_bytes!=binding.data_bytes+FixedFileCarrier::trailer_bytes)
+      fail("transfer exact singleton carrier");
+    for(std::uint64_t at=0;at<binding.data_bytes;){
+      const auto n=static_cast<std::uint32_t>((std::min)(
+          std::uint64_t{FixedFileCarrier::seed_piece_bytes},binding.data_bytes-at));
+      const auto piece=image.read(FixedFileCarrier::seed_file_name,at,n);
+      if(piece.size()!=n)fail("transfer complete logical read");
+      logical.add(piece);at+=n;++seal.logical_pieces;
+    }
+    const auto footer=image.read(FixedFileCarrier::seed_file_name,binding.data_bytes,
+          static_cast<std::uint32_t>(FixedFileCarrier::trailer_bytes));
+    if(!std::ranges::equal(footer,binding.trailer))fail("transfer accepted exact trailer");
+    logical.add(footer);++seal.logical_pieces;
+    if(logical.finish()!=checkpoint.logical)fail("transfer complete expected logical digest");
+  }
+  seal.read_calls=read->calls();seal.read_bytes=read->bytes();(void)read->extent();
+  const auto repeated=output->observe_transfer(path,checkpoint);
+  if(repeated.file!=seal.file||repeated.profile!=seal.profile||
+      !transfer_contract_equal(repeated.contract,seal.contract))
+    fail("transfer same held backing changed");
+  return seal;
+}
+} // namespace
+
+struct FixedCarrierOutputTransfer::Attempt {
+  TransferOutputState state=TransferOutputState::fresh;
+  std::shared_ptr<Output> output;
+  std::filesystem::path path;
+  TransferOutputSeal initial{};
+  bool provider_given=false;
+};
+FixedCarrierOutputTransfer::FixedCarrierOutputTransfer():attempt_(std::make_unique<Attempt>()){}
+FixedCarrierOutputTransfer::~FixedCarrierOutputTransfer(){
+  // Active or uncertain ownership must stay alive. An unrelated GUI/window
+  // teardown or failed close is not permission to release this attempt.
+  if(attempt_&&attempt_->output&&
+      (attempt_->state==TransferOutputState::active||attempt_->state==TransferOutputState::unknown))
+    (void)attempt_.release();
+}
+TransferOutputState FixedCarrierOutputTransfer::state()const noexcept{return attempt_->state;}
+
+bool FixedCarrierOutputTransfer::extract(std::shared_ptr<StoreByteIo>& sole_output,
+    const std::filesystem::path& path,const TransferCheckpoint& checkpoint,
+    HANDLE& outgoing,TransferOutputSeal& receipt)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::fresh)return false;
+  a.state=TransferOutputState::unknown;
+  if(!sole_output||sole_output.use_count()!=1||outgoing!=INVALID_HANDLE_VALUE||
+      !transfer_checkpoint_admitted(checkpoint))return false;
+  try {
+    a.path=path;
+    a.output=std::dynamic_pointer_cast<Output>(sole_output);
+    if(!a.output)return false;
+    sole_output.reset(); // the exact provider now belongs to this attempt
+    if(a.output.use_count()!=1)return false;
+    auto checked=verify_transfer_output(a.output,a.path,checkpoint);
+    if(a.output.use_count()!=1||!a.output->finish_transfer(&outgoing,checked))return false;
+    receipt=checked;
+    a.state=TransferOutputState::transferred;
+    a.output.reset(); // backing extracted; both local events and parent retired
+    return true;
+  }catch(...){return false;}
+}
+bool FixedCarrierOutputTransfer::adopt(HANDLE& inherited,const std::filesystem::path& path,
+    const TransferOutputSeal& expected)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::fresh)return false;
+  a.state=TransferOutputState::unknown;
+  if(!inherited||inherited==INVALID_HANDLE_VALUE||!expected.parent_closed||expected.backing_closed||
+      expected.event_closes<1||expected.event_closes>2||
+      !transfer_checkpoint_admitted(expected.checkpoint)||
+      !transfer_contract_admitted(expected.contract)||!transfer_digest_nonzero(expected.raw)||
+      !expected.file.extent||expected.file.extent>maximum_raw_bytes||
+      expected.raw_pieces!=(expected.file.extent/65536+(expected.file.extent%65536!=0))||
+      expected.logical_pieces!=(expected.checkpoint.accepted.data_bytes/FixedFileCarrier::seed_piece_bytes+
+          (expected.checkpoint.accepted.data_bytes%FixedFileCarrier::seed_piece_bytes!=0)+1)||
+      expected.read_calls<expected.raw_pieces||expected.read_calls>maximum_read_calls||
+      expected.read_bytes<expected.file.extent||expected.read_bytes>maximum_read_bytes)return false;
+  try {
+    a.path=path;
+    // Control block and Output exist before any native allocation/borrow.
+    a.output=std::make_shared<Output>(Output::TransferBorrowTag{},expected.contract,expected.checkpoint.capacity);
+    a.output->prepare_transfer_borrow(inherited,a.path);
+    const auto checked=verify_transfer_output(a.output,a.path,expected.checkpoint,&expected);
+    if(a.output.use_count()!=1||checked.file!=expected.file||checked.profile!=expected.profile||
+        !transfer_contract_equal(checked.contract,expected.contract)||checked.raw!=expected.raw)
+      return false;
+    a.initial=checked;
+    a.output->commit_transfer_borrow(inherited);
+    a.state=TransferOutputState::active;
+    return true;
+  }catch(...){return false;}
+}
+std::shared_ptr<StoreByteIo> FixedCarrierOutputTransfer::active_provider()noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::active||!a.output||a.provider_given)return {};
+  a.provider_given=true;
+  return a.output;
+}
+bool FixedCarrierOutputTransfer::retire(const TransferCheckpoint& checkpoint,
+    TransferOutputSeal& receipt)noexcept {
+  auto& a=*attempt_;
+  if(a.state!=TransferOutputState::active)return false;
+  a.state=TransferOutputState::unknown;
+  if(!a.output||a.output.use_count()!=1||!transfer_checkpoint_admitted(checkpoint))return false;
+  const auto& original=a.initial.checkpoint.accepted;
+  const auto& final=checkpoint.accepted;
+  if(checkpoint.capacity!=a.initial.checkpoint.capacity||final.image!=original.image||
+      final.inode!=original.inode||final.data_bytes!=original.data_bytes||final.trailer!=original.trailer||
+      final.sequence<original.sequence||final.generation<original.generation)return false;
+  try {
+    auto checked=verify_transfer_output(a.output,a.path,checkpoint,&a.initial,false);
+    if(a.output.use_count()!=1||!same_transfer_owner(checked,a.initial)||
+        !a.output->finish_transfer(nullptr,checked))return false;
+    receipt=checked;
+    a.state=TransferOutputState::retired;
+    a.output.reset();
+    return true;
+  }catch(...){return false;}
+}
 std::optional<VolumeFileProfile> volume_file_profile(const StoreByteIo* backing) noexcept {
   const auto* file=dynamic_cast<const Output*>(backing);
   return file?file->volume_profile():std::nullopt;

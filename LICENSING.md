@@ -521,3 +521,25 @@ already attributed and pinned BLAKE3 portable sources, and stock Windows
 CNG/MSVC facilities. Existing BLAKE3 and all historical first-party/
 third-party notices and grants remain unchanged. No retail, package,
 signing, fee-free entitlement or new commercial-rights claim follows.
+
+## Covered original private fixed carrier Output transfer source
+
+Only newly authored copyrightable original expression owned by Efstratios
+Mitridis in the following distinct Stage B1 source and synthetic qualification
+files is included under the existing Flitz Noncommercial Source License 1.0:
+
+- `src/windows/fixed_carrier_output_transfer.hpp`
+- `tests/h10_transfer_output_stage_b1.hpp`
+- `tests/h10_transfer_output_stage_b1_fixture.cpp`
+- `tests/h10b/CMakeLists.txt`
+- `tools/ci/qualify_hosted_output_transfer_stage_b1.py`
+- `.github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml`
+
+This designation does not change rights in the pre-existing or adapted Stage A
+helpers, core store and positioned-I/O implementations, standard interfaces,
+BLAKE3, stock operating-system and compiler components, test data, evidence
+or the combined application. Modified existing source files retain their
+prior applicable terms pending separate title and combined-work review.
+All historical grants and required notices remain intact. This is bounded
+internal engineering source, not a retail, driver, signing, distribution,
+Store eligibility or commercial release qualification.
