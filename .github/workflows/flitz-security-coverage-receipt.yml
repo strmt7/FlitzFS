@@ -1160,7 +1160,7 @@ jobs:
           FLITZ_HELD_LAUNCHER_R1
       - name: Observe exact FS V1 source relation and dormant V2 absence
         id: held-bootstrap-v1-shadow
-        if: ${{ success() && github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' && github.event.before == '3288eac151b24d5ca2089b69ad2bd7be80313422' && github.workflow_sha == github.sha }}
+        if: ${{ success() && github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' && github.event.before == 'e773d935706a7cf63c03748907d10eb4813a4ebe' && github.workflow_sha == github.sha }}
         shell: /usr/bin/bash --noprofile --norc -eo pipefail {0}
         env:
           LD_LIBRARY_PATH: ""
@@ -1551,7 +1551,7 @@ jobs:
               try:
                   need(len(sys.argv)==2);mode=sys.argv[1];boundary(mode)
                   pin_raw=os.environ.pop("FLITZ_SHADOW_WANT").encode("ascii","strict")
-                  need(len(pin_raw)==1464 and digest(pin_raw)=="ad03186328f301bbedbd50e797c383a9bd875a4c5ad4904917c10b7e5e3c810b")
+                  need(len(pin_raw)==1464 and digest(pin_raw)=="fae39a3476f8d8e44c2909f2c70f5751c6b37ba251996eec5aee58cb3159079f")
                   want_fixed=json.loads(pin_raw.decode("ascii"),object_pairs_hook=strict_pairs,parse_float=reject_number,parse_constant=reject_number)
                   need(type(want_fixed) is dict and len(want_fixed)==41 and json.dumps(want_fixed,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode("ascii")+b"\n"==pin_raw)
                   PHASE="startup-fds";fd_roster({0,1,2},True);fd_roster({0,1,2})
