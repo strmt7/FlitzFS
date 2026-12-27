@@ -2871,7 +2871,7 @@ jobs:
   compile_p2:
     name: Compile exact original P2 source offline after bounded Git source custody
     if: >-
-      github.event.before == '989301d4aa4feb37f3e0e334ca05abf165f2ce06' &&
+      github.event.before == '224d4e1c557cb68c866013e25782c175d3413292' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4412,7 +4412,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '989301d4aa4feb37f3e0e334ca05abf165f2ce06' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '224d4e1c557cb68c866013e25782c175d3413292' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -4906,7 +4906,7 @@ jobs:
             $script:firstBytes=0L;$script:hashes=0;$script:hashBytes=0L
             $script:sourceReads=0;$script:sourceReadBytes=0L;$script:objectBytes=0L;$script:headerBytes=0L
             $script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
-            $script:includeLines=0;$script:projectLines=0;$script:stockLines=0;$script:projectMixedLines=0
+            $script:includeLines=0;$script:projectLines=0;$script:stockLines=0;$script:projectMixedLines=0;$script:ucrtMixedLines=0
             $script:stockHeaders=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
             $script:extraHeaders=[Collections.Generic.List[object]]::new()
             $script:headerDirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -5212,7 +5212,7 @@ jobs:
                         Require ($nameCount-eq0 -and $count-eq0) 'TU_DIAGNOSTIC';$nameCount++;continue
                     }
                     $m=[regex]::Match($line,'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ ()-]+)\z')
-                    $projectMixed=$false
+                    $projectMixed=$false;$ucrtMixed=$false
                     if(-not $m.Success){
                         # Measured CL emits mixed separators on a project-relative header include.
                         # Only a lexical suffix under this exact held source root can be normalized,
@@ -5234,6 +5234,35 @@ jobs:
                                     }
                                 }
                             }
+                            # Separate measured stock UCRT relative suffix; other stock roots do not
+                            # receive this conversion. The old canonical geometry and held stock
+                            # admission below still decide every normalized path.
+                            if(-not $m.Success){
+                                $ucrtRoots=@($stockRoots | Where-Object {$_.kind-ceq'UCRT'})
+                                Require ($ucrtRoots.Count-eq1) 'UCRT_ROOT_ROSTER'
+                                $ucrtRoot=$ucrtRoots[0].path
+                                if($originalPath.Length-le240 -and $originalPath.StartsWith($ucrtRoot+'\',[StringComparison]::OrdinalIgnoreCase)){
+                                    $ucrtSuffix=$originalPath.Substring($ucrtRoot.Length+1)
+                                    if($ucrtSuffix.Contains('/') -and $ucrtSuffix.Length-le180){
+                                        $normalizedSuffix=$ucrtSuffix.Replace('/','\')
+                                        $lexical=$normalizedSuffix-cmatch'\A[A-Za-z0-9_.\\ -]+\z'
+                                        foreach($segment in $normalizedSuffix.Split([char]92)){
+                                            if($segment-cnotmatch'\A[A-Za-z0-9_][A-Za-z0-9_. -]*\z' -or
+                                                $segment.EndsWith('.') -or $segment.EndsWith(' ') -or
+                                                $segment-match'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|\z)'){
+                                                $lexical=$false;break
+                                            }
+                                        }
+                                        if($lexical){
+                                            $canonicalUcrt=$ucrtRoot+'\'+$normalizedSuffix
+                                            if([string]::Equals([IO.Path]::GetFullPath($canonicalUcrt),$canonicalUcrt,[StringComparison]::OrdinalIgnoreCase)){
+                                                $m=[regex]::Match(('Note: including file:'+$candidate.Groups[1].Value+$canonicalUcrt),'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ ()-]+)\z')
+                                                $ucrtMixed=$m.Success
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     if(-not ($m.Success -and $nameCount-eq1)){
@@ -5247,6 +5276,7 @@ jobs:
                     $parent=$stack[$next-1];Require ($null-ne$parent) 'INCLUDE_PARENT'
                     $script:includeLines++;$count++
                     if($path.StartsWith($sourceRoot+'\',[StringComparison]::OrdinalIgnoreCase)){
+                        Require (-not $ucrtMixed) 'UCRT_PROJECT_ALIAS'
                         $relative=$path.Substring($sourceRoot.Length+1).Replace('\','/')
                         Require ($project.ContainsKey($relative)) 'INCLUDE_UNKNOWN_PROJECT'
                         $r=$project[$relative];$canonical=$r.role.path
@@ -5266,8 +5296,13 @@ jobs:
                             }
                         }
                         Require ($null-ne$matched) 'INCLUDE_UNKNOWN_STOCK'
+                        Require (-not $ucrtMixed -or $matched.kind-ceq'UCRT') 'UCRT_ROUTE'
                         Observe-StockHeader $path $matched.path $matched.kind $fixedPaths
                         $stack[$next]='S|'+$matched.kind;$script:stockLines++
+                        if($ucrtMixed){
+                            $script:ucrtMixedLines++
+                            if($script:ucrtMixedLines-eq1){Write-Host ("P2_INCLUDE_UCRT_SEPARATOR_ADMITTED ordinal={0} line_ordinal={1} root=UCRT canonical_geometry=1 held_stock=1" -f $script:ordinal,$lineOrdinal)}
+                        }
                     }
                     $depth=$next
                 }
@@ -5295,7 +5330,7 @@ jobs:
                     $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                     $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                     $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                    $env:PUSH_BEFORE -ceq '989301d4aa4feb37f3e0e334ca05abf165f2ce06' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                    $env:PUSH_BEFORE -ceq '224d4e1c557cb68c866013e25782c175d3413292' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
                 Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5423,7 +5458,7 @@ jobs:
                 }
                 $script:phase='FINAL_REPEAT'
                 Require ($script:directCount-eq55 -and $objects.Count-eq55 -and $script:includeLines-eq($script:projectLines+$script:stockLines) -and
-                    $script:projectMixedLines-le$script:projectLines) 'COMPILE_ROSTER'
+                    $script:projectMixedLines-le$script:projectLines -and $script:ucrtMixedLines-le$script:stockLines) 'COMPILE_ROSTER'
                 $outFiles=@(Get-ChildItem -LiteralPath $outRoot -Force -ErrorAction Stop | Select-Object -First 56)
                 $outSet=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 foreach($object in $objects){Require ($outSet.Add($object.path) -and (Held-Digest $object)-ceq$object.sha) 'OBJECT_REPEAT'}
@@ -5456,7 +5491,7 @@ jobs:
                 }
             }
             if($decision-eq0 -and $script:closed){
-                Write-Host ("P2_INCLUDE_PROJECT_SEPARATOR_FINAL mixed_project_lines={0} project_lines={1} stock_grammar_unchanged=1" -f $script:projectMixedLines,$script:projectLines)
+                Write-Host ("P2_INCLUDE_PROJECT_SEPARATOR_FINAL mixed_project_lines={0} project_lines={1} mixed_ucrt_lines={2} stock_lines={3} other_stock_grammar_unchanged=1" -f $script:projectMixedLines,$script:projectLines,$script:ucrtMixedLines,$script:stockLines)
                 Write-Host ("FLITZ_CFAPI_P2_COMPILE_R1 PASS direct=55 coff=55 fixed_stock=31 source_roles=150 source_reads=300 source_bytes=4867324 include_lines={0} project_lines={1} stock_lines={2} stock_header_roles={3} extra_header_holders={4} extra_header_bytes={5} object_bytes={6} full_hashes={7} full_hash_bytes={8} known_managed_retire=1 compile_only=1 lib=0 link=0 native=0 no_token_child=1 stock_transitive_postobserved=1 loader=UNASSESSED rights=UNASSESSED store=UNASSESSED" -f $script:includeLines,$script:projectLines,$script:stockLines,$script:stockHeaders.Count,$script:extraHeaders.Count,$script:headerBytes,$script:objectBytes,$script:hashes,$script:hashBytes)
                 return 0
             }
@@ -5559,7 +5594,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '989301d4aa4feb37f3e0e334ca05abf165f2ce06' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '224d4e1c557cb68c866013e25782c175d3413292' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5567,9 +5602,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_P2_SOURCE_TOKEN')) 'NO_SOURCE_TOKEN'
               $transportChain=Transport-Enter
-              $actor=(Literal 'FLITZ_P2_COMPILE_A' 17422 'bed33a3669d1e05cf10b8bbdcbf33506cd5ea3157f3ccc2d95eed1a48be86396' 17702 'c875f472a911650e5fda327162b93161676822a1bd380cbb140c3b4fdfb38d64')+(Literal 'FLITZ_P2_COMPILE_B' 27217 'ba5a4bead599363000da19e34a2e05713cd8b204aadbaee68d9959d6fb0a3db9' 27606 '533468d20faee5179e822eedf83522e29d76b52a1ee9ec642d6a354a4c1ed319')
+              $actor=(Literal 'FLITZ_P2_COMPILE_A' 17447 'f94c63da5452e76c036bfe012f0b1ceb045f1ba9c53e6020d4d390f8bcc576c0' 17727 '53d84fab03008949140bf2299972bdb7b9e1561a79fec072cb5ca1483ebe94e1')+(Literal 'FLITZ_P2_COMPILE_B' 29870 'f1b6d430c84ce66e95e0fad62937be1754cd52da099f437466fc818b541ffd33' 30294 '870d82f3e80b232e5624d0fd3819455b93d593f9234cbb5a63e515c290c56fce')
               $actorBytes=$script:utf8.GetBytes($actor)
-              Require ($actorBytes.Length-eq44639 -and (Sha $actorBytes)-ceq'dabe613dbc33e2b92fa419ef4965f3f6051f9f6aeea47d1b8e1a401344588e57') 'COMPILE_ACTOR_PIN'
+              Require ($actorBytes.Length-eq47317 -and (Sha $actorBytes)-ceq'e53d85d9ec2dbdc7e4cbb83146f699b6fc25ddbd68919d0acc347c26eb42583d') 'COMPILE_ACTOR_PIN'
               [Array]::Clear($actorBytes,0,$actorBytes.Length)
               # This is solely the exact authored, digest-pinned literal, not a generic interpreter.
               $transportResult=@(& ([scriptblock]::Create($actor)))
