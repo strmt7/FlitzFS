@@ -9,6 +9,10 @@ import re
 from check_portable_cpu import require
 
 
+# Former FlitzFS root AGPL text retained byte-exact in the historical grant archive.
+# This development notice role does not grant rights to the combined package.
+FLITZ_AGPL_SHA256 = "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+FLITZ_AGPL_CRLF_SHA256 = "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75"
 # Canonical, unmodified LICENSE from the pinned Zstandard release (Git object 75800288cc243f164b9d130f125e2ffae28f8e39).
 ZSTD_COMMIT = "916e8e70b33317d469a41ee837e47317807815c8"
 ZSTD_LICENSE_SHA256 = "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
@@ -40,7 +44,7 @@ def capture_notices(root, source_commit, *, explorer=False):
     provenance = json.loads((blake3 / "provenance.json").read_text(encoding="utf-8"))
     blake3_source = (provenance["repository"].removeprefix("https://github.com/"), provenance["commit"])
     inputs = [
-        ("FlitzFS-LICENSE.txt", root / "LICENSE", "strmt7/FlitzFS", source_commit),
+        ("FlitzFS-LICENSE.txt", root / "LICENSES/AGPL-3.0.txt", "strmt7/FlitzFS", source_commit),
         ("BLAKE3-LICENSE-Apache2.txt", blake3 / "LICENSE_A2", *blake3_source),
         ("BLAKE3-LICENSE-LLVM.txt", blake3 / "LICENSE_A2LLVM", *blake3_source),
         ("BLAKE3-LICENSE-CC0.txt", blake3 / "LICENSE_CC0", *blake3_source),
@@ -67,6 +71,12 @@ def capture_notices(root, source_commit, *, explorer=False):
         with path.open("rb") as stream:
             data = stream.read(65537)
         require(0 < len(data) <= 65536, "Dependency notice byte cap")
+        if name == "FlitzFS-LICENSE.txt":
+            # Permit only the exact full CRLF checkout projection of the retained grant.
+            if hashlib.sha256(data).hexdigest() == FLITZ_AGPL_CRLF_SHA256:
+                data = data.replace(b"\r\n", b"\n")
+            require(hashlib.sha256(data).hexdigest() == FLITZ_AGPL_SHA256,
+                    "FlitzFS license differs from the retained AGPL grant bytes")
         if name == "Zstandard-LICENSE.txt":
             # A Windows checkout may use CRLF. Admit only the exact full-file projection,
             # then emit the original publisher bytes, never arbitrary whitespace normalization.

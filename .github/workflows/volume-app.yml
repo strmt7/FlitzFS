@@ -12,6 +12,7 @@ on:
       - 'tools/ci/prepare_hosted_tools.py'
       - 'tools/ci/check_volume_app.py'
       - 'tools/ci/volume_app_notices.py'
+      - 'LICENSES/AGPL-3.0.txt'
       - 'tools/ci/check_ntfs_population.py'
       - 'tools/ci/test_check_ntfs_population.py'
       - 'tools/dev/build_frozen_corpus.py'

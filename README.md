@@ -6,7 +6,7 @@
 </p>
 
 <!-- BEGIN FLITZ BADGES -->
-[![License: AGPL-3.0 root license; see licensing scope](https://img.shields.io/static/v1?label=License&message=AGPL-3.0&color=orange&style=flat)](LICENSING.md)
+[![License: mixed license scope; see licensing index](https://img.shields.io/static/v1?label=License&message=Mixed%20license&color=orange&style=flat)](LICENSING.md)
 [![Windows checks](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&event=push&label=Windows%20checks&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
 [![Code scanning](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-codeql-source.yml?branch=main&event=workflow_dispatch&label=Code%20scanning&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-codeql-source.yml)
 [![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=push&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
@@ -100,10 +100,13 @@ contributor and AI-agent instructions.
 
 ## License
 
-See [Licensing](LICENSING.md) for the noncommercial source grant and its
-exact scope. The [AGPL-3.0 license text](LICENSE) is retained for material
-and builds to which it applies. Dependencies retain their own licenses and
-notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
+See the [mixed license index](LICENSE) and [Licensing](LICENSING.md) for the
+exact scope of the original-only noncommercial source grant and retained
+prior rights. The [AGPL-3.0 license text](LICENSES/AGPL-3.0.txt) remains
+verbatim for material and builds to which it applies. Dependencies retain
+their own licenses and notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
+No repository-level notice establishes commercial redistribution rights for a
+compiled package or changes the terms of third-party material.
 
 The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).
 [WinFsp 2.2 license](third_party/winfsp-license.txt).

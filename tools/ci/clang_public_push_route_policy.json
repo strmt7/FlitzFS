@@ -317,6 +317,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "LICENSES/AGPL-3.0.txt",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "LICENSES/Flitz-Noncommercial-1.0.txt",
       "100644",
       "OTHER_SELECTED"
@@ -10368,10 +10373,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1",
-    "current_shape_sha256": "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7",
+    "before_shape_sha256": "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7",
+    "current_shape_sha256": "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4",
     "added": [
-      "tools/ci/flitz_source_policy_v2.json"
+      "LICENSES/AGPL-3.0.txt"
     ],
     "removed": [],
     "mode_changes": []

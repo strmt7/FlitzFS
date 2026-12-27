@@ -22,6 +22,7 @@ on:
       - 'tools/ci/stage_volume_app.py'
       - 'tools/ci/test_stage_volume_app.py'
       - 'tools/ci/volume_app_notices.py'
+      - 'LICENSES/AGPL-3.0.txt'
       - 'tools/ci/verify_blake3_sources.py'
       - 'tools/dev/windows_run.py'
       - 'tools/winfsp-sdk-lock.json'

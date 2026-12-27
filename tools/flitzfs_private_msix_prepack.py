@@ -24,7 +24,7 @@ BLAKE = ("BLAKE3-team/BLAKE3", "3d2992d47ca48a023da9f20dd458d1dadc3ab895")
 ZSTD = ("meta/zstd", "916e8e70b33317d469a41ee837e47317807815c8")
 LZ4 = ("lz4/lz4", "36f36d0f3e59668936da3d2b3a48e85cd1613062")
 NOTICE_SOURCE = {
-    "notices/FlitzFS-LICENSE.txt": (REPO, None, "LICENSE"),
+    "notices/FlitzFS-LICENSE.txt": (REPO, None, "LICENSES/AGPL-3.0.txt"),
     "notices/BLAKE3-LICENSE-Apache2.txt": (*BLAKE, "LICENSE_A2"),
     "notices/BLAKE3-LICENSE-LLVM.txt": (*BLAKE, "LICENSE_A2LLVM"),
     "notices/BLAKE3-LICENSE-CC0.txt": (*BLAKE, "LICENSE_CC0"),
@@ -43,7 +43,7 @@ NOTICE_SOURCE = {
     ),
     "notices/LZ4-Component-Notices.txt": (REPO, None, "third_party/codec-component-notices/LZ4-Component-Notices.txt"),
 }
-# Current tracked exact LF bodies plus exact publisher top-level grants from
+# Retained historical AGPL grant, current tracked exact LF bodies and publisher grants from
 # the maintained volume-app notice policy. No synthetic replacement in real
 # profile. Extent/publisher provenance authority is separately preadmitted.
 NOTICE_SHA = {

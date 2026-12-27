@@ -296,7 +296,7 @@ class RecoveryStageTests(unittest.TestCase):
 
     def notice_checkout(self):
         root, _ = self.checkout()
-        for name in ("LICENSE", "third_party/blake3/provenance.json", "third_party/blake3/LICENSE_A2",
+        for name in ("LICENSE", "LICENSES/AGPL-3.0.txt", "third_party/blake3/provenance.json", "third_party/blake3/LICENSE_A2",
                      "third_party/blake3/LICENSE_A2LLVM", "third_party/blake3/LICENSE_CC0",
                      "third_party/unicode-license.txt", "third_party/winfsp-license.txt", "tools/winfsp-sdk-lock.json") + tuple("third_party/codec-component-notices/" + name for name in (
                      "Zstandard-Component-Notices-1.txt", "Zstandard-Component-Notices-2.txt",
@@ -374,6 +374,36 @@ class RecoveryStageTests(unittest.TestCase):
         (root / "third_party/winfsp-license.txt").write_bytes(b"changed license bytes")
         with self.assertRaisesRegex(RuntimeError, "pinned publisher bytes"):
             capture_notices(root, commit, explorer=True)
+
+    def test_retained_agpl_grant_is_bound_in_both_profiles(self):
+        root, source = self.notice_checkout()
+        notice = root / "LICENSES/AGPL-3.0.txt"
+        original = notice.read_bytes().replace(b"\r\n", b"\n")
+        sha = "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+        index = (root / "LICENSE").read_bytes()
+        self.assertEqual(len(original), 34523)
+        self.assertEqual(bundle.digest(original), sha)
+        self.assertNotEqual(index.replace(b"\r\n", b"\n"), original)
+        for data in (original, original.replace(b"\n", b"\r\n")):
+            notice.write_bytes(data)
+            for explorer_profile in (False, True):
+                with self.subTest(crlf=data != original, explorer=explorer_profile):
+                    notices, records = capture_notices(root, source["commit"], explorer=explorer_profile)
+                    self.assertEqual(notices["FlitzFS-LICENSE.txt"], original)
+                    row = next(item for item in records if item["file"] == "FlitzFS-LICENSE.txt")
+                    self.assertEqual(row, dict(file="FlitzFS-LICENSE.txt", bytes=len(original),
+                                               sha256=sha, source_repository="strmt7/FlitzFS",
+                                               source_revision=source["commit"]))
+        for bad in (index, original + b"\n", original[:-1], original.replace(b"\n", b"\r\n", 1)):
+            notice.write_bytes(bad)
+            for explorer_profile in (False, True):
+                with self.subTest(bad=bundle.digest(bad), explorer=explorer_profile):
+                    with self.assertRaisesRegex(RuntimeError, "^FlitzFS license differs from the retained AGPL grant bytes$"):
+                        capture_notices(root, source["commit"], explorer=explorer_profile)
+        notice.unlink()
+        for explorer_profile in (False, True):
+            with self.assertRaisesRegex(RuntimeError, "^Missing/linked dependency notice$"):
+                capture_notices(root, source["commit"], explorer=explorer_profile)
 
     def test_zstd_publisher_license_is_bound_in_both_profiles(self):
         root, source = self.notice_checkout()

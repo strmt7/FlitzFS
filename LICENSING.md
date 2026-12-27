@@ -783,3 +783,27 @@ The following newly enrolled original source paths are subject to the existing o
 - tools/ci/flitz_source_policy_v2.json
 
 No prior grant, third-party material, service, supplier binary, title, combined work, release, Store, commercial distribution, or execution authority is changed by this enrollment.
+
+## Current licensing index and preserved historical application grant
+
+The root `LICENSE` is now a licensing index. The complete AGPL-3.0 license text is retained at
+[`LICENSES/AGPL-3.0.txt`](LICENSES/AGPL-3.0.txt). Historical references in the
+notices above to the former root application's AGPL terms refer to the
+retained application license and the exact former root copy identified below. The earlier license notices
+and grants are retained, not replaced. The retained legacy application and
+its applicable source, linked, or combined-work AGPL obligations continue
+wherever those terms apply.
+
+The [Flitz Noncommercial Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt)
+continues to apply only to the copyrightable original expression expressly
+designated in the preceding scope notices and only to the extent its actual
+copyright holder owns and may grant those rights. This index migration
+grants no new rights in historical, previously licensed, independently
+licensed, combined, or third-party material, tools, data, notices, services,
+supplier binaries, drivers, or runtime components. Rights granted under
+other terms or applicable law are unchanged. Neither a source path nor this
+documentation proves legal title, zero-fee or commercial distribution
+eligibility, signing, Store approval, submission or release.
+
+For FlitzFS the exact former root LICENSE is byte-identical to the complete
+license at `LICENSES/AGPL-3.0.txt`.

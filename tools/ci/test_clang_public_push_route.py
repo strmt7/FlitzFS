@@ -204,9 +204,19 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_p1(self):
+    def historical_c1(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        doc["rows"] = [row for row in doc["rows"] if row[0] != "LICENSES/AGPL-3.0.txt"]
+        doc["transition"] = {
+            "before_shape_sha256": "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1",
+            "current_shape_sha256": "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7",
+            "added": ["tools/ci/flitz_source_policy_v2.json"], "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_p1(self):
+        doc, static = self.historical_c1()
         doc["rows"] = [row for row in doc["rows"] if row[0] != "tools/ci/flitz_source_policy_v2.json"]
         doc["transition"] = {"before_shape_sha256": "e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1","current_shape_sha256": "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1","added": ["src/cfapi_projection_source.cpp","src/cfapi_projection_source.hpp","tests/test_cfapi_projection_source.cpp"],"removed": [],"mode_changes": []}
         return doc, static
@@ -902,12 +912,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2073)
+        self.assertEqual(len(rows), 2074)
         self.assertEqual(len(static["material"]), 530)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1316)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1317)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1952,22 +1962,48 @@ class RouteTests(unittest.TestCase):
         prior_doc, prior_static = self.historical_p1()
         before = leaves_for(prior_doc, prior_static)
         manifest = "tools/ci/flitz_source_policy_v2.json"
-        self.assertEqual(self.doc["transition"]["added"], [manifest])
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md")
-        result = self.classify(current, before)
+        doc, static = self.historical_c1()
+        base = leaves_for(doc, static)
+        self.assertEqual(doc["transition"]["added"], [manifest])
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 3, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [manifest])
         self.assertIn([manifest, "100644", "OTHER_SELECTED"], self.doc["rows"])
         self.assertEqual(self.classify(self.content_change(manifest))["roster"], [[manifest, "OTHER_SELECTED"]])
         incomplete = dict(current)
         del incomplete[manifest]
-        self.rejected("route-shape", lambda: self.classify(incomplete, before))
+        self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
         extra = dict(current)
         extra["tools/ci/foreign-c1.json"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static)))
+
+    def test_exact_mixed_license_archive_other_transition(self):
+        old_doc, static = self.historical_c1()
+        before = leaves_for(old_doc, static)
+        archive = "LICENSES/AGPL-3.0.txt"
+        self.assertEqual(self.doc["transition"]["added"], [archive])
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", "LICENSE")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [archive])
+        self.assertIn([archive, "100644", "OTHER_SELECTED"], self.doc["rows"])
+        self.assertEqual(self.classify(self.content_change(archive))["roster"], [[archive, "OTHER_SELECTED"]])
+        incomplete = dict(current)
+        del incomplete[archive]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before))
+        extra = dict(current)
+        extra["LICENSES/foreign-unreviewed.txt"] = ("100644", "blob", M.native("blob", b"unapproved"))
         self.rejected("route-shape", lambda: self.classify(extra, before))
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):

@@ -180,6 +180,17 @@ class PrepackTests(unittest.TestCase):
         changed["extra"] = b"no"
         self.assert_hold("notice-roster", lambda: prepack.notice_receipt(raw, fixture.pin(raw), e, changed))
 
+    def test_retained_agpl_notice_path_cannot_be_substituted(self):
+        e, n, rows, notices, _ = setup()
+        role = "notices/FlitzFS-LICENSE.txt"
+        self.assertEqual(prepack.NOTICE_SOURCE[role], ("strmt7/FlitzFS", None, "LICENSES/AGPL-3.0.txt"))
+        self.assertEqual(prepack.NOTICE_SHA[role],
+                         "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef")
+        for bad in ("LICENSE", "LICENSING.md", "LICENSES/Flitz-Noncommercial-1.0.txt"):
+            changed = dict(n, rows=[dict(row, path=bad) if row["role"] == role else row for row in n["rows"]])
+            raw = compact(changed)
+            self.assert_hold("notice-source", lambda raw=raw: prepack.notice_receipt(raw, fixture.pin(raw), e, notices))
+
     def test_real_kind_never_accepts_synthetic_notice_bytes(self):
         e, n, rows, notices, _ = setup("EXTERNAL_ACTUAL_BUILD")
         self.assert_hold("notice-current-exact", lambda: joined(e, n, rows, notices))
