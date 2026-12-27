@@ -1,5 +1,5 @@
 # Original maintained-source own-blob transport. Source-only component:
-# no event/network call by importing this text. Three exact bounded profiles;
+# no event/network call by importing this text. Five exact bounded profiles;
 # source table pins must be joined to the current reviewed bootstrap event.
 $script:vaultRoleText=@'
 src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
@@ -38,10 +38,30 @@ src/framed_prefix_block_research.hpp|10403|e42cc1798da4b57ba661be7eaf43aa805c3cf
 tests/test_cfapi_clean_ordinary_ingest.cpp|7062|96a1bac6ffe313b3ab942919982607acc5b5a65a49ba0269bf8c0e3d7c7609ce|9e151794ccecefc38995662d23e91e3473b27fc5|da143bc619bd20169fada783c7f58aae52d99d1395a2feb5b375c4ac41bd08d4|CXX|2
 '@
 $script:ingestRoleText+=[char]10
+$script:persistRoleText=@'
+src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
+src/cfapi_standalone_transport.hpp|4778|ac34c4cd8a2821b284d2635383e31f506798cc774fac25adde7b06a5daceb1a6|9ed0cb42ed6bf34512a28d5ca3e9b32d596d23ea|59177e9c6fa044c9c63aae37f2414724c9b256d89e49d4c53e9fd4a27567d8b6|HEADER|-
+src/clean_cold_reopen.hpp|11763|916e8391e0cd8fc20104f6cef1e62a3384983fe95f37957a586443eba535ca91|541d7825d2a20d694c38cadcee7d6d849cbd03dc|cae50f1b9deb59eb21ffcc9d020dd2d846db3c2746f027e602752c474eeed9a2|HEADER|-
+src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
+src/clean_generation_recovery.hpp|8254|07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d|28cc3ff73f1e021f963ebf8ae680043ec9a75c9f|373ec2497e60435f3f88c7ef0903e4cbf29137cf283c34c62b096d77c1e6cd88|HEADER|-
+src/clean_logical_digest.hpp|3526|9ce4469982f8df96c2b6463e629358159937812ceaa63e2766363bd207b2426f|5dcb3ffce7441f081b97799c2207029429821fc3|79b1dca9188000e8e54f24935ea8154a351ebbe8f276a24b282d488418f62033|HEADER|-
+src/clean_native_persistent_vault.cpp|25775|1e0c1f02e8dc3cfeb9a614af569e7f6778ce7987f82cd745dd3870a96ca22a1e|68673bec31e32e1341d9f2298bd4fcd138742bf8|d23b0e5634f8fb7711c011471102fbd5fc13f2585faeedf0217fefa6b8e0350a|CXX|1
+src/clean_native_persistent_vault.hpp|2166|df5a9da26121989e64d0de8646e71554abba406bbb57931071ddfe097d1edf45|f06ac3f3a1e524cf4301f54107b431270f1c6b06|13795c05a4d94a70da5bc0aba35c82f6ffb802f2dd5f305a7e8fec343953dbda|HEADER|-
+src/clean_persistent_vault_authority.hpp|19006|8b89079e7dbc5ee4a0107cc2691c53575e810cc603e7f59ad70b650ef575d0ab|c93a0e7b91cc6a928ac074ce4551253da322f7b9|9e72f9594f0d1785ceb657a730da75849581f026b3c02462a109f84a14433b80|HEADER|-
+src/framed_prefix_block_research.hpp|10403|e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382|6c5da94dbe06444e6dfb189c1006cddf29638dcd|3b94e4b0cf7da392382a8f978c6ef81b951a86aa4649a6a9f9c68a70d3788684|HEADER|-
+tests/test_clean_native_persistent_vault.cpp|12947|175cc99955987c4ffaa26d29e92b4171f4eb35bda43f28f8066627c9fadf19e1|7c566da0e7075ed31ca8476eba2f554ea9e6b795|69b8169b875cf19ea90399baf4ebfcb2188a225625707eec171aedfa9737bd3a|CXX|2
+'@
+$script:persistRoleText+=[char]10
+$script:metadataRoleText=@'
+src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
+src/cfapi_standalone_transport.hpp|4778|ac34c4cd8a2821b284d2635383e31f506798cc774fac25adde7b06a5daceb1a6|9ed0cb42ed6bf34512a28d5ca3e9b32d596d23ea|59177e9c6fa044c9c63aae37f2414724c9b256d89e49d4c53e9fd4a27567d8b6|HEADER|-
+tests/test_cfapi_standalone_writeback_metadata.cpp|90438|9cf5b654950a42a04afab21916aa4b16e5a87a6ec2486b811310e873d0eb958c|cfb2a9b9aa95dd761db3bc28ebcfc6f2d3626d93|4c83998546feeb9285d6552ab88725e8865c774e14febba63638383b72d4ae82|CXX|1
+'@
+$script:metadataRoleText+=[char]10
 # Host bootstrap fixes this mode before import; never accept an argv-, token-,
 # environment- or table-provided selector. A changed mode cannot acquire more.
 $script:sourceCustodyMode=$script:hostMode
-if($script:sourceCustodyMode-cnotin@('VAULT','COLD','INGEST')){throw 'V_FIXED_MODE'}
+if($script:sourceCustodyMode-cnotin@('VAULT','COLD','INGEST','WRITEBACK_METADATA','PERSIST')){throw 'V_FIXED_MODE'}
 $script:vaultHttpKnown=$true;$script:vaultAuxKnown=$true
 $script:vaultRequests=0;$script:vaultReceived=0L;$script:vaultStaged=0
 $script:vaultSourceBlocked=$false;$script:vaultPendingStage=-1
@@ -49,8 +69,8 @@ function V-Need([bool]$good,[string]$reason){if(-not $good){throw $reason}}
 function V-Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
 function V-Profile{
     V-Need ($script:hostMode-ceq$script:sourceCustodyMode -and
-        $script:sourceCustodyMode-cin@('VAULT','COLD','INGEST')) 'V_FIXED_MODE'
-    # The only selectors are the three exact bootstrap-fixed source modes.
+        $script:sourceCustodyMode-cin@('VAULT','COLD','INGEST','WRITEBACK_METADATA','PERSIST')) 'V_FIXED_MODE'
+    # The only selectors are the five exact bootstrap-fixed source modes.
     if($script:sourceCustodyMode-ceq'VAULT'){
         $fixed=@(
           @('src/cfapi_standalone_transport.cpp','CXX','0'),
@@ -79,6 +99,30 @@ function V-Profile{
           @('tests/test_clean_native_cold_process.cpp','CXX','2')
         )
         return [pscustomobject]@{count=11;total=141081L;tableBytes=2387;tableSha='517158929482fe0fb1b0c15ddc06ce0034d348363ca4591c04817affbc3d8205';text=$script:coldRoleText;fixed=$fixed}
+    }
+    if($script:sourceCustodyMode-ceq'WRITEBACK_METADATA'){
+        $fixed=@(
+          @('src/cfapi_standalone_transport.cpp','CXX','0'),
+          @('src/cfapi_standalone_transport.hpp','HEADER','-'),
+          @('tests/test_cfapi_standalone_writeback_metadata.cpp','CXX','1')
+        )
+        return [pscustomobject]@{count=3;total=116445L;tableBytes=672;tableSha='c9fd644a2fe694cdbc0ca425798ffdd3c63055ad1b1ac4fdf83ac7b47baa9675';text=$script:metadataRoleText;fixed=$fixed}
+    }
+    if($script:sourceCustodyMode-ceq'PERSIST'){
+        $fixed=@(
+          @('src/cfapi_standalone_transport.cpp','CXX','0'),
+          @('src/cfapi_standalone_transport.hpp','HEADER','-'),
+          @('src/clean_cold_reopen.hpp','HEADER','-'),
+          @('src/clean_generation.hpp','HEADER','-'),
+          @('src/clean_generation_recovery.hpp','HEADER','-'),
+          @('src/clean_logical_digest.hpp','HEADER','-'),
+          @('src/clean_native_persistent_vault.cpp','CXX','1'),
+          @('src/clean_native_persistent_vault.hpp','HEADER','-'),
+          @('src/clean_persistent_vault_authority.hpp','HEADER','-'),
+          @('src/framed_prefix_block_research.hpp','HEADER','-'),
+          @('tests/test_clean_native_persistent_vault.cpp','CXX','2')
+        )
+        return [pscustomobject]@{count=11;total=139517L;tableBytes=2416;tableSha='0135dd33537084f3470287577398e92c037e7caa39984981d9f9642457fb67a7';text=$script:persistRoleText;fixed=$fixed}
     }
     $fixed=@(
       @('src/cfapi_standalone_transport.cpp','CXX','0'),
@@ -386,6 +430,11 @@ function V-ProjectEdges([string]$tu){
     $transport='src/cfapi_standalone_transport.cpp'
     $header='src/cfapi_standalone_transport.hpp'
     if($tu-ceq$transport){return ,@($transport+'|'+$header)}
+    if($profile.count-eq3){
+        V-Need ($script:sourceCustodyMode-ceq'WRITEBACK_METADATA' -and
+            $tu-ceq'tests/test_cfapi_standalone_writeback_metadata.cpp') 'V_TRACE_UNIT'
+        return ,@($tu+'|'+$header)
+    }
     if($profile.count-eq8){
         $vault='src/clean_native_vault_transaction.cpp'
         $vaultHeader='src/clean_native_vault_transaction.hpp'
@@ -403,6 +452,19 @@ function V-ProjectEdges([string]$tu){
     # clean_logical_digest.hpp is already admitted via recovery.hpp; it is
     # not a new opened header. A different actual trace is a typed HOLD,
     # never a blanket duplicate/parent-edge or missing-role waiver.
+    if($script:sourceCustodyMode-ceq'PERSIST'){
+        $unit='src/clean_native_persistent_vault.hpp'
+        V-Need ($profile.count-eq11 -and $tu-cin@('src/clean_native_persistent_vault.cpp','tests/test_clean_native_persistent_vault.cpp')) 'V_TRACE_UNIT'
+        return ,@(
+            ($tu+'|'+$unit),($unit+'|'+$header),
+            ($unit+'|src/clean_persistent_vault_authority.hpp'),
+            'src/clean_persistent_vault_authority.hpp|src/clean_cold_reopen.hpp',
+            'src/clean_cold_reopen.hpp|src/clean_generation_recovery.hpp',
+            'src/clean_generation_recovery.hpp|src/clean_generation.hpp',
+            'src/clean_generation.hpp|src/framed_prefix_block_research.hpp',
+            'src/clean_cold_reopen.hpp|src/clean_logical_digest.hpp'
+        )
+    }
     if($profile.count-eq11){
         $unit='src/clean_native_cold_process.hpp'
         V-Need ($tu-cin@('src/clean_native_cold_process.cpp','tests/test_clean_native_cold_process.cpp')) 'V_TRACE_UNIT'

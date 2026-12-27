@@ -26,6 +26,8 @@ add_executable(flitzfs_clean_persistent_vault_authority_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_persistent_vault_authority.cpp")
 add_executable(flitzfs_clean_cfapi_emit_claim_bridge_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cfapi_emit_claim_bridge.cpp")
+add_executable(flitzfs_clean_local_capacity_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_local_capacity.cpp")
 set(THREADS_PREFER_PTHREAD_FLAG TRUE)
 find_package(Threads REQUIRED)
 target_link_libraries(flitzfs_clean_cfapi_emit_claim_bridge_tests PRIVATE Threads::Threads)
@@ -34,7 +36,8 @@ foreach(target IN ITEMS flitzfs_framed_prefix_block_research_tests flitzfs_clean
     flitzfs_clean_generation_recovery_tests flitzfs_clean_cfapi_range_plan_tests
     flitzfs_clean_cold_reopen_tests flitzfs_clean_cold_ticket_tests
     flitzfs_clean_cfapi_request_ledger_tests flitzfs_clean_cfapi_emit_tests
-    flitzfs_clean_persistent_vault_authority_tests flitzfs_clean_cfapi_emit_claim_bridge_tests)
+    flitzfs_clean_persistent_vault_authority_tests flitzfs_clean_cfapi_emit_claim_bridge_tests
+    flitzfs_clean_local_capacity_tests)
   target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
   target_compile_features("${target}" PRIVATE cxx_std_20)
   set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
@@ -58,11 +61,13 @@ add_test(NAME bounded_clean_cfapi_request_ledger_research COMMAND flitzfs_clean_
 add_test(NAME bounded_clean_cfapi_emit_research COMMAND flitzfs_clean_cfapi_emit_tests)
 add_test(NAME bounded_clean_persistent_vault_authority_research COMMAND flitzfs_clean_persistent_vault_authority_tests)
 add_test(NAME bounded_clean_cfapi_emit_claim_bridge_research COMMAND flitzfs_clean_cfapi_emit_claim_bridge_tests)
+add_test(NAME bounded_clean_local_capacity_research COMMAND flitzfs_clean_local_capacity_tests)
 set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generation_research
   bounded_clean_generation_recovery_research bounded_clean_cfapi_range_research
   bounded_clean_cold_reopen_research bounded_clean_cold_ticket_research
   bounded_clean_cfapi_request_ledger_research bounded_clean_cfapi_emit_research
-  bounded_clean_persistent_vault_authority_research bounded_clean_cfapi_emit_claim_bridge_research PROPERTIES
+  bounded_clean_persistent_vault_authority_research bounded_clean_cfapi_emit_claim_bridge_research
+  bounded_clean_local_capacity_research PROPERTIES
   TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
 
 # The native fixture executables are opt-in and not CTest cases: the fixed
@@ -89,5 +94,41 @@ if(FLITZ_CLEAN_NATIVE_COLD_INGEST)
     target_compile_options("${target}" PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
     target_link_libraries("${target}" PRIVATE CldApi Bcrypt Advapi32 Kernel32)
     target_link_options("${target}" PRIVATE /SUBSYSTEM:CONSOLE /INCREMENTAL:NO /DYNAMICBASE /NXCOMPAT /MANIFEST:EMBED)
+  endforeach()
+endif()
+
+# The maintained persistent and metadata fixtures have independent hosted
+# process/authority lifecycles. Build only on explicit opt-in; do not register
+# them as CTest cases that could run without the fixed synthetic owner.
+option(FLITZ_CLEAN_NATIVE_PERSISTENT_VAULT "Build isolated native persistent vault fixture" OFF)
+option(FLITZ_CLEAN_NATIVE_WRITEBACK_METADATA "Build isolated native metadata writeback fixture" OFF)
+if(FLITZ_CLEAN_NATIVE_PERSISTENT_VAULT OR FLITZ_CLEAN_NATIVE_WRITEBACK_METADATA)
+  if(NOT WIN32 OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+      OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+    message(FATAL_ERROR "Native persistent/metadata fixtures require Windows x64 MSVC")
+  endif()
+  set(flitzfs_clean_native_extended_targets)
+  if(FLITZ_CLEAN_NATIVE_PERSISTENT_VAULT)
+    add_executable(flitzfs_clean_native_persistent_vault_fixture
+      "${FLITZFS_CLEAN_SOURCE_ROOT}/src/cfapi_standalone_transport.cpp"
+      "${FLITZFS_CLEAN_SOURCE_ROOT}/src/clean_native_persistent_vault.cpp"
+      "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_native_persistent_vault.cpp")
+    list(APPEND flitzfs_clean_native_extended_targets flitzfs_clean_native_persistent_vault_fixture)
+  endif()
+  if(FLITZ_CLEAN_NATIVE_WRITEBACK_METADATA)
+    add_executable(flitzfs_clean_native_writeback_metadata_fixture
+      "${FLITZFS_CLEAN_SOURCE_ROOT}/src/cfapi_standalone_transport.cpp"
+      "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_cfapi_standalone_writeback_metadata.cpp")
+    list(APPEND flitzfs_clean_native_extended_targets flitzfs_clean_native_writeback_metadata_fixture)
+  endif()
+  foreach(target IN LISTS flitzfs_clean_native_extended_targets)
+    target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+    target_compile_features("${target}" PRIVATE cxx_std_20)
+    set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF MSVC_RUNTIME_LIBRARY "MultiThreaded")
+    target_compile_definitions("${target}" PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    target_compile_options("${target}" PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+    target_link_libraries("${target}" PRIVATE CldApi Bcrypt Advapi32 Kernel32)
+    target_link_options("${target}" PRIVATE /SUBSYSTEM:CONSOLE /ENTRY:wmainCRTStartup
+      /INCREMENTAL:NO /DYNAMICBASE /NXCOMPAT /MANIFEST:EMBED)
   endforeach()
 endif()

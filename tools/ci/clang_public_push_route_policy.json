@@ -6562,6 +6562,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_local_capacity.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_logical_digest.hpp",
       "100644",
       "MATERIAL"
@@ -6573,6 +6578,16 @@
     ],
     [
       "src/clean_native_cold_process.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_persistent_vault.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_persistent_vault.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -8382,6 +8397,11 @@
       "MATERIAL"
     ],
     [
+      "tests/test_cfapi_standalone_writeback_metadata.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_clean_cfapi_emit.cpp",
       "100644",
       "MATERIAL"
@@ -8422,7 +8442,17 @@
       "MATERIAL"
     ],
     [
+      "tests/test_clean_local_capacity.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_clean_native_cold_process.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_native_persistent_vault.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -9323,6 +9353,11 @@
     ],
     [
       "tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_native_persistent_receipt.ps1",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10653,11 +10688,16 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689",
-    "current_shape_sha256": "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944",
+    "before_shape_sha256": "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944",
+    "current_shape_sha256": "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed",
     "added": [
-      ".github/workflows/p0-cfapi-persistent-native-vault.yml",
-      "tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1"
+      "src/clean_local_capacity.hpp",
+      "src/clean_native_persistent_vault.cpp",
+      "src/clean_native_persistent_vault.hpp",
+      "tests/test_cfapi_standalone_writeback_metadata.cpp",
+      "tests/test_clean_local_capacity.cpp",
+      "tests/test_clean_native_persistent_vault.cpp",
+      "tools/ci/flitz_cfapi_native_persistent_receipt.ps1"
     ],
     "removed": [],
     "mode_changes": []

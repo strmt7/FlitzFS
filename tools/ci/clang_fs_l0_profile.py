@@ -263,6 +263,36 @@ def clean_native_bridge_authority(static):
     return cold + bridge
 
 
+# Exact combined independent capacity and already measured native fixtures.
+CLEAN_LOCAL_CAPACITY_AUTHORITY = (
+    ("src/clean_local_capacity.hpp", "header"),
+    ("tests/test_clean_local_capacity.cpp", "potential-TU"),
+)
+CLEAN_NATIVE_PERSISTENT_VAULT_AUTHORITY = (
+    ("src/clean_native_persistent_vault.cpp", "potential-TU"),
+    ("src/clean_native_persistent_vault.hpp", "header"),
+    ("tests/test_clean_native_persistent_vault.cpp", "potential-TU"),
+)
+CLEAN_NATIVE_WRITEBACK_METADATA_AUTHORITY = (
+    ("tests/test_cfapi_standalone_writeback_metadata.cpp", "potential-TU"),
+)
+CLEAN_V29_AUTHORITY = (CLEAN_LOCAL_CAPACITY_AUTHORITY + CLEAN_NATIVE_PERSISTENT_VAULT_AUTHORITY
+                       + CLEAN_NATIVE_WRITEBACK_METADATA_AUTHORITY)
+
+
+def clean_v29_authority(static):
+    config = static["configuration"]
+    keys = ("clean_local_capacity_additions", "clean_native_persistent_vault_additions",
+            "clean_native_writeback_metadata_additions")
+    groups = tuple(tuple(tuple(row) for row in config.get(key, [])) for key in keys)
+    present = tuple(key in config for key in keys)
+    need((present == (False, False, False) and groups == ((), (), ())) or
+         (present == (True, True, True) and groups == (CLEAN_LOCAL_CAPACITY_AUTHORITY,
+          CLEAN_NATIVE_PERSISTENT_VAULT_AUTHORITY, CLEAN_NATIVE_WRITEBACK_METADATA_AUTHORITY)),
+         "exact combined clean local capacity and measured native persistent metadata source authority")
+    return groups[0] + groups[1] + groups[2]
+
+
 # Exact original root portable optional targets; this separate configuration is never the default.
 EXTENDED_OPTIONS = (
     "FLITZFS_BUILD_FIXED_CARRIER_RESEARCH",
@@ -578,6 +608,7 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
     v26 = clean_cfapi_emit_authority(static)
     v27 = clean_persistent_vault_authority(static)
     v28 = clean_native_bridge_authority(static)
+    v29 = clean_v29_authority(static)
     need(clean in ((), CLEAN_GENERATION_AUTHORITY) and (not clean or p1 == CFAPI_P1_AUTHORITY),
          "exact independent clean generation source authority")
     need(v22 in ((), CLEAN_V22_AUTHORITY) and (not v22 or clean == CLEAN_GENERATION_AUTHORITY),
@@ -594,6 +625,8 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
          "exact independent clean persistent vault source authority")
     need(v28 in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY) and (not v28 or v27 == CLEAN_PERSISTENT_VAULT_AUTHORITY),
          "exact paired clean native continuation and emit claim bridge source authority")
+    need(v29 in ((), CLEAN_V29_AUTHORITY) and (not v29 or v28 == CLEAN_NATIVE_BRIDGE_AUTHORITY),
+         "exact combined clean local capacity and measured native persistent metadata source authority")
     if receipt_root_observed(observation["bodies"]):
         doc = {**doc, "options": {**doc["options"], RECEIPT_OPTION: "OFF"}}
     if p1:
@@ -619,10 +652,11 @@ def extended_policy(doc):
                       (556, 524, 273, 251, 20, 166, 107, 158, 115),
                       (558, 526, 274, 252, 20, 166, 107, 158, 116),
                       (560, 528, 275, 253, 20, 166, 107, 158, 117),
-                      (568, 536, 280, 256, 20, 166, 107, 158, 122)), "extended base geometry")
+                      (568, 536, 280, 256, 20, 166, 107, 158, 122),
+                      (574, 542, 284, 258, 20, 166, 107, 158, 126)), "extended base geometry")
     options = dict(doc["options"])
-    need((geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568) and options.get(PROJECTION_OPTION) == "OFF") or
-         (geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568) and PROJECTION_OPTION not in options), "extended local projection remains OFF")
+    need((geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574) and options.get(PROJECTION_OPTION) == "OFF") or
+         (geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574) and PROJECTION_OPTION not in options), "extended local projection remains OFF")
     need(all(options.get(key) == "OFF" for key in EXTENDED_OPTIONS)
          and all(options.get(key) == "OFF" for key in ("FLITZFS_WITH_ZSTD", "FLITZFS_REQUIRE_ZSTD",
                                                       "FLITZFS_WITH_LZ4", "FLITZFS_REQUIRE_LZ4",
@@ -663,6 +697,7 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
     v26 = clean_cfapi_emit_authority(static)
     v27 = clean_persistent_vault_authority(static)
     v28 = clean_native_bridge_authority(static)
+    v29 = clean_v29_authority(static)
     need(h10c4d in ((), H10_STAGE_C4D_AUTHORITY) and h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_a1 or h10c4d == H10_STAGE_C4D_AUTHORITY)
@@ -676,9 +711,10 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
          and v25 in ((), STORE_FEATURE_POLICY_AUTHORITY) and (not v25 or v24 == CLEAN_V24_AUTHORITY)
          and v26 in ((), CLEAN_CFAPI_EMIT_AUTHORITY) and (not v26 or v25 == STORE_FEATURE_POLICY_AUTHORITY)
          and v27 in ((), CLEAN_PERSISTENT_VAULT_AUTHORITY) and (not v27 or v26 == CLEAN_CFAPI_EMIT_AUTHORITY)
-         and v28 in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY) and (not v28 or v27 == CLEAN_PERSISTENT_VAULT_AUTHORITY), "extended exact through paired clean native continuation and emit claim bridge authority")
+         and v28 in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY) and (not v28 or v27 == CLEAN_PERSISTENT_VAULT_AUTHORITY)
+         and v29 in ((), CLEAN_V29_AUTHORITY) and (not v29 or v28 == CLEAN_NATIVE_BRIDGE_AUTHORITY), "extended exact through paired clean native continuation and emit claim bridge authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
+    need(doc["counts"]["material"] == (574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
          "extended authority geometry")
     return extended_policy(doc)
 
@@ -700,13 +736,14 @@ def receipt_extended_policy(doc):
                       (556, 524, 273, 251, 20, 166, 107, 158, 115),
                       (558, 526, 274, 252, 20, 166, 107, 158, 116),
                       (560, 528, 275, 253, 20, 166, 107, 158, 117),
-                      (568, 536, 280, 256, 20, 166, 107, 158, 122)), "receipt base geometry")
+                      (568, 536, 280, 256, 20, 166, 107, 158, 122),
+                      (574, 542, 284, 258, 20, 166, 107, 158, 126)), "receipt base geometry")
     roots = [row for row in doc["material"] if row[0] == "CMakeLists.txt"]
     projection = roots == [["CMakeLists.txt", *PROJECTION_ROOT_PIN]]
     need((projection or roots == [["CMakeLists.txt", *RECEIPT_ROOT_PIN]])
          and doc["options"].get(RECEIPT_OPTION) == "OFF"
-         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568))
-              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568))),
+         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574))
+              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574))),
          "receipt exact root option authority")
     extended = extended_policy(doc)
     options = dict(extended["options"])
@@ -747,6 +784,7 @@ def derive_receipt_extended_current_policy(reference_raw, static_raw, observatio
     v26 = clean_cfapi_emit_authority(static)
     v27 = clean_persistent_vault_authority(static)
     v28 = clean_native_bridge_authority(static)
+    v29 = clean_v29_authority(static)
     need(h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_b1 or h10c4e_a1 == H10_STAGE_C4E_A1_AUTHORITY)
@@ -759,9 +797,10 @@ def derive_receipt_extended_current_policy(reference_raw, static_raw, observatio
          and v25 in ((), STORE_FEATURE_POLICY_AUTHORITY) and (not v25 or v24 == CLEAN_V24_AUTHORITY)
          and v26 in ((), CLEAN_CFAPI_EMIT_AUTHORITY) and (not v26 or v25 == STORE_FEATURE_POLICY_AUTHORITY)
          and v27 in ((), CLEAN_PERSISTENT_VAULT_AUTHORITY) and (not v27 or v26 == CLEAN_CFAPI_EMIT_AUTHORITY)
-         and v28 in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY) and (not v28 or v27 == CLEAN_PERSISTENT_VAULT_AUTHORITY), "receipt exact through paired clean native continuation and emit claim bridge authority")
+         and v28 in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY) and (not v28 or v27 == CLEAN_PERSISTENT_VAULT_AUTHORITY)
+         and v29 in ((), CLEAN_V29_AUTHORITY) and (not v29 or v28 == CLEAN_NATIVE_BRIDGE_AUTHORITY), "receipt exact through paired clean native continuation and emit claim bridge authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
+    need(doc["counts"]["material"] == (574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
     need(receipt_root_observed(observation["bodies"]), "receipt exact current root body")
     return receipt_extended_policy(doc)
 
@@ -815,16 +854,17 @@ def _verify_current_profile(capture, reference_raw, static_raw, observation, mat
     v26 = clean_cfapi_emit_authority(static)
     v27 = clean_persistent_vault_authority(static)
     v28 = clean_native_bridge_authority(static)
+    v29 = clean_v29_authority(static)
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
                               aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c,
-                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, clean, v22, v23, v24, v25, v26, v27, v28, extended=extended, receipts=receipts)
+                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, clean, v22, v23, v24, v25, v26, v27, v28, v29, extended=extended, receipts=receipts)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
                        h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
                        h10c4b_authority=(), h10c4c_authority=(), h10c4d_authority=(), h10c4e_a1_authority=(),
-                       h10c4e_b1_authority=(), cfapi_p1_authority=(), clean_authority=(), v22_authority=(), v23_authority=(), v24_authority=(), v25_authority=(), v26_authority=(), v27_authority=(), v28_authority=(),
+                       h10c4e_b1_authority=(), cfapi_p1_authority=(), clean_authority=(), v22_authority=(), v23_authority=(), v24_authority=(), v25_authority=(), v26_authority=(), v27_authority=(), v28_authority=(), v29_authority=(),
                        *, extended=False, receipts=False):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
@@ -994,7 +1034,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     need(v28_authority in ((), CLEAN_NATIVE_BRIDGE_AUTHORITY)
          and (not v28_authority or v27_authority == CLEAN_PERSISTENT_VAULT_AUTHORITY),
          "exact paired clean native continuation and emit claim bridge material authority")
-    expected_not_configured = (122 if v28_authority else 117 if v27_authority else 116 if v26_authority else 115 if v25_authority else 114 if v24_authority else 107 if v23_authority else 105 if v22_authority else 103 if clean_authority else 101 if cfapi_p1_authority else 99 if h10c4e_b1_authority else 98 if h10c4e_a1_authority else 97 if h10c4d_authority else 95 if h10c4b_authority
+    need(v29_authority in ((), CLEAN_V29_AUTHORITY)
+         and (not v29_authority or v28_authority == CLEAN_NATIVE_BRIDGE_AUTHORITY),
+         "exact combined clean local capacity and native persistent metadata material authority")
+    expected_not_configured = (126 if v29_authority else 122 if v28_authority else 117 if v27_authority else 116 if v26_authority else 115 if v25_authority else 114 if v24_authority else 107 if v23_authority else 105 if v22_authority else 103 if clean_authority else 101 if cfapi_p1_authority else 99 if h10c4e_b1_authority else 98 if h10c4e_a1_authority else 97 if h10c4d_authority else 95 if h10c4b_authority
                                else 93 if h10b2_authority
                                else 92 if h10b_authority else 91 if h10_authority
                                else 90 if aead_authority
@@ -1007,7 +1050,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        if v28_authority:
+        if v29_authority:
+            expected_geometry = (574, 542, 284, 258, 541, 20, 18)
+        elif v28_authority:
             expected_geometry = (568, 536, 280, 256, 535, 20, 18)
         elif v27_authority:
             expected_geometry = (560, 528, 275, 253, 527, 20, 18)
@@ -1141,6 +1186,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         if v28_authority:
             need(all(path in enrolled and conventional.get(path) == kind and path not in configured
                      for path, kind in v28_authority), "paired clean native continuation and emit claim bridge material-only geometry")
+        if v29_authority:
+            need(all(path in enrolled and conventional.get(path) == kind and path not in configured
+                     for path, kind in v29_authority), "combined clean local capacity and native persistent metadata material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
@@ -1213,6 +1261,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     if not v28_authority:
         need(not any(path in source_material for path, _ in CLEAN_NATIVE_BRIDGE_AUTHORITY),
              "paired clean native continuation and emit claim bridge material without exact authority")
+    if not v29_authority:
+        need(not any(path in source_material for path, _ in CLEAN_V29_AUTHORITY),
+             "combined clean local capacity and native persistent metadata material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
@@ -1230,12 +1281,12 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
              h10c4d_authority == H10_STAGE_C4D_AUTHORITY, "receipt current C19/C20/C21 authority")
         doc = receipt_extended_policy(doc)
         configured_rows, configured_targets, configured_tu, expected_not_configured = (
-            172, 113, 164, 116 if v28_authority else 111 if v27_authority else 110 if v26_authority else 109 if v25_authority else 108 if v24_authority else 101 if v23_authority else 99 if v22_authority else 97 if clean_authority else 95 if cfapi_p1_authority else 93 if h10c4e_b1_authority else 92 if h10c4e_a1_authority else 91)
+            172, 113, 164, 120 if v29_authority else 116 if v28_authority else 111 if v27_authority else 110 if v26_authority else 109 if v25_authority else 108 if v24_authority else 101 if v23_authority else 99 if v22_authority else 97 if clean_authority else 95 if cfapi_p1_authority else 93 if h10c4e_b1_authority else 92 if h10c4e_a1_authority else 91)
     elif extended:
         need(h10c4c_authority == H10_STAGE_C4C_AUTHORITY, "extended preceding C18 authority")
         doc = extended_policy(doc)
         configured_rows, configured_targets, configured_tu, expected_not_configured = (
-            170, 111, 162, 118 if v28_authority else 113 if v27_authority else 112 if v26_authority else 111 if v25_authority else 110 if v24_authority else 103 if v23_authority else 101 if v22_authority else 99 if clean_authority else 97 if cfapi_p1_authority else 95 if h10c4e_b1_authority else 94 if h10c4e_a1_authority else 93 if h10c4d_authority else 91)
+            170, 111, 162, 122 if v29_authority else 118 if v28_authority else 113 if v27_authority else 112 if v26_authority else 111 if v25_authority else 110 if v24_authority else 103 if v23_authority else 101 if v22_authority else 99 if clean_authority else 97 if cfapi_p1_authority else 95 if h10c4e_b1_authority else 94 if h10c4e_a1_authority else 93 if h10c4d_authority else 91)
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")

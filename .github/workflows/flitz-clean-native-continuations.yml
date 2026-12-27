@@ -14,15 +14,21 @@ name: Flitz clean native continuation checks
       - 'src/clean_logical_digest.hpp'
       - 'src/clean_native_cold_process.cpp'
       - 'src/clean_native_cold_process.hpp'
+      - 'src/clean_native_persistent_vault.cpp'
+      - 'src/clean_native_persistent_vault.hpp'
       - 'src/clean_ordinary_ingest.cpp'
       - 'src/clean_ordinary_ingest.hpp'
+      - 'src/clean_persistent_vault_authority.hpp'
       - 'src/framed_prefix_block_research.hpp'
       - 'tests/clean_generation/CMakeLists.txt'
       - 'tests/test_cfapi_clean_ordinary_ingest.cpp'
+      - 'tests/test_cfapi_standalone_writeback_metadata.cpp'
       - 'tests/test_clean_native_cold_process.cpp'
+      - 'tests/test_clean_native_persistent_vault.cpp'
       - 'tools/ci/flitz_cfapi_native_cold_ingest.ps1'
       - 'tools/ci/flitz_cfapi_native_host.ps1'
       - 'tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1'
+      - 'tools/ci/flitz_cfapi_native_persistent_receipt.ps1'
       - 'tools/ci/flitz_cfapi_native_vault.ps1'
 
 permissions:
@@ -55,6 +61,8 @@ jobs:
         mode:
           - COLD
           - INGEST
+          - PERSIST
+          - WRITEBACK_METADATA
     steps:
       - name: Check out only the exact current maintained bootstrap source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,8 +86,8 @@ jobs:
           PUSH_CREATED: ${{ toJSON(github.event.created) }}
           FLITZ_EXPECTED_BEFORE: ${{ github.event.before }}
           FLITZ_NATIVE_FIXTURE_MODE: ${{ matrix.mode }}
-          FLITZ_BOOTSTRAP_BYTES: '56146'
-          FLITZ_BOOTSTRAP_GIT1: '69bb400ebccc1d35bfd5b0f1e740caac625b65e6'
+          FLITZ_BOOTSTRAP_BYTES: '58320'
+          FLITZ_BOOTSTRAP_GIT1: 'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e'
           FLITZ_EVENT_TOKEN: ${{ github.token }}
         run: |
           # Exact held current tracked bootstrap before any REST token is taken.
@@ -136,7 +144,7 @@ jobs:
                        $env:GITHUB_EVENT_NAME-ceq'push' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
                        $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
                        $env:GITHUB_SHA-ceq$env:GITHUB_WORKFLOW_SHA -and $env:GITHUB_SHA-cmatch'\A[a-f0-9]{40}\z' -and
-                       $env:FLITZ_NATIVE_FIXTURE_MODE-cin@('COLD','INGEST')) 'BOOTSTRAP_SCOPE'
+                       $env:FLITZ_NATIVE_FIXTURE_MODE-cin@('COLD','INGEST','PERSIST','WRITEBACK_METADATA')) 'BOOTSTRAP_SCOPE'
               $workspace=[IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
               Require ([string]::Equals($workspace,$env:GITHUB_WORKSPACE,[StringComparison]::OrdinalIgnoreCase) -and
                        $workspace-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z') 'BOOTSTRAP_WORKSPACE'
@@ -144,8 +152,8 @@ jobs:
               $chain=Chain $path;Repeat-Chains $chain
               $mark=Mark $path $false
               $extent=(Get-Item -LiteralPath $path -Force).Length
-              Require ($extent-in@(56146,57046) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'56146' -and
-                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'69bb400ebccc1d35bfd5b0f1e740caac625b65e6') 'BOOTSTRAP_EXTENT'
+              Require ($extent-in@(58320,59244) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'58320' -and
+                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e') 'BOOTSTRAP_EXTENT'
               $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
               try{
                   $first=[byte[]]::new([int]$extent);$second=[byte[]]::new([int]$extent)
@@ -159,20 +167,20 @@ jobs:
                   Repeat-Chains $chain
                   Require ((Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
                   $digest=Sha $first
-                  Require (($extent-eq56146 -and $digest-ceq'e107569e2f90c98429cba6654c88f7b566b3094dae0159827aae5646a3b60b3d') -or
-                           ($extent-eq57046 -and $digest-ceq'f90ba3e463c9acda85b3cf6fd3a3e193e2bf267b3fe1dd59f13b6f064b80b888')) 'BOOTSTRAP_PIN'
+                  Require (($extent-eq58320 -and $digest-ceq'be666bccf881569033c8c162eb49d656bfd500f31fc13d6705de76f0d055c835') -or
+                           ($extent-eq59244 -and $digest-ceq'3e24cf02548350336ff392767b83880bfdd8c46cbe97c228812b5dcaeb0632fc')) 'BOOTSTRAP_PIN'
                   $source=$utf8.GetString($first).Replace(([string][char]13+[string][char]10),[string][char]10)
                   Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
                            $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'BOOTSTRAP_TEXT'
                   $canonical=$utf8.GetBytes($source)
-                  Require ($canonical.Length-eq56146 -and (Sha $canonical)-ceq'e107569e2f90c98429cba6654c88f7b566b3094dae0159827aae5646a3b60b3d') 'BOOTSTRAP_LF'
+                  Require ($canonical.Length-eq58320 -and (Sha $canonical)-ceq'be666bccf881569033c8c162eb49d656bfd500f31fc13d6705de76f0d055c835') 'BOOTSTRAP_LF'
                   $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$canonical.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
                   $native=[byte[]]::new($prefix.Length+$canonical.Length)
                   try{
                       [Array]::Copy($prefix,0,$native,0,$prefix.Length)
                       [Array]::Copy($canonical,0,$native,$prefix.Length,$canonical.Length)
-                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'69bb400ebccc1d35bfd5b0f1e740caac625b65e6' -and
-                               (Sha $native)-ceq'de81b03d5e9d2e3283086155f7c3954b4a19b61e8c7c2c92bf59e4cd42b726df') 'BOOTSTRAP_NATIVE'
+                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e' -and
+                               (Sha $native)-ceq'da8b0c71dc7bf556c0e2a123c140e1fd79089b78ebb8aa2e983caa1e4c6825e8') 'BOOTSTRAP_NATIVE'
                   }finally{
                       [Array]::Clear($prefix,0,$prefix.Length);[Array]::Clear($native,0,$native.Length)
                       [Array]::Clear($canonical,0,$canonical.Length)

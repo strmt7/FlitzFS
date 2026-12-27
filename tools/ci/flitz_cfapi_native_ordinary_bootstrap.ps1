@@ -1,4 +1,4 @@
-# Original maintained fixed ordinary COLD/INGEST synthetic native CI bootstrap, source only.
+# Original maintained fixed ordinary COLD/INGEST/PERSIST/WRITEBACK_METADATA synthetic native CI bootstrap, source only.
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -102,15 +102,21 @@ $script:ordinaryTriggers=@(
     'src/clean_logical_digest.hpp',
     'src/clean_native_cold_process.cpp',
     'src/clean_native_cold_process.hpp',
+    'src/clean_native_persistent_vault.cpp',
+    'src/clean_native_persistent_vault.hpp',
     'src/clean_ordinary_ingest.cpp',
     'src/clean_ordinary_ingest.hpp',
+    'src/clean_persistent_vault_authority.hpp',
     'src/framed_prefix_block_research.hpp',
     'tests/clean_generation/CMakeLists.txt',
     'tests/test_cfapi_clean_ordinary_ingest.cpp',
+    'tests/test_cfapi_standalone_writeback_metadata.cpp',
     'tests/test_clean_native_cold_process.cpp',
+    'tests/test_clean_native_persistent_vault.cpp',
     'tools/ci/flitz_cfapi_native_cold_ingest.ps1',
     'tools/ci/flitz_cfapi_native_host.ps1',
     'tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1',
+    'tools/ci/flitz_cfapi_native_persistent_receipt.ps1',
     'tools/ci/flitz_cfapi_native_vault.ps1'
 )
 function E-Get([System.Text.Json.JsonElement]$node,[string]$name){
@@ -536,11 +542,12 @@ $script:bootstrapHttpKnown=$true;$script:bootstrapAuxKnown=$true
 $script:bootstrapRequests=0;$script:bootstrapBytes=0L
 # Fixed literal role table inserted only after exact current publication.
 $script:bootstrapActorRoles=@(
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=23672;sha='db176629f43bd1cc28d6b2feb908725ad26fb18b27ee53e8fa52d9d19de22e41';git='a0d1bda8017d6a05d1c02caf7e3491aa1d48bc37';git256='21a5c57e70bbfb25d6918f89435619eff976f0005ed7699f3b87ffeb86622bfa'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=49586;sha='6a53cc2f32ab037841ec388aa3a4d7fdfb6253413c5e04531d39f3697ece649f';git='58e53009a8de400eea8ac5d9c41d4511cda874ec';git256='b0d0048b2b54cd895afe58d49c5382b067750c69ebff6fbce00ffcaaa50e71c1'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=40831;sha='a3b440a54a22caebb25abf2acd0ebea423bc0b6a8a5e17fffc30b90abc8953f0';git='75a0b8089807e7d040d4679c838ec30941a01e9d';git256='9e398014433eeca84caae13452b0ab2556ab8aa9945be6704cb96336d5659b9c'}
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=27692;sha='ed8a72642abed44fda61053fbfed617432c68fbc759fad3174f38cfc936a4f0e';git='0ff0a072aa5cb2cc3c9099afc5296eb9d557ba7f';git256='6cb545df2357a685298a3da4829177f76219bcefb5fc10daef2facf734ff1f01'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=55323;sha='5c23f4aa9d6b4ea90149924d6850f6a503a94ee56894620d4274b816500194eb';git='12450bfc9cd774abe1419bd1406646dc56a22123';git256='1c7609abfdd77e89016eba5087478c03f3317a26be110770b8243988503451dc'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=106581;sha='e227d0e2d8ad6f923915a26d9389db71e1cf1a013ff398555ce72c89c5fb6881';git='914f2e1e3291b5a798125bd72e091acfe8e5fe81';git256='cfd093d51c1813dc301d3068b6d044c56e7cd2d20b7a1ae82e369eafc0c45c6f'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=28065;sha='eae519ee26933124eae1760a5e02477e12bdff977290812b71dd70ad5db61509';git='ddbdff250fa4a0cd18c177edc6da3e745f70de2a';git256='0ac0ca574932e728c09b7aa4ba91f1563b8c5b2ec6835ca572212563a0fcac3d'}
 )
-$script:bootstrapActorBytes=114089
+$script:bootstrapActorBytes=217661
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
@@ -596,8 +603,15 @@ function Open-Role([string]$role,[string]$path,[long]$cap,[long]$bytes=0,[string
 function Repeat-Roles{
     foreach($r in $script:held){Require ((Held-Digest $r) -ceq $r.sha) 'ROLE_REPEAT'}
 }
-function B-CheckActorBody($role,[byte[]]$body){
-    Require ($body.Length-eq$role.bytes -and $role.bytes-gt0 -and $role.bytes-le65536 -and
+function B-ActorExtent([int]$index,$role){
+    $paths=@('tools/ci/flitz_cfapi_native_host.ps1','tools/ci/flitz_cfapi_native_vault.ps1','tools/ci/flitz_cfapi_native_cold_ingest.ps1','tools/ci/flitz_cfapi_native_persistent_receipt.ps1')
+    $extents=@(27692,55323,106581,28065)
+    Require ($index-ge0 -and $index-lt4 -and $role-is[pscustomobject] -and
+        $role.path-ceq$paths[$index] -and $role.bytes-eq$extents[$index]) 'B_ACTOR_ROLE_EXTENT'
+}
+function B-CheckActorBody([int]$index,$role,[byte[]]$body){
+    B-ActorExtent $index $role
+    Require ($body.Length-eq$role.bytes -and $role.bytes-gt0 -and
         (Sha $body)-ceq$role.sha) 'B_SOURCE_SHA'
     # Same exact native SHA-1/SHA-256 object-prefix geometry as proved R10.
     $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$body.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
@@ -618,10 +632,11 @@ function B-CheckActorBody($role,[byte[]]$body){
 function B-GetPinnedActor([int]$index,[string]$token,[Diagnostics.Stopwatch]$watch){
     Require ($script:bootstrapEventProved -and -not $script:bootstrapBlocked -and
              $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
-             $index-ge0 -and $index-lt3 -and $index-eq$script:bootstrapRequests -and
+             $index-ge0 -and $index-lt4 -and $index-eq$script:bootstrapRequests -and
              $null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt60000 -and
              $token.Length-ge16 -and $token.Length-le1024 -and $token-cmatch'\A[A-Za-z0-9_.-]+\z') 'B_HTTP_SCOPE'
     $role=$script:bootstrapActorRoles[$index]
+    B-ActorExtent $index $role
     Require ($script:bootstrapBytes-le($script:bootstrapActorBytes-$role.bytes)) 'B_HTTP_AGGREGATE'
     $remaining=[int][Math]::Min(15000L,60000L-$watch.ElapsedMilliseconds)
     Require ($remaining-gt0) 'B_HTTP_DEADLINE'
@@ -664,7 +679,7 @@ function B-GetPinnedActor([int]$index,[string]$token,[Diagnostics.Stopwatch]$wat
         }
         $eof=[byte[]]::new(1)
         Require ($stream.ReadAsync($eof,0,1,$cancel.Token).GetAwaiter().GetResult()-eq0) 'B_HTTP_EOF'
-        B-CheckActorBody $role $body
+        B-CheckActorBody $index $role $body
         Require (-not $cancel.IsCancellationRequested -and $local.ElapsedMilliseconds-lt$remaining -and
             $watch.ElapsedMilliseconds-lt60000) 'B_HTTP_DEADLINE'
         $ready=$true
@@ -684,7 +699,7 @@ function B-GetPinnedActor([int]$index,[string]$token,[Diagnostics.Stopwatch]$wat
     $script:bootstrapBytes+=$body.Length
 
     # Parsing is inert and occurs only after the exact response owners retired.
-    # All three fixed script blocks are acquired before any is dot-sourced.
+    # All four fixed script blocks are acquired before any is dot-sourced.
     $parsed=$null;$cleared=$false
     try{
         $source=$script:utf8.GetString($body)
@@ -701,13 +716,17 @@ function B-GetPinnedActor([int]$index,[string]$token,[Diagnostics.Stopwatch]$wat
     Write-Host ("FLITZ_CFAPI_FIXED_ACTOR_ROLE ordinal={0} bytes={1} exact_native=1 known_http_close=1 body_clear=1 parsed_only=1" -f $index,$role.bytes)
     return $parsed
 }
-$decision=78;$token=$null;$continuationLoaded=$false;$vaultLoaded=$false;$phaseLoaded=$false
+$decision=78;$token=$null;$continuationLoaded=$false;$vaultLoaded=$false;$phaseLoaded=$false;$relayLoaded=$false
 try{
-    Require ($script:hostMode-cin@('COLD','INGEST')) 'ORDINARY_MODE'
+    Require ($script:hostMode-cin@('COLD','INGEST','PERSIST','WRITEBACK_METADATA')) 'ORDINARY_MODE'
     $script:modeProfile=if($script:hostMode-ceq'COLD'){
-        [pscustomobject]@{source=11;held=42;finalHeld=46;hashes=525;direct=6;compile=3;native=2;stage='flitz-cfapi-clean-cold-host-r1';fixture='flitz-clean-cold-process-r1';freshReader=1}
+        [pscustomobject]@{source=11;held=42;finalHeld=46;hashes=525;direct=6;compile=3;native=2;stage='flitz-cfapi-clean-cold-host-r1';fixture='flitz-clean-cold-process-r1';freshReader=1;handoffs=1}
+    }elseif($script:hostMode-ceq'INGEST'){
+        [pscustomobject]@{source=9;held=40;finalHeld=44;hashes=635;direct=9;compile=3;native=5;stage='flitz-cfapi-clean-ingest-host-r1';fixture='flitz-clean-ordinary-ingest-r1';freshReader=0;handoffs=4}
+    }elseif($script:hostMode-ceq'PERSIST'){
+        [pscustomobject]@{source=11;held=42;finalHeld=46;hashes=617;direct=8;compile=3;native=4;stage='flitz-cfapi-clean-persistent-native-host-r1';fixture='flitz-clean-persistent-native-r1';freshReader=0;handoffs=3}
     }else{
-        [pscustomobject]@{source=9;held=40;finalHeld=44;hashes=635;direct=9;compile=3;native=5;stage='flitz-cfapi-clean-ingest-host-r1';fixture='flitz-clean-ordinary-ingest-r1';freshReader=0}
+        [pscustomobject]@{source=3;held=34;finalHeld=37;hashes=358;direct=4;compile=2;native=1;stage='flitz-cfapi-clean-writeback-metadata-host-r1';fixture='flitz-cfapi-writeback-lease-b-metadata';freshReader=0;handoffs=0}
     }
     Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
         $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
@@ -784,8 +803,9 @@ try{
     $hostBlock=B-GetPinnedActor 0 $token $actorWatch
     $vaultBlock=B-GetPinnedActor 1 $token $actorWatch
     $phaseBlock=B-GetPinnedActor 2 $token $actorWatch
+    $relayBlock=B-GetPinnedActor 3 $token $actorWatch
     Require ($hostBlock-is[ScriptBlock] -and $vaultBlock-is[ScriptBlock] -and $phaseBlock-is[ScriptBlock] -and
-             $script:bootstrapRequests-eq3 -and $script:bootstrapBytes-eq$script:bootstrapActorBytes -and
+             $relayBlock-is[ScriptBlock] -and $script:bootstrapRequests-eq4 -and $script:bootstrapBytes-eq$script:bootstrapActorBytes -and
              -not $script:bootstrapBlocked -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown) 'B_ACTOR_ROSTER'
     Repeat-Roles;Repeat-Chains $eventChains
     . $hostBlock
@@ -794,14 +814,18 @@ try{
     $vaultLoaded=$true
     . $phaseBlock
     $phaseLoaded=$true
-    $hostBlock=$null;$vaultBlock=$null;$phaseBlock=$null
+    . $relayBlock
+    $relayLoaded=$true
+    $hostBlock=$null;$vaultBlock=$null;$phaseBlock=$null;$relayBlock=$null
     $script:phase=$script:hostMode+'_PURE'
     Test-FixedContinuationImageArgs
-    CI-TraceKat
+    if($script:hostMode-ceq'PERSIST'){PVA-ReceiptKat;PVA-TraceKat}
+    elseif($script:hostMode-ceq'WRITEBACK_METADATA'){CI-MetadataTraceKat;CI-MetadataReceiptKat}
+    else{CI-TraceKat}
     $currentTable=V-ExactTable
     Require ($currentTable.Count-eq$script:modeProfile.source) 'REST_CURRENT_SOURCE_COUNT'
     foreach($role in $currentTable){E-CurrentRole $treeProof $role.path $role.bytes $role.git}
-    Write-Host ("FLITZ_ORDINARY_NATIVE_TRACKED_MODE mode={0} source={1} helper=3 native_tree=1" -f $script:hostMode,$currentTable.Count)
+    Write-Host ("FLITZ_ORDINARY_NATIVE_TRACKED_MODE mode={0} source={1} helper=4 native_tree=1" -f $script:hostMode,$currentTable.Count)
     $currentTable=$null;$treeProof=$null
     $script:phase='STOCK'
     $stock=Open-FixedCfapiStock $roles $pw
@@ -854,7 +878,7 @@ try{
         $native[$k]=[Environment]::GetEnvironmentVariable($k)
     }
     $phaseResult=@(CI-BuildAndRun $sources $roles $stage $out $scratch $stock.includes @($stock.vclib,$stock.ucrt,$stock.um) $compiler $native $stageChains $chains)
-    Require ($phaseResult.Count-eq0 -and $script:hostMode-cin@('COLD','INGEST') -and
+    Require ($phaseResult.Count-eq0 -and $script:hostMode-cin@('COLD','INGEST','PERSIST','WRITEBACK_METADATA') -and
              $script:sourceCustodyMode-ceq$script:hostMode) 'CI_RESULT_ROSTER'
     $script:phase='FINAL_REPEAT'
     Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
@@ -875,7 +899,7 @@ try{
     $token=$null
     try{B-RemoveToken}catch{$script:eventClose=$false}
     if($continuationLoaded){
-        if($vaultLoaded -and $phaseLoaded -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+        if($vaultLoaded -and $phaseLoaded -and $relayLoaded -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
            $script:vaultHttpKnown -and $script:vaultAuxKnown -and $script:vaultStageOwnersKnown){
             try{if(-not(Close-FixedCfapiHeld)){$decision=78}}catch{$decision=78}
         }else{$decision=78}
@@ -891,10 +915,10 @@ try{
 }
 if($decision-eq0 -and $script:closed -and $script:namedMarksRepeated -and $script:eventClose -and
    $script:buildWatch.ElapsedMilliseconds-lt900000){
-    Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_ORDINARY_R1 PASS mode={0} fixed_actors=3 source_exact={1} stock_exact=31 compile=3 link=1 native={2} direct={3} caller_readers_closed=1 known_managed_retire=1 final_named_marks={4} held_hashes={5} owner_data=0 physical_powerloss=0 fresh_cold_reader={6} independent_volume=0 rights=UNASSESSED store=UNASSESSED" -f
-        $script:hostMode,$script:modeProfile.source,$script:modeProfile.native,$script:directCount,$script:held.Count,$script:hashes,$script:modeProfile.freshReader)
+    Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_ORDINARY_R2 PASS mode={0} fixed_actors=4 source_exact={1} stock_exact=31 compile={2} link=1 native={3} direct={4} caller_readers_closed=1 known_managed_retire=1 final_named_marks={5} held_hashes={6} owner_data=0 physical_powerloss=0 fresh_cold_reader={7} fresh_process_handoffs={8} independent_volume=0 rights=UNASSESSED store=UNASSESSED" -f
+        $script:hostMode,$script:modeProfile.source,$script:modeProfile.compile,$script:modeProfile.native,$script:directCount,$script:held.Count,$script:hashes,$script:modeProfile.freshReader,$script:modeProfile.handoffs)
     return 0
 }
-Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_ORDINARY_R1 HOLD direct={0} known_managed_retire={1} named_marks={2} unknown_direct={3} event_known_retire={4}" -f
+Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_ORDINARY_R2 HOLD direct={0} known_managed_retire={1} named_marks={2} unknown_direct={3} event_known_retire={4}" -f
     $script:directCount,[int]$script:closed,[int]$script:namedMarksRepeated,[int]$script:unknownDirect,[int]$script:eventClose)
 return 78

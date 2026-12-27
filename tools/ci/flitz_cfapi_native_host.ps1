@@ -25,6 +25,9 @@ function Archive-Magic($r){
 # predicate never authenticates the argument content, invokes a child or logs it.
 function Fixed-ContinuationImageArgs([string]$profile,[int]$ordinal,[string[]]$arguments){
     if($null-eq$arguments){return $false}
+    if($profile-ceq'WRITEBACK_METADATA'){
+        return ($ordinal-eq3 -and $arguments.Count-eq0)
+    }
     if($profile-ceq'COLD'){
         if($ordinal-eq4){
             return ($arguments.Count-eq1 -and $arguments[0]-ceq'--produce')
@@ -35,6 +38,19 @@ function Fixed-ContinuationImageArgs([string]$profile,[int]$ordinal,[string[]]$a
             $value=$arguments[$i]
             if($null-eq$value -or $value.Length-ne$widths[$i-1] -or
                -not [regex]::IsMatch($value,'\A[0-9a-f]+\z')){return $false}
+        }
+        return $true
+    }
+    if($profile-ceq'PERSIST'){
+        if($ordinal-eq4){return ($arguments.Count-eq1 -and $arguments[0]-ceq'--produce')}
+        if($ordinal-lt5 -or $ordinal-gt7 -or $arguments.Count-ne7){return $false}
+        $phases=@('--current','--prior-reviewed','--hold-anchor')
+        if($arguments[0]-cne$phases[$ordinal-5]){return $false}
+        $widths=@(16,32,32,32,64,64)
+        for($i=1;$i-le6;$i++){
+            $value=$arguments[$i]
+            if($null-eq$value -or $value.Length-ne$widths[$i-1] -or
+                -not [regex]::IsMatch($value,'\A[0-9a-f]+\z')){return $false}
         }
         return $true
     }
@@ -67,7 +83,15 @@ function Test-FixedContinuationImageArgs {
         Require (Fixed-ContinuationImageArgs 'INGEST' ($i+5) @($phases[$i],$dummy)) 'DIRECT_ARGS_KAT'
         $positive++
     }
+    Require (Fixed-ContinuationImageArgs 'WRITEBACK_METADATA' 3 @()) 'DIRECT_ARGS_KAT'
+    $positive++
     $rejects=@(
+        [pscustomobject]@{profile='WRITEBACK_METADATA';ordinal=2;arguments=@()},
+        [pscustomobject]@{profile='WRITEBACK_METADATA';ordinal=4;arguments=@()},
+        [pscustomobject]@{profile='WRITEBACK_METADATA';ordinal=3;arguments=@('--produce')},
+        [pscustomobject]@{profile='WRITEBACK_METADATA';ordinal=3;arguments=@('')},
+        [pscustomobject]@{profile='WRITEBACK_METADATA';ordinal=3;arguments=$null},
+        [pscustomobject]@{profile='writeback_metadata';ordinal=3;arguments=@()},
         [pscustomobject]@{profile='COLD';ordinal=3;arguments=@('--produce')},
         [pscustomobject]@{profile='COLD';ordinal=4;arguments=@('--Produce')},
         [pscustomobject]@{profile='COLD';ordinal=4;arguments=@('--produce','extra')},
@@ -112,11 +136,54 @@ function Test-FixedContinuationImageArgs {
             $refused++
         }
     }
-    Require ($positive-eq7 -and $refused-eq52) 'DIRECT_ARGS_KAT_COUNT'
-    Write-Host 'CFAPI_STANDALONE_CONTINUATION_ARGS_KAT positive=7 refused=52 process=NO auth=NO'
+    # Exact additional PERSIST four-phase argument grammar only. The caller
+    # independently admits the private relay values; no raw authority output.
+    $persist=@('--current',('a'*16),('b'*32),('c'*32),('d'*32),('e'*64),('f'*64))
+    $persistPhases=@('--current','--prior-reviewed','--hold-anchor')
+    Require (Fixed-ContinuationImageArgs 'PERSIST' 4 @('--produce')) 'DIRECT_ARGS_KAT'
+    $positive++
+    for($i=0;$i-lt3;$i++){
+        [string[]]$candidate=$persist.Clone();$candidate[0]=$persistPhases[$i]
+        Require (Fixed-ContinuationImageArgs 'PERSIST' ($i+5) $candidate) 'DIRECT_ARGS_KAT'
+        $positive++
+    }
+    $persistRejects=@(
+        [pscustomobject]@{profile='PERSIST';ordinal=3;arguments=@('--produce')},
+        [pscustomobject]@{profile='PERSIST';ordinal=4;arguments=@('--Produce')},
+        [pscustomobject]@{profile='PERSIST';ordinal=4;arguments=@('--produce','extra')},
+        [pscustomobject]@{profile='PERSIST';ordinal=4;arguments=@()},
+        [pscustomobject]@{profile='PERSIST';ordinal=5;arguments=@('--produce')},
+        [pscustomobject]@{profile='PERSIST';ordinal=8;arguments=$persist},
+        [pscustomobject]@{profile='persist';ordinal=5;arguments=$persist},
+        [pscustomobject]@{profile='PERSIST';ordinal=5;arguments=(@('--Current')+@($persist[1..6]))},
+        [pscustomobject]@{profile='PERSIST';ordinal=5;arguments=@($persist[0..5])},
+        [pscustomobject]@{profile='PERSIST';ordinal=5;arguments=(@($persist)+@('extra'))}
+    )
+    foreach($row in $persistRejects){
+        Require (-not (Fixed-ContinuationImageArgs $row.profile $row.ordinal $row.arguments)) 'DIRECT_ARGS_KAT'
+        $refused++
+    }
+    for($i=1;$i-le6;$i++){
+        [string[]]$changed=$persist.Clone();$changed[$i]=$changed[$i].Substring(1)
+        Require (-not (Fixed-ContinuationImageArgs 'PERSIST' 5 $changed)) 'DIRECT_ARGS_KAT'
+        $refused++
+        [string[]]$changed=$persist.Clone();$changed[$i]='A'+$changed[$i].Substring(1)
+        Require (-not (Fixed-ContinuationImageArgs 'PERSIST' 5 $changed)) 'DIRECT_ARGS_KAT'
+        $refused++
+    }
+    for($i=0;$i-lt3;$i++){
+        for($j=0;$j-lt3;$j++){
+            if($i-eq$j){continue}
+            [string[]]$changed=$persist.Clone();$changed[0]=$persistPhases[$j]
+            Require (-not (Fixed-ContinuationImageArgs 'PERSIST' ($i+5) $changed)) 'DIRECT_ARGS_KAT'
+            $refused++
+        }
+    }
+    Require ($positive-eq12 -and $refused-eq86) 'DIRECT_ARGS_KAT_COUNT'
+    Write-Host 'CFAPI_STANDALONE_CONTINUATION_ARGS_KAT positive=12 refused=86 process=NO auth=NO'
 }
 function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
-    # Only the four exact reviewed caller profiles. The caller supplies each
+    # Only the six exact reviewed caller profiles. The caller supplies each
     # fixed compile/link vector; continuations also check image argument shape.
     $roleOrder=if($script:hostMode-ceq'STANDALONE'){
         @('CL','CL','CL','CL','LINK','LINK','LINK','IMAGE_READ','IMAGE_WRITEBACK','IMAGE_BODY')
@@ -126,6 +193,10 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
         @('CL','CL','CL','LINK','IMAGE_COLD','IMAGE_COLD')
     }elseif($script:hostMode-ceq'INGEST'){
         @('CL','CL','CL','LINK','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST')
+    }elseif($script:hostMode-ceq'WRITEBACK_METADATA'){
+        @('CL','CL','LINK','IMAGE_WRITEBACK_METADATA')
+    }elseif($script:hostMode-ceq'PERSIST'){
+        @('CL','CL','CL','LINK','IMAGE_PERSIST','IMAGE_PERSIST','IMAGE_PERSIST','IMAGE_PERSIST')
     }else{
         throw 'DIRECT_PROFILE'
     }
@@ -134,7 +205,7 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
              $script:buildWatch.ElapsedMilliseconds-lt900000) 'DIRECT_SCOPE'
     $expectedRole=$roleOrder[$script:directCount]
     $expectedMs=if($expectedRole-cin@('CL','LINK')){120000}else{180000}
-    if($expectedRole-cin@('IMAGE_COLD','IMAGE_INGEST')){
+    if($expectedRole-cin@('IMAGE_COLD','IMAGE_INGEST','IMAGE_WRITEBACK_METADATA','IMAGE_PERSIST')){
         Require (Fixed-ContinuationImageArgs $script:hostMode $script:ordinal $arguments) 'DIRECT_FIXED_IMAGE_ARGS'
     }
     $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})

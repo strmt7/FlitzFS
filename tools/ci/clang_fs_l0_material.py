@@ -148,7 +148,7 @@ def _exact_shape(value: object, fields: set[str], why: str) -> dict:
 
 
 # Each reviewed literal activates its exact further configuration authority.
-# V22, V23 and V28 each have two inseparable additions; V24 has three. No inferred version or independent suffix lists.
+# V22, V23 and V28 each have two inseparable additions; V24 and V29 have three. No inferred version or independent suffix lists.
 _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v2", None),
     ("flitz-fs-clang-l0-material-enrollment-v3", "configured_additions"),
@@ -177,6 +177,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v26", "clean_cfapi_emit_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v27", "clean_persistent_vault_authority_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v28", ("clean_native_cold_ingest_additions", "clean_cfapi_emit_claim_bridge_additions")),
+    ("flitz-fs-clang-l0-material-enrollment-v29", ("clean_local_capacity_additions", "clean_native_persistent_vault_additions", "clean_native_writeback_metadata_additions")),
 )
 
 
@@ -296,6 +297,10 @@ def validate_static(doc: dict) -> dict:
     clean_native_cold_ingest = "clean_native_cold_ingest_additions" in authority
     clean_cfapi_emit_claim_bridge = "clean_cfapi_emit_claim_bridge_additions" in authority
     need(clean_native_cold_ingest == clean_cfapi_emit_claim_bridge, "static paired clean V28 authority")
+    clean_local_capacity = "clean_local_capacity_additions" in authority
+    clean_native_persistent_vault = "clean_native_persistent_vault_additions" in authority
+    clean_native_writeback_metadata = "clean_native_writeback_metadata_additions" in authority
+    need(clean_local_capacity == clean_native_persistent_vault == clean_native_writeback_metadata, "static combined clean V29 authority")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -582,6 +587,33 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS), "static clean Cloud Files claim bridge addition")
+    if clean_local_capacity:
+        need(cfg["clean_local_capacity_additions"] == CLEAN_LOCAL_CAPACITY_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_LOCAL_CAPACITY_ADDITIONS),
+             "static clean local capacity addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_LOCAL_CAPACITY_ADDITIONS), "static clean local capacity addition")
+    if clean_native_persistent_vault:
+        need(cfg["clean_native_persistent_vault_additions"] == CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS),
+             "static clean native persistent vault addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS), "static clean native persistent vault addition")
+    if clean_native_writeback_metadata:
+        need(cfg["clean_native_writeback_metadata_additions"] == CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS),
+             "static clean native writeback metadata addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS), "static clean native writeback metadata addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -935,6 +967,27 @@ CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS = [
 ]
 
 
+# Exact bounded portable fixed-image and external-vault local-capacity controls.
+CLEAN_LOCAL_CAPACITY_ADDITIONS = [
+    ["src/clean_local_capacity.hpp", "header"],
+    ["tests/test_clean_local_capacity.cpp", "potential-TU"],
+]
+
+
+# Exact maintained persistent native producer and separate cold authority phases.
+CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS = [
+    ["src/clean_native_persistent_vault.cpp", "potential-TU"],
+    ["src/clean_native_persistent_vault.hpp", "header"],
+    ["tests/test_clean_native_persistent_vault.cpp", "potential-TU"],
+]
+
+
+# Exact maintained earlier genuine metadata child/writeback fixture.
+CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS = [
+    ["tests/test_cfapi_standalone_writeback_metadata.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -1033,9 +1086,12 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_persistent_vault_authority = static["configuration"].get("clean_persistent_vault_authority_additions", [])
     clean_native_cold_ingest = static["configuration"].get("clean_native_cold_ingest_additions", [])
     clean_cfapi_emit_claim_bridge = static["configuration"].get("clean_cfapi_emit_claim_bridge_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge if k == "cmake"}
+    clean_local_capacity = static["configuration"].get("clean_local_capacity_additions", [])
+    clean_native_persistent_vault = static["configuration"].get("clean_native_persistent_vault_additions", [])
+    clean_native_writeback_metadata = static["configuration"].get("clean_native_writeback_metadata_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -1072,12 +1128,17 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and clean_cfapi_emit_claim_bridge in ([], CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS)
          and bool(clean_native_cold_ingest) == bool(clean_cfapi_emit_claim_bridge)
          and (not clean_native_cold_ingest or bool(clean_persistent_vault_authority))
+         and clean_local_capacity in ([], CLEAN_LOCAL_CAPACITY_ADDITIONS)
+         and clean_native_persistent_vault in ([], CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS)
+         and clean_native_writeback_metadata in ([], CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS)
+         and bool(clean_local_capacity) == bool(clean_native_persistent_vault) == bool(clean_native_writeback_metadata)
+         and (not clean_local_capacity or bool(clean_cfapi_emit_claim_bridge))
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

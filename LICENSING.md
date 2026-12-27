@@ -1071,3 +1071,31 @@ maintained source enrollment; this notice does not establish authentication,
 owner-data permission, physical durability, an independent mounted
 volume, commercial clearance, Store eligibility, installation, signing,
 distribution, release or submission authority.
+
+### Maintained persistent native vault, metadata writeback and local capacity (original-only)
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these
+exact maintained source paths:
+
+- `src/clean_native_persistent_vault.hpp`
+- `src/clean_native_persistent_vault.cpp`
+- `tests/test_clean_native_persistent_vault.cpp`
+- `tests/test_cfapi_standalone_writeback_metadata.cpp`
+- `src/clean_local_capacity.hpp`
+- `tests/test_clean_local_capacity.cpp`
+
+The corresponding new isolated research target definitions and descriptive
+original documentation in `tests/clean_generation/CMakeLists.txt` and
+`README.md` are covered only to the same extent. This designation preserves
+any previous grant, title, third-party material, independently applicable
+license and legacy obligation. It does not grant rights to the Windows SDK,
+compiler, runtime, Microsoft APIs, services or any supplier component.
+The measured hosted synthetic native phases and portable capacity controls
+do not establish physical durability, actual disk reservation or savings,
+an independent mounted volume, ordinary-medium or Store approval, owner-data
+permission, commercial clearance, signing, release, installation,
+redistribution or submission authorization.
+
+The original maintained synthetic native-continuation orchestration sources in tools/ci/flitz_cfapi_native_host.ps1, tools/ci/flitz_cfapi_native_vault.ps1, tools/ci/flitz_cfapi_native_cold_ingest.ps1, tools/ci/flitz_cfapi_native_persistent_receipt.ps1 and tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1, and its .github/workflows/flitz-clean-native-continuations.yml source, are covered by the same Flitz original-code terms only to the extent authored and licensable by the Flitz copyright holder. This does not relicense any Windows API, stock compiler, SDK, library, action, runtime, third-party material, independently held data or previously licensed content; all applicable prior notices, grants and obligations remain unchanged. The fixed hosted synthetic proof is not a software release, commercial permission, Store certification or vendor redistribution grant.

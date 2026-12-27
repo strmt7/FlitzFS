@@ -375,3 +375,39 @@ native executables are not raw CTest entries: their fixed hosted runner owns
 the exact source, private synthetic roots, independent process phases and
 private bounded authority handoff. No owner data, deployment, license or
 commercial permission follows from these controls.
+
+### Isolated native persistent vault, metadata writeback and local capacity
+
+The eleventh standalone portable research test accounts for the complete
+bounded compressed payload, manifest, commit, retained authority and
+rounded named allocations of a prospective fixed local image and external
+vault. Direct strict C++20 and ASan/UBSan tests passed seven admission cases,
+two comparisons and 60 refusals. The two-generation maximum is 33,605,088
+complete wire bytes, or 33,628,160 named bytes at a 4 KiB allocation unit.
+A modeled guest gain of 139,264 bytes while host named allocation increased
+by 81,920 bytes is not a physical storage saving. The test does not reserve
+disk space or observe a real attached image.
+
+The original native persistent vault fixture completed four independent
+hosted Windows x64 process phases: generation production, retained-current
+read, explicitly reviewed prior read-only recovery, and a deliberate invalid
+external anchor HOLD. The two generations used 11 distinct identities and
+eight new file bodies, known file flush/close and 16 separate cold reads.
+The current and prior selected logical objects were each 135,173 exact bytes
+over three bounded fragments; the invalid anchor yielded no Reader or
+fallback. The exact metadata writeback fixture also completed its separate
+attribute-only child event and 15 selected timestamp comparisons, retained
+both verified payloads and an ordinary survivor. Share-none data custody
+does not exclude attribute-only operations; equality of USN observations is
+not metadata authority, and neither fixture claims physical power-loss
+durability or a distinct mounted volume.
+
+These exact original source fixtures now have independent Windows x64 MSVC
+opt-in targets, `FLITZ_CLEAN_NATIVE_PERSISTENT_VAULT` and
+`FLITZ_CLEAN_NATIVE_WRITEBACK_METADATA`, both OFF by default. The existing
+cold/ingest option remains separate. Only the eleven portable tests are
+registered with CTest; the native targets require the fixed synthetic hosted
+mode, exact source and owner-specific private roots, process/receipt custody
+and independent authority handoff. No legacy-core link, arbitrary owner
+file, provider relocation, normal-medium Windows package, storage release,
+driver installation, production or Microsoft Store eligibility is implied.
