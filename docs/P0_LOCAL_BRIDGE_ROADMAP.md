@@ -111,3 +111,33 @@ The [Microsoft Hardware Dev Center announcement of 18 December 2026](https://tec
 Separately, [Microsoft's Windows Driver Policy documentation](https://support.microsoft.com/en-us/windows/hardware/drivers/the-windows-driver-policy) describes current kernel cross-certificate signing-requirement audit and enforcement, with default legacy cross-sign trust changed in the April 2026 update. During evaluation an affected driver can still load; transition requires at least 30 calendar days, 250 active-use hours, three client boots (two on Server), and no violations. Violations reset progress counters. Exact audit/enforce policy IDs are `784C4414-79F4-4C32-A6A5-F0FB42A51D0D` and `8F9CB695-5D48-48D6-A329-7202B44607E3`; Code Integrity event 3076 is an audit observation and 3077 an enforcement block for the corresponding policy ID. The [official inbox policy list](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/inbox-appcontrol-policies) separately identifies the known-vulnerable-driver blocklist at `D2BDA982-CCF6-4344-AC5B-0B44427B6816` and distinct Smart App Control base-policy IDs. Previous successful driver loading, an active blocklist, SAC mode, the two cross-certificate policy IDs, a catalog's signature, a publisher's commercial rights, and WHCP certification are not interchangeable evidence.
 
 The next exact read-only stock metadata gate will classify only those documented policy identities, requiring enforced and authorized state, preserving an ambiguous simultaneous cross-policy observation as HOLD. An authored standalone projection has passed twelve isolated synthetic tests, not actual CiTool or driver-load qualification. No security change, bypass, installer, owner-machine kernel experiment or paid route is authorized by this roadmap. Continue the existing locally mounted fixed-drive engineering path and the separate inbox CFAPI NTFS-directory path. Any optional logon drive-letter alias refers to the same underlying NTFS volume, not a distinct fixed volume; full volume-root CFAPI registration has not been established. A newly provisioned separate volume or existing dedicated user-provided volume is a different authorization and proof boundary.
+
+### Production Dokany retirement gate (independent kernel lifetime)
+
+The exact maintained bridge sets its own lifecycle to unknown before the
+single explicit provider unmount, drains application callbacks, waits for
+known retirement and retains the uncertain worker on refusal. The preceding
+stock VHD detach is a different operation. These controls serialize the
+cooperative application owner; they do not atomically exclude independent
+kernel release paths. In the last signed [v2.3.1.1000 release source](https://github.com/dokan-dev/dokany/blob/f1d5de68ff459af94e309cfdd171e4b8ca2af4dd/sys/notification.c#L313-L383),
+separate pending-state checks precede mount-manager work and the later
+pending-state updates. [Issue 1335](https://github.com/dokan-dev/dokany/issues/1335)
+reports a re-entrant kernel teardown lifetime failure. A successful
+application-side drain, a longer timeout or one cooperative stop does not
+prove that this separate kernel race has been eliminated.
+
+The [upstream fix](https://github.com/dokan-dev/dokany/pull/1372) is in later
+source, not the last signed release. The exact current master
+[657c92e5 release-state implementation](https://github.com/dokan-dev/dokany/blob/657c92e524eadffa18dac8520b94cd08a714895f/sys/notification.c#L756-L858)
+now atomically claims the volume dismount state before dereferencing its
+device context and drains pending ownership. This is source-level evidence,
+not a published signed fixed driver or a runtime guarantee. The upstream
+[3.0 signing gate](https://github.com/dokan-dev/dokany/issues/1399) remains
+open. Production use of the existing signed v2 driver is therefore held
+independently of the genuine prior local-volume engineering passes. Retain
+that prototype and detached recovery without crash reproduction or
+automatic installation. A future vendor-published, signed fixed successor
+must separately establish the exact architecture, compatible ABI, kernel
+lifetime and normal-protection evidence, applicable rights, zero-fee
+dependency eligibility and Store decision. The separate inbox CFAPI
+NTFS-subtree route remains a local projection, not an independent volume.

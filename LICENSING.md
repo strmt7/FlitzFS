@@ -1050,3 +1050,24 @@ It preserves prior grants, title, independently applicable licenses and
 legacy obligations. Synthetic and exact formatter evidence is not a scanner
 assessment, repository-wide clean result, authorization to upload findings,
 commercial clearance, Store eligibility, distribution or release authority.
+
+### Original persistent external vault native bootstrap and one-event workflow
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these
+exact maintained source paths:
+
+- `.github/workflows/p0-cfapi-persistent-native-vault.yml`
+- `tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1`
+
+This designation applies to the original bounded bootstrap and synthetic
+native engineering controls. It preserves any earlier grant, title,
+third-party material, independently applicable license or legacy obligation.
+It does not grant rights to the Windows SDK, compiler, runtime, stock
+components or Microsoft APIs and services. The associated native fixture
+bodies remain separately identified original research candidates until
+maintained source enrollment; this notice does not establish authentication,
+owner-data permission, physical durability, an independent mounted
+volume, commercial clearance, Store eligibility, installation, signing,
+distribution, release or submission authority.

@@ -204,9 +204,22 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_native_bridge_v28(self):
+    def historical_automatic_sarif_gate(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = set([".github/workflows/p0-cfapi-persistent-native-vault.yml","tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1"])
+        self.assertEqual(len(paths), 2)
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d",
+            "current_shape_sha256": "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689",
+            "added": list(R.AUTOMATIC_SARIF_GATE_INPUTS),
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_native_bridge_v28(self):
+        doc, static = self.historical_automatic_sarif_gate()
         auto = set(R.AUTOMATIC_SARIF_GATE_INPUTS)
         self.assertEqual(len(auto), 5)
         doc["rows"] = [row for row in doc["rows"] if row[0] not in auto]
@@ -1125,12 +1138,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2128)
+        self.assertEqual(len(rows), 2130)
         self.assertEqual(len(static["material"]), 568)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1328)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1330)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -2542,35 +2555,40 @@ class RouteTests(unittest.TestCase):
     def test_exact_automatic_sarif_gate_enrollment_transition(self):
         prior_doc, prior_static = self.historical_native_bridge_v28()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_automatic_sarif_gate()
+        base = leaves_for(doc, static)
         paths = list(R.AUTOMATIC_SARIF_GATE_INPUTS)
         self.assertEqual(len(paths), 5)
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
                          "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
                          "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md",
-                                      ".github/workflows/clang-fs-l0-configuration.yml")
-        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for changed in (self.policy_role, "LICENSING.md", ".github/workflows/clang-fs-l0-configuration.yml"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 8, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
         for path in paths:
-            self.assertIn([path, "100644", "GATE_INPUT"], self.doc["rows"])
-            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"],
-                             [[path, "GATE_INPUT"]])
+            self.assertIn([path, "100644", "GATE_INPUT"], doc["rows"])
+            changed_only = dict(base)
+            changed_path(changed_only, path)
+            self.assertEqual(self.classify(changed_only, base, doc, static_raw=encode(static),
+                                          require_automatic=True)["roster"], [[path, "GATE_INPUT"]])
         # Every nonempty proper subset of the new exact gate is refused.
         for mask in range(1, (1 << len(paths)) - 1):
-            partial = copy.deepcopy(self.doc)
+            partial = copy.deepcopy(doc)
             removed = {path for i, path in enumerate(paths) if mask & (1 << i)}
             partial["rows"] = [row for row in partial["rows"] if row[0] not in removed]
             partial["transition"]["added"] = [path for path in paths if path not in removed]
-            self.rejected("route-policy", lambda: R.decode_policy(encode(partial), STATIC, M, G))
+            self.rejected("route-policy", lambda: R.decode_policy(encode(partial), encode(static), M, G))
         for path in paths:
-            bad = copy.deepcopy(self.doc)
+            bad = copy.deepcopy(doc)
             next(row for row in bad["rows"] if row[0] == path)[2] = "OTHER_SELECTED"
-            self.rejected("route-policy", lambda: R.decode_policy(encode(bad), STATIC, M, G))
+            self.rejected("route-policy", lambda: R.decode_policy(encode(bad), encode(static), M, G))
         # Historical exact old policy remains pure-decodable, not current scanner authority.
         historical = dict(before)
         changed_path(historical, self.gate_role)
@@ -2578,9 +2596,46 @@ class RouteTests(unittest.TestCase):
                          "PILOT")
         self.rejected("route-policy", lambda: self.classify(historical, before, prior_doc,
                       static_raw=encode(prior_static), require_automatic=True))
-        mode_bad = copy.deepcopy(self.doc)
+        mode_bad = copy.deepcopy(doc)
         next(row for row in mode_bad["rows"] if row[0] == paths[0])[1] = "100755"
-        self.rejected("route-policy", lambda: self.classify(current, before, mode_bad, require_automatic=True))
+        self.rejected("route-policy", lambda: self.classify(current, before, mode_bad, static_raw=encode(static), require_automatic=True))
+
+
+    def test_exact_persistent_native_source_workflow_enrollment_transition(self):
+        prior_doc, prior_static = self.historical_automatic_sarif_gate()
+        before = leaves_for(prior_doc, prior_static)
+        paths = [".github/workflows/p0-cfapi-persistent-native-vault.yml","tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1"]
+        self.assertEqual(self.doc["transition"]["added"], paths)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"],
+                         "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"],
+                         "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md",
+                                      ".github/workflows/clang-fs-l0-configuration.yml",
+                                      "docs/P0_LOCAL_BRIDGE_ROADMAP.md")
+        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["docs"], result["selected"],
+                          result["shape_changed"]), ("PILOT", 6, 1, 5, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path, "100644", "OTHER_SELECTED"], self.doc["rows"])
+            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"],
+                             [[path, "OTHER_SELECTED"]])
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, require_automatic=True))
+        incomplete = dict(current)
+        for path in paths:
+            del incomplete[path]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before, require_automatic=True))
+        extra = dict(current)
+        extra["tools/ci/foreign_persistent_bootstrap.ps1"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, require_automatic=True))
+        # Historical five automatic gates remain exactly present; no activation authority.
+        for path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([path, "100644", "GATE_INPUT"], self.doc["rows"])
 
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):

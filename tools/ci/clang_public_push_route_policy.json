@@ -137,6 +137,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-persistent-native-vault.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-cfapi-standalone-native-transport.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9317,6 +9322,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cfapi_native_vault.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -10643,14 +10653,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d",
-    "current_shape_sha256": "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689",
+    "before_shape_sha256": "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689",
+    "current_shape_sha256": "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944",
     "added": [
-      "tools/ci/flitz_automatic_scoped_sarif.py",
-      "tools/ci/flitz_unreaped_direct_child.py",
-      "tools/ci/test_flitz_automatic_scoped_sarif.py",
-      "tools/ci/test_flitz_fs_automatic_scoped_sarif.py",
-      "tools/ci/test_flitz_unreaped_direct_child.py"
+      ".github/workflows/p0-cfapi-persistent-native-vault.yml",
+      "tools/ci/flitz_cfapi_native_persistent_bootstrap.ps1"
     ],
     "removed": [],
     "mode_changes": []
