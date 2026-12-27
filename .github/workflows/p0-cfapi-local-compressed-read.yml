@@ -2871,7 +2871,7 @@ jobs:
   compile_p2:
     name: Compile exact original P2 source offline after bounded Git source custody
     if: >-
-      github.event.before == '3862558946392e2616d068138a4fe92d5d882648' &&
+      github.event.before == '42e70ff74694fcc530838b86f575f438b78be4e4' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4412,7 +4412,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '3862558946392e2616d068138a4fe92d5d882648' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '42e70ff74694fcc530838b86f575f438b78be4e4' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5118,18 +5118,103 @@ jobs:
                     }
                 }
             }
+            # Record only finite structural facts on the first existing grammar refusal. No raw text or path.
+            function Report-IncludeGrammar([string]$line,[int]$lineOrdinal,[bool]$grammar,[int]$nameCount,$tu,[string]$sourceRoot,$stockRoots){
+                $sample=$line.Substring(0,[Math]::Min(512,$line.Length))
+                $prefix='Note: including file:'
+                $p=$sample.IndexOf($prefix,[StringComparison]::OrdinalIgnoreCase)
+                if($p-gt64){$p=-1}
+                $prefixExact=$p-ge0 -and $sample.Substring($p,$prefix.Length)-ceq$prefix
+                $leading=0
+                while($leading-lt$sample.Length -and ($sample[$leading]-eq' ' -or $sample[$leading]-eq[char]9)){$leading++}
+                $unit='OTHER'
+                if($sample.Length-eq$line.Length){
+                    $trim=$sample.Trim([char[]]@([char]32,[char]9))
+                    $base=[IO.Path]::GetFileName($tu.path)
+                    if([string]::Equals($sample,$base,[StringComparison]::OrdinalIgnoreCase)){$unit='BASENAME_CASE'}
+                    elseif([string]::Equals($trim,$base,[StringComparison]::OrdinalIgnoreCase)){$unit='BASENAME_TRIM'}
+                    elseif([string]::Equals($trim.Replace('/','\'),$tu.path,[StringComparison]::OrdinalIgnoreCase)){$unit='TU_PATH_VARIANT'}
+                }
+                $beforePrefix='NONE'
+                if($p-gt0){
+                    if($p-eq$leading){$beforePrefix='WHITESPACE'}
+                    elseif($p-eq1 -and $sample[0]-eq[char]0xfeff){$beforePrefix='BOM'}
+                    else{$beforePrefix='OTHER'}
+                }
+                $spaces=0;$tabs=0;$path='';$drive='NONE';$rootKind='OTHER';$rootSeparator='NONE'
+                $badAt=-1;$badKind='NONE'
+                if($p-ge0){
+                    $start=$p+$prefix.Length
+                    while($start-lt$sample.Length -and ($sample[$start]-eq' ' -or $sample[$start]-eq[char]9)){
+                        if($sample[$start]-eq' '){$spaces++}else{$tabs++}
+                        $start++
+                    }
+                    $path=$sample.Substring($start)
+                    if($path-cmatch'\A[A-Za-z]:\\'){$drive='BACKSLASH'}
+                    elseif($path-cmatch'\A[A-Za-z]:/'){$drive='FORWARD_SLASH'}
+                    $normal=$path.Replace('/','\')
+                    $roots=@([pscustomobject]@{kind='PROJECT';path=$sourceRoot})+@($stockRoots)
+                    foreach($root in $roots){
+                        if($normal.StartsWith($root.path+'\',[StringComparison]::OrdinalIgnoreCase)){
+                            $rootKind=$root.kind
+                            if($path[$root.path.Length]-eq'/'){$rootSeparator='FORWARD_SLASH'}else{$rootSeparator='BACKSLASH'}
+                            break
+                        }
+                    }
+                    if($drive-ne'NONE'){
+                        for($k=3;$k-lt$path.Length;$k++){
+                            $c=$path[$k]
+                            if(([string]$c)-cmatch'\A[A-Za-z0-9_.\\ ()-]\z'){continue}
+                            $badAt=$k
+                            switch([int]$c){
+                                9{$badKind='TAB'}
+                                13{$badKind='CR'}
+                                33{$badKind='EXCLAMATION'}
+                                34{$badKind='QUOTE'}
+                                35{$badKind='HASH'}
+                                36{$badKind='DOLLAR'}
+                                37{$badKind='PERCENT'}
+                                38{$badKind='AMPERSAND'}
+                                39{$badKind='APOSTROPHE'}
+                                43{$badKind='PLUS'}
+                                44{$badKind='COMMA'}
+                                47{$badKind='FORWARD_SLASH'}
+                                58{$badKind='COLON'}
+                                59{$badKind='SEMICOLON'}
+                                61{$badKind='EQUALS'}
+                                64{$badKind='AT'}
+                                91{$badKind='BRACKET'}
+                                93{$badKind='BRACKET'}
+                                94{$badKind='CARET'}
+                                96{$badKind='BACKTICK'}
+                                123{$badKind='BRACE'}
+                                125{$badKind='BRACE'}
+                                126{$badKind='TILDE'}
+                                default{if([int]$c-gt127){$badKind='NONASCII'}else{$badKind='OTHER_ASCII'}}
+                            }
+                            break
+                        }
+                    }
+                }
+                Write-Host ("P2_INCLUDE_GRAMMAR_DIAG line_ordinal={0} line_chars={1} sampled={2} grammar_ok={3} name_count={4} prefix_at={5} prefix_exact={6} prefix_lead_class={7} leading_ws={8} spaces={9} tabs={10} drive={11} root={12} root_separator={13} path_sample_chars={14} first_bad_at={15} first_bad_class={16} unit={17}" -f
+                    $lineOrdinal,$line.Length,$sample.Length,[int]$grammar,$nameCount,$p,[int]$prefixExact,$beforePrefix,$leading,$spaces,$tabs,$drive,$rootKind,$rootSeparator,$path.Length,$badAt,$badKind,$unit)
+            }
             function Parse-Includes($receipt,$tu,[string]$sourceRoot,$project,$edges,$stockRoots,$fixedPaths){
                 Require ($receipt.errBytes-eq0 -and $receipt.stdout-cnotmatch'[\x00-\x08\x0b\x0c\x0e-\x1f]') 'COMPILER_TEXT'
                 $lines=$receipt.stdout -split '\r?\n'
                 Require ($lines.Length-le16384) 'INCLUDE_LINE_CAP'
                 $stack=[string[]]::new(65);$stack[0]='P|'+$tu.role.path
-                $depth=0;$nameCount=0;$count=0
+                $depth=0;$nameCount=0;$count=0;$lineOrdinal=-1
                 foreach($line in $lines){
                     if($line-ceq''){continue}
+                    $lineOrdinal++
                     if($line-ceq([IO.Path]::GetFileName($tu.path)) -or [string]::Equals($line,$tu.path,[StringComparison]::OrdinalIgnoreCase)){
                         Require ($nameCount-eq0 -and $count-eq0) 'TU_DIAGNOSTIC';$nameCount++;continue
                     }
                     $m=[regex]::Match($line,'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ ()-]+)\z')
+                    if(-not ($m.Success -and $nameCount-eq1)){
+                        Report-IncludeGrammar $line $lineOrdinal $m.Success $nameCount $tu $sourceRoot $stockRoots
+                    }
                     Require ($m.Success -and $nameCount-eq1) 'INCLUDE_GRAMMAR'
                     $next=$m.Groups[1].Value.Length;$path=$m.Groups[2].Value
                     Require ($next-ge1 -and $next-le64 -and $next-le($depth+1) -and $path.Length-le240 -and
@@ -5182,7 +5267,7 @@ jobs:
                     $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                     $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                     $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                    $env:PUSH_BEFORE -ceq '3862558946392e2616d068138a4fe92d5d882648' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                    $env:PUSH_BEFORE -ceq '42e70ff74694fcc530838b86f575f438b78be4e4' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
                 Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5444,7 +5529,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '3862558946392e2616d068138a4fe92d5d882648' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '42e70ff74694fcc530838b86f575f438b78be4e4' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5452,9 +5537,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_P2_SOURCE_TOKEN')) 'NO_SOURCE_TOKEN'
               $transportChain=Transport-Enter
-              $actor=(Literal 'FLITZ_P2_COMPILE_A' 17394 'd8d638adf7f0bab721cc1687422c68fa5d1b98705b9ebe26f08261af76d90edb' 17674 'cbb23da00ebc95f7b3894a5d1aff824b32dce71fb6fb76075f9704813ef5aa10')+(Literal 'FLITZ_P2_COMPILE_B' 20704 '544780705c5b9dfb004d3256476ddc6bda94c74a262d390924b9806743aaa809' 20978 '6583bf0deef1e57c71abb80734001e090cba786764785689b8cba58f4e3ef6e5')
+              $actor=(Literal 'FLITZ_P2_COMPILE_A' 17394 'd8d638adf7f0bab721cc1687422c68fa5d1b98705b9ebe26f08261af76d90edb' 17674 'cbb23da00ebc95f7b3894a5d1aff824b32dce71fb6fb76075f9704813ef5aa10')+(Literal 'FLITZ_P2_COMPILE_B' 25118 'a628bc1425467281a842933e3499e66e5a506788e4078c7ff0b6703bd3136eea' 25477 '52d06ac6596810a7d70676a627488be75f44580f3ddcab62f1af95acbceeb60a')
               $actorBytes=$script:utf8.GetBytes($actor)
-              Require ($actorBytes.Length-eq38098 -and (Sha $actorBytes)-ceq'b38f8ae1b4b6a1b281b850b12c0ec6c26a9ca76d618fa4274da6925291505f59') 'COMPILE_ACTOR_PIN'
+              Require ($actorBytes.Length-eq42512 -and (Sha $actorBytes)-ceq'bdace29e1c81f419aa144d571dbce66ec4a84fa4b8023a63e9f97a34b007489b') 'COMPILE_ACTOR_PIN'
               [Array]::Clear($actorBytes,0,$actorBytes.Length)
               # This is solely the exact authored, digest-pinned literal, not a generic interpreter.
               $transportResult=@(& ([scriptblock]::Create($actor)))
