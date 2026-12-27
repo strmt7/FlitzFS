@@ -4783,7 +4783,7 @@ jobs:
   clean_native_ingest_r1:
     name: Prove original clean native ingest continuation (immutable push path)
     if: >-
-      github.event.before == '15db882de5276e9b0bd9668595bb30d78f05a15c' &&
+      github.event.before == 'e6fe5fc96bc8a0a4fd5d2fc54550321d4b87a69d' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4807,7 +4807,7 @@ jobs:
       PUSH_AFTER: ${{ github.event.after }}
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
-      FLITZ_EXPECTED_BEFORE: '15db882de5276e9b0bd9668595bb30d78f05a15c'
+      FLITZ_EXPECTED_BEFORE: 'e6fe5fc96bc8a0a4fd5d2fc54550321d4b87a69d'
     steps:
       - name: Compile link and run exact original ingest continuation on disposable hosted local NTFS
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
@@ -5231,10 +5231,10 @@ jobs:
             # Fixed literal role table inserted only after exact current publication.
             $script:bootstrapActorRoles=@(
                 [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=23672;sha='db176629f43bd1cc28d6b2feb908725ad26fb18b27ee53e8fa52d9d19de22e41';git='a0d1bda8017d6a05d1c02caf7e3491aa1d48bc37';git256='21a5c57e70bbfb25d6918f89435619eff976f0005ed7699f3b87ffeb86622bfa'},
-                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=49586;sha='1efad5185de640b67a6491837255e014ca083e081efbde2530959db94d5d2c5a';git='d4a2906c7c1fc683e0fbaa2b551328fbad1ffe93';git256='45a4b11eeb3b23589abc7dd1b5143058132a26383b1a3ac80a6cc3002a59c056'},
-                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=39108;sha='68e978ff978c684bb25daa174e5ba13037a4580b109111be8b836bddafd16c54';git='e3440dbc6aa5c96f5e77e3bb7793ce91f514ea95';git256='f990915dc627d6c073881a73a464f49dd948ba110ac286256aaf576fc74a1ac4'}
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=49586;sha='6a53cc2f32ab037841ec388aa3a4d7fdfb6253413c5e04531d39f3697ece649f';git='58e53009a8de400eea8ac5d9c41d4511cda874ec';git256='b0d0048b2b54cd895afe58d49c5382b067750c69ebff6fbce00ffcaaa50e71c1'},
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=40831;sha='a3b440a54a22caebb25abf2acd0ebea423bc0b6a8a5e17fffc30b90abc8953f0';git='75a0b8089807e7d040d4679c838ec30941a01e9d';git256='9e398014433eeca84caae13452b0ab2556ab8aa9945be6704cb96336d5659b9c'}
             )
-            $script:bootstrapActorBytes=112366
+            $script:bootstrapActorBytes=114089
             function Held-Digest($r){
                 $stream=$r.stream;$extent=$r.mark.bytes
                 Repeat-Chains $r.parents
@@ -5564,10 +5564,10 @@ jobs:
             }
             if($decision-eq0 -and $script:closed -and $script:namedMarksRepeated -and $script:eventClose -and
                $script:buildWatch.ElapsedMilliseconds-lt900000){
-                Write-Host 'FLITZ_CFAPI_CLEAN_NATIVE_INGEST_HOST_R1 PASS fixed_actors=3 source_exact=9 stock_exact=31 compile=3 link=1 native=5 direct=9 caller_readers_closed=1 known_managed_retire=1 final_named_marks=44 held_hashes=635 owner_data=0 physical_powerloss=0 fresh_process_handoff=0 independent_volume=0 rights=UNASSESSED store=UNASSESSED'
+                Write-Host 'FLITZ_CFAPI_CLEAN_NATIVE_INGEST_HOST_R2 PASS fixed_actors=3 source_exact=9 stock_exact=31 compile=3 link=1 native=5 direct=9 caller_readers_closed=1 known_managed_retire=1 final_named_marks=44 held_hashes=635 owner_data=0 physical_powerloss=0 fresh_process_handoff=0 independent_volume=0 rights=UNASSESSED store=UNASSESSED'
                 return 0
             }
-            Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_INGEST_HOST_R1 HOLD direct={0} known_managed_retire={1} named_marks={2} unknown_direct={3} event_known_retire={4}" -f
+            Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_INGEST_HOST_R2 HOLD direct={0} known_managed_retire={1} named_marks={2} unknown_direct={3} event_known_retire={4}" -f
                 $script:directCount,[int]$script:closed,[int]$script:namedMarksRepeated,[int]$script:unknownDirect,[int]$script:eventClose)
             return 78
         run: |2
@@ -5590,10 +5590,10 @@ jobs:
 
           try{
               $actor=(Literal 'FLITZ_INGEST_BOOTSTRAP_1' 15445 '0c035411aec4278e5ae71830e202a179c674b66df5bf17a17901de400e8aeecb' 15707 '81d96e0ac58dfa3c974ae6ef1bcc3ae2bd18444d5ff9dae8c0cf1ea663859f09')+
-                  (Literal 'FLITZ_INGEST_BOOTSTRAP_2' 15458 '97585b442b6bfa3fd295762ced7caced20428244f47ea80785732275036778f3' 15719 '8f9ffcf1e4f7fd9568bab1afb154b83b1b5f9368d6b8ad11c7282d9af005d54c')+
-                  (Literal 'FLITZ_INGEST_BOOTSTRAP_3' 15160 'f148c9edb43dcaaa726274c53a2b49fb1586f86720286c5d7b70dee11af5e9a5' 15391 '3a10b18ac49d9462a162e0112656961d7a8b87ad6393da9fa3195b3c672bf4f5')
+                  (Literal 'FLITZ_INGEST_BOOTSTRAP_2' 15458 'f86ddb94c01cf13d2e8e6dd1f31378763e66d9448d33b46715019f69f23cf7de' 15719 '22263fb08c31c01e05fb7d36820a752c36f949dc263a9321c226584a7892466a')+
+                  (Literal 'FLITZ_INGEST_BOOTSTRAP_3' 15160 '1a684da572528049f97d4a87577785318033c82eeb80d1e4353c5d492a52bac0' 15391 '123896c95a8bdb66c6c7f19e3de44b5b2a449d30f40267a480bddec87c7d3eaa')
               $body=$script:utf8.GetBytes($actor)
-              Require ($body.Length-eq46063 -and (Sha $body)-ceq'14f1081af14f5e38882724308f1552cb3e76739518becf7fa22fca97de076670') 'ACTOR_WHOLE'
+              Require ($body.Length-eq46063 -and (Sha $body)-ceq'7b5728592908702eb9587a2ace7aa8d47660aae1ba7138c706746016b753e281') 'ACTOR_WHOLE'
               $result=@(& ([ScriptBlock]::Create($actor)))
               Require ($result.Count-eq1 -and $result[0] -is [int] -and $result[0] -in @(0,78)) 'ACTOR_RESULT'
               exit $result[0]
