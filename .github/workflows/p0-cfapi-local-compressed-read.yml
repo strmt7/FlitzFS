@@ -2871,7 +2871,7 @@ jobs:
   compile_p2:
     name: Compile exact original P2 source offline after bounded Git source custody
     if: >-
-      github.event.before == '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' &&
+      github.event.before == 'bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4412,7 +4412,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq 'bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5285,7 +5285,6 @@ jobs:
                                 if($project.ContainsKey($knownParent) -and $project.ContainsKey($knownChild)){
                                     $parentRole=$project[$knownParent];$childRole=$project[$knownChild]
                                     $fixedPins=($parentRole.role.path-ceq$knownParent -and $parentRole.role.kind-ceq'HEADER' -and
-          FLITZ_P2_COMPILE_B: |2
                                         $parentRole.role.bytes-eq4097 -and
                                         $parentRole.role.sha-ceq'd457f9761beb350a96c494ef5c0717f768227045af92b563f15ed90e929ebb2b' -and
                                         $parentRole.role.git-ceq'1e3fea7814857bc52236298b6a88a46c5eb18a76' -and
@@ -5300,6 +5299,7 @@ jobs:
                                 if($fixedPrefix -and $fixedSpelling -and $fixedScope -and $fixedParent -and $fixedEdge -and $fixedPins){
                                     # Both roles were admitted by the same held SHA/native1/native256
                                     # source roster. Recheck these known named marks only; no
+          FLITZ_P2_COMPILE_B: |2
                                     # observed spelling or arbitrary path enters a path API here.
                                     $fixedMarks=(Same-Mark $parentRole.mark (Path-Mark $parentRole.path $false)) -and
                                         (Same-Mark $childRole.mark (Path-Mark $childRole.path $false))
@@ -5460,6 +5460,39 @@ jobs:
                 Require ($nameCount-eq1 -and $count-gt0) 'INCLUDE_MISSING'
                 return $count
             }
+            # Exact same finite original enumeration; only count/type/name-class metadata.
+            # No observed path is opened, resolved, followed, printed or removed.
+            function Report-OutputRoster($listed,$expected,[string]$root,[bool]$countGood,[bool]$setCalled,[bool]$setGood){
+                try{
+                    $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                    $matched=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                    $duplicate=0;$outside=0;$extra=0;$files=0;$dirs=0;$other=0;$reparse=0;$markUnknown=0
+                    $obj=0;$pdb=0;$idb=0;$tmp=0;$suffixOther=0
+                    foreach($item in $listed){
+                        $value=$item.FullName
+                        if($value-isnot[string] -or $value.Length-gt240 -or -not $value.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){
+                            $outside++;continue
+                        }
+                        if(-not $seen.Add($value)){$duplicate++}
+                        if($expected.Contains($value)){$null=$matched.Add($value);continue}
+                        $extra++
+                        if($item-is[IO.FileInfo]){$files++}
+                        elseif($item-is[IO.DirectoryInfo]){$dirs++}
+                        else{$other++}
+                        if($item-is[IO.FileSystemInfo]){
+                            try{if($item.Attributes-band[IO.FileAttributes]::ReparsePoint){$reparse++}}
+                            catch{$markUnknown++}
+                        }else{$markUnknown++}
+                        if($value.EndsWith('.obj',[StringComparison]::OrdinalIgnoreCase)){$obj++}
+                        elseif($value.EndsWith('.pdb',[StringComparison]::OrdinalIgnoreCase)){$pdb++}
+                        elseif($value.EndsWith('.idb',[StringComparison]::OrdinalIgnoreCase)){$idb++}
+                        elseif($value.EndsWith('.tmp',[StringComparison]::OrdinalIgnoreCase)){$tmp++}
+                        else{$suffixOther++}
+                    }
+                    Write-Host ("P2_OUTPUT_ROSTER_DIAG listed={0} expected={1} unique_known={2} missing={3} duplicate={4} out_of_scope={5} extra={6} extra_files={7} extra_dirs={8} extra_other={9} extra_reparse={10} extra_mark_unknown={11} extra_obj={12} extra_pdb={13} extra_idb={14} extra_tmp={15} extra_suffix_other={16} count_ok={17} set_called={18} set_ok={19}" -f
+                        $listed.Count,$expected.Count,$matched.Count,($expected.Count-$matched.Count),$duplicate,$outside,$extra,$files,$dirs,$other,$reparse,$markUnknown,$obj,$pdb,$idb,$tmp,$suffixOther,[int]$countGood,[int]$setCalled,[int]$setGood)
+                }catch{Write-Host 'P2_OUTPUT_ROSTER_DIAG_UNASSESSED'}
+            }
             function Open-Object([string]$path){
                 $m=Path-Mark $path $false
                 Require ($m.bytes-ge20 -and $m.bytes-le67108864 -and $script:objectBytes-le(268435456L-$m.bytes)) 'OBJECT_CAP'
@@ -5481,7 +5514,7 @@ jobs:
                     $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                     $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                     $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                    $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                    $env:PUSH_BEFORE -ceq 'bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
                 Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5617,7 +5650,16 @@ jobs:
                 $outFiles=@(Get-ChildItem -LiteralPath $outRoot -Force -ErrorAction Stop | Select-Object -First 56)
                 $outSet=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 foreach($object in $objects){Require ($outSet.Add($object.path) -and (Held-Digest $object)-ceq$object.sha) 'OBJECT_REPEAT'}
-                Require ($outFiles.Count-eq55 -and $outSet.SetEquals([string[]]@($outFiles | ForEach-Object {$_.FullName}))) 'OUTPUT_ROSTER'
+                $rosterCountGood=$outFiles.Count-eq55
+                $rosterSetCalled=$false;$rosterSetGood=$false
+                if($rosterCountGood){
+                    $rosterSetCalled=$true
+                    $rosterSetGood=$outSet.SetEquals([string[]]@($outFiles | ForEach-Object {$_.FullName}))
+                }
+                if(-not ($rosterCountGood -and $rosterSetGood)){
+                    Report-OutputRoster $outFiles $outSet $outRoot $rosterCountGood $rosterSetCalled $rosterSetGood
+                }
+                Require ($rosterCountGood -and $rosterSetGood) 'OUTPUT_ROSTER'
                 foreach($header in $script:extraHeaders){Require ((Held-Digest $header)-ceq$header.sha) 'STOCK_HEADER_FINAL'}
                 foreach($r in $project.Values){Read-Source $r}
                 Repeat-Roles;Repeat-Chains $sourceChains;Repeat-Chains $outChain;Repeat-Chains $chains
@@ -5749,7 +5791,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq 'bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5757,9 +5799,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_P2_SOURCE_TOKEN')) 'NO_SOURCE_TOKEN'
               $transportChain=Transport-Enter
-              $actor=(Literal 'FLITZ_P2_COMPILE_A' 30481 'a49f90720ac211f45c6788b1cc92286757946f1ee43fdd3ec216ca777b907f8c' 30974 'c181804feac82c10733ec8637f3e746d269fa947a5a8d7fbd676da8cd0950c9a')+(Literal 'FLITZ_P2_COMPILE_B' 30290 'f42c3097eb52e4a0eb22e83e230cf1cc39cc08524ef97b18be53bef31e29ce08' 30656 'c1c9f3c91c2eb5e29c62ba7b4e930f4b3190054640b98485912be058a1e18df7')
+              $actor=(Literal 'FLITZ_P2_COMPILE_A' 31818 '4e33b58a9d2273803d6780eec079ca9246552ccfe261153e983e8cd1a4063707' 32325 '620bd9646939befce4e7ca50169bdd03edf9c77f00f7677e9ca1cf3728ec4f9a')+(Literal 'FLITZ_P2_COMPILE_B' 31716 '954a6da8006d6fcad2ed0c8f3dea35906c0c3ff22710aeec52e4cc4d95d14a31' 32110 'd2ef585ec307f5c1a4f68e3cbbdda4ab27b09bd2988570a293d21836b2904813')
               $actorBytes=$script:utf8.GetBytes($actor)
-              Require ($actorBytes.Length-eq60771 -and (Sha $actorBytes)-ceq'69bf13b8d001b9b871a0e57a2269b2a45fcf1de1e0b90fdfa42f197be830a10f') 'COMPILE_ACTOR_PIN'
+              Require ($actorBytes.Length-eq63534 -and (Sha $actorBytes)-ceq'5ac2677e4dbcf4cd05a5f27307a51190e95613bdaa289661383b4a8411e3504f') 'COMPILE_ACTOR_PIN'
               [Array]::Clear($actorBytes,0,$actorBytes.Length)
               # This is solely the exact authored, digest-pinned literal, not a generic interpreter.
               $transportResult=@(& ([scriptblock]::Create($actor)))
