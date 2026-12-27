@@ -1,0 +1,897 @@
+# Original disposable hosted read proof only; not a product mount or redistribution grant.
+# Only newly authored original expression is covered by the repository's conditional
+# Flitz-Noncommercial notice. Inbox Windows and stock SDK/toolchain retain their terms.
+name: P0 CFAPI local compressed backing read (one-shot)
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/p0-cfapi-local-compressed-read.yml
+
+permissions: {}
+
+concurrency:
+  group: p0-cfapi-local-compressed-read
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: Prove disposable local compressed CFAPI read and reclaim
+    if: >-
+      github.event.before == 'eaf72fcf3adf60373acb2b8e560e5b467b2f556e' &&
+      toJSON(github.event.created) == 'false' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 10
+    env:
+      REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+      PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+      PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+      PUSH_AFTER: ${{ github.event.after }}
+      PUSH_BEFORE: ${{ github.event.before }}
+      PUSH_CREATED: ${{ toJSON(github.event.created) }}
+    steps:
+      - name: Compile exact original literal and observe isolated local NTFS fixture
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        env:
+          FLITZ_CF_SOURCE_A: |2
+            // Original disposable hosted CFAPI read/reclaim proof, not a product mount.
+            // No remote service, supplied path, shell integration, driver install or volume creation.
+            #define WIN32_LEAN_AND_MEAN
+            #define NOMINMAX
+            #define WIN32_NO_STATUS
+            #include <windows.h>
+            #undef WIN32_NO_STATUS
+            #include <ntstatus.h>
+            #include <cfapi.h>
+            #include <sddl.h>
+            #include <aclapi.h>
+            #include <bcrypt.h>
+            #include <algorithm>
+            #include <array>
+            #include <atomic>
+            #include <cstddef>
+            #include <cstdint>
+            #include <cstdio>
+            #include <cstring>
+            #include <cwchar>
+            #include <string>
+            #include <vector>
+
+            namespace {
+            constexpr DWORD logical = 65536;
+            constexpr DWORD runs = 64;
+            constexpr DWORD run_length = logical / runs;
+            constexpr DWORD encoded = 8 + 3 * runs;
+            constexpr DWORD bad_attrs = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE |
+                FILE_ATTRIBUTE_DEVICE | FILE_ATTRIBUTE_ENCRYPTED | 0x00040000u | 0x00400000u;
+            constexpr wchar_t file_name[] = L"payload.bin";
+            constexpr wchar_t owner_name[] = L"FlitzFS disposable hosted CFAPI proof";
+            constexpr wchar_t provider_version[] = L"1";
+            constexpr std::array<unsigned char, 8> magic{70,76,73,84,90,82,76,49};
+            using Body = std::array<unsigned char, logical>;
+            using Packed = std::array<unsigned char, encoded>;
+            using Digest = std::array<unsigned char, 32>;
+            struct Failure { const char* phase; DWORD code; };
+            [[noreturn]] void stop(const char* phase, DWORD code = ERROR_INVALID_DATA) {
+                throw Failure{phase, code};
+            }
+            void need(bool good, const char* phase) { if (!good) stop(phase); }
+            void win(BOOL good, const char* phase) { if (!good) stop(phase, GetLastError()); }
+            void cf(HRESULT hr, const char* phase) { if (hr != S_OK) stop(phase, static_cast<DWORD>(hr)); }
+            LARGE_INTEGER li(LONGLONG n) { LARGE_INTEGER x{}; x.QuadPart = n; return x; }
+
+            unsigned char value(DWORD i) {
+                return static_cast<unsigned char>((37u*i + 19u + 11u*(i % 7u)) & 255u);
+            }
+            Packed pack() {
+                Packed p{};
+                std::copy(magic.begin(), magic.end(), p.begin());
+                for (DWORD i=0; i<runs; ++i) {
+                    const DWORD at=8+3*i;
+                    p[at]=static_cast<unsigned char>(run_length & 255u);
+                    p[at+1]=static_cast<unsigned char>(run_length >> 8u);
+                    p[at+2]=value(i);
+                }
+                return p;
+            }
+            bool decode(const Packed& p, Body& b) {
+                if (!std::equal(magic.begin(),magic.end(),p.begin())) return false;
+                DWORD out=0;
+                for (DWORD i=0; i<runs; ++i) {
+                    const DWORD at=8+3*i;
+                    const DWORD n=static_cast<DWORD>(p[at]) | (static_cast<DWORD>(p[at+1])<<8u);
+                    if (n!=run_length || n>logical-out || p[at+2]!=value(i)) return false;
+                    std::fill_n(b.begin()+out,n,p[at+2]); out+=n;
+                }
+                return out==logical;
+            }
+            bool expected(const Body& b) {
+                for (DWORD i=0; i<logical; ++i) if(b[i]!=value(i/run_length)) return false;
+                return true;
+            }
+            Digest sha(const unsigned char* data, DWORD extent) {
+                BCRYPT_ALG_HANDLE alg=nullptr;
+                NTSTATUS st=BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0);
+                if(st!=0) stop("HASH_OPEN",static_cast<DWORD>(st));
+                Digest d{};
+                // BCryptHash is one bounded single-shot operation; inputs are exact named extents.
+                st=BCryptHash(alg,nullptr,0,const_cast<PUCHAR>(data),extent,d.data(),static_cast<ULONG>(d.size()));
+                const NTSTATUS retired=BCryptCloseAlgorithmProvider(alg,0);
+                if(retired!=0) stop("HASH_CLOSE",static_cast<DWORD>(retired));
+                if(st!=0) stop("HASH_DATA",static_cast<DWORD>(st));
+                return d;
+            }
+            std::string hex(const Digest& d) {
+                constexpr char alphabet[]="0123456789abcdef";
+                std::string s; s.reserve(64);
+                for(auto x:d){s.push_back(alphabet[x>>4]);s.push_back(alphabet[x&15]);}
+                return s;
+            }
+            void close(HANDLE& h) {
+                need(h!=INVALID_HANDLE_VALUE && h!=nullptr,"HANDLE_STATE");
+                HANDLE old=h; h=INVALID_HANDLE_VALUE; win(CloseHandle(old),"HANDLE_CLOSE");
+            }
+            HANDLE opened(const std::wstring& p,DWORD rights,DWORD share,DWORD mode,DWORD flags,
+                          SECURITY_ATTRIBUTES* sa=nullptr) {
+                HANDLE h=CreateFileW(p.c_str(),rights,share,sa,mode,flags,nullptr);
+                if(h==INVALID_HANDLE_VALUE) stop("FILE_OPEN",GetLastError());
+                return h;
+            }
+            FILE_ID_INFO id(HANDLE h) {
+                FILE_ID_INFO x{}; win(GetFileInformationByHandleEx(h,FileIdInfo,&x,sizeof(x)),"ID_QUERY");
+                unsigned char nonzero=0; for(auto v:x.FileId.Identifier) nonzero|=v;
+                need(nonzero!=0,"ID_ZERO"); return x;
+            }
+            bool same(const FILE_ID_INFO& a,const FILE_ID_INFO& b) {
+                return a.VolumeSerialNumber==b.VolumeSerialNumber &&
+                    std::memcmp(a.FileId.Identifier,b.FileId.Identifier,sizeof(a.FileId.Identifier))==0;
+            }
+            FILE_STANDARD_INFO standard(HANDLE h) {
+                FILE_STANDARD_INFO s{}; win(GetFileInformationByHandleEx(h,FileStandardInfo,&s,sizeof(s)),"STANDARD");
+                need(!s.DeletePending && s.AllocationSize.QuadPart>=0,"FILE_STANDARD_STATE"); return s;
+            }
+            FILE_BASIC_INFO basic(HANDLE h) {
+                FILE_BASIC_INFO b{}; win(GetFileInformationByHandleEx(h,FileBasicInfo,&b,sizeof(b)),"BASIC");return b;
+            }
+            struct Mark { FILE_ID_INFO key; FILE_BASIC_INFO b; };
+            Mark ordinary(HANDLE h,bool directory,DWORD extent) {
+                Mark m{id(h),basic(h)};const auto s=standard(h);
+                need((s.Directory!=FALSE)==directory && (m.b.FileAttributes&bad_attrs)==0,"ORDINARY");
+                if(!directory) need(s.EndOfFile.QuadPart==extent && s.NumberOfLinks==1,"EXTENT");
+                return m;
+            }
+            bool stable(const Mark& a,const Mark& b) {
+                return same(a.key,b.key) && a.b.CreationTime.QuadPart==b.b.CreationTime.QuadPart &&
+                    a.b.LastWriteTime.QuadPart==b.b.LastWriteTime.QuadPart &&
+                    a.b.ChangeTime.QuadPart==b.b.ChangeTime.QuadPart && a.b.FileAttributes==b.b.FileAttributes;
+            }
+            std::wstring env(const wchar_t* name) {
+                std::array<wchar_t,256> b{};DWORD n=GetEnvironmentVariableW(name,b.data(),static_cast<DWORD>(b.size()));
+                need(n>0&&n<b.size(),"ENV_VALUE");return {b.data(),n};
+            }
+            bool local_name(const std::wstring& p) {
+                if(p.size()<4||p.size()>180||p[1]!=L':'||p[2]!=L'\\'||
+                    !((p[0]>=L'A'&&p[0]<=L'Z')||(p[0]>=L'a'&&p[0]<=L'z'))) return false;
+                std::size_t begin=3;
+                while(begin<p.size()){
+                    auto end=p.find(L'\\',begin);if(end==std::wstring::npos)end=p.size();
+                    if(end==begin||p[end-1]==L'.'||p[end-1]==L' ')return false;
+                    for(auto j=begin;j<end;++j){
+                        wchar_t c=p[j];if(!((c>=L'A'&&c<=L'Z')||(c>=L'a'&&c<=L'z')||
+                            (c>=L'0'&&c<=L'9')||c==L'_'||c==L'-'||c==L'.'||c==L' '))return false;
+                    }
+                    begin=end+1;
+                }
+                return p.back()!=L'\\';
+            }
+            struct Dir { HANDLE h; FILE_ID_INFO key; std::wstring name; };
+            Dir hold_dir(const std::wstring& p,bool cloud=false) {
+                HANDLE h=opened(p,FILE_READ_ATTRIBUTES|READ_CONTROL|FILE_LIST_DIRECTORY,
+                    FILE_SHARE_READ|FILE_SHARE_WRITE,OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT);
+                auto b=basic(h);need(standard(h).Directory!=FALSE,"DIR_TYPE");
+                const DWORD m=cloud?(bad_attrs&~FILE_ATTRIBUTE_REPARSE_POINT):bad_attrs;
+                need((b.FileAttributes&m)==0,"DIR_ATTR");
+                return {h,id(h),p};
+            }
+            void repeat_dir(const Dir& d,bool cloud=false) {
+                need(same(id(d.h),d.key),"DIR_HELD");
+                Dir again=hold_dir(d.name,cloud);
+                need(same(again.key,d.key),"DIR_NAMED");
+                close(again.h);
+            }
+            std::vector<Dir> hold_chain(const std::wstring& p) {
+                need(local_name(p),"ROOT_LEXICAL");
+                std::array<wchar_t,256> vol{};win(GetVolumePathNameW(p.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
+                std::wstring drive=p.substr(0,3);
+                need(_wcsicmp(vol.data(),drive.c_str())==0 && GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
+                std::array<wchar_t,32> fs{};
+                win(GetVolumeInformationW(drive.c_str(),nullptr,0,nullptr,nullptr,nullptr,fs.data(),static_cast<DWORD>(fs.size())),"VOLUME_FS");
+                need(std::wcscmp(fs.data(),L"NTFS")==0,"NTFS_ONLY");
+                std::vector<Dir> ds;ds.reserve(32);ds.push_back(hold_dir(drive));
+                std::size_t at=3;
+                while(at<p.size()){
+                    auto end=p.find(L'\\',at);if(end==std::wstring::npos)end=p.size();
+                    need(ds.size()<32,"DIR_CAP");ds.push_back(hold_dir(p.substr(0,end)));
+                    for(std::size_t i=0;i+1<ds.size();++i) {
+                        need(ds[i].key.VolumeSerialNumber==ds.back().key.VolumeSerialNumber&&!same(ds[i].key,ds.back().key),"DIR_DISTINCT");
+                    }
+                    at=end+1;
+                }
+                return ds;
+            }
+            void members(const std::wstring& p,const wchar_t* expected_leaf) {
+                WIN32_FIND_DATAW f{};HANDLE search=FindFirstFileW((p+L"\\*").c_str(),&f);
+                if(search==INVALID_HANDLE_VALUE){
+                    const DWORD e=GetLastError();
+                    need(!expected_leaf && e==ERROR_FILE_NOT_FOUND,"MEMBER_OPEN");return;
+                }
+                DWORD n=0;bool ok=true;
+                for(;;){
+                    if(std::wcscmp(f.cFileName,L".")!=0&&std::wcscmp(f.cFileName,L"..")!=0){
+                        ++n;if(n>1||!expected_leaf||std::wcscmp(f.cFileName,expected_leaf)!=0||
+                            (f.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY))ok=false;
+                        if(n>1)break;
+                    }
+                    if(!FindNextFileW(search,&f)){if(GetLastError()!=ERROR_NO_MORE_FILES)ok=false;break;}
+                }
+                win(FindClose(search),"MEMBER_CLOSE");need(ok&&n==(expected_leaf?1u:0u),"MEMBER_ROSTER");
+            }
+
+            struct Token {
+                std::array<unsigned char,SECURITY_MAX_SID_SIZE> user{};
+                DWORD user_size=0,elevation=0,integrity=0;TOKEN_ELEVATION_TYPE type{};
+            };
+            Token token() {
+                HANDLE h=INVALID_HANDLE_VALUE;win(OpenProcessToken(GetCurrentProcess(),TOKEN_QUERY,&h),"TOKEN_OPEN");
+                Token t{};DWORD n=0;TOKEN_ELEVATION elev{};
+                win(GetTokenInformation(h,TokenElevation,&elev,sizeof(elev),&n),"TOKEN_ELEVATION");need(n==sizeof(elev)&&elev.TokenIsElevated<=1,"TOKEN_ELEVATION_SHAPE");t.elevation=elev.TokenIsElevated;
+                win(GetTokenInformation(h,TokenElevationType,&t.type,sizeof(t.type),&n),"TOKEN_TYPE");
+                need(n==sizeof(t.type)&&t.type>=TokenElevationTypeDefault&&t.type<=TokenElevationTypeLimited,"TOKEN_TYPE_SHAPE");
+                alignas(TOKEN_MANDATORY_LABEL) std::array<unsigned char,512> b{};
+                win(GetTokenInformation(h,TokenIntegrityLevel,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_LEVEL");
+                auto bounded_sid=[&](PSID sid,DWORD extent){
+                    auto start=reinterpret_cast<std::uintptr_t>(b.data());
+                    auto q=reinterpret_cast<std::uintptr_t>(sid);
+                    if(extent>b.size()||q<start||q-start>extent||extent-(q-start)<8)return false;
+                    auto raw=reinterpret_cast<const unsigned char*>(sid);
+                    DWORD len=8u+4u*raw[1];
+                    return len<=extent-(q-start)&&IsValidSid(sid)&&GetLengthSid(sid)==len;
+                };
+                need(n>=sizeof(TOKEN_MANDATORY_LABEL),"TOKEN_LEVEL_EXTENT");
+                auto lab=reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(b.data());
+                need(bounded_sid(lab->Label.Sid,n),"TOKEN_LEVEL_SID");
+                auto count=*GetSidSubAuthorityCount(lab->Label.Sid);
+                const SID_IDENTIFIER_AUTHORITY mandatory=SECURITY_MANDATORY_LABEL_AUTHORITY;
+                need(count==1&&std::memcmp(GetSidIdentifierAuthority(lab->Label.Sid),&mandatory,sizeof(mandatory))==0,"TOKEN_LEVEL_RID");
+                t.integrity=*GetSidSubAuthority(lab->Label.Sid,0);
+                b.fill(0);win(GetTokenInformation(h,TokenUser,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_USER");
+                need(n>=sizeof(TOKEN_USER),"TOKEN_USER_EXTENT");auto u=reinterpret_cast<const TOKEN_USER*>(b.data());
+                need(bounded_sid(u->User.Sid,n),"TOKEN_USER_SID");t.user_size=GetLengthSid(u->User.Sid);
+                need(t.user_size<=t.user.size(),"TOKEN_USER_CAP");std::memcpy(t.user.data(),u->User.Sid,t.user_size);
+                close(h);return t;
+            }
+            PSECURITY_DESCRIPTOR descriptor(Token& t,bool directory) {
+                LPWSTR sid=nullptr;win(ConvertSidToStringSidW(t.user.data(),&sid),"SID_TEXT");
+                std::wstring s=L"O:";s+=sid;s+=L"D:P";
+                s+=directory?L"(A;OICI;FA;;;":L"(A;;FA;;;";s+=sid;s+=L")";
+                s+=directory?L"(A;OICI;FA;;;SY)":L"(A;;FA;;;SY)";
+                need(LocalFree(sid)==nullptr,"SID_FREE");
+                PSECURITY_DESCRIPTOR d=nullptr;win(ConvertStringSecurityDescriptorToSecurityDescriptorW(s.c_str(),SDDL_REVISION_1,&d,nullptr),"DESCRIPTOR");
+                return d;
+            }
+            void own_acl(HANDLE h,Token& t,bool directory,bool inherited=false) {
+                PSID owner=nullptr;PACL acl=nullptr;PSECURITY_DESCRIPTOR d=nullptr;
+                DWORD rc=GetSecurityInfo(h,SE_FILE_OBJECT,OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION,&owner,nullptr,&acl,nullptr,&d);
+                if(rc!=ERROR_SUCCESS)stop("ACL_READ",rc);
+                SECURITY_DESCRIPTOR_CONTROL ctrl{};DWORD rev=0;
+                bool ok=d&&LocalSize(d)>0&&LocalSize(d)<=65536&&IsValidSecurityDescriptor(d)&&owner&&
+                    IsValidSid(owner)&&acl&&IsValidAcl(acl)&&GetSecurityDescriptorControl(d,&ctrl,&rev)&&
+                    (ctrl&SE_DACL_PRESENT)&&acl->AceCount==2;
+                if(ok)ok=EqualSid(owner,t.user.data())&&(inherited||(ctrl&SE_DACL_PROTECTED));
+                bool user=false,system=false;
+                for(DWORD i=0;ok&&i<2;++i){
+                    void* p=nullptr;if(!GetAce(acl,i,&p)||!p){ok=false;break;}
+                    auto a=static_cast<ACCESS_ALLOWED_ACE*>(p);PSID sid=&a->SidStart;
+                    const BYTE flags=directory?static_cast<BYTE>(OBJECT_INHERIT_ACE|CONTAINER_INHERIT_ACE):static_cast<BYTE>(inherited?INHERITED_ACE:0);
+                    if(a->Header.AceType!=ACCESS_ALLOWED_ACE_TYPE||a->Header.AceFlags!=flags||
+                        a->Header.AceSize<offsetof(ACCESS_ALLOWED_ACE,SidStart)+8||a->Mask!=FILE_ALL_ACCESS){ok=false;break;}
+                    const auto* raw=static_cast<const unsigned char*>(sid);
+                    if(8u+4u*raw[1]>a->Header.AceSize-static_cast<DWORD>(offsetof(ACCESS_ALLOWED_ACE,SidStart))||!IsValidSid(sid)){ok=false;break;}
+                    if(EqualSid(sid,t.user.data())){if(user)ok=false;user=true;}
+                    else if(IsWellKnownSid(sid,WinLocalSystemSid)){if(system)ok=false;system=true;}
+                    else ok=false;
+                }
+                need(LocalFree(d)==nullptr,"ACL_FREE");need(ok&&user&&system,"ACL_SCOPE");
+            }
+            void repeat_owned_dir(const Dir& d,Token& t,bool cloud=false) {
+                own_acl(d.h,t,true);repeat_dir(d,cloud);
+                Dir named=hold_dir(d.name,cloud);need(same(named.key,d.key),"OWN_DIR_NAMED");own_acl(named.h,t,true);close(named.h);
+            }
+            Dir create_dir(const std::wstring& p,Token& t) {
+                auto d=descriptor(t,true);SECURITY_ATTRIBUTES sa{sizeof(sa),d,FALSE};
+                const BOOL good=CreateDirectoryW(p.c_str(),&sa);DWORD failure=good?ERROR_SUCCESS:GetLastError();
+                need(LocalFree(d)==nullptr,"DESCRIPTOR_FREE");if(!good)stop("DIR_CREATE",failure);
+                Dir result=hold_dir(p);own_acl(result.h,t,true);return result;
+            }
+
+            struct State {
+                const ULONGLONG born=GetTickCount64();
+                const DWORD pid=GetCurrentProcessId();
+                std::atomic<unsigned> active{0},calls{0},accepted{0},cancelled{0},phase{0};
+                std::atomic<bool> bad{false};
+                std::atomic<LONGLONG> fileid{0},rootid{0};
+                std::atomic<bool> connection_ready{false};
+                std::atomic<DWORD> callback_hr{0};
+                std::array<unsigned char,32> root_identity{},file_identity{};
+                HANDLE backing=INVALID_HANDLE_VALUE;
+                Mark backing_mark{};Digest backing_hash{};
+                bool registered=false,connected=false,unregistered=false;
+                CF_CONNECTION_KEY key{};
+                bool time() const {const auto now=GetTickCount64();return now>=born&&now-born<120000;}
+            };
+            void tick(const State& q){need(q.time()&&!q.bad.load(),"DEADLINE_OR_CALLBACK");}
+            bool exact_read(HANDLE h,unsigned char* p,DWORD n) {
+                DWORD got=0;if(!ReadFile(h,p,n,&got,nullptr)||got!=n)return false;
+                unsigned char extra=0;got=1;return ReadFile(h,&extra,1,&got,nullptr)&&got==0;
+            }
+            bool read_packed(State& q,Packed& p,Body& b) {
+                if(!stable(q.backing_mark,ordinary(q.backing,false,encoded)))return false;
+                if(!SetFilePointerEx(q.backing,li(0),nullptr,FILE_BEGIN)||
+                    !exact_read(q.backing,p.data(),encoded))return false;
+                return p==pack()&&decode(p,b)&&expected(b)&&
+                    stable(q.backing_mark,ordinary(q.backing,false,encoded));
+            }
+            bool request_identity(const State& q,const CF_CALLBACK_INFO* i) {
+                return i&&i->StructSize>=sizeof(CF_CALLBACK_INFO)&&i->CallbackContext==&q&&
+                    q.connection_ready.load()&&std::memcmp(&i->ConnectionKey,&q.key,sizeof(q.key))==0&&
+                    i->FileId.QuadPart!=0&&i->FileId.QuadPart==q.fileid.load()&&
+                    i->SyncRootFileId.QuadPart!=0&&i->SyncRootFileId.QuadPart==q.rootid.load()&&
+                    i->FileSize.QuadPart==logical&&i->FileIdentity&&i->FileIdentityLength==q.file_identity.size()&&
+                    std::memcmp(i->FileIdentity,q.file_identity.data(),q.file_identity.size())==0&&
+                    i->SyncRootIdentity&&i->SyncRootIdentityLength==q.root_identity.size()&&
+                    std::memcmp(i->SyncRootIdentity,q.root_identity.data(),q.root_identity.size())==0;
+            }
+            struct Range { LONGLONG off=0,len=0; };
+            bool requested(const CF_CALLBACK_PARAMETERS* p,Range& r) {
+                if(!p||p->ParamSize<offsetof(CF_CALLBACK_PARAMETERS,FetchData)+offsetof(decltype(p->FetchData),RequiredLength)+sizeof(p->FetchData.RequiredLength))return false;
+                const LONGLONG size=logical;
+                auto off=p->FetchData.RequiredFileOffset.QuadPart;auto len=p->FetchData.RequiredLength.QuadPart;
+                if(off<0||off>=size)return false;
+                if(len==-1)len=size-off;
+                if(len<=0||len>size-off)return false;
+                r.off=(off/4096)*4096;r.len=((off+len+4095)/4096)*4096-r.off;
+                return r.off>=0&&r.len>0&&r.len<=size-r.off;
+            }
+            HRESULT transfer(const CF_CALLBACK_INFO& i,const Body* b,const Range& r) {
+                CF_OPERATION_INFO op{};op.StructSize=sizeof(op);op.Type=CF_OPERATION_TYPE_TRANSFER_DATA;
+                op.ConnectionKey=i.ConnectionKey;op.TransferKey=i.TransferKey;op.CorrelationVector=i.CorrelationVector;op.RequestKey=i.RequestKey;
+                CF_OPERATION_PARAMETERS p{};
+                p.ParamSize=static_cast<ULONG>(offsetof(CF_OPERATION_PARAMETERS,TransferData)+sizeof(p.TransferData));
+                p.TransferData.Flags=CF_OPERATION_TRANSFER_DATA_FLAG_NONE;
+                p.TransferData.CompletionStatus=b?STATUS_SUCCESS:STATUS_CLOUD_FILE_UNSUCCESSFUL;
+                p.TransferData.Buffer=b?b->data()+static_cast<std::size_t>(r.off):nullptr;
+                p.TransferData.Offset=li(r.off);p.TransferData.Length=li(r.len);
+                return CfExecute(&op,&p);
+            }
+            void CALLBACK fetch(const CF_CALLBACK_INFO* i,const CF_CALLBACK_PARAMETERS* p) {
+                if(!i||i->StructSize<sizeof(CF_CALLBACK_INFO)||!i->CallbackContext)return;
+                auto& q=*static_cast<State*>(i->CallbackContext);
+                const auto active=q.active.fetch_add(1);const auto count=q.calls.fetch_add(1);
+                bool owns=request_identity(q,i),ok=false,sent=false;Range r{};
+                const bool bounded=requested(p,r);
+                try {
+                    // Only the three armed ordinary-read phases, exact request identity and sole callback
+                    // reader may deliver data from the private backing handle. Cancel is sticky for this test;
+                    // a cancellation racing the last check/transfer is not a no-transfer guarantee.
+                    const auto phase=q.phase.load();
+                    if(owns&&bounded&&active==0&&count<8&&q.time()&&!q.bad.load()&&
+                        (phase>=1&&phase<=3)&&i->ProcessInfo&&i->ProcessInfo->StructSize>=offsetof(CF_PROCESS_INFO,ProcessId)+sizeof(i->ProcessInfo->ProcessId)&&i->ProcessInfo->ProcessId==q.pid){
+          FLITZ_CF_SOURCE_B: |2
+                        Packed z{};Body body{};
+                        if(read_packed(q,z,body)&&!q.bad.load()&&q.time()){
+                            sent=true;const HRESULT hr=transfer(*i,&body,r);q.callback_hr.store(static_cast<DWORD>(hr));
+                            ok=hr==S_OK&&!q.bad.load()&&q.time();if(ok)q.accepted.fetch_add(1);
+                        }
+                    }
+                        }catch(...){q.bad.store(true);}
+                if(!ok){q.bad.store(true);if(owns&&bounded&&!sent)
+                    q.callback_hr.store(static_cast<DWORD>(transfer(*i,nullptr,r)));}
+                q.active.fetch_sub(1);
+            }
+            void CALLBACK cancel(const CF_CALLBACK_INFO* i,const CF_CALLBACK_PARAMETERS*) {
+                if(i&&i->StructSize>=sizeof(CF_CALLBACK_INFO)&&i->CallbackContext){
+                    auto& q=*static_cast<State*>(i->CallbackContext);
+                    q.active.fetch_add(1);q.cancelled.fetch_add(1);q.bad.store(true);q.active.fetch_sub(1);
+                }
+            }
+            const CF_CALLBACK_REGISTRATION callbacks[]{
+                {CF_CALLBACK_TYPE_FETCH_DATA,fetch},{CF_CALLBACK_TYPE_CANCEL_FETCH_DATA,cancel},CF_CALLBACK_REGISTRATION_END
+            };
+            void quiet(State& q) {
+                while(q.active.load()!=0&&q.time())Sleep(1);
+                tick(q);need(q.active.load()==0&&q.cancelled.load()==0,"CALLBACK_RETIRE");
+            }
+            struct Observed {
+                FILE_ID_INFO key{};LONGLONG fileid=0,rootid=0,disk=0,allocation=0;
+                DWORD ranges=0;LONGLONG range_bytes=0,probe_cover=0;
+            };
+            LONGLONG range_bytes(HANDLE h,CF_PLACEHOLDER_RANGE_INFO_CLASS kind,DWORD& count,LONGLONG* first_cover=nullptr) {
+                std::array<CF_FILE_RANGE,32> r{};DWORD n=0;
+                cf(CfGetPlaceholderRangeInfo(h,kind,li(0),li(logical),r.data(),static_cast<DWORD>(sizeof(r)),&n),"RANGE_QUERY");
+                need(n<=sizeof(r)&&n%sizeof(CF_FILE_RANGE)==0,"RANGE_EXTENT");count=n/sizeof(CF_FILE_RANGE);
+                LONGLONG end=0,total=0,cover=0;
+                for(DWORD j=0;j<count;++j){
+                    auto a=r[j].StartingOffset.QuadPart;auto len=r[j].Length.QuadPart;
+                    need(a>=end&&a<=logical&&len>0&&len<=logical-a&&total<=logical-len,"RANGE_GEOMETRY");
+                    end=a+len;total+=len;
+                    if(first_cover)cover+=std::max<LONGLONG>(0,std::min<LONGLONG>(end,12288)-std::max<LONGLONG>(a,8192));
+                }
+                if(first_cover)*first_cover=cover;
+                return total;
+            }
+            Observed observe(HANDLE h,State& q) {
+                Observed o{};o.key=id(h);auto s=standard(h);
+                need(!s.Directory&&s.NumberOfLinks==1&&s.EndOfFile.QuadPart==logical,"PLACEHOLDER_EXTENT");
+                o.allocation=s.AllocationSize.QuadPart;
+                alignas(CF_PLACEHOLDER_STANDARD_INFO) std::array<unsigned char,512> b{};DWORD n=0;
+                cf(CfGetPlaceholderInfo(h,CF_PLACEHOLDER_INFO_STANDARD,b.data(),static_cast<DWORD>(b.size()),&n),"PLACEHOLDER_INFO");
+                constexpr auto off=offsetof(CF_PLACEHOLDER_STANDARD_INFO,FileIdentity);
+                need(n>=off&&n<=b.size()&&n-off>=q.file_identity.size(),"PLACEHOLDER_INFO_EXTENT");
+                CF_PLACEHOLDER_STANDARD_INFO info{};std::memcpy(&info,b.data(),off);
+                need(info.FileIdentityLength==q.file_identity.size()&&
+                    std::memcmp(b.data()+off,q.file_identity.data(),q.file_identity.size())==0&&
+                    info.FileId.QuadPart!=0&&info.SyncRootFileId.QuadPart!=0&&info.ModifiedDataSize.QuadPart==0&&
+                    info.InSyncState==CF_IN_SYNC_STATE_IN_SYNC&&info.PinState!=CF_PIN_STATE_PINNED,"PLACEHOLDER_IDENTITY");
+                o.fileid=info.FileId.QuadPart;o.rootid=info.SyncRootFileId.QuadPart;o.disk=info.OnDiskDataSize.QuadPart;
+                DWORD modified=0;o.range_bytes=range_bytes(h,CF_PLACEHOLDER_RANGE_INFO_ONDISK,o.ranges,&o.probe_cover);
+                need(range_bytes(h,CF_PLACEHOLDER_RANGE_INFO_MODIFIED,modified)==0&&modified==0&&
+                    o.disk>=0&&o.disk<=logical&&o.disk==o.range_bytes,"PLACEHOLDER_CLEAN");
+                return o;
+            }
+            Observed snapshot(const std::wstring& path,State& q,Token& t) {
+                HANDLE h=opened(path,FILE_READ_ATTRIBUTES|READ_CONTROL,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                    OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                own_acl(h,t,false,true);
+                auto o=observe(h,q);close(h);return o;
+            }
+            bool same_observed(const Observed& a,const Observed& b) {
+                return same(a.key,b.key)&&a.fileid==b.fileid&&a.rootid==b.rootid;
+            }
+            void view_read(const std::wstring& path,const Observed& base,State& q,unsigned phase,bool callback_required) {
+                tick(q);need(q.active.load()==0,"READ_ENTRY");const unsigned previous=q.accepted.load();
+                q.phase.store(phase);
+                HANDLE h=opened(path,GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL);
+                need(same(id(h),base.key),"READ_ID");Body b{};
+                need(exact_read(h,b.data(),logical)&&expected(b),"READ_BYTES");need(same(id(h),base.key),"READ_ID_REPEAT");
+                close(h);q.phase.store(0);quiet(q);tick(q);
+                need(callback_required?q.accepted.load()>previous:q.accepted.load()==previous,"READ_CALLBACK_RELATION");
+            }
+            void first_partial(const std::wstring& path,const Observed& base,State& q) {
+                tick(q);need(q.active.load()==0&&q.accepted.load()==0,"PARTIAL_ENTRY");q.phase.store(1);
+                HANDLE h=opened(path,GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL);
+                need(same(id(h),base.key),"PARTIAL_ID");std::array<unsigned char,4096> b{};DWORD got=0;
+                win(SetFilePointerEx(h,li(8192),nullptr,FILE_BEGIN),"PARTIAL_SEEK");
+                win(ReadFile(h,b.data(),static_cast<DWORD>(b.size()),&got,nullptr),"PARTIAL_READ");need(got==b.size(),"PARTIAL_EXTENT");
+                for(DWORD j=0;j<got;++j)need(b[j]==value((8192+j)/run_length),"PARTIAL_BYTES");
+                need(same(id(h),base.key),"PARTIAL_ID_REPEAT");close(h);q.phase.store(0);quiet(q);tick(q);
+                need(q.accepted.load()>0,"PARTIAL_CALLBACK");
+            }
+            void print_observed(const char* stage,const Observed& o) {
+                std::printf("CFAPI_RANGE stage=%s ondisk=%lld range_bytes=%lld ranges=%lu allocation=%lld probe_coverage=%lld modified=0\n",
+                    stage,o.disk,o.range_bytes,static_cast<unsigned long>(o.ranges),o.allocation,o.probe_cover);
+            }
+            void root_registration(const Dir& view,State& q,Token& t) {
+                repeat_owned_dir(view,t,true);Dir held=hold_dir(view.name,true);need(same(held.key,view.key),"ROOT_NAMED_ID");
+                alignas(CF_SYNC_ROOT_STANDARD_INFO) std::array<unsigned char,4096> b{};DWORD n=0;
+                cf(CfGetSyncRootInfoByHandle(held.h,CF_SYNC_ROOT_INFO_STANDARD,b.data(),static_cast<DWORD>(b.size()),&n),"ROOT_REGISTRATION");
+                constexpr auto off=offsetof(CF_SYNC_ROOT_STANDARD_INFO,SyncRootIdentity);
+                need(n>=off&&n<=b.size()&&n-off>=q.root_identity.size(),"ROOT_REGISTRATION_EXTENT");
+                CF_SYNC_ROOT_STANDARD_INFO x{};std::memcpy(&x,b.data(),off);
+                need(x.SyncRootFileId.QuadPart==q.rootid.load()&&x.SyncRootIdentityLength==q.root_identity.size()&&
+                    std::memcmp(b.data()+off,q.root_identity.data(),q.root_identity.size())==0&&
+                    x.HydrationPolicy.Primary==CF_HYDRATION_POLICY_PARTIAL&&x.HydrationPolicy.Modifier==CF_HYDRATION_POLICY_MODIFIER_NONE&&
+                    x.PopulationPolicy.Primary==CF_POPULATION_POLICY_ALWAYS_FULL&&x.InSyncPolicy==CF_INSYNC_POLICY_NONE&&
+                    x.HardLinkPolicy==CF_HARDLINK_POLICY_NONE,"ROOT_REGISTRATION_ID");
+                close(held.h);
+            }
+            int run(State& q) {
+                need(env(L"GITHUB_ACTIONS")==L"true"&&env(L"RUNNER_ENVIRONMENT")==L"github-hosted"&&
+                    env(L"GITHUB_REPOSITORY")==L"strmt7/FlitzFS"&&env(L"RUNNER_OS")==L"Windows"&&env(L"RUNNER_ARCH")==L"X64","HOSTED_SCOPE");
+                Token t=token();
+                const bool medium=t.elevation==0&&t.integrity>=SECURITY_MANDATORY_MEDIUM_RID&&t.integrity<SECURITY_MANDATORY_HIGH_RID;
+                std::printf("CFAPI_TOKEN type=%u elevated=%lu integrity_rid=%lu medium_non_elevated=%u\n",
+                    static_cast<unsigned>(t.type),static_cast<unsigned long>(t.elevation),static_cast<unsigned long>(t.integrity),medium?1u:0u);
+                CF_PLATFORM_INFO platform{};cf(CfGetPlatformInfo(&platform),"PLATFORM");
+                std::printf("CFAPI_PLATFORM build=%lu revision=%lu integration=%lu\n",
+                    static_cast<unsigned long>(platform.BuildNumber),static_cast<unsigned long>(platform.RevisionNumber),static_cast<unsigned long>(platform.IntegrationNumber));
+                const auto temp=env(L"RUNNER_TEMP");auto chain=hold_chain(temp);
+                Dir outer=create_dir(temp+L"\\flitz-cfapi-fixture-r1",t);
+                Dir store=create_dir(outer.name+L"\\store",t);Dir view=create_dir(outer.name+L"\\view",t);
+                need(!same(outer.key,store.key)&&!same(outer.key,view.key)&&!same(store.key,view.key)&&
+                    outer.key.VolumeSerialNumber==chain.back().key.VolumeSerialNumber&&
+                    store.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&view.key.VolumeSerialNumber==outer.key.VolumeSerialNumber,"PRIVATE_DIRS");
+                for(const auto& d:chain)need(!same(d.key,outer.key)&&!same(d.key,store.key)&&!same(d.key,view.key),"ANCESTRY");
+                members(store.name,nullptr);members(view.name,nullptr);
+                const auto backing=store.name+L"\\packed.rle",file=view.name+L"\\"+file_name;
+                const auto p=pack();Body plain{};need(decode(p,plain)&&expected(plain),"CODEC");
+                Range control{};CF_CALLBACK_PARAMETERS cp{};cp.ParamSize=static_cast<ULONG>(sizeof(cp));
+                cp.FetchData.RequiredFileOffset=li(8193);cp.FetchData.RequiredLength=li(1);
+                need(requested(&cp,control)&&control.off==8192&&control.len==4096,"RANGE_ALIGNED_CONTROL");
+                cp.FetchData.RequiredFileOffset=li(65535);cp.FetchData.RequiredLength=li(-1);
+                need(requested(&cp,control)&&control.off==61440&&control.len==4096,"RANGE_EOF_CONTROL");
+                cp.FetchData.RequiredLength=li(2);need(!requested(&cp,control),"RANGE_OVERRUN_CONTROL");
+                cp.FetchData.RequiredFileOffset=li(-1);need(!requested(&cp,control),"RANGE_NEGATIVE_CONTROL");
+                cp.FetchData.RequiredFileOffset=li(0);cp.FetchData.RequiredLength=li(0);need(!requested(&cp,control),"RANGE_ZERO_CONTROL");
+                Packed wrong=p;wrong[0]^=1;Body scratch{};need(!decode(wrong,scratch),"CODEC_MAGIC_CONTROL");
+                wrong=p;wrong[8]=1;need(!decode(wrong,scratch),"CODEC_LENGTH_CONTROL");
+                wrong=p;wrong[10]^=1;need(!decode(wrong,scratch),"CODEC_VALUE_CONTROL");
+                q.backing_hash=sha(p.data(),encoded);const auto digest=sha(plain.data(),logical);
+                need(hex(q.backing_hash)=="0383fdf28153aa213ccc37ee5f0b1d8c528f9f53de5e8eba0a1e921a055b0497"&&
+                    hex(digest)=="91421ddc434954065ee25c14556ee6e12b2f179d641f4c09b6249886939db353","CODEC_KAT");
+                auto d=descriptor(t,false);SECURITY_ATTRIBUTES sa{sizeof(sa),d,FALSE};
+                HANDLE writer=opened(backing,GENERIC_READ|GENERIC_WRITE|READ_CONTROL,0,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,&sa);
+                need(LocalFree(d)==nullptr,"DESCRIPTOR_FREE");own_acl(writer,t,false);
+                auto original=ordinary(writer,false,0);DWORD wrote=0;
+                win(WriteFile(writer,p.data(),encoded,&wrote,nullptr),"BACKING_WRITE");need(wrote==encoded,"BACKING_WRITE_EXTENT");
+                win(FlushFileBuffers(writer),"BACKING_FLUSH");auto written=ordinary(writer,false,encoded);
+                need(same(original.key,written.key),"BACKING_ID");close(writer);
+                q.backing=opened(backing,GENERIC_READ|READ_CONTROL,0,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                own_acl(q.backing,t,false);q.backing_mark=ordinary(q.backing,false,encoded);
+                need(same(q.backing_mark.key,written.key)&&!same(written.key,view.key)&&!same(written.key,store.key)&&
+                    written.key.VolumeSerialNumber==outer.key.VolumeSerialNumber,"BACKING_REOPEN");
+                Packed cold{};need(read_packed(q,cold,scratch)&&sha(cold.data(),encoded)==q.backing_hash,"BACKING_COLD");
+                const auto backing_allocation=standard(q.backing).AllocationSize.QuadPart;
+                const NTSTATUS rng=BCryptGenRandom(nullptr,q.root_identity.data(),static_cast<ULONG>(q.root_identity.size()),BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+                if(rng!=0)stop("ROOT_NONCE",static_cast<DWORD>(rng));
+                q.file_identity=digest;
+                need(q.root_identity!=q.file_identity&&std::any_of(q.root_identity.begin(),q.root_identity.end(),[](auto n){return n!=0;}),"IDENTITY_DISTINCT");
+                repeat_owned_dir(outer,t);repeat_owned_dir(store,t);repeat_owned_dir(view,t);tick(q);
+                CF_SYNC_REGISTRATION reg{};reg.StructSize=sizeof(reg);reg.ProviderName=owner_name;reg.ProviderVersion=provider_version;
+                reg.SyncRootIdentity=q.root_identity.data();reg.SyncRootIdentityLength=static_cast<DWORD>(q.root_identity.size());
+                CF_SYNC_POLICIES policy{};policy.StructSize=sizeof(policy);policy.Hydration.Primary=CF_HYDRATION_POLICY_PARTIAL;
+                policy.Population.Primary=CF_POPULATION_POLICY_ALWAYS_FULL;policy.InSync=CF_INSYNC_POLICY_NONE;
+                policy.HardLink=CF_HARDLINK_POLICY_NONE;policy.PlaceholderManagement=CF_PLACEHOLDER_MANAGEMENT_POLICY_DEFAULT;
+                // No STREAMING_ALLOWED, platform auto dehydration, unrestricted management or root update.
+                cf(CfRegisterSyncRoot(view.name.c_str(),&reg,&policy,CF_REGISTER_FLAG_NONE),"REGISTER");q.registered=true;repeat_dir(view,true);
+                cf(CfConnectSyncRoot(view.name.c_str(),callbacks,&q,CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO,&q.key),"CONNECT");q.connected=true;
+                q.connection_ready.store(true);
+                CF_PLACEHOLDER_CREATE_INFO entry{};entry.RelativeFileName=file_name;
+                entry.FsMetadata.BasicInfo.FileAttributes=FILE_ATTRIBUTE_NORMAL;entry.FsMetadata.FileSize=li(logical);
+                entry.FileIdentity=q.file_identity.data();entry.FileIdentityLength=static_cast<DWORD>(q.file_identity.size());
+                entry.Flags=CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC;
+                DWORD processed=0;cf(CfCreatePlaceholders(view.name.c_str(),&entry,1,CF_CREATE_FLAG_STOP_ON_ERROR,&processed),"PLACEHOLDER_CREATE");
+                need(processed==1&&entry.Result==S_OK,"PLACEHOLDER_RESULT");tick(q);
+                auto initial=snapshot(file,q,t);q.fileid.store(initial.fileid);q.rootid.store(initial.rootid);
+                need(initial.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&!same(initial.key,written.key)&&
+                    !same(initial.key,view.key)&&initial.disk==0&&initial.ranges==0&&q.calls.load()==0,"INITIAL_DEHYDRATED");
+                root_registration(view,q,t);print_observed("initial",initial);
+                first_partial(file,initial,q);
+                auto partial=snapshot(file,q,t);need(same_observed(initial,partial)&&partial.disk>=4096&&partial.disk<=logical&&partial.probe_cover==4096,"PARTIAL_OBSERVATION");
+                print_observed("partial",partial);
+                view_read(file,initial,q,2,partial.disk<logical);
+                auto hydrated=snapshot(file,q,t);need(same_observed(initial,hydrated)&&hydrated.disk==logical,"HYDRATED");
+                print_observed("hydrated",hydrated);
+                repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);
+                need(read_packed(q,cold,scratch)&&sha(cold.data(),encoded)==q.backing_hash,"RECLAIM_BACKING");
+                tick(q);
+                // Exclusive native share-none is intentionally confined to this own fixture.
+                // No writer writes plaintext here. In a product use a separately qualified oplock/generation lease.
+                HANDLE lease=opened(file,GENERIC_READ|GENERIC_WRITE|READ_CONTROL,0,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                own_acl(lease,t,false,true);auto admitted=observe(lease,q);
+                need(same_observed(initial,admitted)&&admitted.disk==logical,"RECLAIM_LEASE");
+                Body lease_plain{};need(exact_read(lease,lease_plain.data(),logical)&&expected(lease_plain)&&sha(lease_plain.data(),logical)==digest,"RECLAIM_LEASE_BYTES");
+                own_acl(lease,t,false,true);auto confirmed=observe(lease,q);
+                need(same_observed(initial,confirmed)&&confirmed.disk==logical,"RECLAIM_LEASE_REPEAT");tick(q);
+                cf(CfDehydratePlaceholder(lease,li(0),li(logical),CF_DEHYDRATE_FLAG_NONE,nullptr),"DEHYDRATE");
+                auto reclaimed=observe(lease,q);need(same_observed(initial,reclaimed)&&reclaimed.disk==0&&reclaimed.ranges==0,"RECLAIM_RANGE");
+                close(lease);print_observed("reclaimed",reclaimed);tick(q);
+                view_read(file,initial,q,3,true);
+                auto rehydrated=snapshot(file,q,t);need(same_observed(initial,rehydrated)&&rehydrated.disk==logical,"REHYDRATED");
+                print_observed("rehydrated",rehydrated);quiet(q);
+                cf(CfDisconnectSyncRoot(q.key),"DISCONNECT");q.connected=false;quiet(q);
+                view_read(file,initial,q,0,false); // fresh handle, cache read while provider disconnected
+                auto final=snapshot(file,q,t);need(same_observed(initial,final)&&final.disk==logical,"FINAL_HYDRATED");
+                root_registration(view,q,t);members(view.name,file_name);members(store.name,L"packed.rle");
+                need(read_packed(q,cold,scratch)&&sha(cold.data(),encoded)==q.backing_hash,"FINAL_BACKING");
+                repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);
+                for(const auto& a:chain)repeat_dir(a);
+                tick(q);cf(CfUnregisterSyncRoot(view.name.c_str()),"UNREGISTER");q.unregistered=true;
+                // Unregister can skip files. Verify this exact fully hydrated own file survived as ordinary.
+                HANDLE survivor=opened(file,GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                need(same(ordinary(survivor,false,logical).key,initial.key),"SURVIVOR_ID");
+                Body latest{};need(exact_read(survivor,latest.data(),logical)&&expected(latest)&&sha(latest.data(),logical)==digest,"SURVIVOR_BYTES");
+                close(survivor);repeat_dir(view);members(view.name,file_name);
+                close(q.backing);close(view.h);close(store.h);close(outer.h);
+                for(auto i=chain.rbegin();i!=chain.rend();++i)close(i->h);
+                tick(q);
+                std::printf("FLITZ_CFAPI_LOCAL_READ_R1 PASS logical=%lu encoded=%lu backing_allocation=%lld backing_sha=%s logical_sha=%s fetch_calls=%u transfer_success=%u cancelled=%u reclaim_lease_read=1 fully_hydrated_before_unregister=1 unregistered=1 survivor=1 read_paths=5 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 writeback=0 physical_cold=0 medium_non_elevated=%u store_eligible=0\n",
+                    static_cast<unsigned long>(logical),static_cast<unsigned long>(encoded),backing_allocation,
+                    hex(q.backing_hash).c_str(),hex(digest).c_str(),q.calls.load(),q.accepted.load(),q.cancelled.load(),medium?1u:0u);
+                return 0;
+            }
+            }
+            int wmain(int argc,wchar_t**) {
+                auto* q=new State; // retained through any failed/unknown callback/close; no cleanup retry.
+                try{
+                    need(argc==1,"ARGC");return run(*q); // Context stays allocated until natural process exit, even after disconnect.
+                } catch(const Failure& e){
+                    q->bad.store(true);q->phase.store(0);
+                    // No unregister, deletion, forced close, retry or next operation on HOLD.
+                    std::printf("FLITZ_CFAPI_LOCAL_READ_R1 HOLD phase=%s code=0x%08lx registered=%u connected=%u unregistered=%u fetch_calls=%u transfer_success=%u cancelled=%u callback_hr=0x%08lx retention=process_exit_no_cleanup_claim\n",
+                        e.phase,static_cast<unsigned long>(e.code),q->registered?1u:0u,q->connected?1u:0u,q->unregistered?1u:0u,
+                        q->calls.load(),q->accepted.load(),q->cancelled.load(),static_cast<unsigned long>(q->callback_hr.load()));return 78;
+                } catch(...){
+                    q->bad.store(true);q->phase.store(0);
+                    std::puts("FLITZ_CFAPI_LOCAL_READ_R1 HOLD phase=UNEXPECTED known_cleanup=0");return 78;
+                }
+            }
+        run: |2
+          # Closed original hosted fixture; no checkout, package, supplier or owner path.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:phase='START'
+          $script:held=[Collections.Generic.List[object]]::new()
+          $script:unknownDirect=$false
+          $script:directCount=0
+          $script:closed=$false
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Literal([string]$name,[long]$lf,[string]$lsha,[long]$cr,[string]$csha){
+              $s=[Environment]::GetEnvironmentVariable($name)
+              Require ($null-ne$s -and $s.Length -gt 0 -and $s.Length -le 32766) 'LITERAL_EXTENT'
+              $b=$script:utf8.GetBytes($s);$digest=Sha $b
+              if($b.Length -eq $lf -and $digest -ceq $lsha){return $s}
+              if($b.Length -eq $cr -and $digest -ceq $csha){return $s.Replace(([string][char]13+[string][char]10),[string][char]10)}
+              throw 'LITERAL_PIN'
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x445440L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Dir-Chain([string]$path){
+              $p=[IO.Path]::GetFullPath($path)
+              Require ($p.Length -le 240 -and $p -cmatch '\A[A-Za-z]:\\' -and [string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_PATH'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=0;$i -lt 32;$i++){
+                  $all.Add([pscustomobject]@{path=$p;mark=(Path-Mark $p $true)})
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){return ,$all.ToArray()}
+                  $p=$parent.FullName
+              }
+              throw 'DIRECTORY_CAP'
+          }
+          function Repeat-Chains($chains){
+              foreach($r in $chains){Require (Same-Mark $r.mark (Path-Mark $r.path $true)) 'DIRECTORY_REPEAT'}
+          }
+          function Held-Digest($r){
+              $stream=$r.stream;$extent=$r.mark.bytes
+              Require ($extent -gt 0 -and $extent -le $r.cap -and $stream.Length-eq$extent -and
+                       (Same-Mark $r.mark (Path-Mark $r.path $false))) 'HELD_GEOMETRY'
+              $stream.Position=0;$hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+              $buf=[byte[]]::new(65536)
+              try{
+                  $left=$extent
+                  while($left -gt 0){
+                      $take=[int][Math]::Min($left,$buf.Length)
+                      $stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+                  }
+                  Require ($stream.ReadByte()-eq -1 -and $stream.Length-eq$extent) 'HELD_EOF'
+                  $digest=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+              }finally{$hash.Dispose()}
+              Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'HELD_REPEAT_MARK'
+              return $digest
+          }
+          function Open-Role([string]$role,[string]$path,[long]$cap,[long]$bytes=0,[string]$sha=''){
+              Require ($script:held.Count -lt 24 -and $cap -gt 0 -and $cap -le 67108864L) 'ROLE_CAP'
+              $m=Path-Mark $path $false
+              Require ($m.bytes -gt 0 -and $m.bytes -le $cap -and ($bytes -eq 0 -or $m.bytes -eq $bytes)) 'ROLE_EXTENT'
+              $r=[pscustomobject]@{role=$role;path=$path;mark=$m;cap=$cap;stream=$null;sha=''}
+              $r.stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              $script:held.Add($r)
+              $r.sha=Held-Digest $r
+              if($bytes -gt 0){Require ($r.sha -ceq $sha) 'ROLE_PIN'}
+              $class=if($bytes -gt 0){'PRIOR_EXACT'}else{'OBSERVED_NOMINAL'}
+              Write-Host ("CFAPI_STOCK role={0} bytes={1} sha256={2} class={3}" -f $role,$m.bytes,$r.sha,$class)
+              return $r
+          }
+          function Repeat-Roles{
+              foreach($r in $script:held){Require ((Held-Digest $r) -ceq $r.sha) 'ROLE_REPEAT'}
+          }
+          function Pe-X64($r){
+              $s=$r.stream;Require ($r.mark.bytes -ge 512) 'PE_EXTENT'
+              $s.Position=0;$head=[byte[]]::new(64);$s.ReadExactly($head,0,64)
+              Require ($head[0]-eq 77 -and $head[1]-eq 90) 'PE_MZ'
+              $off=[BitConverter]::ToUInt32($head,60)
+              Require ($off-ge64 -and $off-le4096 -and $off+26-le$r.mark.bytes) 'PE_OFFSET'
+              $s.Position=$off;$p=[byte[]]::new(26);$s.ReadExactly($p,0,26)
+              Require ([BitConverter]::ToUInt32($p,0)-eq 17744 -and [BitConverter]::ToUInt16($p,4)-eq 34404 -and
+                       [BitConverter]::ToUInt16($p,24)-eq 523 -and ([BitConverter]::ToUInt16($p,22)-band 0x2000)-eq 0) 'PE_X64_EXE'
+          }
+          function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
+              Require (-not $script:unknownDirect -and $script:directCount -lt 2 -and $milliseconds -in @(120000,180000)) 'DIRECT_SCOPE'
+              $start=[Diagnostics.ProcessStartInfo]::new()
+              $start.FileName=$exe;$start.WorkingDirectory=$cwd;$start.UseShellExecute=$false
+              $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true;$start.CreateNoWindow=$true
+              $start.Environment.Clear()
+              foreach($k in $variables.Keys){$start.Environment[$k]=[string]$variables[$k]}
+              foreach($arg in $arguments){$start.ArgumentList.Add($arg)}
+              $p=[Diagnostics.Process]::new();$p.StartInfo=$start
+              $script:unknownDirect=$true;$script:directCount++
+              $watch=[Diagnostics.Stopwatch]::StartNew()
+              Require ($p.Start()) 'DIRECT_START'
+              $out=[byte[]]::new(65537);$err=[byte[]]::new(65537)
+              $states=@(
+                [pscustomobject]@{stream=$p.StandardOutput.BaseStream;buffer=$out;used=0;eof=$false;task=$null},
+                [pscustomobject]@{stream=$p.StandardError.BaseStream;buffer=$err;used=0;eof=$false;task=$null}
+              )
+              foreach($s in $states){$s.task=$s.stream.ReadAsync($s.buffer,0,$s.buffer.Length)}
+              while($true){
+                  foreach($s in $states){
+                      if($s.eof -or -not $s.task.IsCompleted){continue}
+                      $n=[int]$s.task.GetAwaiter().GetResult()
+                      Require ($n -ge 0 -and $n -le $s.buffer.Length-$s.used) 'DIRECT_READ'
+                      if($n -eq 0){$s.eof=$true;continue}
+                      $s.used+=$n
+                      Require ($s.used -le 65536) 'DIRECT_OUTPUT_CAP'
+                      $s.task=$s.stream.ReadAsync($s.buffer,$s.used,$s.buffer.Length-$s.used)
+                  }
+                  if($states[0].eof -and $states[1].eof -and $p.HasExited){break}
+                  Require ($watch.ElapsedMilliseconds -lt $milliseconds) 'DIRECT_DEADLINE'
+                  [Threading.Thread]::Sleep(10)
+              }
+              Require ($watch.ElapsedMilliseconds -lt $milliseconds -and $p.WaitForExit(0)) 'DIRECT_RETIRE'
+              $result=[pscustomobject]@{code=$p.ExitCode;stdout=$script:utf8.GetString($out,0,$states[0].used);stderr=$script:utf8.GetString($err,0,$states[1].used);outBytes=$states[0].used;errBytes=$states[1].used}
+              $p.Dispose();$script:unknownDirect=$false
+              return $result
+          }
+          function Show-Direct([string]$role,$receipt,[string]$stage){
+              Write-Host ("CFAPI_DIRECT role={0} code={1} stdout_bytes={2} stderr_bytes={3} natural=1 dual_eof=1 managed_dispose=1" -f $role,$receipt.code,$receipt.outBytes,$receipt.errBytes)
+              foreach($v in @($receipt.stdout,$receipt.stderr)){
+                  Require ($v.Length -le 65536 -and $v -cnotmatch '[\x00-\x08\x0b\x0c\x0e-\x1f]') 'DIRECT_TEXT'
+                  if($v.Length -gt 0){Write-Host ($v.Replace($stage,'<fixture>'))}
+              }
+          }
+          $decision=78
+          try{
+              Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+                  $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
+                  $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
+                  $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                  $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+                  $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
+                  $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
+                  $env:PUSH_BEFORE -ceq 'eaf72fcf3adf60373acb2b8e560e5b467b2f556e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
+                  $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
+              Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
+                  [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
+                  [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
+              $script:phase='LITERAL'
+              $source=(Literal 'FLITZ_CF_SOURCE_A' 18642 'dabdb3e18dff56785c91ffb49e1c38b43c503bb40a7aa213fbca8420dad82a97' 18995 'f81d36bec24ffa8598dd672ea824104a246207a5ca249f9dd3b1f755f3dedecb')+
+                      (Literal 'FLITZ_CF_SOURCE_B' 18467 '285c3dfd9caa192e3de6a24d6bf0780b7ae840cda2fab54a1c7936e1964dbb79' 18705 '744036a8a683360a0e0941f25e4121d1b6fa82aabb824c7b1fb9041be225b459')
+              $body=$script:utf8.GetBytes($source)
+              Require ($body.Length -eq 37109 -and (Sha $body) -ceq '08438fbd2d332435283b18f692227df128bf2f6f065569cd7096ee44e61c9932') 'WHOLE_LITERAL'
+              $script:phase='STOCK'
+              $pw='C:\Program Files\PowerShell\7'
+              Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                  [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
+                  [string]::Equals([Management.Automation.PSObject].Assembly.Location,[IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'SHELL_PATH'
+              $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
+              $bin=Join-Path $vc 'bin\Hostx64\x64'
+              $sdk='C:\Program Files (x86)\Windows Kits\10';$inc=Join-Path $sdk 'Include\10.0.26100.0'
+              $lib=Join-Path $sdk 'Lib\10.0.26100.0'
+              $um=Join-Path $lib 'um\x64';$ucrt=Join-Path $lib 'ucrt\x64';$vclib=Join-Path $vc 'lib\x64'
+              $includes=@((Join-Path $vc 'include'),(Join-Path $inc 'ucrt'),(Join-Path $inc 'shared'),(Join-Path $inc 'um'))
+              $temp=[IO.Path]::GetFullPath($env:RUNNER_TEMP)
+              $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($temp))
+              Require ($drive.DriveType -eq [IO.DriveType]::Fixed -and $drive.DriveFormat -ceq 'NTFS' -and
+                  $temp -cmatch '\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z') 'TEMP_NTFS'
+              $chains=[Collections.Generic.List[object]]::new()
+              foreach($path in (@($pw,$bin,$um,$ucrt,$vclib,(Join-Path $sdk 'Licenses\10.0.26100.0'),'C:\Windows\System32','C:\Windows\System32\drivers',$temp)+$includes)){
+                  foreach($r in (Dir-Chain $path)){$chains.Add($r)}
+              }
+              $spec=@(
+                @('PWSH',(Join-Path $pw 'pwsh.exe'),1048576L,301344L,'d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'),
+                @('SMA',(Join-Path $pw 'System.Management.Automation.dll'),33554432L,19674936L,'f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'),
+                @('CL',(Join-Path $bin 'cl.exe'),33554432L,784232L,'d8c46a127d398eba987caecda686ec54f8563774535d364a784aaffac7daadee'),
+                @('C1XX',(Join-Path $bin 'c1xx.dll'),67108864L,12583264L,'b81dee743af12f5447d091b132a15613e3ab28aeae69b3c16c708101a7926691'),
+                @('SDK_LICENSE',(Join-Path $sdk 'Licenses\10.0.26100.0\sdk_license.rtf'),1048576L,248573L,'0f4a26ac9dc50066f8a1bfeaaf3f092d1b9e4791df5487b9f3c31e7c3dc4d7f5'),
+                @('SDK_NOTICES',(Join-Path $sdk 'Licenses\10.0.26100.0\sdk_third_party_notices.rtf'),1048576L,22279L,'ebb6640a8246b39b70322c5cec9aad7a71e86ea7b86c9c604d3a7f3ff1b30e89'),
+                @('LINK',(Join-Path $bin 'link.exe'),33554432L,0L,''),
+                @('CFAPI_HEADER',(Join-Path $inc 'um\cfapi.h'),1048576L,0L,''),
+                @('WINDOWS_HEADER',(Join-Path $inc 'um\Windows.h'),2097152L,0L,''),
+                @('NTSTATUS_HEADER',(Join-Path $inc 'shared\ntstatus.h'),4194304L,0L,''),
+                @('SDDL_HEADER',(Join-Path $inc 'um\sddl.h'),1048576L,0L,''),
+                @('ACLAPI_HEADER',(Join-Path $inc 'um\aclapi.h'),1048576L,0L,''),
+                @('BCRYPT_HEADER',(Join-Path $inc 'shared\bcrypt.h'),1048576L,0L,''),
+                @('CLDAPI_LIB',(Join-Path $um 'CldApi.lib'),16777216L,0L,''),
+                @('BCRYPT_LIB',(Join-Path $um 'Bcrypt.lib'),16777216L,0L,''),
+                @('ADVAPI32_LIB',(Join-Path $um 'Advapi32.lib'),16777216L,0L,''),
+                @('CLDAPI_DLL','C:\Windows\System32\cldapi.dll',16777216L,0L,''),
+                @('CLDFLT_SYS','C:\Windows\System32\drivers\cldflt.sys',16777216L,0L,'')
+              )
+              $roles=@{}
+              foreach($v in $spec){
+                  $r=Open-Role $v[0] $v[1] $v[2] $v[3] $v[4]
+                  Require ($r -is [pscustomobject]) 'ROLE_RESULT';$roles.Add($v[0],$r)
+              }
+              Require ($roles.Count-eq18 -and $script:held.Count-eq18) 'STOCK_ROSTER'
+              Pe-X64 $roles.CL;Pe-X64 $roles.LINK
+              Repeat-Roles;Repeat-Chains $chains
+              $script:phase='STAGE'
+              $stage=Join-Path $temp 'flitz-cfapi-compile-r1';$fixture=Join-Path $temp 'flitz-cfapi-fixture-r1'
+              Require (-not (Test-Path -LiteralPath $stage) -and -not (Test-Path -LiteralPath $fixture)) 'STAGE_ABSENCE'
+              $null=New-Item -ItemType Directory -Path $stage
+              $stageChain=Dir-Chain $stage
+              $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
+              $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+              try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
+              $sourceRole=Open-Role SOURCE $src 65536L 37109 '08438fbd2d332435283b18f692227df128bf2f6f065569cd7096ee44e61c9932'
+              Repeat-Roles;Repeat-Chains $stageChain
+              $script:phase='COMPILE'
+              $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
+              $compiler=$common.Clone();$compiler['LIB']=($vclib+';'+$ucrt+';'+$um);$compiler['LIBPATH']=''
+              $argv=[Collections.Generic.List[string]]::new()
+              foreach($x in @('/nologo','/std:c++20','/EHsc','/permissive-','/W4','/MT','/X','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00')){$argv.Add($x)}
+              foreach($include in $includes){$argv.Add('/I'+$include)}
+              foreach($x in @(('/Fo'+$obj),('/Fe'+$exe),$src,$roles.CLDAPI_LIB.path,$roles.BCRYPT_LIB.path,$roles.ADVAPI32_LIB.path,'/link','/INCREMENTAL:NO','/DYNAMICBASE','/NXCOMPAT')){$argv.Add($x)}
+              $build=Invoke-Fixed $roles.CL.path ($argv.ToArray()) $stage $compiler 120000
+              Show-Direct COMPILE $build $stage
+              Require ($build.code -eq 0 -and ($build.stdout+$build.stderr) -cnotmatch '(?i)\bwarning [A-Z]+\d{4}:') 'COMPILE_RESULT'
+              Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
+              $script:phase='NATIVE'
+              $image=Open-Role FIXTURE_EXE $exe 16777216L;Pe-X64 $image
+              $native=$common.Clone()
+              foreach($k in @('GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','RUNNER_OS','RUNNER_ARCH','RUNNER_TEMP')){$native[$k]=[Environment]::GetEnvironmentVariable($k)}
+              $run=Invoke-Fixed $image.path @() $stage $native 180000
+              Show-Direct NATIVE $run $stage
+              $marker=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^FLITZ_CFAPI_LOCAL_READ_R1 PASS '})
+              $ranges=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^CFAPI_RANGE stage='})
+              Require ($run.code-eq0 -and $run.errBytes-eq0 -and $marker.Count-eq1 -and $ranges.Count-eq5 -and
+                  $marker[0].Contains('logical=65536 encoded=200 ') -and $marker[0].Contains('backing_sha=0383fdf28153aa213ccc37ee5f0b1d8c528f9f53de5e8eba0a1e921a055b0497 logical_sha=91421ddc434954065ee25c14556ee6e12b2f179d641f4c09b6249886939db353 ') -and
+                  $marker[0].Contains('reclaim_lease_read=1 fully_hydrated_before_unregister=1 unregistered=1 survivor=1 read_paths=5 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 writeback=0 physical_cold=0 ') -and
+                  $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
+              $script:phase='FINAL_REPEAT'
+              Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
+              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '08438fbd2d332435283b18f692227df128bf2f6f065569cd7096ee44e61c9932') 'FINAL_ROSTER'
+              $decision=0
+          }catch{
+              Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
+              $reason=$_.Exception.Message
+              if($reason -cmatch '\A[A-Z_]{1,48}\z'){Write-Host ('CFAPI_GATE_REASON '+$reason)}
+              else{Write-Host ('CFAPI_GATE_EXCEPTION_CLASS '+$_.Exception.GetType().Name)}
+          }finally{
+              if(-not $script:unknownDirect){
+                  try{
+                      for($i=$script:held.Count-1;$i-ge0;$i--){$script:held[$i].stream.Dispose()}
+                      $script:closed=$true
+                  }catch{$decision=78;$script:closed=$false}
+              }
+          }
+          if($decision-eq0 -and $script:closed){
+              Write-Host 'FLITZ_CFAPI_HOSTED_R1 PASS direct=2 stock_prior=6 stock_nominal=12 source=1 fixture_exe=1 held_repeat=1 managed_dispose=1 no_checkout=1 no_download=1 no_redistribution=1 no_store_authority=1'
+              exit 0
+          }
+          Write-Host ("FLITZ_CFAPI_HOSTED_R1 HOLD direct={0} known_managed_dispose={1} unknown_direct={2}" -f $script:directCount,[int]$script:closed,[int]$script:unknownDirect)
+          exit 78

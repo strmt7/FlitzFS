@@ -107,3 +107,40 @@ notices; see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
 
 The experimental Explorer attachment uses [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp).
 [WinFsp 2.2 license](third_party/winfsp-license.txt).
+
+## No-upfront-fee Windows Store candidate: local Cloud Files backing
+
+This is an experimental alternative to a separately signed custom filesystem
+driver, not a released feature. Microsoft documents the built-in Windows
+[Cloud Files API](https://learn.microsoft.com/windows/win32/cfapi/build-a-cloud-file-sync-engine)
+and NTFS minifilter, and its [packaged CloudMirror sample](https://learn.microsoft.com/samples/microsoft/windows-classic-samples/cloudmirror-sample/)
+uses two local folders to demonstrate placeholders and hydration. FlitzFS can
+investigate a wholly local compressed backing store with a bounded Windows
+hydration cache; no cloud service, network share, third-party driver or paid
+API is a dependency of this candidate. An optional [per-user drive-letter
+alias](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-definedosdevicew)
+would address that NTFS folder, not create a new mounted volume or filesystem.
+Dirty-write recovery, clean-only dehydration, space accounting, normal-user
+access, crash handling and compatibility require independent native tests.
+
+Dropbox's [Windows update documentation](https://help.dropbox.com/installs/windows-support-for-expected-changes)
+and [Microsoft Store distribution documentation](https://help.dropbox.com/installs/dropbox-microsoft-app)
+show a commercial sync-provider precedent, not a license to its code, proof of
+our certification, or a Dropbox dependency. Microsoft's current [Store
+policies](https://learn.microsoft.com/windows/apps/publish/store-policies)
+generally restrict non-Microsoft drivers/services to case-by-case WHCP review;
+[new driver signing](https://learn.microsoft.com/windows-hardware/drivers/dashboard/code-signing-reqs)
+requires an EV-associated dashboard account. Store app signing does not sign a
+new kernel driver.
+
+The intended Store route is a free MSIX app with optional premium features
+through Microsoft's commerce engine: [free developer registration](https://learn.microsoft.com/windows/apps/publish/partner-center/open-a-developer-account),
+[Store signing and binary hosting](https://learn.microsoft.com/windows/apps/package-and-deploy/choose-distribution-path),
+and the current [15% share of net receipts for non-game apps](https://learn.microsoft.com/legal/windows/agreements/app-developer-agreement).
+These are current Microsoft terms, not guarantees of future policy, company
+verification, business-domain or statutory costs, tax, bank or refund
+obligations. No paid certificate or driver prerequisite is authorized. Any
+private hosted smoke result is engineering evidence only; normal-user Windows 11,
+Smart App Control, actual packaging, source rights, entitlement and Store
+certification remain unqualified. Existing formats and prior rights are
+unchanged.

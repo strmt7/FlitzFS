@@ -119,9 +119,20 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_b2a_roslyn_loaded_stock(self):
+    def historical_common_license_provenance(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        doc["rows"] = [row for row in doc["rows"] if row[0] != ".github/workflows/p0-cfapi-local-compressed-read.yml"]
+        doc["transition"] = {
+            "before_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
+            "current_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
+            "added": ["tools/ci/flitz_license_provenance.py", "tools/ci/test_flitz_license_provenance.py"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_b2a_roslyn_loaded_stock(self):
+        doc, static = self.historical_common_license_provenance()
         paths = {"tools/ci/flitz_license_provenance.py", "tools/ci/test_flitz_license_provenance.py"}
         doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
         doc["transition"] = {
@@ -774,12 +785,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2063)
+        self.assertEqual(len(rows), 2064)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1309)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1310)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1718,23 +1729,50 @@ class RouteTests(unittest.TestCase):
         prior_doc, prior_static = self.historical_b2a_roslyn_loaded_stock()
         before = leaves_for(prior_doc, prior_static)
         paths = ["tools/ci/flitz_license_provenance.py", "tools/ci/test_flitz_license_provenance.py"]
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md")
-        result = self.classify(current, before)
+        doc, static = self.historical_common_license_provenance()
+        base = leaves_for(doc, static)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        changed_path(current, self.policy_role)
+        changed_path(current, "LICENSING.md")
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
-        roles = {name: role for name, _, role in self.doc["rows"]}
+        roles = {name: role for name, _, role in doc["rows"]}
         for path in paths:
             self.assertEqual(roles[path], "OTHER_SELECTED")
-            change = self.classify(self.content_change(path))
+            changed = dict(base)
+            changed_path(changed, path)
+            change = self.classify(changed, base, doc, static_raw=encode(static))
             self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
             incomplete = dict(current)
             del incomplete[path]
-            self.rejected("route-shape", lambda: self.classify(incomplete, before))
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
+
+    def test_exact_cfapi_local_compressed_read_route_transition(self):
+        prior_doc, prior_static = self.historical_common_license_provenance()
+        before = leaves_for(prior_doc, prior_static)
+        path = ".github/workflows/p0-cfapi-local-compressed-read.yml"
+        self.assertEqual(self.doc["transition"]["added"], [path])
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", "README.md")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
+        self.assertEqual(result["docs"], 1)
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [path])
+        self.assertEqual({name: role for name, _, role in self.doc["rows"]}[path], "OTHER_SELECTED")
+        change = self.classify(self.content_change(path))
+        self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
+        incomplete = dict(current)
+        del incomplete[path]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before))
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))

@@ -122,6 +122,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-local-compressed-read.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-dokan-fixed-vhd-arm64.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10318,11 +10323,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
-    "current_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
+    "before_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
+    "current_shape_sha256": "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d",
     "added": [
-      "tools/ci/flitz_license_provenance.py",
-      "tools/ci/test_flitz_license_provenance.py"
+      ".github/workflows/p0-cfapi-local-compressed-read.yml"
     ],
     "removed": [],
     "mode_changes": []
