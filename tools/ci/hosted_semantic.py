@@ -34,16 +34,31 @@ WHEEL_SHA=PROVIDER_LOCK["wheel"]["sha256"]
 WHEEL_BYTES=PROVIDER_LOCK["wheel"]["bytes"]
 MODEL="Snowflake/snowflake-arctic-embed-xs"
 MAX_PROVIDER_CPUS=2
+CORE_VERSION="1.4.1"
+CORE_WHEEL_SHA="cc76799313d2497cca2a653bbe40c8c1f2c024137f60f5ddabe751cab5c0faf3"
+# Exact core 1.4.1 documents this per-app concurrency limit. Keep the CPU
+# affinity/CPython count separate from requested numerical-library worker caps.
+PROVIDER_THREAD_ENV={name:"1" for name in (
+    "OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS","NUMEXPR_NUM_THREADS",
+    "TOKIO_WORKER_THREADS","COCOINDEX_MAX_INFLIGHT_COMPONENTS",
+)}
 # The official provider supports an externally supervised daemon. Set the
 # documented Torch intra/inter-op limits before any provider/model work.
 DAEMON_BOOTSTRAP = r"""
-import json,os,sys,torch
+import json,os,sys
 from pathlib import Path
+names=('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','NUMEXPR_NUM_THREADS',
+    'TOKIO_WORKER_THREADS','COCOINDEX_MAX_INFLIGHT_COMPONENTS')
+requested_limits={name:os.environ.get(name) for name in names}
+if requested_limits != dict.fromkeys(names,'1'):
+    raise RuntimeError('semantic daemon requested resource limits differ')
+import torch
 torch.set_num_threads(1)
 torch.set_num_interop_threads(1)
 receipt=dict(pid=os.getpid(),threads=torch.get_num_threads(),interop_threads=torch.get_num_interop_threads(),
     affinity=sorted(os.sched_getaffinity(0)),torch=torch.__version__,
-    cpu_only=torch.version.cuda is None and getattr(torch.version,'hip',None) is None)
+    cpu_only=torch.version.cuda is None and getattr(torch.version,'hip',None) is None,
+    requested_limits=requested_limits)
 if receipt['threads'] != 1 or receipt['interop_threads'] != 1 or not receipt['cpu_only']:
     raise RuntimeError('semantic daemon CPU thread admission differs')
 path=Path(sys.argv[1]);temporary=path.with_suffix('.tmp')
@@ -110,6 +125,8 @@ HIPCOMP_NOTICES=(
 SUFFIXES={".c",".h",".cc",".cpp",".hpp",".cxx",".hip",".py",".ps1",".rs"}
 def require(ok,why):
     if not ok: raise RuntimeError(why)
+def admit_provider_core(version,sha):
+    require(version==CORE_VERSION and sha==CORE_WHEEL_SHA,"CocoIndex core exact concurrency profile differs")
 def encoded(value):
     return (json.dumps(value,sort_keys=True,ensure_ascii=True,indent=2)+"\n").encode()
 def save(path,value):
@@ -208,13 +225,13 @@ class Provider:
         self.env={key:os.environ[key] for key in ("PATH","LD_LIBRARY_PATH","HTTPS_PROXY","HTTP_PROXY","NO_PROXY")
                   if key in os.environ}
         threads=str(self.cpu_count)
+        self.env.update(PROVIDER_THREAD_ENV)
         self.env.update(HOME=str(root/"home"),TMPDIR=str(root/"temp"),XDG_CACHE_HOME=str(root/"cache"),
             HF_HOME=str(root/"cache/huggingface"),COCOINDEX_CODE_DIR=str(root/"config"),
             COCOINDEX_CODE_RUNTIME_DIR=str(root/"runtime"),COCOINDEX_DISABLE_USAGE_TRACKING="1",
             COCOINDEX_CODE_DAEMON_SUPERVISED="1",
             HF_HUB_DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",LITELLM_TELEMETRY="False",
-            TOKENIZERS_PARALLELISM="false",OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads,
-            OPENBLAS_NUM_THREADS=threads,NUMEXPR_NUM_THREADS=threads,TOKIO_WORKER_THREADS=threads,
+            TOKENIZERS_PARALLELISM="false",
             CUDA_VISIBLE_DEVICES="",PYTHON_CPU_COUNT=threads,
             HIP_VISIBLE_DEVICES="",ROCR_VISIBLE_DEVICES="",PYTHONNOUSERSITE="1",
             PYTHONDONTWRITEBYTECODE="1",PIP_CONFIG_FILE="/dev/null",NO_COLOR="1",TERM="dumb")
@@ -393,7 +410,7 @@ class Provider:
             "-c",constraints,"cocoindex-code[full] @ "+coco.as_uri(),cpu_requirement,"pip"],480)
         packages=read_json(report)["install"]
         require(0<len(packages)<=220,"provider package-count budget")
-        lines=[];identities=[]
+        lines=[];identities=[];core_seen=False
         for package_index,package in enumerate(packages):
             metadata=package["metadata"];name=metadata["name"].lower().replace("_","-")
             require(re.fullmatch(r"[a-z0-9][a-z0-9.-]*",name) and
@@ -406,6 +423,10 @@ class Provider:
                 path=coco
             else:
                 sha=self.package_digest(name,metadata["version"],info,package_index)
+                if name=="cocoindex":
+                    require(not core_seen,"duplicate CocoIndex core resolver identity")
+                    admit_provider_core(metadata["version"],sha)
+                    core_seen=True
                 if name=="torch":
                     require(metadata["version"]==torch and "/whl/cpu/" in url,"Torch is not CPU-only")
                 leaf=urllib.parse.unquote(urllib.parse.urlsplit(url).path).rsplit("/",1)[-1]
@@ -418,6 +439,7 @@ class Provider:
             self.wheel_admit(path)
             lines.append(name+" @ "+path.as_uri()+" --hash=sha256:"+sha)
             identities.append(dict(name=name,version=metadata["version"],sha256=sha,native_url=url))
+        require(core_seen,"CocoIndex core resolver identity absent")
         lock=self.root/"provider.lock"
         with lock.open("x",encoding="utf-8") as file:file.write("\n".join(lines)+"\n")
         self.pip(["install","--no-index","--no-deps","--require-hashes","-r",lock],480)
@@ -425,9 +447,11 @@ class Provider:
         data=self.run([self.python,"-c",
             "import importlib.metadata as m,json,os,torch; "
             "assert torch.version.cuda is None and torch.version.hip is None; "
+            f"assert m.version('cocoindex') == {CORE_VERSION!r}; "
             f"assert os.process_cpu_count() == len(os.sched_getaffinity(0)) == {self.cpu_count}; "
             "print(json.dumps({'torch':m.version('torch'),'cocoindex-code':m.version('cocoindex-code'),"
-            "'pip':m.version('pip'),'cpu_only':True,'python_cpus':os.process_cpu_count()}))"],60)
+            "'cocoindex':m.version('cocoindex'),'pip':m.version('pip'),'cpu_only':True,"
+            "'python_cpus':os.process_cpu_count()}))"],60)
         print(data.decode().strip(),flush=True)
         require(self.run([self.ccc,"version"],30).decode().strip()==VERSION,"CocoIndex executable version differs")
         save(self.root/"packages.json",identities)
@@ -544,7 +568,8 @@ class Provider:
             time.sleep(0.05)
         receipt=read_json(startup)
         require(receipt["pid"]==self.daemon_process.pid and receipt["threads"]==receipt["interop_threads"]==1 and
-            receipt["cpu_only"] is True and receipt["affinity"]==sorted(os.sched_getaffinity(0)),
+            receipt["cpu_only"] is True and receipt["affinity"]==sorted(os.sched_getaffinity(0)) and
+            receipt["requested_limits"]==PROVIDER_THREAD_ENV,
             "semantic daemon CPU startup receipt differs")
         self.daemon_receipts.append(dict(startup=startup.name,sha256=digest(startup.read_bytes()),pid=receipt["pid"]))
 

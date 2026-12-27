@@ -52,6 +52,7 @@ def run_daemon():
 """)
         provider.env=dict(os.environ,PYTHONPATH=str(fake),FAKE_STOP=str(root/"stop"),PYTHONDONTWRITEBYTECODE="1",
             COCOINDEX_CODE_DAEMON_SUPERVISED="1",COCOINDEX_CODE_RUNTIME_DIR=str(root/"runtime"))
+        provider.env.update(subject.PROVIDER_THREAD_ENV)
         return provider
 
     def test_owned_cpu_startup_and_confirmed_handoff(self):
@@ -62,6 +63,7 @@ def run_daemon():
             self.assertEqual(startup["pid"],process.pid)
             self.assertEqual((startup["threads"],startup["interop_threads"]),(1,1))
             self.assertEqual(startup["affinity"],sorted(os.sched_getaffinity(0)))
+            self.assertEqual(startup["requested_limits"],subject.PROVIDER_THREAD_ENV)
             def stop(*args):
                 (root/"stop").touch();return b"Daemon stopped.\n"
             provider.run=stop
@@ -102,6 +104,16 @@ def run_daemon():
             root=Path(raw);provider=self.fixture(root,wrong_threads=True)
             with self.assertRaisesRegex(RuntimeError,"exited before CPU admission"):provider.start_daemon()
             self.assertFalse((root/"daemon-startup-1.json").exists())
+            with self.assertRaisesRegex(RuntimeError,"did not exit cleanly"):provider.stop_daemon()
+            self.assertIsNone(provider.daemon_process)
+
+    def test_startup_refuses_wrong_requested_core_limit_before_daemon_import(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);provider=self.fixture(root)
+            provider.env["COCOINDEX_MAX_INFLIGHT_COMPONENTS"]="2"
+            with self.assertRaisesRegex(RuntimeError,"exited before CPU admission"):provider.start_daemon()
+            self.assertFalse((root/"daemon-startup-1.json").exists())
+            self.assertFalse((root/"runtime/daemon.pid").exists())
             with self.assertRaisesRegex(RuntimeError,"did not exit cleanly"):provider.stop_daemon()
             self.assertIsNone(provider.daemon_process)
 
@@ -185,7 +197,8 @@ with patch.object(subject.venv.EnvBuilder, 'create'):
     provider = subject.Provider(Path(sys.argv[1]), Path.cwd(), len(selected))
 child = '''import json, os
 names = ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
-         'NUMEXPR_NUM_THREADS', 'TOKIO_WORKER_THREADS', 'PYTHON_CPU_COUNT')
+         'NUMEXPR_NUM_THREADS', 'TOKIO_WORKER_THREADS', 'COCOINDEX_MAX_INFLIGHT_COMPONENTS',
+         'PYTHON_CPU_COUNT')
 print(json.dumps([sorted(os.sched_getaffinity(0)), [os.environ[name] for name in names]]))'''
 observed = subprocess.check_output([sys.executable, '-c', child], env=provider.env, timeout=5)
 print(json.dumps([selected, json.loads(observed)]))
@@ -194,7 +207,26 @@ print(json.dumps([selected, json.loads(observed)]))
             observed=subprocess.check_output([sys.executable,"-c",script,raw],env=env,
                 cwd=Path(subject.__file__).parent,timeout=10)
             expected=[min(os.sched_getaffinity(0))]
-            self.assertEqual(json.loads(observed),[expected,[expected,["1"]*6]])
+            self.assertEqual(json.loads(observed),[expected,[expected,["1"]*7]])
+
+    def test_two_cpu_profile_keeps_cpu_count_but_serializes_resource_intensive_components(self):
+        with tempfile.TemporaryDirectory() as raw,patch.object(subject.venv.EnvBuilder,"create"),\
+             patch.dict(os.environ,{"GITHUB_SHA":"1"*40}):
+            provider=subject.Provider(Path(raw),Path.cwd(),2)
+            self.assertEqual(provider.env["PYTHON_CPU_COUNT"],"2")
+            expected={name:"1" for name in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS",
+                "NUMEXPR_NUM_THREADS","TOKIO_WORKER_THREADS","COCOINDEX_MAX_INFLIGHT_COMPONENTS")}
+            self.assertEqual(subject.PROVIDER_THREAD_ENV,expected)
+            self.assertEqual({name:provider.env[name] for name in expected},expected)
+
+    def test_exact_core_profile_requires_observed_version_and_archive_digest(self):
+        version="1.4.1"
+        sha="cc76799313d2497cca2a653bbe40c8c1f2c024137f60f5ddabe751cab5c0faf3"
+        subject.admit_provider_core(version,sha)
+        for other_version,other_sha in (("1.4.0",sha),("1.4.2",sha),(version,"a"*64),(None,sha),(version,None)):
+            with self.subTest(version=other_version,sha=other_sha),\
+                 self.assertRaisesRegex(RuntimeError,"core exact concurrency profile differs"):
+                subject.admit_provider_core(other_version,other_sha)
 
     def test_resource_usage_preserves_available_kernel_counters(self):
         counters={"pids.events":"max 1\n","memory.peak":"1234\n","memory.events":"oom 0\n"}
