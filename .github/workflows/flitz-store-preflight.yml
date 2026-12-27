@@ -446,3 +446,591 @@ jobs:
           print("FLITZ_STORE_PREFLIGHT_HOSTED_R2 state=OBSERVED_SOURCE_ONLY tests=105 nativeCommands="+str(result["nativeCommands"])+
                 " graph=UNASSESSED scanner=NO package=NO upload=NO",flush=True)
           PY
+
+  commerce_cpu_stock_metadata_r1:
+    name: Observe fixed installed C++ engineering tool metadata (no tool execution)
+    if: >-
+      github.event.before == '933bd32b2e8d6676df665099c512df6d1fe5a5f9' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.created) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {}
+    env:
+      FLITZ_EXPECTED_BEFORE: '933bd32b2e8d6676df665099c512df6d1fe5a5f9'
+      FLITZ_PUSH_BEFORE: "${{ github.event.before }}"
+    steps:
+      - name: Observe fixed stock ELF and link-input role body metadata privately
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/nonexistent TMPDIR=/nonexistent \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_REF_TYPE="$GITHUB_REF_TYPE" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+            GITHUB_SERVER_URL="$GITHUB_SERVER_URL" GITHUB_SHA="$GITHUB_SHA" \
+            GITHUB_WORKFLOW_SHA="$GITHUB_WORKFLOW_SHA" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            GITHUB_ACTOR="$GITHUB_ACTOR" GITHUB_TRIGGERING_ACTOR="$GITHUB_TRIGGERING_ACTOR" \
+            RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" \
+            ImageVersion="$ImageVersion" FLITZ_EXPECTED_BEFORE="$FLITZ_EXPECTED_BEFORE" \
+            FLITZ_PUSH_BEFORE="$FLITZ_PUSH_BEFORE" /usr/bin/python3.12 -I -S -B -u - <<'PY'
+          # Original installed-only engineering tool metadata observer.
+          # No compiler, linker, loader, CMake, shell child, network, download or install.
+          # Nominal ELF closure is not actual dynamic loader or compile/link authority.
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import resource
+          import stat
+          import struct
+          import sys
+          import time
+
+          MIB = 1024 * 1024
+          FILE_CAP = 64 * MIB
+          TOTAL_CAP = 256 * MIB
+          BASE = Path("/usr/lib/x86_64-linux-gnu")
+          GCC = Path("/usr/lib/gcc/x86_64-linux-gnu/14")
+          GCC_EXEC = Path("/usr/libexec/gcc/x86_64-linux-gnu/14")
+          BIN = Path("/usr/bin")
+          PY = Path("/usr/bin/python3.12")
+          PY_PIN = (8020928, "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f")
+          STOCK_PATH = ["/usr/lib/python312.zip", "/usr/lib/python3.12", "/usr/lib/python3.12/lib-dynload"]
+          LOADER = "ld-linux-x86-64.so.2"
+          LIBRARIES = (
+              LOADER, "libc.so.6", "libm.so.6", "libmvec.so.1", "libstdc++.so.6", "libgcc_s.so.1",
+              "libgmp.so.10", "libmpc.so.3", "libmpfr.so.6", "libisl.so.23", "libz.so.1", "libzstd.so.1",
+              "libbfd-2.42-system.so", "libctf.so.0", "libctf-nobfd.so.0", "libsframe.so.1",
+              "libdl.so.2", "libpthread.so.0", "librt.so.1", "libresolv.so.2", "liblzma.so.5",
+              "libbz2.so.1.0", "libelf.so.1", "libdw.so.1", "libdebuginfod.so.1",
+          )
+          ROOTS = {
+              "CXX_DRIVER": (BIN / "x86_64-linux-gnu-g++-14", BIN / "g++-14"),
+              "CXX_FRONTEND": (GCC_EXEC / "cc1plus",),
+              "COLLECT2": (GCC_EXEC / "collect2",),
+              "AS": (BIN / "x86_64-linux-gnu-as", BIN / "as"),
+              "LD_BFD": (BIN / "x86_64-linux-gnu-ld.bfd", BIN / "x86_64-linux-gnu-ld", BIN / "ld.bfd", BIN / "ld"),
+          }
+          LINK_INPUTS = {
+              "LTO_PLUGIN": (GCC_EXEC / "liblto_plugin.so", GCC / "liblto_plugin.so"),
+              "SCRT1": (BASE / "Scrt1.o",),
+              "CRTI": (BASE / "crti.o",),
+              "CRTBEGIN_S": (GCC / "crtbeginS.o",),
+              "CRTEND_S": (GCC / "crtendS.o",),
+              "CRTN": (BASE / "crtn.o",),
+              "GCC_A": (GCC / "libgcc.a",),
+              "GCC_EH_A": (GCC / "libgcc_eh.a",),
+              "C_NONSHARED_A": (BASE / "libc_nonshared.a",),
+              "GCC_S_LINK": (GCC / "libgcc_s.so",),
+              "STDCXX_LINK": (GCC / "libstdc++.so",),
+              "C_LINK": (BASE / "libc.so",),
+              "M_LINK": (BASE / "libm.so",),
+          }
+          OPAQUE_ARCHIVES = {"GCC_A", "GCC_EH_A", "C_NONSHARED_A"}
+          RELOCATABLES = {"SCRT1", "CRTI", "CRTBEGIN_S", "CRTEND_S", "CRTN"}
+          DEV_FAMILIES = {"GCC_S_LINK": "libgcc_s.so", "STDCXX_LINK": "libstdc++.so",
+                          "C_LINK": "libc.so", "M_LINK": "libm.so"}
+          IDENT = re.compile(r"[A-Za-z0-9_.+-]{1,128}")
+          DEADLINE = 0.0
+          CHARGED = 0
+          KNOWN_CLOSES = 0
+          ROWS = []
+          OWNERS = {}
+          PHASE = "START"
+          ACTIVE_ROLE = "NONE"
+
+
+          class Hold(ValueError):
+              pass
+
+
+          def need(ok, reason):
+              if not ok:
+                  raise Hold(reason)
+
+
+          def deadline():
+              need(time.monotonic() <= DEADLINE, "DEADLINE")
+
+
+          def mark(st):
+              return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid, st.st_nlink,
+                      st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+          def protected_dir(path):
+              need(path.is_absolute() and path.resolve(strict=True) == path, "DIRECTORY_CANONICAL")
+              for p in (path, *path.parents):
+                  st = p.lstat()
+                  need(stat.S_ISDIR(st.st_mode) and st.st_uid == 0 and not st.st_mode & 0o022
+                       and not os.access(p, os.W_OK), "DIRECTORY_MODE")
+
+
+          def lib_path(path, family):
+              return (path.parent == BASE and re.fullmatch(re.escape(family) + r"(?:\.[0-9]{1,6}){0,4}", path.name)
+                      is not None)
+
+
+          def allowed(path, fixed, family):
+              return path in fixed or family is not None and lib_path(path, family)
+
+
+          def alias_chain(nominal, fixed, family=None):
+              seen = []
+              candidate = nominal
+              for _ in range(5):
+                  deadline()
+                  need(candidate.is_absolute() and allowed(candidate, fixed, family), "ALIAS_TARGET")
+                  protected_dir(candidate.parent)
+                  st = candidate.lstat()
+                  need(st.st_uid == 0 and candidate not in [p for p, _, _ in seen], "ALIAS_OWNER")
+                  if stat.S_ISLNK(st.st_mode):
+                      raw = os.readlink(candidate)
+                      need(1 <= len(raw) <= 512 and re.fullmatch(r"[A-Za-z0-9_.+/-]+", raw) is not None,
+                           "ALIAS_TEXT")
+                      seen.append((candidate, mark(st), raw))
+                      target = Path(raw)
+                      candidate = Path(os.path.normpath(str(target if target.is_absolute() else candidate.parent / target)))
+                  else:
+                      need(stat.S_ISREG(st.st_mode) and st.st_uid == 0 and not st.st_mode & 0o7022,
+                           "STOCK_FILE_MODE")
+                      need(not os.access(candidate, os.W_OK) and 1 <= st.st_nlink <= 256, "STOCK_FILE_WRITABLE")
+                      seen.append((candidate, mark(st), None))
+                      return candidate, tuple(seen)
+              raise Hold("ALIAS_DEPTH")
+
+
+          def aliases(nominals, fixed, family=None):
+              rows = [alias_chain(n, fixed, family) for n in nominals]
+              need(len(rows) >= 1 and len({p for p, _ in rows}) == 1, "ALIAS_RELATION")
+              return rows[0][0], tuple(rows)
+
+
+          def hash_fd(fd, extent):
+              digest = hashlib.sha256()
+              pos = 0
+              while pos < extent:
+                  deadline()
+                  block = os.pread(fd, min(MIB, extent - pos), pos)
+                  need(0 < len(block) <= extent - pos, "STOCK_READ")
+                  digest.update(block)
+                  pos += len(block)
+              need(os.pread(fd, 1, extent) == b"", "STOCK_EOF")
+              return digest.hexdigest()
+
+
+          def read_elf(read, extent, kind, expected_soname=None):
+              need(type(extent) is int and 64 <= extent <= FILE_CAP, "ELF_EXTENT")
+
+              def at(offset, n):
+                  need(type(offset) is int and type(n) is int and 0 <= offset <= extent
+                       and 0 <= n <= min(MIB, extent - offset), "ELF_GEOMETRY")
+                  body = read(offset, n)
+                  need(type(body) is bytes and len(body) == n, "ELF_READ")
+                  return body
+
+              ident, etype, machine, version, entry, phoff, shoff, flags, ehsize, phsize, phnum, shsize, shnum, _ = (
+                  struct.unpack("<16sHHIQQQIHHHHHH", at(0, 64)))
+              need(ident[:7] == b"\x7fELF\x02\x01\x01" and ident[7] in (0, 3) and ident[8:] == b"\0" * 8
+                   and machine == 62 and version == 1 and flags == 0 and ehsize == 64, "ELF_HEADER")
+              if kind == "REL":
+                  need(etype == 1 and entry == phoff == phnum == 0 and shsize == 64
+                       and 1 <= shnum <= 4096 and 64 <= shoff <= extent
+                       and shnum * shsize <= extent - shoff, "ELF_REL")
+                  return {"elfType": "REL", "sectionHeaders": shnum, "needed": []}
+              need(kind in ("ROOT", "LIB", "PLUGIN") and etype in (2, 3)
+                   and (kind == "ROOT" or etype == 3)
+                   and phsize == 56 and 1 <= phnum <= 128 and phoff >= 64, "ELF_TYPE")
+              loads, interps, dynamics = [], [], []
+              for typ, fl, off, va, _, filesz, memsz, align in struct.iter_unpack("<IIQQQQQQ", at(phoff, phnum * phsize)):
+                  need(off <= extent and filesz <= extent - off and filesz <= memsz
+                       and memsz <= (1 << 64) - va
+                       and (align in (0, 1) or align & (align - 1) == 0), "ELF_SEGMENT")
+                  if typ == 1:
+                      need(align in (0, 1) or va % align == off % align, "ELF_ALIGNMENT")
+                      loads.append((off, va, filesz, memsz, fl))
+                  elif typ == 3:
+                      interps.append((off, va, filesz))
+                  elif typ == 2:
+                      dynamics.append((off, va, filesz))
+              need(loads and len(dynamics) == 1, "ELF_DYNAMIC")
+              if kind == "ROOT":
+                  need(len(interps) == 1 and entry != 0, "ELF_INTERPRETER")
+              elif expected_soname == "libc.so.6":
+                  need(len(interps) <= 1, "ELF_INTERPRETER")
+              else:
+                  need(not interps, "ELF_INTERPRETER")
+              if entry:
+                  need(sum(bool(fl & 1) and va <= entry < va + memsz for _, va, _, memsz, fl in loads) == 1,
+                       "ELF_ENTRY")
+
+              def file_offset(va, n):
+                  matches = [off + va - base for off, base, size, _, _ in loads
+                             if base <= va and va - base <= size and n <= size - (va - base)]
+                  need(len(matches) == 1, "ELF_VA")
+                  return matches[0]
+
+              interp = "NONE"
+              if interps:
+                  off, va, n = interps[0]
+                  need(2 <= n <= 256 and file_offset(va, n) == off, "ELF_INTERP_GEOMETRY")
+                  need(at(off, n) in (b"/lib64/ld-linux-x86-64.so.2\0",
+                                      b"/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\0",
+                                      b"/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\0"), "ELF_INTERP_NAME")
+                  interp = "GLIBC_X64_STANDARD"
+              off, va, n = dynamics[0]
+              need(16 <= n <= 65536 and n % 16 == 0 and file_offset(va, n) == off, "ELF_DYNAMIC_GEOMETRY")
+              entries = list(struct.iter_unpack("<qQ", at(off, n)))
+              end = next((i for i, (tag, _) in enumerate(entries) if tag == 0), -1)
+              need(0 <= end < len(entries) and all(row == (0, 0) for row in entries[end:]), "ELF_DYNAMIC_END")
+              entries = entries[:end]
+              need(not any(tag in (15, 16, 22, 29, 0x6ffffefb, 0x6ffffefc, 0x7ffffffd, 0x7fffffff)
+                           or tag == 0x6ffffffb and val & 0x800 or tag == 30 and val & 4
+                           for tag, val in entries), "ELF_DYNAMIC_OVERRIDE")
+              addresses = [val for tag, val in entries if tag == 5]
+              sizes = [val for tag, val in entries if tag == 10]
+              needed = [val for tag, val in entries if tag == 1]
+              sons = [val for tag, val in entries if tag == 14]
+              need(len(addresses) == len(sizes) == 1 and 1 <= sizes[0] <= MIB
+                   and (1 if kind == "ROOT" else 0) <= len(needed) <= 24
+                   and len(needed) == len(set(needed)), "ELF_DYNAMIC_ROSTER")
+              need(len(sons) == (1 if kind == "LIB" else 0) or kind == "PLUGIN" and len(sons) == 1,
+                   "ELF_SONAME_COUNT")
+              strings = at(file_offset(addresses[0], sizes[0]), sizes[0])
+              need(strings[:1] == strings[-1:] == b"\0", "ELF_STRING_TABLE")
+
+              def token(offset):
+                  need(0 < offset < len(strings), "ELF_STRING_OFFSET")
+                  stop = strings.find(b"\0", offset, min(offset + 129, len(strings)))
+                  need(offset < stop and strings[offset:stop].isascii(), "ELF_STRING_END")
+                  name = strings[offset:stop].decode("ascii")
+                  need((IDENT.fullmatch(name) is not None and re.fullmatch(r"lib[A-Za-z0-9_.+-]+\.so(?:\.[A-Za-z0-9_.+-]+)?", name)
+                        is not None) or name == LOADER, "ELF_LIBRARY_TOKEN")
+                  return name
+
+              deps = [token(v) for v in needed]
+              need(len(deps) == len(set(deps)), "ELF_NEEDED_DUPLICATE")
+              soname = token(sons[0]) if sons else None
+              if kind == "LIB":
+                  need(soname == expected_soname, "ELF_SONAME")
+              if kind == "PLUGIN":
+                  need(soname is None or soname == "liblto_plugin.so", "ELF_SONAME")
+              return {"elfType": "DYN" if etype == 3 else "EXEC", "programHeaders": phnum,
+                      "loadSegments": len(loads), "interpreter": interp, "soname": soname, "needed": deps}
+
+
+          def snapshot(role, nominals, fixed, family=None, kind="OPAQUE", soname=None):
+              global CHARGED, KNOWN_CLOSES, ACTIVE_ROLE
+              ACTIVE_ROLE = role
+              path, chains = aliases(nominals, fixed, family)
+              st = path.lstat()
+              extent = st.st_size
+              need(0 < extent <= FILE_CAP and CHARGED <= TOTAL_CAP - extent, "STOCK_EXTENT")
+              if kind == "ROOT":
+                  need(bool(st.st_mode & 0o111) and os.access(path, os.X_OK), "STOCK_EXEC_MODE")
+              CHARGED += extent
+              before = mark(st)
+              need(aliases(nominals, fixed, family) == (path, chains), "ALIAS_CHANGED")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+              try:
+                  need(mark(os.fstat(fd)) == before == mark(path.lstat()), "STOCK_MARK")
+                  first = hash_fd(fd, extent)
+                  read = lambda off, n: os.pread(fd, n, off)
+                  detail = {"needed": []}
+                  if kind in ("ROOT", "LIB", "PLUGIN", "REL"):
+                      detail = read_elf(read, extent, kind, soname)
+                  elif kind == "ARCHIVE":
+                      need(read(0, 8) == b"!<arch>\n", "LINK_ARCHIVE")
+                      detail["linkInput"] = "AR_OPAQUE"
+                  elif kind == "DEV":
+                      initial = read(0, min(64, extent))
+                      if initial.startswith(b"\x7fELF"):
+                          soname = path.name if path.name in LIBRARIES else None
+                          # A versioned canonical body may have a shorter declared SONAME.
+                          if family == "libgcc_s.so":
+                              soname = "libgcc_s.so.1"
+                          elif family == "libstdc++.so":
+                              soname = "libstdc++.so.6"
+                          elif family == "libc.so":
+                              soname = "libc.so.6"
+                          elif family == "libm.so":
+                              soname = "libm.so.6"
+                          need(soname in LIBRARIES, "LINK_ELF_FAMILY")
+                          detail = read_elf(read, extent, "LIB", soname)
+                          detail["linkInput"] = "DYNAMIC_ELF"
+                      else:
+                          need(extent <= 65536, "LINK_SCRIPT_EXTENT")
+                          body = read(0, extent)
+                          need(len(body) == extent and body.isascii() and b"\0" not in body
+                               and (b"GROUP" in body or b"INPUT" in body), "LINK_SCRIPT_FORM")
+                          detail["linkInput"] = "SCRIPT_OPAQUE"
+                  need(hash_fd(fd, extent) == first and mark(os.fstat(fd)) == before == mark(path.lstat())
+                       and aliases(nominals, fixed, family) == (path, chains), "STOCK_REPEAT")
+              finally:
+                  # Exactly one close, even on malformed geometry. An exception stops all
+                  # successor reads; no retry or terminal metadata assertion follows.
+                  os.close(fd)
+                  KNOWN_CLOSES += 1
+              need(aliases(nominals, fixed, family) == (path, chains) and mark(path.lstat()) == before,
+                   "STOCK_POST_CLOSE")
+              need(role not in OWNERS, "DUPLICATE_ROLE")
+              OWNERS[role] = (nominals, fixed, family, path, chains, before)
+              return {"role": role, "bytes": extent, "sha256": first, "mode": stat.S_IMODE(st.st_mode),
+                      "links": st.st_nlink, "canonical": str(path),
+                      "aliasCount": len(nominals), "knownClose": True, **detail}
+
+
+          def loader_alias_marks(nominal):
+              # Only the two exact documented merged-/usr loader aliases. Inspect the
+              # root-owned directory and leaf links before resolving, never open a body
+              # through an alias, and repeat their same marks at final custody.
+              need(nominal == BASE / LOADER, "LOADER_ALIAS_NOMINAL")
+              protected_dir(BASE)
+              rows = []
+              for alias_root, target_root, relative in (
+                      (Path("/lib"), Path("/usr/lib"), Path("x86_64-linux-gnu") / LOADER),
+                      (Path("/lib64"), Path("/usr/lib64"), Path(LOADER))):
+                  protected_dir(Path("/"))
+                  st = alias_root.lstat()
+                  need(stat.S_ISLNK(st.st_mode) and st.st_uid == 0, "LOADER_ALIAS_ROOT")
+                  target = os.readlink(alias_root)
+                  need(target in (str(target_root), str(target_root).lstrip("/"))
+                       and alias_root.resolve(strict=True) == target_root, "LOADER_ALIAS_ROOT")
+                  protected_dir(target_root)
+                  actual_leaf = target_root / relative
+                  protected_dir(actual_leaf.parent)
+                  leaf = actual_leaf.lstat()
+                  need(leaf.st_uid == 0, "LOADER_ALIAS_LEAF")
+                  link = None
+                  if stat.S_ISLNK(leaf.st_mode):
+                      link = os.readlink(actual_leaf)
+                      need(1 <= len(link) <= 256 and re.fullmatch(r"[A-Za-z0-9_./-]+", link) is not None,
+                           "LOADER_ALIAS_LEAF")
+                      target_path = Path(link)
+                      normalized = Path(os.path.normpath(str(target_path if target_path.is_absolute()
+                                                             else actual_leaf.parent / target_path)))
+                      need(normalized in (nominal, Path("/lib/x86_64-linux-gnu") / LOADER),
+                           "LOADER_ALIAS_LEAF")
+                  else:
+                      need(stat.S_ISREG(leaf.st_mode) and actual_leaf == nominal, "LOADER_ALIAS_LEAF")
+                  lexical = alias_root / relative
+                  need(lexical.resolve(strict=True) == nominal and actual_leaf.resolve(strict=True) == nominal
+                       and mark(lexical.stat()) == mark(nominal.lstat()), "LOADER_ALIAS_RELATION")
+                  rows.append((alias_root, mark(st), target, mark(target_root.lstat()),
+                               actual_leaf, mark(leaf), link, mark(nominal.lstat())))
+              return tuple(rows)
+
+
+          def metadata():
+              global PHASE
+              PHASE = "PYTHON_BODY"
+              py = snapshot("PYTHON", (PY,), (PY,))
+              need((py["bytes"], py["sha256"]) == PY_PIN, "PYTHON_PIN")
+              ROWS.append(py)
+              PHASE = "PRELOAD"
+              protected_dir(Path("/etc"))
+              try:
+                  Path("/etc/ld.so.preload").lstat()
+              except FileNotFoundError:
+                  pass
+              else:
+                  raise Hold("LOADER_PRELOAD_PRESENT")
+              PHASE = "ROOTS"
+              for role, names in ROOTS.items():
+                  ROWS.append(snapshot(role, names, names, kind="ROOT"))
+              PHASE = "LINK_INPUTS"
+              for role, names in LINK_INPUTS.items():
+                  family = DEV_FAMILIES.get(role)
+                  kind = ("PLUGIN" if role == "LTO_PLUGIN" else "REL" if role in RELOCATABLES else
+                          "ARCHIVE" if role in OPAQUE_ARCHIVES else "DEV")
+                  ROWS.append(snapshot(role, names, names, family, kind))
+              PHASE = "LIBRARIES"
+              queued = {LOADER, "libc.so.6", "libm.so.6", "libstdc++.so.6", "libgcc_s.so.1"}
+              queued.update(name for row in ROWS for name in row.get("needed", ()))
+              done = set()
+              while queued - done:
+                  name = min(queued - done)
+                  need(name in LIBRARIES, "UNREVIEWED_NEEDED")
+                  nominal = BASE / name
+                  row = snapshot("LIB:" + name, (nominal,), (nominal,), name, "LIB", name)
+                  ROWS.append(row)
+                  done.add(name)
+                  queued.update(row["needed"])
+              PHASE = "LOADER_ALIAS"
+              loader = next(row for row in ROWS if row["role"] == "LIB:" + LOADER)
+              nominal = Path(loader["canonical"])
+              loader_aliases = loader_alias_marks(nominal)
+              need(mark(nominal.lstat()) == OWNERS["LIB:" + LOADER][-1], "LOADER_ALIAS")
+              PHASE = "FINAL_NAMES"
+              for nominals, fixed, family, path, chains, before in OWNERS.values():
+                  need(aliases(nominals, fixed, family) == (path, chains) and mark(path.lstat()) == before,
+                       "FINAL_NAME_CHANGED")
+              need(loader_alias_marks(nominal) == loader_aliases, "LOADER_ALIAS_FINAL")
+              need(len(ROWS) == len(OWNERS) == KNOWN_CLOSES <= 1 + len(ROOTS) + len(LINK_INPUTS) + len(LIBRARIES),
+                   "METADATA_OWNER_COUNT")
+              PHASE = "DONE"
+
+
+          def parser_kat():
+              # Minimal independent synthetic bytes; no file, process or stock access.
+              def fixture(shared=False):
+                  data = bytearray(512)
+                  ident = b"\x7fELF\x02\x01\x01" + b"\0" * 9
+                  phnum = 2 if shared else 3
+                  struct.pack_into("<16sHHIQQQIHHHHHH", data, 0, ident, 3, 62, 1, 0 if shared else 0x1040,
+                                   64, 0, 0, 64, 56, phnum, 0, 0, 0)
+                  struct.pack_into("<IIQQQQQQ", data, 64, 1, 5, 0, 0x1000, 0, 512, 512, 1)
+                  strings = b"\0libc.so.6\0libm.so.6\0"
+                  tags = [(5, 0x1000 + 400), (10, len(strings)), (1, 1)]
+                  if shared:
+                      tags.append((14, 11))
+                  tags.append((0, 0))
+                  length = len(tags) * 16
+                  struct.pack_into("<IIQQQQQQ", data, 120, 2, 4, 288, 0x1000 + 288, 0, length, length, 8)
+                  if not shared:
+                      interp = b"/lib64/ld-linux-x86-64.so.2\0"
+                      struct.pack_into("<IIQQQQQQ", data, 176, 3, 4, 240, 0x1000 + 240, 0, len(interp), len(interp), 1)
+                      data[240:240 + len(interp)] = interp
+                  for i, tag in enumerate(tags):
+                      struct.pack_into("<qQ", data, 288 + 16*i, *tag)
+                  data[400:400 + len(strings)] = strings
+                  return data
+
+              def parse(data, shared=False, expected=None):
+                  return read_elf(lambda off, n: bytes(data[off:off+n]), len(data),
+                                  "LIB" if shared else "ROOT", expected)
+
+              root = fixture()
+              lib = fixture(True)
+              need(parse(root)["needed"] == ["libc.so.6"] and parse(lib, True, "libm.so.6")["soname"] == "libm.so.6",
+                   "KAT_POSITIVE")
+              mutations = (
+                  (18, b"\0\0", "ELF_HEADER"),
+                  (16, b"\1\0", "ELF_TYPE"),
+                  (136, struct.pack("<Q", 0x2000), "ELF_VA"),
+                  (240, b"X", "ELF_INTERP_NAME"),
+                  (288, struct.pack("<q", 29), "ELF_DYNAMIC_OVERRIDE"),
+                  (312, struct.pack("<Q", 0), "ELF_DYNAMIC_ROSTER"),
+                  (328, struct.pack("<Q", 500), "ELF_STRING_OFFSET"),
+                  (401, b"/", "ELF_LIBRARY_TOKEN"),
+                  (336, struct.pack("<qQ", 1, 1), "ELF_DYNAMIC_END"),
+                  (400, b"X", "ELF_STRING_TABLE"),
+              )
+              for offset, raw, expected in mutations:
+                  copy = bytearray(root)
+                  copy[offset:offset+len(raw)] = raw
+                  try:
+                      parse(copy)
+                  except Hold as exc:
+                      need(str(exc) == expected, "KAT_REASON")
+                  else:
+                      raise Hold("KAT_UNEXPECTED")
+              try:
+                  parse(lib, True, "libc.so.6")
+              except Hold as exc:
+                  need(str(exc) == "ELF_SONAME", "KAT_REASON")
+              else:
+                  raise Hold("KAT_UNEXPECTED")
+              # Duplicate named needed token in two different slots, with terminal row.
+              dup = bytearray(lib)
+              struct.pack_into("<qQ", dup, 336, 1, 1)
+              try:
+                  parse(dup, True, "libm.so.6")
+              except Hold as exc:
+                  need(str(exc) == "ELF_DYNAMIC_ROSTER", "KAT_REASON")
+              else:
+                  raise Hold("KAT_UNEXPECTED")
+              return {"positive": 2, "refused": 12}
+
+
+          def env_gate():
+              need(sys.implementation.name == "cpython" and sys.version_info[:3] == (3, 12, 3)
+                   and sys.executable == str(PY) and Path("/proc/self/exe").resolve(strict=True) == PY
+                   and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+                   and sys.path == STOCK_PATH and os.getuid() == os.geteuid() > 0
+                   and os.getgid() == os.getegid() > 0, "PYTHON_RUNTIME")
+              repo = os.environ.get("GITHUB_REPOSITORY", "")
+              need(repo in ("strmt7/FlitzZip", "strmt7/FlitzFS", "strmt7/FlitzRAM"), "REPOSITORY")
+              width = 64 if repo.endswith("RAM") else 40
+              fixed = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                       "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64", "ImageVersion": "20261129.29.1",
+                       "GITHUB_REPOSITORY_OWNER": "strmt7", "GITHUB_REF": "refs/heads/main",
+                       "GITHUB_REF_TYPE": "branch", "GITHUB_SERVER_URL": "https://github.com",
+                       "GITHUB_EVENT_NAME": "push", "GITHUB_RUN_ATTEMPT": "1",
+                       "GITHUB_ACTOR": "strmt7", "GITHUB_TRIGGERING_ACTOR": "strmt7",
+                       "GITHUB_WORKFLOW_REF": repo + "/.github/workflows/flitz-store-preflight.yml@refs/heads/main"}
+              need(all(os.environ.get(k) == v for k, v in fixed.items()), "RUNNER_EVENT")
+              head = os.environ.get("GITHUB_SHA", "")
+              before = os.environ.get("FLITZ_EXPECTED_BEFORE", "")
+              need(re.fullmatch(r"[0-9a-f]{%d}" % width, head) is not None and head != "0"*width
+                   and os.environ.get("GITHUB_WORKFLOW_SHA") == head
+                   and re.fullmatch(r"[0-9a-f]{%d}" % width, before) is not None and before != "0"*width
+                   and os.environ.get("FLITZ_PUSH_BEFORE") == before and before != head
+                   and re.fullmatch(r"[1-9][0-9]{0,31}", os.environ.get("GITHUB_RUN_ID", "")) is not None,
+                   "RUNNER_WORKFLOW")
+
+
+          def audit(event, _):
+              if event.startswith(("subprocess.", "socket.", "os.exec", "os.spawn", "os.posix_spawn", "ctypes.")) or event in (
+                      "os.system", "os.fork", "os.forkpty", "os.chdir", "os.remove", "os.rename", "os.mkdir"):
+                  raise Hold("FORBIDDEN_ACTION")
+
+
+          def main():
+              global DEADLINE
+              DEADLINE = time.monotonic() + 90
+              resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+              resource.setrlimit(resource.RLIMIT_AS, (512*MIB, 512*MIB))
+              sys.addaudithook(audit)
+              env_gate()
+              controls = parser_kat()
+              try:
+                  metadata()
+              except Hold as exc:
+                  # All exception labels are from closed original assertions. No
+                  # exception body, private path, raw ELF bytes, environment or token.
+                  reason = str(exc)
+                  need(re.fullmatch(r"[A-Z_]{1,40}", reason) is not None, "UNKNOWN_REASON")
+                  print(json.dumps({"state": "HOLD_METADATA", "phase": PHASE, "reason": reason,
+                                    "activeRole": ACTIVE_ROLE, "parserControls": controls, "knownCloses": KNOWN_CLOSES, "rows": ROWS,
+                                    "compilerExecuted": False, "loaderExecuted": False, "candidateExecuted": False},
+                                   sort_keys=True, separators=(",", ":")), flush=True)
+                  return 78
+              except (OSError, UnicodeError, struct.error):
+                  print(json.dumps({"state": "HOLD_METADATA", "phase": PHASE, "reason": "STOCK_PATH_OR_FORMAT",
+                                    "activeRole": ACTIVE_ROLE, "parserControls": controls, "knownCloses": KNOWN_CLOSES, "rows": ROWS,
+                                    "compilerExecuted": False, "loaderExecuted": False, "candidateExecuted": False},
+                                   sort_keys=True, separators=(",", ":")), flush=True)
+                  return 78
+              # Even all expected nominal metadata do not authorize any actual tool.
+              print(json.dumps({"state": "OBSERVED_NOMINAL_METADATA_ONLY", "phase": PHASE,
+                                "chargedBytes": CHARGED, "parserControls": controls, "knownCloses": KNOWN_CLOSES, "rows": ROWS,
+                                "compilerExecuted": False, "loaderExecuted": False, "candidateExecuted": False,
+                                "compilerVersionActual": "UNASSESSED", "loaderResolution": "UNASSESSED",
+                                "linkInputsUsed": "UNASSESSED", "cmakeExecuted": False, "redistribution": "UNASSESSED"},
+                               sort_keys=True, separators=(",", ":")), flush=True)
+              return 0
+
+
+          if __name__ == "__main__":
+              try:
+                  raise SystemExit(main())
+              except (Hold, OSError, UnicodeError, struct.error, ValueError, RuntimeError):
+                  print("FLITZ_COMMERCE_CPU_STOCK_R1 state=HOLD_METADATA phase=START compiler=NO loader=NO candidate=NO",
+                        flush=True)
+                  raise SystemExit(78) from None
+          PY
