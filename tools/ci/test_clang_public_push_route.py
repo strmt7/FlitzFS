@@ -204,9 +204,30 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_history_v1(self):
+    def historical_combined_v22(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        material_paths = {path for path, _ in (*M.CLEAN_COLD_REOPEN_ADDITIONS, *M.CLEAN_COLD_TICKET_ADDITIONS)}
+        self.assertEqual(material_paths, {"src/clean_cold_reopen.hpp", "src/clean_cold_ticket.hpp",
+                                         "src/clean_logical_digest.hpp", "tests/test_clean_cold_reopen.cpp",
+                                         "tests/test_clean_cold_ticket.cpp"})
+        for key in ("material", "conventional"):
+            static[key] = [row for row in static[key] if row[0] not in material_paths]
+        for key in ("clean_cold_reopen_additions", "clean_cold_ticket_additions"):
+            del static["configuration"][key]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v22"
+        paths = material_paths | {".github/workflows/p0-cfapi-standalone-native-transport.yml"}
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322",
+            "current_shape_sha256": "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6",
+            "added": ["src/clean_cfapi_range_plan.hpp","src/clean_generation_recovery.hpp","tests/test_clean_cfapi_range_plan.cpp","tests/test_clean_generation_recovery.cpp"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_history_v1(self):
+        doc, static = self.historical_combined_v22()
         paths = {path for path, _ in (*M.CLEAN_RECOVERY_ADDITIONS, *M.CLEAN_CFAPI_RANGE_ADDITIONS)}
         self.assertEqual(paths, {"src/clean_cfapi_range_plan.hpp", "src/clean_generation_recovery.hpp", "tests/test_clean_cfapi_range_plan.cpp", "tests/test_clean_generation_recovery.cpp"})
         for key in ("material", "conventional"):
@@ -957,12 +978,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2084)
-        self.assertEqual(len(static["material"]), 539)
+        self.assertEqual(len(rows), 2090)
+        self.assertEqual(len(static["material"]), 544)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1318)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1319)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -2112,16 +2133,20 @@ class RouteTests(unittest.TestCase):
     def test_exact_combined_recovery_range_material_transition(self):
         prior_doc, prior_static = self.historical_history_v1()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_combined_v22()
+        base = leaves_for(doc, static)
         paths = sorted(path for path, _ in (*M.CLEAN_RECOVERY_ADDITIONS, *M.CLEAN_CFAPI_RANGE_ADDITIONS))
         self.assertEqual(len(paths), 4)
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", "README.md",
-                                      "tools/ci/clang_fs_l0_material_enrollment.json", "tests/clean_generation/CMakeLists.txt")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for changed in (self.policy_role, "LICENSING.md", "README.md",
+                        "tools/ci/clang_fs_l0_material_enrollment.json", "tests/clean_generation/CMakeLists.txt"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 9, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
         roles = {name: role for name, _, role in self.doc["rows"]}
@@ -2130,9 +2155,41 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, "MATERIAL"]])
             incomplete = dict(current)
             del incomplete[path]
-            self.rejected("route-shape", lambda: self.classify(incomplete, before))
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
         extra = dict(current)
         extra["src/foreign_clean_recovery.cpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static)))
+
+    def test_exact_paired_cold_ticket_and_dedicated_workflow_transition(self):
+        prior_doc, prior_static = self.historical_combined_v22()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in (*M.CLEAN_COLD_REOPEN_ADDITIONS, *M.CLEAN_COLD_TICKET_ADDITIONS)}
+        workflow = ".github/workflows/p0-cfapi-standalone-native-transport.yml"
+        paths = sorted(material | {workflow})
+        self.assertEqual(len(material), 5)
+        self.assertEqual(len(paths), 6)
+        self.assertEqual(self.doc["transition"]["added"], paths)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "f232c4da92d1da5a63412b11d9712be1f1fddb6a79905644cb2d999df2d08de0")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", "README.md",
+                                      "tools/ci/clang_fs_l0_material_enrollment.json",
+                                      "tests/clean_generation/CMakeLists.txt",
+                                      ".github/workflows/p0-cfapi-local-compressed-read.yml")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 12, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        roles = {name: role for name, _, role in self.doc["rows"]}
+        for path in paths:
+            expected = "OTHER_SELECTED" if path == workflow else "MATERIAL"
+            self.assertEqual(roles[path], expected)
+            self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, expected]])
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before))
+        extra = dict(current)
+        extra[".github/workflows/foreign_transport.yml"] = ("100644", "blob", M.native("blob", b"unapproved"))
         self.rejected("route-shape", lambda: self.classify(extra, before))
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):

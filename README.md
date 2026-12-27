@@ -152,7 +152,7 @@ unchanged.
 ## Isolated original-generation backing research
 
 The separately configured [clean-generation research project](tests/clean_generation/CMakeLists.txt)
-builds only two newly authored CPU test executables and their original headers.
+defines six isolated newly authored CPU test executables and their original headers.
 It does not configure or link the historical FlitzFS core or any optional
 compression supplier. It does not activate a production format or mount provider.
 
@@ -217,3 +217,39 @@ The 135,173-byte fixture includes cross-record alignment and a 4,101-byte
 final transfer. These are portable geometry checks, not native callback,
 placeholder hydration, writeback, durability, independent-volume or Store
 qualification. Existing legacy and root build targets remain unchanged.
+
+
+### Isolated cold reopen and authority-ticket controls
+
+The fifth standalone research test checks read-only selection from independently
+expected vault and file identities, exact current cold evidence and externally
+authorized generation anchors. It does not reconstruct prior writer-flush or
+writer-close evidence from a cold read. A known absent next commit can select the
+verified prior generation while retaining bounded unselected orphan bodies. A
+visible malformed or unauthorized next commit, or an externally required but
+missing next commit, holds without selecting a current generation. A selected
+private compressed Reader is moved out only once and holds no complete raw
+plaintext image.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact isolated source:
+three complete 192-byte commit vectors, 11 logical-stream digest vectors and
+11 stream refusals, eight selected reads (six prior, two next), 150 holds with
+no selected Reader, 21 bounded fragments and 946,211 compared logical bytes,
+seven cross-record checks and one exact empty generation.
+
+The sixth standalone research test checks a fixed 1,024-byte synthetic
+authority-ticket wire for five independently named cold-reopen fixtures. It
+binds the external expected ticket digest and directory identities, an exact
+24-present/6-absent role mask, 31 distinct identities and both authorized commit
+digests. The fixture decision labels do not authorize actual cold data. Direct
+strict C++20 and ASan/UBSan tests passed with 129 ticket refusals, four selected
+cold-reopen relations, three holds, 12 fragments, 540,692 compared logical
+bytes and 132 total refusals. The ticket is not a product authentication or
+identity-enrollment mechanism.
+
+These are isolated portable source and synthetic custody-relation proofs.
+They do not establish native directory/file custody, actual process restart,
+physical power-loss recovery, a driver or mount, an independent local volume,
+normal-user/retail operation, commercial title, packaging, signing, Store
+approval, submission or release authority. The historical filesystem core,
+root configuration and legacy recovery formats remain unchanged.

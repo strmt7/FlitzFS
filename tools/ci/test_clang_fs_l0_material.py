@@ -220,6 +220,17 @@ _SCHEMA_EXPECTATIONS = (
         "h10_stage_c4e_b1_additions", "cfapi_p1_additions",
         "clean_generation_additions", "clean_recovery_additions", "clean_cfapi_range_additions",
     )),
+    ("flitz-fs-clang-l0-material-enrollment-v23", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+        "h10_stage_c4e_b1_additions", "cfapi_p1_additions",
+        "clean_generation_additions", "clean_recovery_additions", "clean_cfapi_range_additions",
+        "clean_cold_reopen_additions", "clean_cold_ticket_additions",
+    )),
 )
 _SCHEMA_PIN_NAMES = frozenset(("reference_sha256", "options_sha256", "selection_sha256"))
 _SCHEMA_AUTHORITY_ERRORS = {
@@ -244,6 +255,8 @@ _SCHEMA_AUTHORITY_ERRORS = {
     "clean_generation_additions": "static clean generation addition",
     "clean_recovery_additions": "static clean recovery addition",
     "clean_cfapi_range_additions": "static clean Cloud Files range addition",
+    "clean_cold_reopen_additions": "static clean cold reopen addition",
+    "clean_cold_ticket_additions": "static clean cold ticket addition",
 }
 
 
@@ -304,7 +317,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v23", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v24", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -316,7 +329,10 @@ def closed_schema_refusals(latest, fixtures):
                        "flitz-fs-clang-l0-material-enrollment-v022",
                        "flitz-fs-clang-l0-material-enrollment-v22.0", "FLITZ-fs-clang-l0-material-enrollment-v22",
                        " flitz-fs-clang-l0-material-enrollment-v22", "flitz-fs-clang-l0-material-enrollment-v22 ",
-                       "", None, True, 19, 20, 21, 22, [], {})
+                       "flitz-fs-clang-l0-material-enrollment-v023",
+                       "flitz-fs-clang-l0-material-enrollment-v23.0", "FLITZ-fs-clang-l0-material-enrollment-v23",
+                       " flitz-fs-clang-l0-material-enrollment-v23", "flitz-fs-clang-l0-material-enrollment-v23 ",
+                       "", None, True, 19, 20, 21, 22, 23, [], {})
     for i, bad in enumerate(invalid_schemas):
         invalid = copy.deepcopy(latest)
         invalid["schema"] = bad
@@ -354,8 +370,18 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def historical_v21(self):
+    def historical_v22(self):
         prior = json.loads(REAL_STATIC)
+        paths = {path for path, _ in M.CLEAN_COLD_REOPEN_ADDITIONS + M.CLEAN_COLD_TICKET_ADDITIONS}
+        prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v22"
+        del prior["configuration"]["clean_cold_reopen_additions"]
+        del prior["configuration"]["clean_cold_ticket_additions"]
+        for role in ("material", "conventional"):
+            prior[role] = [row for row in prior[role] if row[0] not in paths]
+        return prior
+
+    def historical_v21(self):
+        prior = self.historical_v22()
         paths = {path for path, _ in M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS}
         prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v21"
         del prior["configuration"]["clean_recovery_additions"]
@@ -527,14 +553,14 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 539)
-        self.assertEqual(doc["counts"]["sourceRoles"], 507)
-        self.assertEqual(doc["counts"]["potentialTU"], 263)
-        self.assertEqual(doc["counts"]["headers"], 244)
+        self.assertEqual(doc["counts"]["material"], 544)
+        self.assertEqual(doc["counts"]["sourceRoles"], 512)
+        self.assertEqual(doc["counts"]["potentialTU"], 265)
+        self.assertEqual(doc["counts"]["headers"], 247)
         self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
         self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
-        self.assertEqual(doc["counts"]["notConfiguredTU"], 105)
+        self.assertEqual(doc["counts"]["notConfiguredTU"], 107)
         self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
         self.assertEqual(doc["counts"]["stagedCmake"], 18)
         self.assertEqual(doc["c1Commit"], args[0]["c1Commit"])
@@ -551,7 +577,8 @@ class MaterialTests(unittest.TestCase):
                          {row[1] for row in doc["configured"]})
         for path, kind in (M.H10_STAGE_C4B_ADDITIONS + M.H10_STAGE_C4D_ADDITIONS
                            + M.H10_STAGE_C4E_A1_ADDITIONS + M.H10_STAGE_C4E_B1_ADDITIONS + M.CFAPI_P1_ADDITIONS
-                           + M.CLEAN_GENERATION_ADDITIONS + M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS):
+                           + M.CLEAN_GENERATION_ADDITIONS + M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS
+                           + M.CLEAN_COLD_REOPEN_ADDITIONS + M.CLEAN_COLD_TICKET_ADDITIONS):
             if kind == "potential-TU":
                 self.assertNotIn(path, {row[1] for row in doc["configured"]})
         for path, kind in (M.STANDALONE_ADDITIONS + M.AEAD_STRUCTURAL_ADDITIONS
@@ -560,9 +587,18 @@ class MaterialTests(unittest.TestCase):
                            + M.H10_STAGE_C2_ADDITIONS + M.H10_STAGE_C3_ADDITIONS
                            + M.H10_STAGE_C4B_ADDITIONS + M.H10_STAGE_C4C_ADDITIONS + M.H10_STAGE_C4D_ADDITIONS
                            + M.H10_STAGE_C4E_A1_ADDITIONS + M.H10_STAGE_C4E_B1_ADDITIONS + M.CFAPI_P1_ADDITIONS
-                           + M.CLEAN_GENERATION_ADDITIONS + M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS):
+                           + M.CLEAN_GENERATION_ADDITIONS + M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS
+                           + M.CLEAN_COLD_REOPEN_ADDITIONS + M.CLEAN_COLD_TICKET_ADDITIONS):
             roster = doc["cmakeCensus"] if kind == "cmake" else doc["sourceCensus"]
             self.assertEqual(sum(row[0] == path for row in roster), 1)
+
+    def test_historical_v22_graph_and_material_counts_are_unchanged(self):
+        args = self.compose_fixture(self.historical_v22())
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual([doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                         "headers", "configuredRows", "configuredTargets", "configuredDistinctTU",
+                         "notConfiguredTU", "cmakeRoles")], [539, 507, 263, 244, 166, 107, 158, 105, 20])
 
     def test_historical_v21_graph_and_material_counts_are_unchanged(self):
         args = self.compose_fixture(self.historical_v21())
@@ -754,7 +790,9 @@ class MaterialTests(unittest.TestCase):
                      *(p for p, _ in M.CFAPI_P1_ADDITIONS),
                      *(p for p, _ in M.CLEAN_GENERATION_ADDITIONS),
                      *(p for p, _ in M.CLEAN_RECOVERY_ADDITIONS),
-                     *(p for p, _ in M.CLEAN_CFAPI_RANGE_ADDITIONS)):
+                     *(p for p, _ in M.CLEAN_CFAPI_RANGE_ADDITIONS),
+                     *(p for p, _ in M.CLEAN_COLD_REOPEN_ADDITIONS),
+                     *(p for p, _ in M.CLEAN_COLD_TICKET_ADDITIONS)):
             bodies = dict(args[-1])
             bodies.pop(path)
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "body closure"):
@@ -762,10 +800,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 539)
-        self.assertEqual(len(p["conventional"]), 507)
-        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 263)
-        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 244)
+        self.assertEqual(len(p["material"]), 544)
+        self.assertEqual(len(p["conventional"]), 512)
+        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 265)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 247)
         self.assertEqual(len(p["cmake"]), 20)
         self.assertEqual(len(p["fixed"]), 18)
         self.assertEqual(set(p["excluded"]), {
@@ -831,6 +869,11 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(p["configuration"]["clean_recovery_additions"], M.CLEAN_RECOVERY_ADDITIONS)
         self.assertEqual(p["configuration"]["clean_cfapi_range_additions"], M.CLEAN_CFAPI_RANGE_ADDITIONS)
         for path, kind in M.CLEAN_RECOVERY_ADDITIONS + M.CLEAN_CFAPI_RANGE_ADDITIONS:
+            self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
+            self.assertEqual(p["conventional"][path], (kind, "100644"))
+        self.assertEqual(p["configuration"]["clean_cold_reopen_additions"], M.CLEAN_COLD_REOPEN_ADDITIONS)
+        self.assertEqual(p["configuration"]["clean_cold_ticket_additions"], M.CLEAN_COLD_TICKET_ADDITIONS)
+        for path, kind in M.CLEAN_COLD_REOPEN_ADDITIONS + M.CLEAN_COLD_TICKET_ADDITIONS:
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
             self.assertEqual(p["conventional"][path], (kind, "100644"))
 
@@ -1209,7 +1252,7 @@ class MaterialTests(unittest.TestCase):
                 M.decode_static(json.dumps(bad).encode())
 
     def test_clean_recovery_explicit_standalone_delta(self):
-        static = json.loads(REAL_STATIC)
+        static = self.historical_v22()
         for path, _role in M.CLEAN_RECOVERY_ADDITIONS:
             for change in ("missing-role", "wrong-mode"):
                 bad = copy.deepcopy(static)
@@ -1238,7 +1281,7 @@ class MaterialTests(unittest.TestCase):
                 M.decode_static(json.dumps(bad).encode())
 
     def test_clean_cfapi_range_explicit_standalone_delta_and_paired_authority(self):
-        static = json.loads(REAL_STATIC)
+        static = self.historical_v22()
         for path, _role in M.CLEAN_CFAPI_RANGE_ADDITIONS:
             for change in ("missing-role", "wrong-mode"):
                 bad = copy.deepcopy(static)
@@ -1274,6 +1317,74 @@ class MaterialTests(unittest.TestCase):
             prior[roster] += [copy.deepcopy(row) for row in static[roster] if row[0] in paths]
             prior[roster].sort(key=lambda row: row[0])
         with self.assertRaisesRegex(ValueError, "static clean Cloud Files range addition"):
+            M.decode_static(json.dumps(prior).encode())
+
+    def test_clean_cold_reopen_explicit_standalone_delta(self):
+        static = json.loads(REAL_STATIC)
+        for path, _role in M.CLEAN_COLD_REOPEN_ADDITIONS:
+            for change in ("missing-role", "wrong-mode"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", "conventional"):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                else:
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad["conventional"] if row[0] == path)[2] = "100755"
+                with self.subTest(path=path, change=change), self.assertRaisesRegex(ValueError, "static clean cold reopen addition"):
+                    M.decode_static(json.dumps(bad).encode())
+        for change in ("missing", "extra", "wrong", "v22-claim"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"]
+            if change == "missing":
+                cfg["clean_cold_reopen_additions"].clear()
+            elif change == "extra":
+                cfg["clean_cold_reopen_additions"].append(["include/foreign.hpp", "header"])
+            elif change == "wrong":
+                cfg["clean_cold_reopen_additions"][0][1] = "potential-TU"
+            else:
+                bad["schema"] = "flitz-fs-clang-l0-material-enrollment-v22"
+                del cfg["clean_cold_reopen_additions"]
+                del cfg["clean_cold_ticket_additions"]
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "static clean cold reopen addition"):
+                M.decode_static(json.dumps(bad).encode())
+
+    def test_clean_cold_ticket_explicit_standalone_delta_and_paired_authority(self):
+        static = json.loads(REAL_STATIC)
+        for path, _role in M.CLEAN_COLD_TICKET_ADDITIONS:
+            for change in ("missing-role", "wrong-mode"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", "conventional"):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                else:
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad["conventional"] if row[0] == path)[2] = "100755"
+                with self.subTest(path=path, change=change), self.assertRaisesRegex(ValueError, "static clean cold ticket addition"):
+                    M.decode_static(json.dumps(bad).encode())
+        for change in ("missing", "extra", "wrong"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"]
+            if change == "missing":
+                cfg["clean_cold_ticket_additions"].clear()
+            elif change == "extra":
+                cfg["clean_cold_ticket_additions"].append(["include/foreign.hpp", "header"])
+            else:
+                cfg["clean_cold_ticket_additions"][0][1] = "potential-TU"
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "static clean cold ticket addition"):
+                M.decode_static(json.dumps(bad).encode())
+        for key in ("clean_cold_reopen_additions", "clean_cold_ticket_additions"):
+            bad = copy.deepcopy(static)
+            paths = {path for path, _role in bad["configuration"].pop(key)}
+            for roster in ("material", "conventional"):
+                bad[roster] = [row for row in bad[roster] if row[0] not in paths]
+            with self.subTest(partial=key), self.assertRaisesRegex(ValueError, "static configuration authority"):
+                M.decode_static(json.dumps(bad).encode())
+        prior = self.historical_v22()
+        for roster in ("material", "conventional"):
+            paths = {path for path, _role in M.CLEAN_COLD_TICKET_ADDITIONS}
+            prior[roster] += [copy.deepcopy(row) for row in static[roster] if row[0] in paths]
+            prior[roster].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, "static clean cold ticket addition"):
             M.decode_static(json.dumps(prior).encode())
 
     def test_clean_generation_explicit_standalone_delta(self):
@@ -1584,10 +1695,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_closed_schema_all_reviewed_authorities(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
-        self.assertEqual(len(fixtures), 21)
-        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 21)
-        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 211)
-        self.assertEqual(sum(21 - len(keys) for _schema, keys, _prior in fixtures), 230)
+        self.assertEqual(len(fixtures), 22)
+        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 22)
+        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 234)
+        self.assertEqual(sum(23 - len(keys) for _schema, keys, _prior in fixtures), 272)
         for schema, keys, prior in fixtures:
             with self.subTest(schema=schema):
                 decoded = M.decode_static(json.dumps(prior, sort_keys=True).encode())
@@ -1606,7 +1717,8 @@ class MaterialTests(unittest.TestCase):
         self.assertTrue({"h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
                          "h10_stage_c4e_b1_additions", "cfapi_p1_additions",
                          "clean_generation_additions", "clean_recovery_additions",
-                         "clean_cfapi_range_additions"} <= set(latest["configuration"]))
+                         "clean_cfapi_range_additions", "clean_cold_reopen_additions",
+                         "clean_cold_ticket_additions"} <= set(latest["configuration"]))
 
     def test_closed_schema_exact_positive_and_refusal_matrix(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
@@ -1617,10 +1729,10 @@ class MaterialTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as failure:
                     M.decode_static(json.dumps(malformed, sort_keys=True).encode())
                 self.assertEqual(str(failure.exception), expected)
-        self.assertEqual(observed, {"missing-active": 211, "wrong-type": 211,
-                                    "empty": 211, "duplicate": 211, "inactive-extra": 230,
-                                    "missing-pin": 63, "unknown-extra": 21,
-                                    "relabel-current": 20, "schema-value": 32})
+        self.assertEqual(observed, {"missing-active": 234, "wrong-type": 234,
+                                    "empty": 234, "duplicate": 234, "inactive-extra": 272,
+                                    "missing-pin": 66, "unknown-extra": 22,
+                                    "relabel-current": 21, "schema-value": 38})
 
     def test_material_extent_limits(self):
         self.bodies["src/a.cpp"] = b""

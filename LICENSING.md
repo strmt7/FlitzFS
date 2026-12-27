@@ -842,3 +842,29 @@ The newly authored original expression in `src/clean_cfapi_range_plan.hpp`, `tes
 The separately new "Isolated Cloud Files transfer range controls" README section
 is designated under the same conditional original-expression terms only to
 the extent that the rights holder owns or may grant that expression.
+
+
+### Isolated original cold reopen and bounded logical digest source
+
+Only newly authored copyrightable original expression owned by Efstratios Mitridis in the exact development files `src/clean_logical_digest.hpp`, `src/clean_cold_reopen.hpp`, `tests/test_clean_cold_reopen.cpp`, the separately added fifth-test clauses of `tests/clean_generation/CMakeLists.txt`, and the separately new "Isolated cold reopen and authority-ticket controls" README section to the extent it describes the cold reopen test, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The earlier exact original generation, recovery and framed-prefix dependencies remain under their independently stated terms; prior grants and separately applicable third-party, standard-library, compiler, Windows SDK and inbox driver terms remain unchanged. The bounded logical SHA-256 stream reuses original mathematical implementation work; no claim is made to ownership of standard SHA-256 mathematical facts or independently applicable rights. This isolated cold evidence relation does not recreate prior writer-flush or writer-close evidence and does not establish a native filesystem, restart, physical durability, commercial title, packaging, signing, Store approval, submission or release.
+
+### Isolated original cold-reopen authority-ticket research source
+
+The newly authored original expression in `src/clean_cold_ticket.hpp`, `tests/test_clean_cold_ticket.cpp`, the separately added sixth-test clauses of `tests/clean_generation/CMakeLists.txt`, and the separately new "Isolated cold reopen and authority-ticket controls" README section to the extent it describes the authority-ticket test, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt` only to the extent Efstratios Mitridis owns or may grant it. It defines a fixed synthetic byte representation and independent expected authority relation; it does not authenticate production data, establish actual native custody or restart, incorporate external supplier code or owner data, prove title or commercial distribution eligibility, or authorize a new driver, mount, signing, Store submission or release. Earlier grants and separately applicable terms are unchanged.
+
+### Current license-document path clarification
+
+The historical opening section's "GNU Affero General Public License text" link
+still points to the root `LICENSE` mixed-scope index. The exact retained
+verbatim AGPL text is [LICENSES/AGPL-3.0.txt](LICENSES/AGPL-3.0.txt). The
+historical "Private raw history exact parent preview" section's reference to
+the root `LICENSE` is clarified by the actual conditional original-expression
+terms in [LICENSES/Flitz-Noncommercial-1.0.txt](LICENSES/Flitz-Noncommercial-1.0.txt).
+The root index is not itself a separate grant. This clarification preserves
+the historical notice bytes, existing grants, independent third-party terms
+and actual ownership/authority limits; it does not retroactively relicense
+any material or establish commercial distribution eligibility.
+
+### Standalone native CFAPI transport evidence workflow
+
+The newly authored original expression in `.github/workflows/p0-cfapi-standalone-native-transport.yml`, including the bounded original transport extraction, synthetic read/writeback/held-body controls, immutable own-commit path admission and fixed hosted source/stock/direct custody logic, is covered by the repository's [Flitz Noncommercial 1.0 terms](LICENSES/Flitz-Noncommercial-1.0.txt) only to the extent the copyright holder owns the relevant rights. This path-specific designation does not supersede any earlier grant, including the preserved AGPL text, or purport to change third-party terms. Existing original CFAPI notices and historical workflow receipts remain separately preserved. Microsoft Windows inbox CFAPI and NTFS, SDK/toolchain binaries and headers, PowerShell and managed HTTP/JSON/runtime components remain subject to their own terms; their use or observation is not a redistribution grant or a title determination. The synthetic hosted fixture is not a product mount, independent-volume, Store, package, driver-signing, commercial-runtime or distribution qualification. No owner data, external driver installation or security-policy change is included.

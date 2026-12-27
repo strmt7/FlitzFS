@@ -135,6 +135,8 @@ def selected_bodies(material_gate, static_raw, root):
     clean_generation = static["configuration"].get("clean_generation_additions", [])
     clean_recovery = static["configuration"].get("clean_recovery_additions", [])
     clean_cfapi_range = static["configuration"].get("clean_cfapi_range_additions", [])
+    clean_cold_reopen = static["configuration"].get("clean_cold_reopen_additions", [])
+    clean_cold_ticket = static["configuration"].get("clean_cold_ticket_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -153,7 +155,10 @@ def selected_bodies(material_gate, static_raw, root):
          and clean_recovery in ([], material_gate.CLEAN_RECOVERY_ADDITIONS)
          and clean_cfapi_range in ([], material_gate.CLEAN_CFAPI_RANGE_ADDITIONS)
          and bool(clean_recovery) == bool(clean_cfapi_range)
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range)
+         and clean_cold_reopen in ([], material_gate.CLEAN_COLD_REOPEN_ADDITIONS)
+         and clean_cold_ticket in ([], material_gate.CLEAN_COLD_TICKET_ADDITIONS)
+         and bool(clean_cold_reopen) == bool(clean_cold_ticket)
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket)
          and len(out) == len(static["material"]))
     return out
 

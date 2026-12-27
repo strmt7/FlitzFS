@@ -132,6 +132,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-standalone-native-transport.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-dokan-fixed-vhd-arm64.yml",
       "100644",
       "OTHER_SELECTED"
@@ -6497,12 +6502,27 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cold_reopen.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_cold_ticket.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_generation.hpp",
       "100644",
       "MATERIAL"
     ],
     [
       "src/clean_generation_recovery.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_logical_digest.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -8263,6 +8283,16 @@
     ],
     [
       "tests/test_clean_cfapi_range_plan.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cold_reopen.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cold_ticket.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10423,13 +10453,15 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322",
-    "current_shape_sha256": "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6",
+    "before_shape_sha256": "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6",
+    "current_shape_sha256": "f232c4da92d1da5a63412b11d9712be1f1fddb6a79905644cb2d999df2d08de0",
     "added": [
-      "src/clean_cfapi_range_plan.hpp",
-      "src/clean_generation_recovery.hpp",
-      "tests/test_clean_cfapi_range_plan.cpp",
-      "tests/test_clean_generation_recovery.cpp"
+      ".github/workflows/p0-cfapi-standalone-native-transport.yml",
+      "src/clean_cold_reopen.hpp",
+      "src/clean_cold_ticket.hpp",
+      "src/clean_logical_digest.hpp",
+      "tests/test_clean_cold_reopen.cpp",
+      "tests/test_clean_cold_ticket.cpp"
     ],
     "removed": [],
     "mode_changes": []

@@ -148,7 +148,7 @@ def _exact_shape(value: object, fields: set[str], why: str) -> dict:
 
 
 # Each reviewed literal activates its exact further configuration authority.
-# V22 has two inseparable additions; no inferred version or independent suffix lists.
+# V22 and V23 each have two inseparable additions; no inferred version or independent suffix lists.
 _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v2", None),
     ("flitz-fs-clang-l0-material-enrollment-v3", "configured_additions"),
@@ -171,6 +171,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v20", "cfapi_p1_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v21", "clean_generation_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v22", ("clean_recovery_additions", "clean_cfapi_range_additions")),
+    ("flitz-fs-clang-l0-material-enrollment-v23", ("clean_cold_reopen_additions", "clean_cold_ticket_additions")),
 )
 
 
@@ -277,6 +278,9 @@ def validate_static(doc: dict) -> dict:
     clean_recovery = "clean_recovery_additions" in authority
     clean_cfapi_range = "clean_cfapi_range_additions" in authority
     need(clean_recovery == clean_cfapi_range, "static paired clean V22 authority")
+    clean_cold_reopen = "clean_cold_reopen_additions" in authority
+    clean_cold_ticket = "clean_cold_ticket_additions" in authority
+    need(clean_cold_reopen == clean_cold_ticket, "static paired clean V23 authority")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -473,6 +477,24 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_CFAPI_RANGE_ADDITIONS), "static clean Cloud Files range addition")
+    if clean_cold_reopen:
+        need(cfg["clean_cold_reopen_additions"] == CLEAN_COLD_REOPEN_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_COLD_REOPEN_ADDITIONS),
+             "static clean cold reopen addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_COLD_REOPEN_ADDITIONS), "static clean cold reopen addition")
+    if clean_cold_ticket:
+        need(cfg["clean_cold_ticket_additions"] == CLEAN_COLD_TICKET_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_COLD_TICKET_ADDITIONS),
+             "static clean cold ticket addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_COLD_TICKET_ADDITIONS), "static clean cold ticket addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -747,6 +769,21 @@ CLEAN_CFAPI_RANGE_ADDITIONS = [
 ]
 
 
+# Exact standalone cold reopen controls; no historical root configured addition.
+CLEAN_COLD_REOPEN_ADDITIONS = [
+    ["src/clean_cold_reopen.hpp", "header"],
+    ["src/clean_logical_digest.hpp", "header"],
+    ["tests/test_clean_cold_reopen.cpp", "potential-TU"],
+]
+
+
+# Exact standalone cold authority ticket controls; no historical root configured addition.
+CLEAN_COLD_TICKET_ADDITIONS = [
+    ["src/clean_cold_ticket.hpp", "header"],
+    ["tests/test_clean_cold_ticket.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -835,9 +872,11 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_generation = static["configuration"].get("clean_generation_additions", [])
     clean_recovery = static["configuration"].get("clean_recovery_additions", [])
     clean_cfapi_range = static["configuration"].get("clean_cfapi_range_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "cmake"}
+    clean_cold_reopen = static["configuration"].get("clean_cold_reopen_additions", [])
+    clean_cold_ticket = static["configuration"].get("clean_cold_ticket_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -856,12 +895,15 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and clean_recovery in ([], CLEAN_RECOVERY_ADDITIONS)
          and clean_cfapi_range in ([], CLEAN_CFAPI_RANGE_ADDITIONS)
          and bool(clean_recovery) == bool(clean_cfapi_range)
+         and clean_cold_reopen in ([], CLEAN_COLD_REOPEN_ADDITIONS)
+         and clean_cold_ticket in ([], CLEAN_COLD_TICKET_ADDITIONS)
+         and bool(clean_cold_reopen) == bool(clean_cold_ticket)
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),
