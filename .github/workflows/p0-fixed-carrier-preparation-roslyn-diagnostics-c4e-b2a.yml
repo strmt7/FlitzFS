@@ -1,5 +1,5 @@
 # Source-only original additions, not an assertion of tool or combined-product rights.
-name: C4e B2a four held stock loads (one-shot)
+name: C4e B2a two-helper reference delta (one-shot)
 
 "on":
   push:
@@ -15,10 +15,10 @@ concurrency:
 
 jobs:
   observe:
-    name: Observe four held compiler stock loads
-    # Exact current parent, four fixed stock loads only; cannot rearm later.
+    name: Observe two-helper stock reference delta
+    # Exact current parent, two fixed stock helper diagnostic only; cannot rearm later.
     if: >-
-      github.event.before == 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' &&
+      github.event.before == '9bc3a5e687a5d87c1072577d88200b6a6250db26' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -42,11 +42,11 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
     steps:
-      - name: Observe four exact held stock loads; no compile or target
+      - name: Observe bounded two-helper reference delta; no successor
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         env:
           FLITZ_ROSLYN_ACTOR_1: |2
-            # Newly authored original-only x64 fixed four-stock load receipt; no Add-Type, compiler, target, install or release.
+            # Newly authored original-only x64 two-helper failed reference snapshot diagnostic; no compiler or target.
             Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
             $ErrorActionPreference='Stop'
             $WarningPreference='Stop'
@@ -79,6 +79,10 @@ jobs:
             $script:loadMetadataVerified=0
             $script:loadReferenceRepeats=0
             $script:loadPropertyReads=0
+            $script:preflightExact=$false
+            $script:loadDeltaControls=0
+            $script:loadReferenceCheckpoint='NONE'
+            $script:loadDelta=$null
             $script:profile='NONE'
             $script:trusted=@('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
             $script:sec=[Security.AccessControl.AccessControlSections]::Owner -bor [Security.AccessControl.AccessControlSections]::Access
@@ -184,7 +188,7 @@ jobs:
             function Get-StockDigest([IO.FileStream]$s,[long]$n){
               Test-StockDeadline
               Need-Stock ($n -gt 0 -and $n -le 67108864L -and $s.Length -eq $n -and
-                $script:digestPasses -lt 236 -and $n -le (402653184L-$script:digestBytes)) 'BODY_CAP'
+                $script:digestPasses -lt 232 -and $n -le (402653184L-$script:digestBytes)) 'BODY_CAP'
               $s.Position=0;$left=$n
               $sha=[Security.Cryptography.SHA256]::Create()
               $buf=[byte[]]::new(65536)
@@ -475,6 +479,7 @@ jobs:
               return ,$rows
             }
             # Distinct inert startup path census. Never call an assembly loader or
+          FLITZ_ROSLYN_ACTOR_2: |2
             # inspect a path obtained from these properties. Text matching is not a
             # binding, file identity, runtime closure, or load authorization.
             function Read-StartupPathList($raw,[bool]$files) {
@@ -653,7 +658,6 @@ jobs:
                 propertiesRead=0;directedControls=0;rawEqualityControls=0;tpa=$null;appPaths=$null;repeat=$false;
                 explicitStockLoad=$false;pathsOpenedFromProperties=0;rawPathsPrinted=$false;runtimeEligible=$false;
                 bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false}
-          FLITZ_ROSLYN_ACTOR_2: |2
               $rawTpa=$null;$rawApp=$null
               if($missing -eq 4){
                 $typed.directedControls=Test-StartupControls $expected $root
@@ -728,10 +732,127 @@ jobs:
               Test-StockDeadline
               return 11
             }
-            function Confirm-LoadReferences([object[]]$expected){
+            # This private diagnostic only observes the already failed reference snapshot.
+            # It never reopens an extra assembly, follows its path, loads a dependency,
+            # exports an unknown name/path, or allows a different set to proceed.
+            function Get-LoadDeltaShape([object[]]$expected,[object[]]$observed){
+              $ec=if($null -eq $expected){-1}else{$expected.Length}
+              $oc=if($null -eq $observed){-1}else{$observed.Length}
+              $out=[ordered]@{state='INVALID_ROSTER';expectedCount=$ec;observedCount=$oc;added=@();removedCount=$null}
+              if($ec -lt 1 -or $oc -lt 1 -or $ec -gt 1024 -or $oc -gt 1024){return ,$out}
+              $cmp=[Collections.Generic.ReferenceEqualityComparer]::Instance
+              $e=[Collections.Generic.HashSet[object]]::new($cmp)
+              $o=[Collections.Generic.HashSet[object]]::new($cmp)
+              foreach($v in $expected){if($null -eq $v -or !$e.Add($v)){return ,$out}}
+              foreach($v in $observed){if($null -eq $v -or !$o.Add($v)){return ,$out}}
+              $added=[Collections.Generic.List[object]]::new();$removed=0
+              foreach($v in $observed){if(!$e.Contains($v)){$added.Add($v)}}
+              foreach($v in $expected){if(!$o.Contains($v)){$removed++}}
+              if($ec-$removed+$added.Count -ne $oc){return ,$out}
+              $out.state='EXACT_REFERENCE_DELTA';$out.added=$added.ToArray();$out.removedCount=$removed
+              return ,$out
+            }
+            function Test-LoadDeltaControls {
               Test-StockDeadline
+              $a=[object]::new();$b=[object]::new();$c=[object]::new()
+              $x=[version]::new(1,2);$y=[version]::new(1,2)
+              $q=Get-LoadDeltaShape @($a,$b) @($b,$a)
+              Need-Stock ($q.state -ceq 'EXACT_REFERENCE_DELTA' -and $q.added.Length -eq 0 -and $q.removedCount -eq 0) 'DELTA_CONTROL_REORDER'
+              $q=Get-LoadDeltaShape @($a) @($a,$b)
+              Need-Stock ($q.state -ceq 'EXACT_REFERENCE_DELTA' -and $q.added.Length -eq 1 -and $q.removedCount -eq 0 -and
+                [object]::ReferenceEquals($q.added[0],$b)) 'DELTA_CONTROL_ADD'
+              $q=Get-LoadDeltaShape @($a,$b) @($a)
+              Need-Stock ($q.state -ceq 'EXACT_REFERENCE_DELTA' -and $q.added.Length -eq 0 -and $q.removedCount -eq 1) 'DELTA_CONTROL_REMOVE'
+              $q=Get-LoadDeltaShape @($a,$b) @($a,$c)
+              Need-Stock ($q.state -ceq 'EXACT_REFERENCE_DELTA' -and $q.added.Length -eq 1 -and $q.removedCount -eq 1 -and
+                [object]::ReferenceEquals($q.added[0],$c)) 'DELTA_CONTROL_REPLACE'
+              $q=Get-LoadDeltaShape @($a,$a) @($a,$b)
+              Need-Stock ($q.state -ceq 'INVALID_ROSTER') 'DELTA_CONTROL_DUP_EXPECTED'
+              $q=Get-LoadDeltaShape @($a,$b) @($a,$a)
+              Need-Stock ($q.state -ceq 'INVALID_ROSTER') 'DELTA_CONTROL_DUP_OBSERVED'
+              $q=Get-LoadDeltaShape @($a,$null) @($a,$b)
+              Need-Stock ($q.state -ceq 'INVALID_ROSTER') 'DELTA_CONTROL_NULL'
+              $over=[object[]]::new(1025);$q=Get-LoadDeltaShape $over $over
+              Need-Stock ($q.state -ceq 'INVALID_ROSTER') 'DELTA_CONTROL_CAP'
+              $q=Get-LoadDeltaShape @($x) @($y)
+              Need-Stock ($x.Equals($y) -and $q.state -ceq 'EXACT_REFERENCE_DELTA' -and
+                $q.added.Length -eq 1 -and $q.removedCount -eq 1 -and [object]::ReferenceEquals($q.added[0],$y)) 'DELTA_CONTROL_VALUE_NOT_ID'
+              Test-StockDeadline
+              return 9
+            }
+            function Get-LoadDeltaReceipt([object[]]$expected,[object[]]$observed,[string]$checkpoint){
+              $shape=Get-LoadDeltaShape $expected $observed
+              $typed=[ordered]@{scope='FAILED_REFERENCE_SNAPSHOT_ONLY';checkpoint=$checkpoint;state=$shape.state;
+                expectedCount=$shape.expectedCount;observedCount=$shape.observedCount;addedCount=$null;removedCount=$shape.removedCount;
+                classLimit=16;heldManagedRoles=48;classes=@();classification='NOT_PERFORMED';rawNamesOrPathsPrinted=$false}
+              if($shape.state -cne 'EXACT_REFERENCE_DELTA'){return ,$typed}
+              $typed.addedCount=$shape.added.Length
+              if($shape.added.Length -eq 0 -and $shape.removedCount -eq 0){$typed.state='RELATION_DISAGREES';return ,$typed}
+              if($shape.added.Length -gt 16){$typed.classification='CARDINALITY_ONLY_CAP';return ,$typed}
+              if($script:held.Count -ne 57 -or $script:rows.Count -ne 57){$typed.classification='HELD_ROSTER_INVALID';return ,$typed}
+              $fixed=[Collections.Generic.List[object]]::new()
+              for($j=0;$j -lt 57;$j++){
+                $r=$script:rows[$j];$e=$script:held[$j]
+                if($r.role -cne $e.role -or $r.state -cne 'OBSERVED_INERT_METADATA'){$typed.classification='HELD_ROSTER_INVALID';return ,$typed}
+                if($r.kind -ceq 'MANAGED_PE_NOMINAL'){
+                  $fixed.Add([ordered]@{role=$r.role;path=$e.path;name=[IO.Path]::GetFileNameWithoutExtension($e.path)})
+                }
+              }
+              if($fixed.Count -ne 48){$typed.classification='HELD_ROSTER_INVALID';return ,$typed}
+              $ordinal=0;$classes=[Collections.Generic.List[object]]::new()
+              foreach($entry in $shape.added){
+                Test-StockDeadline
+                $kind='UNKNOWN';$role='NONE';$alias=$false;$nameMatch=$null;$defaultContext=$null
+                try{
+                  if($entry -is [Reflection.Assembly]){
+                    $defaultContext=[object]::ReferenceEquals([Runtime.Loader.AssemblyLoadContext]::GetLoadContext($entry),
+                      [Runtime.Loader.AssemblyLoadContext]::Default)
+                    if($entry.IsDynamic){$kind='DYNAMIC'}
+                    else{
+                      $kind='UNLISTED_NOMINAL';$loc=$entry.Location;$name=$entry.GetName().Name
+                      if($null -ne $loc -and $loc.Length -gt 0 -and $loc.Length -le 4096 -and
+                        $null -ne $name -and $name.Length -gt 0 -and $name.Length -le 256){
+                        foreach($f in $fixed){
+                          if([string]::Equals($loc,$f.path,[StringComparison]::OrdinalIgnoreCase)){
+                            $role=$f.role
+                            $alias=![string]::Equals($loc,$f.path,[StringComparison]::Ordinal)
+                            $nameMatch=[string]::Equals($name,$f.name,[StringComparison]::Ordinal)
+                            $kind=if(!$alias -and $nameMatch -and $defaultContext){'HELD_CANONICAL_NOMINAL'}else{'HELD_TEXT_OR_CONTEXT_MISMATCH'}
+                            break
+                          }
+                        }
+                      }else{$kind='NOMINAL_METADATA_UNAVAILABLE'}
+                    }
+                  }
+                }catch{$kind='CLASSIFICATION_EXCEPTION';$role='NONE';$alias=$false;$nameMatch=$null;$defaultContext=$null}
+                $classes.Add([ordered]@{ordinal=$ordinal;class=$kind;role=$role;caseAlias=$alias;nameMatch=$nameMatch;
+                  defaultContext=$defaultContext})
+                $ordinal++
+              }
+              $typed.classes=$classes.ToArray();$typed.classification='BOUNDED_NOMINAL_METADATA_ONLY'
+              Test-StockDeadline
+              return ,$typed
+            }
+            function Confirm-LoadReferences([object[]]$expected,[string]$checkpoint){
+              Test-StockDeadline
+              Need-Stock ($checkpoint -cin @('BASE','BEFORE_DIRECT','AFTER_RETURN','AFTER_ROLES',
+                'AFTER_BODY_PROPERTY','METADATA_BEFORE','METADATA_AFTER_HELPER','METADATA_AFTER_ROWS_PROPERTY',
+                'FINAL_TWO')) 'LOAD_DELTA_CHECKPOINT'
+              $script:loadReferenceCheckpoint=$checkpoint
               $actual=[AppDomain]::CurrentDomain.GetAssemblies()
-              Need-Stock (Test-LoadReferenceRelation $expected $actual) 'LOAD_REFERENCE_SET_CHANGED'
+              if(!(Test-LoadReferenceRelation $expected $actual)){
+                try{
+                  # Evaluate the new synthetic delta relation only after the failing
+                  # reference snapshot is captured, never before the load baseline.
+                  $script:loadDeltaControls=Test-LoadDeltaControls
+                  Need-Stock ($script:loadDeltaControls -eq 9) 'LOAD_DELTA_CONTROLS'
+                  $script:loadDelta=Get-LoadDeltaReceipt $expected $actual $checkpoint
+                }
+                catch{$script:loadDelta=[ordered]@{scope='FAILED_REFERENCE_SNAPSHOT_ONLY';checkpoint=$checkpoint;
+                  state='CLASSIFICATION_UNAVAILABLE';expectedCount=$expected.Length;observedCount=$actual.Length;
+                  rawNamesOrPathsPrinted=$false}}
+                Need-Stock $false 'LOAD_REFERENCE_SET_CHANGED'
+              }
               $script:loadReferenceRepeats++
               Test-StockDeadline
             }
@@ -783,6 +904,7 @@ jobs:
               $xt=$a.GetType('System.Reflection.Metadata.PEReaderExtensions',$false,$false)
               $mt=$a.GetType('System.Reflection.Metadata.MetadataReader',$false,$false)
               Need-Stock ($null -ne $pt -and $null -ne $ot -and $null -ne $xt -and $null -ne $mt) 'ROSLYN_METADATA_TYPE'
+          FLITZ_ROSLYN_ACTOR_3: |2
               foreach($t in @($pt,$ot,$xt,$mt)){
                 Need-Stock ($null -ne $t -and [object]::ReferenceEquals($t.Assembly,$a)) 'ROSLYN_METADATA_TYPE'
               }
@@ -827,20 +949,20 @@ jobs:
               Need-Stock ($index -ge 0 -and $index -lt 4 -and $null -ne $objects[$index] -and
                 $null -ne $objects[3]) 'LOAD_METADATA_SLOT'
               $script:phase='ROSLYN_STOCK_METADATA';$script:role=$rows[$index].role
-              Confirm-LoadReferences $references
+              Confirm-LoadReferences $references 'METADATA_BEFORE'
               $m=Read-LoadedRoslynMetadata $rows[$index] $rows[3]
               # Repeat the complete retained reference set immediately after the helper.
-              Confirm-LoadReferences $references
+              Confirm-LoadReferences $references 'METADATA_AFTER_HELPER'
               Need-Stock ($m.mvid -and $m.nameMatch -and $m.versionMatch) 'LOAD_METADATA_MISMATCH'
               $again=Confirm-LoadRows $objects
               Need-Stock ([object]::ReferenceEquals($again[$index].entry.stream,$rows[$index].entry.stream) -and
                 [object]::ReferenceEquals($again[$index].assembly,$rows[$index].assembly)) 'LOAD_METADATA_REPEAT'
               Confirm-LoadProperties $snapshot
-              Confirm-LoadReferences $references
+              Confirm-LoadReferences $references 'METADATA_AFTER_ROWS_PROPERTY'
               $script:loadMetadataVerified++
               return ,$m
             }
-            function Observe-FourStockLoads($profile,$snapshot){
+            function Observe-TwoStockLoadDelta($profile,$snapshot){
               $script:phase='ROSLYN_LOAD_PREREQUISITE';$script:role='NONE'
               Need-Stock ($script:profile -ceq 'WIN25VS2026_340' -and
                 $snapshot.typed.state -ceq 'STARTUP_PATH_METADATA_ONLY' -and
@@ -852,33 +974,32 @@ jobs:
                 $snapshot.typed.appPaths.state -ceq 'NULL' -and $snapshot.typed.appPaths.chars -eq 0 -and
                 $snapshot.typed.appPaths.entries -eq 0 -and $snapshot.typed.appPaths.classification -ceq 'NONE' -and
                 $script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'LOAD_EXACT_STARTUP'
+              $script:preflightExact=$true
               $controls=Test-LoadReferenceControls
               Need-Stock ($controls -eq 11) 'LOAD_REFERENCE_CONTROLS'
               $objects=[object[]]::new(4);$metadata=[object[]]::new(4)
               $references=[object[]][AppDomain]::CurrentDomain.GetAssemblies()
               Need-Stock (Test-LoadReferenceRelation $references $references) 'LOAD_REFERENCE_BASE'
               $base=$references.Length
-              Need-Stock ($base -le 1020) 'LOAD_REFERENCE_ROOM'
+              Need-Stock ($base -le 1022) 'LOAD_REFERENCE_ROOM'
               $rows=Confirm-LoadRows $objects
               Confirm-LoadProperties $snapshot
-              Confirm-LoadReferences $references
-              # The only order: Immutable, Metadata, CodeAnalysis, CSharp.
-              $order=[int[]]@(2,3,0,1)
-              $names=@('ENGINE_SYSTEM_COLLECTIONS_IMMUTABLE','ENGINE_SYSTEM_REFLECTION_METADATA',
-                'ENGINE_MICROSOFT_CODEANALYSIS','ENGINE_MICROSOFT_CODEANALYSIS_CSHARP')
-              for($i=0;$i -lt 4;$i++){
+              Confirm-LoadReferences $references 'BASE'
+              # Deliberate direct work is strictly limited to the first two helpers.
+              $order=[int[]]@(2,3)
+              $names=@('ENGINE_SYSTEM_COLLECTIONS_IMMUTABLE','ENGINE_SYSTEM_REFLECTION_METADATA')
+              for($i=0;$i -lt 2;$i++){
                 $index=$order[$i];$script:phase='ROSLYN_STOCK_LOAD_BEFORE';$script:role=$names[$i]
                 $rows=Confirm-LoadRows $objects
                 $r=$rows[$index]
                 Need-Stock ($r.role -ceq $names[$i] -and $r.state -ceq 'ABSENT' -and
                   $r.count -eq 0 -and $null -eq $objects[$index] -and
                   $script:loadCalls -eq $i -and $script:loadReturns -eq $i) 'LOAD_ORDER'
-                if($i -ge 2){Need-Stock ($script:loadMetadataVerified -eq $i) 'LOAD_HELPER_PREREQUISITE'}
                 $entry=Get-RoslynHeld $names[$i]
                 Need-Stock ([object]::ReferenceEquals($entry.stream,$r.entry.stream)) 'LOAD_SAME_HELD'
                 Repeat-LoadBody $entry
                 Confirm-LoadProperties $snapshot
-                Confirm-LoadReferences $references
+                Confirm-LoadReferences $references 'BEFORE_DIRECT'
                 Test-StockDeadline
                 $script:phase='ROSLYN_STOCK_LOAD_DIRECT'
                 $script:loadCalls++
@@ -894,23 +1015,21 @@ jobs:
                     [Runtime.Loader.AssemblyLoadContext]::Default)) 'LOAD_RETURN_IDENTITY'
                 $objects[$index]=$assembly
                 $references=[object[]]($references+@($assembly))
-                Confirm-LoadReferences $references
+                Confirm-LoadReferences $references 'AFTER_RETURN'
                 $rows=Confirm-LoadRows $objects
-                Confirm-LoadReferences $references
+                Confirm-LoadReferences $references 'AFTER_ROLES'
                 $script:phase='ROSLYN_STOCK_LOAD_AFTER'
                 Repeat-LoadBody $entry
                 Confirm-LoadProperties $snapshot
-                Confirm-LoadReferences $references
+                Confirm-LoadReferences $references 'AFTER_BODY_PROPERTY'
                 if($i -eq 1){
                   $metadata[2]=Confirm-LoadMetadata $objects $references $snapshot 2
                   $metadata[3]=Confirm-LoadMetadata $objects $references $snapshot 3
-                }elseif($i -ge 2){
-                  $metadata[$index]=Confirm-LoadMetadata $objects $references $snapshot $index
                 }
               }
-              $script:phase='ROSLYN_STOCK_LOAD_FINAL';$script:role='NONE'
+              $script:phase='ROSLYN_STOCK_TWO_DIAGNOSTIC_END';$script:role='NONE'
               # All 57 stock bodies were held and hashed in the initial four passes;
-              # exact four load roles each have two additional body hashes. No other
+              # exact two helper roles each have two additional body hashes. No other
               # body read is authorized below. Repeat every named and ancestor profile.
               foreach($entry in $script:held){
                 $script:role=$entry.role
@@ -927,33 +1046,27 @@ jobs:
               }
               $script:role='NONE'
               Confirm-RoslynProfile $profile
-              Need-Stock ($script:loadCalls -eq 4 -and $script:loadReturns -eq 4 -and
-                $script:loadMetadataVerified -eq 4 -and $references.Length -eq $base+4 -and
-                $script:digestPasses -eq 236 -and $script:digestBytes -eq 388110152L) 'LOAD_FINAL_ACCOUNTING'
+              Need-Stock ($script:loadCalls -eq 2 -and $script:loadReturns -eq 2 -and
+                $script:loadMetadataVerified -eq 2 -and $references.Length -eq $base+2 -and
+                $script:digestPasses -eq 232 -and $script:digestBytes -eq 334764552L) 'LOAD_FINAL_ACCOUNTING'
               $rows=Confirm-LoadRows $objects
-              $typedRows=[object[]]::new(4)
-              for($j=0;$j -lt 4;$j++){
-                $r=$rows[$j];$m=$metadata[$j]
-                Need-Stock ($null -ne $m -and $m.mvid -and $m.nameMatch -and $m.versionMatch) 'LOAD_FINAL_METADATA'
-                $typedRows[$j]=[ordered]@{role=$r.role;count=$r.count;state='EXACT_STOCK_PATH_CONTEXT_METADATA';
-                  pathMatch=$true;defaultContext=$true;dynamic=$false;mvidMatch=$m.mvid;
-                  nameMatch=$m.nameMatch;versionMatch=$m.versionMatch}
-              }
+              Need-Stock ($null -ne $metadata[2] -and $null -ne $metadata[3] -and
+                $metadata[2].mvid -and $metadata[3].mvid -and $metadata[2].nameMatch -and $metadata[3].nameMatch -and
+                $metadata[2].versionMatch -and $metadata[3].versionMatch) 'LOAD_TWO_METADATA'
               Confirm-LoadProperties $snapshot
-              Confirm-LoadReferences $references
-              Need-Stock ($script:loadReferenceRepeats -eq 30 -and $script:loadPropertyReads -eq 28) 'LOAD_FINAL_REPEAT_ACCOUNTING'
-              Test-StockDeadline
-              $typed=[ordered]@{state='FIXED_FOUR_STOCK_LOAD_OBSERVATION';rows=$typedRows;loadOrder=$names;
-                directCalls=$script:loadCalls;directReturns=$script:loadReturns;metadataVerified=$script:loadMetadataVerified;
-                referenceControls=$controls;referenceBase=$base;referenceFinal=$references.Length;
-                referenceRepeats=$script:loadReferenceRepeats;propertyReads=$script:loadPropertyReads;repeat=$true;
-                loadedImage='UNASSESSED';nativeFileId='UNASSESSED';runtimeClosure='UNASSESSED';stockInitializers='UNASSESSED';
-                runtimeEligible=$false;bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false}
-              return ,([ordered]@{typed=$typed;references=$references})
+              Confirm-LoadReferences $references 'FINAL_TWO'
+              Need-Stock ($script:loadReferenceRepeats -eq 16 -and $script:loadPropertyReads -eq 16) 'LOAD_TWO_REPEAT_ACCOUNTING'
+              $script:loadDeltaControls=Test-LoadDeltaControls
+              Need-Stock ($script:loadDeltaControls -eq 9) 'LOAD_DELTA_CONTROLS'
+              $script:loadDelta=[ordered]@{scope='NO_FAILED_REFERENCE_SNAPSHOT';checkpoint='FINAL_TWO';
+                state='NO_DELTA_WITHIN_TWO';expectedCount=$references.Length;observedCount=$references.Length;
+                addedCount=0;removedCount=0;rawNamesOrPathsPrinted=$false}
+              # Even a complete two-helper observation is not permission for another load.
+              Need-Stock $false 'LOAD_DIAGNOSTIC_LIMIT'
             }
 
             $result=$null
-            $roslynProfile=$null;$startupSnapshot=$null;$stockLoad=$null
+            $roslynProfile=$null;$startupSnapshot=$null
             try{
               Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
                 $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
@@ -963,7 +1076,7 @@ jobs:
                 $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
                 $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
                 $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
-                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' -and
+                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq '9bc3a5e687a5d87c1072577d88200b6a6250db26' -and
                 $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
                 $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
                 $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
@@ -1131,56 +1244,32 @@ jobs:
               Need-Stock ($script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'ROSLYN_FINAL_ACCOUNTING'
               Confirm-RoslynProfile $roslynProfile
               Confirm-StartupFinal $startupSnapshot
-              $stockLoad=Observe-FourStockLoads $roslynProfile $startupSnapshot
-              Need-Stock ($null -ne $stockLoad -and $stockLoad.typed.state -ceq 'FIXED_FOUR_STOCK_LOAD_OBSERVATION') 'LOAD_TYPED'
-              $script:loadedPass=$true
-              $state=$stockLoad.typed.state
-              $script:phase='RECEIPT';$script:role='NONE'
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-four-stock-load-observation/1';state=$state;
-                profile=$script:profile;arch=$env:RUNNER_ARCH;imageOS=$env:ImageOS;imageVersion=$env:ImageVersion;expectedMachine=$machine;
-                fileRoles=57;directoryRoles=5;engineRoles=40;closedReferencePinRoles=15;noticeRoles=2;
-                startupStock=$startupSnapshot.typed;stockLoad=$stockLoad.typed;explicitStockLoad=$true;
-                heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
-                fullHashPasses=$script:digestPasses;fullHashBytes=$script:digestBytes;minimalPeReads=$script:peReads;
-                roles=$script:rows.ToArray();directories=$script:dirRows.ToArray();ancestorCount=$script:dirs.Count;
-                ancestorOutsideWriteAllow=$outside;ancestorCurrentOrOther=$ownerOther;ancestorAclUnknown=$aclUnknown;
-                volumeC=$c.DriveFormat;repeat=$true;knownManagedDispose=$true;nativeHandleClose='UNASSESSED';
-                shellStartup='ALREADY_OCCURRED';shellLoader='UNASSESSED';fileId='UNASSESSED';effectiveAccess='UNASSESSED';
-                publisherSignature='UNASSESSED';runtimeClosure='UNASSESSED';autoReferenceLocations='UNASSESSED';rights='UNASSESSED';
-                loadedImage='UNASSESSED';stockInitializers='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;pythonExecution=$false;
-                compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;ownerData=$false;successor=$false}
-              $script:ready=$true
+              Observe-TwoStockLoadDelta $roslynProfile $startupSnapshot
+              Need-Stock $false 'LOAD_DIAGNOSTIC_UNEXPECTED_RETURN'
             }catch{$script:ready=$false}
             finally{
               for($i=$script:held.Count-1;$i -ge 0;$i--){try{$script:held[$i].stream.Dispose()}catch{$script:closed=$false}}
               if($hadPriorAutoload){$PSModuleAutoLoadingPreference=$priorAutoloadValue}
               else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
             }
-            if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN';$script:ready=$false}
-            if($script:ready -and $script:closed){
-              try{
-                $script:phase='ROSLYN_LOAD_POST_CLOSE_REFERENCE';$script:role='NONE'
-                Confirm-LoadProperties $startupSnapshot
-                Confirm-LoadReferences $stockLoad.references
-                Need-Stock ($script:loadReferenceRepeats -eq 31 -and $script:loadPropertyReads -eq 30) 'LOAD_POST_CLOSE_ACCOUNTING'
-                $stockLoad.typed.referenceRepeats=$script:loadReferenceRepeats
-                $stockLoad.typed.propertyReads=$script:loadPropertyReads
-              }catch{$script:ready=$false}
-            }
-            if(!$script:ready){
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-four-stock-load-observation/1';state='HOLD';profile=$script:profile;
-                phase=$script:phase;role=$script:role;predicate=$script:predicate;knownManagedDispose=$script:closed;
-                stockLoadCalls=$script:loadCalls;stockLoadReturns=$script:loadReturns;stockMetadataVerified=$script:loadMetadataVerified;
-                explicitStockLoad=($script:loadCalls -gt 0);
-                nativeHandleClose='UNASSESSED';loadedImage='UNASSESSED';stockInitializers='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
-                pythonExecution=$false;compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;successor=$false}
-            }
+            if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN'}
+            $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-two-stock-reference-delta/1';state='HOLD';profile=$script:profile;
+              phase=$script:phase;role=$script:role;predicate=$script:predicate;knownManagedDispose=$script:closed;
+              preflightExact=$script:preflightExact;stockLoadCalls=$script:loadCalls;stockLoadReturns=$script:loadReturns;
+              stockMetadataVerified=$script:loadMetadataVerified;explicitStockLoad=($script:loadCalls -gt 0);
+              loadReferenceCheckpoint=$script:loadReferenceCheckpoint;referenceRepeats=$script:loadReferenceRepeats;
+              propertyReads=$script:loadPropertyReads;deltaControls=$script:loadDeltaControls;delta=$script:loadDelta;
+              stockHeldRosterCount=$script:held.Count;stockObservedBytes=$script:total;
+              fullHashPasses=$script:digestPasses;fullHashBytes=$script:digestBytes;minimalPeReads=$script:peReads;
+              nativeHandleClose='UNASSESSED';loadedImage='UNASSESSED';stockInitializers='UNASSESSED';
+              runtimeClosure='UNASSESSED';bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';
+              runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
+              pythonExecution=$false;compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;successor=$false}
             $json=[System.Text.Json.JsonSerializer]::Serialize([object]$result,
               [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
-            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD HOLD receipt-cap successor=NO');return [int]78}
-            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD '+$json)
-            if(!$script:ready -or !$script:complete -or !$script:loadedPass){return [int]78}
-            return [int]0
+            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_TWO_STOCK_DELTA HOLD receipt-cap successor=NO');return [int]78}
+            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_TWO_STOCK_DELTA '+$json)
+            return [int]78
           FLITZ_ROSLYN_PROFILE_X64: |2
             F|PWSH|NATIVE_EXE|301344|d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734|34404|523|0|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
             F|SMA|MANAGED_PE_NOMINAL|19674936|f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf|34404|523|1|7.6.11.500|SYSTEM|d6580a5ebba20d87c36883988c4113aebeb0efa6cace1a71eaab51985ae3bc25|5|0|0
@@ -1245,7 +1334,7 @@ jobs:
             D|PWSH_ROOT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
             D|PWSH_REF|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
         run: |2
-          # Fixed current-shell split literal transport for the exact four-stock load observation.
+          # Fixed current-shell three-piece literal transport for two-helper reference delta observation.
           Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
           $WarningPreference='Stop'
@@ -1313,7 +1402,7 @@ jobs:
             }finally{$sha.Dispose();[Array]::Clear($buf,0,$buf.Length)}
           }
           function Repeat-MwLiterals {
-            Need-Mw ($mwPieces.Count -eq 2)
+            Need-Mw ($mwPieces.Count -eq 3)
             foreach($p in $mwPieces){
               Need-Mw ([string]::Equals($p.raw,[Environment]::GetEnvironmentVariable($p.name,
                 [EnvironmentVariableTarget]::Process),[StringComparison]::Ordinal))
@@ -1339,7 +1428,7 @@ jobs:
               $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
               $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:REPOSITORY_PRIVATE -ceq 'false' -and
               $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-              $env:PUSH_BEFORE -ceq 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+              $env:PUSH_BEFORE -ceq '9bc3a5e687a5d87c1072577d88200b6a6250db26' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
               $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
               $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
               $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')
@@ -1391,8 +1480,9 @@ jobs:
             Need-Mw ($mwHeld.Count -eq 2 -and $mwDirs.Count -eq 4)
             $mwPhase='LITERAL'
             $mwPinsLiteral=@(
-              ,@('FLITZ_ROSLYN_ACTOR_1',31669L,'d9c6f2fed7ba871eaad58be46e05faca35f1e73d95faea9f0611caa80ab966c7',32276L,'cddfadcd7d0ad2ff620de4f2fe81544bfd1659cd68d9b04152ff5010063cc741')
-              ,@('FLITZ_ROSLYN_ACTOR_2',31744L,'2bd91d82adce309685413ae8dbc85366ff33bee95f24d5e70bc090ef47c7e999',32271L,'d937240661e672bde5d2ccf4b2d3de95470c27c71edbc4e1b64f4d24dd29da6c')
+              ,@('FLITZ_ROSLYN_ACTOR_1',22781L,'ca1ccf383331cef9f4b7587e8c56d1cd8dd33ff4465ef9515a42c940b71bb5b9',23214L,'0938e9708df391104777284b932708510f92e21943319da88aeb5f6972cd6b54')
+              ,@('FLITZ_ROSLYN_ACTOR_2',22870L,'e87d3f7b13b713f1fef932e7c23a4052b5420aef70257c541b4e6e123752a6c6',23294L,'9d6cce0deb91838fea166b99b729bc63e87971b51dbe3c4aa064e96b00c72d75')
+              ,@('FLITZ_ROSLYN_ACTOR_3',22690L,'4097ddc96bd0da3c05115af364ea143a4ce03b5a078b0c3d6b3cd7d89eb4956d',23055L,'392e4267cff9c5d5c9be6a72d3821c0fd4cad5a23c38ca7f4db728fa1ce05d76')
             )
             $mwBuilder=[Text.StringBuilder]::new()
             foreach($p in $mwPinsLiteral){
@@ -1416,11 +1506,11 @@ jobs:
               $mwPieces.Add([ordered]@{name=$p[0];raw=$raw})
               [void]$mwBuilder.Append($canonical)
             }
-            Need-Mw ($mwPieces.Count -eq 2)
+            Need-Mw ($mwPieces.Count -eq 3)
             $mwLiteral=$mwBuilder.ToString()
             $mwBody=$mwUtf8.GetBytes($mwLiteral)
             $mwDigest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant()
-            Need-Mw ($mwBody.Length -eq 63413 -and $mwDigest -ceq '1de716aad558a1e9158be5a44381bc6d3fd9cfe3b66a29d8bd6d5db6f4968dd4')
+            Need-Mw ($mwBody.Length -eq 68341 -and $mwDigest -ceq '7124922dab731271e81e7c69bef0edd895bfd9e5b5c592c22176bb757f09574a')
             Check-MwClock
             Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000 -and !$mwInvoked)
             # This is the one exact immutable authored literal, never a user value,
@@ -1431,7 +1521,7 @@ jobs:
             Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000)
             $mwPhase='FIXED_CALL';$mwInvoked=$true
             $mwReturn=@(& $mwBlock)
-            Need-Mw ($mwReturn.Count -eq 1 -and $mwReturn[0] -is [int] -and $mwReturn[0] -cin @(0,78))
+            Need-Mw ($mwReturn.Count -eq 1 -and $mwReturn[0] -is [int] -and $mwReturn[0] -eq 78)
             $mwActorExit=[int]$mwReturn[0]
             $mwPhase='REPEAT'
             Repeat-MwLiterals
@@ -1447,12 +1537,12 @@ jobs:
             else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
           }
           if(!$mwReady -or !$mwDisposed){
-            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD_TRANSPORT HOLD phase='+$mwPhase+
+            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_TWO_STOCK_DELTA_TRANSPORT HOLD phase='+$mwPhase+
               ' invoked='+$mwInvoked.ToString().ToUpperInvariant()+' managed_dispose='+$mwDisposed.ToString().ToUpperInvariant()+
-              ' stock_load=ACTOR_SCOPED new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+              ' stock_load=TWO_HELPER_DIAGNOSTIC new_process=NO add_type=NO emit=NO target=NO successor=NO'))
             exit 78
           }
-          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
+          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_TWO_STOCK_DELTA_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
             ' actor_exit='+$mwActorExit+' held_shell=2 ancestor_marks=4 source_repeat=YES managed_dispose=YES'+
-            ' native_close=UNASSESSED runtime_eligible=NO stock_load=ACTOR_SCOPED new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+            ' native_close=UNASSESSED runtime_eligible=NO stock_load=TWO_HELPER_DIAGNOSTIC new_process=NO add_type=NO emit=NO target=NO successor=NO'))
           exit $mwActorExit
