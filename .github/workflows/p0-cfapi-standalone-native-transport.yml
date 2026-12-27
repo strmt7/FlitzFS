@@ -18,7 +18,7 @@ jobs:
   standalone_transport_r1:
     name: Prove standalone original native transport and held generation body (immutable push path)
     if: >-
-      github.event.before == '52550415e6768204aa414a5d408008b09da52b90' &&
+      github.event.before == '028606063b4d7873a22051f4d57232d934cb993d' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -42,7 +42,7 @@ jobs:
       PUSH_AFTER: ${{ github.event.after }}
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
-      FLITZ_EXPECTED_BEFORE: '52550415e6768204aa414a5d408008b09da52b90'
+      FLITZ_EXPECTED_BEFORE: '028606063b4d7873a22051f4d57232d934cb993d'
     steps:
       - name: Compile link and run exact original role closure on disposable hosted local NTFS
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
@@ -2667,6 +2667,89 @@ jobs:
                 $final='FLITZ_CFAPI_STANDALONE_HELD_BODY_R1 PASS bodies=5 refusals=22 identities=10 max_extent=16777216 io_chunk=65536 close=known physical_powerloss=0 owner_data=0 store_eligible=0'
                 Require (@($lines | Where-Object {$_ -ceq $final}).Count-eq1) 'BODY_FINAL'
             }
+            # Failure-only MSVC classic/column lexical receipt; no diagnostic message or path is emitted.
+            function Body-DiagnosticRows([string]$stdout,[string]$stderr,[string]$body,[string]$header){
+                Require ($stdout.Length-le1048576 -and $stderr.Length-le65536 -and
+                    $body.Length-gt0 -and $body.Length-le240 -and $header.Length-gt0 -and $header.Length-le240) 'BODY_DIAG_SCOPE'
+                $locPattern='\A(?<file>[^\r\n]{1,260})\((?<line>[1-9][0-9]{0,5})(?:,(?<col>[1-9][0-9]{0,5}))?\):[ \t]+(?<sev>fatal error|error|warning)[ \t]+(?<code>[CD][0-9]{4}):'
+                $toolPattern='\A(?:cl|cl\.exe)[ \t]*:[ \t]*(?:Command line )?(?<sev>fatal error|error|warning)[ \t]+(?<code>[CD][0-9]{4}):'
+                $candidatePattern='(?:fatal error|error|warning)[ \t]+[A-Z]{1,3}[0-9]{4}:'
+                $opts=[Text.RegularExpressions.RegexOptions]::CultureInvariant
+                $timeout=[TimeSpan]::FromMilliseconds(100)
+                $rows=[Collections.Generic.List[object]]::new()
+                $unparsed=0;$total=0
+                foreach($part in @([pscustomobject]@{key='STDOUT';body=$stdout},[pscustomobject]@{key='STDERR';body=$stderr})){
+                    foreach($recordLine in ($part.body -split '\r?\n')){
+                        $total++
+                        Require ($total-le4096 -and $recordLine.Length-le4096 -and
+                            $recordLine-cnotmatch '[\x00-\x08\x0b-\x1f]') 'BODY_DIAG_LINE_CAP'
+                        $m=[Text.RegularExpressions.Regex]::Match($recordLine,$locPattern,$opts,$timeout)
+                        $kind='OTHER';$lineNo=0;$colNo=0
+                        if($m.Success){
+                            $candidate=$m.Groups['file'].Value.Replace('/','\')
+                            if([string]::Equals($candidate,$body,[StringComparison]::OrdinalIgnoreCase)){$kind='BODY_FULL'}
+                            elseif([string]::Equals($candidate,$header,[StringComparison]::OrdinalIgnoreCase)){$kind='HEADER_FULL'}
+                            elseif([string]::Equals($candidate,'test_cfapi_standalone_held_body.cpp',[StringComparison]::OrdinalIgnoreCase)){$kind='BODY_BASENAME'}
+                            elseif([string]::Equals($candidate,'cfapi_standalone_transport.hpp',[StringComparison]::OrdinalIgnoreCase)){$kind='HEADER_BASENAME'}
+                            if($kind-cne'OTHER'){
+                                $lineNo=[int]$m.Groups['line'].Value
+                                if($m.Groups['col'].Success){$colNo=[int]$m.Groups['col'].Value}
+                            }
+                        }else{
+                            $m=[Text.RegularExpressions.Regex]::Match($recordLine,$toolPattern,$opts,$timeout)
+                            if($m.Success){$kind='CL'}
+                        }
+                        if($m.Success){
+                            Require ($rows.Count-lt16) 'BODY_DIAG_ROW_CAP'
+                            $severity=switch -CaseSensitive ($m.Groups['sev'].Value){
+                                'fatal error'{'FATAL'}
+                                'error'{'ERROR'}
+                                'warning'{'WARNING'}
+                                default{throw 'BODY_DIAG_SEVERITY'}
+                            }
+                            $rows.Add([pscustomobject]@{stream=$part.key;kind=$kind;severity=$severity;code=$m.Groups['code'].Value;line=$lineNo;column=$colNo})
+                        }elseif([Text.RegularExpressions.Regex]::IsMatch($recordLine,$candidatePattern,$opts,$timeout)){
+                            $unparsed++
+                        }
+                    }
+                }
+                [pscustomobject]@{rows=$rows.ToArray();unparsed=$unparsed;lines=$total}
+            }
+            function Body-DiagnosticKat{
+                $body='X:\private\tests\test_cfapi_standalone_held_body.cpp'
+                $header='X:\private\src\cfapi_standalone_transport.hpp'
+                $o=@(
+                    ('Note: including file: '+$header),
+                    ($body+'(123): error C2872: private text'),
+                    ('X:/private/src/cfapi_standalone_transport.hpp(5,2): warning C4244: private text'),
+                    'cl : Command line warning D9002: private text',
+                    'Y:\other\unlisted.h(12): fatal error C1001: private text',
+                    'test_cfapi_standalone_held_body.cpp(4): error C2065: private text',
+                    'wrong(0): error C9999: malformed location',
+                    'wrong(1): error X1234: malformed code'
+                ) -join ([string][char]10)
+                $e='cfapi_standalone_transport.hpp(6): warning C4100: private text'
+                $r=Body-DiagnosticRows $o $e $body $header
+                Require ($r.rows.Count-eq6 -and $r.unparsed-eq2 -and $r.lines-eq9) 'BODY_DIAG_KAT_COUNT'
+                $want=@('STDOUT|BODY_FULL|ERROR|C2872|123|0','STDOUT|HEADER_FULL|WARNING|C4244|5|2',
+                    'STDOUT|CL|WARNING|D9002|0|0','STDOUT|OTHER|FATAL|C1001|0|0',
+                    'STDOUT|BODY_BASENAME|ERROR|C2065|4|0','STDERR|HEADER_BASENAME|WARNING|C4100|6|0')
+                for($i=0;$i-lt$want.Count;$i++){
+                    $v=$r.rows[$i]
+                    Require (('{0}|{1}|{2}|{3}|{4}|{5}' -f $v.stream,$v.kind,$v.severity,$v.code,$v.line,$v.column)-ceq$want[$i]) 'BODY_DIAG_KAT_ROW'
+                }
+                foreach($bad in @([pscustomobject]@{body=(('cl : error C1001: x' + [char]10)*17);reason='BODY_DIAG_ROW_CAP'},
+                    [pscustomobject]@{body=('x'*4097);reason='BODY_DIAG_LINE_CAP'},
+                    [pscustomobject]@{body=('x'+[char]0);reason='BODY_DIAG_LINE_CAP'})){
+                    $refused=$false
+                    try{$null=Body-DiagnosticRows $bad.body '' $body $header}catch{
+                        if($_.Exception.Message-cne$bad.reason){throw}
+                        $refused=$true
+                    }
+                    Require ($refused) 'BODY_DIAG_KAT_REFUSED'
+                }
+                Write-Host 'CFAPI_STANDALONE_BODY_DIAG_KAT_R2 parsed=6 unparsed=2 refusals=3 raw=0'
+            }
             $decision=78
             try{
                 Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
@@ -2708,6 +2791,7 @@ jobs:
                 $eventChains=Dir-Chain $pw
                 $script:phase='EVENT_PURE'
                 E-Kat
+                Body-DiagnosticKat
                 $script:phase='EVENT_DETAIL'
                 $eventPath=[IO.Path]::GetFullPath($env:GITHUB_EVENT_PATH)
                 $scope=@{repository='strmt7/FlitzFS';workflow='.github/workflows/p0-cfapi-standalone-native-transport.yml'
@@ -2773,6 +2857,7 @@ jobs:
                 )
                 foreach($v in $spec){
                     $r=Open-Role $v[0] $v[1] $v[2] $v[3] $v[4]
+          FLITZ_STANDALONE_ACTOR_4: |2
                     Require ($r -is [pscustomobject]) 'ROLE_RESULT';$roles.Add($v[0],$r)
                 }
                 Require ($roles.Count-eq31 -and $script:held.Count-eq31) 'STOCK_ROSTER'
@@ -2817,69 +2902,34 @@ jobs:
                 Require ($sources.Count-eq5 -and $script:held.Count-eq36) 'SOURCE_HELD_ROSTER'
                 Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
                 $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';'+$sdkbin+';C:\Windows\System32;C:\Windows');TEMP=$scratch;TMP=$scratch;VSLANG='1033'}
-          FLITZ_STANDALONE_ACTOR_4: |2
                 $compiler=$common.Clone();$compiler['LIB']=($vclib+';'+$ucrt+';'+$um);$compiler['LIBPATH']=''
-                $objects=@{};$images=@{}
-                $script:phase='COMPILE'
-                foreach($role in @('TRANSPORT','READ','WRITEBACK','BODY')){
-                    $script:ordinal++
-                    $obj=Join-Path $out ($role.ToLowerInvariant()+'.obj')
-                    Require (-not (Test-Path -LiteralPath $obj)) 'OBJECT_ABSENCE'
-                    $argv=[Collections.Generic.List[string]]::new()
-                    foreach($arg in @('/nologo','/c','/std:c++20','/EHsc','/permissive-','/W4','/WX','/MT','/X','/showIncludes','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00')){$argv.Add($arg)}
-                    foreach($include in $includes){$argv.Add('/I'+$include)}
-                    $argv.Add('/Fo'+$obj);$argv.Add($sources[$role].path)
-                    $run=Invoke-Fixed $roles.CL.path ($argv.ToArray()) $scratch $compiler 120000
-                    Show-Receipt COMPILE $role $run
-                    Check-Includes $run $sources.HEADER.path $includes
-                    $r=Open-Role ('OBJECT_'+$role) $obj 67108864L
-                    Check-Object $r;$objects.Add($role,$r)
-                }
-                Require ($objects.Count-eq4 -and $script:held.Count-eq40) 'OBJECT_ROSTER'
+                # Exact measured BODY compiler failure diagnostic. Historical TRANSPORT/READ/WRITEBACK
+                # were already natural0; do not repeat or imply current objects. No link/native successor.
+                $script:phase='COMPILE_BODY_DIAGNOSTIC';$script:ordinal=3
+                $role='BODY'
+                $obj=Join-Path $out ($role.ToLowerInvariant()+'.obj')
+                Require (-not (Test-Path -LiteralPath $obj)) 'OBJECT_ABSENCE'
+                $argv=[Collections.Generic.List[string]]::new()
+                foreach($arg in @('/nologo','/c','/std:c++20','/EHsc','/permissive-','/W4','/WX','/MT','/X','/showIncludes','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00')){$argv.Add($arg)}
+                foreach($include in $includes){$argv.Add('/I'+$include)}
+                $argv.Add('/Fo'+$obj);$argv.Add($sources[$role].path)
+                $run=Invoke-Fixed $roles.CL.path ($argv.ToArray()) $scratch $compiler 120000
+                Write-Host ("CFAPI_STANDALONE_DIRECT kind=COMPILE_BODY_DIAGNOSTIC role=BODY ordinal=3 code={0} stdout_bytes={1} stderr_bytes={2} natural=1 dual_eof=1 managed_dispose=1" -f $run.code,$run.outBytes,$run.errBytes)
+                Require ($script:directCount-eq1 -and $script:ordinal-eq3 -and $script:held.Count-eq36 -and
+                    -not $script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose) 'BODY_DIAG_ROSTER'
                 Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
-                $script:phase='LINK'
-                $stockLibs=@('CLDAPI_LIB','BCRYPT_LIB','ADVAPI32_LIB','LIBCMT','LIBCPMT','LIBVCRUNTIME','OLDNAMES','LIBUCRT','KERNEL32_LIB')
-                foreach($role in @('READ','WRITEBACK','BODY')){
-                    $script:ordinal++
-                    $exe=Join-Path $out ($role.ToLowerInvariant()+'.exe')
-                    Require (-not (Test-Path -LiteralPath $exe)) 'IMAGE_ABSENCE'
-                    $argv=[Collections.Generic.List[string]]::new()
-                    foreach($arg in @('/NOLOGO','/MACHINE:X64','/SUBSYSTEM:CONSOLE','/ENTRY:wmainCRTStartup','/INCREMENTAL:NO','/DYNAMICBASE','/NXCOMPAT','/MANIFEST:EMBED','/VERBOSE:LIB',('/OUT:'+$exe),$objects.TRANSPORT.path,$objects[$role].path)){$argv.Add($arg)}
-                    foreach($libRole in $stockLibs){$argv.Add($roles[$libRole].path)}
-                    foreach($libRoot in @($vclib,$ucrt,$um)){$argv.Add('/LIBPATH:'+$libRoot)}
-                    $run=Invoke-Fixed $roles.LINK.path ($argv.ToArray()) $scratch $compiler 120000
-                    Show-Receipt LINK $role $run
-                    $searches=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^\s*Searching .+\.lib:$'})
-                    Require ($searches.Count-gt0 -and $searches.Count-le512) 'LINK_VERBOSE'
-                    $safe=$run.stdout.Replace($stage,'<stage>').Replace($vc,'<vc>').Replace($sdk,'<sdk>')
-                    Write-Host ("CFAPI_STANDALONE_LINK_TRACE role={0} searches={1} normalized_sha256={2} used_member_rights=UNASSESSED" -f
-                        $role,$searches.Count,(Sha ($script:utf8.GetBytes($safe))))
-                    $image=Open-Role ('IMAGE_'+$role) $exe 16777216L
-                    Pe-X64 $image 'EXE';$images.Add($role,$image)
+                if($run.code-ne0){
+                    $d=Body-DiagnosticRows $run.stdout $run.stderr $sources.BODY.path $sources.HEADER.path
+                    foreach($v in $d.rows){
+                        Write-Host ("CFAPI_STANDALONE_BODY_DIAG_ROW_R2 stream={0} location={1} severity={2} code={3} line={4} column={5}" -f
+                            $v.stream,$v.kind,$v.severity,$v.code,$v.line,$v.column)
+                    }
+                    Write-Host ("CFAPI_STANDALONE_BODY_DIAG_SUMMARY_R2 rc={0} parsed={1} unparsed={2} lines={3} raw=0 successors=0" -f
+                        $run.code,$d.rows.Count,$d.unparsed,$d.lines)
+                }else{
+                    Write-Host 'CFAPI_STANDALONE_BODY_DIAG_SUMMARY_R2 rc=0 parsed=0 unparsed=0 lines=0 unexpected_success=1 raw=0 successors=0'
                 }
-                Require ($images.Count-eq3 -and $script:held.Count-eq43) 'IMAGE_ROSTER'
-                $names=@('body.exe','body.obj','read.exe','read.obj','transport.obj','writeback.exe','writeback.obj')
-                $actual=@(Get-ChildItem -LiteralPath $out -Force | Select-Object -First 8 | ForEach-Object {
-                    Require (-not $_.PSIsContainer) 'OUTPUT_CLASS';$_.Name
-                } | Sort-Object -CaseSensitive)
-                Require ($actual.Count-eq7 -and [string]::Join('|',[string[]]$actual)-ceq[string]::Join('|',[string[]]$names)) 'OUTPUT_ROSTER'
-                Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
-                $script:phase='NATIVE'
-                $native=$common.Clone()
-                foreach($k in @('GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','RUNNER_OS','RUNNER_ARCH','RUNNER_TEMP')){$native[$k]=[Environment]::GetEnvironmentVariable($k)}
-                foreach($role in @('READ','WRITEBACK','BODY')){
-                    $script:ordinal++
-                    $run=Invoke-Fixed $images[$role].path @() $scratch $native 180000
-                    Show-Receipt NATIVE $role $run
-                    Require ($run.errBytes-eq0 -and $run.outBytes-le65536) 'NATIVE_STREAM'
-                    if($role-ceq'READ'){Check-Read $run}elseif($role-ceq'WRITEBACK'){Check-Writeback $run}else{Check-Body $run}
-                    Write-Host ($run.stdout.Replace($stage,'<stage>').Replace($temp,'<temp>'))
-                }
-                $script:phase='FINAL_REPEAT'
-                Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
-                Require ($script:directCount-eq10 -and $script:ordinal-eq9 -and $script:held.Count-eq43 -and
-                    $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose) 'FINAL_ROSTER'
-                $decision=0
+                throw 'DIAGNOSTIC_ONLY'
             }catch{
                 Write-Host ("CFAPI_STANDALONE_GATE HOLD phase={0} ordinal={1} direct={2} unknown_direct={3}" -f
                     $script:phase,$script:ordinal,$script:directCount,[int]$script:unknownDirect)
@@ -2898,11 +2948,7 @@ jobs:
                     if(-not $allClosed){$decision=78}
                 }
             }
-            if($decision-eq0 -and $script:closed -and $script:eventClose){
-                Write-Host 'FLITZ_CFAPI_STANDALONE_HOSTED_R1 PASS stock_exact=31 source=5 coff=4 pe=3 compile=4 link=3 native=3 direct=10 source_legacy_link=0 known_managed_retire=1 event_path_rest=1 event_known_retire=1 event_assembly_nominal=2 owner_data=0 package=0 rights=UNASSESSED store=UNASSESSED'
-                return 0
-            }
-            Write-Host ("FLITZ_CFAPI_STANDALONE_HOSTED_R1 HOLD direct={0} known_managed_retire={1} unknown_direct={2} event_known_retire={3}" -f
+            Write-Host ("FLITZ_CFAPI_STANDALONE_BODY_DIAG_R2 HOLD direct={0} known_managed_retire={1} unknown_direct={2} event_known_retire={3} link=0 native=0" -f
                 $script:directCount,[int]$script:closed,[int]$script:unknownDirect,[int]$script:eventClose)
             return 78
         run: |2
@@ -2925,10 +2971,10 @@ jobs:
           try{
               $actor=(Literal 'FLITZ_STANDALONE_ACTOR_1' 17490 'c536808021ba565eb121336aaa3be97d931cd834673c6743cb8f989b2621d73a' 17774 '3124db31dd491fb641c5ab74108a3cffdfe7e376db4776da011fbe38c21d031d')+
                   (Literal 'FLITZ_STANDALONE_ACTOR_2' 17370 'f486a4bfbdcf52f19d003e137f2d8c8fe18c30f7cf94576e41de50566d0e6594' 17631 '583b0010aa538782879ba2ff44ec94e2362ead30270ea2951526b34cba36c0f5')+
-                  (Literal 'FLITZ_STANDALONE_ACTOR_3' 17475 '74c6da5ae118b2d4739cc75c6349564f2b68600a7192503678d11b8b566b0e7d' 17648 'cf549ec0906c3415a3203b2445d9f25504ffbc1e24329d8e07bd27b4431886a6')+
-                  (Literal 'FLITZ_STANDALONE_ACTOR_4' 5870 'b556e50ef04e4b7b94aa85afdbf011b98f49461178029525e7ac1582de537187' 5957 'f2db080635a73605f0ef7fd8bdb2b321446e6bbd2e622d3a6f71ccb536aa103d')
+                  (Literal 'FLITZ_STANDALONE_ACTOR_3' 17460 '708b093f24d036f13fe003b7a7eee9db7939f9ffc51a8f812c4ad8732c263fc0' 17673 'db51895e74a15c0058434c88b7fa4ef70e7b8786a31d152928cd6317acded92d')+
+                  (Literal 'FLITZ_STANDALONE_ACTOR_4' 8537 '58e4e2e272538bd1ee92fb49ce62ca3fe4b44d96f7b6071e945c3f313e314a07' 8630 '22cb79af736f6e6347bfa4cebdc3a30fe30a8ca4a07733364f5e6c78855c7eb9')
               $body=$script:utf8.GetBytes($actor)
-              Require ($body.Length-eq58205 -and (Sha $body)-ceq'0a7dc41b4afe220ef339433581be2d62158b71e819702d92bb4ed1c3898f4f43') 'ACTOR_WHOLE'
+              Require ($body.Length-eq60857 -and (Sha $body)-ceq'93232540cf36898fdbcb0dc521025a10e039b124e94be7c61f0cc3edb5cc8068') 'ACTOR_WHOLE'
               $result=@(& ([ScriptBlock]::Create($actor)))
               Require ($result.Count-eq1 -and $result[0] -is [int] -and $result[0] -in @(0,78)) 'ACTOR_RESULT'
               exit $result[0]
