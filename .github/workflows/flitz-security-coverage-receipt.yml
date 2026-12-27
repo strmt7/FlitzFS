@@ -3493,9 +3493,9 @@ jobs:
           FLITZ_RUFF_PUBLISHER_R1
 
   ruff-format-c2-fixed2-r1:
-    name: "Exact Ruff stock loader-only diagnostic (no Ruff invocation)"
+    name: "Exact previously verified Ruff private C2 fixed2 format and no-fix"
     if: >-
-      github.event.before == 'd42b704258303b821fd4358c6a40a91da8894a24' &&
+      github.event.before == '29f34a3fc5f02291970253c63e19387886b34d9d' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       github.repository == 'strmt7/FlitzFS' &&
@@ -3513,10 +3513,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Observe fixed stock loader list with bounded lexical receipt; no Ruff or source invocation
+      - name: Format and check exact original two-role private candidate without source invocation
         shell: bash
         env:
-          FLITZ_EXPECTED_BEFORE: 'd42b704258303b821fd4358c6a40a91da8894a24'
+          FLITZ_EXPECTED_BEFORE: '29f34a3fc5f02291970253c63e19387886b34d9d'
           FLITZ_RUFF_TOKEN: ${{ github.token }}
           FLITZ_RUFF_EVENT_PATH_HELPER: |2
             """Closed one-push immutable commit-path relation for Flitz hosted actors.
@@ -3752,7 +3752,7 @@ jobs:
             BLOB_BASE = "https://api.github.com/repos/strmt7/FlitzFS/git/blobs/"
             BLOB_URLS = tuple(BLOB_BASE + row[4] for row in BLOB_ROLES)
             SOURCE_CAP = 128 * 1024
-            DIRECT_ROLES = ("LOADER_LIST",)
+            DIRECT_ROLES = ("LOADER_LIST", "VERSION", "FORMAT1", "FORMAT2", "FORMAT_CHECK", "NOFIX")
             PYTHON = Path("/usr/bin/python3.12")
             PYTHON_PIN = (8020928, "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f")
             STOCK_PATH = ["/usr/lib/python312.zip", "/usr/lib/python3.12", "/usr/lib/python3.12/lib-dynload"]
@@ -4385,13 +4385,31 @@ jobs:
                 rows = raw.decode("ascii").splitlines()
                 need(1 <= len(rows) <= 16, "LOADER_ROWS")
                 seen, virtual = set(), 0
+                observed_loader_pair = False
                 for line in rows:
                     value = line.strip()
                     if re.fullmatch(r"linux-vdso\.so\.1 \(0x[0-9a-f]+\)", value):
                         virtual += 1
                         continue
+                    # The exact stock glibc --list direct-invocation form measured on the
+                    # approved image: PT_INTERP alias on the left, held nominal loader on
+                    # the right. No other absolute-pair spelling is admitted.
+                    loader_pair = re.fullmatch(
+                        r"/lib64/ld-linux-x86-64\.so\.2 => /usr/lib/x86_64-linux-gnu/ld-linux-x86-64\.so\.2 \(0x[0-9a-f]+\)",
+                        value,
+                    )
                     pair = re.fullmatch(r"([A-Za-z0-9_.-]+) => (/[^ ]+) \(0x[0-9a-f]+\)", value)
-                    if pair:
+                    if loader_pair:
+                        role = "GLIBC_LOADER"
+                        held_loader = stock_holders[role]
+                        left = Path("/lib64/ld-linux-x86-64.so.2")
+                        right = BASE / "ld-linux-x86-64.so.2"
+                        need(right == held_loader.path and stock_path(role) == held_loader.path
+                             and left.resolve(strict=True) == right.resolve(strict=True) == held_loader.path,
+                             "LOADER_PAIR_PATH")
+                        need(stamp(left.stat()) == held_loader.mark == stamp(right.stat()), "LOADER_PAIR_MARK")
+                        observed_loader_pair = True
+                    elif pair:
                         name, path = pair.groups()
                         roles = [role for role, soname in ROLE_NAMES.items() if soname.decode("ascii") == name]
                         need(len(roles) == 1 and roles[0] in stock_holders and roles[0] != "GLIBC_LOADER", "LOADER_ROLE")
@@ -4410,101 +4428,8 @@ jobs:
                     need(role not in seen, "LOADER_DUPLICATE")
                     seen.add(role)
                 need(seen == set(stock_holders) and virtual == 1, "LOADER_CLOSURE")
-                return {"initialStockRoles": sorted(seen), "virtualVdso": virtual, "runtimeDlopen": "UNASSESSED"}
-
-
-            def loader_diagnostic(raw, stock_paths):
-                """Finite lexical stock aliases only. Never return an address or path."""
-                need(type(raw) is bytes and 0 < len(raw) <= 8192, "LOADER_DIAG_OUTPUT")
-                need(type(stock_paths) is dict and set(stock_paths) == set(STOCK_PINS)
-                     and all(type(value) is str and value.startswith("/") and len(value) <= 240
-                             for value in stock_paths.values()), "LOADER_DIAG_STOCK")
-                lines = raw.decode("ascii").splitlines()
-                need(1 <= len(lines) <= 16 and all(len(line) <= 512 for line in lines), "LOADER_DIAG_ROWS")
-
-                def alias(role, value):
-                    if role not in stock_paths:
-                        return "OTHER"
-                    name = ROLE_NAMES[role].decode("ascii")
-                    nominal = str(BASE / name)
-                    held = stock_paths[role]
-                    if value == nominal == held:
-                        return "NOMINAL_HELD"
-                    if value == nominal:
-                        return "NOMINAL"
-                    if value == held:
-                        return "HELD_CANONICAL"
-                    if role == "GLIBC_LOADER" and value == "/lib64/ld-linux-x86-64.so.2":
-                        return "INTERP_ALIAS_LEXICAL"
-                    if value == "/lib/x86_64-linux-gnu/" + name:
-                        return "LIB_ALIAS_LEXICAL"
-                    return "OTHER"
-
-                known = {value.decode("ascii"): role for role, value in ROLE_NAMES.items()}
-                rows = []
-                for line in lines:
-                    value = line.strip()
-                    row = {"form": "OTHER", "role": "OTHER", "left": "OTHER", "right": "OTHER", "hexDigits": 0}
-                    v = re.fullmatch(r"linux-vdso\.so\.1 \(0x([0-9a-f]{1,16})\)", value)
-                    if v:
-                        row.update(form="VDSO", role="VIRTUAL", left="VDSO", hexDigits=len(v[1]))
-                    else:
-                        pair = re.fullmatch(r"([A-Za-z0-9_.-]+) => (/[^ ]+) \(0x([0-9a-f]{1,16})\)", value)
-                        absolute_pair = re.fullmatch(r"(/[^ ]+) => (/[^ ]+) \(0x([0-9a-f]{1,16})\)", value)
-                        single = re.fullmatch(r"(/[^ ]+) \(0x([0-9a-f]{1,16})\)", value)
-                        missing = re.fullmatch(r"([A-Za-z0-9_.-]+) => not found", value)
-                        if pair:
-                            role = known.get(pair[1], "OTHER")
-                            row.update(form="SONAME_PAIR", role=role, left="HELD_SONAME" if role in stock_paths else "OTHER",
-                                       right=alias(role, pair[2]), hexDigits=len(pair[3]))
-                        elif absolute_pair:
-                            left = alias("GLIBC_LOADER", absolute_pair[1])
-                            right = alias("GLIBC_LOADER", absolute_pair[2])
-                            row.update(form="ABSOLUTE_PAIR", role="GLIBC_LOADER" if left != "OTHER" else "OTHER",
-                                       left=left, right=right, hexDigits=len(absolute_pair[3]))
-                        elif single:
-                            left = alias("GLIBC_LOADER", single[1])
-                            row.update(form="ABSOLUTE_SINGLE", role="GLIBC_LOADER" if left != "OTHER" else "OTHER",
-                                       left=left, hexDigits=len(single[2]))
-                        elif missing:
-                            role = known.get(missing[1], "OTHER")
-                            row.update(form="NOT_FOUND", role=role, left="HELD_SONAME" if role in stock_paths else "OTHER")
-                    rows.append(row)
-                return rows
-
-
-            def loader_diagnostic_kat():
-                stock = {role: str(BASE / ROLE_NAMES[role].decode("ascii")) for role in STOCK_PINS}
-                raw = (
-                    b"\tlinux-vdso.so.1 (0x00007ff012345678)\n"
-                    b"\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007ff012345678)\n"
-                    b"\t/lib64/ld-linux-x86-64.so.2 => /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 (0x00007ff012345678)\n"
-                    b"\t/lib64/ld-linux-x86-64.so.2 (0x00007ff012345678)\n"
-                    b"\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ff012345678)\n"
-                    b"\tlibdl.so.2 => not found\n"
-                    b"\tunknown.so.1 => /private/unknown (0x1234)\n"
-                    b"\tunexpected line\n"
-                )
-                rows = loader_diagnostic(raw, stock)
-                want = (
-                    ("VDSO", "VIRTUAL", "VDSO", "OTHER", 16),
-                    ("SONAME_PAIR", "LIBC", "HELD_SONAME", "NOMINAL_HELD", 16),
-                    ("ABSOLUTE_PAIR", "GLIBC_LOADER", "INTERP_ALIAS_LEXICAL", "NOMINAL_HELD", 16),
-                    ("ABSOLUTE_SINGLE", "GLIBC_LOADER", "INTERP_ALIAS_LEXICAL", "OTHER", 16),
-                    ("SONAME_PAIR", "LIBM", "HELD_SONAME", "LIB_ALIAS_LEXICAL", 16),
-                    ("NOT_FOUND", "LIBDL", "HELD_SONAME", "OTHER", 0),
-                    ("SONAME_PAIR", "OTHER", "OTHER", "OTHER", 4),
-                    ("OTHER", "OTHER", "OTHER", "OTHER", 0),
-                )
-                need(tuple(tuple(row[key] for key in ("form", "role", "left", "right", "hexDigits")) for row in rows) == want,
-                     "LOADER_DIAG_KAT")
-                for bad in (b"", b"x" * 8193, b"x\n" * 17, b"x" * 513, b"\xff"):
-                    try:
-                        loader_diagnostic(bad, stock)
-                    except (Hold, UnicodeError):
-                        continue
-                    raise Hold("LOADER_DIAG_KAT_REFUSED")
-                print("FLITZ_RUFF_LOADER_DIAG_KAT_R2 rows=8 refusals=5 raw=0")
+                return {"initialStockRoles": sorted(seen), "virtualVdso": virtual,
+                        "absoluteLoaderAliasPair": observed_loader_pair, "runtimeDlopen": "UNASSESSED"}
 
 
             def env_gate():
@@ -4560,7 +4485,6 @@ jobs:
                 os.umask(0o077)
                 resource.setrlimit(resource.RLIMIT_AS, (4096*MIB, 4096*MIB))
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-                loader_diagnostic_kat()
                 root, scope, event_raw = env_gate()
                 token = os.environ.pop("FLITZ_RUFF_TOKEN", "")
                 need(1 <= len(token) <= 1024 and all(32 < ord(c) < 127 for c in token), "TOKEN_SCOPE")
@@ -4623,7 +4547,6 @@ jobs:
                              and nominal_elf(held.read, held.size, role) == pinned["nominal"], "STOCK_EXACT_RUNTIME")
                         stock_holders[role] = held
                     need(len(stock_holders) == 7 and set(RUFF_NOMINAL["needed"]) == set(stock_holders) - {"GLIBC_LOADER"},
-          FLITZ_RUFF_ACTOR_4: |2
                          "STOCK_EXACT_CLOSURE")
                     PHASE = "EXEC_COPY"
                     executable = work / "ruff.exec"
@@ -4654,27 +4577,49 @@ jobs:
                         return output, receipt["rc"]
                     PHASE = "LOADER_LIST"
                     raw, _ = direct("LOADER_LIST", loader_prefix + ["--list", executable])
-                    rows = loader_diagnostic(raw, {role: str(held.path) for role, held in stock_holders.items()})
-                    old_result = "MATCHED_OLD_GRAMMAR"
-                    try:
-                        loader_roster(raw, stock_holders)
-                    except Hold as error:
-                        reason = str(error)
-                        old_result = reason if re.fullmatch(r"LOADER_[A-Z_]{1,48}", reason) else "OLD_GRAMMAR_HOLD"
-                    except (OSError, UnicodeError):
-                        old_result = "OLD_GRAMMAR_IO_OR_ENCODING"
-                    need(DIRECT_COUNT == len(DIRECT_ROLES) == len(receipts) == 1 and not DIRECT_UNKNOWN,
-                         "DIRECT_ROSTER")
+                    initial = loader_roster(raw, stock_holders)
+                    PHASE = "RUFF_VERSION"
+                    raw, _ = direct("VERSION", loader_prefix + [executable, "--version"])
+                    need(raw == b"ruff 0.17.8\n", "RUFF_VERSION")
+                    explicit = ["--config", config, "--no-cache", paths["MODULE"], paths["TEST"]]
+                    PHASE = "FORMAT1"
+                    direct("FORMAT1", loader_prefix + [executable, "format", *explicit])
+                    first = {name: snapshot(path) for name, path in paths.items()}
+                    for name, (raw, _) in first.items():
+                        need(syntax_and_comments(originals[name]) == syntax_and_comments(raw), "FORMAT_SEMANTICS")
+                    PHASE = "FORMAT2"
+                    direct("FORMAT2", loader_prefix + [executable, "format", *explicit])
+                    second = {name: snapshot(path) for name, path in paths.items()}
+                    need(all(second[name][0] == first[name][0] for name in paths), "FORMAT_IDEMPOTENT")
+                    PHASE = "FORMAT_CHECK"
+                    direct("FORMAT_CHECK", loader_prefix + [executable, "format", "--check", *explicit])
+                    need(all(snapshot(path) == second[name] for name, path in paths.items()), "FORMAT_CHECK_MUTATION")
+                    PHASE = "NOFIX"
+                    raw, rc = direct("NOFIX", loader_prefix + [executable, "check", "--no-fix", "--output-format=json", *explicit], (0, 1))
+                    need(all(snapshot(path) == second[name] for name, path in paths.items()), "NOFIX_MUTATION")
+                    findings = lint_receipt(raw, rc, paths, {name: row[0] for name, row in second.items()})
+                    PHASE = "FINAL_REPEAT"
+                    need(DIRECT_COUNT == len(DIRECT_ROLES) == len(receipts) and not DIRECT_UNKNOWN, "DIRECT_ROSTER")
                     check_held()
-                    result = {"state": "DIAGNOSTIC_ONLY_HOLD", "oldGrammar": old_result, "rows": rows,
-                              "outputBytes": len(raw), "eventPath": event_receipt, "direct": receipts,
-                              "heldStock": len(stock_holders), "sourceInvoked": False, "ruffInvoked": False,
-                              "loaderInvoked": True, "successor": False, "rights": "UNASSESSED"}
+                    role_rows = [role_receipt(role, originals[role[0]], second[role[0]][0]) for role in BLOB_ROLES]
+                    result = {"state": "FORMAT_NOFIX_PASS" if rc == 0 else "FORMAT_ONLY_NOFIX_HOLD",
+                              "priorPublisher": PRIOR_PUBLISHER, "eventPath": event_receipt,
+                              "ruff": {"bytes": exec_held.size, "sha256": exec_held.sha, "tarMembers": tar_rows},
+                              "style": {"bytes": style.size, "sha256": style.sha, "explicitPrivate": True},
+                              "license": {"bytes": license_.size, "sha256": license_.sha},
+          FLITZ_RUFF_ACTOR_4: |2
+                              "loaderInitial": initial, "direct": receipts, "findings": findings,
+                              "roles": [dict(row, recipe=None) for row in role_rows], "sourceInvoked": False,
+                              "sourceCheckout": False, "artifactUpload": False, "ruffInvoked": True,
+                              "loaderInvoked": True, "install": False, "rights": "UNASSESSED",
+                              "networkIsolation": "UNASSESSED", "activeGate": False, "idempotent": True}
                     retire(holders)
                     holders.clear()
                     result["knownClose"] = True
-                    print("FLITZ_RUFF_LOADER_DIAG_R2 " + json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
-                    raise Hold("LOADER_DIAGNOSTIC_ONLY")
+                    for row in role_rows:
+                        print("FLITZ_RUFF_C2_FIXED2_ROLE_R1 " + json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
+                    print("FLITZ_RUFF_C2_FIXED2_R1 " + json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
+                    return 0 if rc == 0 else 78
                 finally:
                     if not DIRECT_UNKNOWN:
                         retire(holders)
@@ -4687,7 +4632,7 @@ jobs:
                     if isinstance(error, SystemExit):
                         raise
                     reason = str(error) if isinstance(error, (Hold, PathHold)) and re.fullmatch(r"[A-Z_]{1,64}", str(error)) else type(error).__name__
-                    print("FLITZ_RUFF_LOADER_DIAG_R2 HOLD phase=" + PHASE + " reason=" + reason + " direct=" + str(DIRECT_COUNT)
+                    print("FLITZ_RUFF_C2_FIXED2_R1 HOLD phase=" + PHASE + " reason=" + reason + " direct=" + str(DIRECT_COUNT)
                           + " unknown=" + str(int(DIRECT_UNKNOWN)) + " sourceInvoked=0")
                     sys.exit(78)
         run: |2
@@ -4709,10 +4654,10 @@ jobs:
           exec(compile(helper_body, "<flitz-immutable-push-path-r1>", "exec", dont_inherit=True, optimize=0), helper.__dict__)
           del helper_body, helper, helper_name
           pins = (
-              ("FLITZ_RUFF_ACTOR_1", 15411, "a27f446e7e0625d4a5539db32585d7bc327c6a6cc4c8d5fcf21884be8a3a7b1e"),
+              ("FLITZ_RUFF_ACTOR_1", 15468, "7b8a4c86d306cd621a261a0550fe8bdd2b6c27c95d3387b2c15c741e708308ae"),
               ("FLITZ_RUFF_ACTOR_2", 15495, "bfdb0bc5d90fc577bc9349a36c89d04a02c43d25155e986dd643b2aa48c9cee9"),
-              ("FLITZ_RUFF_ACTOR_3", 15480, "88a6c80f9372eeb5ca9fe10fc06088c6abcf087be0d7760377a303a48492ed6a"),
-              ("FLITZ_RUFF_ACTOR_4", 3367, "a0322b99d3b2561a6a4129f90d9f9448dbafec99eed425a9cb3f98628d969d2a"),
+              ("FLITZ_RUFF_ACTOR_3", 15491, "c5a6079586c11bb50079bb361a93ae19b5ec4688a1eee1f81e23edca428e16fd"),
+              ("FLITZ_RUFF_ACTOR_4", 1429, "ed4f1ce0d938c6d08a9c9aac556b349641315f617982ad1328c7bcedd5172033"),
           )
           parts = []
           for name, extent, digest in pins:
@@ -4721,7 +4666,7 @@ jobs:
                   raise SystemExit(78)
               parts.append(raw)
           body = b"".join(parts)
-          if len(body) != 49753 or hashlib.sha256(body).hexdigest() != "2d8e97668048817f3bfc6fe1461af025447035d3f7d2448930c8ce6d07e1f75b":
+          if len(body) != 47883 or hashlib.sha256(body).hexdigest() != "4a6ffad766ce5f2801fe2d5e9ca22ff060a8d2878695764d9c2d2c7897042970":
               raise SystemExit(78)
           exec(compile(body, "<flitz-ruff-c2-fixed2-r1>", "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__"})
