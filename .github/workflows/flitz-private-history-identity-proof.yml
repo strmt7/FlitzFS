@@ -1,0 +1,1425 @@
+name: Private history identity proof
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/flitz-private-history-identity-proof.yml'
+permissions: {}
+jobs:
+  observe:
+    name: Prove exact parent raw history in private
+    if: >-
+      github.repository == 'strmt7/FlitzFS' && github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.event.repository.private == false &&
+      github.event.before == 'ac5c2fbf5d960d18b8947925b10dbe3a5dc59fe6' && github.event.after == github.sha &&
+      github.workflow_sha == github.sha && github.event.head_commit.id == github.sha &&
+      github.event.commits[0].id == github.sha && github.event.commits[1] == null &&
+      github.event.created == false && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Prove parent graph without remote mutation
+        shell: bash
+        env:
+          FLITZ_HISTORY_PROOF_A: |2
+            """Fixed nominal Ubuntu24.04 Git public-read stock roles, inert only.
+
+            The caller supplies the exact current hosted event and image boundary.
+            This module holds/repeats only fixed protected stock files/alias metadata.
+            No invocation, package acquisition, trust or loader authority.
+            """
+            import errno
+            import fcntl
+            import hashlib
+            import os
+            import stat
+            from pathlib import Path
+
+
+            GIT = "/usr/bin/git"
+            PYTHON = "/usr/bin/python3.12"
+            CORE = "/usr/lib/git-core"
+            CA = "/etc/ssl/certs/ca-certificates.crt"
+            GIT_PIN = (4640384, "08ca4d2ee4d8915e86f1faaa52603752507c57af1d16d451dec9992bc9b6d801")
+            PYTHON_PIN = (8020928, "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f")
+            IMAGE = "20261129.29.1"
+            ROLES = (
+                ("GIT", GIT, 16 * 1024**2, False),
+                ("PYTHON", PYTHON, 16 * 1024**2, False),
+                ("CORE_GIT", CORE + "/git", 16 * 1024**2, True),
+                ("INDEX_PACK", CORE + "/git-index-pack", 16 * 1024**2, False),
+                ("HTTP", CORE + "/git-remote-http", 16 * 1024**2, False),
+                ("HTTPS", CORE + "/git-remote-https", 16 * 1024**2, False),
+                ("TLS_CA", CA, 8 * 1024**2, False),
+            )
+            DIRS = tuple(
+                Path(p) for p in ("/", "/usr", "/usr/bin", "/usr/lib", CORE, "/etc", "/etc/ssl", "/etc/ssl/certs")
+            )
+            ALIAS_TARGETS = {
+                "CORE_GIT": {"../../bin/git": "GIT", GIT: "GIT"},
+                "INDEX_PACK": {"../../bin/git": "GIT", GIT: "GIT", "git": "CORE_GIT", CORE + "/git": "CORE_GIT"},
+                "HTTPS": {"git-remote-http": "HTTP", CORE + "/git-remote-http": "HTTP"},
+            }
+            OPEN = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+
+
+            class StockHold(ValueError):
+                """Finite stock refusal; caller must never log raw exception text."""
+
+
+            def need(ok, code):
+                if not ok:
+                    raise StockHold(code)
+
+
+            def mark(row):
+                return (
+                    row.st_dev, row.st_ino, row.st_mode, row.st_uid, row.st_gid, row.st_nlink,
+                    row.st_size, row.st_mtime_ns, row.st_ctime_ns,
+                )
+
+
+            def closed(fd):
+                try:
+                    fcntl.fcntl(fd, fcntl.F_GETFD)
+                except OSError as err:
+                    return err.errno == errno.EBADF
+                return False
+
+
+            def absent(path):
+                try:
+                    path.lstat()
+                except FileNotFoundError:
+                    return True
+                return False
+
+
+            def safe_dir(path):
+                row = path.lstat()
+                need(
+                    stat.S_ISDIR(row.st_mode) and row.st_uid == row.st_gid == 0
+                    and not row.st_mode & 0o7022 and not os.access(path, os.W_OK, effective_ids=True),
+                    "STOCK_DIRECTORY",
+                )
+                return mark(row)
+
+
+            class HeldStock:
+                def __init__(self):
+                    self.fds = [None] * len(ROLES)
+                    self.details = [None] * len(ROLES)
+                    self.rows = {}
+                    self.marks = {}
+                    self.aliases = {}
+                    self.dirs = {}
+                    self.known_close = True
+                    self.observed = False
+
+                def _read(self, role, fd, path, extent, initial):
+                    need(mark(os.fstat(fd)) == initial == mark(path.lstat()), "STOCK_REPEAT")
+                    need(os.lseek(fd, 0, os.SEEK_SET) == 0, "STOCK_SEEK")
+                    h = hashlib.sha256()
+                    head = bytearray()
+                    at = 0
+                    while at < extent:
+                        data = os.read(fd, min(65536, extent - at))
+                        need(bool(data), "STOCK_EOF")
+                        h.update(data)
+                        if len(head) < 64:
+                            head.extend(data[:64 - len(head)])
+                        at += len(data)
+                    need(os.read(fd, 1) == b"" and mark(os.fstat(fd)) == initial == mark(path.lstat()), "STOCK_REPEAT")
+                    if role != "TLS_CA":
+                        need(
+                            len(head) == 64 and head[:6] == b"\x7fELF\x02\x01"
+                            and head[6] == 1 and int.from_bytes(head[18:20], "little") == 62
+                            and int.from_bytes(head[16:18], "little") in (2, 3),
+                            "STOCK_ELF",
+                        )
+                    else:
+                        need(head.startswith(b"-----BEGIN CERTIFICATE-----"), "STOCK_CA_SHAPE")
+                    return h.hexdigest()
+
+                def open(self):
+                    need(all(fd is None for fd in self.fds) and not self.rows and not self.observed, "STOCK_STATE")
+                    need(os.geteuid() == os.getuid() != 0 and os.getegid() == os.getgid() != 0, "STOCK_OWNER")
+                    self.dirs = {p: safe_dir(p) for p in DIRS}
+                    for index, (role, name, cap, optional) in enumerate(ROLES):
+                        path = Path(name)
+                        need(path.parent in self.dirs, "STOCK_PARENT")
+                        if absent(path):
+                            need(optional, "STOCK_ABSENT")
+                            self.rows[role] = {"kind": "ABSENT"}
+                            continue
+                        row = path.lstat()
+                        m = mark(row)
+                        self.marks[role] = m
+                        if stat.S_ISLNK(row.st_mode):
+                            need(role in ALIAS_TARGETS and row.st_uid == row.st_gid == 0, "STOCK_ALIAS")
+                            link = os.readlink(path)
+                            need(link in ALIAS_TARGETS[role], "STOCK_ALIAS")
+                            target = ALIAS_TARGETS[role][link]
+                            self.aliases[role] = (link, target)
+                            need(mark(path.lstat()) == m and os.readlink(path) == link, "STOCK_REPEAT")
+                            self.rows[role] = {"kind": "FIXED_ALIAS", "target": target}
+                            continue
+                        mode = stat.S_IMODE(row.st_mode)
+                        need(
+                            stat.S_ISREG(row.st_mode) and row.st_uid == row.st_gid == 0
+                            and row.st_nlink >= 1 and 0 < row.st_size <= cap
+                            and mode == (0o644 if role == "TLS_CA" else 0o755)
+                            and not os.access(path, os.W_OK, effective_ids=True),
+                            "STOCK_FILE",
+                        )
+                        self.details[index] = (role, path, row.st_size, m)
+                        self.fds[index] = os.open(path, OPEN)
+                        fd = self.fds[index]
+                        digest = self._read(role, fd, path, row.st_size, m)
+                        self.rows[role] = {
+                            "kind": "REGULAR", "bytes": row.st_size, "sha256": digest,
+                            "mode": mode, "links": row.st_nlink,
+                        }
+                    self._relation()
+                    self.repeat()
+                    self.observed = True
+                    return self.rows
+
+                def _resolved(self, role):
+                    seen = set()
+                    at = role
+                    while at in self.aliases:
+                        need(at not in seen and len(seen) < 3, "STOCK_ALIAS_CYCLE")
+                        seen.add(at)
+                        at = self.aliases[at][1]
+                    row = self.rows[at]
+                    need(row["kind"] == "REGULAR", "STOCK_ALIAS_TARGET")
+                    return row
+
+                def _relation(self):
+                    git = self._resolved("GIT")
+                    py = self._resolved("PYTHON")
+                    need((git["bytes"], git["sha256"]) == GIT_PIN and git["links"] == 1, "GIT_PIN")
+                    need((py["bytes"], py["sha256"]) == PYTHON_PIN and py["links"] == 1, "PYTHON_PIN")
+                    for role in ("CORE_GIT", "INDEX_PACK"):
+                        if self.rows[role]["kind"] == "ABSENT":
+                            need(role == "CORE_GIT", "INDEX_PACK_ABSENT")
+                        else:
+                            r = self._resolved(role)
+                            need((r["bytes"], r["sha256"]) == GIT_PIN, "GIT_ALIAS_PIN")
+                    http = self._resolved("HTTP")
+                    https = self._resolved("HTTPS")
+                    need(
+                        (http["bytes"], http["sha256"]) == (https["bytes"], https["sha256"]),
+                        "HTTPS_RELATION",
+                    )
+                    need(self._resolved("TLS_CA")["kind"] == "REGULAR", "TLS_CA")
+
+                def repeat(self):
+                    need(all(safe_dir(p) == m for p, m in self.dirs.items()), "STOCK_DIR_REPEAT")
+                    for role, name, _, _ in ROLES:
+                        path = Path(name)
+                        row = self.rows[role]
+                        if row["kind"] == "ABSENT":
+                            need(absent(path), "STOCK_ABSENCE_REPEAT")
+                        elif row["kind"] == "FIXED_ALIAS":
+                            need(
+                                mark(path.lstat()) == self.marks[role] and os.readlink(path) == self.aliases[role][0],
+                                "STOCK_ALIAS_REPEAT",
+                            )
+                    for index, fd in enumerate(self.fds):
+                        if fd is not None:
+                            role, path, extent, initial = self.details[index]
+                            need(self._read(role, fd, path, extent, initial) == self.rows[role]["sha256"], "STOCK_BODY_REPEAT")
+                    self._relation()
+                    return True
+
+                def close(self):
+                    for index in range(len(self.fds) - 1, -1, -1):
+                        fd = self.fds[index]
+                        self.fds[index] = None
+                        if fd is not None:
+                            try:
+                                os.close(fd)
+                                if not closed(fd):
+                                    self.known_close = False
+                            except OSError:
+                                self.known_close = False
+                    return self.known_close
+
+            # Exact one-event stock-only wrapper. No process or Git operation.
+            import json
+            import re
+            import resource
+            import sys
+
+
+            REPO = "strmt7/FlitzFS"
+            PARENT = "ac5c2fbf5d960d18b8947925b10dbe3a5dc59fe6"
+            WORKFLOW = ".github/workflows/flitz-private-history-identity-proof.yml"
+            BASE_ENV = {
+                "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+                "HOME": "/nonexistent", "TMPDIR": "/nonexistent",
+            }
+            EVENT_FIELDS = (
+                "GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_SHA", "GITHUB_WORKFLOW_SHA",
+                "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR",
+                "GITHUB_WORKFLOW_REF", "GITHUB_EVENT_NAME", "GITHUB_RUN_ATTEMPT", "GITHUB_RUN_ID",
+                "GITHUB_WORKSPACE", "GITHUB_EVENT_PATH", "RUNNER_TEMP", "RUNNER_ENVIRONMENT",
+                "RUNNER_OS", "RUNNER_ARCH", "ImageVersion",
+            )
+
+
+            def strict_pairs(pairs):
+                out = {}
+                for key, value in pairs:
+                    need(key not in out, "EVENT_DUPLICATE")
+                    out[key] = value
+                return out
+
+
+            def event_read(path, owner):
+                row = path.lstat()
+                need(
+                    stat.S_ISREG(row.st_mode) and row.st_nlink == 1
+                    and (row.st_uid, row.st_gid) == owner
+                    and stat.S_IMODE(row.st_mode) in (0o600, 0o644)
+                    and 0 < row.st_size <= 2 * 1024**2,
+                    "EVENT_FILE",
+                )
+                before = mark(row)
+                fd = os.open(path, OPEN)
+                try:
+                    need(mark(os.fstat(fd)) == before, "EVENT_REPEAT")
+                    def take():
+                        need(os.lseek(fd, 0, os.SEEK_SET) == 0, "EVENT_SEEK")
+                        raw = bytearray()
+                        while len(raw) < row.st_size:
+                            block = os.read(fd, min(65536, row.st_size - len(raw)))
+                            need(bool(block), "EVENT_EOF")
+                            raw.extend(block)
+                        need(os.read(fd, 1) == b"" and mark(os.fstat(fd)) == before == mark(path.lstat()), "EVENT_REPEAT")
+                        return bytes(raw)
+                    raw = take()
+                    need(take() == raw, "EVENT_REPEAT")
+                    value = json.loads(raw, object_pairs_hook=strict_pairs)
+                finally:
+                    try:
+                        os.close(fd)
+                        need(closed(fd), "EVENT_CLOSE")
+                    except OSError as err:
+                        raise StockHold("EVENT_CLOSE") from err
+                return value
+
+
+            def event_guard(extra=()):
+                env = os.environ
+                width = len(PARENT)
+                need(
+                    sys.argv == ["-c"] and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+                    and sys.version_info[:3] == (3, 12, 3) and sys.executable == PYTHON
+                    and Path("/proc/self/exe").resolve(strict=True) == Path(PYTHON),
+                    "STOCK_RUNTIME",
+                )
+                need(set(env) == set(BASE_ENV) | set(EVENT_FIELDS) | set(extra), "ENV_ROSTER")
+                need(all(env[k] == v for k, v in BASE_ENV.items()), "BASE_ENV")
+                after = env["GITHUB_SHA"]
+                need(
+                    env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
+                    and env["GITHUB_ACTOR"] == "strmt7" and env["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
+                    and env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_RUN_ATTEMPT"] == "1"
+                    and env["GITHUB_WORKFLOW_SHA"] == after
+                    and env["GITHUB_WORKFLOW_REF"] == REPO + "/" + WORKFLOW + "@refs/heads/main"
+                    and re.fullmatch(r"[0-9a-f]{" + str(width) + r"}", after) is not None
+                    and after != PARENT
+                    and env["RUNNER_ENVIRONMENT"] == "github-hosted" and env["RUNNER_OS"] == "Linux"
+                    and env["RUNNER_ARCH"] == "X64" and env["ImageVersion"] == IMAGE
+                    and re.fullmatch(r"[1-9][0-9]{0,31}", env["GITHUB_RUN_ID"]) is not None,
+                    "EVENT",
+                )
+                owner = (os.getuid(), os.getgid())
+                need(owner == (os.geteuid(), os.getegid()) and owner[0] > 0 and owner[1] > 0, "EVENT_OWNER")
+                tmp = Path("/home/runner/work/_temp")
+                folder = tmp / "_github_workflow"
+                event = folder / "event.json"
+                name = REPO.split("/")[1]
+                workspace = Path("/home/runner/work") / name / name
+                need(env["RUNNER_TEMP"] == str(tmp) and env["GITHUB_EVENT_PATH"] == str(event)
+                     and env["GITHUB_WORKSPACE"] == str(workspace), "EVENT_PATH")
+                for p in (Path("/"), Path("/home"), Path("/home/runner"), Path("/home/runner/work"), tmp, folder):
+                    row = p.lstat()
+                    need(stat.S_ISDIR(row.st_mode) and not row.st_mode & 0o022 and row.st_uid in (0, owner[0]), "EVENT_DIRECTORY")
+                ev = event_read(event, owner)
+                need(
+                    ev["before"] == PARENT and ev["after"] == after and ev["ref"] == "refs/heads/main"
+                    and ev["created"] is False and ev["forced"] is False and ev["deleted"] is False
+                    and ev["repository"]["full_name"] == REPO and ev["repository"]["private"] is False
+                    and ev["sender"]["login"] == "strmt7"
+                    and type(ev["commits"]) is list and len(ev["commits"]) == 1
+                    and ev["commits"][0]["id"] == after and ev["head_commit"]["id"] == after,
+                    "EVENT_BIND",
+                )
+                return after
+
+
+            def limits():
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+                resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2, 768 * 1024**2))
+                resource.setrlimit(resource.RLIMIT_CPU, (150, 150))
+                resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024**2, 16 * 1024**2))
+                resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+
+
+            # Private proof transport. Exact held stock pins required before any subprocess.
+            import selectors
+            import signal
+            import subprocess
+            import tempfile
+            import time
+            import types
+
+
+            CORE_BYTES = 12579
+            CORE_SHA = "f29a573e3cf814a4ac2cd1d7cce61f0215e0ef43110bcc3b92e4d20b10d46f99"
+            # Exact canonical stock rows from the independently measured stock-only event.
+            STOCK_ROWS_SHA = "30a40306b672d2cccfb927f1669500d8fc471ab8bfbcde8114168a9483f55a61"
+            PROFILE_BYTES = 3773
+            PROFILE_SHA = "e205c0cff0474f71ef6eabdbc5c47034c2da804080509e733e74e91890f19a5a"
+            URL = "https://github.com/" + REPO + ".git"
+            DIRECTS = []
+            ACTOR_DEADLINE = time.monotonic() + 230
+            PROOF_FIELDS = ("FLITZ_HISTORY_CORE", "FLITZ_HISTORY_PROFILE")
+            MAX_STAGE = 32 * 1024**2
+            MOUNTROOT = Path("/dev/shm")
+
+
+            def compact(value):
+                return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+            def digest(raw):
+                return hashlib.sha256(raw).hexdigest()
+
+
+            def source_literal(name, extent, expected):
+                value = os.environ[name].encode("ascii", "strict")
+                need(len(value) == extent and digest(value) == expected, "SOURCE_LITERAL")
+                return value
+
+
+            def terminal_status(pidfd, pid, deadline):
+                while True:
+                    row = os.waitid(os.P_PIDFD, pidfd, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                    if row is not None:
+                        need(row.si_pid == pid, "DIRECT_WAIT_ID")
+                        return row
+                    if time.monotonic() >= deadline:
+                        return None
+                    time.sleep(0.01)
+
+
+            def exact_rc(row):
+                if row.si_code == os.CLD_EXITED:
+                    return row.si_status
+                need(row.si_code in (os.CLD_KILLED, os.CLD_DUMPED), "DIRECT_STATUS")
+                return -row.si_status
+
+
+            def direct(argv, cwd, env, caps, request=None):
+                """Fixed direct parent; descendant/loader closure deliberately unassessed."""
+                need(len(DIRECTS) < 10 and argv[0] == GIT and all(type(x) is str for x in argv), "DIRECT_ARGV")
+                data = {"stdout": bytearray(), "stderr": bytearray()}
+                eof = set()
+                mem = child = pidfd = mux = None
+                status = None
+                retired = False
+                known = True
+                cause = "NATURAL"
+                deadline = min(time.monotonic() + 40, ACTOR_DEADLINE)
+                need(time.monotonic() < deadline, "DIRECT_DEADLINE")
+                try:
+                    try:
+                        if request is not None:
+                            need(type(request) is bytes and 0 < len(request) <= 524288, "DIRECT_INPUT")
+                            mem = os.memfd_create("flitz-history-private-request", os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+                            at = 0
+                            while at < len(request):
+                                n = os.write(mem, request[at:at + 65536])
+                                need(n > 0, "DIRECT_INPUT")
+                                at += n
+                            fcntl.fcntl(mem, fcntl.F_ADD_SEALS,
+                                        fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL)
+                            need(fcntl.fcntl(mem, fcntl.F_GET_SEALS) == 15 and os.lseek(mem, 0, os.SEEK_SET) == 0, "DIRECT_SEAL")
+                        mux = selectors.DefaultSelector()
+                        child = subprocess.Popen(
+                            argv, executable=GIT, cwd=str(cwd), env=env,
+                            stdin=subprocess.DEVNULL if mem is None else mem,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            close_fds=True, start_new_session=True,
+                        )
+                        pidfd = os.pidfd_open(child.pid, 0)
+                        need(fcntl.fcntl(pidfd, fcntl.F_GETFD) == fcntl.FD_CLOEXEC, "DIRECT_PIDFD")
+                        for name in data:
+                            pipe = getattr(child, name)
+                            os.set_blocking(pipe.fileno(), False)
+                            mux.register(pipe, selectors.EVENT_READ, name)
+                        while mux.get_map():
+                            remaining = deadline - time.monotonic()
+                            if remaining <= 0:
+                                cause = "WALL"
+                                break
+                            for key, _ in mux.select(min(0.1, remaining)):
+                                name = key.data
+                                room = caps[name] + 1 - len(data[name])
+                                need(room > 0, "DIRECT_CAP")
+                                try:
+                                    block = os.read(key.fileobj.fileno(), min(65536, room))
+                                except BlockingIOError:
+                                    continue
+                                if block:
+                                    data[name].extend(block)
+                                    if len(data[name]) > caps[name]:
+                                        cause = "CAP"
+                                        break
+                                else:
+                                    eof.add(name)
+                                    mux.unregister(key.fileobj)
+                            if cause != "NATURAL":
+                                break
+                        if cause == "NATURAL":
+                            status = terminal_status(pidfd, child.pid, deadline)
+                            if status is None:
+                                cause = "WALL"
+                    except Exception:
+                        cause = "CAPTURE"
+                        if child is None:
+                            known = False
+                    # A pidfd identifies only the still-owned direct process. No numeric
+                    # signal/group query is made after reaping or to any descendant.
+                    if child is not None and pidfd is not None:
+                        try:
+                            if status is None:
+                                status = terminal_status(pidfd, child.pid, time.monotonic())
+                            if status is None and cause != "NATURAL":
+                                try:
+                                    signal.pidfd_send_signal(pidfd, signal.SIGKILL)
+                                except ProcessLookupError:
+                                    pass
+                                status = terminal_status(pidfd, child.pid, time.monotonic() + 3)
+                            if status is not None:
+                                want = exact_rc(status)
+                                got = child.wait(timeout=1)
+                                retired = got == want
+          FLITZ_HISTORY_PROOF_B: |2
+                        except Exception:
+                            known = False
+                    if child is not None and not retired:
+                        known = False
+                    if mem is not None and cause == "NATURAL":
+                        need(os.lseek(mem, 0, os.SEEK_CUR) == len(request), "DIRECT_INPUT_CONSUME")
+                finally:
+                    if mux is not None:
+                        n = None
+                        try:
+                            n = mux.fileno()
+                        except Exception:
+                            known = False
+                        try:
+                            mux.close()
+                            if n is None or not closed(n):
+                                known = False
+                        except Exception:
+                            known = False
+                    if child is not None:
+                        for pipe in (child.stdout, child.stderr):
+                            if pipe is not None:
+                                try:
+                                    n = pipe.fileno()
+                                    pipe.close()
+                                    if not closed(n):
+                                        known = False
+                                except Exception:
+                                    known = False
+                    for fd in (pidfd, mem):
+                        if fd is not None:
+                            try:
+                                os.close(fd)
+                                if not closed(fd):
+                                    known = False
+                            except Exception:
+                                known = False
+                    DIRECTS.append({
+                        "ordinal": len(DIRECTS), "created": child is not None,
+                        "natural": cause == "NATURAL", "cause": cause, "retired": retired,
+                        "dualEOF": eof == set(data), "knownClose": known,
+                        "rc": None if child is None else child.returncode,
+                        "descendantCoverage": "UNASSESSED",
+                    })
+                need(
+                    known and retired and eof == set(data) and cause == "NATURAL"
+                    and child.returncode == 0,
+                    "DIRECT_HOLD",
+                )
+                return bytes(data["stdout"]), bytes(data["stderr"])
+
+
+            def git_env(network, trace, tmp=None):
+                need(not os.path.lexists("/nonexistent") and not os.path.lexists("/.git"), "FIXED_ABSENCE")
+                env = BASE_ENV | {
+                    "GIT_EXEC_PATH": CORE,
+                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_PROTOCOL_FROM_USER": "0", "GIT_ALLOW_PROTOCOL": "https" if network else "",
+                    "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0",
+                    "GIT_CEILING_DIRECTORIES": "/",
+                }
+                # No GIT_SSL_NO_VERIFY variable, and fixed sslVerify=true in argv.
+                if trace:
+                    env["GIT_TRACE_PACKET"] = "1"
+                if tmp is not None:
+                    env["TMPDIR"] = str(tmp)
+                return env
+
+
+            def git_prefix():
+                return [
+                    GIT, "--no-replace-objects", "--no-lazy-fetch",
+                    "-c", "protocol.version=2", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+                    "-c", "credential.helper=", "-c", "http.proxy=", "-c", "http.followRedirects=false",
+                    "-c", "http.sslVerify=true", "-c", "http.sslCAInfo=" + CA,
+                    "-c", "core.hooksPath=/nonexistent", "-c", "gc.auto=0",
+                    "-c", "maintenance.auto=false", "-c", "fetch.writeCommitGraph=false",
+                    "-c", "fetch.unpackLimit=1", "-c", "pack.writeReverseIndex=false",
+                    "-c", "pack.threads=1", "-c", "fetch.parallel=1",
+                    "-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true",
+                ]
+
+
+            def packet_lines(raw, direction, prefix):
+                pattern = rb" packet:[ \t]+[A-Za-z0-9_.-]+" + direction + rb" " + prefix + rb"([^\r\n]*)$"
+                return re.findall(pattern, raw, re.MULTILINE)
+
+
+            def remote_head(after, fmt):
+                out, trace = direct(
+                    git_prefix() + ["ls-remote", "--heads", "--tags", URL],
+                    Path("/"), git_env(True, True), {"stdout": 4096, "stderr": 262144},
+                )
+                need(out == (after + "\trefs/heads/main\n").encode("ascii"), "REMOTE_HEAD")
+                versions = packet_lines(trace, b"<", b"version ")
+                caps = packet_lines(trace, b"<", b"fetch=")
+                formats = packet_lines(trace, b"<", b"object-format=")
+                need(
+                    bool(versions) and set(versions) == {b"2"}
+                    and bool(caps) and all(b"filter" in c.split(b" ") for c in caps)
+                    and bool(formats) and set(formats) == {fmt.encode("ascii")},
+                    "REMOTE_FILTER",
+                )
+                return True
+
+
+            def mount_root():
+                row = MOUNTROOT.lstat()
+                need(stat.S_ISDIR(row.st_mode) and row.st_uid == row.st_gid == 0 and stat.S_IMODE(row.st_mode) == 0o1777,
+                     "TMPFS_ROOT")
+                fd = os.open("/proc/self/mountinfo", OPEN)
+                try:
+                    raw = bytearray()
+                    while len(raw) <= 262144:
+                        block = os.read(fd, min(65536, 262145 - len(raw)))
+                        if not block:
+                            break
+                        raw.extend(block)
+                    need(len(raw) <= 262144 and raw.endswith(b"\n"), "MOUNTINFO_CAP")
+                    found = []
+                    for line in raw.splitlines():
+                        left, sep, right = line.partition(b" - ")
+                        fields = left.split(b" ")
+                        tail = right.split(b" ")
+                        if len(fields) >= 6 and fields[4] == b"/dev/shm":
+                            need(sep and len(tail) == 3, "MOUNTINFO")
+                            found.append((fields[5].split(b","), tail[0]))
+                    need(len(found) == 1 and found[0][1] == b"tmpfs" and b"rw" in found[0][0], "TMPFS_MOUNT")
+                finally:
+                    os.close(fd)
+                    need(closed(fd), "MOUNT_CLOSE")
+                v = os.statvfs(MOUNTROOT)
+                need(not v.f_flag & os.ST_RDONLY and v.f_bavail * v.f_frsize >= MAX_STAGE, "TMPFS_CAP")
+                return row.st_dev
+
+
+            def stage_dir():
+                dev = mount_root()
+                path = Path(tempfile.mkdtemp(prefix="flitz-history-proof-", dir=MOUNTROOT))
+                row = path.lstat()
+                need(
+                    path.parent == MOUNTROOT and re.fullmatch(r"flitz-history-proof-[a-z0-9_]{8}", path.name)
+                    and stat.S_ISDIR(row.st_mode) and stat.S_IMODE(row.st_mode) == 0o700
+                    and (row.st_uid, row.st_gid) == (os.getuid(), os.getgid()) and row.st_dev == dev,
+                    "TMPFS_STAGE",
+                )
+                return path, (row.st_dev, row.st_ino, row.st_mode, row.st_uid, row.st_gid)
+
+
+            def stage_repeat(path, initial):
+                row = path.lstat()
+                need((row.st_dev, row.st_ino, row.st_mode, row.st_uid, row.st_gid) == initial, "TMPFS_REPEAT")
+
+
+            def folder_names(path, cap):
+                row = path.lstat()
+                need(
+                    stat.S_ISDIR(row.st_mode) and (row.st_uid, row.st_gid) == (os.getuid(), os.getgid())
+                    and not row.st_mode & 0o022,
+                    "STAGE_DIRECTORY",
+                )
+                names = []
+                with os.scandir(path) as iterator:
+                    for entry in iterator:
+                        names.append(entry.name)
+                        need(len(names) <= cap, "STAGE_ROSTER")
+                return set(names)
+
+
+            def private_read(path, cap):
+                row = path.lstat()
+                need(
+                    stat.S_ISREG(row.st_mode) and row.st_nlink == 1
+                    and (row.st_uid, row.st_gid) == (os.getuid(), os.getgid())
+                    and not row.st_mode & 0o022 and 0 < row.st_size <= cap, "STAGE_FILE",
+                )
+                m = mark(row)
+                fd = os.open(path, OPEN)
+                try:
+                    need(mark(os.fstat(fd)) == m, "STAGE_REPEAT")
+                    raw = bytearray()
+                    while len(raw) < row.st_size:
+                        b = os.read(fd, min(65536, row.st_size - len(raw)))
+                        need(bool(b), "STAGE_EOF")
+                        raw.extend(b)
+                    need(os.read(fd, 1) == b"" and mark(os.fstat(fd)) == m == mark(path.lstat()), "STAGE_REPEAT")
+                    return bytes(raw)
+                finally:
+                    os.close(fd)
+                    need(closed(fd), "STAGE_CLOSE")
+
+
+            def bare_state(repo, fmt):
+                names = folder_names(repo, 7)
+                need({"HEAD", "config", "objects", "refs"} <= names <= {"HEAD", "config", "objects", "refs", "info", "hooks", "branches"}, "LOCAL_ROOT")
+                for optional in ("info", "hooks", "branches"):
+                    if optional in names:
+                        need(not folder_names(repo / optional, 0), "LOCAL_EXTRA")
+                need(folder_names(repo / "refs", 2) == {"heads", "tags"}, "LOCAL_REFS")
+                need(not folder_names(repo / "refs" / "heads", 0) and not folder_names(repo / "refs" / "tags", 0), "LOCAL_REFS")
+                for p in (repo/"packed-refs", repo/"FETCH_HEAD", repo/"shallow", repo/"commondir", repo/"logs",
+                          repo/"info"/"grafts", repo/"objects"/"info"/"alternates", repo/"objects"/"info"/"http-alternates"):
+                    need(not os.path.lexists(p), "LOCAL_ALIAS")
+                need(private_read(repo / "HEAD", 128) == b"ref: refs/heads/main\n", "LOCAL_HEAD")
+                config = private_read(repo / "config", 4096)
+                need(config.endswith(b"\n") and b"\r" not in config and b"\0" not in config, "LOCAL_CONFIG")
+                sections = {}
+                current = None
+                for line in config[:-1].split(b"\n"):
+                    if line in (b"[core]", b"[extensions]"):
+                        need(line not in sections, "LOCAL_CONFIG")
+                        current = line
+                        sections[current] = {}
+                        continue
+                    need(current is not None, "LOCAL_CONFIG")
+                    m = re.fullmatch(rb"[ \t]+([a-zA-Z]+)[ \t]*=[ \t]*([a-zA-Z0-9]+)", line)
+                    need(m is not None, "LOCAL_CONFIG")
+                    k, v = m.groups()
+                    k = k.lower()
+                    need(k not in sections[current], "LOCAL_CONFIG")
+                    sections[current][k] = v
+                exact = {b"[core]": {
+                    b"repositoryformatversion": b"0" if fmt == "sha1" else b"1",
+                    b"filemode": b"true", b"bare": b"true",
+                }}
+                if fmt == "sha256":
+                    exact[b"[extensions]"] = {b"objectformat": b"sha256"}
+                need(sections == exact, "LOCAL_CONFIG")
+                need(folder_names(repo / "objects", 2) == {"info", "pack"} and not folder_names(repo / "objects" / "info", 0),
+                     "LOCAL_OBJECT_ROSTER")
+
+
+            class PackHold:
+                def __init__(self):
+                    self.fds = [None] * 3
+                    self.details = [None] * 3
+                    self.known_close = True
+
+                def _digest(self, fd, p, initial):
+                    need(mark(os.fstat(fd)) == initial == mark(p.lstat()), "PACK_REPEAT")
+                    need(os.lseek(fd, 0, os.SEEK_SET) == 0, "PACK_SEEK")
+                    h = hashlib.sha256()
+                    at = 0
+                    while at < initial[6]:
+                        b = os.read(fd, min(65536, initial[6] - at))
+                        need(bool(b), "PACK_EOF")
+                        h.update(b)
+                        at += len(b)
+                    need(os.read(fd, 1) == b"" and mark(os.fstat(fd)) == initial == mark(p.lstat()), "PACK_REPEAT")
+                    return h.hexdigest()
+
+                def open(self, repo, fmt):
+                    path = repo / "objects" / "pack"
+                    names = folder_names(path, 3)
+                    width = 40 if fmt == "sha1" else 64
+                    need(len(names) == 3 and all(re.fullmatch(r"pack-[0-9a-f]{" + str(width) + r"}\.(pack|idx|promisor)", x)
+                                               for x in names), "PACK_ROSTER")
+                    bases = {x.rsplit(".", 1)[0] for x in names}
+                    need(len(bases) == 1 and {x.rsplit(".", 1)[1] for x in names} == {"pack", "idx", "promisor"}, "PACK_ROSTER")
+                    total = 0
+                    for i, name in enumerate(sorted(names)):
+                        p = path / name
+                        row = p.lstat()
+                        need(
+                            stat.S_ISREG(row.st_mode) and row.st_nlink == 1
+                            and (row.st_uid, row.st_gid) == (os.getuid(), os.getgid())
+                            and not row.st_mode & 0o022 and 0 <= row.st_size <= 16 * 1024**2
+                            and (name.endswith(".promisor") or row.st_size > 0),
+                            "PACK_FILE",
+                        )
+                        total += row.st_size
+                        need(total <= MAX_STAGE, "PACK_CAP")
+                        initial = mark(row)
+                        self.details[i] = (p, initial, "")
+                        self.fds[i] = os.open(p, OPEN)
+                        self.details[i] = (p, initial, self._digest(self.fds[i], p, initial))
+                    self.repeat()
+
+                def repeat(self):
+                    for i, fd in enumerate(self.fds):
+                        need(fd is not None, "PACK_STATE")
+                        p, initial, h = self.details[i]
+                        need(self._digest(fd, p, initial) == h, "PACK_REPEAT")
+                    need(folder_names(self.details[0][0].parent, 3) == {row[0].name for row in self.details}, "PACK_ROSTER_REPEAT")
+                    return True
+
+                def close(self):
+                    for i in range(len(self.fds) - 1, -1, -1):
+                        fd = self.fds[i]
+                        self.fds[i] = None
+                        if fd is not None:
+                            try:
+                                os.close(fd)
+                                if not closed(fd):
+                                    self.known_close = False
+                            except OSError:
+                                self.known_close = False
+                    return self.known_close
+
+
+            def local_git(repo, args, caps, request=None):
+                return direct(
+                    git_prefix() + ["--git-dir=" + str(repo), *args],
+                    repo.parent, git_env(False, False, repo.parent), caps, request,
+                )
+
+
+            def receive_objects(stage, after, fmt, core, count, packs):
+                template = stage / "empty-template"
+                os.mkdir(template, 0o700)
+                need(not folder_names(template, 0), "TEMPLATE")
+                repo = stage / "repo.git"
+                out, err = direct(
+                    git_prefix() + [
+                        "init", "--bare", "--initial-branch=main", "--ref-format=files",
+                        "--object-format=" + fmt, "--template=" + str(template), str(repo),
+                    ],
+                    stage, git_env(False, False, stage), {"stdout": 4096, "stderr": 4096},
+                )
+                need(not err and bool(out), "INIT_STDIO")
+                bare_state(repo, fmt)
+                need(not folder_names(repo / "objects" / "pack", 0), "INIT_PACK")
+                out, trace = direct(
+                    git_prefix() + [
+                        "--git-dir=" + str(repo),
+                        "-c", "remote.origin.url=" + URL, "-c", "remote.origin.promisor=true",
+                        "-c", "remote.origin.partialclonefilter=tree:0",
+                        "fetch", "--no-tags", "--no-write-fetch-head", "--refmap=",
+                        "--no-auto-maintenance", "--no-write-commit-graph",
+                        "--no-recurse-submodules", "--no-progress", "--filter=tree:0",
+                        "origin", after,
+                    ],
+                    stage, git_env(True, True, stage), {"stdout": 4096, "stderr": 262144},
+                )
+                need(not out and b"filtering not recognized" not in trace and b"ignoring filter" not in trace, "FETCH_STDIO")
+                need(
+                    bool(packet_lines(trace, b">", b"filter tree:0"))
+                    and set(packet_lines(trace, b">", b"filter tree:0")) == {b""}
+                    and set(packet_lines(trace, b">", b"want ")) == {after.encode("ascii")},
+                    "FETCH_FILTER_WANT",
+                )
+                bare_state(repo, fmt)
+                packs.open(repo, fmt)
+                caps = {"stdout": 524288, "stderr": 4096}
+                lsarg = ["cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype) %(objectsize)"]
+                roster_raw, err = local_git(repo, lsarg, caps)
+                need(not err, "ROSTER_STDERR")
+                roster = core.parse_roster(roster_raw, fmt, count)
+                req = b"".join((oid + "\n").encode("ascii") for oid in roster)
+                expected_tape = sum(len(f"{oid} commit {size}\n".encode("ascii")) + size + 1 for oid, size in roster.items())
+                need(expected_tape <= 9 * 1024**2, "BATCH_EXPECTED_CAP")
+                batarg = ["cat-file", "--batch"]
+                tape, err = local_git(repo, batarg, {"stdout": expected_tape, "stderr": 4096}, req)
+                need(not err and len(tape) == expected_tape, "BATCH_STDIO")
+                raw = core.parse_batch(tape, fmt, roster)
+                bare_state(repo, fmt)
+                packs.repeat()
+                repeat, err = local_git(repo, lsarg, caps)
+                need(not err and repeat == roster_raw, "ROSTER_REPEAT")
+                repeat, err = local_git(repo, batarg, {"stdout": expected_tape, "stderr": 4096}, req)
+                need(not err and repeat == tape, "BATCH_REPEAT")
+                need(core.parse_batch(repeat, fmt, roster) == raw, "RAW_REPEAT")
+                bare_state(repo, fmt)
+                packs.repeat()
+                return raw
+
+
+            def proof_entry():
+                phase = "entry"
+                holder = HeldStock()
+                packs = PackHold()
+                event_close = False
+                positive = False
+                core = None
+                cause = "UNEXPECTED"
+                result = {
+                    "state": "HOLD", "profile": "PRIVATE_NATIVE_HISTORY_PREVIEW",
+                    "refMutation": False, "rawBodyExport": False,
+                    "publicBackup": False, "paidToolRequested": False, "runnerClass": "STANDARD_PUBLIC_FREE",
+                    "remoteReadAttempted": False, "localStageCreationAttempted": False, "localStageCreated": False,
+                    "stockRepeat": False, "rawRepeat": False, "noLocalCommitRefs": False,
+                    "loaderClosure": "UNASSESSED", "descendantCoverage": "UNASSESSED",
+                    "rights": "UNASSESSED", "stageDisposal": "HOSTED_TEARDOWN_UNASSESSED",
+                }
+                try:
+                    limits()
+                    phase = "event"
+                    after = event_guard(PROOF_FIELDS)
+                    event_close = True
+                    result["event"] = after
+                    phase = "source"
+                    core_raw = source_literal(PROOF_FIELDS[0], CORE_BYTES, CORE_SHA)
+                    profile_raw = source_literal(PROOF_FIELDS[1], PROFILE_BYTES, PROFILE_SHA)
+                    profile = json.loads(profile_raw, object_pairs_hook=strict_pairs)
+                    need(
+                        type(profile) is dict and profile["head"] == PARENT
+                        and profile["format"] == ("sha1" if len(PARENT) == 40 else "sha256"),
+                        "PROFILE_BIND",
+                    )
+                    fmt = profile["format"]
+                    core = types.ModuleType("flitz_history_hosted_core")
+                    exec(compile(core_raw, "<held-original-history-core>", "exec"), core.__dict__)
+                    phase = "stock"
+                    rows = holder.open()
+                    need(
+                        STOCK_ROWS_SHA != "0" * 64 and digest(compact(rows)) == STOCK_ROWS_SHA,
+                        "STOCK_PROOF_PIN",
+                    )
+                    phase = "remote-before"
+                    result["remoteReadAttempted"] = True
+                    need(remote_head(after, fmt), "REMOTE_BEFORE")
+                    phase = "stage"
+                    result["localStageCreationAttempted"] = True
+                    stage, stamp = stage_dir()
+                    result["localStageCreated"] = True
+                    phase = "objects"
+                    expected = profile["base_count"] + len(profile["overlays"]) + 1
+                    raw = receive_objects(stage, after, fmt, core, expected, packs)
+                    stage_repeat(stage, stamp)
+                    result["rawRepeat"] = True
+                    result["noLocalCommitRefs"] = True
+                    phase = "projection"
+                    projected = core.project(profile, raw, after)
+                    need(projected["state"] == "EXACT_PRIVATE_IDENTITY_PREVIEW" and projected["inverseAll"], "PROJECTION")
+                    del raw
+                    phase = "remote-after"
+                    need(remote_head(after, fmt), "REMOTE_AFTER")
+                    stage_repeat(stage, stamp)
+                    phase = "repeat"
+                    need(packs.repeat() and holder.repeat(), "FINAL_REPEAT")
+                    result["stockRepeat"] = True
+                    positive = True
+                except StockHold as err:
+                    cause = str(err)
+                except Exception as err:
+                    if core is not None and type(err) is core.__dict__.get("Hold"):
+                        cause = str(err)
+                    else:
+                        cause = "UNEXPECTED"
+                finally:
+                    # Private tmpfs Git object data is never uploaded, exported or used as
+                    # a retained backup. Local filesystem disposal is hosted teardown,
+                    # not falsely asserted as complete descendant retirement or erasure.
+                    pack_close = packs.close()
+                    stock_close = holder.close()
+                    result["knownLocalClose"] = (
+                        positive and event_close and pack_close and stock_close
+                        and all(r["knownClose"] and r["retired"] and r["dualEOF"] and r["natural"] for r in DIRECTS)
+                    )
+                    result["directs"] = DIRECTS
+                if positive and result["knownLocalClose"] and result["rawRepeat"] and result["stockRepeat"]:
+                    result["state"] = "PASS"
+                    result["projection"] = projected
+                else:
+                    result["phase"] = phase
+                    result["reason"] = cause
+                print(json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
+                return 0 if result["state"] == "PASS" else 78
+
+
+            if __name__ == "__main__":
+                sys.exit(proof_entry())
+          FLITZ_HISTORY_CORE: |2
+            """Independent linear raw Git identity projection receipt; no I/O or ref effects.
+
+            This model accepts only a hash-pinned prior raw corpus, role index and
+            ordinary exact overlays. Identity bytes come from the supplied original
+            commit bodies, not source literals. Account linkage is an external premise.
+            It returns counts/digests, never raw bodies, messages or identities.
+            """
+            import hashlib
+            import json
+            import re
+
+
+            class Hold(ValueError):
+                """Finite nonrevealing model refusal."""
+
+
+            def need(ok, code):
+                if not ok:
+                    raise Hold(code)
+
+
+            def strong(raw):
+                return hashlib.sha256(raw).hexdigest()
+
+
+            def native(fmt, raw):
+                framed = b"commit " + str(len(raw)).encode("ascii") + b"\0" + raw
+                if fmt == "sha1":
+                    return hashlib.sha1(framed, usedforsecurity=False).hexdigest()
+                need(fmt == "sha256", "FORMAT")
+                return strong(framed)
+
+
+            def hexid(value, width):
+                return type(value) is str and re.fullmatch(r"[0-9a-f]{" + str(width) + r"}", value) is not None
+
+
+            def records(domain, rows):
+                h = hashlib.sha256(b"flitz-history-preview/1 " + domain + b"\0")
+                for row in rows:
+                    h.update(str(len(row)).encode("ascii") + b"\0")
+                    h.update(row)
+                return h.hexdigest()
+
+
+            def corpus(raws):
+                return records(
+                    b"corpus",
+                    (
+                        f"{oid} {len(body)} {strong(body)}".encode("ascii")
+                        for oid, body in sorted(raws.items())
+                    ),
+                )
+
+
+            def parse_identity(line, role):
+                p = role + b" "
+                need(line.startswith(p), "ROLE")
+                m = re.fullmatch(rb"([^\r\n\0<>]+ <[^<>\r\n\0]+>) (-?[0-9]{1,20} [+-][0-9]{4})", line[len(p):])
+                need(m is not None, "ROLE_GRAMMAR")
+                identity, stamp = m.groups()
+                t, zone = stamp.split(b" ")
+                need(
+                    len(identity) <= 1024
+                    and -(2**63) <= int(t) <= 2**64 - 1
+                    and int(zone[1:3]) <= 23
+                    and int(zone[3:]) <= 59,
+                    "ROLE_STAMP",
+                )
+                return identity, stamp
+
+
+            def parse(fmt, oid, body, signed_oid):
+                width = 40 if fmt == "sha1" else 64
+                need(hexid(oid, width) and type(body) is bytes and 0 < len(body) <= 524288, "OBJECT_SIZE")
+                need(native(fmt, body) == oid, "NATIVE")
+                end = body.find(b"\n\n", 0, 65538)
+                need(0 < end <= 65536, "HEADER")
+                header, message = body[:end], body[end + 2:]
+                need(b"\0" not in header and b"\r" not in header, "HEADER")
+                lines = header.split(b"\n")
+                need(3 <= len(lines) <= 2048 and lines[0].startswith(b"tree "), "HEADER")
+                tree = lines[0][5:].decode("ascii", "strict")
+                need(hexid(tree, width), "TREE")
+                at = 1
+                parent = None
+                if at < len(lines) and lines[at].startswith(b"parent "):
+                    parent = lines[at][7:].decode("ascii", "strict")
+                    need(hexid(parent, width), "PARENT")
+                    at += 1
+                need(at + 1 < len(lines), "ROLE")
+                author, adate = parse_identity(lines[at], b"author")
+                committer, cdate = parse_identity(lines[at + 1], b"committer")
+                extra = tuple(lines[at + 2:])
+                signed = oid == signed_oid
+                if signed:
+                    need(
+                        parent is None and fmt == "sha256"
+                        and len(extra) > 1 and extra[0].startswith(b"gpgsig-sha256 ")
+                        and all(line.startswith(b" ") for line in extra[1:]),
+                        "SIGNED_ROOT",
+                    )
+                else:
+                    need(not extra, "EXTRA")
+                result = (tree, parent, author, adate, committer, cdate, extra, message, signed)
+                need(compose(result, parent, author, committer) == body, "ROUNDTRIP")
+                return result
+
+
+            def compose(row, parent, author, committer):
+                tree, _, _, adate, _, cdate, extra, message, _ = row
+                lines = [b"tree " + tree.encode("ascii")]
+                if parent is not None:
+                    lines.append(b"parent " + parent.encode("ascii"))
+                lines.extend((b"author " + author + b" " + adate, b"committer " + committer + b" " + cdate))
+                return b"\n".join((*lines, *extra)) + b"\n\n" + message
+
+
+            def projection_row(old_oid, new_oid, old_body, new_body, row, new_parent, a_changed, c_changed):
+                tree, parent, _, _, _, _, _, _, signed = row
+                return " ".join(
+                    (
+                        old_oid, new_oid, strong(old_body), strong(new_body), tree,
+                        str(int(parent is not None)),
+                        *((parent, new_parent) if parent is not None else ()),
+                        str(int(a_changed)), str(int(c_changed)), str(int(signed)),
+                        "0", str(int(signed)), str(len(new_body)),
+                    )
+                ).encode("ascii")
+
+
+            def chain(parts, head, expected):
+                seen = set()
+                order = []
+                at = head
+                while at is not None:
+                    need(at in parts and at not in seen and len(order) < expected, "CHAIN")
+                    seen.add(at)
+                    order.append(at)
+                    at = parts[at][1]
+                need(len(order) == expected, "CHAIN_COUNT")
+                return tuple(reversed(order))
+
+
+
+            def parse_roster(raw, fmt, expected):
+                width = 40 if fmt == "sha1" else 64
+                need(fmt in ("sha1", "sha256") and type(raw) is bytes and 0 < len(raw) <= 524288, "ROSTER_EXTENT")
+                need(raw.endswith(b"\n"), "ROSTER_END")
+                rows = raw[:-1].split(b"\n")
+                need(len(rows) == expected and 0 < expected <= 4097, "ROSTER_COUNT")
+                result = {}
+                total = 0
+                for line in rows:
+                    parts = line.split(b" ")
+                    need(len(parts) == 3 and parts[1] == b"commit", "OBJECT_TYPE")
+                    oid = parts[0].decode("ascii", "strict")
+                    size = parts[2]
+                    need(hexid(oid, width) and oid not in result and re.fullmatch(rb"[1-9][0-9]{0,5}", size), "ROSTER_ROW")
+                    n = int(size)
+                    total += n
+                    need(n <= 524288 and total <= 8 * 1024**2, "ROSTER_CAP")
+                    result[oid] = n
+                return dict(sorted(result.items()))
+
+
+            def parse_batch(raw, fmt, roster):
+                need(type(raw) is bytes and len(raw) <= 9 * 1024**2, "BATCH_CAP")
+                at = 0
+                result = {}
+                for oid, n in roster.items():
+                    marker = f"{oid} commit {n}\n".encode("ascii")
+                    need(raw[at:at + len(marker)] == marker, "BATCH_HEADER")
+                    at += len(marker)
+                    need(at + n < len(raw) and raw[at + n:at + n + 1] == b"\n", "BATCH_BODY")
+                    body = raw[at:at + n]
+                    need(native(fmt, body) == oid, "BATCH_NATIVE")
+                    result[oid] = body
+                    at += n + 1
+                need(at == len(raw), "BATCH_TRAILING")
+                return result
+
+
+            def project(profile, raw, event_oid=None):
+                """Exact pure proof. Event commit is transport only, excluded from projection."""
+                fmt = profile["format"]
+                width = 40 if fmt == "sha1" else 64
+                need(fmt in ("sha1", "sha256"), "FORMAT")
+                overlays = profile["overlays"]
+                expected = profile["base_count"] + len(overlays)
+                need(type(raw) is dict and len(raw) == expected + int(event_oid is not None), "ROSTER")
+                need(all(type(b) is bytes for b in raw.values()), "ROSTER_TYPE")
+                need(0 < expected <= 4096 and sum(len(b) for b in raw.values()) <= 8 * 1024**2, "CAP")
+                signed_oid = profile["signed_oid"]
+                parts = {oid: parse(fmt, oid, body, signed_oid) for oid, body in raw.items()}
+                head = profile["head"]
+                if event_oid is not None:
+                    need(
+                        event_oid in parts and parts[event_oid][1] == head
+                        and strong(parts[event_oid][2]) == profile["canonical_digest"]
+                        and strong(parts[event_oid][4]) == profile["canonical_digest"]
+                        and not parts[event_oid][6],
+                        "EVENT_OBJECT",
+                    )
+                order = chain(parts, head, expected)
+                need(set(raw) == set(order) | ({event_oid} if event_oid is not None else set()), "CLOSURE")
+                base_order = order[:profile["base_count"]]
+                need(base_order[-1] == profile["base"] and parts[head][0] == profile["tree"], "HEAD")
+                base_raw = {oid: raw[oid] for oid in base_order}
+                need(
+                    sum(len(b) for b in base_raw.values()) == profile["base_bytes"]
+                    and corpus(base_raw) == profile["base_corpus"],
+                    "BASE_PIN",
+                )
+                expected_aliases = frozenset(profile["aliases"])
+                expected_nonowner = frozenset(profile["nonowner_committer"])
+                need(
+                    expected_aliases <= set(base_order)
+                    and expected_nonowner <= set(base_order)
+                    and not expected_aliases & expected_nonowner
+                    and (signed_oid is None or signed_oid == base_order[0])
+                    and signed_oid not in expected_aliases,
+                    "ROLE_INDEX",
+                )
+                canonical = parts[profile["base"]][2]
+                need(
+                    strong(canonical) == profile["canonical_digest"]
+                    and parts[profile["base"]][4] == canonical,
+                    "CANONICAL",
+                )
+                mapped = {}
+                new_ids = set()
+                projection = []
+                changed = a_changes = c_changes = n_owner = signed_count = 0
+                aliases_seen = set()
+                nonowner_seen = set()
+                overlay_index = 0
+                for oid in order:
+                    row = parts[oid]
+                    tree, parent, author, _, committer, _, _, _, signed = row
+                    a_alias = c_alias = oid in expected_aliases
+                    if a_alias:
+                        need(
+                            strong(author) == strong(committer) == profile["alias_digest"]
+                            and author == committer and author != canonical
+                            and author.rsplit(b" <", 1)[1] == canonical.rsplit(b" <", 1)[1],
+                            "ALIAS_ROLE",
+                        )
+                        aliases_seen.add(oid)
+                    else:
+                        need(author == canonical, "AUTHOR_ROLE")
+                        if oid in expected_nonowner:
+                            need(strong(committer) == profile["nonowner_digest"], "NONOWNER_ROLE")
+                            nonowner_seen.add(oid)
+                        else:
+                            need(committer == canonical, "COMMITTER_ROLE")
+                    n_owner += 1 + int(oid not in expected_nonowner)
+                    new_parent = None if parent is None else mapped[parent]
+                    new_author = canonical if a_alias else author
+                    new_committer = canonical if c_alias else committer
+                    new_body = compose(row, new_parent, new_author, new_committer)
+                    new_oid = native(fmt, new_body)
+                    new_row = parse(fmt, new_oid, new_body, signed_oid)
+                    need(
+                        new_row[0] == tree and new_row[1] == new_parent
+                        and new_row[2] == new_author and new_row[4] == new_committer
+                        and compose(new_row, parent, author, committer) == raw[oid],
+                        "INVERSE",
+                    )
+                    if signed:
+                        need(new_oid == oid and new_body == raw[oid], "FROZEN")
+                        signed_count += 1
+                    need(new_oid not in new_ids, "COLLISION")
+                    new_ids.add(new_oid)
+                    mapped[oid] = new_oid
+                    a_changes += int(a_alias)
+                    c_changes += int(c_alias)
+                    changed += int(new_oid != oid)
+                    projection.append(projection_row(oid, new_oid, raw[oid], new_body, row, new_parent, a_alias, c_alias))
+                    if oid == profile["base"]:
+                        need(
+                            new_oid == profile["base_preview"]
+                            and changed == profile["base_changed"]
+                            and records(b"projection", projection) == profile["base_projection"],
+                            "BASE_PROJECTION",
+                        )
+                    elif len(projection) > profile["base_count"]:
+                        need(overlay_index < len(overlays), "OVERLAY")
+                        wanted = tuple(overlays[overlay_index])
+                        need(
+                            (oid, tree, parent, len(raw[oid]), strong(raw[oid]), new_oid, strong(new_body)) == wanted,
+                            "OVERLAY",
+                        )
+                        overlay_index += 1
+                need(
+                    overlay_index == len(overlays)
+                    and aliases_seen == expected_aliases
+                    and nonowner_seen == expected_nonowner
+                    and signed_count == int(signed_oid is not None)
+                    and a_changes == c_changes == len(expected_aliases)
+                    and changed == profile["base_changed"] + len(overlays)
+                    and mapped[head] == profile["preview"],
+                    "FINAL",
+                )
+                return {
+                    "state": "EXACT_PRIVATE_IDENTITY_PREVIEW",
+                    "oldHead": head,
+                    "newHead": mapped[head],
+                    "tree": parts[head][0],
+                    "commits": expected,
+                    "rawBytes": sum(len(raw[o]) for o in order),
+                    "rawCorpusSHA256": corpus({o: raw[o] for o in order}),
+                    "projectionSHA256": records(b"projection", projection),
+                    "changedObjects": changed,
+                    "authorChanges": a_changes,
+                    "committerChanges": c_changes,
+                    "ownerLinkedRoles": n_owner,
+                    "nonOwnerRoles": len(nonowner_seen),
+                    "signedPreserved": signed_count,
+                    "inverseAll": True,
+                    "sourceAuthority": "EXTERNAL_PRECONDITION",
+                    "treeBodyVerification": "UNASSESSED_NATIVE_TREE_IDENTITY_ONLY",
+                    "copyrightTitle": "UNASSESSED",
+                    "rawBodyExport": False,
+                    "refMutation": False,
+                    "projectionObjectWrite": False,
+                    "profileSHA256": strong(json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")),
+                    "priorRoleCensusSHA256": profile["prior_role_census"],
+                    "ownerDecisionSHA256": profile["owner_decision"],
+                }
+          FLITZ_HISTORY_PROFILE: |2
+            {
+              "format": "sha1",
+              "head": "ac5c2fbf5d960d18b8947925b10dbe3a5dc59fe6",
+              "tree": "bcec9be6654e4117a50cceaa1fe0ff783dc13122",
+              "base": "cabdcc7eadff4184c16cf0b6751fcf111aff0d30",
+              "base_count": 1439,
+              "base_bytes": 580714,
+              "base_corpus": "088dafc0fb0ff65f353fb026a87d8a1822597e0474c60c99d1cf2b3235370650",
+              "base_projection": "29fa0f840d17315e8e989f78fd0cfe7b1fbaee3c5cce9a3ac2a9e7e7da9be1ed",
+              "base_changed": 234,
+              "base_preview": "72e5c34ba44fc4c31affb9d64764c2ff16c52adf",
+              "preview": "0d423b8540e01de956c0001efdae9f81b92c4e2d",
+              "canonical_digest": "d86388f4d75f943ade17cf84d428c0e330f19c94e94cb88dcfc55657d9fcd8c1",
+              "alias_digest": "0a10f779533026d8ab43f11aec0651468f3d264f6e0c30c1260d1babdfefc5a4",
+              "nonowner_digest": "42fcc3ed5b24c4780bbcecb719d07dcef72a5881fdb8cdf8ee334b412f107c5b",
+              "aliases": [
+                "f00a6d42056ebb0a9507bfedbd38922f6687649f",
+                "1a0314b84bca11af1d2cbf7756731f04c90a373b"
+              ],
+              "nonowner_committer": [],
+              "signed_oid": null,
+              "prior_role_census": "83e82b267a942e5026351db5c2bf6635af09d6bad9df0404f4751e27dc906114",
+              "owner_decision": "b28dc99160d5b21f4d47125bd60fca77cea3b4f1942b0ec57e397cc8588927e6",
+              "overlays": [
+                [
+                  "33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6",
+                  "330b474328a5658ce9417cf30e7617393c6cc897",
+                  "cabdcc7eadff4184c16cf0b6751fcf111aff0d30",
+                  444,
+                  "e5cdee620a0229ca9451b8f3d0ca6ca4db0454551a27004adb898a004dfb3235",
+                  "18364131ea2bbc2b21dd28eef2e830b9abe2e9f2",
+                  "edcdfe1584bbcc2b96b0a4a2bf1380f47b99c77e7709290524e9a9631859c2b5"
+                ],
+                [
+                  "bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1",
+                  "8cf63bc93fc9baceb764316678239a3f48f3f758",
+                  "33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6",
+                  458,
+                  "dde9744a368127b29c4b5887c6bb6d683a700a6f3d544ec9208b8066b30104de",
+                  "da048d930e9ad2eb386a85903a6856291f253566",
+                  "6e0da9c64008d9c9a42d10c8dbb978041f8192a990baf1dead1936cf601fb232"
+                ],
+                [
+                  "1f80b8348a87d0697fa3280d61c8cf24cc5c3972",
+                  "ae14b39d4f74c1a90c3faba73996d178d5b680f5",
+                  "bb5f0b0a429a9fe49a82bab0fd4d05d921b495a1",
+                  445,
+                  "a903c6c90182ce644aa64ccf0374672883e53a36c77d57871bb705a266d395cd",
+                  "43752928362af4b96cf8e41b71545dbd632563f4",
+                  "75725d59663a9e40747e52a5771cbd516fec2c3a65a6b16b9369ae56639282d1"
+                ],
+                [
+                  "c2ee8e5cf6fee9c4c8748f6a11a977600b602e00",
+                  "59166632743f23a84a8081f4e251ae3a6b97cea9",
+                  "1f80b8348a87d0697fa3280d61c8cf24cc5c3972",
+                  449,
+                  "f1fcb1b26ce1fa3152f82fbddedf29f6cb45d5eb46161707e48bb63ca31debb9",
+                  "1a89374eb5add9c8ebd34186837c89ece90e4d44",
+                  "4725ca4d3533805ada9974add341476bc66fe43aff4248a2e41d4fcdb4250f79"
+                ],
+                [
+                  "44af1a4fe0fd970489c0fee0723cca9070e1f0fa",
+                  "3b7f5fb5d40ba43ae91cfee35ee6628da15147f5",
+                  "c2ee8e5cf6fee9c4c8748f6a11a977600b602e00",
+                  311,
+                  "38fa5819bf408a5a8fe05f985a5b7d389206320bcad3d61246bcd0c5ad16e651",
+                  "c1933b42b5227fc2fea32818cfe4df23f578c566",
+                  "266000347414d053b1564f9d19410581d50fae6d70e8a376886b88c22a489763"
+                ],
+                [
+                  "eee5de9953cb94b72427e34c6480b01971298960",
+                  "1ef58a2f3c6311e1bb03228285e56bcdf62afa94",
+                  "44af1a4fe0fd970489c0fee0723cca9070e1f0fa",
+                  315,
+                  "d6717bdd239761057356b90b707e1e3c0d9d25c1c2edf70fb885d526f68b288e",
+                  "5c70127caab778534f10630feaf567cefe64f817",
+                  "ed792471674c6f9237c33e11f3486a93ad99f6ab6f3124ac738dd959ce05cb2b"
+                ],
+                [
+                  "ac5c2fbf5d960d18b8947925b10dbe3a5dc59fe6",
+                  "bcec9be6654e4117a50cceaa1fe0ff783dc13122",
+                  "eee5de9953cb94b72427e34c6480b01971298960",
+                  324,
+                  "bf4592d38d4c13f8b92d12a3386ee588ccd70cfa14c289790325db68ca494927",
+                  "0d423b8540e01de956c0001efdae9f81b92c4e2d",
+                  "1d3c1c1f9de2969ec59684bb15155d98f7d05db9f9c73a47c1dac0db492b0932"
+                ]
+              ]
+            }
+        run: |2
+          set -euo pipefail
+          umask 077
+          ulimit -c 0
+          actor="${FLITZ_HISTORY_PROOF_A}${FLITZ_HISTORY_PROOF_B}"
+          exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/nonexistent TMPDIR=/nonexistent \
+            "GITHUB_REPOSITORY=${GITHUB_REPOSITORY:?}" \
+            "GITHUB_REF=${GITHUB_REF:?}" \
+            "GITHUB_SHA=${GITHUB_SHA:?}" \
+            "GITHUB_WORKFLOW_SHA=${GITHUB_WORKFLOW_SHA:?}" \
+            "GITHUB_ACTOR=${GITHUB_ACTOR:?}" \
+            "GITHUB_TRIGGERING_ACTOR=${GITHUB_TRIGGERING_ACTOR:?}" \
+            "GITHUB_WORKFLOW_REF=${GITHUB_WORKFLOW_REF:?}" \
+            "GITHUB_EVENT_NAME=${GITHUB_EVENT_NAME:?}" \
+            "GITHUB_RUN_ATTEMPT=${GITHUB_RUN_ATTEMPT:?}" \
+            "GITHUB_RUN_ID=${GITHUB_RUN_ID:?}" \
+            "GITHUB_WORKSPACE=${GITHUB_WORKSPACE:?}" \
+            "GITHUB_EVENT_PATH=${GITHUB_EVENT_PATH:?}" \
+            "RUNNER_TEMP=${RUNNER_TEMP:?}" \
+            "RUNNER_ENVIRONMENT=${RUNNER_ENVIRONMENT:?}" \
+            "RUNNER_OS=${RUNNER_OS:?}" \
+            "RUNNER_ARCH=${RUNNER_ARCH:?}" \
+            "ImageVersion=${ImageVersion:?}" \
+            "FLITZ_HISTORY_CORE=${FLITZ_HISTORY_CORE:?}" \
+            "FLITZ_HISTORY_PROFILE=${FLITZ_HISTORY_PROFILE:?}" \
+            /usr/bin/python3.12 -I -S -B -c "$actor"

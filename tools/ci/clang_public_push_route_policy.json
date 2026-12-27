@@ -87,6 +87,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-private-history-identity-proof.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-security-coverage-receipt.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10398,14 +10403,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4",
-    "current_shape_sha256": "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad",
+    "before_shape_sha256": "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad",
+    "current_shape_sha256": "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322",
     "added": [
-      "src/clean_generation.hpp",
-      "src/framed_prefix_block_research.hpp",
-      "tests/clean_generation/CMakeLists.txt",
-      "tests/test_clean_generation.cpp",
-      "tests/test_framed_prefix_block_research.cpp"
+      ".github/workflows/flitz-private-history-identity-proof.yml"
     ],
     "removed": [],
     "mode_changes": []

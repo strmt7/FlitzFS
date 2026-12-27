@@ -204,9 +204,19 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_mixed(self):
-        static = copy.deepcopy(self.static)
+    def historical_clean_v21(self):
         doc = copy.deepcopy(self.doc)
+        doc["rows"] = [row for row in doc["rows"] if row[0] != ".github/workflows/flitz-private-history-identity-proof.yml"]
+        doc["transition"] = {
+            "before_shape_sha256": "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4",
+            "current_shape_sha256": "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad",
+            "added": sorted(path for path, _ in M.CLEAN_GENERATION_ADDITIONS),
+            "removed": [], "mode_changes": [],
+        }
+        return doc, copy.deepcopy(self.static)
+
+    def historical_mixed(self):
+        doc, static = self.historical_clean_v21()
         paths = {path for path, _ in M.CLEAN_GENERATION_ADDITIONS}
         self.assertEqual(paths, {"src/clean_generation.hpp", "src/framed_prefix_block_research.hpp", "tests/clean_generation/CMakeLists.txt", "tests/test_clean_generation.cpp", "tests/test_framed_prefix_block_research.cpp"})
         for key in ("material", "conventional", "cmake"):
@@ -928,12 +938,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2079)
+        self.assertEqual(len(rows), 2080)
         self.assertEqual(len(static["material"]), 535)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1317)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1318)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -2029,15 +2039,18 @@ class RouteTests(unittest.TestCase):
     def test_exact_clean_generation_standalone_material_transition(self):
         prior_doc, prior_static = self.historical_mixed()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_clean_v21()
+        base = leaves_for(doc, static)
         paths = sorted(path for path, _ in M.CLEAN_GENERATION_ADDITIONS)
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", "README.md",
-                                      "tools/ci/clang_fs_l0_material_enrollment.json")
-        result = self.classify(current, before)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md", "README.md", "tools/ci/clang_fs_l0_material_enrollment.json"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 9, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
         roles = {name: role for name, _, role in self.doc["rows"]}
@@ -2046,9 +2059,31 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, "MATERIAL"]])
             incomplete = dict(current)
             del incomplete[path]
-            self.rejected("route-shape", lambda: self.classify(incomplete, before))
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
         extra = dict(current)
         extra["src/foreign_clean.cpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static)))
+
+    def test_exact_private_history_workflow_other_transition(self):
+        prior_doc, prior_static = self.historical_clean_v21()
+        before = leaves_for(prior_doc, prior_static)
+        path = ".github/workflows/flitz-private-history-identity-proof.yml"
+        self.assertEqual(self.doc["transition"]["added"], [path])
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "03c88b9c07686aa41815c8d9c3b42cf3b715537ec5a02d80fb2b0ac015c02322")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 3, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [path])
+        self.assertIn([path, "100644", "OTHER_SELECTED"], self.doc["rows"])
+        self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, "OTHER_SELECTED"]])
+        incomplete = dict(current)
+        del incomplete[path]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before))
+        extra = dict(current)
+        extra[".github/workflows/foreign-history.yml"] = ("100644", "blob", M.native("blob", b"unapproved"))
         self.rejected("route-shape", lambda: self.classify(extra, before))
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):
