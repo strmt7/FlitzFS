@@ -18,7 +18,7 @@ jobs:
   standalone_transport_r1:
     name: Prove standalone original native transport and held generation body (immutable push path)
     if: >-
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == '52550415e6768204aa414a5d408008b09da52b90' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -42,7 +42,7 @@ jobs:
       PUSH_AFTER: ${{ github.event.after }}
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
-      FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+      FLITZ_EXPECTED_BEFORE: '52550415e6768204aa414a5d408008b09da52b90'
     steps:
       - name: Compile link and run exact original role closure on disposable hosted local NTFS
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
