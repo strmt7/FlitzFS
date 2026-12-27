@@ -999,3 +999,32 @@ grant, title, third-party material, independently applicable license or
 legacy application obligation. It does not establish authentication, native
 custody, mounted-volume, physical-durability, packaging, signing, Store,
 commercial-distribution or release authority.
+
+### Maintained original native cold-process and ordinary-ingest fixtures
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these
+exact maintained source files:
+
+- `src/clean_native_cold_process.hpp`
+- `src/clean_native_cold_process.cpp`
+- `tests/test_clean_native_cold_process.cpp`
+- `src/clean_ordinary_ingest.hpp`
+- `src/clean_ordinary_ingest.cpp`
+- `tests/test_cfapi_clean_ordinary_ingest.cpp`
+
+The corresponding original standalone target additions in
+`tests/clean_generation/CMakeLists.txt` have the same conditional scope.
+Prior grants, applicable third-party licenses and legacy obligations remain
+unchanged. These synthetic native fixtures and portable claim-bridge controls
+do not establish rights to the Windows SDK, compiler, runtime or APIs,
+deployment, a separate mounted volume, physical durability, commercial
+clearance, signing, Store eligibility or release authority.
+
+
+### Original clean CFAPI claim bridge and maintained native continuation controls
+
+The original portable claim/emit bridge `src/clean_cfapi_emit_claim_bridge.hpp` and its original synthetic test `tests/test_clean_cfapi_emit_claim_bridge.cpp`, and the newly authored maintained native continuation control expressions in `tools/ci/flitz_cfapi_native_host.ps1`, `tools/ci/flitz_cfapi_native_vault.ps1`, `tools/ci/flitz_cfapi_native_cold_ingest.ps1`, `tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1` and `.github/workflows/flitz-clean-native-continuations.yml` are covered by the repository's [Flitz Noncommercial 1.0 terms](LICENSES/Flitz-Noncommercial-1.0.txt) only to the extent the repository rightsholder owns or may grant rights in those original contributions. This conditional notice does not modify any historical grant or third-party component, SDK, stock tool, runtime, header, library or notice; no ownership of Windows API behavior, redistribution permission, commercial clearance, Store certification or driver qualification is asserted.
+
+The portable bridge and automatic hosted native fixtures are bounded engineering controls. Their observed synthetic local NTFS behavior, direct-owner closure and controlled concurrency do not qualify an independent volume, broader filesystem or user workload, physical power-loss durability, or a Store product.

@@ -1,6 +1,6 @@
-# Dormant original maintained-source own-blob transport. Source-only component:
-# no event/network call by importing this text. Exact current-role table must
-# be rebound after the actual extracted transport source is qualified.
+# Original maintained-source own-blob transport. Source-only component:
+# no event/network call by importing this text. Three exact bounded profiles;
+# source table pins must be joined to the current reviewed bootstrap event.
 $script:vaultRoleText=@'
 src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
 src/cfapi_standalone_transport.hpp|4778|ac34c4cd8a2821b284d2635383e31f506798cc774fac25adde7b06a5daceb1a6|9ed0cb42ed6bf34512a28d5ca3e9b32d596d23ea|59177e9c6fa044c9c63aae37f2414724c9b256d89e49d4c53e9fd4a27567d8b6|HEADER|-
@@ -12,53 +12,122 @@ src/framed_prefix_block_research.hpp|10403|e42cc1798da4b57ba661be7eaf43aa805c3cf
 tests/test_clean_native_vault_transaction.cpp|14659|713dc0761f1b35c2240b1e3231dcabcd9cca0c809e4f445665bc505ffb150aab|38f84e2d867a7b6119856bd4bdd52e9b5359f5e6|24a9ed07cfeeeef869712c46bd0370f6335146786d65e33fca9ffb24e20aa5fa|CXX|2
 '@
 $script:vaultRoleText+=[char]10
+$script:coldRoleText=@'
+src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
+src/cfapi_standalone_transport.hpp|4778|ac34c4cd8a2821b284d2635383e31f506798cc774fac25adde7b06a5daceb1a6|9ed0cb42ed6bf34512a28d5ca3e9b32d596d23ea|59177e9c6fa044c9c63aae37f2414724c9b256d89e49d4c53e9fd4a27567d8b6|HEADER|-
+src/clean_cold_reopen.hpp|11763|916e8391e0cd8fc20104f6cef1e62a3384983fe95f37957a586443eba535ca91|541d7825d2a20d694c38cadcee7d6d849cbd03dc|cae50f1b9deb59eb21ffcc9d020dd2d846db3c2746f027e602752c474eeed9a2|HEADER|-
+src/clean_cold_ticket.hpp|8784|1de168689e765da8ea7a7a9dc155f16d87042dfc6413e370e9872b20a4eecad4|b087b74691de2692dc6536534b58bcd744e09758|d29122cf4a6b15e4d482093b58a2d23967e1aed2e963f32ccde759435046bc19|HEADER|-
+src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
+src/clean_generation_recovery.hpp|8254|07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d|28cc3ff73f1e021f963ebf8ae680043ec9a75c9f|373ec2497e60435f3f88c7ef0903e4cbf29137cf283c34c62b096d77c1e6cd88|HEADER|-
+src/clean_logical_digest.hpp|3526|9ce4469982f8df96c2b6463e629358159937812ceaa63e2766363bd207b2426f|5dcb3ffce7441f081b97799c2207029429821fc3|79b1dca9188000e8e54f24935ea8154a351ebbe8f276a24b282d488418f62033|HEADER|-
+src/clean_native_cold_process.cpp|40382|089d05384fed918e2b645cd6f78222e160478fb205fd2940b68f9e91706e9cdf|84af5271b390d4206486ae4492127c12855537e7|0fcc092110949fd497ed54f0ebb0a7a4f62ef198ee482e1c22c17452fc2d2ab4|CXX|1
+src/clean_native_cold_process.hpp|2920|a1c544aaa0589afed4136adab288ba4f4856d4b6bb8f4074aed6378bc791548f|f4dddd22a8ebcfb3919ab69882463c393a7cf93f|fe1cd4ceec60ec65f1c4f63edcc72092d79692d0eb990461bea3736507ea4c7d|HEADER|-
+src/framed_prefix_block_research.hpp|10403|e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382|6c5da94dbe06444e6dfb189c1006cddf29638dcd|3b94e4b0cf7da392382a8f978c6ef81b951a86aa4649a6a9f9c68a70d3788684|HEADER|-
+tests/test_clean_native_cold_process.cpp|9372|65f2c954e58cf1aa823771ed7e71755f53b0ccd244fac18c0479afe351aea7eb|ac3bfe03340e8b128d83ad4f15488cd98f8cbc6b|99748dce640bf8e642dbf6bbb9681b82561e3e0ba1ebf93536ad458b2e450a1c|CXX|2
+'@
+$script:coldRoleText+=[char]10
+$script:ingestRoleText=@'
+src/cfapi_standalone_transport.cpp|21229|3f05ee1f5791e4ae08c4651aaee59eba186cfec7cb5fbffa8f716144182ddd87|0869efd2b608619da9ef380f597b884e783e99f9|8b6e65e083616a5e61a2179a6d33a4b05a888be9cfdd974847aca52318526d30|CXX|0
+src/cfapi_standalone_transport.hpp|4778|ac34c4cd8a2821b284d2635383e31f506798cc774fac25adde7b06a5daceb1a6|9ed0cb42ed6bf34512a28d5ca3e9b32d596d23ea|59177e9c6fa044c9c63aae37f2414724c9b256d89e49d4c53e9fd4a27567d8b6|HEADER|-
+src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
+src/clean_generation_recovery.hpp|8254|07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d|28cc3ff73f1e021f963ebf8ae680043ec9a75c9f|373ec2497e60435f3f88c7ef0903e4cbf29137cf283c34c62b096d77c1e6cd88|HEADER|-
+src/clean_logical_digest.hpp|3526|9ce4469982f8df96c2b6463e629358159937812ceaa63e2766363bd207b2426f|5dcb3ffce7441f081b97799c2207029429821fc3|79b1dca9188000e8e54f24935ea8154a351ebbe8f276a24b282d488418f62033|HEADER|-
+src/clean_ordinary_ingest.cpp|53577|a99ea6b161e62ec5b0e130dbacd19ceaaa9c588c1a6f6e205cd4337538aba1fb|d494bda07a644b7e823c025715b6a157270e1df6|55fc05fe11b30ebdd20620ef55027adfff21327efcafc64f464d5bc67c532b19|CXX|1
+src/clean_ordinary_ingest.hpp|2344|5970acba1c78ee46f64091ec815fc94e27ade372e7e6bca640e4878977bedf6b|746b7ccb43b099eda245e12a6f3ea88fc8d62d8b|5d6a89d877e4990e1b7900e291357c1bb0bf0d4f533e0e397fc0afc71341120f|HEADER|-
+src/framed_prefix_block_research.hpp|10403|e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382|6c5da94dbe06444e6dfb189c1006cddf29638dcd|3b94e4b0cf7da392382a8f978c6ef81b951a86aa4649a6a9f9c68a70d3788684|HEADER|-
+tests/test_cfapi_clean_ordinary_ingest.cpp|7062|96a1bac6ffe313b3ab942919982607acc5b5a65a49ba0269bf8c0e3d7c7609ce|9e151794ccecefc38995662d23e91e3473b27fc5|da143bc619bd20169fada783c7f58aae52d99d1395a2feb5b375c4ac41bd08d4|CXX|2
+'@
+$script:ingestRoleText+=[char]10
+# Host bootstrap fixes this mode before import; never accept an argv-, token-,
+# environment- or table-provided selector. A changed mode cannot acquire more.
+$script:sourceCustodyMode=$script:hostMode
+if($script:sourceCustodyMode-cnotin@('VAULT','COLD','INGEST')){throw 'V_FIXED_MODE'}
 $script:vaultHttpKnown=$true;$script:vaultAuxKnown=$true
 $script:vaultRequests=0;$script:vaultReceived=0L;$script:vaultStaged=0
 $script:vaultSourceBlocked=$false;$script:vaultPendingStage=-1
 function V-Need([bool]$good,[string]$reason){if(-not $good){throw $reason}}
 function V-Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
-function V-ParseTable([string]$text){
-    # Structural validation only; the fixed exact text/strong pin is
-    # independently required by V-ExactTable before any request.
-    V-Need ($text.Length-gt0 -and $text.Length-le4096 -and $text -cnotmatch '[^\x0a\x20-\x7e]') 'V_TABLE_EXTENT'
-    $lines=$text.Split([char]10)
-    V-Need ($lines.Length-eq9 -and $lines[8]-ceq'') 'V_TABLE_LINES'
+function V-Profile{
+    V-Need ($script:hostMode-ceq$script:sourceCustodyMode -and
+        $script:sourceCustodyMode-cin@('VAULT','COLD','INGEST')) 'V_FIXED_MODE'
+    # The only selectors are the three exact bootstrap-fixed source modes.
+    if($script:sourceCustodyMode-ceq'VAULT'){
+        $fixed=@(
+          @('src/cfapi_standalone_transport.cpp','CXX','0'),
+          @('src/cfapi_standalone_transport.hpp','HEADER','-'),
+          @('src/clean_generation.hpp','HEADER','-'),
+          @('src/clean_generation_recovery.hpp','HEADER','-'),
+          @('src/clean_native_vault_transaction.cpp','CXX','1'),
+          @('src/clean_native_vault_transaction.hpp','HEADER','-'),
+          @('src/framed_prefix_block_research.hpp','HEADER','-'),
+          @('tests/test_clean_native_vault_transaction.cpp','CXX','2')
+        )
+        return [pscustomobject]@{count=8;total=111254L;tableBytes=1766;tableSha='9335de0a907943881899917364260a703ab533fb5c6090ed3add69f8b23f60f5';text=$script:vaultRoleText;fixed=$fixed}
+    }
+    if($script:sourceCustodyMode-ceq'COLD'){
+        $fixed=@(
+          @('src/cfapi_standalone_transport.cpp','CXX','0'),
+          @('src/cfapi_standalone_transport.hpp','HEADER','-'),
+          @('src/clean_cold_reopen.hpp','HEADER','-'),
+          @('src/clean_cold_ticket.hpp','HEADER','-'),
+          @('src/clean_generation.hpp','HEADER','-'),
+          @('src/clean_generation_recovery.hpp','HEADER','-'),
+          @('src/clean_logical_digest.hpp','HEADER','-'),
+          @('src/clean_native_cold_process.cpp','CXX','1'),
+          @('src/clean_native_cold_process.hpp','HEADER','-'),
+          @('src/framed_prefix_block_research.hpp','HEADER','-'),
+          @('tests/test_clean_native_cold_process.cpp','CXX','2')
+        )
+        return [pscustomobject]@{count=11;total=141081L;tableBytes=2387;tableSha='517158929482fe0fb1b0c15ddc06ce0034d348363ca4591c04817affbc3d8205';text=$script:coldRoleText;fixed=$fixed}
+    }
     $fixed=@(
       @('src/cfapi_standalone_transport.cpp','CXX','0'),
       @('src/cfapi_standalone_transport.hpp','HEADER','-'),
       @('src/clean_generation.hpp','HEADER','-'),
       @('src/clean_generation_recovery.hpp','HEADER','-'),
-      @('src/clean_native_vault_transaction.cpp','CXX','1'),
-      @('src/clean_native_vault_transaction.hpp','HEADER','-'),
+      @('src/clean_logical_digest.hpp','HEADER','-'),
+      @('src/clean_ordinary_ingest.cpp','CXX','1'),
+      @('src/clean_ordinary_ingest.hpp','HEADER','-'),
       @('src/framed_prefix_block_research.hpp','HEADER','-'),
-      @('tests/test_clean_native_vault_transaction.cpp','CXX','2')
+      @('tests/test_cfapi_clean_ordinary_ingest.cpp','CXX','2')
     )
+    return [pscustomobject]@{count=9;total=130843L;tableBytes=1958;tableSha='ab3d537b4af83420c783a16df27ff4dd1ec91e27b64e412a0fb865716fe4335a';text=$script:ingestRoleText;fixed=$fixed}
+}
+function V-ParseTable([string]$text){
+    # Structural validation only; the fixed exact text/strong pin is
+    # independently required by V-ExactTable before any request.
+    V-Need ($text.Length-gt0 -and $text.Length-le4096 -and $text -cnotmatch '[^\x0a\x20-\x7e]') 'V_TABLE_EXTENT'
+    $lines=$text.Split([char]10)
+    $profile=V-Profile
+    V-Need ($lines.Length-eq($profile.count+1) -and $lines[$profile.count]-ceq'') 'V_TABLE_LINES'
+    $fixed=$profile.fixed
     $roles=[Collections.Generic.List[object]]::new()
     $ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $strong=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $native256=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $total=0L
-    for($i=0;$i-lt8;$i++){
+    for($i=0;$i-lt$profile.count;$i++){
         $m=[regex]::Match($lines[$i],'\A([A-Za-z0-9._/-]{1,180})\|([1-9][0-9]{0,4})\|([0-9a-f]{64})\|([0-9a-f]{40})\|([0-9a-f]{64})\|(CXX|HEADER)\|(-|[0-2])\z',[Text.RegularExpressions.RegexOptions]::CultureInvariant)
         V-Need $m.Success 'V_TABLE_ROW'
         $path=$m.Groups[1].Value;$n=[int]$m.Groups[2].Value
         $kind=$m.Groups[6].Value;$ordinal=$m.Groups[7].Value
         V-Need ($path-ceq$fixed[$i][0] -and $kind-ceq$fixed[$i][1] -and $ordinal-ceq$fixed[$i][2] -and
-            $n-le98304 -and $total-le(111254L-$n)) 'V_TABLE_ROLE'
+            $n-le98304 -and $total-le($profile.total-$n)) 'V_TABLE_ROLE'
         $sha=$m.Groups[3].Value;$git=$m.Groups[4].Value;$g256=$m.Groups[5].Value
         V-Need ($sha-cne('0'*64) -and $git-cne('0'*40) -and $g256-cne('0'*64) -and
             $strong.Add($sha) -and $ids.Add($git) -and $native256.Add($g256)) 'V_TABLE_IDENTITY'
         $roles.Add([pscustomobject]@{path=$path;bytes=$n;sha=$sha;git=$git;git256=$g256;kind=$kind;ordinal=$ordinal})
         $total+=$n
     }
-    V-Need ($roles.Count-eq8 -and $total-eq111254 -and $ids.Count-eq8 -and $strong.Count-eq8 -and $native256.Count-eq8) 'V_TABLE_TOTAL'
+    V-Need ($roles.Count-eq$profile.count -and $total-eq$profile.total -and $ids.Count-eq$profile.count -and $strong.Count-eq$profile.count -and $native256.Count-eq$profile.count) 'V_TABLE_TOTAL'
     return ,$roles.ToArray()
 }
 function V-ExactTable{
-    $bytes=[Text.Encoding]::ASCII.GetBytes($script:vaultRoleText)
+    $profile=V-Profile
+    $bytes=[Text.Encoding]::ASCII.GetBytes($profile.text)
     try{
-        V-Need ($bytes.Length-eq1766 -and (V-Sha $bytes)-ceq'9335de0a907943881899917364260a703ab533fb5c6090ed3add69f8b23f60f5') 'V_TABLE_PIN'
-        $result=V-ParseTable $script:vaultRoleText
+        V-Need ($bytes.Length-eq$profile.tableBytes -and (V-Sha $bytes)-ceq$profile.tableSha) 'V_TABLE_PIN'
+        $result=V-ParseTable $profile.text
     }finally{
         try{[Array]::Clear($bytes,0,$bytes.Length)}catch{$script:vaultAuxKnown=$false}
     }
@@ -85,16 +154,17 @@ function V-CheckBody($role,[byte[]]$body){
     V-Need $script:vaultAuxKnown 'V_AUX_RETIRE'
 }
 # Caller owns aggregate monotonic watch and the already admitted current
-# event authority. Only the exact sequential fixed eight role requests are
-# permitted. This component never stages, executes or checks out anything.
+# event authority. Only the exact sequential fixed selected-profile role
+# requests are permitted. This function never stages, executes or checks out.
 function V-GetPinnedRole([int]$index,[string]$token,[Diagnostics.Stopwatch]$watch){
+    $profile=V-Profile
     V-Need (-not $script:vaultSourceBlocked -and $script:vaultPendingStage-eq-1 -and
-        $script:vaultHttpKnown -and $script:vaultAuxKnown -and $index-ge0 -and $index-lt8 -and
+        $script:vaultHttpKnown -and $script:vaultAuxKnown -and $index-ge0 -and $index-lt$profile.count -and
         $index-eq$script:vaultRequests -and $null-ne$watch -and $watch.IsRunning -and
         $watch.ElapsedMilliseconds-lt300000 -and $token.Length-ge16 -and $token.Length-le1024 -and
         $token-cmatch'\A[A-Za-z0-9_.-]+\z') 'V_HTTP_SCOPE'
     $roles=V-ExactTable;$role=$roles[$index]
-    V-Need ($script:vaultReceived-le(111254L-$role.bytes)) 'V_HTTP_AGGREGATE'
+    V-Need ($script:vaultReceived-le($profile.total-$role.bytes)) 'V_HTTP_AGGREGATE'
     $remaining=[int][Math]::Min(15000L,300000L-$watch.ElapsedMilliseconds)
     V-Need ($remaining-gt0) 'V_HTTP_DEADLINE'
     $url='https://api.github.com/repos/strmt7/FlitzFS/git/blobs/'+$role.git
@@ -161,9 +231,10 @@ function V-GetPinnedRole([int]$index,[string]$token,[Diagnostics.Stopwatch]$watc
 # The separately reviewed caller supplies actual stage custody facts; this
 # relation alone performs no file I/O and cannot establish native evidence.
 function V-CompleteStage([int]$index,[long]$extent,[string]$sha,[bool]$writerClosed,[bool]$coldRepeat,[bool]$coldClosed,[bool]$bodyCleared,[Diagnostics.Stopwatch]$watch){
+    $profile=V-Profile
     V-Need ($null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt300000 -and
         $script:vaultSourceBlocked -and $script:vaultHttpKnown -and $script:vaultAuxKnown -and
-        $index-ge0 -and $index-lt8 -and $script:vaultPendingStage-eq$index -and
+        $index-ge0 -and $index-lt$profile.count -and $script:vaultPendingStage-eq$index -and
         $script:vaultRequests-eq($index+1) -and $script:vaultStaged-eq$index -and
         $writerClosed -and $coldRepeat -and $coldClosed -and $bodyCleared) 'V_STAGE_STATE'
     $roles=V-ExactTable;$role=$roles[$index]
@@ -171,13 +242,14 @@ function V-CompleteStage([int]$index,[long]$extent,[string]$sha,[bool]$writerClo
     $script:vaultStaged++;$script:vaultPendingStage=-1;$script:vaultSourceBlocked=$false
 }
 function V-CompleteRoster([Diagnostics.Stopwatch]$watch){
+    $profile=V-Profile
     V-Need ($null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt300000 -and
-        $script:vaultRequests-eq8 -and $script:vaultReceived-eq111254 -and $script:vaultStaged-eq8 -and
+        $script:vaultRequests-eq$profile.count -and $script:vaultReceived-eq$profile.total -and $script:vaultStaged-eq$profile.count -and
         $script:vaultHttpKnown -and $script:vaultAuxKnown -and -not $script:vaultSourceBlocked -and
         $script:vaultPendingStage-eq-1) 'V_SOURCE_ROSTER'
 }
 
-# Dormant original maintained native vault-specific source/compile/fixture plan.
+# Original maintained native source custody and VAULT-specific historical build.
 # Requires the separately reviewed exact generic event/stock/held/direct actor
 # and V-ExactTable/V-GetPinnedRole/V-CompleteStage source helper. Loading this
 # text does not acquire a source, create a file, run a child or change a ref.
@@ -225,7 +297,7 @@ function V-StageExactRole([int]$index,$receipt,[string]$root,$stageChains,[Diagn
         if($null-ne$receipt -and $receipt.body-is[byte[]]){$body=$receipt.body}
         V-Need ($priorKnown -and $null-ne$body -and
             $null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt300000 -and
-            $index-ge0 -and $index-lt8) 'V_STAGE_SCOPE'
+            $index-ge0 -and $index-lt(V-Profile).count) 'V_STAGE_SCOPE'
         $roles=V-ExactTable;$role=$roles[$index]
         V-Need ($receipt.role.path-ceq$role.path -and $receipt.role.bytes-eq$role.bytes -and
             $receipt.role.sha-ceq$role.sha -and $receipt.role.git-ceq$role.git -and
@@ -261,7 +333,7 @@ function V-StageExactRole([int]$index,$receipt,[string]$root,$stageChains,[Diagn
             # Third distinct FileStream, held by generic source roster through
             # compile/link/native. The cold owner is still live while acquired.
             Repeat-Chains $stageChains
-            $held=Open-Role ('VAULT_SOURCE_'+$index) $path 98304L $role.bytes $role.sha
+            $held=Open-Role ($script:sourceCustodyMode+'_SOURCE_'+$index) $path 98304L $role.bytes $role.sha
             V-Need ($held-is[pscustomobject] -and $null-ne$held.stream -and
                 $held.sha-ceq$role.sha -and (Same-Mark $mark $held.mark) -and
                 [string]::Equals($held.path,$path,[StringComparison]::OrdinalIgnoreCase)) 'V_STAGE_HELD'
@@ -288,7 +360,7 @@ function V-StageExactRole([int]$index,$receipt,[string]$root,$stageChains,[Diagn
     }
     V-Need ($script:vaultStageOwnersKnown -and $script:localRetired) 'V_STAGE_RETIRE'
     V-CompleteStage $index $role.bytes $role.sha $writerClosed $coldRepeat $coldClosed $bodyCleared $watch
-    Write-Host ("FLITZ_VAULT_SOURCE_ROLE ordinal={0} bytes={1} writer_flush_close=1 cold_twice_close=1 held_read_share=1 exact_native=1 body_clear=1" -f $index,$role.bytes)
+    Write-Host ("FLITZ_{0}_SOURCE_ROLE ordinal={1} bytes={2} writer_flush_close=1 cold_twice_close=1 held_read_share=1 exact_native=1 body_clear=1" -f $script:sourceCustodyMode,$index,$role.bytes)
     return $held
 }
 function V-StageSources([string]$root,$stageChains,[string]$token,[Diagnostics.Stopwatch]$watch){
@@ -297,7 +369,7 @@ function V-StageSources([string]$root,$stageChains,[string]$token,[Diagnostics.S
         $null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt300000) 'V_STAGE_START'
     $roles=V-ExactTable
     $map=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
-    for($i=0;$i-lt8;$i++){
+    for($i=0;$i-lt$roles.Count;$i++){
         $receipt=V-GetPinnedRole $i $token $watch
         $held=V-StageExactRole $i $receipt $root $stageChains $watch
         $receipt=$null
@@ -305,31 +377,60 @@ function V-StageSources([string]$root,$stageChains,[string]$token,[Diagnostics.S
         $map.Add($roles[$i].path,$held)
     }
     V-CompleteRoster $watch
-    V-Need ($map.Count-eq8 -and $script:vaultStageOwnersKnown -and $script:localRetired) 'V_STAGE_ROSTER'
+    V-Need ($map.Count-eq(V-Profile).count -and $script:vaultStageOwnersKnown -and $script:localRetired) 'V_STAGE_ROSTER'
     Repeat-Chains $stageChains;Repeat-Roles;Repeat-Chains $stageChains
     return ,$map
 }
 function V-ProjectEdges([string]$tu){
+    $profile=V-Profile
     $transport='src/cfapi_standalone_transport.cpp'
     $header='src/cfapi_standalone_transport.hpp'
-    $vault='src/clean_native_vault_transaction.cpp'
-    $vaultHeader='src/clean_native_vault_transaction.hpp'
-    $test='tests/test_clean_native_vault_transaction.cpp'
     if($tu-ceq$transport){return ,@($transport+'|'+$header)}
-    V-Need ($tu-ceq$vault -or $tu-ceq$test) 'V_TRACE_UNIT'
+    if($profile.count-eq8){
+        $vault='src/clean_native_vault_transaction.cpp'
+        $vaultHeader='src/clean_native_vault_transaction.hpp'
+        $test='tests/test_clean_native_vault_transaction.cpp'
+        V-Need ($tu-ceq$vault -or $tu-ceq$test) 'V_TRACE_UNIT'
+        return ,@(
+            ($tu+'|'+$vaultHeader),($vaultHeader+'|'+$header),
+            ($vaultHeader+'|src/clean_generation_recovery.hpp'),
+            'src/clean_generation_recovery.hpp|src/clean_generation.hpp',
+            'src/clean_generation.hpp|src/framed_prefix_block_research.hpp'
+        )
+    }
+    # The exact pinned headers all use pragma once; stock documented first
+    # include opens each one. The second static generation include from
+    # clean_logical_digest.hpp is already admitted via recovery.hpp; it is
+    # not a new opened header. A different actual trace is a typed HOLD,
+    # never a blanket duplicate/parent-edge or missing-role waiver.
+    if($profile.count-eq11){
+        $unit='src/clean_native_cold_process.hpp'
+        V-Need ($tu-cin@('src/clean_native_cold_process.cpp','tests/test_clean_native_cold_process.cpp')) 'V_TRACE_UNIT'
+        return ,@(
+            ($tu+'|'+$unit),($unit+'|'+$header),
+            ($unit+'|src/clean_cold_ticket.hpp'),
+            'src/clean_cold_ticket.hpp|src/clean_cold_reopen.hpp',
+            'src/clean_cold_reopen.hpp|src/clean_generation_recovery.hpp',
+            'src/clean_generation_recovery.hpp|src/clean_generation.hpp',
+            'src/clean_generation.hpp|src/framed_prefix_block_research.hpp',
+            'src/clean_cold_reopen.hpp|src/clean_logical_digest.hpp'
+        )
+    }
+    $unit='src/clean_ordinary_ingest.hpp'
+    V-Need ($profile.count-eq9 -and $tu-cin@('src/clean_ordinary_ingest.cpp','tests/test_cfapi_clean_ordinary_ingest.cpp')) 'V_TRACE_UNIT'
     return ,@(
-        ($tu+'|'+$vaultHeader),
-        ($vaultHeader+'|'+$header),
-        ($vaultHeader+'|src/clean_generation_recovery.hpp'),
+        ($tu+'|'+$unit),($unit+'|'+$header),
+        ($unit+'|src/clean_generation_recovery.hpp'),
         'src/clean_generation_recovery.hpp|src/clean_generation.hpp',
-        'src/clean_generation.hpp|src/framed_prefix_block_research.hpp'
+        'src/clean_generation.hpp|src/framed_prefix_block_research.hpp',
+        ($unit+'|src/clean_logical_digest.hpp')
     )
 }
 # Pure lexical classification. Observed compiler path text is never used in
 # a file API. Project roles require exact previously held canonical spelling
 # after separator normalization; stock roots are lexical evidence only.
 function V-ClassifyIncludePath([string]$raw,$sources,[string[]]$stockRoots,$roles){
-    V-Need ($raw.Length-gt3 -and $raw.Length-le240 -and $stockRoots.Count-eq4 -and $roles.Count-eq8 -and
+    V-Need ($raw.Length-gt3 -and $raw.Length-le240 -and $stockRoots.Count-eq4 -and $roles.Count-eq(V-Profile).count -and
         $raw-cmatch '\A[A-Za-z]:[\\/][A-Za-z0-9._+() \\/-]+\z') 'V_TRACE_PATH'
     $path=$raw.Replace('/','\')
     foreach($r in $roles){
@@ -360,7 +461,7 @@ function V-ClassifyIncludePath([string]$raw,$sources,[string[]]$stockRoots,$role
     return [pscustomobject]@{kind='S';role=[string]$match}
 }
 function V-Trace([string]$stdout,[string]$tu,$sources,[string[]]$stockRoots){
-    V-Need ($stdout.Length-gt0 -and $stdout.Length-le1048576 -and $sources.Count-eq8 -and
+    V-Need ($stdout.Length-gt0 -and $stdout.Length-le1048576 -and $sources.Count-eq(V-Profile).count -and
         $sources.ContainsKey($tu) -and $stockRoots.Count-eq4) 'V_TRACE_SCOPE'
     $roles=V-ExactTable
     foreach($r in $roles){V-Need ($sources.ContainsKey($r.path)) 'V_TRACE_SOURCE_ROSTER'}
@@ -420,8 +521,8 @@ function V-CheckIncludes($run,[string]$tu,$sources,[string[]]$stockRoots,$stageC
         Repeat-Chains $stageChains
         V-Need ($null-ne$held.stream -and (Same-Mark $held.mark (Path-Mark $held.path $false))) 'V_TRACE_HELD_MARK'
     }
-    Write-Host ("FLITZ_VAULT_INCLUDE ordinal={0} project_edges={1} stock={2} held_exact=1 stock_transitive_lexical_only=1" -f
-        $script:ordinal,$trace.project,$trace.stock)
+    Write-Host ("FLITZ_{0}_INCLUDE ordinal={1} project_edges={2} stock={3} held_exact=1 stock_transitive_lexical_only=1" -f
+        $script:sourceCustodyMode,$script:ordinal,$trace.project,$trace.stock)
 }
 function V-CheckNative($run){
     V-Need ($run.outBytes-le65536 -and $run.errBytes-eq0 -and $run.stdout-cnotmatch '[\x00-\x08\x0b\x0c\x0e-\x1f]') 'V_NATIVE_STREAM'
@@ -449,6 +550,7 @@ function V-CheckNative($run){
 
 # Exact synthetic lexical trace controls; no path API, file or native process.
 function V-TraceKat{
+    V-Need ($script:sourceCustodyMode-ceq'VAULT') 'V_FIXED_MODE'
     $roles=V-ExactTable
     $fake=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach($r in $roles){$fake.Add($r.path,[pscustomobject]@{path=('X:\stage\'+$r.path.Replace('/','\'))})}
@@ -534,6 +636,7 @@ function V-OutputRoster([string]$out,$stageChains){
 function V-BuildVault($sources,$stock,[string]$stage,[string]$out,[string]$scratch,
         [string[]]$stockRoots,[string[]]$libraryRoots,[hashtable]$compiler,[hashtable]$native,
         $stageChains,$chains){
+    V-Need ($script:sourceCustodyMode-ceq'VAULT') 'V_FIXED_MODE'
     V-Need ($sources.Count-eq8 -and $stock.Count-eq31 -and $script:held.Count-eq39 -and
         $script:directCount-eq0 -and $script:ordinal-eq-1 -and $script:hostMode-ceq'VAULT' -and
         $script:vaultStageOwnersKnown -and $script:vaultStaged-eq8 -and

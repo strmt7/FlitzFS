@@ -77,6 +77,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-native-continuations.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-codeql-source.yml",
       "100644",
       "OTHER_SELECTED"
@@ -6517,6 +6522,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cfapi_emit_claim_bridge.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_range_plan.hpp",
       "100644",
       "MATERIAL"
@@ -6552,12 +6562,32 @@
       "MATERIAL"
     ],
     [
+      "src/clean_native_cold_process.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_cold_process.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_native_vault_transaction.cpp",
       "100644",
       "MATERIAL"
     ],
     [
       "src/clean_native_vault_transaction.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_ordinary_ingest.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_ordinary_ingest.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -8322,6 +8352,11 @@
       "MATERIAL"
     ],
     [
+      "tests/test_cfapi_clean_ordinary_ingest.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_cfapi_projection_source.cpp",
       "100644",
       "MATERIAL"
@@ -8343,6 +8378,11 @@
     ],
     [
       "tests/test_clean_cfapi_emit.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cfapi_emit_claim_bridge.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -8373,6 +8413,11 @@
     ],
     [
       "tests/test_clean_generation_recovery.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_native_cold_process.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -9252,7 +9297,17 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_cfapi_native_cold_ingest.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cfapi_native_host.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10563,11 +10618,20 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "87e49675bd9eb880206977424f2d8b09f9e931403572f11b6a82d2f978532544",
-    "current_shape_sha256": "d32fc9e127c9860b3d441f24de7747966505fed0262dfba6628683870ac8a550",
+    "before_shape_sha256": "d32fc9e127c9860b3d441f24de7747966505fed0262dfba6628683870ac8a550",
+    "current_shape_sha256": "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d",
     "added": [
-      "src/clean_persistent_vault_authority.hpp",
-      "tests/test_clean_persistent_vault_authority.cpp"
+      ".github/workflows/flitz-clean-native-continuations.yml",
+      "src/clean_cfapi_emit_claim_bridge.hpp",
+      "src/clean_native_cold_process.cpp",
+      "src/clean_native_cold_process.hpp",
+      "src/clean_ordinary_ingest.cpp",
+      "src/clean_ordinary_ingest.hpp",
+      "tests/test_cfapi_clean_ordinary_ingest.cpp",
+      "tests/test_clean_cfapi_emit_claim_bridge.cpp",
+      "tests/test_clean_native_cold_process.cpp",
+      "tools/ci/flitz_cfapi_native_cold_ingest.ps1",
+      "tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1"
     ],
     "removed": [],
     "mode_changes": []

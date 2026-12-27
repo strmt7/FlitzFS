@@ -20,13 +20,112 @@ function Archive-Magic($r){
     $r.stream.Position=0;$b=[byte[]]::new(8);$r.stream.ReadExactly($b,0,8)
     Require ([Convert]::ToHexString($b) -ceq '213C617263683E0A') 'ARCHIVE_MAGIC'
 }
+# Closed continuation image arguments only. The caller separately proves each
+# prior synthetic phase receipt and owns the private authority token. This
+# predicate never authenticates the argument content, invokes a child or logs it.
+function Fixed-ContinuationImageArgs([string]$profile,[int]$ordinal,[string[]]$arguments){
+    if($null-eq$arguments){return $false}
+    if($profile-ceq'COLD'){
+        if($ordinal-eq4){
+            return ($arguments.Count-eq1 -and $arguments[0]-ceq'--produce')
+        }
+        if($ordinal-ne5 -or $arguments.Count-ne6 -or $arguments[0]-cne'--cold-known'){return $false}
+        $widths=@(16,32,32,32,64)
+        for($i=1;$i-le5;$i++){
+            $value=$arguments[$i]
+            if($null-eq$value -or $value.Length-ne$widths[$i-1] -or
+               -not [regex]::IsMatch($value,'\A[0-9a-f]+\z')){return $false}
+        }
+        return $true
+    }
+    if($profile-cne'INGEST'){return $false}
+    if($ordinal-eq4){
+        return ($arguments.Count-eq1 -and $arguments[0]-ceq'--prepare')
+    }
+    if($ordinal-lt5 -or $ordinal-gt8 -or $arguments.Count-ne2){return $false}
+    $phases=@('--ordinary-write','--convert','--ordinary-read','--finish')
+    if($arguments[0]-cne$phases[$ordinal-5]){return $false}
+    $value=$arguments[1]
+    return ($null-ne$value -and $value.Length-eq362 -and
+            [regex]::IsMatch($value,'\AFLITZING1[1-4][0-9a-f]{352}\z') -and
+            $value.Substring(9,1)-ceq[string]($ordinal-4))
+}
+# Fixed synthetic controls; invoked explicitly by a new continuation bootstrap.
+# No source acquisition, process invocation, authority read or raw token output.
+function Test-FixedContinuationImageArgs {
+    $cold=@('--cold-known',('a'*16),('b'*32),('c'*32),('d'*32),('e'*64))
+    $phases=@('--ordinary-write','--convert','--ordinary-read','--finish')
+    $positive=0;$refused=0
+    Require (Fixed-ContinuationImageArgs 'COLD' 4 @('--produce')) 'DIRECT_ARGS_KAT'
+    $positive++
+    Require (Fixed-ContinuationImageArgs 'COLD' 5 $cold) 'DIRECT_ARGS_KAT'
+    $positive++
+    Require (Fixed-ContinuationImageArgs 'INGEST' 4 @('--prepare')) 'DIRECT_ARGS_KAT'
+    $positive++
+    for($i=0;$i-lt4;$i++){
+        $dummy='FLITZING1'+[string]($i+1)+('a'*352)
+        Require (Fixed-ContinuationImageArgs 'INGEST' ($i+5) @($phases[$i],$dummy)) 'DIRECT_ARGS_KAT'
+        $positive++
+    }
+    $rejects=@(
+        [pscustomobject]@{profile='COLD';ordinal=3;arguments=@('--produce')},
+        [pscustomobject]@{profile='COLD';ordinal=4;arguments=@('--Produce')},
+        [pscustomobject]@{profile='COLD';ordinal=4;arguments=@('--produce','extra')},
+        [pscustomobject]@{profile='COLD';ordinal=4;arguments=@()},
+        [pscustomobject]@{profile='COLD';ordinal=5;arguments=@('--produce')},
+        [pscustomobject]@{profile='COLD';ordinal=6;arguments=$cold},
+        [pscustomobject]@{profile='cold';ordinal=5;arguments=$cold},
+        [pscustomobject]@{profile='VAULT';ordinal=5;arguments=$cold},
+        [pscustomobject]@{profile='INGEST';ordinal=4;arguments=@('--Produce')},
+        [pscustomobject]@{profile='INGEST';ordinal=4;arguments=@('--prepare','extra')},
+        [pscustomobject]@{profile='INGEST';ordinal=3;arguments=@('--prepare')},
+        [pscustomobject]@{profile='INGEST';ordinal=9;arguments=@('--finish',('FLITZING14'+('a'*352)))},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write')},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write',('FLITZING11'+('a'*351)))},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write',('FLITZING11'+('a'*353)))},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write',('FLITZING11'+('A'*352)))},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write',('flitzing11'+('a'*352)))},
+        [pscustomobject]@{profile='INGEST';ordinal=5;arguments=@('--ordinary-write',('FLITZING11'+('a'*351)+([string][char]10)))}
+    )
+    foreach($row in $rejects){
+        Require (-not (Fixed-ContinuationImageArgs $row.profile $row.ordinal $row.arguments)) 'DIRECT_ARGS_KAT'
+        $refused++
+    }
+    for($i=1;$i-le5;$i++){
+        [string[]]$changed=$cold.Clone()
+        $changed[$i]=$changed[$i].Substring(1)
+        Require (-not (Fixed-ContinuationImageArgs 'COLD' 5 $changed)) 'DIRECT_ARGS_KAT'
+        $refused++
+        [string[]]$changed=$cold.Clone()
+        $changed[$i]='A'+$changed[$i].Substring(1)
+        Require (-not (Fixed-ContinuationImageArgs 'COLD' 5 $changed)) 'DIRECT_ARGS_KAT'
+        $refused++
+    }
+    for($i=0;$i-lt4;$i++){
+        for($j=0;$j-lt4;$j++){
+            if($i-eq$j){continue}
+            $dummy='FLITZING1'+[string]($j+1)+('a'*352)
+            Require (-not (Fixed-ContinuationImageArgs 'INGEST' ($i+5) @($phases[$i],$dummy))) 'DIRECT_ARGS_KAT'
+            $refused++
+            $dummy='FLITZING1'+[string]($i+1)+('a'*352)
+            Require (-not (Fixed-ContinuationImageArgs 'INGEST' ($i+5) @($phases[$j],$dummy))) 'DIRECT_ARGS_KAT'
+            $refused++
+        }
+    }
+    Require ($positive-eq7 -and $refused-eq52) 'DIRECT_ARGS_KAT_COUNT'
+    Write-Host 'CFAPI_STANDALONE_CONTINUATION_ARGS_KAT positive=7 refused=52 process=NO auth=NO'
+}
 function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
-    # Only the two exact reviewed caller profiles. The caller supplies its
-    # fixed argument vector, never an arbitrary external command or role.
+    # Only the four exact reviewed caller profiles. The caller supplies each
+    # fixed compile/link vector; continuations also check image argument shape.
     $roleOrder=if($script:hostMode-ceq'STANDALONE'){
         @('CL','CL','CL','CL','LINK','LINK','LINK','IMAGE_READ','IMAGE_WRITEBACK','IMAGE_BODY')
     }elseif($script:hostMode-ceq'VAULT'){
         @('CL','CL','CL','LINK','IMAGE_VAULT')
+    }elseif($script:hostMode-ceq'COLD'){
+        @('CL','CL','CL','LINK','IMAGE_COLD','IMAGE_COLD')
+    }elseif($script:hostMode-ceq'INGEST'){
+        @('CL','CL','CL','LINK','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST','IMAGE_INGEST')
     }else{
         throw 'DIRECT_PROFILE'
     }
@@ -35,6 +134,9 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
              $script:buildWatch.ElapsedMilliseconds-lt900000) 'DIRECT_SCOPE'
     $expectedRole=$roleOrder[$script:directCount]
     $expectedMs=if($expectedRole-cin@('CL','LINK')){120000}else{180000}
+    if($expectedRole-cin@('IMAGE_COLD','IMAGE_INGEST')){
+        Require (Fixed-ContinuationImageArgs $script:hostMode $script:ordinal $arguments) 'DIRECT_FIXED_IMAGE_ARGS'
+    }
     $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})
     Require ($milliseconds-eq$expectedMs -and $r.Count-eq1 -and $null-ne$r[0].stream -and
              [string]::Equals($exe,$r[0].path,[StringComparison]::OrdinalIgnoreCase)) 'DIRECT_FIXED_ROLE'

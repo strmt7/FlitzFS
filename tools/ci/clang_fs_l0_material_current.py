@@ -143,6 +143,8 @@ def selected_bodies(material_gate, static_raw, root):
     store_feature_policy = static["configuration"].get("store_feature_policy_additions", [])
     clean_cfapi_emit = static["configuration"].get("clean_cfapi_emit_additions", [])
     clean_persistent_vault_authority = static["configuration"].get("clean_persistent_vault_authority_additions", [])
+    clean_native_cold_ingest = static["configuration"].get("clean_native_cold_ingest_additions", [])
+    clean_cfapi_emit_claim_bridge = static["configuration"].get("clean_cfapi_emit_claim_bridge_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -175,7 +177,11 @@ def selected_bodies(material_gate, static_raw, root):
          and (not clean_cfapi_emit or bool(store_feature_policy))
          and clean_persistent_vault_authority in ([], material_gate.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS)
          and (not clean_persistent_vault_authority or bool(clean_cfapi_emit))
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority)
+         and clean_native_cold_ingest in ([], material_gate.CLEAN_NATIVE_COLD_INGEST_ADDITIONS)
+         and clean_cfapi_emit_claim_bridge in ([], material_gate.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS)
+         and bool(clean_native_cold_ingest) == bool(clean_cfapi_emit_claim_bridge)
+         and (not clean_native_cold_ingest or bool(clean_persistent_vault_authority))
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge)
          and len(out) == len(static["material"]))
     return out
 

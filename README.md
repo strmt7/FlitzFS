@@ -345,3 +345,33 @@ integrity, geometry and memory-ownership evidence only. Native user-selected
 path/ACL/identity custody, process restart, physical durability, actual
 uninstall/reinstall, a distinct mounted volume, ordinary-medium and Store
 eligibility remain separately unqualified. No owner data was used.
+
+### Isolated native cold restart, ordinary ingestion and concurrent claim bridge
+
+The tenth standalone portable research test exercises the original bounded
+request ledger, immutable generation Reader and retained claim bridge through
+deterministic separate-thread fatal, partial-cancel and EOF cases. Exact strict
+C++20 and ASan/UBSan tests passed; the portable fixture does not establish
+Windows callback execution, arbitrary concurrency safety or driver behavior.
+
+Two separately maintained, opt-in Windows x64 MSVC fixture executables share
+the original standalone native transport. They do not link the legacy core.
+The historical hosted cold-process fixture completed four selected Readers
+and one deliberate, fail-closed HOLD across separate producer/consumer
+processes. The ordinary-ingest fixture completed five separate phases:
+prepare, ordinary write, conversion, ordinary read and finish. The corrected
+conversion did not request the optional API USN output; it required a
+positive monotonic observation on the same held file, along with exact
+placeholder state, metadata, ACL and full logical bytes before handoff.
+The finish retained the verified compressed vault and same-identity ordinary
+survivor. These are private synthetic elevated-host Windows NTFS results, not
+provider recall, dehydration, disk-space savings, physical durability,
+independent mounted-volume, ordinary-medium or Store evidence.
+
+The native executable targets can be built separately by configuring the
+isolated research project on Windows x64 MSVC with
+`-DFLITZ_CLEAN_NATIVE_COLD_INGEST=ON`. The option is OFF by default and the
+native executables are not raw CTest entries: their fixed hosted runner owns
+the exact source, private synthetic roots, independent process phases and
+private bounded authority handoff. No owner data, deployment, license or
+commercial permission follows from these controls.
