@@ -372,6 +372,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "clean_product/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "cmake/StageWindowsAsanRuntime.cmake",
       "100644",
       "MATERIAL"
@@ -6567,6 +6572,21 @@
       "MATERIAL"
     ],
     [
+      "src/clean_file_core.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_file_core.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_file_dev_linux.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_generation.hpp",
       "100644",
       "MATERIAL"
@@ -8448,6 +8468,11 @@
     ],
     [
       "tests/test_clean_dirty_writeback_journal.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_file_core.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10713,10 +10738,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "35c01f2d4de5909a0547ab1458b08e2341107ccb34855f611cf76c4976f36e0b",
-    "current_shape_sha256": "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4",
+    "before_shape_sha256": "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4",
+    "current_shape_sha256": "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736",
     "added": [
-      ".github/workflows/flitz-mandatory-development-tool-style-qualification.yml"
+      "clean_product/CMakeLists.txt",
+      "src/clean_file_core.cpp",
+      "src/clean_file_core.hpp",
+      "src/clean_file_dev_linux.cpp",
+      "tests/test_clean_file_core.cpp"
     ],
     "removed": [],
     "mode_changes": []

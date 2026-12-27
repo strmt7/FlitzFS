@@ -1150,3 +1150,8 @@ or commercial-rights clearance. Any exact tool acquisition and use requires its
 separately qualified source, artifact and rights receipt; no user-system
 installation, paid API, product embedding or redistribution is authorized by
 this workflow, and no existing scanner or Store gate is changed or removed.
+
+
+### Independent clean-core development target
+
+Only the newly authored copyrightable original expression owned by Efstratios Mitridis in `clean_product/CMakeLists.txt`, `src/clean_file_core.hpp`, `src/clean_file_core.cpp`, `src/clean_file_dev_linux.cpp` and `tests/test_clean_file_core.cpp` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The retained isolated original clean-generation and framed-prefix research sources and fixed synthetic fixture lineage are not relicensed, and their existing and independently applicable grants remain unchanged. The static development core has an explicit independent expected-generation anchor; the separate Linux-only file fixture does not establish a general product file API, physical durability, native Windows mount, third-party/runtime distribution rights, legal title, Microsoft Store eligibility, installation, signing, release or submission authority. The historical FlitzFS application, its dependencies, earlier grants and third-party notices remain unchanged.

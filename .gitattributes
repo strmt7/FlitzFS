@@ -9,3 +9,10 @@ tests/aead/README.md text eol=lf
 
 # Original fixed common mandatory source style qualification workflow.
 .github/workflows/flitz-mandatory-development-tool-style-qualification.yml text eol=lf
+
+# Independent original clean product development seed source (exact LF).
+clean_product/CMakeLists.txt text eol=lf
+src/clean_file_core.cpp text eol=lf
+src/clean_file_core.hpp text eol=lf
+src/clean_file_dev_linux.cpp text eol=lf
+tests/test_clean_file_core.cpp text eol=lf
