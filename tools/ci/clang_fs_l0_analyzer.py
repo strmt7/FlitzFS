@@ -18,8 +18,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37368,"8aa654968c92f9a3597678fd5b2bb2b3bcd289269a0e00f2bd523c2a678c044f"),
-    "clang_known_calibration.py":(41810,"6c5d2939194aea24b7817ef1fe1d40bbb0fd3360b8e175f2198ff6d6c75122ee"),
+    "clang_fs_l0_configure.py":(37368,"0c585c662046cecd6c0ce1771e61bee934207679fc7f6441a5f33cd7d38a0c5b"),
+    "clang_known_calibration.py":(41810,"a43cd76c6166974f27d5ee6671265c53fa6a2d577cf2a1daa7ae1907b67421a2"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
