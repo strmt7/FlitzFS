@@ -3495,7 +3495,7 @@ jobs:
   ruff-format-c2-fixed2-r1:
     name: "Exact previously verified Ruff private C2 fixed2 format and no-fix"
     if: >-
-      github.event.before == '29f34a3fc5f02291970253c63e19387886b34d9d' &&
+      github.event.before == 'ed1d516b24344e9a5674003615ac0609cab09c70' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       github.repository == 'strmt7/FlitzFS' &&
@@ -3516,7 +3516,7 @@ jobs:
       - name: Format and check exact original two-role private candidate without source invocation
         shell: bash
         env:
-          FLITZ_EXPECTED_BEFORE: '29f34a3fc5f02291970253c63e19387886b34d9d'
+          FLITZ_EXPECTED_BEFORE: 'ed1d516b24344e9a5674003615ac0609cab09c70'
           FLITZ_RUFF_TOKEN: ${{ github.token }}
           FLITZ_RUFF_EVENT_PATH_HELPER: |2
             """Closed one-push immutable commit-path relation for Flitz hosted actors.
@@ -3748,7 +3748,7 @@ jobs:
             STOCK_PINS = {"GLIBC_LOADER":{"bytes":236616,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":[],"nominalOnly":True,"programHeaders":11,"role":"GLIBC_LOADER","soname":"GLIBC_LOADER"},"sha256":"5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"},"LIBC":{"bytes":2129424,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"GLIBC_X64_STANDARD","loadSegments":4,"needed":["GLIBC_LOADER"],"nominalOnly":True,"programHeaders":14,"role":"LIBC","soname":"LIBC"},"sha256":"755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"},"LIBDL":{"bytes":14408,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":["LIBC"],"nominalOnly":True,"programHeaders":11,"role":"LIBDL","soname":"LIBDL"},"sha256":"4dbcca3c01ca84d092b5b7b2610f5835b55fc70a0288dd9d766b40ac9386e2d9"},"LIBGCC_S":{"bytes":183024,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":["LIBC","GLIBC_LOADER"],"nominalOnly":True,"programHeaders":12,"role":"LIBGCC_S","soname":"LIBGCC_S"},"sha256":"d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"},"LIBM":{"bytes":952616,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":["LIBC","GLIBC_LOADER"],"nominalOnly":True,"programHeaders":11,"role":"LIBM","soname":"LIBM"},"sha256":"5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"},"LIBPTHREAD":{"bytes":14408,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":["LIBC"],"nominalOnly":True,"programHeaders":11,"role":"LIBPTHREAD","soname":"LIBPTHREAD"},"sha256":"cd34f895c9d2aa669d5d2654bed6b71210fc9003c3a1e96bb5311a40feb86039"},"LIBRT":{"bytes":14624,"nominal":{"elfType":"PIE_OR_SHARED","interpreter":"NONE","loadSegments":4,"needed":["LIBC"],"nominalOnly":True,"programHeaders":11,"role":"LIBRT","soname":"LIBRT"},"sha256":"5a00236da5864e8d1123d74e616713110708d6e3e604188f4f256dab4c6941d4"}}
             STYLE = "line-length = 120\ntarget-version = \"py313\"\n\n[lint]\nselect = [\"E\", \"F\", \"I\", \"B\", \"UP\", \"SIM\", \"PLW1510\"]\n\n[format]\nline-ending = \"lf\"\n".encode("ascii")
             STYLE_PIN = (134, "925431cc9616915dd27f00f3d7cb68a2bbaab8a020233e4a0e86e2fa94101f44")
-            BLOB_ROLES = [["MODULE","tools/ci/flitz_source_policy_v2.py",92876,"7ad6b440d5ac9490dda1791366e6fde54a61e44e68580b659a40fc4801988ddd","c54b81dea0d458d6ec87fee99e025a898724a867","56520b527fc03cece8313b0c44ff699eafc2422c2eb398df139845bde0c329b8"],["TEST","tools/ci/test_flitz_source_policy_v2.py",90339,"701db59b5163e05173b13d99723af5e7e841499ed9967353476a8138bc25d133","7115742ef0a88d347862159ffcdd2ed68eab6f0b","8f6bd4bb548af5ae96962b4a030bcd89759b705352276b2602e94d91abb9eaa4"]]
+            BLOB_ROLES = [["MODULE","tools/ci/flitz_source_policy_v2.py",95784,"7b31becb3f810ab172c54413751fba55266c69e5a965a19ff1dfb7645c1050d7","78dda03609d0fefd1cecf6e44c473c6b4ee1e9b5","8076f19b4a2a51df2b9876f23e7f5e21a8ddf269158618fde51207352dd92c8c"],["TEST","tools/ci/test_flitz_source_policy_v2.py",90752,"7bebac19bdbd040147c2951baa3c85f3b8efb26d948ccd42ff4bc294a64293bc","b1b14d75c3ec4c0a8e6f6b55ce0a250c3b06abfb","69d7f2a2b34896d64cc846a5ef23f94dd3174f767349310613e98796e70f2a8a"]]
             BLOB_BASE = "https://api.github.com/repos/strmt7/FlitzFS/git/blobs/"
             BLOB_URLS = tuple(BLOB_BASE + row[4] for row in BLOB_ROLES)
             SOURCE_CAP = 128 * 1024
@@ -4654,7 +4654,7 @@ jobs:
           exec(compile(helper_body, "<flitz-immutable-push-path-r1>", "exec", dont_inherit=True, optimize=0), helper.__dict__)
           del helper_body, helper, helper_name
           pins = (
-              ("FLITZ_RUFF_ACTOR_1", 15468, "7b8a4c86d306cd621a261a0550fe8bdd2b6c27c95d3387b2c15c741e708308ae"),
+              ("FLITZ_RUFF_ACTOR_1", 15468, "9d8d1b448b1064837eaa832f5c269dd0c5bca7f1a1195e221641fc96bd5b5ae0"),
               ("FLITZ_RUFF_ACTOR_2", 15495, "bfdb0bc5d90fc577bc9349a36c89d04a02c43d25155e986dd643b2aa48c9cee9"),
               ("FLITZ_RUFF_ACTOR_3", 15491, "c5a6079586c11bb50079bb361a93ae19b5ec4688a1eee1f81e23edca428e16fd"),
               ("FLITZ_RUFF_ACTOR_4", 1429, "ed4f1ce0d938c6d08a9c9aac556b349641315f617982ad1328c7bcedd5172033"),
@@ -4666,7 +4666,7 @@ jobs:
                   raise SystemExit(78)
               parts.append(raw)
           body = b"".join(parts)
-          if len(body) != 47883 or hashlib.sha256(body).hexdigest() != "4a6ffad766ce5f2801fe2d5e9ca22ff060a8d2878695764d9c2d2c7897042970":
+          if len(body) != 47883 or hashlib.sha256(body).hexdigest() != "e05f8bc63879906695950d049ad7a8805baf8b3112525eedc11de5d5360de12e":
               raise SystemExit(78)
           exec(compile(body, "<flitz-ruff-c2-fixed2-r1>", "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__"})
