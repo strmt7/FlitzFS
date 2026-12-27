@@ -776,3 +776,10 @@ Original historical source-reference registry (tools/ci/flitz_source_historical_
 ## Original private native compressed-core projection research
 
 Only newly authored copyrightable original expression owned by Efstratios Mitridis in the exact development files `src/cfapi_projection_source.hpp`, `src/cfapi_projection_source.cpp`, and `tests/test_cfapi_projection_source.cpp`, and separately in the newly added optional local-projection research target clauses of `CMakeLists.txt`, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The existing native volume, recovery, object store, shared-base compression, fixture helper, build source and prior grants remain under their independently applicable terms. This designation does not grant, incorporate or relicense third-party BLAKE3 source, toolchains, operating system components, dependencies, datasets or existing works. The bounded original CPU source fixture is not authorization for a product default, Windows provider, driver, native storage guarantee, commercial distribution, signing, Store submission or release; prior recovery and export terms remain unchanged.
+
+## Original-only source enrollment (conditional)
+
+The following newly enrolled original source paths are subject to the existing original-only terms, only to the extent the applicable copyright holder owns and may grant those rights:
+- tools/ci/flitz_source_policy_v2.json
+
+No prior grant, third-party material, service, supplier binary, title, combined work, release, Store, commercial distribution, or execution authority is changed by this enrollment.

@@ -738,7 +738,7 @@ def _fs_historical(a, raw):
     need(canonical(doc) == raw and digest(raw) == a.historical_sha256, "FS_HISTORY_BINDING")
 
 
-def _fs_census(a, raw, commit):
+def _fs_census_native(a, raw, commit):
     doc = shape(_fs_json(raw, FS_CENSUS_CAP, "FS_CENSUS_JSON"), FS_CENSUS_KEYS, "FS_CENSUS_SHAPE")
     expected = {
         "schema": "flitz-native-source-census/1",
@@ -823,9 +823,21 @@ def _fs_census(a, raw, commit):
         and digest(raw) == a.census_body_sha256,
         "FS_CENSUS_BINDING",
     )
-    need(MANIFEST not in native_rows, "FS_ACTUAL_MANIFEST_PRESENT")
-    need(FS_PROBE not in native_rows, "FS_PROBE_PRESENT")
     return native_rows, strong, tuple(rows), len(dirs)
+
+
+def _fs_census(a, raw, commit):
+    result = _fs_census_native(a, raw, commit)
+    need(MANIFEST not in result[0], "FS_ACTUAL_MANIFEST_PRESENT")
+    need(FS_PROBE not in result[0], "FS_PROBE_PRESENT")
+    return result
+
+
+def _fs_census_enrolled(a, raw, commit):
+    result = _fs_census_native(a, raw, commit)
+    need(MANIFEST in result[0], "C1_MANIFEST_ABSENT")
+    need(FS_PROBE not in result[0], "FS_PROBE_PRESENT")
+    return result
 
 
 def _fs_fixed(a, fixed_bodies, rows, strong):
@@ -1058,6 +1070,546 @@ def project_fs_v1_shadow(approved, relation_raw, census_raw, commit_raw, histori
         "syntheticGeneration": result["generation"],
         "syntheticLastDiff": result["lastDiff"],
         "syntheticMissingManifest": "CONTROL_ROSTER",
+        "physicalAuthority": "EXTERNAL_PRECONDITION",
+        "sourceAuthority": "EXTERNAL_PRECONDITION",
+        "coverage": "UNASSESSED",
+        "rights": "UNASSESSED",
+        "scannerExecution": False,
+        "invocationAuthorized": False,
+        "uploadAuthorized": False,
+        "newSkipAuthorized": False,
+        "historicalRearm": False,
+    }
+
+
+# FS historical-only pin freeze relation, never active route/execute authority.
+M4_HISTORICAL_JOBS = (
+    (
+        ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
+        "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml",
+        "tools/ci/qualify_hosted_protected_witness_stage_c4d.py",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml",
+        "tools/ci/qualify_hosted_independent_anchor_stage_c4e.py",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+        "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
+    ),
+    (".github/workflows/p0-fixed-carrier-transfer-stage-a.yml", "tools/ci/qualify_hosted_transfer_stage_a.py"),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+    ),
+    (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml", "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1"),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_c1.ps1",
+    ),
+    (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml", "tools/ci/build_windows_h10_local_bridge_stage_c1.ps1"),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_c2.ps1",
+    ),
+    (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml", "tools/ci/build_windows_h10_local_bridge_stage_c2.ps1"),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
+    ),
+    (".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml", "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1"),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml",
+        "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+    ),
+)
+M4_HISTORICAL = tuple(sorted({p for pair in M4_HISTORICAL_JOBS for p in pair}))
+M4_PROBE = "tools/ci/flitz_source_policy_m4_historical_probe.py"
+M4_PROBE_BODY = b"# Synthetic source-policy shadow only.\n"
+
+
+@dataclass(frozen=True)
+class HistoricalFreezeApproval:
+    repository: str
+    object_format: str
+    head: str
+    tree: str
+    license_pin: tuple
+    historical_pins: tuple
+
+
+def _m4_frozen(approved, snap, fmt, width, budget, *, base=False):
+    rows, bodies, parent, used = _view(snap, fmt, width, budget, base=base)
+    roster = set(M4_HISTORICAL) | {LICENSE}
+    if not base:
+        roster.add(M4_PROBE)
+    need(set(bodies) == roster, "M4_BODY_ROSTER")
+    for p, count, strong, oid in approved.historical_pins:
+        need(rows[p] == ("100644", oid, count), "M4_HISTORICAL_ROW")
+        need(pin(bodies[p], fmt) == [count, strong, oid], "M4_HISTORICAL_PIN")
+    if base:
+        need(M4_PROBE not in rows and MANIFEST not in rows, "M4_PROBE_PRESENT")
+        need(rows[LICENSE][0] == "100644", "M4_LICENSE_MODE")
+        need(pin(bodies[LICENSE], fmt) == list(approved.license_pin), "M4_LICENSE_PIN")
+        for workflow, helper in M4_HISTORICAL_JOBS:
+            body = bodies[workflow]
+            # Exact lexical witness of the known literal, not a YAML or
+            # call-graph parser. Independent full source/AST and current
+            # native authority are prerequisites for any future activation.
+            trigger = (
+                b'\n"on":\n  push:\n    branches:\n      - main\n    paths:\n      - '
+                + b"'"
+                + workflow.encode("ascii")
+                + b"'\n"
+            )
+            need(body.count(trigger) == 1, "M4_HISTORICAL_TRIGGER")
+            need(helper.rsplit("/", 1)[-1].encode("ascii") in body, "M4_HISTORICAL_HELPER")
+    return rows, bodies, parent, used
+
+
+def check_fs_historical_freeze_shadow(approved, base, projected):
+    """Prove one synthetic append while retaining exact old historical pins.
+
+    This cannot authorize a real append, freeze, invocation, skip or migration.
+    The actual base custody and complete call graph are external preconditions.
+    """
+    need(
+        type(approved) is HistoricalFreezeApproval
+        and approved.repository == "strmt7/FlitzFS"
+        and approved.object_format == "sha1",
+        "M4_APPROVAL",
+    )
+    fmt, width = route.PROFILES[approved.repository]
+    need(route.oid(approved.head, width) and route.oid(approved.tree, width), "M4_APPROVAL_NATIVE")
+    need(type(approved.license_pin) is tuple, "M4_LICENSE_PIN")
+    _pin_shape(list(approved.license_pin), width)
+    need(0 < approved.license_pin[0] <= MAX_LICENSE, "M4_LICENSE_PIN")
+    need(
+        type(approved.historical_pins) is tuple and len(approved.historical_pins) == len(M4_HISTORICAL),
+        "M4_APPROVAL_ROSTER",
+    )
+    paths = []
+    for row in approved.historical_pins:
+        need(type(row) is tuple and len(row) == 4 and type(row[0]) is str, "M4_APPROVAL_ROSTER")
+        paths.append(row[0])
+        _pin_shape(list(row[1:]), width)
+        need(row[1] > 0, "M4_APPROVAL_ROSTER")
+    need(tuple(paths) == M4_HISTORICAL, "M4_APPROVAL_ROSTER")
+    need(
+        type(base) is Snapshot and base.head == approved.head and base.tree == approved.tree,
+        "M4_BASE",
+    )
+    before, old_bodies, _, used = _m4_frozen(approved, base, fmt, width, MAX_CHAIN_SOURCE, base=True)
+    after, new_bodies, parent, total = _m4_frozen(approved, projected, fmt, width, MAX_CHAIN_SOURCE - used)
+    need(parent == base.head, "M4_PARENT")
+    need(set(after) - set(before) == {M4_PROBE} and not set(before) - set(after), "M4_PATH_DELTA")
+    changes = {p for p in before if before[p] != after[p]}
+    need(changes == {LICENSE}, "M4_PATH_DELTA")
+    need(after[LICENSE][0] == before[LICENSE][0] == "100644", "M4_LICENSE_MODE")
+    need(
+        new_bodies[LICENSE] == old_bodies[LICENSE] + render_notice([M4_PROBE]),
+        "M4_LICENSE_APPEND",
+    )
+    need(
+        after[M4_PROBE][0] == "100644" and new_bodies[M4_PROBE] == M4_PROBE_BODY,
+        "M4_PROBE_BODY",
+    )
+    need(all(old_bodies[p] == new_bodies[p] for p in M4_HISTORICAL), "M4_HISTORICAL_PIN")
+    return {
+        "state": "SYNTHETIC_HISTORICAL_FREEZE_SHADOW",
+        "historicalWorkflows": len(M4_HISTORICAL_JOBS),
+        "historicalHelpers": len(M4_HISTORICAL) - len(M4_HISTORICAL_JOBS),
+        "historicalRoles": len(M4_HISTORICAL),
+        "nativePathDelta": 2,
+        "sourceBytes": used + total,
+        "newRoute": "OTHER_SELECTED",
+        "selection": "BROAD_SELECTED",
+        "sourceAuthority": "EXTERNAL_PRECONDITION",
+        "callGraph": "EXTERNAL_PRECONDITION",
+        "historicalRearm": False,
+        "invocationAuthorized": False,
+        "newSkipAuthorized": False,
+        "uploadAuthorized": False,
+        "coverage": "UNASSESSED",
+        "rights": "UNASSESSED",
+    }
+
+
+# One-time real native V1 enrollment is separate from the synthetic shadow.
+C1_REGISTRY = "tools/ci/flitz_source_historical_authority.json"
+C1_REGISTRY_PIN = (
+    12447,
+    "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b",
+    "5a921c22642b930cf184931cd5b3d4793689313d",
+)
+C1_POLICY_CONSUMERS = (
+    ".github/workflows/clang-fs-l0-configuration.yml",
+    ".github/workflows/clang-known-calibration.yml",
+    "tools/ci/clang_fs_l0_analyzer.py",
+    "tools/ci/clang_fs_l0_configure.py",
+    "tools/ci/clang_known_calibration.py",
+    FS_V1,
+    "tools/ci/test_clang_fs_l0_analyzer.py",
+    "tools/ci/test_clang_fs_l0_profile.py",
+    "tools/ci/test_clang_known_calibration.py",
+    "tools/ci/test_clang_public_push_route.py",
+)
+C1_EVALUATOR_ROLES = (FS_VERIFIER, "tools/ci/test_flitz_source_policy_v2.py")
+C1_KIND = "GENESIS_V1_ENROLLMENT_SHADOW"
+
+
+@dataclass(frozen=True)
+class FsV1EnrollmentApproval:
+    """Independent outer approvals, never authority conferred by this type."""
+
+    predecessor: FsShadowApproval
+    current: FsShadowApproval
+    predecessor_parent: str
+    delta: tuple
+
+
+def _c1_delta(a):
+    need(type(a) is FsV1EnrollmentApproval, "C1_APPROVAL")
+    _fs_approval(a.predecessor)
+    _fs_approval(a.current)
+    old, new = a.predecessor, a.current
+    need(
+        route.oid(a.predecessor_parent, 40)
+        and old.head != new.head
+        and old.tree != new.tree
+        and old.run != new.run
+        and old.historical_sha256 == new.historical_sha256
+        and old.historical_proof_sha256 == new.historical_proof_sha256,
+        "C1_PREDECESSOR",
+    )
+    need(type(a.delta) is tuple and 0 < len(a.delta) <= 14, "C1_DELTA_ROSTER")
+    roles = {}
+    for row in a.delta:
+        need(type(row) is tuple and len(row) == 4, "C1_DELTA_ROW")
+        path, mode, before, after = row
+        need(_fs_path(path) and type(mode) is str and mode == "100644" and path not in roles, "C1_DELTA_ROW")
+        need(type(after) is tuple and (before is None if path == MANIFEST else type(before) is tuple), "C1_DELTA_PIN")
+        _pin_shape(list(after), 40)
+        if before is not None:
+            _pin_shape(list(before), 40)
+            need(before != after, "C1_DELTA_UNCHANGED")
+        need(after[0] > 0 and (before is None or before[0] > 0), "C1_DELTA_PIN")
+        roles[path] = (mode, before, after)
+    required = {LICENSE, MANIFEST, *C1_POLICY_CONSUMERS}
+    need(
+        list(roles) == sorted(roles) and set(roles) in (required, required | set(C1_EVALUATOR_ROLES)),
+        "C1_DELTA_ROSTER",
+    )
+    need(new.expected_counts == (*old.expected_counts[:-1], old.expected_counts[-1] + 1), "C1_ROLE_COUNTS")
+    return roles
+
+
+def _c1_registry(raw, old_license):
+    need(type(raw) is bytes and 0 < len(raw) <= 65536 and tuple(pin(raw, "sha1")) == C1_REGISTRY_PIN, "C1_REGISTRY_PIN")
+    doc = shape(
+        _fs_json(raw, 65536, "C1_REGISTRY_JSON"),
+        ("schema", "anchor", "license", "relations", "roles", "authority"),
+        "C1_REGISTRY_SHAPE",
+    )
+    need(
+        doc["schema"] == "flitz-fs-historical-source-reference/1"
+        and doc["anchor"]
+        == {
+            "head": "f8daaf2fd34400bb0d4779ee3c262c7b5c2d1ac3",
+            "tree": "021f6ae8861847e3a9deab4e7174a8d2eb560b29",
+            "leaves": 2064,
+            "workflows": 55,
+            "controls": 352,
+            "controlBytes": 6810175,
+            "lexicalReferralPairs": 202,
+            "reusableWorkflowJobs": 0,
+            "scope": "STATIC_SOURCE_RELATION_ONLY",
+        }
+        and doc["authority"]
+        == {
+            "historicalReferenceOnly": True,
+            "currentExecution": False,
+            "automaticRearm": False,
+            "newSkip": False,
+            "scanner": False,
+            "rights": "UNASSESSED",
+        }
+        and json.dumps(doc, separators=(",", ":"), ensure_ascii=True).encode("ascii") == raw
+        and all(
+            type(doc["anchor"][k]) is int
+            for k in ("leaves", "workflows", "controls", "controlBytes", "lexicalReferralPairs", "reusableWorkflowJobs")
+        )
+        and all(
+            type(doc["authority"][k]) is bool
+            for k in ("historicalReferenceOnly", "currentExecution", "automaticRearm", "newSkip", "scanner")
+        ),
+        "C1_REGISTRY_SHAPE",
+    )
+    hist_license = shape(doc["license"], ("lf", "crlf"), "C1_REGISTRY_LICENSE")
+    lf = shape(hist_license["lf"], ("bytes", "sha256", "git", "nativeSha256"), "C1_REGISTRY_LICENSE")
+    need(
+        type(old_license) is bytes
+        and _fs_int(lf["bytes"], MAX_LICENSE)
+        and 0 < lf["bytes"] < len(old_license) <= MAX_LICENSE
+        and b"\r" not in old_license,
+        "C1_REGISTRY_LICENSE",
+    )
+    prefix = old_license[: lf["bytes"]]
+    for key, body in (("lf", prefix), ("crlf", prefix.replace(b"\n", b"\r\n"))):
+        item = shape(hist_license[key], ("bytes", "sha256", "git", "nativeSha256"), "C1_REGISTRY_LICENSE")
+        need(
+            type(item["bytes"]) is int
+            and route.strong(item["sha256"])
+            and route.oid(item["git"], 40)
+            and route.oid(item["nativeSha256"], 64)
+            and item
+            == {
+                "bytes": len(body),
+                "sha256": digest(body),
+                "git": native(body, "sha1"),
+                "nativeSha256": native(body, "sha256"),
+            },
+            "C1_REGISTRY_LICENSE",
+        )
+    need(
+        type(doc["roles"]) is list
+        and len(doc["roles"]) == 25
+        and type(doc["relations"]) is list
+        and len(doc["relations"]) == 15,
+        "C1_REGISTRY_ROSTER",
+    )
+    roles = {}
+    for item in doc["roles"]:
+        shape(item, ("path", "mode", "bytes", "sha256", "nativeSha1", "nativeSha256"), "C1_REGISTRY_ROW")
+        path = item["path"]
+        need(
+            _fs_path(path)
+            and path not in roles
+            and item["mode"] == "100644"
+            and _fs_int(item["bytes"], MAX_MANIFEST)
+            and item["bytes"] > 0
+            and route.strong(item["sha256"])
+            and route.oid(item["nativeSha1"], 40)
+            and route.oid(item["nativeSha256"], 64),
+            "C1_REGISTRY_ROW",
+        )
+        roles[path] = item
+    need(tuple(roles) == M4_HISTORICAL, "C1_REGISTRY_ROSTER")
+    workflows, helpers = [], []
+    for item in doc["relations"]:
+        shape(item, ("workflow", "helper", "event", "branch", "soleChangedPath"), "C1_REGISTRY_RELATION")
+        w, h = item["workflow"], item["helper"]
+        need(
+            _fs_path(w)
+            and _fs_path(h)
+            and w.startswith(".github/workflows/p0-")
+            and w.endswith(".yml")
+            and h.startswith("tools/ci/")
+            and h.endswith((".py", ".ps1"))
+            and item["event"] == "push"
+            and item["branch"] == "main"
+            and item["soleChangedPath"] == w,
+            "C1_REGISTRY_RELATION",
+        )
+        workflows.append(w)
+        helpers.append(h)
+    need(
+        tuple(zip(workflows, helpers, strict=True)) == M4_HISTORICAL_JOBS
+        and len(set(helpers)) == 10
+        and set(workflows) | set(helpers) == set(roles)
+        and not set(workflows) & set(helpers),
+        "C1_REGISTRY_RELATION",
+    )
+    return roles, doc["relations"], hist_license
+
+
+def _c1_snapshot(snap, approval, census_raw, *, enrolled, budget):
+    need(type(enrolled) is bool, "C1_SNAPSHOT_MODE")
+    need(type(snap) is Snapshot and snap.head == approval.head and snap.tree == approval.tree, "C1_SNAPSHOT_CONTEXT")
+    # Full native census must independently match the held Snapshot; closed entry
+    # points choose the absence/presence mode, not a caller extension.
+    native_rows, strong, ordered, tree_count = (
+        _fs_census_enrolled(approval, census_raw, snap.commit)
+        if enrolled
+        else _fs_census(approval, census_raw, snap.commit)
+    )
+    rows, bodies, parent, total = _view(snap, "sha1", 40, budget, base=False)
+    need(rows == native_rows and snap.rows == ordered, "C1_CENSUS_SNAPSHOT")
+    seen = set()
+    for path, body in bodies.items():
+        need(digest(body) == strong[path] and rows[path][1] not in seen, "C1_HELD_STRONG")
+        seen.add(rows[path][1])
+    need(sum(row[1] in seen for row in rows.values()) == len(bodies), "C1_HELD_ALIAS")
+    _fs_fixed(approval, tuple((p, bodies[p]) for p in FS_FIXED_BODIES if p in bodies), rows, strong)
+    return rows, strong, bodies, parent, total, tree_count
+
+
+def _c1_manifest(approved, special, helper, old_license):
+    old, new = approved.predecessor, approved.current
+    old_pins = dict((path, tuple(pins)) for path, *pins in old.source_pins)
+    new_pins = dict((path, tuple(pins)) for path, *pins in new.source_pins)
+    bound_history = digest(
+        canonical(
+            {
+                "m3HistoricalSHA256": old.historical_sha256,
+                "m3HistoricalProofSHA256": old.historical_proof_sha256,
+                "registryPin": list(C1_REGISTRY_PIN),
+            }
+        )
+    )
+    anchor = Anchor(
+        FS_REPO,
+        "sha1",
+        old.head,
+        old.tree,
+        old_pins[FS_V1][1],
+        bound_history,
+        new_pins[FS_VERIFIER][1],
+        tuple(pin(old_license, "sha1")),
+        special,
+        ((FS_HELPER, *pin(helper, "sha1")),),
+    )
+    _anchor(anchor)
+    return canonical(
+        {
+            "schema": SCHEMA,
+            "repository": FS_REPO,
+            "objectFormat": "sha1",
+            "generation": 1,
+            "previous": None,
+            "genesis": _origin(anchor),
+            "retained": _retained(anchor),
+            "enrollment": _enrollment(),
+            "notices": [],
+            "lastTransition": {
+                "kind": C1_KIND,
+                "added": [MANIFEST],
+                "changed": sorted(row[0] for row in approved.delta if row[0] != MANIFEST),
+                "removed": [],
+                "noticeIndex": None,
+            },
+        }
+    )
+
+
+def verify_fs_v1_enrollment_migration(
+    approved,
+    predecessor,
+    current,
+    prior_relation,
+    current_relation,
+    prior_census,
+    current_census,
+    historical_raw,
+):
+    """External exact prior/current native observations; verify one enrollment relation only.
+
+    No file, tool, Git, scanner, execution, rights or active routing authority.
+    """
+    delta = _c1_delta(approved)
+    old, new = approved.predecessor, approved.current
+    _fs_relation(old, prior_relation)
+    _fs_relation(new, current_relation)
+    _fs_historical(old, historical_raw)
+    _fs_historical(new, historical_raw)
+    orows, ostr, ob, op, ot, old_trees = _c1_snapshot(
+        predecessor, old, prior_census, enrolled=False, budget=MAX_CHAIN_SOURCE
+    )
+    nrows, nstr, nb, np, nt, new_trees = _c1_snapshot(
+        current, new, current_census, enrolled=True, budget=MAX_CHAIN_SOURCE - ot
+    )
+    need(op == approved.predecessor_parent and np == predecessor.head, "C1_NATIVE_PARENT")
+    need(set(nrows) - set(orows) == {MANIFEST} and not set(orows) - set(nrows), "C1_NATIVE_ADDITION")
+    differences = sorted(
+        p for p in set(orows) | set(nrows) if orows.get(p) != nrows.get(p) or ostr.get(p) != nstr.get(p)
+    )
+    need(differences == list(delta), "C1_NATIVE_DELTA")
+    need(C1_REGISTRY in ob and C1_REGISTRY in nb and ob[C1_REGISTRY] == nb[C1_REGISTRY], "C1_REGISTRY_BODY")
+    history, relations, historical_license = _c1_registry(ob[C1_REGISTRY], ob[LICENSE])
+    common = set(FS_FIXED_BODIES) | set(history) | {C1_REGISTRY}
+    need(set(ob) == common | (set(delta) - {MANIFEST}) and set(nb) == common | set(delta), "C1_HELD_ROSTER")
+    for path, (mode, before, after) in delta.items():
+        need(nrows[path][0] == mode and tuple(pin(nb[path], "sha1")) == after, "C1_CURRENT_PIN")
+        if path != MANIFEST:
+            need(orows[path][0] == mode and tuple(pin(ob[path], "sha1")) == before, "C1_PRIOR_PIN")
+        else:
+            need(path not in ob and before is None, "C1_PRIOR_MANIFEST")
+    ospecial, oc, oshape = _fs_policy(old, ob[FS_V1], orows)
+    nspecial, nc, nshape = _fs_policy(new, nb[FS_V1], nrows)
+    prior_doc = _fs_json(ob[FS_V1], MAX_MANIFEST, "C1_POLICY")
+    current_doc = _fs_json(nb[FS_V1], MAX_MANIFEST, "C1_POLICY")
+    want_rows = sorted(prior_doc["rows"] + [[MANIFEST, "100644", "OTHER_SELECTED"]])
+    need(
+        current_doc["rows"] == want_rows
+        and ospecial == nspecial
+        and current_doc["transition"]
+        == {
+            "before_shape_sha256": oshape,
+            "current_shape_sha256": nshape,
+            "added": [MANIFEST],
+            "removed": [],
+            "mode_changes": [],
+        },
+        "C1_POLICY_DELTA",
+    )
+    prior_roles = {p: role for p, _, role in prior_doc["rows"]}
+    current_roles = {p: role for p, _, role in current_doc["rows"]}
+    for path, item in history.items():
+        body = ob[path]
+        need(
+            body == nb[path]
+            and prior_roles[path] == current_roles[path] == "OTHER_SELECTED"
+            and item["mode"] == orows[path][0] == nrows[path][0]
+            and (item["bytes"], item["sha256"], item["nativeSha1"], item["nativeSha256"])
+            == (len(body), digest(body), native(body, "sha1"), native(body, "sha256")),
+            "C1_HISTORICAL_ROLE",
+        )
+    for item in relations:
+        w, helper = item["workflow"], item["helper"]
+        trigger = '"on":\n  push:\n    branches:\n      - main\n    paths:\n      - ' + repr(w) + "\n\n"
+        need(
+            ob[w].decode("utf-8", "strict").count(trigger) == 1
+            and helper.rsplit("/", 1)[1] in ob[w].decode("utf-8", "strict")
+            and "GITHUB_WORKFLOW_REF" in ob[helper].decode("utf-8", "strict")
+            and "GITHUB_EVENT_NAME" in ob[helper].decode("utf-8", "strict")
+            and historical_license["lf"]["sha256"] in ob[helper].decode("utf-8", "strict")
+            and historical_license["crlf"]["sha256"] in ob[helper].decode("utf-8", "strict"),
+            "C1_HISTORICAL_RELATION",
+        )
+    need(ob[FS_HELPER] == nb[FS_HELPER], "C1_FIXED_EXECUTION")
+    notice = render_notice([MANIFEST])
+    need(len(notice) <= MAX_LICENSE - len(ob[LICENSE]) and nb[LICENSE] == ob[LICENSE] + notice, "C1_LICENSE_APPEND")
+    want = _c1_manifest(approved, ospecial, ob[FS_HELPER], ob[LICENSE])
+    need(len(want) <= MAX_MANIFEST and nb[MANIFEST] == want, "C1_MANIFEST")
+    return {
+        "schema": "flitz-fs-v1-enrollment-migration/1",
+        "state": "BOUND_NATIVE_RELATION_SHADOW_ONLY",
+        "repository": FS_REPO,
+        "objectFormat": "sha1",
+        "priorHead": old.head,
+        "priorTree": old.tree,
+        "head": new.head,
+        "tree": new.tree,
+        "priorRelationSHA256": old.relation_sha256,
+        "currentRelationSHA256": new.relation_sha256,
+        "priorCensusSHA256": old.census_sha256,
+        "currentCensusSHA256": new.census_sha256,
+        "priorCounts": oc,
+        "currentCounts": nc,
+        "priorTrees": old_trees,
+        "currentTrees": new_trees,
+        "deltaRoles": len(delta),
+        "historicalPreserved": len(history),
+        "generation": 1,
+        "manifestPin": pin(want, "sha1"),
+        "heldBodyBytes": ot + nt,
         "physicalAuthority": "EXTERNAL_PRECONDITION",
         "sourceAuthority": "EXTERNAL_PRECONDITION",
         "coverage": "UNASSESSED",

@@ -914,5 +914,560 @@ class FsSameJobProjectionTests(unittest.TestCase):
             subject.FS_FIXED_CAP = cap
 
 
+class HistoricalFreezeShadowTests(unittest.TestCase):
+    def make_base(self):
+        files = {subject.LICENSE: b"Historical grants.\n", "src/a.cpp": b"old material\n"}
+        for workflow, helper in subject.M4_HISTORICAL_JOBS:
+            files[workflow] = (
+                f'name: historical\n"on":\n  push:\n    branches:\n      - main\n'
+                f"    paths:\n      - '{workflow}'\njobs:\n  old:\n    name: {helper}\n"
+            ).encode("ascii")
+            files[helper] = ("old helper " + helper + "\n").encode("ascii")
+        held = set(subject.M4_HISTORICAL) | {subject.LICENSE}
+        base = snapshot(files, held, "sha1")
+        approval = subject.HistoricalFreezeApproval(
+            "strmt7/FlitzFS",
+            "sha1",
+            base.head,
+            base.tree,
+            tuple(pins(files[subject.LICENSE], "sha1")),
+            tuple((p, *pins(files[p], "sha1")) for p in subject.M4_HISTORICAL),
+        )
+        return files, held, base, approval
+
+    def project(self, files, held, base, *, edit=None, parents=None, modes=None, drop_held=None):
+        next_files = dict(files)
+        next_files[subject.LICENSE] += notice([subject.M4_PROBE])
+        next_files[subject.M4_PROBE] = subject.M4_PROBE_BODY
+        if edit is not None:
+            edit(next_files)
+        next_held = held | {subject.M4_PROBE}
+        if drop_held is not None:
+            next_held.remove(drop_held)
+        return snapshot(next_files, next_held, "sha1", (base.head,) if parents is None else parents, modes)
+
+    def test_exact_frozen_roles_and_separate_broad_selected_append(self):
+        files, held, base, approval = self.make_base()
+        after = self.project(files, held, base)
+        result = subject.check_fs_historical_freeze_shadow(approval, base, after)
+        self.assertEqual(
+            (result["historicalWorkflows"], result["historicalHelpers"], result["historicalRoles"]), (15, 10, 25)
+        )
+        self.assertEqual(result["nativePathDelta"], 2)
+        self.assertEqual(result["sourceBytes"], sum(len(v) for _, v in base.held_bodies + after.held_bodies))
+        self.assertEqual((result["newRoute"], result["selection"]), ("OTHER_SELECTED", "BROAD_SELECTED"))
+        self.assertEqual(result["sourceAuthority"], "EXTERNAL_PRECONDITION")
+        self.assertEqual(result["callGraph"], "EXTERNAL_PRECONDITION")
+        for key in ("historicalRearm", "invocationAuthorized", "newSkipAuthorized", "uploadAuthorized"):
+            self.assertIs(result[key], False)
+
+    def test_historical_edit_and_mode_refused(self):
+        files, held, base, approval = self.make_base()
+        p = subject.M4_HISTORICAL[0]
+        for kwargs, expected in (
+            ({"edit": lambda x: x.__setitem__(p, x[p] + b"changed")}, "M4_HISTORICAL_ROW"),
+            ({"modes": {p: "100755"}}, "M4_HISTORICAL_ROW"),
+            ({"drop_held": p}, "M4_BODY_ROSTER"),
+        ):
+            with self.subTest(expected=expected), self.assertRaisesRegex(subject.Hold, "^" + expected + "$"):
+                subject.check_fs_historical_freeze_shadow(approval, base, self.project(files, held, base, **kwargs))
+
+    def test_extra_delta_and_noncanonical_license_refused(self):
+        files, held, base, approval = self.make_base()
+        controls = (
+            (lambda x: x.__setitem__("new.md", b"unapproved"), "M4_PATH_DELTA"),
+            (lambda x: x.pop("src/a.cpp"), "M4_PATH_DELTA"),
+            (lambda x: x.__setitem__("src/a.cpp", b"changed"), "M4_PATH_DELTA"),
+            (lambda x: x.__setitem__(subject.LICENSE, b"wrong"), "M4_LICENSE_APPEND"),
+            (lambda x: x.__setitem__(subject.M4_PROBE, b"wrong"), "M4_PROBE_BODY"),
+        )
+        for edit, expected in controls:
+            with self.subTest(expected=expected), self.assertRaisesRegex(subject.Hold, "^" + expected + "$"):
+                subject.check_fs_historical_freeze_shadow(approval, base, self.project(files, held, base, edit=edit))
+
+    def test_wrong_parent_and_external_authority_refused(self):
+        files, held, base, approval = self.make_base()
+        after = self.project(files, held, base)
+        for a, b, expected in (
+            (replace(approval, repository="strmt7/FlitzZip"), after, "M4_APPROVAL"),
+            (replace(approval, historical_pins=approval.historical_pins[:-1]), after, "M4_APPROVAL_ROSTER"),
+            (replace(approval, head="f" * 40), after, "M4_BASE"),
+            (approval, self.project(files, held, base, parents=("f" * 40,)), "M4_PARENT"),
+            (approval, self.project(files, held, base, parents=(base.head, "f" * 40)), "CHAIN_NONLINEAR"),
+        ):
+            with self.subTest(expected=expected), self.assertRaisesRegex(subject.Hold, "^" + expected + "$"):
+                subject.check_fs_historical_freeze_shadow(a, base, b)
+
+    def test_historical_trigger_witness_is_not_actual_execution(self):
+        files, held, _, _ = self.make_base()
+        path = subject.M4_HISTORICAL_JOBS[0][0]
+        files[path] = files[path].replace(b"  push:", b"  workflow_dispatch:")
+        base = snapshot(files, held, "sha1")
+        approval = subject.HistoricalFreezeApproval(
+            "strmt7/FlitzFS",
+            "sha1",
+            base.head,
+            base.tree,
+            tuple(pins(files[subject.LICENSE], "sha1")),
+            tuple((p, *pins(files[p], "sha1")) for p in subject.M4_HISTORICAL),
+        )
+        with self.assertRaisesRegex(subject.Hold, "^M4_HISTORICAL_TRIGGER$"):
+            subject.check_fs_historical_freeze_shadow(approval, base, self.project(files, held, base))
+
+
+class C1EnrollmentFixture:
+    """Authored synthetic native-shaped relation, never an actual old/current receipt."""
+
+    parent = "a" * 40
+
+    def __init__(self, *, evaluator=True, edit=None, parent=None, drop=None, role_swap=False):
+        self.prefix = b"Historical original-only grants.\n"
+        self.prior_license = self.prefix + b"\nPrior conditional append.\n"
+        hist_license = {}
+        for label, body in (("lf", self.prefix), ("crlf", self.prefix.replace(b"\n", b"\r\n"))):
+            hist_license[label] = {
+                "bytes": len(body),
+                "sha256": hashlib.sha256(body).hexdigest(),
+                "git": oid(body, "sha1"),
+                "nativeSha256": oid(body, "sha256"),
+            }
+        historical = {}
+        relations = []
+        for workflow, helper in subject.M4_HISTORICAL_JOBS:
+            historical[workflow] = (
+                f'name: synthetic historical\n"on":\n  push:\n    branches:\n      - main\n'
+                f"    paths:\n      - '{workflow}'\n\njobs:\n  old:\n    name: {helper.rsplit('/', 1)[1]}\n"
+            ).encode("ascii")
+            historical[helper] = (
+                "synthetic old helper "
+                + helper
+                + "\nGITHUB_WORKFLOW_REF GITHUB_EVENT_NAME\n"
+                + hist_license["lf"]["sha256"]
+                + "\n"
+                + hist_license["crlf"]["sha256"]
+                + "\n"
+            ).encode("ascii")
+            relations.append(
+                {"workflow": workflow, "helper": helper, "event": "push", "branch": "main", "soleChangedPath": workflow}
+            )
+        registry = {
+            "schema": "flitz-fs-historical-source-reference/1",
+            "anchor": {
+                "head": "f8daaf2fd34400bb0d4779ee3c262c7b5c2d1ac3",
+                "tree": "021f6ae8861847e3a9deab4e7174a8d2eb560b29",
+                "leaves": 2064,
+                "workflows": 55,
+                "controls": 352,
+                "controlBytes": 6810175,
+                "lexicalReferralPairs": 202,
+                "reusableWorkflowJobs": 0,
+                "scope": "STATIC_SOURCE_RELATION_ONLY",
+            },
+            "license": hist_license,
+            "relations": relations,
+            "roles": [
+                {
+                    "path": p,
+                    "mode": "100644",
+                    "bytes": len(b),
+                    "sha256": hashlib.sha256(b).hexdigest(),
+                    "nativeSha1": oid(b, "sha1"),
+                    "nativeSha256": oid(b, "sha256"),
+                }
+                for p, b in sorted(historical.items())
+            ],
+            "authority": {
+                "historicalReferenceOnly": True,
+                "currentExecution": False,
+                "automaticRearm": False,
+                "newSkip": False,
+                "scanner": False,
+                "rights": "UNASSESSED",
+            },
+        }
+        self.registry = json.dumps(registry, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        self.registry_pin = tuple(pins(self.registry, "sha1"))
+        files = dict(historical)
+        files.update(
+            {
+                subject.LICENSE: self.prior_license,
+                subject.C1_REGISTRY: self.registry,
+                subject.FS_VERIFIER: b"synthetic prior verifier\n",
+                "tools/ci/test_flitz_source_policy_v2.py": b"synthetic prior test\n",
+                "README.md": b"synthetic prior README\n",
+                "src/file.cpp": b"synthetic prior material\n",
+                "third_party/locked.cpp": b"synthetic prior fixed source\n",
+                "data/other.txt": b"synthetic unheld unchanged source\n",
+            }
+        )
+        for path in subject.C1_POLICY_CONSUMERS:
+            files[path] = ("synthetic prior active source " + path + "\n").encode("ascii")
+        self.roles = dict.fromkeys(files, "OTHER_SELECTED")
+        self.roles.update(
+            {
+                subject.LICENSE: "GATE_INPUT",
+                "README.md": "DOC_ONLY",
+                "src/file.cpp": "MATERIAL",
+                "third_party/locked.cpp": "LOCKED_EXCLUDED",
+            }
+        )
+        self.roles.update(dict.fromkeys(subject.C1_POLICY_CONSUMERS, "GATE_INPUT"))
+        old_shape = self.shape(self.roles)
+        prior_policy = self.policy(self.roles, "1" * 64, old_shape, [subject.FS_HELPER])
+        files[subject.FS_V1] = prior_policy
+        self.changed = {subject.LICENSE, *subject.C1_POLICY_CONSUMERS}
+        if evaluator:
+            self.changed.update(subject.C1_EVALUATOR_ROLES)
+        self.held = set(historical) | set(subject.FS_FIXED_BODIES) | {subject.C1_REGISTRY} | self.changed
+        self.old_files = files
+        self.predecessor = snapshot(files, self.held, "sha1", (self.parent,), nonce="synthetic prior C1")
+        self.history = fs_canonical(
+            {
+                "schema": "flitz-fs-v1-historical-source-anchor/1",
+                "repository": subject.FS_REPO,
+                "objectFormat": "sha1",
+                "head": "3" * 40,
+                "tree": "4" * 40,
+                "v1PolicySHA256": "5" * 64,
+                "recordSHA256": "6" * 64,
+            }
+        )
+        new_files = dict(files)
+        for path in self.changed - {subject.LICENSE, subject.FS_V1}:
+            new_files[path] += ("synthetic exact reviewed change " + path + "\n").encode("ascii")
+        new_files[subject.LICENSE] += notice([subject.MANIFEST])
+        self.new_roles = dict(self.roles, **{subject.MANIFEST: "OTHER_SELECTED"})
+        if role_swap:
+            self.new_roles["README.md"], self.new_roles["src/file.cpp"] = (
+                self.new_roles["src/file.cpp"],
+                self.new_roles["README.md"],
+            )
+        new_files[subject.FS_V1] = self.policy(
+            self.new_roles, old_shape, self.shape(self.new_roles), [subject.MANIFEST]
+        )
+        special = [
+            [p, "100644", "LOCKED" if role == "LOCKED_EXCLUDED" else role]
+            for p, role in sorted(self.roles.items())
+            if role != "OTHER_SELECTED"
+        ]
+        historical_binding = hashlib.sha256(
+            fs_canonical(
+                {
+                    "m3HistoricalSHA256": hashlib.sha256(self.history).hexdigest(),
+                    "m3HistoricalProofSHA256": "6" * 64,
+                    "registryPin": list(self.registry_pin),
+                }
+            )
+        ).hexdigest()
+        self.manifest = fs_canonical(
+            {
+                "schema": "flitz-source-policy/2",
+                "repository": subject.FS_REPO,
+                "objectFormat": "sha1",
+                "generation": 1,
+                "previous": None,
+                "genesis": {
+                    "commit": self.predecessor.head,
+                    "tree": self.predecessor.tree,
+                    "v1PolicySHA256": hashlib.sha256(prior_policy).hexdigest(),
+                    "historicalSHA256": historical_binding,
+                    "verifierSHA256": hashlib.sha256(new_files[subject.FS_VERIFIER]).hexdigest(),
+                    "licensePin": pins(self.prior_license, "sha1"),
+                },
+                "retained": {
+                    "special": special,
+                    "executionPins": [[subject.FS_HELPER, *pins(files[subject.FS_HELPER], "sha1")]],
+                },
+                "enrollment": {
+                    "authority": "SHADOW_ONLY",
+                    "default": "OTHER_SELECTED",
+                    "unknown": "HOLD_OR_FULL",
+                    "materialChange": False,
+                    "executionChange": False,
+                    "historicalRearm": False,
+                },
+                "notices": [],
+                "lastTransition": {
+                    "kind": "GENESIS_V1_ENROLLMENT_SHADOW",
+                    "added": [subject.MANIFEST],
+                    "changed": sorted(self.changed),
+                    "removed": [],
+                    "noticeIndex": None,
+                },
+            }
+        )
+        new_files[subject.MANIFEST] = self.manifest
+        if edit is not None:
+            edit(new_files)
+        self.current_files = new_files
+        new_held = self.held | {subject.MANIFEST}
+        if drop is not None:
+            new_held.remove(drop)
+        self.current = snapshot(
+            new_files,
+            new_held,
+            "sha1",
+            (self.predecessor.head,) if parent is None else parent,
+            nonce="synthetic current C1",
+        )
+        self.old_approval, self.prior_relation, self.old_census = self.make_observation(
+            self.predecessor, files, self.roles, "123", "2" * 64
+        )
+        self.current_approval, self.current_relation, self.current_census = self.make_observation(
+            self.current, new_files, self.new_roles, "124", "7" * 64
+        )
+        self.approval = subject.FsV1EnrollmentApproval(
+            self.old_approval,
+            self.current_approval,
+            self.parent,
+            tuple(
+                (
+                    p,
+                    "100644",
+                    None if p == subject.MANIFEST else tuple(pins(files[p], "sha1")),
+                    tuple(pins(new_files[p], "sha1")),
+                )
+                for p in sorted(self.changed | {subject.MANIFEST})
+            ),
+        )
+
+    @staticmethod
+    def shape(roles):
+        return hashlib.sha256(fs_canonical([[p, "100644", "blob"] for p in sorted(roles)])).hexdigest()
+
+    @staticmethod
+    def policy(roles, before, current, added):
+        return json.dumps(
+            {
+                "schema": "flitz-fs-clang-public-push-route-policy/1",
+                "rows": [[p, "100644", r] for p, r in sorted(roles.items())],
+                "transition": {
+                    "before_shape_sha256": before,
+                    "current_shape_sha256": current,
+                    "added": added,
+                    "removed": [],
+                    "mode_changes": [],
+                },
+            },
+            indent=2,
+            ensure_ascii=True,
+        ).encode("ascii")
+
+    def make_observation(self, snap, files, roles, run, observer):
+        rows = []
+        dirs = {""}
+        unique = {}
+        for path, mode, native, size in snap.rows:
+            rows.append(
+                {
+                    "path": path,
+                    "mode": mode,
+                    "native": native,
+                    "classes": ["other_tracked"],
+                    "bytes": size,
+                    "sha256": hashlib.sha256(files[path]).hexdigest(),
+                }
+            )
+            dirs.update("/".join(path.split("/")[:i]) for i in range(1, len(path.split("/"))))
+            unique[native] = size
+        census = {
+            "schema": "flitz-native-source-census/1",
+            "repository": subject.FS_REPO,
+            "format": "sha1",
+            "head": snap.head,
+            "ref": "refs/heads/main",
+            "tree": snap.tree,
+            "treeObjects": len(dirs),
+            "trackedLeaves": len(rows),
+            "uniqueBlobs": len(unique),
+            "uniqueBytes": sum(unique.values()),
+            "roleBytes": sum(r["bytes"] for r in rows),
+            "classCounts": {"other_tracked": len(rows)},
+            "rows": rows,
+            "analyzerCoverage": "UNASSESSED",
+            "rawTransport": "NO",
+        }
+        census["censusSHA256"] = hashlib.sha256(fs_canonical(census)).hexdigest()
+        census_raw = fs_canonical(census)
+        relation = {
+            "schema": "flitz-native-current-held-snapshot/1",
+            "state": "HELD_SNAPSHOT_RELATION",
+            "repository": subject.FS_REPO,
+            "objectFormat": "sha1",
+            "head": snap.head,
+            "tree": snap.tree,
+            "run": run,
+            "attempt": 1,
+            "receiptSHA256": observer,
+            "censusSHA256": census["censusSHA256"],
+            "privateLeaves": 37,
+            "privateBytes": 1234,
+            "sourceLeaves": 10,
+            "sourceBytes": 567,
+            "declaredDistinctObjects": 54,
+            "physicalAuthority": "EXTERNAL_PRECONDITION",
+            "sourceAuthority": "EXTERNAL_PRECONDITION",
+            "actualCoverage": "UNASSESSED",
+            "scannerExecution": False,
+            "invocationAuthorized": False,
+            "uploadAuthorized": False,
+            "newSkipAuthorized": False,
+        }
+        relation_raw = fs_canonical(relation)
+        role_names = ("DOC_ONLY", "GATE_INPUT", "LOCKED_EXCLUDED", "MATERIAL", "OTHER_SELECTED")
+        a = subject.FsShadowApproval(
+            subject.FS_REPO,
+            "sha1",
+            snap.head,
+            snap.tree,
+            run,
+            1,
+            hashlib.sha256(relation_raw).hexdigest(),
+            census["censusSHA256"],
+            hashlib.sha256(census_raw).hexdigest(),
+            observer,
+            hashlib.sha256(self.history).hexdigest(),
+            "6" * 64,
+            tuple((p, *pins(files[p], "sha1")) for p in subject.FS_FIXED_BODIES),
+            tuple(sum(role == name for role in roles.values()) for name in role_names),
+        )
+        return a, relation_raw, census_raw
+
+    def inputs(self):
+        return (
+            self.approval,
+            self.predecessor,
+            self.current,
+            self.prior_relation,
+            self.current_relation,
+            self.old_census,
+            self.current_census,
+            self.history,
+        )
+
+
+class FsV1EnrollmentMigrationTests(unittest.TestCase):
+    def setUp(self):
+        # The production registry pin is fixed. Temporarily replace it only
+        # inside these authored synthetic fixtures; restore it on every exit.
+        real = subject.C1_REGISTRY_PIN
+        self.assertEqual(
+            real,
+            (
+                12447,
+                "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b",
+                "5a921c22642b930cf184931cd5b3d4793689313d",
+            ),
+        )
+        self.addCleanup(setattr, subject, "C1_REGISTRY_PIN", real)
+        subject.C1_REGISTRY_PIN = C1EnrollmentFixture().registry_pin
+
+    def check(self, fixture):
+        return subject.verify_fs_v1_enrollment_migration(*fixture.inputs())
+
+    def hold(self, fixture, code=None):
+        with self.assertRaises(subject.Hold) as err:
+            self.check(fixture)
+        if code is not None:
+            self.assertEqual(str(err.exception), code)
+
+    def test_c1_exact_distinct_real_enrollment_relation_shape(self):
+        for evaluator in (False, True):
+            with self.subTest(evaluator=evaluator):
+                f = C1EnrollmentFixture(evaluator=evaluator)
+                report = self.check(f)
+                self.assertEqual(report["state"], "BOUND_NATIVE_RELATION_SHADOW_ONLY")
+                self.assertEqual(report["historicalPreserved"], 25)
+                self.assertEqual(report["deltaRoles"], 12 + 2 * evaluator)
+                self.assertEqual(report["priorHead"], f.predecessor.head)
+                self.assertEqual(report["head"], f.current.head)
+                self.assertEqual(report["manifestPin"], pins(f.manifest, "sha1"))
+                self.assertEqual(report["currentCounts"]["OTHER_SELECTED"], report["priorCounts"]["OTHER_SELECTED"] + 1)
+                self.assertEqual(report["sourceAuthority"], "EXTERNAL_PRECONDITION")
+                self.assertEqual(report["rights"], "UNASSESSED")
+                for key in (
+                    "scannerExecution",
+                    "invocationAuthorized",
+                    "uploadAuthorized",
+                    "newSkipAuthorized",
+                    "historicalRearm",
+                ):
+                    self.assertIs(report[key], False)
+
+    def test_c1_prior_parent_and_current_native_relation_refused(self):
+        self.hold(C1EnrollmentFixture(parent=("f" * 40,)), "C1_NATIVE_PARENT")
+        self.hold(C1EnrollmentFixture(parent=("f" * 40, "e" * 40)), "CHAIN_NONLINEAR")
+        f = C1EnrollmentFixture()
+        f.approval = replace(f.approval, predecessor_parent="e" * 40)
+        self.hold(f, "C1_NATIVE_PARENT")
+        for field in ("prior_relation", "current_relation", "old_census", "current_census", "history"):
+            f = C1EnrollmentFixture()
+            setattr(f, field, getattr(f, field) + b" ")
+            self.hold(f)
+
+    def test_c1_closed_individual_delta_and_prior_held_pin(self):
+        f = C1EnrollmentFixture()
+        f.approval = replace(f.approval, delta=f.approval.delta[:-1])
+        self.hold(f, "C1_DELTA_ROSTER")
+        f = C1EnrollmentFixture()
+        row = f.approval.delta[0]
+        bad = (row[0], row[1], row[2], (row[3][0], "f" * 64, row[3][2]))
+        f.approval = replace(f.approval, delta=(bad, *f.approval.delta[1:]))
+        self.hold(f, "C1_CURRENT_PIN")
+        f = C1EnrollmentFixture(drop=subject.C1_REGISTRY)
+        self.hold(f, "C1_REGISTRY_BODY")
+        self.hold(
+            C1EnrollmentFixture(edit=lambda files: files.update({"new-foreign.py": b"unapproved"})),
+            "C1_NATIVE_ADDITION",
+        )
+        self.hold(
+            C1EnrollmentFixture(edit=lambda files: files.__setitem__("data/other.txt", b"changed")), "C1_NATIVE_DELTA"
+        )
+
+    def test_c1_historical_and_source_role_immutability(self):
+        path = subject.M4_HISTORICAL[0]
+        self.hold(
+            C1EnrollmentFixture(edit=lambda files: files.__setitem__(path, files[path] + b"changed")), "C1_NATIVE_DELTA"
+        )
+        self.hold(C1EnrollmentFixture(role_swap=True), "C1_POLICY_DELTA")
+
+    def test_c1_strict_license_and_exact_manifest(self):
+        self.hold(
+            C1EnrollmentFixture(edit=lambda files: files.__setitem__(subject.LICENSE, b"wrong")), "C1_LICENSE_APPEND"
+        )
+        for field, value in (("generation", 2), ("previous", {}), ("notices", [{}]), ("repository", "x")):
+
+            def edit(files, field=field, value=value):
+                doc = json.loads(files[subject.MANIFEST])
+                doc[field] = value
+                files[subject.MANIFEST] = fs_canonical(doc)
+
+            self.hold(C1EnrollmentFixture(edit=edit), "C1_MANIFEST")
+        for key in ("authority", "unknown", "historicalRearm"):
+
+            def edit(files, key=key):
+                doc = json.loads(files[subject.MANIFEST])
+                doc["enrollment"][key] = True
+                files[subject.MANIFEST] = fs_canonical(doc)
+
+            self.hold(C1EnrollmentFixture(edit=edit), "C1_MANIFEST")
+
+    def test_c1_absence_and_presence_are_distinct_modes(self):
+        f = C1EnrollmentFixture()
+        with self.assertRaisesRegex(subject.Hold, "^FS_ACTUAL_MANIFEST_PRESENT$"):
+            subject._fs_census(f.current_approval, f.current_census, f.current.commit)
+        with self.assertRaisesRegex(subject.Hold, "^C1_MANIFEST_ABSENT$"):
+            subject._fs_census_enrolled(f.old_approval, f.old_census, f.predecessor.commit)
+
+    def test_c1_cumulative_held_source_cap(self):
+        f = C1EnrollmentFixture()
+        cap = subject.MAX_CHAIN_SOURCE
+        self.addCleanup(setattr, subject, "MAX_CHAIN_SOURCE", cap)
+        subject.MAX_CHAIN_SOURCE = sum(len(b) for _, b in f.predecessor.held_bodies + f.current.held_bodies)
+        self.assertEqual(self.check(f)["generation"], 1)
+        subject.MAX_CHAIN_SOURCE -= 1
+        self.hold(f, "CHAIN_SOURCE_CAP")
+
+
 if __name__ == "__main__":
     unittest.main()
