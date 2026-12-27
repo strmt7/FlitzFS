@@ -1020,7 +1020,7 @@ class C1EnrollmentFixture:
 
     parent = "a" * 40
 
-    def __init__(self, *, evaluator=True, edit=None, parent=None, drop=None, role_swap=False):
+    def __init__(self, *, evaluator=True, edit=None, parent=None, drop=None, role_swap=False, mixed_fixture=False):
         self.prefix = b"Historical original-only grants.\n"
         self.prior_license = self.prefix + b"\nPrior conditional append.\n"
         hist_license = {}
@@ -1102,6 +1102,9 @@ class C1EnrollmentFixture:
         )
         for path in subject.C1_POLICY_CONSUMERS:
             files[path] = ("synthetic prior active source " + path + "\n").encode("ascii")
+        if mixed_fixture:
+            files[subject.C2_ROOT_LICENSE] = b"synthetic verbatim historical license text\n"
+            files[subject.C2_COUNT_PATH] += b"\n".join(old for old, _ in subject.C2_COUNT_MARKER_CHANGES) + b"\n"
         self.roles = dict.fromkeys(files, "OTHER_SELECTED")
         self.roles.update(
             {
@@ -1467,6 +1470,539 @@ class FsV1EnrollmentMigrationTests(unittest.TestCase):
         self.assertEqual(self.check(f)["generation"], 1)
         subject.MAX_CHAIN_SOURCE -= 1
         self.hold(f, "CHAIN_SOURCE_CAP")
+
+
+class C2ContinuationFixture:
+    """Synthetic hosted-result-shaped external witness; no real source authority."""
+
+    edit_path = "data/other.txt"
+    new_path = ".github/workflows/p0-new-original.yml"
+
+    def __init__(self, kinds=(subject.C2_REBIND, subject.C2_APPEND, subject.C2_REBIND)):
+        f = C1EnrollmentFixture(mixed_fixture=subject.C2_MIXED in kinds)
+        self.c1 = f
+        self.kinds = kinds
+        files = dict(f.current_files)
+        roles = dict(f.new_roles)
+        initial = subject.verify_fs_v1_enrollment_migration(*f.inputs())
+        self.common = (
+            set(subject.FS_FIXED_BODIES) | set(subject.M4_HISTORICAL) | {subject.C1_REGISTRY, subject.MANIFEST}
+        )
+        self.plans = []
+        enrolled = False
+        for kind in kinds:
+            if kind == subject.C2_REBIND:
+                self.plans.append((kind, self.new_path if enrolled else self.edit_path))
+            elif kind == subject.C2_MIXED:
+                self.plans.append((kind, subject.C2_ARCHIVE_PATH))
+            elif kind == subject.C2_COUNT64:
+                self.plans.append((kind, subject.C2_COUNT_PATH))
+            else:
+                self.plans.append((kind, self.new_path if not enrolled else "tools/ci/another-original.py"))
+                enrolled = True
+        files[self.edit_path] += b"synthetic host event body\n"
+        self.base_files = dict(files)
+        self.base_roles = dict(roles)
+        base_old_paths = self.old_paths(self.plans[0])
+        self.host = snapshot(
+            files,
+            self.common | base_old_paths,
+            "sha1",
+            (f.current.head,),
+            nonce="synthetic host C1 continuation",
+        )
+        host, self.host_relation, self.host_census = f.make_observation(self.host, files, roles, "200", "8" * 64)
+        self.proof = {
+            **initial,
+            "actualV2Authority": "HOLD",
+            "archiveBytes": 123,
+            "archiveSHA256": "1" * 64,
+            "auditRegistration": 1,
+            "currentSelectedBytes": initial["heldBodyBytes"] - 123,
+            "currentSelectedRoles": 40,
+            "hostCensusSHA256": host.census_sha256,
+            "hostHead": host.head,
+            "hostTree": host.tree,
+            "hostRun": host.run,
+            "interimCensusSHA256": "2" * 64,
+            "interimHead": "3" * 40,
+            "knownClose": True,
+            "priorObjectRoles": 22,
+            "priorPacketSHA256": "4" * 64,
+            "priorSelectedBytes": 123,
+            "priorSelectedRoles": 39,
+            "protectedStockBytes": 123456,
+            "protectedStockFiles": 78,
+            "protectedStockSHA256": "5" * 64,
+            "seals": 47,
+            "staticImports": 7,
+            "stockRepeat": True,
+            "physicalAuthority": "OBSERVED_SAME_JOB_HELD_BYTES",
+            "sourceAuthority": "OBSERVED_CURRENT_NATIVE_SOURCE_RELATION",
+            "successor": "NO",
+        }
+        self.proof_raw = fs_canonical(self.proof)
+        self.history = f.history
+        self.chain = []
+        self.steps = []
+        self.snap_files = []
+        self.snap_roles = []
+        self.snap_held = []
+        self.fixed_profiles = {}
+        self.archive_suffix = b"\nSynthetic historical scope clarification, no new grant.\n"
+        self.manifest_at = (f.current.head, f.current.tree)
+        self.old_proof = initial
+        parent = self.host.head
+        checkpoint = (f.current.head, f.current.tree)
+        noticed = set()
+        archived = set()
+        for i, (kind, path) in enumerate(self.plans):
+            next_files = dict(files)
+            next_roles = dict(roles)
+            before = self.old_paths((kind, path))
+            changed = set(before)
+            if kind == subject.C2_REBIND:
+                next_files[path] += ("revision " + str(i) + "\n").encode("ascii")
+            elif kind == subject.C2_COUNT64:
+                for old, new in subject.C2_COUNT_MARKER_CHANGES:
+                    next_files[path] = next_files[path].replace(old, new, 1)
+            elif kind == subject.C2_MIXED:
+                self.assert_absent(path, files)
+                next_files[path] = files[subject.C2_ROOT_LICENSE]
+                next_files[subject.C2_ROOT_LICENSE] = b"synthetic mixed root index\n"
+                next_roles[path] = "OTHER_SELECTED"
+                next_files[subject.LICENSE] += self.archive_suffix
+                next_files[subject.FS_V1] = f.policy(next_roles, f.shape(roles), f.shape(next_roles), [path])
+                for p in before - {subject.C2_ROOT_LICENSE, subject.LICENSE, subject.FS_V1}:
+                    next_files[p] += b"synthetic exact historical reference correction\n"
+                changed.add(path)
+                archived.add(path)
+            else:
+                self.assert_absent(path, files)
+                next_files[path] = ("new authored fixture source " + path + "\n").encode("ascii")
+                next_roles[path] = "OTHER_SELECTED"
+                next_files[subject.LICENSE] += notice([path])
+                for p in subject.C1_POLICY_CONSUMERS:
+                    if p != subject.FS_V1:
+                        next_files[p] += ("new exact fixture control " + str(i) + " " + p + "\n").encode("ascii")
+                next_files[subject.FS_V1] = f.policy(next_roles, f.shape(roles), f.shape(next_roles), [path])
+                old_doc = json.loads(files[subject.MANIFEST])
+                old_pin = pins(files[subject.MANIFEST], "sha1")
+                next_files[subject.MANIFEST] = fs_canonical(
+                    {
+                        **old_doc,
+                        "generation": old_doc["generation"] + 1,
+                        "previous": {
+                            "generation": old_doc["generation"],
+                            "blob": old_pin[2],
+                            "sha256": old_pin[1],
+                            "commit": checkpoint[0],
+                            "tree": checkpoint[1],
+                        },
+                        "notices": [
+                            *old_doc["notices"],
+                            {
+                                "kind": "ORIGINAL_ONLY_CONDITIONAL",
+                                "paths": [path],
+                                "noticePin": pins(notice([path]), "sha1"),
+                                "sourcePins": [[path, *pins(next_files[path], "sha1")]],
+                            },
+                        ],
+                        "lastTransition": {
+                            "kind": "APPEND_ORIGINAL_OTHER",
+                            "added": [path],
+                            "changed": sorted(before),
+                            "removed": [],
+                            "noticeIndex": len(old_doc["notices"]),
+                        },
+                    }
+                )
+                changed.add(path)
+                noticed.add(path)
+            future = self.old_paths(self.plans[i + 1]) if i + 1 < len(self.plans) else set()
+            held = self.common | noticed | archived | changed | future
+            snap = snapshot(next_files, held, "sha1", (parent,), nonce=f"synthetic continuation {i}")
+            approval, relation, census = f.make_observation(snap, next_files, next_roles, str(201 + i), "9" * 64)
+            delta = tuple(
+                (
+                    p,
+                    "100644",
+                    tuple(pins(files[p], "sha1")) if p in files else None,
+                    tuple(pins(next_files[p], "sha1")),
+                )
+                for p in sorted(changed)
+            )
+            if kind in (subject.C2_MIXED, subject.C2_COUNT64):
+                prior_tree = self.host.tree if i == 0 else self.chain[-1][0].tree
+                full = tuple(
+                    (
+                        p,
+                        None if p not in files else (*pins(files[p], "sha1"), oid(files[p], "sha256")),
+                        (*pins(next_files[p], "sha1"), oid(next_files[p], "sha256")),
+                    )
+                    for p in sorted(changed)
+                )
+                self.fixed_profiles[kind] = ((parent, prior_tree, snap.head, snap.tree), full)
+            self.steps.append(subject.FsContinuationStep(approval, kind, delta))
+            self.chain.append((snap, relation, census))
+            self.snap_files.append(dict(next_files))
+            self.snap_roles.append(dict(next_roles))
+            self.snap_held.append(set(held))
+            if kind == subject.C2_APPEND:
+                checkpoint = (snap.head, snap.tree)
+            files, roles, parent = next_files, next_roles, snap.head
+        self.approval = subject.FsContinuationApproval(
+            host,
+            hashlib.sha256(self.proof_raw).hexdigest(),
+            "a" * 64,
+            tuple(self.steps),
+        )
+
+    @staticmethod
+    def assert_absent(path, files):
+        if path in files:
+            raise AssertionError("fixture path already present")
+
+    @staticmethod
+    def old_paths(plan):
+        kind, path = plan
+        if kind in (subject.C2_REBIND, subject.C2_COUNT64):
+            return {path}
+        if kind == subject.C2_MIXED:
+            return {subject.C2_ROOT_LICENSE, subject.LICENSE, subject.FS_V1, "README.md"}
+        return {subject.LICENSE, subject.MANIFEST, *subject.C1_POLICY_CONSUMERS}
+
+    def inputs(self):
+        return (
+            self.approval,
+            self.proof_raw,
+            self.history,
+            self.host,
+            self.host_relation,
+            self.host_census,
+            tuple(self.chain),
+        )
+
+    def refresh_proof(self):
+        self.proof_raw = fs_canonical(self.proof)
+        self.approval = replace(self.approval, host_result_sha256=hashlib.sha256(self.proof_raw).hexdigest())
+
+    def change_step(self, *, index=0, edit=None, parent=None, held=None, approved_delta=False):
+        files = dict(self.snap_files[index])
+        roles = dict(self.snap_roles[index])
+        previous = self.base_files if index == 0 else self.snap_files[index - 1]
+        previous_head = self.host.head if index == 0 else self.chain[index - 1][0].head
+        if edit is not None:
+            edit(files, roles)
+        held = self.snap_held[index] if held is None else held
+        snap = snapshot(files, held, "sha1", (previous_head if parent is None else parent,), nonce="changed fixture")
+        current, relation, census = self.c1.make_observation(snap, files, roles, str(201 + index), "9" * 64)
+        steps = list(self.approval.steps)
+        delta = steps[index].delta
+        if approved_delta:
+            delta = tuple(
+                (
+                    p,
+                    "100644",
+                    tuple(pins(previous[p], "sha1")) if p in previous else None,
+                    tuple(pins(files[p], "sha1")),
+                )
+                for p in sorted(files)
+                if previous.get(p) != files[p]
+            )
+        steps[index] = replace(steps[index], current=current, delta=delta)
+        self.approval = replace(self.approval, steps=tuple(steps))
+        self.chain[index] = (snap, relation, census)
+
+
+class FsC1ContinuationTests(unittest.TestCase):
+    def setUp(self):
+        real = subject.C1_REGISTRY_PIN
+        self.addCleanup(setattr, subject, "C1_REGISTRY_PIN", real)
+        subject.C1_REGISTRY_PIN = C1EnrollmentFixture().registry_pin
+
+    def check(self, f):
+        return subject.verify_fs_c1_continuation(*f.inputs())
+
+    def hold(self, f, code=None):
+        with self.assertRaises(subject.Hold) as err:
+            self.check(f)
+        if code is not None:
+            self.assertEqual(str(err.exception), code)
+
+    def test_existing_other_rebind_remains_shadow_only(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        result = self.check(f)
+        self.assertEqual(result["head"], f.chain[-1][0].head)
+        self.assertEqual(result["checkpointHead"], f.c1.current.head)
+        self.assertEqual((result["generation"], result["steps"], result["lastDeltaRoles"]), (1, 1, 1))
+        self.assertEqual(result["historicalPreserved"], 25)
+        self.assertEqual(result["activeV2Authority"], "HOLD")
+        self.assertEqual(result["coverage"], result["rights"])
+        for flag in (
+            "scannerExecution",
+            "invocationAuthorized",
+            "uploadAuthorized",
+            "newSkipAuthorized",
+            "historicalRearm",
+        ):
+            self.assertIs(result[flag], False)
+
+    def test_append_after_rebind_and_explicit_rebind_of_enrolled_source(self):
+        f = C2ContinuationFixture()
+        result = self.check(f)
+        self.assertEqual(result["generation"], 2)
+        self.assertEqual(result["steps"], 3)
+        self.assertEqual(result["newOtherRoles"], 1)
+        self.assertEqual(result["lastDeltaRoles"], 1)
+        self.assertEqual(result["checkpointHead"], f.chain[1][0].head)
+        self.assertEqual(result["manifestPin"], pins(f.snap_files[-1][subject.MANIFEST], "sha1"))
+        doc = json.loads(f.snap_files[-1][subject.MANIFEST])
+        self.assertEqual(doc["previous"]["commit"], f.c1.current.head)
+        self.assertNotEqual(doc["previous"]["commit"], f.host.head)
+        self.assertEqual(doc["notices"][0]["sourcePins"][0][1:], pins(f.snap_files[1][f.new_path], "sha1"))
+        self.assertNotEqual(f.snap_files[-1][f.new_path], f.snap_files[1][f.new_path])
+
+    def test_two_append_generations_keep_exact_checkpoint(self):
+        f = C2ContinuationFixture((subject.C2_APPEND, subject.C2_APPEND))
+        result = self.check(f)
+        self.assertEqual((result["generation"], result["newOtherRoles"]), (3, 2))
+        doc = json.loads(f.snap_files[-1][subject.MANIFEST])
+        self.assertEqual(doc["previous"]["commit"], f.chain[0][0].head)
+        self.assertEqual(len(doc["notices"]), 2)
+
+    def test_prior_host_facts_and_custody_cannot_be_promoted(self):
+        for key, wrong in (
+            ("hostHead", "f" * 40),
+            ("hostCensusSHA256", "f" * 64),
+            ("actualV2Authority", "PASS"),
+            ("newSkipAuthorized", True),
+            ("knownClose", 1),
+            ("historicalPreserved", 24),
+        ):
+            with self.subTest(key=key):
+                f = C2ContinuationFixture((subject.C2_REBIND,))
+                f.proof[key] = wrong
+                f.refresh_proof()
+                self.hold(f, "C2_HOST_BINDING")
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        f.proof_raw += b" "
+        self.hold(f, "C2_HOST_BINDING")
+
+    def test_host_manifest_pin_and_actual_historical_checkpoint(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        f.proof["manifestPin"][1] = "f" * 64
+        f.refresh_proof()
+        self.hold(f, "C2_BASE_MANIFEST")
+
+    def test_wrong_parent_and_unapproved_difference(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        f.change_step(parent="f" * 40)
+        self.hold(f, "C2_PARENT")
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        f.change_step(edit=lambda files, _: files.__setitem__("README.md", b"unapproved"))
+        self.hold(f, "C2_NATIVE_DELTA")
+
+    def test_explicit_historical_delta_still_refused(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        path = subject.M4_HISTORICAL[0]
+        f.change_step(
+            edit=lambda files, _: files.__setitem__(path, files[path] + b"bad"),
+            approved_delta=True,
+        )
+        # The exact approval does not grant historical edit authority.
+        self.hold(f, "C2_HISTORICAL")
+
+    def test_exact_delta_pin_and_held_roster(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        step = f.approval.steps[0]
+        p, mode, old, current = step.delta[0]
+        bad = (p, mode, old, (current[0], "f" * 64, current[2]))
+        f.approval = replace(f.approval, steps=(replace(step, delta=(bad,)),))
+        self.hold(f, "C2_NEW_PIN")
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        f.change_step(held=f.snap_held[0] - {f.edit_path})
+        self.hold(f, "C2_NEW_PIN")
+
+    def test_append_manifest_previous_is_enrollment_not_host(self):
+        f = C2ContinuationFixture((subject.C2_APPEND,))
+
+        def edit(files, _):
+            obj = json.loads(files[subject.MANIFEST])
+            obj["previous"]["commit"] = f.host.head
+            obj["previous"]["tree"] = f.host.tree
+            files[subject.MANIFEST] = fs_canonical(obj)
+
+        f.change_step(edit=edit, approved_delta=True)
+        self.hold(f, "C2_APPEND_MANIFEST")
+
+    def test_strict_append_license_even_when_delta_reviewed(self):
+        f = C2ContinuationFixture((subject.C2_APPEND,))
+        f.change_step(edit=lambda files, _: files.__setitem__(subject.LICENSE, files[subject.LICENSE] + b"bad"))
+        self.hold(f, "C2_NEW_PIN")
+        f = C2ContinuationFixture((subject.C2_APPEND,))
+        f.change_step(
+            edit=lambda files, _: files.__setitem__(subject.LICENSE, files[subject.LICENSE] + b"bad"),
+            approved_delta=True,
+        )
+        self.hold(f, "C2_LICENSE_APPEND")
+
+    def test_current_native_census_and_chain_cap(self):
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        snap, relation, census = f.chain[0]
+        f.chain[0] = (snap, relation, census + b" ")
+        self.hold(f, "FS_CENSUS_BINDING")
+        f = C2ContinuationFixture((subject.C2_REBIND,))
+        old = subject.C2_MAX_STEPS
+        self.addCleanup(setattr, subject, "C2_MAX_STEPS", old)
+        subject.C2_MAX_STEPS = 0
+        self.hold(f, "C2_APPROVAL")
+
+    def install_fixed_profiles(self, fixture):
+        # Only synthetic tests replace the production exact constants.
+        for kind, (context, roster) in fixture.fixed_profiles.items():
+            name = "C2_MIXED" if kind == subject.C2_MIXED else "C2_COUNT"
+            for suffix, value in (("_CONTEXT", context), ("_ROLES", roster)):
+                attr = name + suffix
+                self.addCleanup(setattr, subject, attr, getattr(subject, attr))
+                setattr(subject, attr, value)
+        self.addCleanup(setattr, subject, "C2_MIXED_SUFFIX", subject.C2_MIXED_SUFFIX)
+        subject.C2_MIXED_SUFFIX = (*pins(fixture.archive_suffix, "sha1"), oid(fixture.archive_suffix, "sha256"))
+
+    @staticmethod
+    def repin_synthetic_fixed_profile(fixture, i):
+        # Give the rejected fixture even a consistent synthetic external pin and
+        # exact historical-profile pin, to exercise the content relation itself.
+        step = fixture.approval.steps[i]
+        snap = fixture.chain[i][0]
+        prior = fixture.host if i == 0 else fixture.chain[i - 1][0]
+        ob, nb = dict(prior.held_bodies), dict(snap.held_bodies)
+        roster = tuple(
+            (
+                p,
+                None if old is None else (*pins(ob[p], "sha1"), oid(ob[p], "sha256")),
+                (*pins(nb[p], "sha1"), oid(nb[p], "sha256")),
+            )
+            for p, _, old, _ in step.delta
+        )
+        name = "C2_MIXED" if step.kind == subject.C2_MIXED else "C2_COUNT"
+        setattr(subject, name + "_CONTEXT", (prior.head, prior.tree, snap.head, snap.tree))
+        setattr(subject, name + "_ROLES", roster)
+
+    def test_exact_published_archive_and_count_profiles_are_finite(self):
+        self.assertEqual(len(subject.C2_MIXED_ROLES), 22)
+        self.assertEqual(len(subject.C2_COUNT_ROLES), 1)
+        self.assertEqual(
+            tuple(p for p, _, _ in subject.C2_MIXED_ROLES), tuple(sorted(p for p, _, _ in subject.C2_MIXED_ROLES))
+        )
+        self.assertEqual(subject.C2_MIXED_CONTEXT[2], subject.C2_COUNT_CONTEXT[0])
+        self.assertEqual(subject.C2_MIXED_CONTEXT[3], subject.C2_COUNT_CONTEXT[1])
+        by_path = {p: (old, new) for p, old, new in subject.C2_MIXED_ROLES}
+        self.assertEqual(by_path[subject.C2_ARCHIVE_PATH], (None, by_path[subject.C2_ROOT_LICENSE][0]))
+        self.assertEqual(subject.C2_COUNT_ROLES[0][0], subject.C2_COUNT_PATH)
+        self.assertEqual(subject.C2_COUNT_ROLES[0][1], by_path[subject.C2_COUNT_PATH][1])
+        self.assertEqual(sum(old is None for old, _ in by_path.values()), 1)
+        self.assertTrue(
+            all(
+                len(p[1]) == 64 and len(p[2]) == 40 and len(p[3]) == 64
+                for old, new in by_path.values()
+                for p in (old, new)
+                if p is not None
+            )
+        )
+
+    def test_verbatim_archive_count_and_original_append_keep_distinct_authority(self):
+        f = C2ContinuationFixture((subject.C2_MIXED, subject.C2_COUNT64, subject.C2_APPEND, subject.C2_REBIND))
+        self.install_fixed_profiles(f)
+        result = self.check(f)
+        self.assertEqual(
+            (result["generation"], result["steps"], result["newOtherRoles"], result["historicalLicenseArchives"]),
+            (2, 4, 1, 1),
+        )
+        self.assertEqual(result["checkpointHead"], f.chain[2][0].head)
+        self.assertEqual(result["activeV2Authority"], "HOLD")
+        self.assertEqual(result["rights"], "UNASSESSED")
+        manifest = json.loads(f.snap_files[-1][subject.MANIFEST])
+        self.assertEqual([x["paths"] for x in manifest["notices"]], [[f.new_path]])
+        self.assertEqual(f.snap_files[0][subject.MANIFEST], f.snap_files[1][subject.MANIFEST])
+        self.assertEqual(f.snap_files[-1][subject.C2_ARCHIVE_PATH], f.base_files[subject.C2_ROOT_LICENSE])
+
+    def test_fixed_transition_requires_exact_published_context_and_dual_native_pin(self):
+        f = C2ContinuationFixture((subject.C2_MIXED,))
+        self.hold(f, "C2_FIXED_TRANSITION")
+        self.install_fixed_profiles(f)
+        self.assertEqual(self.check(f)["historicalLicenseArchives"], 1)
+        roster = list(subject.C2_MIXED_ROLES)
+        p, old, new = roster[-1]
+        roster[-1] = (p, old, (*new[:3], "f" * 64))
+        subject.C2_MIXED_ROLES = tuple(roster)
+        self.hold(f, "C2_FIXED_TRANSITION_PIN")
+
+    def test_nonverbatim_archive_refuses_even_exact_synthetic_pins(self):
+        f = C2ContinuationFixture((subject.C2_MIXED,))
+        self.install_fixed_profiles(f)
+        f.change_step(
+            edit=lambda files, _: files.__setitem__(subject.C2_ARCHIVE_PATH, b"wrong archive\n"), approved_delta=True
+        )
+        self.repin_synthetic_fixed_profile(f, 0)
+        self.hold(f, "C2_ARCHIVE_VERBATIM")
+
+    def test_mixed_scope_append_refuses_replaced_prefix_or_different_suffix(self):
+        for body, reason in (
+            (b"replaced historical prefix\n", "C2_ARCHIVE_VERBATIM"),
+            (None, "C2_ARCHIVE_SCOPE_APPEND"),
+        ):
+            with self.subTest(reason=reason):
+                f = C2ContinuationFixture((subject.C2_MIXED,))
+                self.install_fixed_profiles(f)
+                changed = body if body is not None else f.base_files[subject.LICENSE] + b"wrong suffix\n"
+                f.change_step(
+                    edit=lambda files, _, changed=changed: files.__setitem__(subject.LICENSE, changed),
+                    approved_delta=True,
+                )
+                self.repin_synthetic_fixed_profile(f, 0)
+                self.hold(f, reason)
+
+    def test_count_rebind_refuses_additional_drift_even_exact_synthetic_pins(self):
+        f = C2ContinuationFixture((subject.C2_MIXED, subject.C2_COUNT64))
+        self.install_fixed_profiles(f)
+        f.change_step(
+            index=1,
+            edit=lambda files, _: files.__setitem__(
+                subject.C2_COUNT_PATH, files[subject.C2_COUNT_PATH] + b"unreviewed drift\n"
+            ),
+            approved_delta=True,
+        )
+        self.repin_synthetic_fixed_profile(f, 1)
+        self.hold(f, "C2_COUNT64_LITERAL")
+
+    def test_historical_archive_cannot_rebind_and_not_a_new_original_grant(self):
+        f = C2ContinuationFixture((subject.C2_MIXED, subject.C2_REBIND))
+        self.install_fixed_profiles(f)
+        f.change_step(
+            index=1,
+            edit=lambda files, _: files.__setitem__(subject.C2_ARCHIVE_PATH, b"rebound archive\n"),
+            approved_delta=True,
+        )
+        self.hold(f, "C2_HISTORICAL")
+        g = C2ContinuationFixture((subject.C2_MIXED,))
+        g.approval = replace(g.approval, steps=(replace(g.approval.steps[0], kind=subject.C2_APPEND),))
+        self.hold(g, "C2_APPEND_SCOPE")
+
+    def test_verbatim_archive_never_new_original_before_mixed_transition(self):
+        old = C2ContinuationFixture.new_path
+        self.addCleanup(setattr, C2ContinuationFixture, "new_path", old)
+        C2ContinuationFixture.new_path = subject.C2_ARCHIVE_PATH
+        f = C2ContinuationFixture((subject.C2_APPEND,))
+        self.hold(f, "C2_APPEND_SCOPE")
+
+    def test_measured_gate_rebind_cannot_be_ordinary_other_rebind(self):
+        f = C2ContinuationFixture((subject.C2_MIXED, subject.C2_COUNT64))
+        self.install_fixed_profiles(f)
+        steps = list(f.approval.steps)
+        steps[1] = replace(steps[1], kind=subject.C2_REBIND)
+        f.approval = replace(f.approval, steps=tuple(steps))
+        self.hold(f, "C2_REBIND_SCOPE")
 
 
 if __name__ == "__main__":

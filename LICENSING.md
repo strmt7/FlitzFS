@@ -957,3 +957,7 @@ product integration, an installer, independent local-volume qualification,
 physical durability assurance, title or commercial/redistribution
 permission, a Store package or certification, or permission to access
 owner data or alter host/security/power settings.
+
+### Original C2 continuation shadow and current source controls
+
+The newly authored original continuation extensions and synthetic tests in `tools/ci/flitz_source_policy_v2.py` and `tools/ci/test_flitz_source_policy_v2.py`, and the newly authored exact current three-role pure-test step in `.github/workflows/flitz-security-coverage-receipt.yml`, are covered by the applicable owner-original source terms only to the extent those rights are held. The existing source-policy shadow, historical registry, prior source licence grants, exact historical C1 and formatter event records, and third-party terms remain unchanged as evidence or grants. Tests check finite synthetic relations only. They neither re-arm a historical event nor activate V2, establish actual current continuation/source custody, modify a grant, authorize a scanner or publication, or establish commercial title or binary distribution rights.

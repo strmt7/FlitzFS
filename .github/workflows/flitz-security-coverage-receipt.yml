@@ -236,6 +236,217 @@ jobs:
               raise SystemExit(78) from None
           PY
 
+      - name: Verify exact original C2 current-source controls (shadow only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3.12 -I -B -S -u - <<'PY'
+          """Exact current C2 original-source synthetic controls; no V2 activation."""
+
+          import contextlib
+          import hashlib
+          import io
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import types
+          import unittest
+
+          PINS = {
+              "flitz_security_route.py": (20753, "ce73c9cf5decc002100120b613c58de775a9496a694bade541348b4df928d551", "831cd27452f15f906626b6b01c2728dc0746bbf8", "7e41451f5d8b780b9bbf3af308c3c92a8f332fffefc2a9ea9f087fbbc65f65ab"),
+              "flitz_source_policy_v2.py": (95784, "7b31becb3f810ab172c54413751fba55266c69e5a965a19ff1dfb7645c1050d7", "78dda03609d0fefd1cecf6e44c473c6b4ee1e9b5", "8076f19b4a2a51df2b9876f23e7f5e21a8ddf269158618fde51207352dd92c8c"),
+              "test_flitz_source_policy_v2.py": (90752, "7bebac19bdbd040147c2951baa3c85f3b8efb26d948ccd42ff4bc294a64293bc", "b1b14d75c3ec4c0a8e6f6b55ce0a250c3b06abfb", "69d7f2a2b34896d64cc846a5ef23f94dd3174f767349310613e98796e70f2a8a"),
+          }
+          EXPECTED = (
+              "FsC1ContinuationTests.test_append_after_rebind_and_explicit_rebind_of_enrolled_source",
+              "FsC1ContinuationTests.test_append_manifest_previous_is_enrollment_not_host",
+              "FsC1ContinuationTests.test_count_rebind_refuses_additional_drift_even_exact_synthetic_pins",
+              "FsC1ContinuationTests.test_current_native_census_and_chain_cap",
+              "FsC1ContinuationTests.test_exact_delta_pin_and_held_roster",
+              "FsC1ContinuationTests.test_exact_published_archive_and_count_profiles_are_finite",
+              "FsC1ContinuationTests.test_existing_other_rebind_remains_shadow_only",
+              "FsC1ContinuationTests.test_explicit_historical_delta_still_refused",
+              "FsC1ContinuationTests.test_fixed_transition_requires_exact_published_context_and_dual_native_pin",
+              "FsC1ContinuationTests.test_historical_archive_cannot_rebind_and_not_a_new_original_grant",
+              "FsC1ContinuationTests.test_host_manifest_pin_and_actual_historical_checkpoint",
+              "FsC1ContinuationTests.test_measured_gate_rebind_cannot_be_ordinary_other_rebind",
+              "FsC1ContinuationTests.test_mixed_scope_append_refuses_replaced_prefix_or_different_suffix",
+              "FsC1ContinuationTests.test_nonverbatim_archive_refuses_even_exact_synthetic_pins",
+              "FsC1ContinuationTests.test_prior_host_facts_and_custody_cannot_be_promoted",
+              "FsC1ContinuationTests.test_strict_append_license_even_when_delta_reviewed",
+              "FsC1ContinuationTests.test_two_append_generations_keep_exact_checkpoint",
+              "FsC1ContinuationTests.test_verbatim_archive_count_and_original_append_keep_distinct_authority",
+              "FsC1ContinuationTests.test_verbatim_archive_never_new_original_before_mixed_transition",
+              "FsC1ContinuationTests.test_wrong_parent_and_unapproved_difference",
+              "FsSameJobProjectionTests.test_actual_manifest_and_reserved_synthetic_probe_are_not_overwritten",
+              "FsSameJobProjectionTests.test_closed_native_rows_and_census_arithmetic",
+              "FsSameJobProjectionTests.test_closed_resource_limits_and_approval_types",
+              "FsSameJobProjectionTests.test_exact_v1_and_synthetic_generation_without_actual_genesis",
+              "FsSameJobProjectionTests.test_fixed_source_body_native_strong_and_roster",
+              "FsSameJobProjectionTests.test_foreign_context_and_prior_observer_are_not_authority",
+              "FsSameJobProjectionTests.test_stale_census_body_commit_and_historical_binding",
+              "FsSameJobProjectionTests.test_v1_roster_roles_and_exact_shape",
+              "FsV1EnrollmentMigrationTests.test_c1_absence_and_presence_are_distinct_modes",
+              "FsV1EnrollmentMigrationTests.test_c1_closed_individual_delta_and_prior_held_pin",
+              "FsV1EnrollmentMigrationTests.test_c1_cumulative_held_source_cap",
+              "FsV1EnrollmentMigrationTests.test_c1_exact_distinct_real_enrollment_relation_shape",
+              "FsV1EnrollmentMigrationTests.test_c1_historical_and_source_role_immutability",
+              "FsV1EnrollmentMigrationTests.test_c1_prior_parent_and_current_native_relation_refused",
+              "FsV1EnrollmentMigrationTests.test_c1_strict_license_and_exact_manifest",
+              "HistoricalFreezeShadowTests.test_exact_frozen_roles_and_separate_broad_selected_append",
+              "HistoricalFreezeShadowTests.test_extra_delta_and_noncanonical_license_refused",
+              "HistoricalFreezeShadowTests.test_historical_edit_and_mode_refused",
+              "HistoricalFreezeShadowTests.test_historical_trigger_witness_is_not_actual_execution",
+              "HistoricalFreezeShadowTests.test_wrong_parent_and_external_authority_refused",
+              "ShadowTests.test_aggregate_held_source_cap_and_precanonical_row_shape",
+              "ShadowTests.test_alias_mode_and_roster_fail_closed",
+              "ShadowTests.test_base_census_and_genesis_no_unrelated_change",
+              "ShadowTests.test_canonical_json_duplicate_float_bool_and_unknown",
+              "ShadowTests.test_caps_and_closed_external_inputs",
+              "ShadowTests.test_chain_parent_and_multi_parent_refusal",
+              "ShadowTests.test_exact_existing_other_execution_pin_remains_other",
+              "ShadowTests.test_exact_native_both_formats_genesis_and_append",
+              "ShadowTests.test_existing_special_and_material_enrollment_refused",
+              "ShadowTests.test_historical_and_stale_generation",
+              "ShadowTests.test_immutable_authority_exact_types",
+              "ShadowTests.test_lic_prefix_notice_and_source_binding",
+              "ShadowTests.test_native_tree_commit_and_held_body_mismatch",
+              "ShadowTests.test_new_path_and_existing_diff_only",
+              "ShadowTests.test_notice_kind_pin_and_transition_shape",
+              "ShadowTests.test_protected_execution_and_missing_special",
+              "ShadowTests.test_unchanged_manifest_broad_and_later_checkpoint",
+              "ShadowTests.test_zip_native_identity_same_profile_not_reused",
+          )
+
+
+          def need(ok):
+              if not ok:
+                  raise ValueError("fixed C2 current-source pure HOLD")
+
+
+          def stamp(s):
+              return (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_gid, s.st_nlink,
+                      s.st_size, s.st_ctime_ns, s.st_mtime_ns)
+
+
+          def exact(path, want):
+              need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink())
+              prior = path.lstat()
+              need(stat.S_ISREG(prior.st_mode) and prior.st_nlink == 1 and not prior.st_mode & 0o022
+                   and prior.st_size == want[0])
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+                  need(stamp(os.fstat(f.fileno())) == stamp(prior))
+                  raw = f.read(want[0] + 1)
+                  need(stamp(os.fstat(f.fileno())) == stamp(prior) and f.seek(0) == 0)
+                  repeat = f.read(want[0] + 1)
+                  need(raw == repeat and stamp(os.fstat(f.fileno())) == stamp(prior))
+              need(stamp(path.lstat()) == stamp(prior))
+              need((len(raw), hashlib.sha256(raw).hexdigest()) == want[:2])
+              if len(want) == 4:
+                  frame = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+                  need(hashlib.sha1(frame, usedforsecurity=False).hexdigest() == want[2]
+                       and hashlib.sha256(frame).hexdigest() == want[3])
+              return raw, stamp(prior)
+
+
+          def runtime():
+              py = Path("/usr/bin/python3.12")
+              need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+                   and not sys.flags.optimize and sys.version_info[:3] == (3, 12, 3)
+                   and sys.platform == "linux" and os.uname().machine == "x86_64"
+                   and Path("/proc/self/exe").resolve(strict=True) == py and os.geteuid() != 0)
+              _, mark = exact(py, (8020928, "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"))
+              need(mark[3] == 0 and not os.access(py, os.W_OK))
+              workspace = Path(os.environ["GITHUB_WORKSPACE"])
+              root = workspace / "tools/ci"
+              need(workspace.is_absolute() and workspace.resolve(strict=True) == workspace and workspace.is_dir()
+                   and workspace.stat().st_uid == os.geteuid() and root.resolve(strict=True) == root and root.is_dir()
+                   and root.stat().st_uid == os.geteuid())
+              return root, mark
+
+
+          class Bounded(io.StringIO):
+              def __init__(self):
+                  super().__init__()
+                  self.extent = 0
+
+              def write(self, text):
+                  size = len(text.encode("utf-8"))
+                  need(self.extent + size <= 65536)
+                  self.extent += size
+                  return super().write(text)
+
+
+          def import_fixed(name, role, held):
+              need(name not in sys.modules and role in held)
+              obj = types.ModuleType(name)
+              obj.__file__ = role
+              sys.modules[name] = obj
+              exec(compile(held[role][0], role, "exec", dont_inherit=True, optimize=0), obj.__dict__)
+              return obj
+
+
+          def flatten(suite):
+              if type(suite) is unittest.TestSuite:
+                  for child in suite:
+                      yield from flatten(child)
+              else:
+                  need(isinstance(suite, unittest.TestCase))
+                  yield suite
+
+
+          def audit(event, _args):
+              if event.startswith("socket.") or event in {
+                  "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn",
+                  "ctypes.dlopen", "ctypes.dlsym", "os.fork", "os.forkpty",
+              }:
+                  raise ValueError("process or network outside original pure controls")
+
+
+          def main():
+              root, runtime_mark = runtime()
+              paths = {name: root / name for name in PINS}
+              held = {name: exact(path, PINS[name]) for name, path in paths.items()}
+              need(len({row[1][:2] for row in held.values()}) == len(held) == 3)
+              need(all(row[1][3] == os.geteuid() for row in held.values()))
+              names = ("flitz_security_route", "flitz_source_policy_v2", "flitz_c2_current_fixture")
+              need(all(name not in sys.modules for name in names))
+              sys.addaudithook(audit)
+              with Bounded() as out, Bounded() as err:
+                  try:
+                      with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                          import_fixed(names[0], "flitz_security_route.py", held)
+                          import_fixed(names[1], "flitz_source_policy_v2.py", held)
+                          fixture = import_fixed(names[2], "test_flitz_source_policy_v2.py", held)
+                          suite = unittest.defaultTestLoader.loadTestsFromModule(fixture)
+                          ids = tuple(sorted(test.id() for test in flatten(suite)))
+                          need(ids == tuple(names[2] + "." + name for name in EXPECTED))
+                          result = unittest.TextTestRunner(stream=err, verbosity=2).run(suite)
+                          need(result.testsRun == len(EXPECTED) == 58 and result.wasSuccessful()
+                               and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses)
+                      out_bytes = out.getvalue().encode("utf-8")
+                      err_bytes = err.getvalue().encode("utf-8")
+                      need(not out_bytes and 0 < len(err_bytes) <= 65536)
+                  finally:
+                      for name in reversed(names):
+                          sys.modules.pop(name, None)
+              need(all(exact(path, PINS[name]) == held[name] for name, path in paths.items()))
+              need(runtime() == (root, runtime_mark))
+              print("FLITZ_FS_C2_CURRENT_SOURCE_PURE state=PASS tests=58 exact_roles=3 "
+                    "native_sha1=YES native_sha256=YES held_repeat=YES synthetic_only=YES "
+                    "actual_continuation=NO active_v2=NO scanner=NO upload=NO git_execution=NO",
+                    flush=True)
+
+
+          try:
+              main()
+          except (Exception, SystemExit):
+              print("FLITZ_FS_C2_CURRENT_SOURCE_PURE state=HOLD active_v2=NO scanner=NO upload=NO", flush=True)
+              raise SystemExit(78) from None
+          PY
+
       - name: Observe the exact current native Git source census
         id: current-native-source
         shell: bash
