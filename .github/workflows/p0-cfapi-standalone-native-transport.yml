@@ -5612,7 +5612,7 @@ jobs:
   clean_native_writeback_metadata_r1:
     name: Prove original writeback metadata-only native child (immutable push path)
     if: >-
-      github.event.before == '40924549650b403cf9c06dd90dee512076963e73' &&
+      github.event.before == '9fcb09a81172fa4752bae32ad119e756db706932' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -5636,7 +5636,7 @@ jobs:
       PUSH_AFTER: ${{ github.event.after }}
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
-      FLITZ_EXPECTED_BEFORE: '40924549650b403cf9c06dd90dee512076963e73'
+      FLITZ_EXPECTED_BEFORE: '9fcb09a81172fa4752bae32ad119e756db706932'
     steps:
       - name: Compile link and run exact original metadata-only writeback child on disposable hosted local NTFS
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
@@ -6060,10 +6060,10 @@ jobs:
             # Fixed literal role table inserted only after exact current publication.
             $script:bootstrapActorRoles=@(
                 [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=24517;sha='5e4f8bd2a1378c3ef5bad14d2841ab6820d225730a5d773b403e3e1f824c08de';git='890c90fe2e16cc0e3348358600a284af435420ba';git256='09ab7aa8a374c1807d4875f377ca8e2346289ed3a4e859cebbabd93adf323621'},
-                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=51076;sha='1c7f89e9581401ed35c59db7b801f21bcaec1bfe6315405577d6e4df6f4a3b03';git='2fdf6f2daf693536ba6968791b60d0371f0a1213';git256='78b4fd41e62515a04920892f1304f108c4c3d01cda682ae795039f214ce99054'},
-                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=92592;sha='ebadbe41166f7dd22a91b7bd1dd34b5e1f128c70d9e142c56d67da7da6e7b282';git='663ab6135cfc0cf3130bc0e878a1beb066069e5a';git256='a56b319f526867fca8847d9f84e27457481936f287e647d511c59b70424de02c'}
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=51076;sha='1d505b0688826bb7c99d2217ebe429a6ab40a3f8c5d78388f055ebfa76a32184';git='91fa0946f64d461c8ad55eb4b9be2e3675c86808';git256='5bd03411555fe19c4c3cc6f5c559dca83f2b0e0a2d216cc0283566cbfb86877c'},
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=106041;sha='65eb0afee5a308326d8e46bf790a3496372ad592813046a94fff239ea884668b';git='9b3c062253badf91bdb222a8d664f80b2fc8cebc';git256='44eec9fe34dd9e10fa1d55010e942c8ae136fdc15a6acd21c4caa5a803f80506'}
             )
-            $script:bootstrapActorBytes=168185
+            $script:bootstrapActorBytes=181634
             function Held-Digest($r){
                 $stream=$r.stream;$extent=$r.mark.bytes
                 Repeat-Chains $r.parents
@@ -6123,7 +6123,7 @@ jobs:
             function B-ActorExtent($role){
                 if($role.path-ceq'tools/ci/flitz_cfapi_native_host.ps1'){return ($role.bytes-eq24517)}
                 if($role.path-ceq'tools/ci/flitz_cfapi_native_vault.ps1'){return ($role.bytes-eq51076)}
-                if($role.path-ceq'tools/ci/flitz_cfapi_native_cold_ingest.ps1'){return ($role.bytes-eq92592)}
+                if($role.path-ceq'tools/ci/flitz_cfapi_native_cold_ingest.ps1'){return ($role.bytes-eq106041)}
                 return $false
             }
             function B-CheckActorBody($role,[byte[]]$body){
@@ -6427,10 +6427,10 @@ jobs:
 
           try{
               $actor=(Literal 'FLITZ_METADATA_BOOTSTRAP_1' 15669 '529fb07e4753f95ff9e44e6a3229bfd720511ccb6d9f83fbd07246722200c1db' 15933 '0a1e92b5f826f433a892555fb1759ca5c3f635aa2c33db324a44154a96f46369')+
-                  (Literal 'FLITZ_METADATA_BOOTSTRAP_2' 15496 '56fc82cc4c5e676916fafb9207917a7a3922946caed0f69e8147dd92af754e22' 15760 '31a2fc6f7b7b0ed28961fe8572909591a90a26c681d026c17387147ab15d1eb4')+
+                  (Literal 'FLITZ_METADATA_BOOTSTRAP_2' 15498 '2fbfb738fb689d3ffd58cd8a27f5863633f26b10ae2d4ad034142ea0a0b5c9e1' 15762 'd579e6e133ab176acf58aae0ea2fcd3ee764b138abb7506630fe1a7da7bf4b3c')+
                   (Literal 'FLITZ_METADATA_BOOTSTRAP_3' 15567 'ce3f8ab97004ba64870a89c8a2eaac60059914334b9e96d790a85182f21ecd31' 15801 '6b6bae086eb9e1e790f9d5460a1a73135c5a31d301f7a77f3b39f8171e4a17bf')
               $body=$script:utf8.GetBytes($actor)
-              Require ($body.Length-eq46732 -and (Sha $body)-ceq'150bdc7344e33835245d4a9c7ac6e41f67f75626e5ccfc5fedffceef57ea4090') 'ACTOR_WHOLE'
+              Require ($body.Length-eq46734 -and (Sha $body)-ceq'0e667260153c959f7ae5e6c1a8f817244aa978dedbff9d8abd536114352a608c') 'ACTOR_WHOLE'
               $result=@(& ([ScriptBlock]::Create($actor)))
               Require ($result.Count-eq1 -and $result[0] -is [int] -and $result[0] -in @(0,78)) 'ACTOR_RESULT'
               exit $result[0]
