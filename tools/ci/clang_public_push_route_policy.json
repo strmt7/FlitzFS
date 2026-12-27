@@ -9272,6 +9272,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_retail_artifact_evidence.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_retail_source_map.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_security_coverage.py",
       "100644",
       "OTHER_SELECTED"
@@ -9708,6 +9718,16 @@
     ],
     [
       "tools/ci/test_flitz_private_store_evidence.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_retail_artifact_evidence.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_retail_source_map.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10523,13 +10543,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "ca17149781d1fd61199fe62dc24320bef3abe81986296aa977956acb5494817d",
-    "current_shape_sha256": "b07e93f440d0331f851d1e17a955e1ec68519a79a6e449c3fc14be4361e79cdc",
+    "before_shape_sha256": "b07e93f440d0331f851d1e17a955e1ec68519a79a6e449c3fc14be4361e79cdc",
+    "current_shape_sha256": "2cec424bc57bfa3771cee3d660ee0e0f7b52292df8c29a0a580037baffbf7bcb",
     "added": [
-      "include/flitz/commerce/store_feature_policy.hpp",
-      "tests/store_feature_policy_tests.cpp",
-      "tools/ci/flitz_cfapi_native_host.ps1",
-      "tools/ci/flitz_cfapi_native_vault.ps1"
+      "tools/ci/flitz_retail_artifact_evidence.py",
+      "tools/ci/flitz_retail_source_map.py",
+      "tools/ci/test_flitz_retail_artifact_evidence.py",
+      "tools/ci/test_flitz_retail_source_map.py"
     ],
     "removed": [],
     "mode_changes": []
