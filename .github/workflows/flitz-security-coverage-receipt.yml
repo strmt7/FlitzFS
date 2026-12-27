@@ -2563,9 +2563,9 @@ jobs:
           FLITZ_HELD_LAUNCHER_R1
 
   ruff-publisher-inert-r1:
-    name: "Official Ruff publisher and inert ELF evidence only"
+    name: "Official Ruff publisher and inert ELF evidence only (immutable push path)"
     if: >-
-      github.event.before == '1a1f11d9f9ed1c90122ec7109d7af5a3ecaef5dc' &&
+      github.event.before == '4245f9afcc9ca4b2716df7f04e0444dc84d8b239' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       github.repository == 'strmt7/FlitzFS' &&
@@ -2587,8 +2587,179 @@ jobs:
       - name: Verify the exact publisher and inspect only inert binary metadata
         shell: bash
         env:
-          FLITZ_EXPECTED_BEFORE: '1a1f11d9f9ed1c90122ec7109d7af5a3ecaef5dc'
+          FLITZ_EXPECTED_BEFORE: '4245f9afcc9ca4b2716df7f04e0444dc84d8b239'
           FLITZ_RUFF_TOKEN: ${{ github.token }}
+          FLITZ_RUFF_EVENT_PATH_HELPER: |2
+            """Closed one-push immutable commit-path relation for Flitz hosted actors.
+
+            Pure validation only. A protected caller supplies one fixed, reviewed workflow
+            path, exact event bytes and one bounded authenticated same-repository REST
+            response. This module does not request, fetch, execute, modify or authorize
+            anything. The caller must enforce trusted transport and exact workflow identity.
+            """
+            from __future__ import annotations
+
+            from dataclasses import dataclass
+            import json
+            import math
+            import re
+
+            MAX_BODY = 2 * 1024 * 1024
+            MAX_NODES = 40000
+            MAX_DEPTH = 32
+            OWNER = "strmt7"
+            REPOS = {"strmt7/FlitzZip": 40, "strmt7/FlitzFS": 40, "strmt7/FlitzRAM": 64}
+            PATH_RE = re.compile(r"\.github/workflows/[a-z0-9][a-z0-9_-]{0,127}\.ya?ml", re.ASCII)
+
+
+            class PathHold(ValueError):
+                """Fixed typed refusal; never include private event or response contents."""
+
+
+            def need(ok: bool, reason: str) -> None:
+                if not ok:
+                    raise PathHold(reason)
+
+
+            def _unique(pairs):
+                out = {}
+                for key, value in pairs:
+                    need(key not in out, "JSON_DUPLICATE")
+                    out[key] = value
+                return out
+
+
+            def _nonfinite(_):
+                raise PathHold("JSON_NONFINITE")
+
+
+            def _float(value: str) -> float:
+                out = float(value)
+                need(math.isfinite(out), "JSON_NONFINITE")
+                return out
+
+
+            def parse_body(raw: bytes) -> dict:
+                need(type(raw) is bytes and 0 < len(raw) <= MAX_BODY, "JSON_EXTENT")
+                try:
+                    row = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_nonfinite, parse_float=_float)
+                except PathHold:
+                    raise
+                except (ValueError, UnicodeError, RecursionError):
+                    raise PathHold("JSON_SYNTAX") from None
+                work, count = [(row, 0)], 0
+                while work:
+                    value, depth = work.pop()
+                    count += 1
+                    need(count <= MAX_NODES and depth <= MAX_DEPTH, "JSON_BUDGET")
+                    if type(value) is dict:
+                        need(all(type(k) is str and len(k) <= 512 for k in value), "JSON_KEY")
+                        work.extend((v, depth + 1) for v in value.values())
+                    elif type(value) is list:
+                        work.extend((v, depth + 1) for v in value)
+                    elif type(value) is str:
+                        need(len(value) <= MAX_BODY, "JSON_STRING")
+                need(type(row) is dict, "JSON_OBJECT")
+                return row
+
+
+            def oid(value: object, width: int) -> bool:
+                return type(value) is str and re.fullmatch(r"[a-f0-9]{%d}" % width, value, re.ASCII) is not None and value != "0" * width
+
+
+            @dataclass(frozen=True)
+            class Scope:
+                repository: str
+                workflow: str
+                before: str
+                head: str
+
+                def checked(self) -> None:
+                    need(type(self.repository) is str and self.repository in REPOS, "SCOPE_REPOSITORY")
+                    need(type(self.workflow) is str and PATH_RE.fullmatch(self.workflow) is not None, "SCOPE_WORKFLOW")
+                    width = REPOS[self.repository]
+                    need(oid(self.before, width) and oid(self.head, width) and self.before != self.head, "SCOPE_OIDS")
+
+                def commit_url(self) -> str:
+                    self.checked()
+                    return "https://api.github.com/repos/" + self.repository + "/commits/" + self.head
+
+                def request_url(self) -> str:
+                    return self.commit_url() + "?per_page=2&page=1"
+
+
+            def event_path_scope(raw: bytes, scope: Scope) -> str:
+                need(type(scope) is Scope, "SCOPE_TYPE")
+                scope.checked()
+                row = parse_body(raw)
+                repo, sender = row.get("repository"), row.get("sender")
+                need(row.get("before") == scope.before and row.get("after") == scope.head and row.get("ref") == "refs/heads/main"
+                     and row.get("created") is False and row.get("forced") is False and row.get("deleted") is False
+                     and type(repo) is dict and repo.get("full_name") == scope.repository and repo.get("private") is False
+                     and type(repo.get("owner")) is dict and repo["owner"].get("login") == OWNER
+                     and type(sender) is dict and sender.get("login") == OWNER, "EVENT_EXACT")
+                commits, head = row.get("commits"), row.get("head_commit")
+                need(type(commits) is list and len(commits) == 1 and type(commits[0]) is dict and type(head) is dict
+                     and commits[0].get("id") == scope.head and head.get("id") == scope.head
+                     and commits[0].get("distinct") is True and head.get("distinct") is True, "EVENT_SINGLE_COMMIT")
+                # GitHub Actions documents that all three path-list fields are absent
+                # from commit objects. Refuse alternate or partial shapes; do not infer
+                # absence of changed paths from absence of fields.
+                need(all(k not in commit for commit in (commits[0], head) for k in ("added", "removed", "modified")),
+                     "EVENT_PATH_ARRAY_SHAPE")
+                return "DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF"
+
+
+            @dataclass(frozen=True)
+            class PathProof:
+                tree: str
+                workflow_blob: str
+                additions: int
+                deletions: int
+                changes: int
+
+
+            def commit_path_proof(raw: bytes, scope: Scope, *, status: int, response_url: str,
+                                  content_type: str, content_encoding: str | None,
+                                  link_present: bool) -> PathProof:
+                need(type(scope) is Scope, "SCOPE_TYPE")
+                scope.checked()
+                need(type(status) is int and status == 200 and response_url == scope.request_url()
+                     and type(content_type) is str and content_type.strip().lower() in (
+                         "application/json", "application/json;charset=utf-8", "application/json; charset=utf-8",
+                         "application/vnd.github+json", "application/vnd.github+json;charset=utf-8",
+                         "application/vnd.github+json; charset=utf-8")
+                     and content_encoding in (None, "identity") and link_present is False, "REST_METADATA")
+                row = parse_body(raw)
+                width = REPOS[scope.repository]
+                base = "https://api.github.com/repos/" + scope.repository
+                commit, parents, files, stats = row.get("commit"), row.get("parents"), row.get("files"), row.get("stats")
+                need(row.get("sha") == scope.head and row.get("url") == scope.commit_url()
+                     and type(commit) is dict and commit.get("url") == base + "/git/commits/" + scope.head,
+                     "REST_COMMIT")
+                tree = commit.get("tree")
+                need(type(tree) is dict and oid(tree.get("sha"), width)
+                     and tree.get("url") == base + "/git/trees/" + tree["sha"], "REST_TREE")
+                need(type(parents) is list and len(parents) == 1 and type(parents[0]) is dict
+                     and parents[0].get("sha") == scope.before
+                     and parents[0].get("url") == base + "/commits/" + scope.before, "REST_PARENT")
+                need(type(files) is list and len(files) == 1 and type(files[0]) is dict, "REST_FILE_COUNT")
+                item = files[0]
+                need(item.get("filename") == scope.workflow and item.get("status") == "modified"
+                     and "previous_filename" not in item and oid(item.get("sha"), width), "REST_FILE")
+                counts = tuple(item.get(k) for k in ("additions", "deletions", "changes"))
+                need(all(type(n) is int and 0 <= n <= 2_000_000 for n in counts)
+                     and counts[2] == counts[0] + counts[1] and counts[2] > 0
+                     and type(stats) is dict and all(type(stats.get(k)) is int for k in ("additions", "deletions", "total"))
+                     and (stats["additions"], stats["deletions"], stats["total"]) == counts, "REST_STATS")
+                return PathProof(tree["sha"], item["sha"], *counts)
+
+
+            def prove_event_and_commit(event_raw: bytes, rest_raw: bytes, scope: Scope, *, status: int, response_url: str,
+                                       content_type: str, content_encoding: str | None, link_present: bool) -> PathProof:
+                event_path_scope(event_raw, scope)
+                return commit_path_proof(rest_raw, scope, status=status, response_url=response_url, content_type=content_type,
+                                         content_encoding=content_encoding, link_present=link_present)
           FLITZ_RUFF_ACTOR_1: |2
             """One-event official Ruff 0.17.8 publisher and inert ELF evidence only.
 
@@ -2615,8 +2786,11 @@ jobs:
             import tarfile
             import threading
             import time
+            import urllib.error
             import urllib.request
             from urllib.parse import urlsplit
+            from flitz_immutable_push_path import (MAX_BODY as EVENT_REST_CAP, PathHold, Scope, event_path_scope,
+                                                   prove_event_and_commit)
 
             MIB = 1024 * 1024
             FILE_CAP = 4 * MIB
@@ -2970,13 +3144,13 @@ jobs:
                     "issuer": "https://token.actions.githubusercontent.com",
                     "buildSignerURI": workflow,
                     "buildSignerDigest": COMMIT,
-          FLITZ_RUFF_ACTOR_2: |2
                     "runnerEnvironment": "self-hosted",
                     "sourceRepositoryURI": "https://github.com/astral-sh/ruff",
                     "sourceRepositoryDigest": COMMIT,
                     "sourceRepositoryRef": "refs/heads/main",
                     "sourceRepositoryIdentifier": "523043277",
                     "sourceRepositoryOwnerURI": "https://github.com/astral-sh",
+          FLITZ_RUFF_ACTOR_2: |2
                     "sourceRepositoryOwnerIdentifier": "115962839",
                     "buildConfigURI": workflow,
                     "buildConfigDigest": COMMIT,
@@ -3095,6 +3269,65 @@ jobs:
                 return resolved
 
 
+            class NoEventRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    # Returning None causes HTTPError, whose owned response is closed
+                    # below; never forward either bearer token or request to a URL.
+                    return None
+
+
+            def observe_own_event(scope, event_raw, token):
+                url = scope.request_url()
+                need(urlsplit(url).scheme == "https" and urlsplit(url).netloc == "api.github.com"
+                     and not urlsplit(url).fragment and 1 <= len(token) <= 1024, "EVENT_REST_SCOPE")
+                req = urllib.request.Request(url, method="GET", headers={
+                    "User-Agent": "FlitzFS-private-push-path-proof",
+                    "Accept": "application/vnd.github+json",
+                    "Accept-Encoding": "identity",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "Authorization": "Bearer " + token,
+                })
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoEventRedirect())
+                stop = time.monotonic() + min(30, deadline())
+                try:
+                    response = opener.open(req, timeout=min(5, deadline()))
+                except urllib.error.HTTPError as error:
+                    error.close()
+                    need(error.closed, "EVENT_REST_CLOSE")
+                    raise Hold("EVENT_REST_HTTP_STATUS") from None
+                with response:
+                    def header(name, required=False):
+                        values = response.headers.get_all(name, [])
+                        need(len(values) <= 1 and (not required or len(values) == 1), "EVENT_REST_HEADER")
+                        return values[0] if values else None
+                    status, response_url = response.status, response.geturl()
+                    content_type = header("Content-Type", True)
+                    content_encoding = header("Content-Encoding")
+                    links = response.headers.get_all("Link", [])
+                    declared = header("Content-Length")
+                    need(status == 200 and response_url == url and not links and content_encoding in (None, "identity"),
+                         "EVENT_REST_METADATA")
+                    need(declared is None or re.fullmatch(r"[0-9]{1,10}", declared) is not None
+                         and 0 < int(declared) <= EVENT_REST_CAP, "EVENT_REST_LENGTH")
+                    body = bytearray()
+                    while True:
+                        need(time.monotonic() < stop, "EVENT_REST_DEADLINE")
+                        deadline()
+                        block = response.read1(min(65536, EVENT_REST_CAP - len(body) + 1))
+                        need(type(block) is bytes and len(block) <= EVENT_REST_CAP - len(body), "EVENT_REST_EXTENT")
+                        if not block:
+                            break
+                        body.extend(block)
+                    need(time.monotonic() < stop and (declared is None or len(body) == int(declared)), "EVENT_REST_LENGTH")
+                need(response.closed, "EVENT_REST_CLOSE")
+                proof = prove_event_and_commit(event_raw, bytes(body), scope, status=status, response_url=response_url,
+                                              content_type=content_type, content_encoding=content_encoding,
+                                              link_present=bool(links))
+                return {"pathArrays": "DOCUMENTED_ABSENT", "relation": "IMMUTABLE_OWN_COMMIT_ONE_PARENT_ONE_MODIFIED_PATH",
+                        "tree": proof.tree, "workflowBlob": proof.workflow_blob, "additions": proof.additions,
+                        "deletions": proof.deletions, "changes": proof.changes, "apiResponseKnownClose": True}
+
+
             def env_gate():
                 need(sys.implementation.name == "cpython" and sys.version_info[:3] == (3, 12, 3)
                      and sys.executable == str(PYTHON) and Path("/proc/self/exe").resolve(strict=True) == PYTHON
@@ -3119,25 +3352,12 @@ jobs:
                 with event.open("rb") as f:
                     raw = f.read(MIB + 1)
                 need(len(raw) <= MIB, "EVENT_EXTENT")
-                row = strict_json(raw)
-                need(type(row) is dict and row.get("before") == expected and row.get("after") == sha and row.get("ref") == "refs/heads/main"
-                     and row.get("created") is False and row.get("forced") is False and row.get("deleted") is False
-                     and type(row.get("repository")) is dict and row["repository"].get("full_name") == "strmt7/FlitzFS"
-                     and row["repository"].get("private") is False
-                     and type(row["repository"].get("owner")) is dict and row["repository"]["owner"].get("login") == "strmt7"
-                     and type(row.get("sender")) is dict and row["sender"].get("login") == "strmt7", "EVENT_EXACT")
-                commits = row.get("commits")
-                head = row.get("head_commit")
-                workflow_path = ".github/workflows/flitz-security-coverage-receipt.yml"
-                need(type(commits) is list and len(commits) == 1 and type(commits[0]) is dict and type(head) is dict
-                     and commits[0].get("id") == sha and head.get("id") == sha
-                     and commits[0].get("distinct") is True and head.get("distinct") is True
-                     and all(commit.get("added") == [] and commit.get("removed") == []
-                             and commit.get("modified") == [workflow_path] for commit in (commits[0], head)), "EVENT_SINGLE_COMMIT")
+                scope = Scope("strmt7/FlitzFS", ".github/workflows/flitz-security-coverage-receipt.yml", expected, sha)
+                event_path_scope(raw, scope)
                 root = Path(os.environ["RUNNER_TEMP"])
                 need(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir()
                      and root.lstat().st_uid == os.getuid() and not root.lstat().st_mode & 0o022, "RUNNER_TEMP")
-                return root
+                return root, scope, raw
 
 
             def main():
@@ -3145,7 +3365,7 @@ jobs:
                 os.umask(0o077)
                 resource.setrlimit(resource.RLIMIT_AS, (4096*MIB, 4096*MIB))
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-                root = env_gate()
+                root, scope, event_raw = env_gate()
                 token = os.environ.pop("FLITZ_RUFF_TOKEN", "")
                 need(1 <= len(token) <= 1024 and all(32 < ord(c) < 127 for c in token), "TOKEN_SCOPE")
                 work = root / "flitz-ruff-official-provenance-r1"
@@ -3158,6 +3378,9 @@ jobs:
                     py = Held(PYTHON, PYTHON_PIN[0], stock=True)
                     holders.append(py)
                     need((py.size, py.sha) == PYTHON_PIN, "PYTHON_PIN")
+                    PHASE = "EVENT_REST"
+                    event_receipt = observe_own_event(scope, event_raw, token)
+                    del event_raw, scope
                     PHASE = "DOWNLOAD_EXACT"
                     ga = fetch(work / "gh.tar.gz", GH, holders)
                     ra = fetch(work / RUFF_NAME, RUFF, holders)
@@ -3206,8 +3429,10 @@ jobs:
                     receipt = {"state": "INERT_PUBLISHER_AND_ELF_ONLY", "archive": RUFF, "license": {"bytes": license_.size, "sha256": license_.sha},
                                "signed": signed, "verifier": {"archive": GH, "bytes": gh_actor.size, "sha256": gh_actor.sha,
                                "noticeBytes": gh["gh-LICENSE"].size, "noticeSha256": gh["gh-LICENSE"].sha, "tarMembers": gh_rows,
+          FLITZ_RUFF_ACTOR_3: |2
                                "direct": direct}, "ruff": {"bytes": ruff.size, "sha256": ruff.sha, "tarMembers": rf_rows, "nominal": root_row},
-                               "stock": observed, "held": len(holders), "ruffInvoked": False, "ruffLoaderInvoked": False,
+                               "stock": observed, "held": len(holders), "eventPath": event_receipt,
+                               "ruffInvoked": False, "ruffLoaderInvoked": False,
                                "install": False, "rights": "UNASSESSED", "activeGate": False}
                     retire(holders)
                     holders.clear()
@@ -3227,7 +3452,7 @@ jobs:
                 except BaseException as error:
                     if isinstance(error, SystemExit):
                         raise
-                    reason = str(error) if isinstance(error, Hold) and re.fullmatch(r"[A-Z_]{1,64}", str(error)) else type(error).__name__
+                    reason = str(error) if isinstance(error, (Hold, PathHold)) and re.fullmatch(r"[A-Z_]{1,64}", str(error)) else type(error).__name__
                     print("FLITZ_RUFF_PUBLISHER_R1 HOLD phase=" + PHASE + " reason=" + reason + " direct=" + str(DIRECT_COUNT)
                           + " unknown=" + str(int(DIRECT_UNKNOWN)) + " ruffInvoked=0")
                     sys.exit(78)
@@ -3239,9 +3464,20 @@ jobs:
           import hashlib
           import os
           import sys
+          import types
+          helper_name = "flitz_immutable_push_path"
+          helper_body = os.environ.pop("FLITZ_RUFF_EVENT_PATH_HELPER", "").encode("ascii")
+          if (len(helper_body) != 7584 or hashlib.sha256(helper_body).hexdigest() != "b484265608899995a2da15c2fb53bc78c585b8a32718fc846827c5e0bb0559c0"
+                  or helper_name in sys.modules):
+              raise SystemExit(78)
+          helper = types.ModuleType(helper_name)
+          sys.modules[helper_name] = helper
+          exec(compile(helper_body, "<flitz-immutable-push-path-r1>", "exec", dont_inherit=True, optimize=0), helper.__dict__)
+          del helper_body, helper, helper_name
           pins = (
-              ("FLITZ_RUFF_ACTOR_1", 14980, "4330d61b60b228b2d4d87db82796edc45975a94e0add10935cb4f1c4a82ceb9e"),
-              ("FLITZ_RUFF_ACTOR_2", 14783, "b9fb4b2ac30dfcfd8540fe850c4ab9dd0ef86337fd80fbabc05d72646334eb5b"),
+              ("FLITZ_RUFF_ACTOR_1", 15488, "4cfcaad4e8e61d36352cc4c976a7aacfa95d82ebf1bbc795adbec900a6ab6ac1"),
+              ("FLITZ_RUFF_ACTOR_2", 15458, "19b902bf375fed79ef542eed9a60178678d3757543e3acb75818e05b8e3530ed"),
+              ("FLITZ_RUFF_ACTOR_3", 1327, "5d6508d37fba21ea9fbf7548689d13eac51233c7cf3930fc6a349cfa558a0d00"),
           )
           parts = []
           for name, extent, digest in pins:
@@ -3250,8 +3486,8 @@ jobs:
                   raise SystemExit(78)
               parts.append(raw)
           body = b"".join(parts)
-          if len(body) != 29763 or hashlib.sha256(body).hexdigest() != "309354b409c9ab9bd9c6a0dc2adca5fb288c9e7eaf0c8dad28093eea393cd1e9":
+          if len(body) != 32273 or hashlib.sha256(body).hexdigest() != "7b7aad7eec4aadf90c22ecc0ab373e82480c35f51937e4533adb9442640815f3":
               raise SystemExit(78)
-          exec(compile(body, "<flitz-ruff-publisher-r1>", "exec", dont_inherit=True, optimize=0),
+          exec(compile(body, "<flitz-ruff-publisher-r1b>", "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__"})
           FLITZ_RUFF_PUBLISHER_R1
