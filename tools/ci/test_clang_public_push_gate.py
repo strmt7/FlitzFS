@@ -135,6 +135,34 @@ def inline_join(raw):
             print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
                   " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") in tuple("automatic-v29-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-v29-dashboard-merge":
+        job = os.environ.get("GITHUB_JOB")
+        shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+        v29_jobs = tuple("automatic-v29-dashboard-"+str(i) for i in range(8))
+        v29_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+        assert (job=="automatic-v29-dashboard-merge" and shard=="") or (job in v29_jobs and shard==str(v29_jobs.index(job)))
+        v29_row = result["result"]
+        assert v29_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and v29_row["decision"] == "PILOT"
+        assert v29_row["before"] == "2a880b340bc11c4f746505eea4fba685ddd957f5" and v29_row["shape_changed"] is False
+        assert v29_row["before_shape_sha256"] == "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed"
+        assert v29_row["current_shape_sha256"] == "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed"
+        assert type(v29_row["changed"]) is int and type(v29_row["selected"]) is int and type(v29_row["docs"]) is int
+        assert v29_row["changed"] == v29_row["selected"] == 6 and v29_row["docs"] == 0
+        v29_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
+        )
+        assert v29_row["roster"] == [list(pair) for pair in v29_roster]
+        if job=="automatic-v29-dashboard-merge":
+            print("CLANG_FS_V29_DASHBOARD_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+        else:
+            print("CLANG_FS_V29_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                  " indices="+v29_windows[int(shard)]+" supplier=PENDING upload=NO")
+        write_route("continue")
     elif os.environ.get("GITHUB_JOB") in tuple("automatic-extended-dashboard-"+str(i) for i in range(9)) or os.environ.get("GITHUB_JOB") == "automatic-extended-dashboard-merge":
         job = os.environ.get("GITHUB_JOB")
         shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
@@ -572,7 +600,7 @@ def matrix_join(raw):
     need(text.split(first_dashboard,1)[1].split(first_extended,1)[0]==dashboard_expected[len(first_dashboard):])
     need(text.count("      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports\n        id: dashboard_analysis\n")==1)
     need(text.count("    permissions:\n      security-events: write")==0)
-    need(text.count("      security-events: write")==2)
+    need(text.count("      security-events: write")==3)
     need(text.count("github.event_name == 'push' && ((github.job == 'automatic-extended-portable' || github.job == 'automatic-extended-receipts-portable') && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection") == 2)
     need(text.count("FLITZ_AUTOMATIC_MATRIX_SHARD: ${{ env.FLITZ_DASHBOARD_SELECTION != 'off' && env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || '' }}") == 2)
     need(text.count("\nenv:\n  FLITZ_MATRIX_SHARD_INPUT: ''\n  FLITZ_DASHBOARD_SELECTION: ''\n  FLITZ_EXTENDED_DASHBOARD_PROFILE: ''\n  FLITZ_RECEIPT_DASHBOARD_PROFILE: ''\n\njobs:\n") == 1)
@@ -613,7 +641,7 @@ def extended_join(raw):
     end="      - name: Observe actual exact selected FS L0 Clang dependencies and analyzer reports\n"
     need(text.count(step)==1 and text.count(end)==1)
     need("          FLITZ_L0_PROFILE_SELECTION: ${{ env.FLITZ_RECEIPT_DASHBOARD_PROFILE || env.FLITZ_EXTENDED_DASHBOARD_PROFILE || github.job == 'automatic-extended-portable' && 'extended-portable' || github.job == 'automatic-extended-receipts-portable' && 'extended-receipts' || 'baseline' }}\n" in text.split(step,1)[1].split(end,1)[0])
-    need(text.count("      security-events: write")==2)
+    need(text.count("      security-events: write")==3)
 
 
 def receipts_join(raw):
@@ -647,7 +675,7 @@ def receipts_join(raw):
     need(text.count("if: steps.route.outputs.selection == 'continue' && github.job != 'automatic-extended-portable' && github.job != 'automatic-extended-receipts-portable' && (github.event_name == 'push' || inputs.analysis_selection != 'off')\n")==2)
     need(text.count("FLITZ_L0_PROFILE_SELECTION: ${{ env.FLITZ_RECEIPT_DASHBOARD_PROFILE || env.FLITZ_EXTENDED_DASHBOARD_PROFILE || github.job == 'automatic-extended-portable' && 'extended-portable' || github.job == 'automatic-extended-receipts-portable' && 'extended-receipts' || 'baseline' }}")==1)
     need(text.count("github.event_name == 'push' && ((github.job == 'automatic-extended-portable' || github.job == 'automatic-extended-receipts-portable') && 'off' || env.FLITZ_DASHBOARD_SELECTION || (github.job == 'automatic-all-configured' || github.job == 'automatic-finding-recheck') && env.FLITZ_MATRIX_SHARD_INPUT || github.job == 'automatic-shard0' && '0' || 'pilot') || inputs.analysis_selection")==2)
-    need(text.count("      security-events: write")==2)
+    need(text.count("      security-events: write")==3)
 
 
 def extended_dashboard_join(raw):
@@ -925,7 +953,7 @@ def extended_dashboard_join(raw):
     need(text.split(first,1)[1].split(last,1)[0]==expected[len(first):])
     need(text.count("      FLITZ_EXTENDED_DASHBOARD_PROFILE: 'extended-dashboard'")==10)
     need(text.count("  FLITZ_EXTENDED_DASHBOARD_PROFILE: ''")==1)
-    need(text.count("      security-events: write")==2)
+    need(text.count("      security-events: write")==3)
     need(text.count("""            8) [[ "${GITHUB_EVENT_NAME:-}" == push &&
                   ( ( "${GITHUB_JOB:-}" == automatic-extended-dashboard-8 &&
                       "$FLITZ_EXTENDED_DASHBOARD_PROFILE" == extended-dashboard &&
@@ -1212,7 +1240,7 @@ def receipt_dashboard_join(raw):
     need(text.split(first,1)[1].split(last,1)[0]==expected[len(first):])
     need(text.count("      FLITZ_RECEIPT_DASHBOARD_PROFILE: 'receipt-dashboard'")==10)
     need(text.count("  FLITZ_RECEIPT_DASHBOARD_PROFILE: ''")==1)
-    need(text.count("      security-events: write")==2)
+    need(text.count("      security-events: write")==3)
     need(text.count("""            8) [[ "${GITHUB_EVENT_NAME:-}" == push &&
                   ( ( "${GITHUB_JOB:-}" == automatic-extended-dashboard-8 &&
                       "$FLITZ_EXTENDED_DASHBOARD_PROFILE" == extended-dashboard &&
@@ -1225,7 +1253,7 @@ def receipt_dashboard_join(raw):
 
 
 def automatic_projection_join(raw):
-    """Only the fixed owner ordinary push and unchanged manual pilot may upload."""
+    """The fixed owner ordinary push and unchanged manual pilot, plus separately checked V29 merge."""
     text=raw.decode("utf-8","strict")
     start="      - name: Produce exact scoped automatic first-party SARIF receipt\n"
     upload="      - name: Upload the sole completed automatic scoped first-party SARIF\n"
@@ -1235,25 +1263,58 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19191 and hashlib.sha256(selected).hexdigest()=="da510ef63340934975a0430d2d4aaa1ca39269522c33dd7ad47774bedd18ddbb")
+    need(len(selected)==19191 and hashlib.sha256(selected).hexdigest()=="ff1a6c9e604241e55a51f46bebcf13fdabdbdd08d5f49d22b0a79d56d38bf4e3")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
-    need(text.count("      security-events: write")==2)
-    need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==2)
+    need(text.count("      security-events: write")==3)
+    need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
     need("github/codeql-action/init@" not in text and "uses:" not in text[left:mid])
     calibration="  calibration:\n"
     steps="    steps: &calibration_steps\n"
     manual="  manual-configuration:\n"
     next_job="  automatic-extended-receipts-portable:\n"
     manual_upload="  manual-selected-upload:\n"
-    need(all(text.count(marker)==1 for marker in (calibration,steps,manual,next_job,manual_upload)))
-    a=text.index(calibration);b=text.index(steps);c=text.index(manual);d=text.index(next_job);e=text.index(manual_upload)
-    need(a<b<left<mid<right<c<d<e)
+    full="  automatic-v29-dashboard-0:\n"
+    need(all(text.count(marker)==1 for marker in (calibration,steps,manual,next_job,manual_upload,full)))
+    a=text.index(calibration);b=text.index(steps);c=text.index(manual);d=text.index(next_job);e=text.index(manual_upload);f=text.index(full)
+    need(a<b<left<mid<right<c<d<e<f and text[f-1:f]=="\n")
     header=text[a:b].encode("utf-8")
     config=text[c:d].encode("utf-8")
-    manual_body=text[e:].encode("utf-8")
+    manual_body=text[e:f-1].encode("utf-8")
     need(len(header)==633 and hashlib.sha256(header).hexdigest()=="f289153d755a86e64564c6b05c5c6c9203226b8ce77e642a9145f163c808c03e")
     need(len(config)==703 and hashlib.sha256(config).hexdigest()=="9da9d2136791c642a45c730bb354f80e3e342960e56222dbeddadc4b82149888")
     need(len(manual_body)==719 and hashlib.sha256(manual_body).hexdigest()=="edc078b56a41746a3c8fa34d8d6c3acf382ad3585e57626a56b80e3ab53baf55")
+
+
+
+def v29_dashboard_join(raw):
+    """Fixed eight same-run shard definitions, merge privilege and exact held upload source; no execution."""
+    text=raw.decode("utf-8","strict")
+    first="  automatic-v29-dashboard-0:\n"
+    merge="  automatic-v29-dashboard-merge:\n"
+    start="      - name: Admit exactly completed same-job V29 full configured first-party SARIF\n"
+    upload="      - name: Upload the sole complete V29 configured first-party SARIF\n"
+    end="      - name: Produce exact scoped automatic first-party SARIF receipt\n"
+    markers=(first,merge,start,upload,end)
+    need(all(text.count(x)==1 for x in markers))
+    j=text.index(first);m=text.index(merge);a=text.index(start);b=text.index(upload);c=text.index(end)
+    need(a<b<c<j<m)
+    jobs=text[j:].encode("utf-8");steps=text[a:c].encode("utf-8")
+    need(len(jobs)==10037 and hashlib.sha256(jobs).hexdigest()=="4af067c3c7a22e5fce2d1a611088c8058e07c7a58e8d2b5399e6ff79f04a2311")
+    need(len(steps)==8109 and hashlib.sha256(steps).hexdigest()=="12af6776391d7f820402af13b14a89a6039c423291b968028ded1a2434be8599")
+    need(text.count("      security-events: write")==3
+         and text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3
+         and "github/codeql-action/init@" not in text)
+    need(jobs.count(b"    steps: *calibration_steps\n")==9
+         and jobs.count(b"      FLITZ_V29_SCOPE: 'current-v29'\n")==9
+         and jobs[:m-j].count(b"      security-events: write")==0
+         and jobs[m-j:].count(b"      security-events: write")==1)
+    body=text[a:b]
+    p="          python -I -B -S - <<'PY'\n"
+    q="          PY\n"
+    need(body.count(p)==body.count(q)==1)
+    actor=ast.parse(textwrap.dedent(body.split(p,1)[1].split(q,1)[0]))
+    need(any(isinstance(n,ast.Try) for n in actor.body))
+    need("uses:" not in body)
 
 
 def main():
@@ -1365,7 +1426,7 @@ def main():
         else:
             need(False)
     write=b"      security-events: write"
-    need(raw.count(write)==2)
+    need(raw.count(write)==3)
     try:
         automatic_projection_join(raw.replace(write,write+b"\n"+write,1))
     except AssertionError:
@@ -1745,6 +1806,69 @@ def main():
     need(receipt_dashboard_inline==8 and receipt_dashboard_jobs==9)
     print("CLANG_FS_RECEIPT_DASHBOARD_ROUTE_SYNTHETIC inline_refused=8 jobs_refused=9 shards=9 chains=2 merge=1 upload=NO")
 
+
+
+    v29_dashboard_join(raw)
+    v29_inline=0
+    for old,new in (
+        (b'v29_row["before"] == "2a880b340bc11c4f746505eea4fba685ddd957f5"', b'v29_row["before"] == "'+b'0'*40+b'"'),
+        (b'v29_row["before_shape_sha256"] == "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed"',b'v29_row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'v29_row["changed"] == v29_row["selected"] == 6',b'v29_row["changed"] == v29_row["selected"] == 5'),
+        (b'v29_row["roster"] == [list(pair) for pair in v29_roster]',b'v29_row["roster"] != [list(pair) for pair in v29_roster]'),
+        (b'shard==str(v29_jobs.index(job))',b'shard in v29_windows'),
+    ):
+        need(raw.count(old)==1)
+        try:
+            inline_join(raw.replace(old,new,1))
+        except AssertionError:
+            v29_inline+=1
+        else:
+            need(False)
+    v29_jobs_refused=0
+    start=raw.index(b"  automatic-v29-dashboard-0:\n")
+    v29_jobs=raw[start:]
+    for old,new in (
+        (b"    needs: [automatic-v29-dashboard-0]\n",b"    needs: []\n"),
+        (b"    needs: [automatic-v29-dashboard-1]\n",b"    needs: [automatic-v29-dashboard-0]\n"),
+        (b"      FLITZ_DASHBOARD_SELECTION: '7'\n",b"      FLITZ_DASHBOARD_SELECTION: '6'\n"),
+        (b"      FLITZ_V29_SCOPE: 'current-v29'\n",b"      FLITZ_V29_SCOPE: 'baseline'\n"),
+        (b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-v29-dashboard-7.outputs.shard_payload }}",
+         b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-v29-dashboard-6.outputs.shard_payload }}"),
+        (b"automatic-v29-dashboard-6, automatic-v29-dashboard-7]",b"automatic-v29-dashboard-6]"),
+        (b"      security-events: write\n",b"      security-events: read\n"),
+        (b"github.event.before == '2a880b340bc11c4f746505eea4fba685ddd957f5'",b"github.event.before == '"+b'0'*40+b"'"),
+    ):
+        need(v29_jobs.count(old)>=1)
+        try:
+            v29_dashboard_join(raw[:start]+v29_jobs.replace(old,new,1))
+        except AssertionError:
+            v29_jobs_refused+=1
+        else:
+            need(False)
+    v29_upload_refused=0
+    start=raw.index(b"      - name: Admit exactly completed same-job V29 full configured first-party SARIF\n")
+    end=raw.index(b"      - name: Produce exact scoped automatic first-party SARIF receipt\n")
+    v29_upload=raw[start:end]
+    for old,new in (
+        (b"steps.v29_full_merge_admission.outcome == 'success' &&",b""),
+        (b"steps.dashboard_analysis.outcome == 'success' &&",b""),
+        (b"github.job == 'automatic-v29-dashboard-merge'",b"github.job == 'calibration'"),
+        (b"FLITZ_V29_MERGE_RECEIPT: ${{ steps.dashboard_analysis.outputs.shard_payload }}",b"FLITZ_V29_MERGE_RECEIPT: forged"),
+        (b"complete-configured-first-party.sarif",b"other.sarif"),
+        (b"category: flitz-clang-fs-linux-cpu-configured-v29-first-party-v1",b"category: unqualified"),
+        (b"536ab0cf61cdc964bbc218ac93b5274e7c297b2c",b"0"*40),
+        (b"wait-for-processing: true",b"wait-for-processing: false"),
+        (b"and held(report, 1024 * 1024) == observed",b"and True"),
+    ):
+        need(v29_upload.count(old)>=1)
+        try:
+            v29_dashboard_join(raw[:start]+v29_upload.replace(old,new,1)+raw[end:])
+        except AssertionError:
+            v29_upload_refused+=1
+        else:
+            need(False)
+    need((v29_inline,v29_jobs_refused,v29_upload_refused)==(5,8,9))
+    print("CLANG_FS_V29_FULL_CONFIGURED_ROUTE_SYNTHETIC positives=1 inline_refused=5 jobs_refused=8 upload_refused=9 shards=8 chains=2 merge=1 scanner=NO upload_execution=NO")
 
     # Later ordinary pushes use both actual native commits and the complete
     # native diff, not nonexistent GitHub Actions commit path arrays.

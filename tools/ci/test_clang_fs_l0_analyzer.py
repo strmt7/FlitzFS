@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(69077,"ef4a3bc03090d91712bfe733e144bb574ea29bd766dde5112fa02f0b89124942")
+ACTOR_PIN=(72369,"049dc9ae0e2f23c678116017b08bed4c2fe9163f8d21df64691f9320ca29d3d2")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -532,6 +532,48 @@ def main():
     need(all(r["state"]=="HOLD_JOB_LIMIT" and not r["routes"] for r in m.public_job_routes(records)))
     records.append({"unit":4,**m.route_hold("UNASSESSED")})
     need(m.public_job_routes(records)[-1]==records[-1])
+    # Exact current V29 one-event route; historical authorized jobs remain disjoint.
+    v29=copy.deepcopy(dashboard)
+    v29["result"].update(before=m.AUTO_V29_DASHBOARD_BEFORE,
+                         before_shape_sha256=m.AUTO_V29_DASHBOARD_SHAPE,
+                         current_shape_sha256=m.AUTO_V29_DASHBOARD_SHAPE)
+    need(m.AUTO_V29_DASHBOARD_JOBS==tuple("automatic-v29-dashboard-"+str(i) for i in range(8))
+         and m.AUTO_V29_DASHBOARD_MERGE_JOB=="automatic-v29-dashboard-merge"
+         and m.AUTO_V29_DASHBOARD_ROSTER==m.AUTO_DASHBOARD_ROSTER)
+    for i,job in enumerate(m.AUTO_V29_DASHBOARD_JOBS):
+        m.push_selection(str(i),job,v29,str(i))
+    m.push_selection("off",m.AUTO_V29_DASHBOARD_MERGE_JOB,v29)
+    refused_v29=0
+    for selection,job,receipt,shard in (
+        ("pilot",m.AUTO_V29_DASHBOARD_JOBS[0],v29,"0"),
+        ("0",m.AUTO_V29_DASHBOARD_JOBS[1],v29,"0"),
+        ("0",m.AUTO_V29_DASHBOARD_JOBS[0],v29,"1"),
+        ("0",m.AUTO_V29_DASHBOARD_JOBS[0],dashboard,"0"),
+        ("off",m.AUTO_V29_DASHBOARD_MERGE_JOB,v29,"0"),
+        ("0",m.AUTO_V29_DASHBOARD_MERGE_JOB,v29,None),
+        ("0",m.AUTO_DASHBOARD_JOBS[0],v29,"0"),
+        ("off",m.AUTO_DASHBOARD_MERGE_JOB,v29,None),
+    ):
+        refused_v29+=refuse(lambda selection=selection,job=job,receipt=receipt,shard=shard:
+                           m.push_selection(selection,job,receipt,shard))
+    for key,value in (("subject","FOREIGN"),("before","f"*40),("changed",True),("selected",5),("docs",True),
+                      ("shape_changed",True),("before_shape_sha256","f"*64),("current_shape_sha256","f"*64),
+                      ("roster",list(reversed(v29["result"]["roster"])))):
+        altered=copy.deepcopy(v29);altered["result"][key]=value
+        refused_v29+=refuse(lambda altered=altered:m.push_selection("0",m.AUTO_V29_DASHBOARD_JOBS[0],altered,"0"))
+        refused_v29+=refuse(lambda altered=altered:m.push_selection("off",m.AUTO_V29_DASHBOARD_MERGE_JOB,altered))
+    need(refused_v29==26)
+    other="tools/dev/routed.cpp"
+    extra_dep=copy.deepcopy(dep);extra_dep["roles"][source+"/"+other]={"kind":"project","identity":h}
+    result=m.public_finding_routes([one,*hidden,two,one,(source+"/"+other,1,1,"core.NullDereference")],
+                                   extra_dep,source,{**pins,other:h},census,8,current_v29=True)
+    need(result=={"state":"OBSERVED_TYPED_ROUTE","producer_findings":8,"withheld_by_policy":5,
+                 "routes":[first,second,second],
+                 "scope_exclusions":{"vendor_or_external":2,"other_project":1,"compiler_or_system":2}})
+    empty=m.public_finding_routes([],dep,source,pins,census,0,current_v29=True)
+    need(empty["scope_exclusions"]==dict.fromkeys(("vendor_or_external","other_project","compiler_or_system"),0))
+    need(refuse(lambda:m.public_finding_routes([],dep,source,pins,census,0,current_v29=1))==1)
+    print("CLANG_FS_V29_COMPLETE_SELECTION_SYNTHETIC positive=9 refused=26 exclusion_positive=2 refused_scope=1 raw=NO compiler=NO analysis=NO upload=NO")
     print("CLANG_FS_PUBLIC_FINDING_ROUTE_SYNTHETIC_R9 assertions=19 raw_report=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R6 assertions=11 raw_output=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")

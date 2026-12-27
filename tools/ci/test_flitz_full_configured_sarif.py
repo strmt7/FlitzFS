@@ -13,14 +13,15 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
     def setUp(self):
         self.fixture(False)
 
-    def fixture(self, extended, *, receipt_dashboard=False):
+    def fixture(self, extended, *, receipt_dashboard=False, current_v29=False):
         self.module = M
         self.selected = SELECTED
         self.assertIsNotNone(self.module)
         self.assertIsNotNone(self.selected)
         self.extended = extended
         self.receipt_dashboard = receipt_dashboard
-        self.profile = self.module.scope(extended, receipt_dashboard)
+        self.current_v29 = current_v29
+        self.profile = self.module.scope(extended, receipt_dashboard, current_v29)
         self.bodies = {"src/a.cpp": b"first\nsecond\n", "include/flitzfs/a.hpp": b"header\r\n"}
         self.census = []
         for name, kind in (
@@ -42,14 +43,14 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "manifest": "3" * 64,
             "graph": "4" * 64,
             "compiler": "5" * 64,
-            "route_shape": "6" * 64,
+            "route_shape": self.module.V29_ROUTE_SHAPE if current_v29 else "6" * 64,
             "census": hashlib.sha256(self.module.canonical(self.census)).hexdigest(),
             "run": "123456",
             "attempt": 1,
         }
         self.rows = []
         for shard in range(self.profile.shards):
-            indices = self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard)
+            indices = self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29)
             records = [
                 {
                     "unit": i,
@@ -91,6 +92,11 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         self.rows[0]["routes"][2]["producer_findings"] = 1
         self.rows[0]["routes"][2]["withheld_by_policy"] = 1
         self.rows[0]["aggregate"]["reported_findings"] += 1
+        if current_v29:
+            for shard in self.rows:
+                for record in shard["routes"]:
+                    record["scope_exclusions"] = {"vendor_or_external": record["withheld_by_policy"],
+                                                    "other_project": 0, "compiler_or_system": 0}
 
     def location(self, unit, index, line, column, rule):
         shard, offset = divmod(unit, 21)
@@ -104,7 +110,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
     def outputs(self, rows=None):
         census = self.selected.source_census(self.census, 40)
         return [
-            self.module.encode_shard(row, self.binding, census, self.selected, extended=self.extended, receipt_dashboard=self.receipt_dashboard)
+            self.module.encode_shard(row, self.binding, census, self.selected, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29)
             for row in (rows or self.rows)
         ]
 
@@ -118,6 +124,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "selected": self.selected,
             "extended": self.extended,
             "receipt_dashboard": self.receipt_dashboard,
+            "current_v29": self.current_v29,
         }
         return self.module.merge_shards(**(args | changes))
 
@@ -340,6 +347,10 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
                     "dependencies": {"roles": deps},
                 }
             )
+        if self.current_v29:
+            for unit in units:
+                for key in ("dependency_command", "analyzer_command"):
+                    unit[key].update(pidfdObservation=True, knownDirectClose=True, descendants="UNASSESSED")
         receipt = {
             "schema": self.profile.receipt_schema,
             "head": expected["head"],
@@ -352,7 +363,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "selection": str(shard),
             "product_build": False,
             "repository_coverage": "UNASSESSED",
-            "indices": self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard),
+            "indices": self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29),
             "units": units,
             "public_finding_routes": route["routes"],
             "aggregate": {**aggregate, "textminimal_warning_headers": aggregate["reported_findings"]},
@@ -363,7 +374,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         receipt, *tail = args
         return self.module.from_verified_receipt(
             self.module.canonical(receipt), *tail, self.selected, checkpoint, extended=self.extended,
-            receipt_dashboard=self.receipt_dashboard,
+            receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29,
         )
 
     def test_exact_complete_producer_receipt_join_and_dry_merge(self):
@@ -773,3 +784,115 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         args[1]["graph"] = args[2]["graph"] = graph_hash
         with self.assertRaises(ValueError):
             self.producer_output(args)
+
+    def test_explicit_v29_all_configured_and_current_geometry(self):
+        self.fixture(False, current_v29=True)
+        args = [self.producer_fixture(shard) for shard in range(8)]
+        outputs = [self.producer_output(row) for row in args]
+        doc = self.merge(outputs, expected=args[0][1])
+        run = doc["runs"][0]
+        self.assertEqual(self.profile.roster, (166, 158, 126, 258))
+        self.assertEqual((self.profile.targets, self.profile.census_rows, self.profile.material_rows,
+                          self.profile.tu_count, self.profile.shards), (107, 542, 574, 284, 8))
+        self.assertEqual(run["automationDetails"]["id"], self.module.V29_CATEGORY + "/")
+        self.assertNotEqual(run["automationDetails"]["id"], self.module.CATEGORY + "/")
+        self.assertEqual(run["columnKind"], "unicodeCodePoints")
+        self.assertEqual(run["defaultEncoding"], "UTF-8")
+        self.assertEqual(run["newlineSequences"], ["\r\n", "\r", "\n"])
+        props = run["properties"]
+        self.assertEqual((props["configuredUnitCount"], props["distinctTranslationUnits"],
+                          props["unconfiguredPotentialTUs"], props["headersUnassessed"],
+                          props["producerFindings"], props["routedOccurrences"],
+                          props["firstPartyResults"], props["deduplicatedOccurrences"],
+                          props["outsideSelectedFirstPartyScope"]), (166, 158, 126, 258, 5, 4, 3, 1, 1))
+        self.assertEqual(props["scopeExclusions"], {"vendor_or_external": 1, "other_project": 0,
+                                                    "compiler_or_system": 0})
+        self.assertEqual(props["workflowRun"], args[0][1]["run"])
+        for prop, key in (("compilerInventorySHA256", "compiler"), ("sourceCensusSHA256", "census"),
+                          ("routeShapeSHA256", "route_shape")):
+            self.assertEqual(props[prop], args[0][1][key])
+        self.assertEqual(props["repositoryCoverage"], "UNASSESSED")
+        self.assertEqual([len(self.module.shard_indices(i, current_v29=True)) for i in range(8)], [21] * 7 + [19])
+
+    def test_v29_direct_owner_and_scope_counts_fail_closed(self):
+        self.fixture(False, current_v29=True)
+        args = self.producer_fixture(0)
+        for key in ("dependency_command", "analyzer_command"):
+            for name, value in (("pidfdObservation", False), ("knownDirectClose", False),
+                                ("descendants", "CLOSED")):
+                bad = copy.deepcopy(args)
+                bad[0]["units"][0][key][name] = value
+                with self.subTest(key=key, field=name), self.assertRaises(ValueError):
+                    self.producer_output(bad)
+                bad = copy.deepcopy(args)
+                del bad[0]["units"][0][key][name]
+                with self.subTest(key=key, absent=name), self.assertRaises(ValueError):
+                    self.producer_output(bad)
+        for field, value in (("vendor_or_external", 0), ("other_project", -1),
+                              ("compiler_or_system", True), ("foreign", 0)):
+            bad = copy.deepcopy(self.rows)
+            bad[0]["routes"][2]["scope_exclusions"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.outputs(bad)
+
+    def test_v29_complete_binding_and_historical_profiles_never_mix(self):
+        self.fixture(False, current_v29=True)
+        outputs = self.outputs()
+        for bad in (outputs[:-1], list(reversed(outputs)), outputs[:-1] + [outputs[0]], outputs[:-1] + [""]):
+            with self.assertRaises(ValueError):
+                self.merge(bad)
+        with self.assertRaises(ValueError):
+            self.merge(outputs, current_v29=False)
+        for extended, receipt in ((True, False), (False, True), (True, True)):
+            with self.assertRaises(ValueError):
+                self.module.scope(extended, receipt, True)
+        for name in ("configuredRows", "configuredDistinctTU", "configuredTargets", "notConfiguredTU", "headers"):
+            bad = copy.deepcopy(self.producer_fixture(0))
+            bad[3]["counts"][name] -= 1
+            with self.subTest(count=name), self.assertRaises(ValueError):
+                self.producer_output(bad)
+
+    def test_v29_merge_receipt_rechecks_complete_report_binding_and_counts(self):
+        self.fixture(False, current_v29=True)
+        args = [self.producer_fixture(shard) for shard in range(8)]
+        doc = self.merge([self.producer_output(row) for row in args], expected=args[0][1])
+        raw, expected = self.module.canonical(doc), args[0][1]
+        text = self.module.encode_v29_merge(raw, expected)
+        receipt = self.module.verify_v29_merge(text, raw, expected["head"], expected["run"])
+        self.assertEqual(receipt["category"], self.module.V29_CATEGORY)
+        self.assertEqual(receipt["sarif"], {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        self.assertEqual((receipt["producer"], receipt["routed"], receipt["unique"], receipt["outside"]), (5, 4, 3, 1))
+        self.assertEqual(receipt["scope_exclusions"], {"vendor_or_external": 1, "other_project": 0,
+                                                       "compiler_or_system": 0})
+        for bad in ("", text + "\n", "?" + text, "A" * (self.module.V29_MERGE_OUTPUT_LIMIT + 1)):
+            with self.assertRaises(ValueError):
+                self.module.verify_v29_merge(bad, raw, expected["head"], expected["run"])
+        for head, run in (("9" * 40, expected["run"]), (expected["head"], "99")):
+            with self.assertRaises(ValueError):
+                self.module.verify_v29_merge(text, raw, head, run)
+        with self.assertRaises(ValueError):
+            self.module.verify_v29_merge(text, raw + b" ", expected["head"], expected["run"])
+        for name, value in (("configuredUnitCount", 165), ("producerFindings", 4), ("routedOccurrences", 3),
+                            ("firstPartyResults", 2), ("outsideSelectedFirstPartyScope", 0),
+                            ("scopeExclusions", {"vendor_or_external": 0, "other_project": 0, "compiler_or_system": 0}),
+                            ("sourceCommit", "9" * 40), ("configuredScope", "REPOSITORY"), ("headersUnassessed", 0)):
+            bad = copy.deepcopy(doc)
+            bad["runs"][0]["properties"][name] = value
+            with self.subTest(field=name), self.assertRaises(ValueError):
+                self.module.encode_v29_merge(self.module.canonical(bad), expected)
+        for key, value in (("automationDetails", {"id": self.module.CATEGORY + "/"}),
+                           ("columnKind", "utf16CodeUnits"),
+                           ("newlineSequences", ["\n"])):
+            bad = copy.deepcopy(doc)
+            bad["runs"][0][key] = value
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                self.module.encode_v29_merge(self.module.canonical(bad), expected)
+        bad = copy.deepcopy(doc)
+        bad["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] = "third_party/raw.cpp"
+        with self.assertRaises(ValueError):
+            self.module.encode_v29_merge(self.module.canonical(bad), expected)
+        wrong = copy.deepcopy(receipt)
+        wrong["category"] = self.module.CATEGORY
+        with self.assertRaises(ValueError):
+            self.module.verify_v29_merge(base64.b64encode(self.module.canonical(wrong)).decode(), raw,
+                                         expected["head"], expected["run"])
