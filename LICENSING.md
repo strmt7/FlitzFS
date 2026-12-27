@@ -868,3 +868,59 @@ any material or establish commercial distribution eligibility.
 ### Standalone native CFAPI transport evidence workflow
 
 The newly authored original expression in `.github/workflows/p0-cfapi-standalone-native-transport.yml`, including the bounded original transport extraction, synthetic read/writeback/held-body controls, immutable own-commit path admission and fixed hosted source/stock/direct custody logic, is covered by the repository's [Flitz Noncommercial 1.0 terms](LICENSES/Flitz-Noncommercial-1.0.txt) only to the extent the copyright holder owns the relevant rights. This path-specific designation does not supersede any earlier grant, including the preserved AGPL text, or purport to change third-party terms. Existing original CFAPI notices and historical workflow receipts remain separately preserved. Microsoft Windows inbox CFAPI and NTFS, SDK/toolchain binaries and headers, PowerShell and managed HTTP/JSON/runtime components remain subject to their own terms; their use or observation is not a redistribution grant or a title determination. The synthetic hosted fixture is not a product mount, independent-volume, Store, package, driver-signing, commercial-runtime or distribution qualification. No owner data, external driver installation or security-policy change is included.
+
+### Maintained standalone native CFAPI transport extraction (original-only)
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these exact
+maintained source files:
+
+- `src/cfapi_standalone_transport.hpp`
+- `src/cfapi_standalone_transport.cpp`
+- `tests/test_cfapi_standalone_read.cpp`
+- `tests/test_cfapi_standalone_writeback.cpp`
+- `tests/test_cfapi_standalone_held_body.cpp`
+
+These paths preserve the exact original native transport and private synthetic
+fixture source qualified from the standalone workflow, including the measured
+byte-type correction. The designation does not change any earlier grant, title,
+third-party material, independently applicable license or legacy application
+obligation. It does not grant rights to the Windows SDK, compiler, runtime,
+Microsoft APIs or services, establish physical power-loss durability, a distinct
+mounted volume, ordinary-medium or Store eligibility, or authorize distribution,
+installation, signing, release or submission. Historical workflow evidence
+remains separately identified.
+
+### Maintained native clean-generation vault transaction (original-only)
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these exact
+maintained source files:
+
+- `src/clean_native_vault_transaction.hpp`
+- `src/clean_native_vault_transaction.cpp`
+- `tests/test_clean_native_vault_transaction.cpp`
+
+This is original same-held append-only vault transaction and bounded synthetic
+fixture source. It does not change prior grants, title, third-party terms,
+legacy recovery formats or independently applicable licenses. Separate native
+qualification of the exact vault transaction remains pending. It does not
+establish actual process restart, physical power-loss durability, a provider
+or independent mounted volume, ordinary-medium Windows, commercial rights or
+Store eligibility. Microsoft Windows, inbox CFAPI, SDK and runtime rights
+remain subject to their own terms.
+
+### Standalone Cloud Files request ledger (original-only)
+
+Under the same Flitz Noncommercial Source License 1.0, the original
+copyrightable expression that Efstratios Mitridis owns and may license in
+`src/clean_cfapi_request_ledger.hpp`, `tests/test_clean_cfapi_request_ledger.cpp`
+and the corresponding original standalone test addition in
+`tests/clean_generation/CMakeLists.txt` is designated under those terms.
+This portable bounded request/cancellation research does not change any prior
+grant or independent third-party material, establish native callback authority,
+actual restart or physical recovery, a driver, a mounted independent local
+volume, commercial distribution rights or Store eligibility. It does not
+authorize installation, signing, packaging, submission or release.

@@ -137,6 +137,9 @@ def selected_bodies(material_gate, static_raw, root):
     clean_cfapi_range = static["configuration"].get("clean_cfapi_range_additions", [])
     clean_cold_reopen = static["configuration"].get("clean_cold_reopen_additions", [])
     clean_cold_ticket = static["configuration"].get("clean_cold_ticket_additions", [])
+    clean_native_transport = static["configuration"].get("clean_native_transport_additions", [])
+    clean_native_vault = static["configuration"].get("clean_native_vault_additions", [])
+    clean_cfapi_request_ledger = static["configuration"].get("clean_cfapi_request_ledger_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -158,7 +161,12 @@ def selected_bodies(material_gate, static_raw, root):
          and clean_cold_reopen in ([], material_gate.CLEAN_COLD_REOPEN_ADDITIONS)
          and clean_cold_ticket in ([], material_gate.CLEAN_COLD_TICKET_ADDITIONS)
          and bool(clean_cold_reopen) == bool(clean_cold_ticket)
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket)
+         and clean_native_transport in ([], material_gate.CLEAN_NATIVE_TRANSPORT_ADDITIONS)
+         and clean_native_vault in ([], material_gate.CLEAN_NATIVE_VAULT_ADDITIONS)
+         and clean_cfapi_request_ledger in ([], material_gate.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS)
+         and bool(clean_native_transport) == bool(clean_native_vault) == bool(clean_cfapi_request_ledger)
+         and (not clean_native_transport or bool(clean_cold_reopen))
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger)
          and len(out) == len(static["material"]))
     return out
 

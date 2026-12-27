@@ -152,7 +152,7 @@ unchanged.
 ## Isolated original-generation backing research
 
 The separately configured [clean-generation research project](tests/clean_generation/CMakeLists.txt)
-defines six isolated newly authored CPU test executables and their original headers.
+defines seven isolated newly authored CPU test executables and their original headers.
 It does not configure or link the historical FlitzFS core or any optional
 compression supplier. It does not activate a production format or mount provider.
 
@@ -253,3 +253,49 @@ physical power-loss recovery, a driver or mount, an independent local volume,
 normal-user/retail operation, commercial title, packaging, signing, Store
 approval, submission or release authority. The historical filesystem core,
 root configuration and legacy recovery formats remain unchanged.
+
+
+### Maintained original Cloud Files transport and request controls
+
+The seventh standalone portable research test exercises the original bounded
+request ledger. Each request binds the exact external generation and connection
+epoch plus opaque transfer/request key. Partial cancellations subtract only its
+own required byte intervals, leave independently keyed overlapping requests
+unchanged, and invalidate an unsent prepared claim until its private owner
+retires. An already-submitting cancellation can race the native call; the
+model does not promise that cancelled edge bytes cannot be transferred.
+A known failed or unknown result fences the epoch without automatic retry,
+and exact already-issued owners can retire without creating stale successors.
+An externally authorized cold recovery starts a fresh request, not a replay of
+an uncertain old transfer.
+
+Direct strict C++20 and ASan/UBSan tests passed: 4,845 single and 10,791 ordered
+double interval cuts against independent byte oracles, 107 directed refusals,
+one known failure, three unknown-owner observations, five capacity fences and
+an exact 256-range maximum. The fixed synthetic limits are eight active
+requests, 64 births/tombstones, 32 intervals per request, 32,768 claims and
+4,096 changes from cancellation per epoch. This is portable state and geometry
+evidence, not a native callback, race-prevention, process-restart, provider
+throughput, driver, mount or Store qualification.
+
+The separate maintained Windows-only original native transport source
+preserves the exact hosted x64 private synthetic workflow proof: four stock
+compiler, three linker and three native fixture processes completed normally
+with bounded dual-stream EOF and process disposal. The local NTFS fixtures
+checked compressed backing read, reclaim and rehydrate, exclusive-lease
+writeback including writable-mapping dirty geometry, and five same-held
+generation bodies (22 refusals, ten identities, maximum 16 MiB).
+That historical receipt did not independently establish disposal of both
+caller-exposed process pipe-reader objects; future direct custody must prove
+those owners separately. The source does not link the legacy FlitzFS core.
+
+The separate maintained native vault transaction source is still pending its
+own hosted native qualification. It composes externally expected generation
+and commit anchors with the original same-held file/flush/read source
+primitives; it does not treat the portable ticket or prior-body fixture as
+native vault, restart or physical power-loss evidence. Native tests are not
+enabled by the portable research CMake project or the default repository
+product build. The historical filesystem core, prior grants and existing
+formats remain separately preserved. An independent mounted local volume,
+ordinary-medium Windows, commercial rights, packaging, signing and Microsoft
+Store eligibility remain separate unqualified gates.

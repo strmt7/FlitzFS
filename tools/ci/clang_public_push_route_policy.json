@@ -6497,7 +6497,22 @@
       "MATERIAL"
     ],
     [
+      "src/cfapi_standalone_transport.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/cfapi_standalone_transport.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_range_plan.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_cfapi_request_ledger.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -6523,6 +6538,16 @@
     ],
     [
       "src/clean_logical_digest.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_vault_transaction.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_vault_transaction.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -8282,7 +8307,27 @@
       "MATERIAL"
     ],
     [
+      "tests/test_cfapi_standalone_held_body.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_cfapi_standalone_read.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_cfapi_standalone_writeback.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_clean_cfapi_range_plan.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cfapi_request_ledger.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -8303,6 +8348,11 @@
     ],
     [
       "tests/test_clean_generation_recovery.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_native_vault_transaction.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10453,15 +10503,19 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "9a1aab87a5935c07b80b8baf730790829a8b41350b1c4ae0a893464ba8c856b6",
-    "current_shape_sha256": "f232c4da92d1da5a63412b11d9712be1f1fddb6a79905644cb2d999df2d08de0",
+    "before_shape_sha256": "f232c4da92d1da5a63412b11d9712be1f1fddb6a79905644cb2d999df2d08de0",
+    "current_shape_sha256": "ca17149781d1fd61199fe62dc24320bef3abe81986296aa977956acb5494817d",
     "added": [
-      ".github/workflows/p0-cfapi-standalone-native-transport.yml",
-      "src/clean_cold_reopen.hpp",
-      "src/clean_cold_ticket.hpp",
-      "src/clean_logical_digest.hpp",
-      "tests/test_clean_cold_reopen.cpp",
-      "tests/test_clean_cold_ticket.cpp"
+      "src/cfapi_standalone_transport.cpp",
+      "src/cfapi_standalone_transport.hpp",
+      "src/clean_cfapi_request_ledger.hpp",
+      "src/clean_native_vault_transaction.cpp",
+      "src/clean_native_vault_transaction.hpp",
+      "tests/test_cfapi_standalone_held_body.cpp",
+      "tests/test_cfapi_standalone_read.cpp",
+      "tests/test_cfapi_standalone_writeback.cpp",
+      "tests/test_clean_cfapi_request_ledger.cpp",
+      "tests/test_clean_native_vault_transaction.cpp"
     ],
     "removed": [],
     "mode_changes": []

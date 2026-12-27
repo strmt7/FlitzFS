@@ -18,10 +18,13 @@ add_executable(flitzfs_clean_cold_reopen_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cold_reopen.cpp")
 add_executable(flitzfs_clean_cold_ticket_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cold_ticket.cpp")
+add_executable(flitzfs_clean_cfapi_request_ledger_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cfapi_request_ledger.cpp")
 
 foreach(target IN ITEMS flitzfs_framed_prefix_block_research_tests flitzfs_clean_generation_tests
     flitzfs_clean_generation_recovery_tests flitzfs_clean_cfapi_range_plan_tests
-    flitzfs_clean_cold_reopen_tests flitzfs_clean_cold_ticket_tests)
+    flitzfs_clean_cold_reopen_tests flitzfs_clean_cold_ticket_tests
+    flitzfs_clean_cfapi_request_ledger_tests)
   target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
   target_compile_features("${target}" PRIVATE cxx_std_20)
   set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
@@ -41,7 +44,9 @@ add_test(NAME bounded_clean_generation_recovery_research COMMAND flitzfs_clean_g
 add_test(NAME bounded_clean_cfapi_range_research COMMAND flitzfs_clean_cfapi_range_plan_tests)
 add_test(NAME bounded_clean_cold_reopen_research COMMAND flitzfs_clean_cold_reopen_tests)
 add_test(NAME bounded_clean_cold_ticket_research COMMAND flitzfs_clean_cold_ticket_tests)
+add_test(NAME bounded_clean_cfapi_request_ledger_research COMMAND flitzfs_clean_cfapi_request_ledger_tests)
 set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generation_research
   bounded_clean_generation_recovery_research bounded_clean_cfapi_range_research
-  bounded_clean_cold_reopen_research bounded_clean_cold_ticket_research PROPERTIES
+  bounded_clean_cold_reopen_research bounded_clean_cold_ticket_research
+  bounded_clean_cfapi_request_ledger_research PROPERTIES
   TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
