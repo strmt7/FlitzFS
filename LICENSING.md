@@ -980,3 +980,22 @@ partial, refused and unknown sink outcomes. They do not establish native
 callback authority, a Windows operation, a mounted independent local volume,
 driver, physical durability, commercial title, packaging, Store eligibility
 or permission to access owner data, sign, install, submit or release.
+
+### Maintained persistent external vault authority (original-only)
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these
+exact maintained source files:
+
+- `src/clean_persistent_vault_authority.hpp`
+- `tests/test_clean_persistent_vault_authority.cpp`
+
+The same conditional scope applies to the corresponding original standalone
+research target addition in `tests/clean_generation/CMakeLists.txt`. These
+source roles implement a bounded portable authority record and explicit
+integrity-only read selection. The designation does not change any earlier
+grant, title, third-party material, independently applicable license or
+legacy application obligation. It does not establish authentication, native
+custody, mounted-volume, physical-durability, packaging, signing, Store,
+commercial-distribution or release authority.

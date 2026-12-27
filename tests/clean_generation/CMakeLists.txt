@@ -22,11 +22,14 @@ add_executable(flitzfs_clean_cfapi_request_ledger_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cfapi_request_ledger.cpp")
 add_executable(flitzfs_clean_cfapi_emit_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cfapi_emit.cpp")
+add_executable(flitzfs_clean_persistent_vault_authority_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_persistent_vault_authority.cpp")
 
 foreach(target IN ITEMS flitzfs_framed_prefix_block_research_tests flitzfs_clean_generation_tests
     flitzfs_clean_generation_recovery_tests flitzfs_clean_cfapi_range_plan_tests
     flitzfs_clean_cold_reopen_tests flitzfs_clean_cold_ticket_tests
-    flitzfs_clean_cfapi_request_ledger_tests flitzfs_clean_cfapi_emit_tests)
+    flitzfs_clean_cfapi_request_ledger_tests flitzfs_clean_cfapi_emit_tests
+    flitzfs_clean_persistent_vault_authority_tests)
   target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
   target_compile_features("${target}" PRIVATE cxx_std_20)
   set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
@@ -48,8 +51,10 @@ add_test(NAME bounded_clean_cold_reopen_research COMMAND flitzfs_clean_cold_reop
 add_test(NAME bounded_clean_cold_ticket_research COMMAND flitzfs_clean_cold_ticket_tests)
 add_test(NAME bounded_clean_cfapi_request_ledger_research COMMAND flitzfs_clean_cfapi_request_ledger_tests)
 add_test(NAME bounded_clean_cfapi_emit_research COMMAND flitzfs_clean_cfapi_emit_tests)
+add_test(NAME bounded_clean_persistent_vault_authority_research COMMAND flitzfs_clean_persistent_vault_authority_tests)
 set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generation_research
   bounded_clean_generation_recovery_research bounded_clean_cfapi_range_research
   bounded_clean_cold_reopen_research bounded_clean_cold_ticket_research
-  bounded_clean_cfapi_request_ledger_research bounded_clean_cfapi_emit_research PROPERTIES
+  bounded_clean_cfapi_request_ledger_research bounded_clean_cfapi_emit_research
+  bounded_clean_persistent_vault_authority_research PROPERTIES
   TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)

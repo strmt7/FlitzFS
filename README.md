@@ -289,16 +289,19 @@ That historical receipt did not independently establish disposal of both
 caller-exposed process pipe-reader objects; future direct custody must prove
 those owners separately. The source does not link the legacy FlitzFS core.
 
-The separate maintained native vault transaction source is still pending its
-own hosted native qualification. It composes externally expected generation
-and commit anchors with the original same-held file/flush/read source
-primitives; it does not treat the portable ticket or prior-body fixture as
-native vault, restart or physical power-loss evidence. Native tests are not
-enabled by the portable research CMake project or the default repository
-product build. The historical filesystem core, prior grants and existing
-formats remain separately preserved. An independent mounted local volume,
-ordinary-medium Windows, commercial rights, packaging, signing and Microsoft
-Store eligibility remain separate unqualified gates.
+The separate maintained native vault transaction passed an exact disposable
+high-integrity hosted Windows qualification: three compiled source roles,
+one linked image and one native fixture all retired with known direct process
+and caller-reader closure. The two private NTFS vaults qualified 12 new file
+roles with file flush/close and independent cold reads, eight sharing denials,
+four prior selections, one next selection and one deliberate hold, and
+946,211 exact logical bytes over seven comparisons. This was not a provider
+connection, process restart, physical power-loss or mounted-volume test.
+Native tests are not enabled by the portable research CMake project or the
+default repository product build. The historical filesystem core, prior
+grants and existing formats remain separately preserved. An independent
+mounted local volume, ordinary-medium Windows, commercial rights, packaging,
+signing and Microsoft Store eligibility remain separate unqualified gates.
 
 ### Isolated immutable Reader-to-range emit control
 
@@ -320,3 +323,25 @@ geometry and memory-ownership evidence only. It does not qualify actual
 Windows callbacks, CFAPI transport retirement, durability, a mounted volume,
 ordinary-medium operation, commercial rights, packaging or Microsoft Store
 eligibility. There is no default product or legacy-core link.
+
+### Isolated persistent external vault authority
+
+The ninth standalone portable research test validates immutable 432-byte
+authority records for up to 64 generations of one bounded logical object.
+An independently retained exact current anchor is distinct from an explicitly
+reviewed, integrity-only recovery selection. Both require the exact closed
+record chain, root and file identity observations, metadata-only unselected
+data roles and full independently verified selected payload, manifest and
+commit. Integrity-only selection exposes bounded read access but cannot hand
+off a current Reader. No automatic latest-generation inference, prior
+fallback, repair, deletion, overwrite or write permission is provided.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact isolated source:
+three full record and generation KATs, 21 synthetic selections, 47 selection
+refusals, 25 record refusals and five maximum-history controls. A bounded
+uncommitted next-prefix orphan may remain untouched only during explicit
+read-only recovery; the current relation refuses it. This is portable
+integrity, geometry and memory-ownership evidence only. Native user-selected
+path/ACL/identity custody, process restart, physical durability, actual
+uninstall/reinstall, a distinct mounted volume, ordinary-medium and Store
+eligibility remain separately unqualified. No owner data was used.
