@@ -6512,6 +6512,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cfapi_emit.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_range_plan.hpp",
       "100644",
       "MATERIAL"
@@ -8328,6 +8333,11 @@
     ],
     [
       "tests/test_cfapi_standalone_writeback.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cfapi_emit.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10543,13 +10553,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "b07e93f440d0331f851d1e17a955e1ec68519a79a6e449c3fc14be4361e79cdc",
-    "current_shape_sha256": "2cec424bc57bfa3771cee3d660ee0e0f7b52292df8c29a0a580037baffbf7bcb",
+    "before_shape_sha256": "2cec424bc57bfa3771cee3d660ee0e0f7b52292df8c29a0a580037baffbf7bcb",
+    "current_shape_sha256": "87e49675bd9eb880206977424f2d8b09f9e931403572f11b6a82d2f978532544",
     "added": [
-      "tools/ci/flitz_retail_artifact_evidence.py",
-      "tools/ci/flitz_retail_source_map.py",
-      "tools/ci/test_flitz_retail_artifact_evidence.py",
-      "tools/ci/test_flitz_retail_source_map.py"
+      "src/clean_cfapi_emit.hpp",
+      "tests/test_clean_cfapi_emit.cpp"
     ],
     "removed": [],
     "mode_changes": []

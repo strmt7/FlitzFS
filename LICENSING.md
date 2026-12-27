@@ -965,3 +965,18 @@ The newly authored original continuation extensions and synthetic tests in `tool
 ### Shared retail source-evidence boundary and component-notice controls
 
 The newly authored original adaptations and controls in `tools/ci/flitz_license_provenance.py`, `tools/ci/test_flitz_license_provenance.py`, `tools/ci/flitz_retail_source_map.py`, `tools/ci/test_flitz_retail_source_map.py`, `tools/ci/flitz_retail_artifact_evidence.py`, and `tools/ci/test_flitz_retail_artifact_evidence.py` remain subject to the applicable owner-original source terms only to the extent those rights are held. These controls distinguish the exact earlier and mixed source-grant layouts, retain applicable historical grants, and require the separately reviewed LZ4 and Zstandard component-notice roles where applicable. The vendor notice text and vendor rights are not owner-original expressions. No ownership, commercial right, fee clearance, customer licence, source or binary distribution, tool invocation, activation or release authority follows from this evidence.
+
+### Bounded original compressed-generation transfer adapter
+
+The original source in `src/clean_cfapi_emit.hpp` and
+`tests/test_clean_cfapi_emit.cpp`, and the corresponding standalone test-only
+target in `tests/clean_generation/CMakeLists.txt`, is designated under the
+applicable Flitz owner-original noncommercial source terms only to the extent
+the applicable rights holder controls that original expression. This does
+not change any earlier grant, third-party terms or separate customer or
+binary rights. These portable synthetic controls bind an immutable verified
+generation to bounded range preparation and explicitly distinguish full,
+partial, refused and unknown sink outcomes. They do not establish native
+callback authority, a Windows operation, a mounted independent local volume,
+driver, physical durability, commercial title, packaging, Store eligibility
+or permission to access owner data, sign, install, submit or release.

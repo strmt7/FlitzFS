@@ -299,3 +299,24 @@ product build. The historical filesystem core, prior grants and existing
 formats remain separately preserved. An independent mounted local volume,
 ordinary-medium Windows, commercial rights, packaging, signing and Microsoft
 Store eligibility remain separate unqualified gates.
+
+### Isolated immutable Reader-to-range emit control
+
+The eighth standalone portable research test binds an already verified
+immutable compressed Reader to an independently expected generation and
+logical extent, then emits only the exact bounded aligned transfer ranges.
+Each range is fully decoded and checked before one sink call. A known
+accepted prefix is counted without rollback; a known refusal stops, and
+an ambiguous or throwing sink retains the exact owning pending payload and
+range without crediting its bytes or attempting a successor. Session lifetime
+and native retirement remain separate caller responsibilities.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact isolated
+source: five successful synthetic requests, nine ranges and 286,735 accepted
+bytes, four bind refusals, five authority refusals, seven request refusals,
+two known sink refusals, four unknown sink results, 23 repeat refusals and
+one independent owning unknown-payload handoff. This is portable source,
+geometry and memory-ownership evidence only. It does not qualify actual
+Windows callbacks, CFAPI transport retirement, durability, a mounted volume,
+ordinary-medium operation, commercial rights, packaging or Microsoft Store
+eligibility. There is no default product or legacy-core link.
