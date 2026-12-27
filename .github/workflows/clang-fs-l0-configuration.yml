@@ -201,7 +201,7 @@ jobs:
               "tools/ci/clang_fs_l0_material.py": (48701, "93ea22a9437117eb3fd9c19f9663cc48c046b29a489898e7a1ab72f32aa8ba65", "07a27a1638c4180a6efc78b7d439de53206ed2b4"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (83027, "0d436dd526ea7cd7e956a830649900e71784656c1a68c3309497374188058542", "d8b5abd1d87620262403b426921ec5eb59dc495e"),
               "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
-              "LICENSING.md": (72635, "836dfe3c8f18590505a49a71ad60a73657e54666a86a193eb3cd603885ed3365", "49d3daa2595f62b12bd10d94f7be095682c19566"),
+              "LICENSING.md": (76930, "9aedcc38c671e31f8f60e6547c11ff5ea2cf3484e71ec687ec97bbd81857288d", "157c3c94a3240477bd1cc63fc12791a37ec4ce80"),
           }
 
           def stamp(v):
