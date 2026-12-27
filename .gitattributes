@@ -6,3 +6,6 @@ include/flitz/research/aead_envelope_preflight.hpp text eol=lf
 tests/aead_envelope_preflight_tests.cpp text eol=lf
 tests/aead/CMakeLists.txt text eol=lf
 tests/aead/README.md text eol=lf
+
+# Original fixed common mandatory source style qualification workflow.
+.github/workflows/flitz-mandatory-development-tool-style-qualification.yml text eol=lf

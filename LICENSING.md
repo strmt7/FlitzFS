@@ -1134,3 +1134,19 @@ until maintained source enrollment; this notice does not establish
 authentication, owner-data permission, physical durability, an independent
 mounted volume, commercial clearance, Store eligibility, installation,
 signing, distribution, release or submission authority.
+
+## Dedicated common mandatory development-tool source style qualification
+
+Only the newly authored, copyrightable original expression owned by Efstratios
+Mitridis in the dedicated fixed common mandatory development-tool source style
+qualification workflow, including its original event binding and source
+transport arrangement, is designated under the existing owner-original Flitz
+noncommercial terms, to the extent the project owner holds the applicable rights.
+Existing historical grants and prior actor provenance, third-party Ruff source,
+release artifact, signature and license terms, and stock runtime rights remain
+unchanged. This is a separate development-only qualification of two exact
+original Python source roles, not an actual mandatory development-tool runtime
+or commercial-rights clearance. Any exact tool acquisition and use requires its
+separately qualified source, artifact and rights receipt; no user-system
+installation, paid API, product embedding or redistribution is authorized by
+this workflow, and no existing scanner or Store gate is changed or removed.
