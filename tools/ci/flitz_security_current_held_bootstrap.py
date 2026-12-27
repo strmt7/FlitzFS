@@ -378,7 +378,7 @@ def boundary(mode):
         and sys.flags.optimize == 0
     )
     need(sys.path == STOCK_PATH and os.getuid() == os.geteuid() > 0 and os.getgid() == os.getegid() > 0)
-    need(sys.argv == ["-", mode] and mode in ("stock-only", "current-only", "shadow-only"))
+    need(sys.argv == ["-", mode] and mode in ("stock-only", "current-only", "shadow-only", "enrollment-only"))
     expected = set(BASE_ENV) if mode == "stock-only" else set(BASE_ENV) | set(FIELD_NAMES) | set(OUTER_ENV)
     need(set(os.environ) == expected and all(os.environ[k] == v for k, v in BASE_ENV.items()))
     if mode != "stock-only":
@@ -460,7 +460,7 @@ def stock_snapshot(mode, deadline):
         if path.suffix == ".zip" and os.path.lexists(path):
             paths.add(path)
     for name, module in tuple(sys.modules.items()):
-        if name in MODULES or (mode == "shadow-only" and name == M3_PROFILE_MODULE):
+        if name in MODULES or (mode in ("shadow-only", "enrollment-only") and name == M3_PROFILE_MODULE):
             continue
         spec = getattr(module, "__spec__", None)
         origin = getattr(spec, "origin", None)
@@ -1346,12 +1346,1058 @@ def current_shadow_projection(current, coverage, shadow, result, snapshot, verif
     }
 
 
+# Exact immutable observed C1 ancestor chain, no runtime authority from constants.
+C1_HOST_BEFORE = "f6a0c24316e873dfcd1f5e79eeeecf982f99a2d0"
+C1_OLD_HEAD = "e5c0ca6050f2d8f543475e9df2c95fce60f75fe5"
+C1_ENROLL_HEAD = "3862558946392e2616d068138a4fe92d5d882648"
+C1_OLD_PARENT = "89e10bf04f9f86884423be0abb34a20744e54aef"
+C1_PRIOR_PACKET_PIN = (1308675, "d14b03ea8ddc81ee01ccde61428c04f3861703b14c4604bef8135f2769876eba")
+C1_PRIOR_REQUEST_PIN = (902, "e6ee44f5499f5c2174111d14a11106bee66c6c14b96a61f990e696f5d3b73ecd")
+C1_PRIOR_OBJECTS = (
+    (
+        "commit:e5c0ca6050f2d8f543475e9df2c95fce60f75fe5",
+        "commit",
+        "e5c0ca6050f2d8f543475e9df2c95fce60f75fe5",
+        330,
+        "270d70cdb64839554503e9fdb3345ee22f91e41ed0f7bfdf2c32ab08917f52ed",
+        "14273644c7fda998a7b5cf0623498b150fab7999872407d68c2c5a51c6d0ba70",
+    ),
+    (
+        "commit:3862558946392e2616d068138a4fe92d5d882648",
+        "commit",
+        "3862558946392e2616d068138a4fe92d5d882648",
+        336,
+        "e0262b9c6cae042794ea5fc931092feabf59fe18432e7edecce06451879567cf",
+        "beffe493c783f258a9ab99d9c2a09ceb12535c9ba29f45a8e5d87c2b3b0c4d4c",
+    ),
+    (
+        "commit:42e70ff74694fcc530838b86f575f438b78be4e4",
+        "commit",
+        "42e70ff74694fcc530838b86f575f438b78be4e4",
+        332,
+        "28c725bfd7e585da2074c99f44d6ae9e2977410cbca08fbda79334958d30be99",
+        "67bcc2b547c6a6c46b7f89c4956c16ad30458e91674519a4a7b361c2b86ee36c",
+    ),
+    (
+        "commit:989301d4aa4feb37f3e0e334ca05abf165f2ce06",
+        "commit",
+        "989301d4aa4feb37f3e0e334ca05abf165f2ce06",
+        327,
+        "664cb8591339947a1a907657908e184bff2fd4fdc5ad0627aa89cf1b893f01c3",
+        "1bb6d613b2d91ba3577e3677a3ae5dfa401d5da2ea1ca959c4ce32a569573ea7",
+    ),
+    (
+        "commit:224d4e1c557cb68c866013e25782c175d3413292",
+        "commit",
+        "224d4e1c557cb68c866013e25782c175d3413292",
+        320,
+        "eb0c8e68ce9dd2de0da2d28ca457e7c492da1e445638298ba622c5822fcc7c73",
+        "b6f5cdfc55fca9c502c200dd8e45f2f6b16232c3b699517e4f5f84240aee5077",
+    ),
+    (
+        "commit:f6a0c24316e873dfcd1f5e79eeeecf982f99a2d0",
+        "commit",
+        "f6a0c24316e873dfcd1f5e79eeeecf982f99a2d0",
+        322,
+        "dd749c9db30ec13f5cc710619a287ba1693443025ed404d716b90453a4bda824",
+        "7c8b9ab555c8f1b3f0d6a97aa88d8cd1465f88f482935574fe6f2edb3d875819",
+    ),
+    (
+        ".github/workflows/clang-fs-l0-configuration.yml",
+        "blob",
+        "076fdc755869fe0d80084be663d1368819beca0e",
+        99673,
+        "b3ea9e0cf52d1b1acd273db16a8dfb10d4fcab2887d718b5ae70c3445291feb2",
+        "2a4c46fac44863aaf4869e05f5f10369c4ac26501986adf1883614e442da8a35",
+    ),
+    (
+        ".github/workflows/clang-known-calibration.yml",
+        "blob",
+        "54333966353d7b03d1d78ab2d9fcf704ea8e5e62",
+        4771,
+        "f5fbf793dafa75886a02184af52dc4338ae5ac5747bcc7867679001350a96844",
+        "f0b8acc7be454dd73dab164710f7bbb9c859ffae2ee2a1bc9fa930e11c891584",
+    ),
+    (
+        "LICENSING.md",
+        "blob",
+        "a54c00fcd85a0ff61b0f9a83c4d719d6fe3e1e02",
+        66146,
+        "ed3ad21166595d6075587c7112710ed48f3334ce004dc73c6aa0508ee3f5beb7",
+        "c8a1152e5214dbf706ee4c4be6657bf5a365937250aaafbb84b0cd33d2a2687a",
+    ),
+    (
+        "tools/ci/clang_fs_l0_analyzer.py",
+        "blob",
+        "38772dfa7be4332c51847d45a0405bace6087c47",
+        69696,
+        "2901438a41c2ddf28becef0eb2c1eda4b1dc6721d0de7dd52758b140112b17f0",
+        "83eadeec3ce1a1fb64b27c57b51f36c6c612af1cec967bfd5cb6b991cfb0df03",
+    ),
+    (
+        "tools/ci/clang_fs_l0_configure.py",
+        "blob",
+        "f4fb789b0dd202bdb116c54a0bd6da3ad6763fd5",
+        37007,
+        "ca5596aa27663a3a0ed257d1b732a24456bbef620cc0c8c819ae96745fa6872c",
+        "2ca8ad049e89bba0d33518c46e27ae0ceeb44bf3f04c4dd5eed13fa90647d0a2",
+    ),
+    (
+        "tools/ci/clang_known_calibration.py",
+        "blob",
+        "f8d928526d1a83d2b7be4efdd713504d048ca1bc",
+        41810,
+        "ae0c8ab2b4859c5908bc920c0ae50f1a3f31a83d0bd0354d21cfd49ba284e23f",
+        "0000f066d96d53a80380032889102e3402278d2461b7860cbd0517ade14b4558",
+    ),
+    (
+        "tools/ci/clang_public_push_route_policy.json",
+        "blob",
+        "dd3be6561fcfd62d655382ed2b7c6ae6472ba8d1",
+        217155,
+        "5642bb7178f694d598fbf43ad3c0622e5062ae9d7a4044217374e77b9a0c3b56",
+        "5375fe84b77e4d156d5357625db9a823e6cbe596244162fbf938ffd50bfeef6e",
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.py",
+        "blob",
+        "e7e0d702c6dfdb302402ce615a5b3e3278234c2a",
+        38414,
+        "9b9acd940aa92f1d291c3ea1a485e326a6f7e8c3794abe1b3f1a880da53fa395",
+        "81edbc1f4e913edb6d70f877328156fe7f69eb403c76dd9e87defcb848ab1738",
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_analyzer.py",
+        "blob",
+        "d5126e98960ca47f1d6f38788cf537385ec5abf7",
+        36719,
+        "89dccc87869b91960256e3e5c97ffdf2b315616c753e7618785defb02169b279",
+        "ed7dfc6e3079acf1e03697a560297abb57548cfb6f2d6329f256051520e92cfc",
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_profile.py",
+        "blob",
+        "47a114df2e47196c2babb05df4e7cf2c2104147f",
+        129599,
+        "9cf5557aecf1eecf71f66d6532831a49c60074cd535bb8c391d861be60d390b8",
+        "ffa679707342832236b566e30963575fc9b32eb451a5c036aa2b29480f489c8d",
+    ),
+    (
+        "tools/ci/test_clang_known_calibration.py",
+        "blob",
+        "497805a1b527bb10d9a383f95a3c297c1a077636",
+        16210,
+        "8f1cd598abd2c9b5429bd068f6d9e4a95b981bd6895dbf9223734a9593c3d520",
+        "06715dbf0746722e76d6a97e072213a0e718e4db72391ed327a95407593c529e",
+    ),
+    (
+        "tools/ci/test_clang_public_push_route.py",
+        "blob",
+        "6e92b553ccd0a5cc844eaeee20dbb486412a9a6e",
+        129103,
+        "c50e0c39bb07fea1974a1460e01ebc80a97974f1041dbad914612f32fc95bea5",
+        "e6586713e14843c712f2fb4335b503d3e45d751b603ca08ec3f65bf23bf4ec54",
+    ),
+    (
+        "tools/ci/test_flitz_source_policy_v2.py",
+        "blob",
+        "82caf51aed8e9c73ff89f6ced1f0d737084e2732",
+        40597,
+        "9d1db33b9d9d622267fb8faa9247603feb97a702a90fb8830e5f9d24e8cd9b63",
+        "ce791308f8f916fe62c7b4c5c24bc5694edd17b9a8b9e374a9e1ce746fa94b3f",
+    ),
+    (
+        ".github/workflows/flitz-security-coverage-receipt.yml",
+        "blob",
+        "0d448bbf427e3ebb10b3795a4d5ce39c2fda4a27",
+        95794,
+        "9116997b02c0c01ea0956b56691bf39ff8735ce0cef59fb0ac16511c396b67f7",
+        "d73ad8db0b3e51d0af66de1acc1aedbc4f06820a7553e4a16b6be9d26be33466",
+    ),
+    (
+        "tools/ci/flitz_security_current_held_bootstrap.py",
+        "blob",
+        "6f1523392059e8a0c7c3d2bff412d9bd22b9516e",
+        57957,
+        "a66911254a8d80a3edf3e4f281e140a96e815ff701aad8d7241f0044e7afd4ff",
+        "907b646442842bb46406d4a4fe1034c35dc2cb92a5374ae2eb1d0dfd92a5be39",
+    ),
+    (
+        ".github/workflows/p0-cfapi-local-compressed-read.yml",
+        "blob",
+        "a82b1c0f7efd14d69a1c6307686a6fd21e31d462",
+        224888,
+        "d4af4783d5a136cafdd495d0973e41ef096803d2c9c1f9c37902586aa9b70dfc",
+        "c50de6e69510c339ea7cc893a5120abb6f122d0a0a258ec9cd96dc14732e03c9",
+    ),
+)
+C1_ACTUAL_RELATIONS = (
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"9e6a9c1a7ae5964699d93e4978e3a642d090d74f0b1fd8abc79e09309fdc01b0","declaredDistinctObjects":54,"head":"e5c0ca6050f2d8f543475e9df2c95fce60f75fe5","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47490719,"privateLeaves":37,"receiptSHA256":"cda586ed2977ff5e1c6ccfbcec1f7cfa8d1abbb23838980469391c00711aa73c","repository":"strmt7/FlitzFS","run":"52054844183","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"286aca141295f2b81682ab82af721170e555626a","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"67fdef53d182cdeacc3323f24fc0fa6c270e07930456c83d493d9a73532a01d0","declaredDistinctObjects":54,"head":"3862558946392e2616d068138a4fe92d5d882648","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47586659,"privateLeaves":37,"receiptSHA256":"fa8b16b448061cfafddde1dcca94978c31c54073f05b8b7355321685b62c1afc","repository":"strmt7/FlitzFS","run":"52056884777","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"abae1620b4926a0579df01cdfa490bbbbc5d85bb","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"6f4eeb9d120f0da086012fa78517749743fd3f3ce8b59f826a88912aabdb1fa5","declaredDistinctObjects":54,"head":"42e70ff74694fcc530838b86f575f438b78be4e4","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47803584,"privateLeaves":37,"receiptSHA256":"3326f79a044b5b4b5b188aad4026622b5db7db2e3ac386160837e7be6c0f28f5","repository":"strmt7/FlitzFS","run":"52057697994","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"ddfc65fe8c91f0df77d9aa15f32cca5871aa59df","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"695f06a5d8df31520d6918d503a03a5a0dc6f44a6aa0a65d82d23400ec70cece","declaredDistinctObjects":54,"head":"989301d4aa4feb37f3e0e334ca05abf165f2ce06","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47809062,"privateLeaves":37,"receiptSHA256":"1958cb52b759f6e228c5226a8999a54663b027ff1a4a641dcf0d37cc9fc09d31","repository":"strmt7/FlitzFS","run":"52058806471","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"3e4ac3e9adaf7d7efc48e67c143ef15417cea7a8","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"6d7a8227949b541ef45043ba34f777394ef40031c865f3b678d328c74d0ca2c6","declaredDistinctObjects":54,"head":"224d4e1c557cb68c866013e25782c175d3413292","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47811542,"privateLeaves":37,"receiptSHA256":"634428944ed611058ddd9d7c8c375f75afd5b59ced230198c891f6b526474688","repository":"strmt7/FlitzFS","run":"52059283432","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"d5697b554e3dab913f90911bd0db2b36ba501741","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+    '{"actualCoverage":"UNASSESSED","attempt":1,"censusSHA256":"b13a6dfb68799a50d478b7c6532c413509000204773c34085d31f2cacdfba91b","declaredDistinctObjects":54,"head":"f6a0c24316e873dfcd1f5e79eeeecf982f99a2d0","invocationAuthorized":false,"newSkipAuthorized":false,"objectFormat":"sha1","physicalAuthority":"EXTERNAL_PRECONDITION","privateBytes":47814593,"privateLeaves":37,"receiptSHA256":"19d97283c517830ee9dba70e468ae84ec67a8ce1ad4d4141dd35db9e76d4ddcf","repository":"strmt7/FlitzFS","run":"52060430356","scannerExecution":false,"schema":"flitz-native-current-held-snapshot/1","sourceAuthority":"EXTERNAL_PRECONDITION","sourceBytes":348730,"sourceLeaves":10,"state":"HELD_SNAPSHOT_RELATION","tree":"84d2e24ced778e2833191e2be5c04ed284f881a4","uploadAuthorized":false}\n'.encode(
+        "ascii"
+    ),
+)
+C1_ACTUAL_RELATION_SHA = (
+    "1a9ccb540cc99e57e946e1a528a5edd7c726b3129fb7e22aa680d9a3965a56ae",
+    "7d4c242421eac2f019b01d2c4258feb9c14762c886fc0138fb18d42406ffac2d",
+    "f84741b0d1f1ead39d8dd5a74fe908e3d350130535e7ca33b2c7c25bdb31ca1b",
+    "b901d4c1855ab36f0be49a72170e93259a0900617be327df033da6f57ef90b5e",
+    "d11c4339501f1d9c0780fd3606df037390997a74a6393c1cb5f4a3fbe4966c44",
+    "b4cd741fff395437172207f5a52fc6184a26d3bbca7ece2c8765425a99ad5275",
+)
+C1_CHAIN = (
+    "e5c0ca6050f2d8f543475e9df2c95fce60f75fe5",
+    "3862558946392e2616d068138a4fe92d5d882648",
+    "42e70ff74694fcc530838b86f575f438b78be4e4",
+    "989301d4aa4feb37f3e0e334ca05abf165f2ce06",
+    "224d4e1c557cb68c866013e25782c175d3413292",
+    "f6a0c24316e873dfcd1f5e79eeeecf982f99a2d0",
+)
+C1_HOST_PRIOR = {
+    ".github/workflows/flitz-security-coverage-receipt.yml": (
+        95794,
+        "9116997b02c0c01ea0956b56691bf39ff8735ce0cef59fb0ac16511c396b67f7",
+        "0d448bbf427e3ebb10b3795a4d5ce39c2fda4a27",
+    ),
+    "tools/ci/flitz_security_current_held_bootstrap.py": (
+        57957,
+        "a66911254a8d80a3edf3e4f281e140a96e815ff701aad8d7241f0044e7afd4ff",
+        "6f1523392059e8a0c7c3d2bff412d9bd22b9516e",
+    ),
+}
+C1_INTERIM = (
+    ".github/workflows/p0-cfapi-local-compressed-read.yml",
+    (
+        (
+            224888,
+            "d4af4783d5a136cafdd495d0973e41ef096803d2c9c1f9c37902586aa9b70dfc",
+            "a82b1c0f7efd14d69a1c6307686a6fd21e31d462",
+        ),
+        (
+            441817,
+            "0503d27dbb6543ac9523b3f0dbfee2e910dc6fa256fab69e611b530c543ad793",
+            "5c53af16d384405804b606b0eac6b752826c5c70",
+        ),
+        (
+            447251,
+            "1aa42a7f32dd548262674b81f2830de0e542cf22daf840c9fa5d705a2800805b",
+            "74b773edf00826148f6ffa9440b842f16f458eed",
+        ),
+        (
+            449738,
+            "fb003323fe2eb03e280a7f64af28000140884598f22f9a2854adf86c72b8e080",
+            "5e6991d63ee85ddd4419e2e28d4361d1a9c9fb6f",
+        ),
+        (
+            452836,
+            "f1fec5a09f0a55d753947b24ddead14b03d28eb189af4274d174329551743fe7",
+            "daaf3f31b7cd8c3a316e537ac6c5abbbbae61200",
+        ),
+    ),
+)
+C1_DELTA = (
+    (
+        ".github/workflows/clang-fs-l0-configuration.yml",
+        "100644",
+        (
+            99673,
+            "b3ea9e0cf52d1b1acd273db16a8dfb10d4fcab2887d718b5ae70c3445291feb2",
+            "076fdc755869fe0d80084be663d1368819beca0e",
+        ),
+        (
+            99673,
+            "ae1882d4a773e1cbd908ea07d1e1e64567e29b086f8003703427dadd8a3b26bd",
+            "a82d256f2b3124fcd0d6979eaed2ef267e1fa40b",
+        ),
+    ),
+    (
+        ".github/workflows/clang-known-calibration.yml",
+        "100644",
+        (
+            4771,
+            "f5fbf793dafa75886a02184af52dc4338ae5ac5747bcc7867679001350a96844",
+            "54333966353d7b03d1d78ab2d9fcf704ea8e5e62",
+        ),
+        (
+            4771,
+            "10b0db2f557aa1ae8de2db99cb4c154c1d4e1bdee8ec905d539390dbe0c41372",
+            "05803cfad5141659be936358a3c49100fa4b2679",
+        ),
+    ),
+    (
+        "LICENSING.md",
+        "100644",
+        (
+            66146,
+            "ed3ad21166595d6075587c7112710ed48f3334ce004dc73c6aa0508ee3f5beb7",
+            "a54c00fcd85a0ff61b0f9a83c4d719d6fe3e1e02",
+        ),
+        (
+            66602,
+            "4c5997c99e8f5d5bc665d7d83b61827fb6cd28a6419392c63212bb26901c9773",
+            "e283a075c779f550fde64d06f12025a5b0b61c05",
+        ),
+    ),
+    (
+        "tools/ci/clang_fs_l0_analyzer.py",
+        "100644",
+        (
+            69696,
+            "2901438a41c2ddf28becef0eb2c1eda4b1dc6721d0de7dd52758b140112b17f0",
+            "38772dfa7be4332c51847d45a0405bace6087c47",
+        ),
+        (
+            69696,
+            "0f9ad6b32868502741626077f2ac2e3aafe4a2af4419dc7b6047f6db9471d4a1",
+            "d05b73a1513ef6a37f1e749beeabd6b1fb9c23cb",
+        ),
+    ),
+    (
+        "tools/ci/clang_fs_l0_configure.py",
+        "100644",
+        (
+            37007,
+            "ca5596aa27663a3a0ed257d1b732a24456bbef620cc0c8c819ae96745fa6872c",
+            "f4fb789b0dd202bdb116c54a0bd6da3ad6763fd5",
+        ),
+        (
+            37007,
+            "aa25c05bf77da28adc7d589fe2cbbbfa6f913182f4f3d3184969f6cf3d96a658",
+            "59adb159e0c3349ac4fc41fd0eb2570d9941a033",
+        ),
+    ),
+    (
+        "tools/ci/clang_known_calibration.py",
+        "100644",
+        (
+            41810,
+            "ae0c8ab2b4859c5908bc920c0ae50f1a3f31a83d0bd0354d21cfd49ba284e23f",
+            "f8d928526d1a83d2b7be4efdd713504d048ca1bc",
+        ),
+        (
+            41810,
+            "0d5a8e79d1598e6d5a6e34abedf30fd7a9488c5b2aa9d5f7f983bf4619029257",
+            "0ac3c497d5c95694cf4d5d09e2c120115fbf6d1b",
+        ),
+    ),
+    (
+        "tools/ci/clang_public_push_route_policy.json",
+        "100644",
+        (
+            217155,
+            "5642bb7178f694d598fbf43ad3c0622e5062ae9d7a4044217374e77b9a0c3b56",
+            "dd3be6561fcfd62d655382ed2b7c6ae6472ba8d1",
+        ),
+        (
+            217169,
+            "6890e0c1929f7b44749e4fea77717d66bffc7e21fa8cb1e94a45e3748edb308f",
+            "9d4788e14b70f1036ede26be222cbc7e1288d9b9",
+        ),
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.json",
+        "100644",
+        None,
+        (
+            44776,
+            "09299f60d1fb5a60427094ab42f4d15f20f4addbf7b82e9d9c4235ac9941e8d6",
+            "88566f1d2720917fdbc4c09acb5725fbb98aebbf",
+        ),
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.py",
+        "100644",
+        (
+            38414,
+            "9b9acd940aa92f1d291c3ea1a485e326a6f7e8c3794abe1b3f1a880da53fa395",
+            "e7e0d702c6dfdb302402ce615a5b3e3278234c2a",
+        ),
+        (
+            61286,
+            "c2732ffcf8a101bb2d54f71988b742e68119dcbc3032188ddc2b78a503eea332",
+            "792322f1803fe033ef9e323392c54e073443bb97",
+        ),
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_analyzer.py",
+        "100644",
+        (
+            36719,
+            "89dccc87869b91960256e3e5c97ffdf2b315616c753e7618785defb02169b279",
+            "d5126e98960ca47f1d6f38788cf537385ec5abf7",
+        ),
+        (
+            36719,
+            "241dab6af865d2cfdc92b4590fa39ee19ce446fa708a486224e5bf6d353fb2d1",
+            "ea5488959e58f2462e1f19dac129ef9b9e9ac5d8",
+        ),
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_profile.py",
+        "100644",
+        (
+            129599,
+            "9cf5557aecf1eecf71f66d6532831a49c60074cd535bb8c391d861be60d390b8",
+            "47a114df2e47196c2babb05df4e7cf2c2104147f",
+        ),
+        (
+            129599,
+            "df5d2c25ff829f495d3a3f11402ad0e33e5c5fb5940e50dc980e27870bfc249a",
+            "d32559d0c6e08c4912f5bd8194472f54a3449a77",
+        ),
+    ),
+    (
+        "tools/ci/test_clang_known_calibration.py",
+        "100644",
+        (
+            16210,
+            "8f1cd598abd2c9b5429bd068f6d9e4a95b981bd6895dbf9223734a9593c3d520",
+            "497805a1b527bb10d9a383f95a3c297c1a077636",
+        ),
+        (
+            16210,
+            "dc2bd5a0786b108c413ecef90aa87430caaa688d6b4577e7e581e5d5fe48f2a0",
+            "20383604708fef9d32eda074b4b20112bc0c93bd",
+        ),
+    ),
+    (
+        "tools/ci/test_clang_public_push_route.py",
+        "100644",
+        (
+            129103,
+            "c50e0c39bb07fea1974a1460e01ebc80a97974f1041dbad914612f32fc95bea5",
+            "6e92b553ccd0a5cc844eaeee20dbb486412a9a6e",
+        ),
+        (
+            131528,
+            "f8fc3c67b2099793fabac9ab5223f9607b1ea2c9bf0d11a7fad83841728bf0f9",
+            "bf016f90073fbc18454724e0a048b061eae8720d",
+        ),
+    ),
+    (
+        "tools/ci/test_flitz_source_policy_v2.py",
+        "100644",
+        (
+            40597,
+            "9d1db33b9d9d622267fb8faa9247603feb97a702a90fb8830e5f9d24e8cd9b63",
+            "82caf51aed8e9c73ff89f6ced1f0d737084e2732",
+        ),
+        (
+            65524,
+            "5964a004b461dc3b341835cf1ee4a2084df3310f0c0c0d4c946ea4a886080c48",
+            "76304216af283bbe7a891f7fd91d3b3823b8bbc1",
+        ),
+    ),
+)
+C1_SELECTED = (
+    (
+        ".github/workflows/clang-fs-l0-configuration.yml",
+        99673,
+        "ae1882d4a773e1cbd908ea07d1e1e64567e29b086f8003703427dadd8a3b26bd",
+        "a82d256f2b3124fcd0d6979eaed2ef267e1fa40b",
+    ),
+    (
+        ".github/workflows/clang-known-calibration.yml",
+        4771,
+        "10b0db2f557aa1ae8de2db99cb4c154c1d4e1bdee8ec905d539390dbe0c41372",
+        "05803cfad5141659be936358a3c49100fa4b2679",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
+        12561,
+        "9cded945a2a75ae398d5637298e0816cc5eae77b278a00743262519ebefedcaa",
+        "6fea8146455f9f7df8a7d0ee6418f54f5da344d9",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml",
+        13359,
+        "fda61b87b93ed4a4cddfd4680dabe60ab1cb1e2ee8a782e712d27baafe44a558",
+        "21b9f3c2832bffe454f21b2b2e916d5aa7ddfea8",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml",
+        13958,
+        "b00ca7bb1a3483c92e41381c2df0958b988e1035b828cb7ea05b37acdb809f3a",
+        "7ff010cefe4f5700c4415ae99a85a0a3468f445b",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+        11729,
+        "8d0feb3fb16239f6d6be212ccbe08e66bc260cb2535f2c5d91b6a7e738a9ac3a",
+        "ff01c86096c439ef426682e9427a4279c8e078cf",
+    ),
+    (
+        ".github/workflows/p0-fixed-carrier-transfer-stage-a.yml",
+        8965,
+        "2aabd4fe6418fea04bf01482a6275f74d9c9ab744d1f61e2987e234b569b749d",
+        "b061f528e29feb446b87a7b5560f66ef3794f2bc",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml",
+        11582,
+        "ba878011f51b31e3320849157eff2d2a716485c5393c7998492253e7fba0be71",
+        "5c38e70b03f4273574c5184918e8c68c735db335",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml",
+        11121,
+        "cf692d263d518c7bc38fdc810d441b856c6ad17cdeb1db10c162e9e79f8ead03",
+        "88c79f0af910bf86ed5f9ac74c9362d50776731a",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml",
+        12803,
+        "6727da1238913aedc6f065ea43d9e9e41737c3a707a399f1d45a8ee0ddd49712",
+        "f0f1eb0f9486a0569f004d7c3da404760a5215eb",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml",
+        12342,
+        "64787b1026e3628bfc36953b2aea4f357fd15ef44fd70de2d0898d6ac3ff73ab",
+        "9fcdbe1a5c2929ffc36178b9078815e4c5a17b76",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml",
+        12988,
+        "03751c8d4eff6ca76613b24dff99e84aeae5a02815b6e1535544808f30c616df",
+        "a3063b363d92c2838b45bda95ab9a19fd83affa0",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml",
+        12527,
+        "c9a665a0284504b91c6cb0037e05d79f487faefae3fb6b4abc85cc6a71a09d79",
+        "9fae33dcb6e2aa3e1c19292e8c72cec36a1cdb40",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
+        11602,
+        "6515d3f5ec4eef6096d35c2b288a3fd50d29de529b150da2cf9374ffc150a3f5",
+        "6283481284ee1c62f043f546397e1985d9170c8a",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml",
+        11141,
+        "bfa6484252f3069fea872c4ad3a01bdc67150f3248aae4d59e5482b113255c85",
+        "c949f3ea38377923c209a40b2a87e2c11639a670",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml",
+        15182,
+        "afc4b8c7bfa28c94cefe0b473608086e8645b42d1d3785b47702a47150c17e6f",
+        "c31bc55c038d6e0c7263b732211a06ce3d02adb0",
+    ),
+    (
+        ".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml",
+        14718,
+        "50bad61238cefed812f01b1a801c946159d562bb9e9f67baee8b1bcd11b08fe1",
+        "7269f473fa5fff506c583dd5d16a45614e22a9e0",
+    ),
+    (
+        "LICENSING.md",
+        66602,
+        "4c5997c99e8f5d5bc665d7d83b61827fb6cd28a6419392c63212bb26901c9773",
+        "e283a075c779f550fde64d06f12025a5b0b61c05",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+        58091,
+        "97651a764608b6bdc1bda77bf18f2a85f4b6875b207b9915df347e30f0002d8a",
+        "4329fed78d4346e281d5d974a76cbf547e577662",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_c1.ps1",
+        64474,
+        "b802a0ef748ad020f96016fc6b7c5816cf6be601c680bbfebef505cd94177ccd",
+        "c77c4bac7459316f7500ca51048ae0dc5c135817",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_c2.ps1",
+        66739,
+        "7bfeff62f7b043a1529f3463aea0186c5aeec524229e772006ef3d3131c347fa",
+        "1aee585dc263f6df7f005d81558be85b3bf7509f",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
+        59304,
+        "e9ecd4e0681fd1330a7dda8756e3dc41e0f3f32b9925910d67f4819330e762c7",
+        "431db5e15e64a93b161b3e67a6df64f848360cb0",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+        69027,
+        "0b4fb9af08f438c946bfd33551bd148e6afc7a1521925483011fc7f78b155dc2",
+        "52f3765993a3724873c0b95daed8d15209542d19",
+    ),
+    (
+        "tools/ci/clang_fs_l0_analyzer.py",
+        69696,
+        "0f9ad6b32868502741626077f2ac2e3aafe4a2af4419dc7b6047f6db9471d4a1",
+        "d05b73a1513ef6a37f1e749beeabd6b1fb9c23cb",
+    ),
+    (
+        "tools/ci/clang_fs_l0_configure.py",
+        37007,
+        "aa25c05bf77da28adc7d589fe2cbbbfa6f913182f4f3d3184969f6cf3d96a658",
+        "59adb159e0c3349ac4fc41fd0eb2570d9941a033",
+    ),
+    (
+        "tools/ci/clang_known_calibration.py",
+        41810,
+        "0d5a8e79d1598e6d5a6e34abedf30fd7a9488c5b2aa9d5f7f983bf4619029257",
+        "0ac3c497d5c95694cf4d5d09e2c120115fbf6d1b",
+    ),
+    (
+        "tools/ci/clang_public_push_route_policy.json",
+        217169,
+        "6890e0c1929f7b44749e4fea77717d66bffc7e21fa8cb1e94a45e3748edb308f",
+        "9d4788e14b70f1036ede26be222cbc7e1288d9b9",
+    ),
+    (
+        "tools/ci/flitz_source_historical_authority.json",
+        12447,
+        "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b",
+        "5a921c22642b930cf184931cd5b3d4793689313d",
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.json",
+        44776,
+        "09299f60d1fb5a60427094ab42f4d15f20f4addbf7b82e9d9c4235ac9941e8d6",
+        "88566f1d2720917fdbc4c09acb5725fbb98aebbf",
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.py",
+        61286,
+        "c2732ffcf8a101bb2d54f71988b742e68119dcbc3032188ddc2b78a503eea332",
+        "792322f1803fe033ef9e323392c54e073443bb97",
+    ),
+    (
+        "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py",
+        61287,
+        "68afe6ebb18c318e23b24737677ab76864bf94aa43bc816530a5d424de22f4ee",
+        "719aeed279ede9e4d6f232308caa8d7372396ccd",
+    ),
+    (
+        "tools/ci/qualify_hosted_independent_anchor_stage_c4e.py",
+        63491,
+        "1098ae7dfc35ac575fb4c17b3a9fe96beb2d71bc186f1a4cb9053fb6b36db491",
+        "2ec9634ac2c4b0a802415742a1d936dfe0208f9f",
+    ),
+    (
+        "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
+        62754,
+        "0a4225970c63dffb2a73365db7754f8867ec06a0a7c60b34c618aaf1a3dbeac8",
+        "b1452b90eceb0512050010252c7e5164c89592b0",
+    ),
+    (
+        "tools/ci/qualify_hosted_protected_witness_stage_c4d.py",
+        62949,
+        "dd09821b4a19f8f2a1146ce1cd07c888e65aed68583a40c05b5d8bb679eabeb8",
+        "35648b06897630763f21ea0cf79010b9c9a2eb34",
+    ),
+    (
+        "tools/ci/qualify_hosted_transfer_stage_a.py",
+        28975,
+        "07a48304f4696224f6798d5de009cad6eefa1ac9d52987ff888235c043c138f4",
+        "b4cc6c670646a41d640bfebf22422af2a746f1f9",
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_analyzer.py",
+        36719,
+        "241dab6af865d2cfdc92b4590fa39ee19ce446fa708a486224e5bf6d353fb2d1",
+        "ea5488959e58f2462e1f19dac129ef9b9e9ac5d8",
+    ),
+    (
+        "tools/ci/test_clang_fs_l0_profile.py",
+        129599,
+        "df5d2c25ff829f495d3a3f11402ad0e33e5c5fb5940e50dc980e27870bfc249a",
+        "d32559d0c6e08c4912f5bd8194472f54a3449a77",
+    ),
+    (
+        "tools/ci/test_clang_known_calibration.py",
+        16210,
+        "dc2bd5a0786b108c413ecef90aa87430caaa688d6b4577e7e581e5d5fe48f2a0",
+        "20383604708fef9d32eda074b4b20112bc0c93bd",
+    ),
+    (
+        "tools/ci/test_clang_public_push_route.py",
+        131528,
+        "f8fc3c67b2099793fabac9ab5223f9607b1ea2c9bf0d11a7fad83841728bf0f9",
+        "bf016f90073fbc18454724e0a048b061eae8720d",
+    ),
+    (
+        "tools/ci/test_flitz_source_policy_v2.py",
+        65524,
+        "5964a004b461dc3b341835cf1ee4a2084df3310f0c0c0d4c946ea4a886080c48",
+        "76304216af283bbe7a891f7fd91d3b3823b8bbc1",
+    ),
+)
+C1_COMMON = (
+    ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml",
+    ".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml",
+    ".github/workflows/p0-fixed-carrier-independent-anchor-stage-c4e.yml",
+    ".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml",
+    ".github/workflows/p0-fixed-carrier-transfer-stage-a.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml",
+    ".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml",
+    "LICENSING.md",
+    "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+    "tools/ci/build_windows_h10_local_bridge_stage_c1.ps1",
+    "tools/ci/build_windows_h10_local_bridge_stage_c2.ps1",
+    "tools/ci/build_windows_h10_local_bridge_stage_c3.ps1",
+    "tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1",
+    "tools/ci/clang_public_push_route_policy.json",
+    "tools/ci/flitz_source_historical_authority.json",
+    "tools/ci/flitz_source_policy_v2.py",
+    "tools/ci/qualify_hosted_durable_receipt_stage_c4b.py",
+    "tools/ci/qualify_hosted_independent_anchor_stage_c4e.py",
+    "tools/ci/qualify_hosted_output_transfer_stage_b1.py",
+    "tools/ci/qualify_hosted_protected_witness_stage_c4d.py",
+    "tools/ci/qualify_hosted_transfer_stage_a.py",
+)
+C1_OLD_COUNTS = (193, 31, 3, 530, 1315)
+C1_NEW_COUNTS = (193, 31, 3, 530, 1316)
+
+
+def c1_digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def c1_native(raw, kind):
+    header = kind.encode("ascii") + b" " + str(len(raw)).encode("ascii") + b"\0"
+    legacy = hashlib.sha1(header + raw, usedforsecurity=False).hexdigest()
+    strong = hashlib.sha256(header + raw).hexdigest()
+    return legacy, strong
+
+
+def c1_pin(raw):
+    return (len(raw), c1_digest(raw), c1_native(raw, "blob")[0])
+
+
+def c1_packet(raw):
+    need(type(raw) is bytes and (len(raw), c1_digest(raw)) == C1_PRIOR_PACKET_PIN)
+    at = 0
+    bodies = {}
+    seen = set()
+    for role, kind, oid, extent, strong, native256 in C1_PRIOR_OBJECTS:
+        need(role not in bodies and oid not in seen and 0 < extent <= 512 * 1024)
+        head = (oid + " " + kind + " " + str(extent) + "\n").encode("ascii")
+        need(raw[at : at + len(head)] == head)
+        at += len(head)
+        need(extent < len(raw) - at and raw[at + extent : at + extent + 1] == b"\n")
+        body = raw[at : at + extent]
+        at += extent + 1
+        need(c1_digest(body) == strong and c1_native(body, kind) == (oid, native256))
+        bodies[role] = body
+        seen.add(oid)
+    need(at == len(raw) and len(bodies) == len(C1_PRIOR_OBJECTS))
+    return bodies
+
+
+def c1_row_pin(row):
+    need(type(row) is dict and row["mode"] == "100644")
+    return (row["bytes"], row["sha256"], row["native"])
+
+
+def c1_restore(rows, changes):
+    # The complete native source observer already rehashed every current leaf.
+    # This relation changes only exact individually approved path tuples;
+    # all other strong pins and every classification are preserved.
+    out = {path: dict(row) for path, row in rows.items()}
+    for path, old, new in changes:
+        need(path in out and c1_row_pin(out[path]) == new)
+        if old is None:
+            del out[path]
+        else:
+            need(type(old) is tuple and len(old) == 3 and old != new)
+            out[path]["bytes"], out[path]["sha256"], out[path]["native"] = old
+    return out
+
+
+def c1_census(coverage, rows, actual):
+    need(type(rows) is dict and len(rows) in (2072, 2073))
+    listed = [rows[p] for p in sorted(rows)]
+    unique = {}
+    counts = {}
+    dirs = {""}
+    role_bytes = 0
+    for row in listed:
+        path = row["path"]
+        need(row is rows[path] and row["mode"] in ("100644", "100755"))
+        size = row["bytes"]
+        oid = row["native"]
+        strong = row["sha256"]
+        need(type(size) is int and 0 <= size <= 256 * MIB and len(oid) == 40 and len(strong) == 64)
+        item = (size, strong)
+        if oid in unique:
+            need(unique[oid] == item)
+        else:
+            unique[oid] = item
+        role_bytes += size
+        need(role_bytes <= 512 * MIB)
+        parts = path.split("/")
+        dirs.update("/".join(parts[:i]) for i in range(1, len(parts)))
+        for tag in row["classes"]:
+            counts[tag] = counts.get(tag, 0) + 1
+    document = {
+        "schema": "flitz-native-source-census/1",
+        "repository": "strmt7/FlitzFS",
+        "format": "sha1",
+        "head": actual["head"],
+        "ref": "refs/heads/main",
+        "tree": actual["tree"],
+        "treeObjects": len(dirs),
+        "trackedLeaves": len(listed),
+        "uniqueBlobs": len(unique),
+        "uniqueBytes": sum(n for n, _ in unique.values()),
+        "roleBytes": role_bytes,
+        "classCounts": counts,
+        "rows": listed,
+        "analyzerCoverage": "UNASSESSED",
+        "rawTransport": "NO",
+    }
+    need(len(dirs) == 52)
+    doc_hash = c1_digest(coverage.canonical(document))
+    need(doc_hash == actual["censusSHA256"])
+    return coverage.canonical(document | {"censusSHA256": doc_hash})
+
+
+def c1_approval(shadow, actual, actual_raw, census_raw, bodies, counts):
+    fixed = tuple((path, *c1_pin(bodies[path])) for path in shadow.FS_FIXED_BODIES)
+    return shadow.FsShadowApproval(
+        "strmt7/FlitzFS",
+        "sha1",
+        actual["head"],
+        actual["tree"],
+        actual["run"],
+        actual["attempt"],
+        c1_digest(actual_raw),
+        actual["censusSHA256"],
+        c1_digest(census_raw),
+        actual["receiptSHA256"],
+        M3_HISTORY_SHA256,
+        M3_HISTORY_PROOF_SHA256,
+        fixed,
+        counts,
+    )
+
+
+def c1_snapshot(shadow, actual, rows, commit, bodies):
+    ordered = tuple((p, row["mode"], row["native"], row["bytes"]) for p, row in sorted(rows.items()))
+    return shadow.Snapshot(actual["head"], actual["tree"], commit, ordered, tuple(sorted(bodies.items())))
+
+
+def current_enrollment_projection(current, coverage, shadow, result, snapshot, verifier_entry, prior_raw):
+    # Called only after same-job current native/source relation is independently
+    # established. Prior query is literal object IDs and independently pinned
+    # bytes; no authority follows from the C1 manifest or a caller-supplied digest.
+    need(result["repository"] == "strmt7/FlitzFS" and result["objectFormat"] == "sha1")
+    need(c1_pin(verifier_entry["raw"]) == dict((p, (n, s, g)) for p, n, s, g in C1_SELECTED)[M3_PROFILE_PATH])
+    prior = c1_packet(prior_raw)
+    actuals = tuple(current.json_record(raw, 16384) for raw in C1_ACTUAL_RELATIONS)
+    need(tuple(c1_digest(raw) for raw in C1_ACTUAL_RELATIONS) == C1_ACTUAL_RELATION_SHA)
+    need(
+        len(actuals) == 6
+        and tuple(a["head"] for a in actuals) == C1_CHAIN
+        and C1_CHAIN[:2] == (C1_OLD_HEAD, C1_ENROLL_HEAD)
+        and C1_CHAIN[-1] == C1_HOST_BEFORE
+    )
+    old_actual, enrollment_actual = actuals[:2]
+    prehost_actual = actuals[-1]
+    private = snapshot["private"]
+    census_raw = private["native-private-census.json"]["raw"]
+    commit_raw = private["commit.stdout"]["raw"]
+    listing = private["listing.stdout"]["raw"]
+    sizes = private["batch-check.stdout"]["raw"]
+    packet = private["batch.stdout"]["raw"]
+    request = private["objects.stdin"]["raw"]
+    census = current.json_record(census_raw, current.MAX_META)
+    need(
+        coverage.canonical(census) == census_raw
+        and census["head"] == result["head"]
+        and census["tree"] == result["tree"]
+        and census["censusSHA256"] == result["censusSHA256"]
+        and census["trackedLeaves"] == 2073
+        and census["treeObjects"] == 52
+    )
+    rows = {r["path"]: r for r in census["rows"]}
+    need(len(rows) == 2073)
+    # Exact current host commit parent and actual C1 ancestry; no relabeling.
+    need(shadow._commit_parent(commit_raw, "sha1", result["head"], result["tree"], False) == C1_HOST_BEFORE)
+    for actual, expected_parent in zip(actuals, (C1_OLD_PARENT, *C1_CHAIN[:-1]), strict=True):
+        raw = prior["commit:" + actual["head"]]
+        need(shadow._commit_parent(raw, "sha1", actual["head"], actual["tree"], False) == expected_parent)
+    host_changes = []
+    for path, old_pin in C1_HOST_PRIOR.items():
+        need(c1_pin(prior[path]) == old_pin)
+        body = snapshot["source"][path]["raw"]
+        host_changes.append((path, old_pin, c1_pin(body)))
+    prehost_rows = c1_restore(rows, tuple(host_changes))
+    c1_census(coverage, prehost_rows, prehost_actual)
+    path, pins = C1_INTERIM
+    need(len(pins) == len(actuals) - 1 and c1_pin(prior[path]) == pins[0])
+    enrolled_rows = prehost_rows
+    for i in range(len(pins) - 1, 0, -1):
+        enrolled_rows = c1_restore(enrolled_rows, ((path, pins[i - 1], pins[i]),))
+        c1_census(coverage, enrolled_rows, actuals[i])
+    enrolled_census = c1_census(coverage, enrolled_rows, enrollment_actual)
+    old_rows = c1_restore(enrolled_rows, tuple((p, before, after) for p, mode, before, after in C1_DELTA))
+    old_census = c1_census(coverage, old_rows, old_actual)
+    want = {}
+    for path, size, strong, oid in C1_SELECTED:
+        need(path in rows and c1_row_pin(rows[path]) == (size, strong, oid) and oid not in want)
+        want[oid] = (path, size, strong)
+    need(len(want) == 40 and sum(row["native"] in want for row in rows.values()) == 40)
+    expected, nodes, payload = current.packet_plan("sha1", 40, result["tree"], listing, request, sizes, packet)
+    need(nodes == 52 and payload == census["uniqueBytes"])
+    reader, finish = current.packet_reader(expected, packet)
+    new_bodies = {}
+    for oid, extent, _header in expected:
+        n, chunks = reader(oid)
+        need(n == extent)
+        if oid not in want:
+            continue
+        path, wanted, strong = want[oid]
+        need(n == wanted and path not in new_bodies)
+        body = bytearray()
+        for chunk in chunks:
+            need(type(chunk) is bytes and 0 < len(chunk) <= min(MIB, n - len(body)))
+            body.extend(chunk)
+        raw = bytes(body)
+        need(c1_pin(raw) == (wanted, strong, oid))
+        new_bodies[path] = raw
+    finish()
+    need(
+        len(new_bodies) == 40
+        and sum(map(len, new_bodies.values())) == 1818486
+        and new_bodies[M3_PROFILE_PATH] == verifier_entry["raw"]
+    )
+    changed = {path: before for path, _mode, before, _after in C1_DELTA}
+    old_bodies = {p: new_bodies[p] for p in C1_COMMON}
+    for path, before in changed.items():
+        if before is not None:
+            need(c1_pin(prior[path]) == before)
+            old_bodies[path] = prior[path]
+    need(len(old_bodies) == 39)
+    old_approval = c1_approval(shadow, old_actual, C1_ACTUAL_RELATIONS[0], old_census, old_bodies, C1_OLD_COUNTS)
+    new_approval = c1_approval(
+        shadow, enrollment_actual, C1_ACTUAL_RELATIONS[1], enrolled_census, new_bodies, C1_NEW_COUNTS
+    )
+    approval = shadow.FsV1EnrollmentApproval(old_approval, new_approval, C1_OLD_PARENT, C1_DELTA)
+    old_snapshot = c1_snapshot(shadow, old_actual, old_rows, prior["commit:" + C1_OLD_HEAD], old_bodies)
+    new_snapshot = c1_snapshot(shadow, enrollment_actual, enrolled_rows, prior["commit:" + C1_ENROLL_HEAD], new_bodies)
+    projected = shadow.verify_fs_v1_enrollment_migration(
+        approval,
+        old_snapshot,
+        new_snapshot,
+        C1_ACTUAL_RELATIONS[0],
+        C1_ACTUAL_RELATIONS[1],
+        old_census,
+        enrolled_census,
+        M3_HISTORY,
+    )
+    need(
+        projected["schema"] == "flitz-fs-v1-enrollment-migration/1"
+        and projected["state"] == "BOUND_NATIVE_RELATION_SHADOW_ONLY"
+        and projected["deltaRoles"] == 14
+        and projected["historicalPreserved"] == 25
+        and projected["generation"] == 1
+        and projected["coverage"] == projected["rights"] == "UNASSESSED"
+        and all(
+            projected[k] is False
+            for k in (
+                "scannerExecution",
+                "invocationAuthorized",
+                "uploadAuthorized",
+                "newSkipAuthorized",
+                "historicalRearm",
+            )
+        )
+    )
+    return projected | {
+        "actualV2Authority": "HOLD",
+        "hostHead": result["head"],
+        "hostTree": result["tree"],
+        "hostRun": result["run"],
+        "hostCensusSHA256": result["censusSHA256"],
+        "interimHead": C1_HOST_BEFORE,
+        "interimCensusSHA256": prehost_actual["censusSHA256"],
+        "priorPacketSHA256": C1_PRIOR_PACKET_PIN[1],
+        "priorObjectRoles": len(C1_PRIOR_OBJECTS),
+        "currentSelectedRoles": len(new_bodies),
+        "currentSelectedBytes": sum(map(len, new_bodies.values())),
+        "priorSelectedRoles": len(old_bodies),
+        "priorSelectedBytes": sum(map(len, old_bodies.values())),
+        "physicalAuthority": "OBSERVED_SAME_JOB_HELD_BYTES",
+        "sourceAuthority": "OBSERVED_CURRENT_NATIVE_SOURCE_RELATION",
+    }
+
+
+C1_ARCHIVE_PIN = (200365, "4a427c8309941cce335064b9e9598acf5290e00cbb09a5019d276d94c1b3deb9")
+
+
+def held_c1_prior(custody, temporary, env, current):
+    root = temporary / ("flitz-c1-prior-" + env["GITHUB_RUN_ID"])
+    prior_mark = custody.private_dir(root, ["prior.json", "prior.pack"])
+    entry = custody.file(root / "prior.pack", C1_PRIOR_PACKET_PIN[0], custody.owner, (0o600,), collect=True)
+    receipt_entry = custody.file(root / "prior.json", 4096, custody.owner, (0o600,), collect=True)
+    raw = entry["raw"]
+    receipt = current.json_record(receipt_entry["raw"], 4096)
+    expect = {
+        "schema": "flitz-c1-prior-object-capture/1",
+        "state": "PASS",
+        "hostHead": env["GITHUB_SHA"],
+        "run": env["GITHUB_RUN_ID"],
+        "parent": C1_HOST_BEFORE,
+        "shallow": C1_OLD_HEAD,
+        "packetBytes": C1_PRIOR_PACKET_PIN[0],
+        "packetSHA256": C1_PRIOR_PACKET_PIN[1],
+        "objectRoles": len(C1_PRIOR_OBJECTS),
+        "requestSHA256": C1_PRIOR_REQUEST_PIN[1],
+        "stockRepeat": True,
+        "sourceCustody": "PRIVATE_SAME_JOB_FIXED_OBJECTS",
+        "successor": "NO",
+        "direct": {"created": True, "retired": True, "dualEOF": True, "knownClose": True, "rc": 0, "cause": "NATURAL"},
+    }
+    need(
+        receipt == expect
+        and c1_digest(receipt_entry["raw"])
+        == c1_digest(
+            (json.dumps(expect, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
+        )
+    )
+    need((len(raw), c1_digest(raw)) == C1_PRIOR_PACKET_PIN)
+    return raw, root, prior_mark
+
+
 def perform(mode, custody):
     global PHASE
     PHASE = "stock-before"
     deadline = custody.deadline
     boundary(mode)
-    shadow_only = mode == "shadow-only"
+    enrollment_only = mode == "enrollment-only"
+    shadow_only = mode in ("shadow-only", "enrollment-only")
     module_names = MODULE_NAMES + (M3_PROFILE_MODULE,) if shadow_only else MODULE_NAMES
     if shadow_only:
         # Stock stdlib import before archive-only path and audit registration.
@@ -1369,6 +2415,7 @@ def perform(mode, custody):
     fd_roster(custody.owned)
     source = None
     verifier_entry = None
+    c1_prior_root = c1_prior_mark = None
     if mode != "stock-only":
         PHASE = "source-admission"
         workspace, temporary, event, work, env, expected = current_paths()
@@ -1381,9 +2428,14 @@ def perform(mode, custody):
             verifier_entry = custody.file(
                 workspace / M3_PROFILE_PATH, SOURCE_CAP, custody.owner, (0o644,), collect=True
             )
-            need(pin(verifier_entry["raw"]) == M3_PROFILE_FIXED[-1][1:3])
+            if enrollment_only:
+                c1_want = dict((p, (n, s, g)) for p, n, s, g in C1_SELECTED)[M3_PROFILE_PATH]
+                need(c1_pin(verifier_entry["raw"]) == c1_want)
+                archive_pin = C1_ARCHIVE_PIN
+            else:
+                need(pin(verifier_entry["raw"]) == M3_PROFILE_FIXED[-1][1:3])
+                archive_pin = M3_PROFILE_ARCHIVE
             rows += ((M3_PROFILE_MODULE + ".py", verifier_entry["raw"]),)
-            archive_pin = M3_PROFILE_ARCHIVE
     else:
         rows = SYNTHETIC_ROWS
         archive_pin = SYNTHETIC_ARCHIVE_PIN
@@ -1448,7 +2500,13 @@ def perform(mode, custody):
         )
         PHASE = "held-repeat"
         repeat_private(custody, work, workspace / ".git", snapshot)
-        if shadow_only:
+        if enrollment_only:
+            PHASE = "current-v1-enrollment"
+            prior_raw, c1_prior_root, c1_prior_mark = held_c1_prior(custody, temporary, env, current)
+            result = current_enrollment_projection(
+                current, coverage, resolved[6], result, snapshot, verifier_entry, prior_raw
+            )
+        elif shadow_only:
             PHASE = "current-v1-shadow"
             projected = current_shadow_projection(current, coverage, resolved[6], result, snapshot, verifier_entry)
             result = projected | {
@@ -1470,6 +2528,8 @@ def perform(mode, custody):
     custody.repeat()
     if mode != "stock-only":
         repeat_private(custody, work, workspace / ".git", snapshot)
+    if enrollment_only:
+        need(custody.private_dir(c1_prior_root, ["prior.json", "prior.pack"]) == c1_prior_mark)
     need(stock_snapshot(mode, deadline) == stock)
     import_repeat(resolved, importer, archive_path, cached, modules_before, hooks, module_names)
     verify_sealed(fd, raw, archive_mark, archive_path, custody.owned)
