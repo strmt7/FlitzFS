@@ -3126,3 +3126,780 @@ jobs:
               Write-Host ("FLITZ_CFAPI_STANDALONE_WRAPPER HOLD class={0}" -f $_.Exception.GetType().Name)
               exit 78
           }
+
+  clean_vault_transaction_r1:
+    name: Prove maintained original clean native vault transaction (immutable push path)
+    if: >-
+      github.event.before == 'bc72eb71a9aee323253234f00a7b97e00b313bf6' &&
+      toJSON(github.event.created) == 'false' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+      PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+      PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+      PUSH_AFTER: ${{ github.event.after }}
+      PUSH_BEFORE: ${{ github.event.before }}
+      PUSH_CREATED: ${{ toJSON(github.event.created) }}
+      FLITZ_EXPECTED_BEFORE: 'bc72eb71a9aee323253234f00a7b97e00b313bf6'
+    steps:
+      - name: Compile link and run exact maintained original vault transaction on disposable hosted local NTFS
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        env:
+          FLITZ_EVENT_TOKEN: ${{ github.token }}
+          FLITZ_VAULT_BOOTSTRAP_1: |2
+            # Original maintained clean-vault fixed hosted engineering bootstrap, source only.
+            Set-StrictMode -Version Latest
+            $ErrorActionPreference='Stop'
+            $ProgressPreference='SilentlyContinue'
+            $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+            function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+            function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+            function Path-MarkRaw([string]$path,[bool]$directory){
+                $f=Get-Item -LiteralPath $path -ErrorAction Stop
+                Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+                Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+                if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+                [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+            }
+            function Same-Mark($a,$b){
+                $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+            }
+            function Fixed-LexicalPath([string]$path){
+                Require ($path.Length-ge3 -and $path.Length-le240 -and
+                         $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+                $p=[IO.Path]::GetFullPath($path)
+                Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+                return $p
+            }
+            function Dir-Chain([string]$path){
+                $p=Fixed-LexicalPath $path
+                $names=[Collections.Generic.List[string]]::new()
+                $rootFound=$false
+                # Discover only lexical parent names first. No filesystem observation
+                # precedes validation of the root and every ancestor in root-to-leaf order.
+                for($i=0;$i-lt32;$i++){
+                    $names.Add($p)
+                    $parent=[IO.Directory]::GetParent($p)
+                    if($null-eq$parent){
+                        Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                        $rootFound=$true;break
+                    }
+                    $p=Fixed-LexicalPath $parent.FullName
+                }
+                Require $rootFound 'DIRECTORY_CAP'
+                $all=[Collections.Generic.List[object]]::new()
+                for($i=$names.Count-1;$i-ge0;$i--){
+                    $name=$names[$i]
+                    $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+                }
+                return ,$all.ToArray()
+            }
+            function Path-Mark([string]$path,[bool]$directory){
+                $p=Fixed-LexicalPath $path
+                $parent=[IO.Directory]::GetParent($p)
+                if($null-ne$parent){
+                    $null=Dir-Chain $parent.FullName
+                }else{
+                    Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                }
+                # The leaf is observed only after the closed root-to-parent walk.
+                return Path-MarkRaw $p $directory
+            }
+            function Repeat-Chains($chains){
+                $previous=$null
+                foreach($r in $chains){
+                    $p=Fixed-LexicalPath $r.path
+                    $parent=[IO.Directory]::GetParent($p)
+                    if($null-eq$parent){
+                        Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                    }else{
+                        Require ($null-ne$previous -and
+                                 [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+                    }
+                    Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+                    $previous=$p
+                }
+            }
+            # Same closed event and own immutable REST relation as flitz_immutable_push_path.py R1.
+            # No event path list is inferred from missing fields. Only fixed scopes are accepted.
+            $script:eventClose=$true
+            $script:eventCap=2097152
+            function E-Oid([object]$value,[int]$width){
+                $value -is [string] -and $value -cmatch ('\A[a-f0-9]{'+$width+'}\z') -and $value -cne ('0'*$width)
+            }
+            function E-Scope($scope){
+                Require ($scope.repository -is [string] -and $scope.repository -cin @('strmt7/FlitzZip','strmt7/FlitzFS','strmt7/FlitzRAM') -and
+                    $scope.workflow -is [string] -and $scope.workflow -cmatch '\A\.github/workflows/[a-z0-9][a-z0-9_-]{0,127}\.ya?ml\z') 'EVENT_REST_SCOPE'
+                $width=if($scope.repository-ceq'strmt7/FlitzRAM'){64}else{40}
+                Require ((E-Oid $scope.before $width) -and (E-Oid $scope.head $width) -and $scope.before-cne$scope.head) 'EVENT_REST_SCOPE'
+                return $width
+            }
+            function E-Url($scope){
+                [void](E-Scope $scope)
+                return ('https://api.github.com/repos/'+$scope.repository+'/commits/'+$scope.head+'?per_page=2&page=1')
+            }
+            function E-Get([System.Text.Json.JsonElement]$node,[string]$name){
+                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+                $value=[System.Text.Json.JsonElement]::new()
+                Require ($node.TryGetProperty($name,[ref]$value)) 'EVENT_JSON_FIELD'
+                return $value
+            }
+            function E-Has([System.Text.Json.JsonElement]$node,[string]$name){
+                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+                $value=[System.Text.Json.JsonElement]::new()
+                return $node.TryGetProperty($name,[ref]$value)
+            }
+            function E-String([System.Text.Json.JsonElement]$node,[string]$name){
+                $value=E-Get $node $name
+                Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'EVENT_JSON_STRING'
+                return $value.GetString()
+            }
+            function E-Flag([System.Text.Json.JsonElement]$node,[string]$name,[bool]$expected){
+                $value=E-Get $node $name
+                $kind=if($expected){[System.Text.Json.JsonValueKind]::True}else{[System.Text.Json.JsonValueKind]::False}
+                return ($value.ValueKind-eq$kind)
+            }
+            function E-Number([System.Text.Json.JsonElement]$node,[string]$name){
+                $value=E-Get $node $name;$n=0
+                Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::Number -and $value.TryGetInt32([ref]$n)) 'REST_STATS'
+                return $n
+            }
+            function E-Only([System.Text.Json.JsonElement]$node,[string]$why){
+                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $node.GetArrayLength()-eq1) $why
+                $only=[System.Text.Json.JsonElement]::new();$count=0
+                foreach($item in $node.EnumerateArray()){$only=$item;$count++}
+                Require ($count-eq1 -and $only.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) $why
+                return $only
+            }
+            function E-Shape([System.Text.Json.JsonElement]$root){
+                $stack=[Collections.Generic.Stack[object]]::new();$stack.Push(@($root,0));$count=0
+                while($stack.Count-gt0){
+                    $row=$stack.Pop();$node=[System.Text.Json.JsonElement]$row[0];$depth=[int]$row[1]
+                    $count++;Require ($count-le40000 -and $depth-le32) 'EVENT_JSON_BUDGET'
+                    if($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object){
+                        $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                        foreach($prop in $node.EnumerateObject()){
+                            Require ($prop.Name.Length-le512 -and $names.Add($prop.Name)) 'EVENT_JSON_DUPLICATE'
+                            Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                            $stack.Push(@($prop.Value,($depth+1)))
+                        }
+                    }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array){
+                        foreach($value in $node.EnumerateArray()){
+                            Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                            $stack.Push(@($value,($depth+1)))
+                        }
+                    }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String){
+                        Require ($node.GetString().Length-le$script:eventCap) 'EVENT_JSON_STRING'
+                    }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Number){
+                        Require ([double]::IsFinite($node.GetDouble())) 'EVENT_JSON_NUMBER'
+                    }
+                }
+                Require ($root.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+            }
+            function E-CheckEvent([System.Text.Json.JsonElement]$row,$scope){
+                [void](E-Scope $scope)
+                $repo=E-Get $row 'repository';$owner=E-Get $repo 'owner';$sender=E-Get $row 'sender'
+                Require ((E-String $row 'before')-ceq$scope.before -and (E-String $row 'after')-ceq$scope.head -and
+                    (E-String $row 'ref')-ceq'refs/heads/main' -and (E-Flag $row 'created' $false) -and
+                    (E-Flag $row 'forced' $false) -and (E-Flag $row 'deleted' $false) -and
+                    (E-String $repo 'full_name')-ceq$scope.repository -and (E-Flag $repo 'private' $false) -and
+                    (E-String $owner 'login')-ceq'strmt7' -and (E-String $sender 'login')-ceq'strmt7') 'EVENT_EXACT'
+                $commit=E-Only (E-Get $row 'commits') 'EVENT_SINGLE_COMMIT';$head=E-Get $row 'head_commit'
+                Require ((E-String $commit 'id')-ceq$scope.head -and (E-String $head 'id')-ceq$scope.head -and
+                    (E-Flag $commit 'distinct' $true) -and (E-Flag $head 'distinct' $true)) 'EVENT_SINGLE_COMMIT'
+                foreach($item in @($commit,$head)){
+                    foreach($key in @('added','removed','modified')){
+                        Require (-not (E-Has $item $key)) 'EVENT_PATH_ARRAY_SHAPE'
+                    }
+                }
+                return 'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF'
+            }
+            function E-CheckCommit([System.Text.Json.JsonElement]$row,$scope){
+                $width=E-Scope $scope;$base='https://api.github.com/repos/'+$scope.repository
+                $commit=E-Get $row 'commit';$tree=E-Get $commit 'tree';$treeSha=E-String $tree 'sha'
+                Require ((E-String $row 'sha')-ceq$scope.head -and (E-String $row 'url')-ceq($base+'/commits/'+$scope.head) -and
+                    (E-String $commit 'url')-ceq($base+'/git/commits/'+$scope.head)) 'REST_COMMIT'
+                Require ((E-Oid $treeSha $width) -and (E-String $tree 'url')-ceq($base+'/git/trees/'+$treeSha)) 'REST_TREE'
+                $parent=E-Only (E-Get $row 'parents') 'REST_PARENT'
+                Require ((E-String $parent 'sha')-ceq$scope.before -and
+                    (E-String $parent 'url')-ceq($base+'/commits/'+$scope.before)) 'REST_PARENT'
+                $item=E-Only (E-Get $row 'files') 'REST_FILE_COUNT';$blob=E-String $item 'sha'
+                Require ((E-String $item 'filename')-ceq$scope.workflow -and (E-String $item 'status')-ceq'modified' -and
+                    -not (E-Has $item 'previous_filename') -and (E-Oid $blob $width)) 'REST_FILE'
+                $add=E-Number $item 'additions';$del=E-Number $item 'deletions';$changes=E-Number $item 'changes'
+                $stats=E-Get $row 'stats'
+                Require ($add-ge0 -and $add-le2000000 -and $del-ge0 -and $del-le2000000 -and
+                    $changes-gt0 -and $changes-le2000000 -and $changes-eq($add+$del) -and
+                    (E-Number $stats 'additions')-eq$add -and (E-Number $stats 'deletions')-eq$del -and
+                    (E-Number $stats 'total')-eq$changes) 'REST_STATS'
+                return [pscustomobject]@{tree=$treeSha;blob=$blob;additions=$add;deletions=$del;changes=$changes}
+            }
+            function E-Validate([byte[]]$bytes,[int]$count,[string]$kind,$scope){
+                Require ($count-gt0 -and $count-le$bytes.Length -and $count-le$script:eventCap) 'EVENT_JSON_EXTENT'
+                Require (-not ($count-ge3 -and $bytes[0]-eq239 -and $bytes[1]-eq187 -and $bytes[2]-eq191)) 'EVENT_JSON_BOM'
+                $options=[System.Text.Json.JsonDocumentOptions]::new();$options.MaxDepth=32
+                $options.AllowTrailingCommas=$false;$options.CommentHandling=[System.Text.Json.JsonCommentHandling]::Disallow
+                $doc=$null
+                try{
+                    $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$count),$options)
+                    E-Shape $doc.RootElement
+                    if($kind-ceq'EVENT'){$answer=E-CheckEvent $doc.RootElement $scope}
+                    elseif($kind-ceq'COMMIT'){$answer=E-CheckCommit $doc.RootElement $scope}
+                    else{throw 'EVENT_JSON_KIND'}
+                }finally{
+                    if($null-ne$doc){try{$doc.Dispose()}catch{$script:eventClose=$false}}
+                }
+                Require $script:eventClose 'EVENT_MANAGED_RETIRE'
+                return $answer
+            }
+            function E-ReadEvent([string]$path,$scope){
+                $mark=Path-Mark $path $false
+                Require ($mark.bytes-gt0 -and $mark.bytes-le1048576) 'EVENT_EXTENT'
+                $bytes=[byte[]]::new([int]$mark.bytes);$stream=$null
+                try{
+                    $stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                    Require ($stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                    $stream.ReadExactly($bytes,0,$bytes.Length)
+                    Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                    $answer=E-Validate $bytes $bytes.Length 'EVENT' $scope
+                }finally{
+                    try{[Array]::Clear($bytes,0,$bytes.Length)}catch{$script:eventClose=$false}
+                    if($null-eq$stream){$script:eventClose=$false}else{try{$stream.Dispose()}catch{$script:eventClose=$false}}
+                }
+                Require ($script:eventClose -and $answer-ceq'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF') 'EVENT_MANAGED_RETIRE'
+            }
+            function E-Header($headers,[string]$name,[bool]$required=$false){
+                [Collections.Generic.IEnumerable[string]]$values=$null
+                $present=$headers.TryGetValues($name,[ref]$values)
+                if(-not $present){Require (-not $required) 'EVENT_REST_HEADER';return $null}
+                $list=[Collections.Generic.List[string]]::new()
+                foreach($value in $values){
+                    Require ($value -is [string] -and $list.Count-eq0) 'EVENT_REST_HEADER'
+                    $list.Add($value)
+                }
+                Require ($list.Count-eq1) 'EVENT_REST_HEADER'
+                return $list[0]
+            }
+            function E-Metadata($scope,[int]$status,[string]$url,[string]$contentType,[object]$encoding,[bool]$link){
+                Require ($status-eq200 -and $url-ceq(E-Url $scope) -and $contentType.Trim().ToLowerInvariant() -cin @(
+                    'application/json','application/json;charset=utf-8','application/json; charset=utf-8','application/vnd.github+json',
+                    'application/vnd.github+json;charset=utf-8','application/vnd.github+json; charset=utf-8') -and
+                    ($null-eq$encoding -or $encoding-ceq'identity') -and -not $link) 'REST_METADATA'
+            }
+            function E-ProveRest($scope,[string]$token){
+                $url=E-Url $scope
+                Require ($token.Length-ge1 -and $token.Length-le1024 -and $token -cmatch '\A[!-~]+\z') 'EVENT_REST_TOKEN'
+                $cap=$script:eventCap;$bytes=[byte[]]::new($cap+1)
+                $handler=$null;$client=$null;$request=$null;$response=$null;$cancel=$null
+                try{
+                    $cancel=[Threading.CancellationTokenSource]::new();$cancel.CancelAfter([TimeSpan]::FromSeconds(30))
+                    $handler=[Net.Http.HttpClientHandler]::new()
+                    $handler.AllowAutoRedirect=$false;$handler.UseProxy=$false;$handler.UseCookies=$false
+                    $handler.UseDefaultCredentials=$false;$handler.AutomaticDecompression=[Net.DecompressionMethods]::None
+                    $handler.MaxResponseHeadersLength=64;$handler.MaxConnectionsPerServer=1
+                    $client=[Net.Http.HttpClient]::new($handler,$false);$client.Timeout=[TimeSpan]::FromSeconds(30)
+                    $request=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get,[Uri]::new($url,[UriKind]::Absolute))
+                    $request.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
+                    foreach($pair in @(@('Accept','application/vnd.github+json'),@('Accept-Encoding','identity'),
+                        @('User-Agent','Flitz-private-push-path-proof'),@('X-GitHub-Api-Version','2022-11-28'))){
+                        Require ($request.Headers.TryAddWithoutValidation($pair[0],$pair[1])) 'EVENT_REST_HEADER'
+                    }
+                    $response=$client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
+                    Require ($null-ne$response -and $null-ne$response.RequestMessage -and $null-ne$response.Content) 'EVENT_REST_RESPONSE'
+                    $contentType=E-Header $response.Content.Headers 'Content-Type' $true
+                    $encoding=E-Header $response.Content.Headers 'Content-Encoding'
+                    E-Metadata $scope ([int]$response.StatusCode) $response.RequestMessage.RequestUri.AbsoluteUri $contentType $encoding ($response.Headers.Contains('Link'))
+          FLITZ_VAULT_BOOTSTRAP_2: |2
+                    $declared=E-Header $response.Content.Headers 'Content-Length'
+                    Require ($null-eq$declared -or ($declared-cmatch'\A[0-9]{1,10}\z' -and [long]$declared-gt0 -and [long]$declared-le$cap)) 'EVENT_REST_LENGTH'
+                    # HttpResponseMessage owns HttpContent and its cached read stream. Dispose
+                    # that single owner below, not the stream separately or twice.
+                    $stream=$response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
+                    $count=0;$eof=$false
+                    while($count-lt$bytes.Length){
+                        Require (-not $cancel.IsCancellationRequested) 'EVENT_REST_DEADLINE'
+                        $take=[int][Math]::Min(65536,$bytes.Length-$count)
+                        $got=$stream.ReadAsync($bytes,$count,$take,$cancel.Token).GetAwaiter().GetResult()
+                        Require ($got-ge0 -and $got-le$take) 'EVENT_REST_READ'
+                        if($got-eq0){$eof=$true;break}
+                        $count+=$got
+                    }
+                    Require ($eof -and $count-gt0 -and $count-le$cap -and -not $cancel.IsCancellationRequested -and
+                        ($null-eq$declared -or $count-eq[long]$declared)) 'EVENT_REST_EXTENT'
+                    $answer=E-Validate $bytes $count 'COMMIT' $scope
+                }finally{
+                    try{[Array]::Clear($bytes,0,$bytes.Length)}catch{$script:eventClose=$false}
+                    if($null-eq$cancel -or $null-eq$handler -or $null-eq$client -or $null-eq$request -or $null-eq$response){$script:eventClose=$false}
+                    foreach($resource in @($response,$request,$client,$handler,$cancel)){
+                        if($null-ne$resource){try{$resource.Dispose()}catch{$script:eventClose=$false}}
+                    }
+                }
+                Require $script:eventClose 'EVENT_MANAGED_RETIRE'
+                return $answer
+            }
+            # Fixed synthetic typed relation controls; no event read or HTTP request.
+            function E-KatBytes($value){
+                return ,($script:utf8.GetBytes((ConvertTo-Json -InputObject $value -Depth 16 -Compress)))
+            }
+            function E-KatRefuse([string]$reason,[byte[]]$body,[string]$kind,$scope){
+                $refused=$false
+                try{[void](E-Validate $body $body.Length $kind $scope)}catch{
+                    Require ($_.Exception.Message-ceq$reason) 'EVENT_KAT_REASON'
+                    $refused=$true
+                }
+                Require ($refused -and $script:eventClose) 'EVENT_KAT_REFUSAL'
+            }
+            function E-KatRefuseMetadata($scope){
+                $refused=$false
+                try{E-Metadata $scope 200 (E-Url $scope) 'application/json' $null $true}catch{
+                    Require ($_.Exception.Message-ceq'REST_METADATA') 'EVENT_KAT_REASON'
+                    $refused=$true
+                }
+                Require ($refused -and $script:eventClose) 'EVENT_KAT_REFUSAL'
+            }
+            function E-Kat{
+                $positive=0;$negative=0
+                foreach($repo in @('strmt7/FlitzZip','strmt7/FlitzFS','strmt7/FlitzRAM')){
+                    $width=if($repo-ceq'strmt7/FlitzRAM'){64}else{40}
+                    $scope=@{repository=$repo;workflow='.github/workflows/flitz-fixture.yml';before=('1'*$width);head=('2'*$width)}
+                    $base='https://api.github.com/repos/'+$repo
+                    $event=@{before=$scope.before;after=$scope.head;ref='refs/heads/main';created=$false;forced=$false;deleted=$false
+                        repository=@{full_name=$repo;private=$false;owner=@{login='strmt7'}};sender=@{login='strmt7'}
+                        commits=@(@{id=$scope.head;distinct=$true});head_commit=@{id=$scope.head;distinct=$true}}
+                    $tree=('3'*$width);$blob=('4'*$width)
+                    $rest=@{sha=$scope.head;url=($base+'/commits/'+$scope.head)
+                        commit=@{url=($base+'/git/commits/'+$scope.head);tree=@{sha=$tree;url=($base+'/git/trees/'+$tree)}}
+                        parents=@(@{sha=$scope.before;url=($base+'/commits/'+$scope.before)})
+                        files=@(@{sha=$blob;filename=$scope.workflow;status='modified';additions=7;deletions=2;changes=9;patch='SYNTHETIC IGNORE'})
+                        stats=@{additions=7;deletions=2;total=9}}
+                    $e=E-KatBytes $event;$r=E-KatBytes $rest
+                    Require ((E-Validate $e $e.Length 'EVENT' $scope)-ceq'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF') 'EVENT_KAT_POSITIVE'
+                    E-Metadata $scope 200 (E-Url $scope) 'application/json; charset=utf-8' $null $false
+                    $p=E-Validate $r $r.Length 'COMMIT' $scope
+                    Require ($p.tree-ceq$tree -and $p.blob-ceq$blob -and $p.additions-eq7 -and $p.deletions-eq2 -and $p.changes-eq9) 'EVENT_KAT_POSITIVE'
+                    $positive+=2
+                    foreach($which in @('commits','head_commit')){
+                        $item=if($which-ceq'commits'){$event.commits[0]}else{$event.head_commit}
+                        foreach($key in @('added','removed','modified')){
+                            $item[$key]=@()
+                            try{
+                                $bad=E-KatBytes $event
+                                E-KatRefuse 'EVENT_PATH_ARRAY_SHAPE' $bad 'EVENT' $scope
+                                $negative++
+                            }finally{$item.Remove($key)}
+                        }
+                    }
+                    $event.forced=$true
+                    try{
+                        $bad=E-KatBytes $event
+                        E-KatRefuse 'EVENT_EXACT' $bad 'EVENT' $scope
+                        $negative++
+                    }finally{$event.forced=$false}
+                    $rest.files[0].filename='.github/workflows/other.yml'
+                    try{
+                        $bad=E-KatBytes $rest
+                        E-KatRefuse 'REST_FILE' $bad 'COMMIT' $scope
+                        $negative++
+                    }finally{$rest.files[0].filename=$scope.workflow}
+                    $rest.files[0].status='renamed'
+                    try{
+                        $bad=E-KatBytes $rest
+                        E-KatRefuse 'REST_FILE' $bad 'COMMIT' $scope
+                        $negative++
+                    }finally{$rest.files[0].status='modified'}
+                    E-KatRefuseMetadata $scope
+                    $negative++
+                    $bad=$script:utf8.GetBytes('{"a":1,"a":2}')
+                    E-KatRefuse 'EVENT_JSON_DUPLICATE' $bad 'EVENT' $scope
+                    $negative++
+                }
+                Require ($positive-eq6 -and $negative-eq33 -and $script:eventClose) 'EVENT_KAT_COUNT'
+                Write-Host 'FLITZ_IMMUTABLE_PUSH_PS_R1 synthetic_positive=6 refused=33 network=0 raw=0'
+            }
+            $script:phase='START';$script:ordinal=-1
+            $script:held=[Collections.Generic.List[object]]::new()
+            $script:owned=[Collections.Generic.List[object]]::new()
+            $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:closed=$false
+            $script:firstBytes=0L;$script:hashes=0;$script:hashBytes=0L
+            $script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
+            $script:buildWatch=[Diagnostics.Stopwatch]::StartNew()
+            $script:hostMode='VAULT';$script:closeAttempted=$false;$script:namedMarksRepeated=$false
+            $script:bootstrapEventProved=$false;$script:bootstrapBlocked=$false
+            $script:bootstrapHttpKnown=$true;$script:bootstrapAuxKnown=$true
+            $script:bootstrapRequests=0;$script:bootstrapBytes=0L
+            # Fixed literal role table inserted only after exact current publication.
+            $script:bootstrapActorRoles=@(
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=17996;sha='2f658ac3f59d7194b15f61ba13942e9072f271c9b8772482f6916a5068d05850';git='2710d8f2b9482352682083afc49e109ca0602a14';git256='b1e3fe2c30374078a692156118def10607d26aeec1f094b62e732f9382e291e6'},
+                [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=40486;sha='04977ffb9d8417a9ede723d75482c5f29dec6f0ea14479c3ce7dd798030cdb1f';git='1691ae2106530af27e19bcf42eafaaac66cda993';git256='856dc4f18167a435305c851156b13fd9d78679421ba33cafc267820ac04b2e4b'}
+            )
+            $script:bootstrapActorBytes=58482
+            function Held-Digest($r){
+                $stream=$r.stream;$extent=$r.mark.bytes
+                Repeat-Chains $r.parents
+                Require ($extent -gt 0 -and $extent -le $r.cap -and $stream.Length-eq$extent -and
+                         (Same-Mark $r.mark (Path-Mark $r.path $false))) 'HELD_GEOMETRY'
+                Require ($script:hashes -lt 512 -and $script:hashBytes -le (2147483648L-$extent)) 'HASH_CAP'
+                $script:hashes++;$script:hashBytes+=$extent
+                $stream.Position=0;$buf=[byte[]]::new(65536)
+                $hash=$null;$script:auxClosed=$false
+                try{
+                    $hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+                    $left=$extent
+                    while($left -gt 0){
+                        $take=[int][Math]::Min($left,$buf.Length)
+                        $stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+                    }
+                    Require ($stream.ReadByte()-eq -1 -and $stream.Length-eq$extent) 'HELD_EOF'
+                    $digest=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+                }finally{
+                    $cleared=$false;$hashClosed=$false
+                    try{[Array]::Clear($buf,0,$buf.Length);$cleared=$true}catch{}
+                    try{if($null-ne$hash){$hash.Dispose();$hashClosed=$true}}catch{}
+                    if($cleared -and $hashClosed){$script:auxClosed=$true}
+                }
+                Require $script:auxClosed 'AUXILIARY_RETIRE'
+                Repeat-Chains $r.parents
+                Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'HELD_REPEAT_MARK'
+                return $digest
+            }
+            function Open-Role([string]$role,[string]$path,[long]$cap,[long]$bytes=0,[string]$sha=''){
+                Require ($script:held.Count -lt 43 -and $cap -gt 0 -and $cap -le 67108864L) 'ROLE_CAP'
+                $p=Fixed-LexicalPath $path
+                $parent=[IO.Directory]::GetParent($p)
+                Require ($null-ne$parent) 'ROLE_PARENT'
+                $parents=Dir-Chain $parent.FullName
+                $m=Path-Mark $path $false
+                Require ($m.bytes -gt 0 -and $m.bytes -le $cap -and ($bytes -eq 0 -or $m.bytes -eq $bytes)) 'ROLE_EXTENT'
+                $r=[pscustomobject]@{role=$role;path=$path;mark=$m;parents=$parents;cap=$cap;stream=$null;sha=''}
+                Require ($script:firstBytes -le (268435456L-$m.bytes) -and $script:paths.Add($path)) 'ROLE_AGGREGATE'
+                $script:firstBytes+=$m.bytes
+                $script:held.Add($r);$script:owned.Add($r)
+                $script:openKnown=$false
+                Repeat-Chains $r.parents
+                Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'ROLE_PREOPEN_MARK'
+                $r.stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                $script:openKnown=$true
+                $r.sha=Held-Digest $r
+                if($bytes -gt 0){Require ($r.sha -ceq $sha) 'ROLE_PIN'}
+                $class=if($bytes -gt 0){'PRIOR_EXACT'}else{'OBSERVED_NOMINAL'}
+                Write-Host ("CFAPI_STANDALONE_HELD role={0} bytes={1} sha256={2} class={3}" -f $role,$m.bytes,$r.sha,$class)
+                return $r
+            }
+            function Repeat-Roles{
+                foreach($r in $script:held){Require ((Held-Digest $r) -ceq $r.sha) 'ROLE_REPEAT'}
+            }
+            function B-CheckActorBody($role,[byte[]]$body){
+                Require ($body.Length-eq$role.bytes -and $role.bytes-gt0 -and $role.bytes-le65536 -and
+                    (Sha $body)-ceq$role.sha) 'B_SOURCE_SHA'
+                # Same exact native SHA-1/SHA-256 object-prefix geometry as proved R10.
+                $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$body.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
+                $joined=$null
+                try{
+                    $joined=[byte[]]::new($prefix.Length+$body.Length)
+                    [Array]::Copy($prefix,0,$joined,0,$prefix.Length)
+                    [Array]::Copy($body,0,$joined,$prefix.Length,$body.Length)
+                    Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($joined)).ToLowerInvariant()-ceq$role.git -and
+                        (Sha $joined)-ceq$role.git256) 'B_SOURCE_NATIVE'
+                }finally{
+                    try{[Array]::Clear($prefix,0,$prefix.Length)}catch{$script:bootstrapAuxKnown=$false}
+                    if($null-ne$joined){try{[Array]::Clear($joined,0,$joined.Length)}catch{$script:bootstrapAuxKnown=$false}}
+                    else{$script:bootstrapAuxKnown=$false}
+                }
+                Require $script:bootstrapAuxKnown 'B_AUX_RETIRE'
+            }
+            function B-GetPinnedActor([int]$index,[string]$token,[Diagnostics.Stopwatch]$watch){
+                Require ($script:bootstrapEventProved -and -not $script:bootstrapBlocked -and
+                         $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+                         $index-ge0 -and $index-lt2 -and $index-eq$script:bootstrapRequests -and
+                         $null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt60000 -and
+                         $token.Length-ge16 -and $token.Length-le1024 -and $token-cmatch'\A[A-Za-z0-9_.-]+\z') 'B_HTTP_SCOPE'
+                $role=$script:bootstrapActorRoles[$index]
+                Require ($script:bootstrapBytes-le($script:bootstrapActorBytes-$role.bytes)) 'B_HTTP_AGGREGATE'
+                $remaining=[int][Math]::Min(15000L,60000L-$watch.ElapsedMilliseconds)
+                Require ($remaining-gt0) 'B_HTTP_DEADLINE'
+                $url='https://api.github.com/repos/strmt7/FlitzFS/git/blobs/'+$role.git
+                $cancel=$null;$handler=$null;$client=$null;$request=$null;$response=$null
+                $body=$null;$eof=$null;$ready=$false
+                $script:bootstrapHttpKnown=$false;$script:bootstrapBlocked=$true;$script:bootstrapRequests++
+                $local=[Diagnostics.Stopwatch]::StartNew()
+                try{
+                    $cancel=[Threading.CancellationTokenSource]::new($remaining)
+                    $handler=[Net.Http.HttpClientHandler]::new()
+                    $handler.AllowAutoRedirect=$false;$handler.UseProxy=$false;$handler.UseCookies=$false
+                    $handler.UseDefaultCredentials=$false;$handler.AutomaticDecompression=[Net.DecompressionMethods]::None
+                    $handler.MaxResponseHeadersLength=64;$handler.MaxConnectionsPerServer=1
+                    $client=[Net.Http.HttpClient]::new($handler,$false)
+                    $client.Timeout=[Threading.Timeout]::InfiniteTimeSpan
+                    $request=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get,[Uri]::new($url,[UriKind]::Absolute))
+                    $request.Headers.Accept.ParseAdd('application/vnd.github.raw+json')
+                    $request.Headers.AcceptEncoding.ParseAdd('identity')
+                    $request.Headers.UserAgent.ParseAdd('FlitzFS-Fixed-Actor-Custody/1')
+                    $request.Headers.Add('X-GitHub-Api-Version','2026-03-10')
+                    $request.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
+                    $response=$client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
+                    Require ($null-ne$response -and $null-ne$response.RequestMessage -and $null-ne$response.Content -and
+                        [int]$response.StatusCode-eq200 -and $response.RequestMessage.RequestUri.AbsoluteUri-ceq$url -and
+                        -not $response.Headers.Contains('Link')) 'B_HTTP_METADATA'
+                    $enc=@($response.Content.Headers.ContentEncoding)
+                    Require ($enc.Count-eq0 -or ($enc.Count-eq1 -and $enc[0]-ceq'identity')) 'B_HTTP_ENCODING'
+                    $extent=$response.Content.Headers.ContentLength
+                    Require ($null-eq$extent -or $extent-eq$role.bytes) 'B_HTTP_LENGTH'
+                    # HttpResponseMessage owns HttpContent and its borrowed cached stream.
+                    $stream=$response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
+                    $body=[byte[]]::new($role.bytes);$offset=0
+                    while($offset-lt$body.Length){
+                        Require (-not $cancel.IsCancellationRequested -and $local.ElapsedMilliseconds-lt$remaining -and
+                            $watch.ElapsedMilliseconds-lt60000) 'B_HTTP_DEADLINE'
+                        $got=$stream.ReadAsync($body,$offset,$body.Length-$offset,$cancel.Token).GetAwaiter().GetResult()
+                        Require ($got-gt0 -and $got-le$body.Length-$offset) 'B_HTTP_TRUNCATED'
+                        $offset+=$got
+                    }
+                    $eof=[byte[]]::new(1)
+                    Require ($stream.ReadAsync($eof,0,1,$cancel.Token).GetAwaiter().GetResult()-eq0) 'B_HTTP_EOF'
+                    B-CheckActorBody $role $body
+                    Require (-not $cancel.IsCancellationRequested -and $local.ElapsedMilliseconds-lt$remaining -and
+                        $watch.ElapsedMilliseconds-lt60000) 'B_HTTP_DEADLINE'
+                    $ready=$true
+                }finally{
+                    $known=($null-ne$cancel -and $null-ne$handler -and $null-ne$client -and $null-ne$request -and $null-ne$response)
+                    foreach($owned in @($response,$request,$client,$handler,$cancel)){
+                        if($null-ne$owned){try{$owned.Dispose()}catch{$known=$false}}
+                    }
+                    if($null-ne$eof){try{[Array]::Clear($eof,0,$eof.Length)}catch{$known=$false}}
+          FLITZ_VAULT_BOOTSTRAP_3: |2
+                    if($local.ElapsedMilliseconds-ge$remaining -or $watch.ElapsedMilliseconds-ge60000){$ready=$false}
+                    if(-not $ready -or -not $known){
+                        if($null-ne$body){try{[Array]::Clear($body,0,$body.Length)}catch{$known=$false}}
+                    }
+                    $script:bootstrapHttpKnown=$known
+                }
+                Require ($ready -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown) 'B_HTTP_RETIRE'
+                $script:bootstrapBytes+=$body.Length
+
+                # Parsing is inert and occurs only after the exact response owners retired.
+                # Both fixed script blocks are acquired before either is dot-sourced.
+                $parsed=$null;$cleared=$false
+                try{
+                    $source=$script:utf8.GetString($body)
+                    Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and
+                             $source-cnotmatch'[\x00\x0d]' -and $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'B_SOURCE_TEXT'
+                    $parsed=[ScriptBlock]::Create($source)
+                }finally{
+                    try{[Array]::Clear($body,0,$body.Length);$cleared=$true}catch{$script:bootstrapAuxKnown=$false}
+                    $source=$null
+                }
+                Require ($null-ne$parsed -and $cleared -and $script:bootstrapAuxKnown -and
+                         $watch.ElapsedMilliseconds-lt60000) 'B_SOURCE_PARSE_RETIRE'
+                $script:bootstrapBlocked=$false
+                Write-Host ("FLITZ_CFAPI_FIXED_ACTOR_ROLE ordinal={0} bytes={1} exact_native=1 known_http_close=1 body_clear=1 parsed_only=1" -f $index,$role.bytes)
+                return $parsed
+            }
+            $decision=78;$token=$null;$continuationLoaded=$false;$vaultLoaded=$false
+            try{
+                Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+                    $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
+                    $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
+                    $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                    $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+                    $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
+                    $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
+                    $env:PUSH_BEFORE -ceq $env:FLITZ_EXPECTED_BEFORE -and $env:PUSH_BEFORE -cmatch '\A[a-f0-9]{40}\z' -and $env:PUSH_BEFORE -cnotmatch '\A0{40}\z' -and
+                    $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and
+                    $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
+                    $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-standalone-native-transport.yml@refs/heads/main') 'EVENT_GATE'
+                Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
+                    [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
+                    [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
+                $script:phase='STOCK_SHELL'
+                $pw='C:\Program Files\PowerShell\7'
+                Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                    [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
+                    [string]::Equals([Management.Automation.PSObject].Assembly.Location,[IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'SHELL_PATH'
+                $roles=@{}
+                $shellSpec=@(
+                  @('PWSH',(Join-Path $pw 'pwsh.exe'),1048576L,301344L,'d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'),
+                  @('SMA',(Join-Path $pw 'System.Management.Automation.dll'),33554432L,19674936L,'f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf')
+                )
+                foreach($v in $shellSpec){
+                    $r=Open-Role $v[0] $v[1] $v[2] $v[3] $v[4]
+                    Require ($r -is [pscustomobject]) 'ROLE_RESULT';$roles.Add($v[0],$r)
+                }
+                Require ($roles.Count-eq2 -and $script:held.Count-eq2) 'SHELL_ROLE_ROSTER'
+                $eventAssemblies=[Collections.Generic.List[object]]::new()
+                foreach($pair in @(@([System.Text.Json.JsonDocument].Assembly.Location,'System.Text.Json.dll'),
+                    @([Net.Http.HttpClient].Assembly.Location,'System.Net.Http.dll'))){
+                    $expectedAssembly=[IO.Path]::Combine($pw,$pair[1])
+                    Require ([string]::Equals($pair[0],$expectedAssembly,[StringComparison]::OrdinalIgnoreCase)) 'EVENT_STOCK_ASSEMBLY_PATH'
+                    $eventAssemblies.Add([pscustomobject]@{path=$expectedAssembly;mark=(Path-Mark $expectedAssembly $false)})
+                }
+                $eventChains=Dir-Chain $pw
+                $script:phase='EVENT_PURE'
+                E-Kat
+                $script:phase='EVENT_DETAIL'
+                $eventPath=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
+                $scope=@{repository='strmt7/FlitzFS';workflow='.github/workflows/p0-cfapi-standalone-native-transport.yml'
+                    before=$env:PUSH_BEFORE;head=$env:GITHUB_SHA}
+                E-ReadEvent $eventPath $scope
+                $script:phase='EVENT_REST'
+                Repeat-Roles;Repeat-Chains $eventChains
+                Require ($null-eq[Environment]::GetEnvironmentVariable('GH_TOKEN') -and $null-eq[Environment]::GetEnvironmentVariable('GITHUB_TOKEN')) 'EVENT_CREDENTIAL_ENV'
+                $token=[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')
+                [Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)
+                Require ($token -is [string] -and $token.Length-ge1 -and $token.Length-le1024 -and $token -cmatch '\A[!-~]+\z') 'EVENT_REST_TOKEN'
+                $eventProof=E-ProveRest $scope $token
+                foreach($role in $eventAssemblies){
+                    Require (Same-Mark $role.mark (Path-Mark $role.path $false)) 'EVENT_STOCK_ASSEMBLY_REPEAT'
+                }
+                Repeat-Roles;Repeat-Chains $eventChains
+                Require ($script:eventClose -and $eventAssemblies.Count-eq2) 'EVENT_MANAGED_RETIRE'
+                Write-Host ("FLITZ_IMMUTABLE_PUSH_PS_R1 actual=OWN_REST_ONE_PARENT_ONE_MODIFIED_PATH path_arrays=DOCUMENTED_ABSENT tree={0} blob={1} additions={2} deletions={3} changes={4} response_known_retire=1 assembly_nominal=2" -f
+                    $eventProof.tree,$eventProof.blob,$eventProof.additions,$eventProof.deletions,$eventProof.changes)
+                $script:bootstrapEventProved=$true
+                $script:phase='FIXED_ACTORS'
+                $actorWatch=[Diagnostics.Stopwatch]::StartNew()
+                $hostBlock=B-GetPinnedActor 0 $token $actorWatch
+                $vaultBlock=B-GetPinnedActor 1 $token $actorWatch
+                Require ($hostBlock-is[ScriptBlock] -and $vaultBlock-is[ScriptBlock] -and
+                         $script:bootstrapRequests-eq2 -and $script:bootstrapBytes-eq$script:bootstrapActorBytes -and
+                         -not $script:bootstrapBlocked -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown) 'B_ACTOR_ROSTER'
+                Repeat-Roles;Repeat-Chains $eventChains
+                . $hostBlock
+                $continuationLoaded=$true
+                . $vaultBlock
+                $vaultLoaded=$true
+                $hostBlock=$null;$vaultBlock=$null
+                $script:phase='VAULT_PURE'
+                V-TraceKat
+                $script:phase='STOCK'
+                $stock=Open-FixedCfapiStock $roles $pw
+                $chains=$stock.chains;$roles=$stock.roles
+                $script:phase='VAULT_STAGE'
+                $temp=Fixed-LexicalPath $env:RUNNER_TEMP
+                $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($temp))
+                Require ($drive.DriveType-eq[IO.DriveType]::Fixed -and $drive.DriveFormat-ceq'NTFS' -and
+                         $temp-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z' -and $temp.Length-le160) 'TEMP_NTFS'
+                $tempChain=Dir-Chain $temp
+                foreach($m in $tempChain){$chains.Add($m)}
+                $stage=[IO.Path]::Combine($temp,'flitz-cfapi-clean-vault-host-r1')
+                foreach($name in @('flitz-cfapi-clean-vault-host-r1','flitz-clean-native-vault-r1')){
+                    Repeat-Chains $tempChain
+                    Require (-not (Test-Path -LiteralPath ([IO.Path]::Combine($temp,$name)))) 'STAGE_ABSENCE'
+                }
+                Repeat-Chains $tempChain
+                $null=New-Item -ItemType Directory -Path $stage
+                $rootChain=Dir-Chain $stage
+                $src=Join-Path $stage 'src';$tests=Join-Path $stage 'tests';$out=Join-Path $stage 'out';$scratch=Join-Path $stage 'scratch'
+                foreach($path in @($src,$tests,$out,$scratch)){
+                    Repeat-Chains $rootChain
+                    Require (-not(Test-Path -LiteralPath $path)) 'STAGE_ABSENCE'
+                    $null=New-Item -ItemType Directory -Path $path
+                }
+                $stageChains=[Collections.Generic.List[object]]::new()
+                foreach($path in @($src,$tests,$out,$scratch)){
+                    foreach($m in (Dir-Chain $path)){$stageChains.Add($m)}
+                }
+                $sourceWatch=[Diagnostics.Stopwatch]::StartNew()
+                $sources=V-StageSources $stage $stageChains $token $sourceWatch
+                $token=$null
+                Require ($sources.Count-eq8 -and $script:held.Count-eq39 -and
+                         $script:vaultHttpKnown -and $script:vaultAuxKnown -and $script:vaultStageOwnersKnown -and
+                         $null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')) 'V_SOURCE_HELD_ROSTER'
+                Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
+                $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($stock.bin+';'+$stock.sdkbin+';C:\Windows\System32;C:\Windows');TEMP=$scratch;TMP=$scratch;VSLANG='1033'}
+                $compiler=$common.Clone();$compiler['LIB']=($stock.vclib+';'+$stock.ucrt+';'+$stock.um);$compiler['LIBPATH']=''
+                $native=$common.Clone()
+                foreach($k in @('GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','RUNNER_OS','RUNNER_ARCH','RUNNER_TEMP',
+                    'GITHUB_REF','GITHUB_EVENT_NAME','GITHUB_RUN_ATTEMPT','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR')){
+                    $native[$k]=[Environment]::GetEnvironmentVariable($k)
+                }
+                $vaultResult=V-BuildVault $sources $roles $stage $out $scratch $stock.includes @($stock.vclib,$stock.ucrt,$stock.um) $compiler $native $stageChains $chains
+                Require ($vaultResult-is[pscustomobject] -and $vaultResult.stock-eq31 -and $vaultResult.source-eq8 -and
+                         $vaultResult.objects-eq3 -and $vaultResult.images-eq1 -and $vaultResult.compile-eq3 -and
+                         $vaultResult.link-eq1 -and $vaultResult.native-eq1 -and $vaultResult.direct-eq5 -and $vaultResult.held-eq43) 'VAULT_RESULT_ROSTER'
+                $script:phase='FINAL_REPEAT'
+                Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
+                Require ($script:directCount-eq5 -and $script:ordinal-eq4 -and $script:held.Count-eq43 -and
+                         $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose -and
+                         $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and $script:vaultHttpKnown -and
+                         $script:vaultAuxKnown -and $script:vaultStageOwnersKnown -and -not $script:unknownDirect -and
+                         $script:buildWatch.ElapsedMilliseconds-lt900000) 'FINAL_ROSTER'
+                $decision=0
+            }catch{
+                Write-Host ("CFAPI_CLEAN_VAULT_GATE HOLD phase={0} ordinal={1} direct={2} unknown_direct={3}" -f
+                    $script:phase,$script:ordinal,$script:directCount,[int]$script:unknownDirect)
+                $reason=$_.Exception.Message
+                if($reason-cmatch'\A[A-Z_]{1,48}\z'){Write-Host ('CFAPI_CLEAN_VAULT_REASON '+$reason)}
+                else{Write-Host ('CFAPI_CLEAN_VAULT_EXCEPTION '+$_.Exception.GetType().Name)}
+            }finally{
+                $token=$null
+                try{[Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)}catch{$script:eventClose=$false}
+                if($continuationLoaded){
+                    if($vaultLoaded -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+                       $script:vaultHttpKnown -and $script:vaultAuxKnown -and $script:vaultStageOwnersKnown){
+                        try{if(-not(Close-FixedCfapiHeld)){$decision=78}}catch{$decision=78}
+                    }else{$decision=78}
+                }elseif(-not $script:unknownDirect -and $script:openKnown -and $script:auxClosed -and
+                         $script:localRetired -and $script:eventClose -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown){
+                    # Bootstrap-only prior known shell owners, no candidate source loaded.
+                    $allClosed=$true
+                    for($i=$script:owned.Count-1;$i-ge0;$i--){
+                        try{$script:owned[$i].stream.Dispose()}catch{$allClosed=$false}
+                    }
+                    $script:closed=$allClosed;$decision=78
+                }
+            }
+            if($decision-eq0 -and $script:closed -and $script:namedMarksRepeated -and $script:eventClose -and
+               $script:buildWatch.ElapsedMilliseconds-lt900000){
+                Write-Host 'FLITZ_CFAPI_CLEAN_NATIVE_VAULT_HOST_R1 PASS fixed_actors=2 source_exact=8 stock_exact=31 compile=3 link=1 native=1 direct=5 caller_readers_closed=1 known_managed_retire=1 final_named_marks=43 owner_data=0 physical_powerloss=0 restart=0 independent_volume=0 rights=UNASSESSED store=UNASSESSED'
+                return 0
+            }
+            Write-Host ("FLITZ_CFAPI_CLEAN_NATIVE_VAULT_HOST_R1 HOLD direct={0} known_managed_retire={1} named_marks={2} unknown_direct={3} event_known_retire={4}" -f
+                $script:directCount,[int]$script:closed,[int]$script:namedMarksRepeated,[int]$script:unknownDirect,[int]$script:eventClose)
+            return 78
+        run: |2
+          # Verify the exact maintained clean-vault bootstrap literal before any stock or candidate call.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Literal([string]$name,[long]$lf,[string]$lsha,[long]$cr,[string]$csha){
+              $s=[Environment]::GetEnvironmentVariable($name)
+              [Environment]::SetEnvironmentVariable($name,$null)
+              Require ($null-ne$s -and $s.Length -gt 0 -and $s.Length -le 32766) 'LITERAL_EXTENT'
+              $b=$script:utf8.GetBytes($s);$digest=Sha $b
+              if($b.Length -eq $lf -and $digest -ceq $lsha){return $s}
+              if($b.Length -eq $cr -and $digest -ceq $csha){return $s.Replace(([string][char]13+[string][char]10),[string][char]10)}
+              throw 'LITERAL_PIN'
+          }
+
+          try{
+              $actor=(Literal 'FLITZ_VAULT_BOOTSTRAP_1' 15427 'c2d03c87f46bc8bb6c5a761cf44062b840c5897ef72e75c834106b8d66933037' 15689 '99c888dd62f753c7773234e2e6e6bab20f666071a3d5c868913a8c25c600bf1d')+
+                  (Literal 'FLITZ_VAULT_BOOTSTRAP_2' 15481 '5644b53c1ec828931c836c9f62345302af831560cd49a22cd802a20f9b7af36f' 15738 'a6b56e14d55b35e7b29f37e2c77510622064fe7df1efebeca20630bd1b2db622')+
+                  (Literal 'FLITZ_VAULT_BOOTSTRAP_3' 12579 '6569fea31bc73c04c8b8cfeca23c1a1d9796969a62cd4b93a5fdd7e3343615db' 12768 '9bafd1fdc28f9b74689469e18fc0cb68c6fd2fa0483531281d62a583ece51644')
+              $body=$script:utf8.GetBytes($actor)
+              Require ($body.Length-eq43487 -and (Sha $body)-ceq'8b2f5168af43d46035f8990f65b5faf06200cdf5bc39be062fff1ae47d291646') 'ACTOR_WHOLE'
+              $result=@(& ([ScriptBlock]::Create($actor)))
+              Require ($result.Count-eq1 -and $result[0] -is [int] -and $result[0] -in @(0,78)) 'ACTOR_RESULT'
+              exit $result[0]
+          }catch{
+              try{[Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)}catch{}
+              Write-Host ("FLITZ_CFAPI_CLEAN_VAULT_WRAPPER HOLD class={0}" -f $_.Exception.GetType().Name)
+              exit 78
+          }
