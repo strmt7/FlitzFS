@@ -1132,9 +1132,9 @@ jobs:
           Write-Host ("FLITZ_CFAPI_HOSTED_R1 HOLD direct={0} known_managed_dispose={1} unknown_direct={2}" -f $script:directCount,[int]$script:closed,[int]$script:unknownDirect)
           exit 78
   writeback:
-    name: Prove disposable local CFAPI dirty writeback and recovery
+    name: Prove disposable local CFAPI posted USN writeback and recovery
     if: >-
-      github.event.before == 'f072096c61ff5cfe139861802f042fc87ce71034' &&
+      github.event.before == '8dbc3eca5cda7f6b7d0b522cb45225b9b09f31c3' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -1157,7 +1157,7 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
     steps:
-      - name: Compile exact original writeback literal and observe isolated local NTFS fixture
+      - name: Compile exact original posted USN writeback literal and observe isolated local NTFS fixture
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         env:
           FLITZ_CF_WB_SOURCE_A: |2
@@ -1620,7 +1620,6 @@ jobs:
                 p.ParamSize=static_cast<ULONG>(offsetof(CF_OPERATION_PARAMETERS,TransferData)+sizeof(p.TransferData));
                 p.TransferData.Flags=CF_OPERATION_TRANSFER_DATA_FLAG_NONE;
                 p.TransferData.CompletionStatus=b?STATUS_SUCCESS:STATUS_CLOUD_FILE_UNSUCCESSFUL;
-          FLITZ_CF_WB_SOURCE_B: |2
                 p.TransferData.Buffer=b?b->data()+static_cast<std::size_t>(r.off):nullptr;
                 p.TransferData.Offset=li(r.off);p.TransferData.Length=li(r.len);
                 return CfExecute(&op,&p);
@@ -1636,6 +1635,7 @@ jobs:
                 FetchReason cause=FetchReason::pending;
                 try {
                     // Preserve the exact old admission ordering, with at most eight separate backing readers.
+          FLITZ_CF_WB_SOURCE_B: |2
                     // Each atomic ordinal owns one fixed holder for its sole read; no shared offset or lock through CfExecute.
                     // No callback logs until the owner observes atomics. Do not retain native callback pointers.
                     // Cancel stays sticky; a race at the last check/transfer is not a no-transfer guarantee.
@@ -1935,6 +1935,16 @@ jobs:
                     same(id(held),expected_file.key),"USN_BOUND");
                 return value_usn;
             }
+            USN commit_file_usn(HANDLE held,const Observed& exact_file) {
+                // The own held file only, not a volume handle or journal configuration operation.
+                // The platform documents this as posting the file's pending USN updates and returning its current USN.
+                need(same(id(held),exact_file.key),"USN_CLOSE_FILE_ID");
+                USN written_usn=0;DWORD returned=0;
+                win(DeviceIoControl(held,FSCTL_WRITE_USN_CLOSE_RECORD,nullptr,0,&written_usn,static_cast<DWORD>(sizeof(written_usn)),&returned,nullptr),"USN_CLOSE_RECORD");
+                need(returned==sizeof(written_usn)&&written_usn>0&&same(id(held),exact_file.key)&&
+                    file_usn(held,exact_file)==written_usn,"USN_CLOSE_CURRENT");
+                return written_usn;
+            }
             void next_slots(State& q,const std::wstring& path,Token& t,Body& scratch) {
                 for(unsigned slot=0;slot<q.next_callback_backings.size();++slot){
                     auto& held=q.next_callback_backings[slot];
@@ -1984,10 +1994,9 @@ jobs:
                 std::printf("CFAPI_PLATFORM build=%lu revision=%lu integration=%lu\n",
                     static_cast<unsigned long>(platform.BuildNumber),static_cast<unsigned long>(platform.RevisionNumber),static_cast<unsigned long>(platform.IntegrationNumber));
                 const auto temp=env(L"RUNNER_TEMP");auto chain=hold_chain(temp);
-                Dir outer=create_dir(temp+L"\\flitz-cfapi-writeback-w0",t);
+                Dir outer=create_dir(temp+L"\\flitz-cfapi-writeback-w0-close-record",t);
                 Dir store=create_dir(outer.name+L"\\store",t);Dir view=create_dir(outer.name+L"\\view",t);
                 need(!same(outer.key,store.key)&&!same(outer.key,view.key)&&!same(store.key,view.key)&&
-          FLITZ_CF_WB_SOURCE_C: |2
                     outer.key.VolumeSerialNumber==chain.back().key.VolumeSerialNumber&&
                     store.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&view.key.VolumeSerialNumber==outer.key.VolumeSerialNumber,"PRIVATE_DIRS");
                 for(const auto& d:chain)need(!same(d.key,outer.key)&&!same(d.key,store.key)&&!same(d.key,view.key),"ANCESTRY");
@@ -1997,6 +2006,7 @@ jobs:
                 const auto p=pack();Body plain{};need(decode(p,plain)&&expected(plain),"CODEC");
                 const auto p1=pack(1);Body plain1{};need(decode(p1,plain1,1)&&expected(plain1,1),"CODEC_G1");
                 Range control{};CF_CALLBACK_PARAMETERS cp{};cp.ParamSize=static_cast<ULONG>(sizeof(cp));
+          FLITZ_CF_WB_SOURCE_C: |2
                 cp.FetchData.RequiredFileOffset=li(8193);cp.FetchData.RequiredLength=li(1);
                 need(requested(&cp,control)&&control.off==8192&&control.len==4096,"RANGE_ALIGNED_CONTROL");
                 cp.FetchData.RequiredFileOffset=li(65535);cp.FetchData.RequiredLength=li(-1);
@@ -2163,25 +2173,41 @@ jobs:
                 for(auto held:q.callback_backings)need(q.next_backing!=held,"G1_MAIN_SLOT_ALIAS");
                 Packed next_cold{};need(read_packed_on(q,q.next_backing,next_cold,scratch,1)&&sha(next_cold.data(),encoded)==q.next_hash,"G1_COLD");
                 next_slots(q,next_path,t,scratch);vault_members(store,3);
+                // Finish the last full dirty read while the original exclusive capture is still held.
+                own_acl(capture,t,false,true);auto before_close_record=observe_for(capture,q,0,false);
+                need(same_observed(dirty,before_close_record)&&before_close_record.modified==dirty.modified&&
+                    before_close_record.modified_ranges==dirty.modified_ranges&&file_usn(capture,before_close_record)==observed,"WB_CAPTURE_PRE_CLOSE_USN");
+                win(SetFilePointerEx(capture,li(0),nullptr,FILE_BEGIN),"WB_CAPTURE_REWIND");
+                Body repeat_plain{};need(exact_read(capture,repeat_plain.data(),logical)&&repeat_plain==captured&&sha(repeat_plain.data(),logical)==digest1,"WB_CAPTURE_REPEAT_BYTES");
+                own_acl(capture,t,false,true);auto close_record_dirty=observe_for(capture,q,0,false);
+                need(same_observed(dirty,close_record_dirty)&&close_record_dirty.modified==dirty.modified&&
+                    close_record_dirty.modified_ranges==dirty.modified_ranges&&file_usn(capture,close_record_dirty)==observed,"WB_CAPTURE_PRE_CLOSE_REPEAT");
+                repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);vault_members(store,3);
+                quiet(q);need(q.calls.load()==before_dirty_callbacks&&q.generation.load()==0,"WB_CLOSE_RECORD_GATE");
+                // Sole explicit file-scoped commit of pending journal updates. No zero USN, volume journal
+                // creation/deletion/resize/enable, raw disk handle, repeat or fallback. Dirty bytes remain held.
+                const USN committed_usn=commit_file_usn(capture,close_record_dirty);
+                own_acl(capture,t,false,true);auto posted_dirty=observe_for(capture,q,0,false);
+                need(same_observed(dirty,posted_dirty)&&posted_dirty.disk==logical&&posted_dirty.modified==dirty.modified&&
+                    posted_dirty.modified_ranges==dirty.modified_ranges&&file_usn(capture,posted_dirty)==committed_usn,"WB_POSTED_DIRTY");
+                std::puts("CFAPI_WB_USN_CLOSE file_scoped=1 returned_nonzero=1 exact_current=1 full_dirty_g1=1 no_journal_config=1");
+                // Bind the posted USN, with no further view plaintext read before the metadata-only CAS.
                 VaultRecord<232> record1{};
                 create_record(record1,record1_path,t,[&](const FILE_ID_INFO& manifest_key){
                     distinct_role(manifest_key,outer,chain,std::array<FILE_ID_INFO,6>{store.key,view.key,initial.key,q.backing_mark.key,record0.mark.key,q.next_mark.key});
-                    return manifest1(q,view,initial.key,record0.mark.key,observed,digest,digest1);
+                    return manifest1(q,view,initial.key,record0.mark.key,committed_usn,digest,digest1);
                 });
                 vault_members(store,4);record_read(record0.held,record0,t);record_read(record1.held,record1,t);
                 q.vault_committed=true;q.next_ready.store(true);
                 std::puts("CFAPI_WB_VAULT g0_payload=200 g0_manifest=176 g1_payload=200 g1_manifest=232 both_create_new_flush_known_close_cold=1 old_retained=1 g1_read_slots=8");
-                // Compare the same nonzero USN/identity under the still-held exclusive capture lease.
+                // Compare the exact posted nonzero USN/identity under the same retained exclusive capture.
                 own_acl(capture,t,false,true);auto pre_update=observe_for(capture,q,0,false);
-                need(same_observed(dirty,pre_update)&&pre_update.modified==dirty.modified&&
-                    pre_update.modified_ranges==dirty.modified_ranges&&file_usn(capture,pre_update)==observed,"WB_STALE_USN");
-                win(SetFilePointerEx(capture,li(0),nullptr,FILE_BEGIN),"WB_CAPTURE_REWIND");
-                Body repeat_plain{};need(exact_read(capture,repeat_plain.data(),logical)&&repeat_plain==captured&&sha(repeat_plain.data(),logical)==digest1,"WB_CAPTURE_REPEAT_BYTES");
-                own_acl(capture,t,false,true);need(file_usn(capture,pre_update)==observed,"WB_USN_BEFORE_UPDATE");
+                need(same_observed(posted_dirty,pre_update)&&pre_update.modified==posted_dirty.modified&&
+                    pre_update.modified_ranges==posted_dirty.modified_ranges&&file_usn(capture,pre_update)==committed_usn,"WB_STALE_USN");
                 repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);vault_members(store,4);
                 quiet(q);need(q.calls.load()==before_dirty_callbacks&&q.vault_committed&&q.next_ready.load()&&
-                    q.generation.load()==0&&observed>0&&file_usn(capture,pre_update)==observed,"WB_UPDATE_GATE");
-                USN update_usn=observed;q.identity_update_attempted=true;
+                    q.generation.load()==0&&committed_usn>0&&file_usn(capture,pre_update)==committed_usn,"WB_UPDATE_GATE");
+                USN update_usn=committed_usn;q.identity_update_attempted=true;
                 // No FS metadata change, invalidated ranges, dehydrate, zero-USN fallback or retry.
                 cf(CfUpdatePlaceholder(capture,nullptr,q.identities[1].data(),static_cast<DWORD>(q.identities[1].size()),
                     nullptr,0,CF_UPDATE_FLAG_MARK_IN_SYNC,&update_usn,nullptr),"WB_UPDATE_USN");
@@ -2408,18 +2434,18 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq 'f072096c61ff5cfe139861802f042fc87ce71034' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '8dbc3eca5cda7f6b7d0b522cb45225b9b09f31c3' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
-              $source=(Literal 'FLITZ_CF_WB_SOURCE_A' 25173 '701b56ed0ede9e3bc62ca5e706919b90c579a7d64e9f0c308a0597c397909eea' 25632 '3f04e112e4ed3f4f6bbf5f3f31fb1a9498d7a242c13dd09725b2768ca17dc00c')+
-                      (Literal 'FLITZ_CF_WB_SOURCE_B' 25141 'ad49bac7acd32ff1cffd210082383df6368e742184627bc6e499d7b82619f117' 25507 '8f5959a4cc1f55771c36e38c03ff2e8e8cc7d8d06eec2db37373fded3c4ea948')+
-                      (Literal 'FLITZ_CF_WB_SOURCE_C' 25123 '5ec269a2626b7bfea985add3b8bb8e7914a35ff35a735ccfba97bc78da90b28e' 25400 '5a0fdbaba344e61f43f92978b1096c0e98b90b87e2e15b463d1c9802df91c6a8')
+              $source=(Literal 'FLITZ_CF_WB_SOURCE_A' 26044 'adaacb05904387a15cf79e1458feba8c6fc56da6a2a8b570c88ede19da4b3cb4' 26518 '1356a5b38c1a2af40575d5db3dc026d5b591d5e4826b69f58ee506ad8fbe0a36')+
+                      (Literal 'FLITZ_CF_WB_SOURCE_B' 25883 '92c49dac3dc105fda934419b2ef850f29d63d637822d79e608fa3c302ebf594f' 26253 '6239b2f174363becde2e32e4a2ee6f34e1122807fd608a95324b964ad2326ce9')+
+                      (Literal 'FLITZ_CF_WB_SOURCE_C' 25953 'da6a33f449ef93d3906b5a4fb45125a840b5af7be110995a3ca58044c7101b26' 26237 '8a9f8c23e3d8ca94fb7dc222824ab889d447d5a4608408d9b4c0d3fa1e984127')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 75437 -and (Sha $body) -ceq '3bd3068f423ab4aef99e74d7e2ef8c4bd2358c3a9182b034c1de2e5269804918') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 77880 -and (Sha $body) -ceq '8a6b178dca6d73014a8c4fe18434359f90ed29e180907d206fa10dde9dd14a71') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -2469,14 +2495,14 @@ jobs:
               Pe-X64 $roles.CL;Pe-X64 $roles.LINK
               Repeat-Roles;Repeat-Chains $chains
               $script:phase='STAGE'
-              $stage=Join-Path $temp 'flitz-cfapi-writeback-compile-w0';$fixture=Join-Path $temp 'flitz-cfapi-writeback-w0'
+              $stage=Join-Path $temp 'flitz-cfapi-writeback-compile-w0-close-record';$fixture=Join-Path $temp 'flitz-cfapi-writeback-w0-close-record'
               Require (-not (Test-Path -LiteralPath $stage) -and -not (Test-Path -LiteralPath $fixture)) 'STAGE_ABSENCE'
               $null=New-Item -ItemType Directory -Path $stage
               $stageChain=Dir-Chain $stage
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 98304L 75437 '3bd3068f423ab4aef99e74d7e2ef8c4bd2358c3a9182b034c1de2e5269804918'
+              $sourceRole=Open-Role SOURCE $src 98304L 77880 '8a6b178dca6d73014a8c4fe18434359f90ed29e180907d206fa10dde9dd14a71'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -2500,18 +2526,19 @@ jobs:
               $ranges=@($lines | Where-Object {$_ -cmatch '^CFAPI_RANGE stage='})
               $slotReady=@($lines | Where-Object {$_ -cmatch '^CFAPI_BACKING_SLOTS_READY holders=8 same_file_id=1 separate_positions=1 cold_hash_each=1 read_share_only=1 encoded=200 logical=65536 backing_allocation=[0-9]+$'})
               $dirty=@($lines | Where-Object {$_ -cmatch '^CFAPI_WB_DIRTY edit_bytes=4096 modified=[0-9]+ modified_cover=4096 ranges=[0-9]+ cache=65536 writer_close=1 same_file=1 exact_g1=1 usn_nonzero=1 usn_repeat=1$'})
+              $posted=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_USN_CLOSE file_scoped=1 returned_nonzero=1 exact_current=1 full_dirty_g1=1 no_journal_config=1'})
               $vault=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_VAULT g0_payload=200 g0_manifest=176 g1_payload=200 g1_manifest=232 both_create_new_flush_known_close_cold=1 old_retained=1 g1_read_slots=8'})
               $cas=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_CAS nonzero_input=1 nonzero_return=1 same_held_usn=1 identity_g1=1 mark_in_sync=1 modified_zero=1 full_g1=1 no_dehydrate=1 known_capture_close=1'})
               $retired=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_SLOT_RETIRE g0=8 g1=8 cold_repeat_each=1 known_close_each=1 after_disconnect=1 active=0'})
               $post=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_POST_VAULT g0_payload=1 g0_manifest=1 g1_payload=1 g1_manifest=1 exact_independent_cold_close_each=1 survivor_same_id_owner_g1_close=1'})
               Require ($run.code-eq0 -and $run.errBytes-eq0 -and $marker.Count-eq1 -and $ranges.Count-eq5 -and $slotReady.Count-eq1 -and
-                  $dirty.Count-eq1 -and $vault.Count-eq1 -and $cas.Count-eq1 -and $retired.Count-eq1 -and $post.Count-eq1 -and
+                  $dirty.Count-eq1 -and $posted.Count-eq1 -and $vault.Count-eq1 -and $cas.Count-eq1 -and $retired.Count-eq1 -and $post.Count-eq1 -and
                   $marker[0].Contains('logical=65536 encoded_each=200 g0_sha=91421ddc434954065ee25c14556ee6e12b2f179d641f4c09b6249886939db353 g1_sha=f3fb79af731492f8bef10f46697934e894f1a4af2396a906f86516dd31661db4 g0_packed_sha=0383fdf28153aa213ccc37ee5f0b1d8c528f9f53de5e8eba0a1e921a055b0497 g1_packed_sha=dcb868d8e5db919d1b67e491bd3b11349273d7c9eddab293099eef255d0a2de9 ') -and
                   $marker[0].Contains('dirty_capture=1 durable_both=1 nonzero_usn_compare=1 clean_identity_g1=1 reclaim_clean=1 rehydrate_g1=1 unregistered=1 survivor=1 post_vault=1 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 physical_cold=0 ') -and
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq21 -and (Sha $body) -ceq '3bd3068f423ab4aef99e74d7e2ef8c4bd2358c3a9182b034c1de2e5269804918') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq21 -and (Sha $body) -ceq '8a6b178dca6d73014a8c4fe18434359f90ed29e180907d206fa10dde9dd14a71') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
