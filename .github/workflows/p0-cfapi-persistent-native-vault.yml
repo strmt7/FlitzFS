@@ -18,7 +18,7 @@ jobs:
   persistent_native_vault_r1:
     name: Prove exact persistent external vault across four independent direct phases
     if: >-
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c0d1b37cc8d0aba35f13f4d990c291dfc1439e31' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -56,7 +56,7 @@ jobs:
           PUSH_AFTER: ${{ github.event.after }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_CREATED: ${{ toJSON(github.event.created) }}
-          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_EXPECTED_BEFORE: 'c0d1b37cc8d0aba35f13f4d990c291dfc1439e31'
           FLITZ_NATIVE_FIXTURE_MODE: PERSIST
           FLITZ_BOOTSTRAP_BYTES: '46657'
           FLITZ_BOOTSTRAP_GIT1: '52fd05370763c1e70a957e397fff2bf0470ecdf3'
