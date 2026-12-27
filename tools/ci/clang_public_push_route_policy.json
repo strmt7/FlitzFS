@@ -6472,6 +6472,16 @@
       "MATERIAL"
     ],
     [
+      "src/cfapi_projection_source.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/cfapi_projection_source.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/cli.cpp",
       "100644",
       "MATERIAL"
@@ -8208,6 +8218,11 @@
     ],
     [
       "tests/test_catalog_manifest.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_cfapi_projection_source.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10348,14 +10363,12 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d",
-    "current_shape_sha256": "e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1",
+    "before_shape_sha256": "e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1",
+    "current_shape_sha256": "2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1",
     "added": [
-      "tools/ci/flitz_nested_source_consistency.py",
-      "tools/ci/flitz_source_historical_authority.json",
-      "tools/ci/flitz_store_local_msix_profile.py",
-      "tools/ci/test_flitz_nested_source_consistency.py",
-      "tools/ci/test_flitz_store_local_msix_profile.py"
+      "src/cfapi_projection_source.cpp",
+      "src/cfapi_projection_source.hpp",
+      "tests/test_cfapi_projection_source.cpp"
     ],
     "removed": [],
     "mode_changes": []

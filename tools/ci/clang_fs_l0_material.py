@@ -168,6 +168,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v17", "h10_stage_c4d_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v18", "h10_stage_c4e_a1_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v19", "h10_stage_c4e_b1_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v20", "cfapi_p1_additions"),
 )
 
 
@@ -269,6 +270,7 @@ def validate_static(doc: dict) -> dict:
     h10c4d = "h10_stage_c4d_additions" in authority
     h10c4e_a1 = "h10_stage_c4e_a1_additions" in authority
     h10c4e_b1 = "h10_stage_c4e_b1_additions" in authority
+    cfapi_p1 = "cfapi_p1_additions" in authority
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -428,6 +430,15 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in H10_STAGE_C4E_B1_ADDITIONS), "static H10 Stage C4e B1 addition")
+    if cfapi_p1:
+        need(cfg["cfapi_p1_additions"] == CFAPI_P1_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CFAPI_P1_ADDITIONS),
+             "static CFAPI P1 addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CFAPI_P1_ADDITIONS), "static CFAPI P1 addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -670,6 +681,14 @@ H10_STAGE_C4E_B1_ADDITIONS = [
 ]
 
 
+# Exact optional-OFF native projection source and private fixture; no top-level configured addition.
+CFAPI_P1_ADDITIONS = [
+    ["src/cfapi_projection_source.cpp", "potential-TU"],
+    ["src/cfapi_projection_source.hpp", "header"],
+    ["tests/test_cfapi_projection_source.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -754,9 +773,10 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     h10c4d = static["configuration"].get("h10_stage_c4d_additions", [])
     h10c4e_a1 = static["configuration"].get("h10_stage_c4e_a1_additions", [])
     h10c4e_b1 = static["configuration"].get("h10_stage_c4e_b1_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 if k == "cmake"}
+    cfapi_p1 = static["configuration"].get("cfapi_p1_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -770,12 +790,13 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and h10c4d in ([], H10_STAGE_C4D_ADDITIONS)
          and h10c4e_a1 in ([], H10_STAGE_C4E_A1_ADDITIONS)
          and h10c4e_b1 in ([], H10_STAGE_C4E_B1_ADDITIONS)
+         and cfapi_p1 in ([], CFAPI_P1_ADDITIONS)
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 57098
-GATE_SHA = "edccd9ccb68a32933ddb413117707235d754e31f71c41ebaf585eb9b378f016e"
-MATERIAL_PIN = (41147, "48486cdd6d9a296cecb83ff808cd74f2a84653e649390ffd862a1e77191cf588")
-OBSERVER_PIN = (15639, "9284d16023101b73fa6502a6d3d2fc1923e976501374725860a2849f93497c0c")
-ENROLLMENT_PIN = (79662, "4254949b982989579d572c17abf7efb3cf54c673a9ec05e07420cedc8890c0c6")
-CALIBRATION_PIN = (41810, "447512005515f7e8dc9a78b7953e28d739c15a3e5af694c6bbd9d02550703368")
-CONFIGURE_PIN = (36827, "f8582db3b1a0e1eb4dab24b2607eb988b6df129ff5dbe619273764bd9d122f60")
+GATE_BYTES = 60755
+GATE_SHA = "3ff877ccf71ade9dda6af1cc5d6d882d4dce329f3de95a711df1a4edfe3ec098"
+MATERIAL_PIN = (42241, "60be72ff98d5d0a41ecffc0a295054f23fa8ea6b5bbbb5598d1d91d394a6b782")
+OBSERVER_PIN = (15788, "1a6727a5852416575bbc4eac1e195ce2e084dc55627ba1dff92180d2d1c515c4")
+ENROLLMENT_PIN = (80267, "aabf5f1cb7c45d4e957a6927517893bdd94d12c35e12f82ee63481a354c7967d")
+CALIBRATION_PIN = (41810, "ae0c8ab2b4859c5908bc920c0ae50f1a3f31a83d0bd0354d21cfd49ba284e23f")
+CONFIGURE_PIN = (37007, "ca5596aa27663a3a0ed257d1b732a24456bbef620cc0c8c819ae96745fa6872c")
 
 
 def need(ok):
@@ -1868,6 +1868,126 @@ def observer_body_controls(observer, material_gate, static_raw):
           "historical_v16=513 positive=4 refused=18 physical=NO git=NO scanner=NO")
 
 
+def project_cfapi_p1_v19(gate, raw, static_raw, obs, material_gate):
+    """Explicit synthetic prior fixture; never a current repository receipt."""
+    current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current["counts"]["material"] == 530)
+    paths = {path for path, _ in material_gate.CFAPI_P1_ADDITIONS}
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v20"
+         and len(paths) == 3)
+    del prior["configuration"]["cfapi_p1_additions"]
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v19"
+    for role in ("material", "conventional"):
+        prior[role] = [row for row in prior[role] if row[0] not in paths]
+    prior_static = material_gate.canonical_json(prior)
+    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == ENROLLMENT_PIN:
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (79662, "4254949b982989579d572c17abf7efb3cf54c673a9ec05e07420cedc8890c0c6"))
+    material_gate.decode_static(prior_static)
+    bodies = dict(obs["bodies"])
+    for path in paths:
+        del bodies[path]
+    cmake = bodies["CMakeLists.txt"]
+    for selected, preceding in (
+        (b"  if(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH)\n    add_executable(flitzfs_cfapi_projection_source_tests tests/test_cfapi_projection_source.cpp\n      src/cfapi_projection_source.cpp)\n    target_include_directories(flitzfs_cfapi_projection_source_tests PRIVATE src)\n    target_link_libraries(flitzfs_cfapi_projection_source_tests PRIVATE flitzfs_core)\n    if(MSVC)\n      target_compile_options(flitzfs_cfapi_projection_source_tests PRIVATE /W4 /permissive-)\n    else()\n      target_compile_options(flitzfs_cfapi_projection_source_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)\n    endif()\n    add_test(NAME bounded_cfapi_projection_core COMMAND flitzfs_cfapi_projection_source_tests)\n    set_tests_properties(bounded_cfapi_projection_core PROPERTIES\n      TIMEOUT 180 LABELS local-projection-research RUN_SERIAL TRUE)\n  endif()\n  add_executable(flitzfs_native_volume_file_tests tests/test_native_volume_file.cpp)\n",
+         b"  add_executable(flitzfs_native_volume_file_tests tests/test_native_volume_file.cpp)\n"),
+        (b"option(FLITZFS_BUILD_HIP_ROUTE_PROBE \"Build explicit AMD runtime and adapter acquisition probe\" OFF)\noption(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH \"Build isolated first-party native linear recovery projection source tests (no provider)\" OFF)\nif(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH AND\n   (NOT FLITZFS_BUILD_TESTS OR FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4 OR\n    FLITZFS_BUILD_WINFSP OR FLITZFS_BUILD_EXPLORER_APP OR FLITZFS_EXPLORER_FILE_BACKING OR\n    FLITZFS_BUILD_NATIVE_WRITE_CONTROL OR FLITZFS_BUILD_MOUNT_PROBE OR FLITZFS_BUILD_WRITE_PROBE OR\n    FLITZFS_BUILD_HOSTED_DOKAN_CARRIER OR FLITZFS_BUILD_VOLUME_APP))\n  message(FATAL_ERROR \"Local projection source research requires isolated built-in-codec tests without other providers or GUI\")\nendif()\n",
+         b"option(FLITZFS_BUILD_HIP_ROUTE_PROBE \"Build explicit AMD runtime and adapter acquisition probe\" OFF)\n"),
+    ):
+        need(cmake.count(selected) == 1)
+        cmake = cmake.replace(selected, preceding, 1)
+    bodies["CMakeLists.txt"] = cmake
+    need(gate.root_observed(bodies, gate.RECEIPT_ROOT_PIN))
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    for path in paths:
+        del rows[path]
+    rows["CMakeLists.txt"] = ("100644", "blob", material_gate.native("blob", cmake))
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, role, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding V19 projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    return prior_static, prior_obs
+
+
+def p1_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Three closed synthetic configured profiles for the enrolled-but-OFF source."""
+    def refused(call):
+        try:
+            call()
+        except ValueError:
+            return
+        raise AssertionError("P1 directed fixture admitted")
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    paths = {path: role for path, role in material_gate.CFAPI_P1_ADDITIONS}
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (530, 499, 259, 240, 19, 166, 107, 158, 101))
+    need(doc["options"][gate.PROJECTION_OPTION] == "OFF")
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 101)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 97)),
+            ("receipts", gate.derive_receipt_extended_current_policy,
+             gate.verify_receipt_extended_current_configured, (172, 113, 164, 95))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.PROJECTION_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 240
+             and result["source_material_roles"] == 530)
+        for path, kind in paths.items():
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.PROJECTION_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad: verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in paths:
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    for change in ("missing", "extra", "wrong"):
+        changed = json.loads(static_raw)
+        rows = changed["configuration"]["cfapi_p1_additions"]
+        if change == "missing":
+            rows.clear()
+        elif change == "extra":
+            rows.append(["src/foreign.cpp", "potential-TU"])
+        else:
+            rows[0][1] = "header"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+    print("CLANG_FS_P1_CURRENT_OFF_PURE state=PASS material=530 conventional=499 "
+          "profiles=3 new_tu=2 unconfigured new_header=1 dependency_unassessed refused=15 configure=NO analysis=NO")
+    return doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -1903,20 +2023,22 @@ def main():
     raw = policy.read_bytes()
     gate.load_policy(raw)
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)
-    observer_body_controls(observer, material_gate, static_raw)
     obs, first_receipt = observer.prepare_initial(
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
-    doc = synthetic_controls(gate, raw, static_raw, obs, material_gate)
-    extended_controls(gate, raw, static_raw, obs, material_gate, doc)
-    receipt_extended_controls(gate, raw, static_raw, obs, material_gate, doc)
+    prior_static, prior_obs = project_cfapi_p1_v19(gate, raw, static_raw, obs, material_gate)
+    observer_body_controls(observer, material_gate, prior_static)
+    prior_doc = synthetic_controls(gate, raw, prior_static, prior_obs, material_gate)
+    extended_controls(gate, raw, prior_static, prior_obs, material_gate, prior_doc)
+    receipt_extended_controls(gate, raw, prior_static, prior_obs, material_gate, prior_doc)
+    doc = p1_current_controls(gate, raw, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=527 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=496 cmake=19 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=99 refused=392"
+          + " material=530 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=499 cmake=19 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=101 historical_refused=392 p1_refused=15"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

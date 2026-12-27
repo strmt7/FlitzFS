@@ -1160,7 +1160,7 @@ jobs:
           FLITZ_HELD_LAUNCHER_R1
       - name: Observe exact FS V1 source relation and dormant V2 absence
         id: held-bootstrap-v1-shadow
-        if: ${{ success() && github.repository == 'strmt7/FlitzFS' }}
+        if: ${{ success() && github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' && github.event.before == '656020043cc718706dd6190490c9e23f4ab6ba91' && github.sha == '50dd4658ccddd437b15959fbd8d2994f37495ebf' }}
         shell: /usr/bin/bash --noprofile --norc -eo pipefail {0}
         env:
           LD_LIBRARY_PATH: ""

@@ -87,6 +87,14 @@ option(FLITZFS_BUILD_WRITE_PROBE "Build isolated writable mount probe (never def
 option(FLITZFS_BUILD_RAM_HOST_PROBE "Build explicit bounded locked-RAM CPU qualification probe" OFF)
 option(FLITZFS_BUILD_GPU_RAM_PROBE "Build explicit native locked-RAM match-worker integration probe" OFF)
 option(FLITZFS_BUILD_HIP_ROUTE_PROBE "Build explicit AMD runtime and adapter acquisition probe" OFF)
+option(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH "Build isolated first-party native linear recovery projection source tests (no provider)" OFF)
+if(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH AND
+   (NOT FLITZFS_BUILD_TESTS OR FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4 OR
+    FLITZFS_BUILD_WINFSP OR FLITZFS_BUILD_EXPLORER_APP OR FLITZFS_EXPLORER_FILE_BACKING OR
+    FLITZFS_BUILD_NATIVE_WRITE_CONTROL OR FLITZFS_BUILD_MOUNT_PROBE OR FLITZFS_BUILD_WRITE_PROBE OR
+    FLITZFS_BUILD_HOSTED_DOKAN_CARRIER OR FLITZFS_BUILD_VOLUME_APP))
+  message(FATAL_ERROR "Local projection source research requires isolated built-in-codec tests without other providers or GUI")
+endif()
 set(FLITZFS_INSTALLED_AMD_PACKAGE_DIR "" CACHE PATH "Build-trusted AMD package containing its qualification manifest")
 set(FLITZFS_INSTALLED_AMD_MANIFEST_SHA256 "" CACHE STRING "Independently pinned digest of the approved AMD manifest")
 
@@ -1085,6 +1093,20 @@ if(FLITZFS_BUILD_TESTS)
   add_executable(flitzfs_dense_rewrite_profile EXCLUDE_FROM_ALL tests/profile_dense_rewrite.cpp)
   target_include_directories(flitzfs_dense_rewrite_profile PRIVATE src)
   target_link_libraries(flitzfs_dense_rewrite_profile PRIVATE flitzfs_core)
+  if(FLITZFS_BUILD_LOCAL_PROJECTION_RESEARCH)
+    add_executable(flitzfs_cfapi_projection_source_tests tests/test_cfapi_projection_source.cpp
+      src/cfapi_projection_source.cpp)
+    target_include_directories(flitzfs_cfapi_projection_source_tests PRIVATE src)
+    target_link_libraries(flitzfs_cfapi_projection_source_tests PRIVATE flitzfs_core)
+    if(MSVC)
+      target_compile_options(flitzfs_cfapi_projection_source_tests PRIVATE /W4 /permissive-)
+    else()
+      target_compile_options(flitzfs_cfapi_projection_source_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME bounded_cfapi_projection_core COMMAND flitzfs_cfapi_projection_source_tests)
+    set_tests_properties(bounded_cfapi_projection_core PROPERTIES
+      TIMEOUT 180 LABELS local-projection-research RUN_SERIAL TRUE)
+  endif()
   add_executable(flitzfs_native_volume_file_tests tests/test_native_volume_file.cpp)
   target_include_directories(flitzfs_native_volume_file_tests PRIVATE src)
   target_link_libraries(flitzfs_native_volume_file_tests PRIVATE flitzfs_core)

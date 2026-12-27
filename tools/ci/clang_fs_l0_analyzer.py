@@ -18,21 +18,21 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(36827,"f8582db3b1a0e1eb4dab24b2607eb988b6df129ff5dbe619273764bd9d122f60"),
-    "clang_known_calibration.py":(41810,"447512005515f7e8dc9a78b7953e28d739c15a3e5af694c6bbd9d02550703368"),
+    "clang_fs_l0_configure.py":(37007,"ca5596aa27663a3a0ed257d1b732a24456bbef620cc0c8c819ae96745fa6872c"),
+    "clang_known_calibration.py":(41810,"ae0c8ab2b4859c5908bc920c0ae50f1a3f31a83d0bd0354d21cfd49ba284e23f"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(57098,"edccd9ccb68a32933ddb413117707235d754e31f71c41ebaf585eb9b378f016e"),
-    "clang_fs_l0_material.py":(41147,"48486cdd6d9a296cecb83ff808cd74f2a84653e649390ffd862a1e77191cf588"),
-    "clang_fs_l0_material_current.py":(15639,"9284d16023101b73fa6502a6d3d2fc1923e976501374725860a2849f93497c0c"),
-    "clang_fs_l0_material_enrollment.json":(79662,"4254949b982989579d572c17abf7efb3cf54c673a9ec05e07420cedc8890c0c6"),
+    "clang_fs_l0_profile.py":(60755,"3ff877ccf71ade9dda6af1cc5d6d882d4dce329f3de95a711df1a4edfe3ec098"),
+    "clang_fs_l0_material.py":(42241,"60be72ff98d5d0a41ecffc0a295054f23fa8ea6b5bbbb5598d1d91d394a6b782"),
+    "clang_fs_l0_material_current.py":(15788,"1a6727a5852416575bbc4eac1e195ce2e084dc55627ba1dff92180d2d1c515c4"),
+    "clang_fs_l0_material_enrollment.json":(80267,"aabf5f1cb7c45d4e957a6927517893bdd94d12c35e12f82ee63481a354c7967d"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
-    "clang_public_push_route_policy.json":(217034,"9474264f8439da32be2a850599e9d82a322e4f58b4f6ae9c61eda9586e32d1d2"),
+    "clang_public_push_route_policy.json":(217155,"5642bb7178f694d598fbf43ad3c0622e5062ae9d7a4044217374e77b9a0c3b56"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(23303,"43a944cc0adbf7eac64118b7399da3e5e86a656892414ce185dfa2b3d786de5b"),
     "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
@@ -918,7 +918,7 @@ def main():
         need(composition["state"]=="FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
              and (composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
                   composition["not_configured_tu"],composition["headers_dependency_coverage_unassessed"])
-                 ==(172,113,164,93,239))
+                 in ((172,113,164,93,239),(172,113,164,95,240)))
     elif extended_dashboard:
         need(composition["state"]=="FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
              and (composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
@@ -1073,7 +1073,8 @@ def main():
              and cal.inventory(cmake_root,receipt["extraction"])==cmake_files)
         props=doc["runs"][0]["properties"]
         marker=("FLITZ_FS_RECEIPT_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=172"
-                +" distinct_tu=164 unconfigured=93 headers_unassessed=239" if receipt_dashboard
+                +f" distinct_tu=164 unconfigured={composition['not_configured_tu']} "
+                f"headers_unassessed={composition['headers_dependency_coverage_unassessed']}" if receipt_dashboard
                 else "FLITZ_FS_EXTENDED_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=170"
                 +" distinct_tu=162 unconfigured=91 headers_unassessed=231" if extended_dashboard
                 else "FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=166"
