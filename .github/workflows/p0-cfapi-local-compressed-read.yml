@@ -19,7 +19,7 @@ jobs:
   observe:
     name: Prove disposable local compressed CFAPI read and reclaim
     if: >-
-      github.event.before == '365d4eaadc3b92e5b48d3e17a5156e81eecbf375' &&
+      github.event.before == 'd88ec6458a4fe28c717a9c823131f63e61b6c072' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -400,6 +400,40 @@ jobs:
                 Dir result=hold_dir(p);own_acl(result.h,t,true);return result;
             }
 
+            enum class FetchReason : unsigned {
+                pending=0,accepted,identity,range,concurrent,cap,deadline,bad,phase,process_missing,process_extent,process_pid,backing,
+                post_read_bad,post_read_deadline,transfer,post_transfer_bad,post_transfer_deadline,exception
+            };
+            struct FetchDiagnostic {
+                std::atomic<unsigned> entered{0},done{0},phase{0},active{0},owns{0},bounded{0};
+                std::atomic<unsigned> reason{0},data_attempt{0},negative_attempt{0};
+                std::atomic<LONGLONG> off{0},len{0};
+                std::atomic<DWORD> data_hr{0},negative_hr{0};
+            };
+            const char* fetch_reason(unsigned code) {
+                switch(static_cast<FetchReason>(code)){
+                    case FetchReason::pending:return "PENDING";
+                    case FetchReason::accepted:return "ACCEPTED";
+                    case FetchReason::identity:return "IDENTITY";
+                    case FetchReason::range:return "RANGE";
+                    case FetchReason::concurrent:return "CONCURRENT";
+                    case FetchReason::cap:return "CAP";
+                    case FetchReason::deadline:return "DEADLINE";
+                    case FetchReason::bad:return "PRIOR_BAD";
+                    case FetchReason::phase:return "PHASE";
+                    case FetchReason::process_missing:return "PROCESS_INFO_MISSING";
+                    case FetchReason::process_extent:return "PROCESS_INFO_EXTENT";
+                    case FetchReason::process_pid:return "PROCESS_PID";
+                    case FetchReason::backing:return "BACKING";
+                    case FetchReason::post_read_bad:return "POST_READ_BAD";
+                    case FetchReason::post_read_deadline:return "POST_READ_DEADLINE";
+                    case FetchReason::transfer:return "TRANSFER";
+                    case FetchReason::post_transfer_bad:return "POST_TRANSFER_BAD";
+                    case FetchReason::post_transfer_deadline:return "POST_TRANSFER_DEADLINE";
+                    case FetchReason::exception:return "EXCEPTION";
+                    default:return "INVALID";
+                }
+            }
             struct State {
                 const ULONGLONG born=GetTickCount64();
                 const DWORD pid=GetCurrentProcessId();
@@ -408,6 +442,7 @@ jobs:
                 std::atomic<LONGLONG> fileid{0},rootid{0};
                 std::atomic<bool> connection_ready{false};
                 std::atomic<DWORD> callback_hr{0};
+                std::array<FetchDiagnostic,8> fetch_diagnostics{};
                 std::array<unsigned char,32> root_identity{},file_identity{};
                 HANDLE backing=INVALID_HANDLE_VALUE;
                 Mark backing_mark{};Digest backing_hash{};
@@ -463,25 +498,54 @@ jobs:
                 if(!i||i->StructSize<sizeof(CF_CALLBACK_INFO)||!i->CallbackContext)return;
                 auto& q=*static_cast<State*>(i->CallbackContext);
                 const auto active=q.active.fetch_add(1);const auto count=q.calls.fetch_add(1);
+                auto* diagnostic=count<q.fetch_diagnostics.size()?&q.fetch_diagnostics[count]:nullptr;
                 bool owns=request_identity(q,i),ok=false,sent=false;Range r{};
                 const bool bounded=requested(p,r);
+                FetchReason cause=FetchReason::pending;
                 try {
-                    // Only the three armed ordinary-read phases, exact request identity and sole callback
-                    // reader may deliver data from the private backing handle. Cancel is sticky for this test;
-                    // a cancellation racing the last check/transfer is not a no-transfer guarantee.
-                    const auto phase=q.phase.load();
-                    if(owns&&bounded&&active==0&&count<8&&q.time()&&!q.bad.load()&&
-                        (phase>=1&&phase<=3)&&i->ProcessInfo&&i->ProcessInfo->StructSize>=offsetof(CF_PROCESS_INFO,ProcessId)+sizeof(i->ProcessInfo->ProcessId)&&i->ProcessInfo->ProcessId==q.pid){
+                    // Exact old admission ordering and single active reader; classify first refusal only.
+                    // No callback logs until the owner observes atomics. Do not retain native callback pointers.
+                    // Cancel stays sticky; a race at the last check/transfer is not a no-transfer guarantee.
           FLITZ_CF_SOURCE_B: |2
+                    const auto phase=q.phase.load();
+                    if(diagnostic){
+                        diagnostic->phase.store(phase);diagnostic->active.store(std::min(active,8u));
+                        diagnostic->owns.store(owns?1u:0u);diagnostic->bounded.store(bounded?1u:0u);
+                        if(bounded){diagnostic->off.store(r.off);diagnostic->len.store(r.len);}
+                        diagnostic->entered.store(1);
+                    }
+                    if(!owns)cause=FetchReason::identity;
+                    else if(!bounded)cause=FetchReason::range;
+                    else if(active!=0)cause=FetchReason::concurrent;
+                    else if(count>=8)cause=FetchReason::cap;
+                    else if(!q.time())cause=FetchReason::deadline;
+                    else if(q.bad.load())cause=FetchReason::bad;
+                    else if(phase<1||phase>3)cause=FetchReason::phase;
+                    else if(!i->ProcessInfo)cause=FetchReason::process_missing;
+                    else if(i->ProcessInfo->StructSize<offsetof(CF_PROCESS_INFO,ProcessId)+sizeof(i->ProcessInfo->ProcessId))cause=FetchReason::process_extent;
+                    else if(i->ProcessInfo->ProcessId!=q.pid)cause=FetchReason::process_pid;
+                    else {
                         Packed z{};Body body{};
-                        if(read_packed(q,z,body)&&!q.bad.load()&&q.time()){
-                            sent=true;const HRESULT hr=transfer(*i,&body,r);q.callback_hr.store(static_cast<DWORD>(hr));
-                            ok=hr==S_OK&&!q.bad.load()&&q.time();if(ok)q.accepted.fetch_add(1);
+                        if(!read_packed(q,z,body))cause=FetchReason::backing;
+                        else if(q.bad.load())cause=FetchReason::post_read_bad;
+                        else if(!q.time())cause=FetchReason::post_read_deadline;
+                        else {
+                            sent=true;if(diagnostic)diagnostic->data_attempt.store(1);
+                            const HRESULT hr=transfer(*i,&body,r);q.callback_hr.store(static_cast<DWORD>(hr));
+                            if(diagnostic)diagnostic->data_hr.store(static_cast<DWORD>(hr));
+                            if(hr!=S_OK)cause=FetchReason::transfer;
+                            else if(q.bad.load())cause=FetchReason::post_transfer_bad;
+                            else if(!q.time())cause=FetchReason::post_transfer_deadline;
+                            else {ok=true;cause=FetchReason::accepted;q.accepted.fetch_add(1);}
                         }
                     }
-                        }catch(...){q.bad.store(true);}
-                if(!ok){q.bad.store(true);if(owns&&bounded&&!sent)
-                    q.callback_hr.store(static_cast<DWORD>(transfer(*i,nullptr,r)));}
+                }catch(...){cause=FetchReason::exception;q.bad.store(true);}
+                if(!ok){q.bad.store(true);if(owns&&bounded&&!sent){
+                    if(diagnostic)diagnostic->negative_attempt.store(1);
+                    const auto hr=static_cast<DWORD>(transfer(*i,nullptr,r));q.callback_hr.store(hr);
+                    if(diagnostic)diagnostic->negative_hr.store(hr);
+                }}
+                if(diagnostic){diagnostic->reason.store(static_cast<unsigned>(cause));diagnostic->done.store(1);}
                 q.active.fetch_sub(1);
             }
             void CALLBACK cancel(const CF_CALLBACK_INFO* i,const CF_CALLBACK_PARAMETERS*) {
@@ -543,12 +607,38 @@ jobs:
             bool same_observed(const Observed& a,const Observed& b) {
                 return same(a.key,b.key)&&a.fileid==b.fileid&&a.rootid==b.rootid;
             }
+            void print_fetch_diagnostics(const State& q) {
+                const unsigned count=q.calls.load(),n=std::min(count,8u);
+                for(unsigned j=0;j<n;++j){
+                    const auto& d=q.fetch_diagnostics[j];
+                    const unsigned done=d.done.load();
+                    std::printf("CFAPI_FETCH_DIAG ordinal=%u entered=%u done=%u phase=%u active_class=%u owns=%u bounded=%u off=%lld len=%lld reason=%s data_attempt=%u data_hr=0x%08lx negative_attempt=%u negative_hr=0x%08lx\n",
+                        j,d.entered.load(),done,d.phase.load(),d.active.load(),d.owns.load(),d.bounded.load(),d.off.load(),d.len.load(),
+                        done?fetch_reason(d.reason.load()):"PENDING",d.data_attempt.load(),static_cast<unsigned long>(d.data_hr.load()),
+                        d.negative_attempt.load(),static_cast<unsigned long>(d.negative_hr.load()));
+                }
+                std::printf("CFAPI_FETCH_DIAG_TOTAL observed=%u slots=%u overflow=%u active_now=%u\n",count,n,count>8?1u:0u,std::min(q.active.load(),8u));
+            }
+            bool exact_view_read(HANDLE h,Body& b,unsigned phase) {
+                DWORD got=0;const BOOL first=ReadFile(h,b.data(),logical,&got,nullptr);
+                const DWORD first_error=first?ERROR_SUCCESS:GetLastError();
+                BOOL eof=FALSE;DWORD extra_count=0,eof_error=ERROR_SUCCESS;bool attempted=false,match=false;
+                if(first&&got==logical){
+                    unsigned char extra=0;extra_count=1;attempted=true;eof=ReadFile(h,&extra,1,&extra_count,nullptr);
+                    eof_error=eof?ERROR_SUCCESS:GetLastError();
+                    if(eof&&extra_count==0)match=expected(b);
+                }
+                std::printf("CFAPI_FULL_READ_DIAG phase=%u first_ok=%u first_bytes=%lu first_error=0x%08lx eof_attempt=%u eof_ok=%u eof_bytes=%lu eof_error=0x%08lx exact_plain=%u\n",
+                    phase,first?1u:0u,static_cast<unsigned long>(std::min(got,logical+1u)),static_cast<unsigned long>(first_error),
+                    attempted?1u:0u,eof?1u:0u,static_cast<unsigned long>(std::min(extra_count,DWORD{2})),static_cast<unsigned long>(eof_error),match?1u:0u);
+                return first&&got==logical&&attempted&&eof&&extra_count==0&&match;
+            }
             void view_read(const std::wstring& path,const Observed& base,State& q,unsigned phase,bool callback_required) {
                 tick(q);need(q.active.load()==0,"READ_ENTRY");const unsigned previous=q.accepted.load();
                 q.phase.store(phase);
                 HANDLE h=opened(path,GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL);
                 need(same(id(h),base.key),"READ_ID");Body b{};
-                need(exact_read(h,b.data(),logical)&&expected(b),"READ_BYTES");need(same(id(h),base.key),"READ_ID_REPEAT");
+                need(exact_view_read(h,b,phase),"READ_BYTES");need(same(id(h),base.key),"READ_ID_REPEAT");
                 close(h);q.phase.store(0);quiet(q);tick(q);
                 need(callback_required?q.accepted.load()>previous:q.accepted.load()==previous,"READ_CALLBACK_RELATION");
             }
@@ -723,6 +813,7 @@ jobs:
                 close(q.backing);close(view.h);close(store.h);close(outer.h);
                 for(auto i=chain.rbegin();i!=chain.rend();++i)close(i->h);
                 tick(q);
+                print_fetch_diagnostics(q);
                 std::printf("FLITZ_CFAPI_LOCAL_READ_R1 PASS logical=%lu encoded=%lu backing_allocation=%lld backing_sha=%s logical_sha=%s fetch_calls=%u transfer_success=%u cancelled=%u reclaim_lease_read=1 fully_hydrated_before_unregister=1 unregistered=1 survivor=1 read_paths=5 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 writeback=0 physical_cold=0 medium_non_elevated=%u store_eligible=0\n",
                     static_cast<unsigned long>(logical),static_cast<unsigned long>(encoded),backing_allocation,
                     hex(q.backing_hash).c_str(),hex(digest).c_str(),q.calls.load(),q.accepted.load(),q.cancelled.load(),medium?1u:0u);
@@ -736,11 +827,13 @@ jobs:
                 } catch(const Failure& e){
                     q->bad.store(true);q->phase.store(0);
                     // No unregister, deletion, forced close, retry or next operation on HOLD.
+                    print_fetch_diagnostics(*q);
                     std::printf("FLITZ_CFAPI_LOCAL_READ_R1 HOLD phase=%s code=0x%08lx registered=%u connected=%u unregistered=%u fetch_calls=%u transfer_success=%u cancelled=%u callback_hr=0x%08lx retention=process_exit_no_cleanup_claim\n",
                         e.phase,static_cast<unsigned long>(e.code),q->registered?1u:0u,q->connected?1u:0u,q->unregistered?1u:0u,
                         q->calls.load(),q->accepted.load(),q->cancelled.load(),static_cast<unsigned long>(q->callback_hr.load()));return 78;
                 } catch(...){
                     q->bad.store(true);q->phase.store(0);
+                    print_fetch_diagnostics(*q);
                     std::puts("FLITZ_CFAPI_LOCAL_READ_R1 HOLD phase=UNEXPECTED known_cleanup=0");return 78;
                 }
             }
@@ -887,17 +980,17 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '365d4eaadc3b92e5b48d3e17a5156e81eecbf375' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq 'd88ec6458a4fe28c717a9c823131f63e61b6c072' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
-              $source=(Literal 'FLITZ_CF_SOURCE_A' 23452 '0892afc26c8dec601f15bfa46e139eef704849324bea3f63fe5b24161209187f' 23878 'fdf49f6ffc422dcab7056f0ef85ad3278cecea0ec54dbc0b2cd7c6e30f5ede9f')+
-                      (Literal 'FLITZ_CF_SOURCE_B' 21131 '5bbc27069da4c7d9299eca354017e46c6dd90968183c90240d1dc31f729eb184' 21402 '014ad663b7fa67cd2a2ca3a301767ac940f8f5cb0629ebedc1e37cbf9eefa36f')
+              $source=(Literal 'FLITZ_CF_SOURCE_A' 25140 '9e14bacfe6b981e3154a46a96fbe2eb74921ab37eb21f47fba950e265a275d72' 25600 '4d0bb6a99eb60851de3e158c3399bc7c82f51a86702b0c12c8af0030d5996147')+
+                      (Literal 'FLITZ_CF_SOURCE_B' 25039 '8098cc81c37575e2e950b1e1fecb320516ba6a0f0ac3ecedfa7644a2ea1c93dd' 25369 '1323a40caeaeff548226dca2d5b288184cd8c9c25b333b34c4dd9f35607ff7c3')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 44583 -and (Sha $body) -ceq '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 50179 -and (Sha $body) -ceq 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -953,7 +1046,7 @@ jobs:
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 65536L 44583 '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a'
+              $sourceRole=Open-Role SOURCE $src 65536L 50179 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -980,7 +1073,7 @@ jobs:
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
