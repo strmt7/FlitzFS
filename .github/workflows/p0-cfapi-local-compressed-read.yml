@@ -2871,7 +2871,7 @@ jobs:
   compile_p2:
     name: Compile exact original P2 source offline after bounded Git source custody
     if: >-
-      github.event.before == '38da8a1cd20b2eb5b19dd0bbacaffc2f8855e558' &&
+      github.event.before == '1d5978d78eff6ccfd2274428b685b881a5ba3c9e' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4412,7 +4412,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '38da8a1cd20b2eb5b19dd0bbacaffc2f8855e558' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '1d5978d78eff6ccfd2274428b685b881a5ba3c9e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5011,20 +5011,36 @@ jobs:
                     Require ($watch.ElapsedMilliseconds -lt $milliseconds -and $script:buildWatch.ElapsedMilliseconds-lt2400000) 'DIRECT_DEADLINE'
                     [Threading.Thread]::Sleep(10)
                 }
-                # Preserve the original left-to-right short circuit; diagnose only an existing refusal.
-                # No additional wait, forced stop, Dispose, successor or receipt on unknown retirement.
+                # Measured R5: HasExited and dual EOF can precede the process-handle signal.
+                # Preserve the first zero-wait observation; at most one bounded natural wait
+                # only if it is false, with unchanged local and aggregate deadlines.
                 $localMs=$watch.ElapsedMilliseconds;$localGood=$localMs -lt $milliseconds
-                $globalMs=-1L;$globalGood=$false;$waitCalled=$false;$waitGood=$false
+                $globalMs=-1L;$globalGood=$false;$wait0Called=$false;$wait0Good=$false
+                $waitBound=0;$waitCalled=$false;$waitGood=$false
+                $preWaitLocal=-1L;$preWaitGlobal=-1L;$postLocal=-1L;$postGlobal=-1L
                 if($localGood){
                     $globalMs=$script:buildWatch.ElapsedMilliseconds;$globalGood=$globalMs-lt2400000
-                    if($globalGood){$waitCalled=$true;$waitGood=$p.WaitForExit(0)}
+                    if($globalGood){
+                        $wait0Called=$true;$wait0Good=$p.WaitForExit(0);$waitGood=$wait0Good
+                        if(-not $wait0Good){
+                            $preWaitLocal=$watch.ElapsedMilliseconds;$preWaitGlobal=$script:buildWatch.ElapsedMilliseconds
+                            $remaining=[Math]::Min([long]$milliseconds-$preWaitLocal,2400000L-$preWaitGlobal)
+                            $bounded=[Math]::Min(250L,$remaining-1L)
+                            if($bounded-gt0){
+                                $waitBound=[int]$bounded;$waitCalled=$true;$waitGood=$p.WaitForExit($waitBound)
+                            }
+                        }
+                    }
                 }
-                if(-not ($localGood -and $globalGood -and $waitGood)){
-                    # Both EOF and HasExited were observed in the sole preceding loop break.
-                    Write-Host ("P2_DIRECT_RETIRE_DIAG ordinal={0} local_ms={1} local_within={2} aggregate_ms={3} aggregate_within={4} stdout_eof={5} stderr_eof={6} has_exited_observed=1 wait0_called={7} wait0_signaled={8} unknown_direct=1" -f
-                        $script:ordinal,$localMs,[int]$localGood,$globalMs,[int]$globalGood,[int]$states[0].eof,[int]$states[1].eof,[int]$waitCalled,[int]$waitGood)
+                $postLocal=$watch.ElapsedMilliseconds;$postGlobal=$script:buildWatch.ElapsedMilliseconds
+                $postGood=$postLocal-lt$milliseconds -and $postGlobal-lt2400000
+                $retireGood=$localGood -and $globalGood -and $waitGood -and $postGood
+                if($waitCalled -or -not $retireGood){
+                    Write-Host ("P2_DIRECT_RETIRE_SIGNAL ordinal={0} local_ms={1} aggregate_ms={2} wait0_called={3} wait0_signaled={4} pre_wait_local_ms={5} pre_wait_aggregate_ms={6} wait_ms={7} wait_called={8} bounded_wait_signaled={9} post_local_ms={10} post_aggregate_ms={11} post_within={12} retire_gate={13} stdout_eof=1 stderr_eof=1 has_exited_observed=1" -f
+                        $script:ordinal,$localMs,$globalMs,[int]$wait0Called,[int]$wait0Good,$preWaitLocal,$preWaitGlobal,$waitBound,[int]$waitCalled,[int]($waitCalled -and $waitGood),$postLocal,$postGlobal,[int]$postGood,[int]$retireGood)
                 }
-                Require ($localGood -and $globalGood -and $waitGood) 'DIRECT_RETIRE'
+                # Even a signaled wait cannot create an exit receipt after either deadline.
+                Require ($retireGood) 'DIRECT_RETIRE'
                 $result=[pscustomobject]@{code=$p.ExitCode;stdout=$script:utf8.GetString($out,0,$states[0].used);stderr=$script:utf8.GetString($err,0,$states[1].used);outBytes=$states[0].used;errBytes=$states[1].used}
                 Require ($script:directBytes -le (67108864L-$result.outBytes-$result.errBytes)) 'DIRECT_AGGREGATE'
                 $script:directBytes+=$result.outBytes+$result.errBytes
@@ -5343,7 +5359,7 @@ jobs:
                     $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                     $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                     $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                    $env:PUSH_BEFORE -ceq '38da8a1cd20b2eb5b19dd0bbacaffc2f8855e558' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                    $env:PUSH_BEFORE -ceq '1d5978d78eff6ccfd2274428b685b881a5ba3c9e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
                 Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5607,7 +5623,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '38da8a1cd20b2eb5b19dd0bbacaffc2f8855e558' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '1d5978d78eff6ccfd2274428b685b881a5ba3c9e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5615,9 +5631,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_P2_SOURCE_TOKEN')) 'NO_SOURCE_TOKEN'
               $transportChain=Transport-Enter
-              $actor=(Literal 'FLITZ_P2_COMPILE_A' 18420 '1d201f9129b622bc7c2a8e24cf93b141ec8aaac4f33cf83b98b2edf7f826feea' 18713 '002199767083d1f958c010c9522e364fbc8a42625d2df8c92e385dd76edd77bf')+(Literal 'FLITZ_P2_COMPILE_B' 29870 'ef614bba4f7b31d7512d34deed717db7de950c873230f2df49a55850afc89723' 30294 'ae48d9b6c3dc105d02f77f364eb6839eafcd92df670ba2cc36a89f8fa5e42436')
+              $actor=(Literal 'FLITZ_P2_COMPILE_A' 19490 '533c2548a81cdeb0f4222c85df1179f3a914cc528b43b3da0b406c12fd0d6f66' 19799 '0ed21a0d1ed38b6a3a76b39d243ff71b6edf7fd787038d3fa1d70355de104200')+(Literal 'FLITZ_P2_COMPILE_B' 29870 '5833a155a592953752fd10f4896cc65586652a6edb910672a7f8928e52a233e6' 30294 '6109869fe3b8bff4787bd159d4aa237b313c83e14521cc83216f839c51ce389d')
               $actorBytes=$script:utf8.GetBytes($actor)
-              Require ($actorBytes.Length-eq48290 -and (Sha $actorBytes)-ceq'54fdd69235911641bbc811aa66810c464a86c0f85d9f83d48936f49dab295d81') 'COMPILE_ACTOR_PIN'
+              Require ($actorBytes.Length-eq49360 -and (Sha $actorBytes)-ceq'17b392c7bea53fa9275f7a61e403ace4afa8dac8b07224f2ae75f1df2e4d63dd') 'COMPILE_ACTOR_PIN'
               [Array]::Clear($actorBytes,0,$actorBytes.Length)
               # This is solely the exact authored, digest-pinned literal, not a generic interpreter.
               $transportResult=@(& ([scriptblock]::Create($actor)))
