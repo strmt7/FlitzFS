@@ -55,6 +55,7 @@ jobs:
             /tools/ci/clang_sarif_observation.py
             /tools/ci/clang_known_calibration.py
             /tools/ci/test_clang_known_calibration.py
+            /tools/ci/flitz_unreaped_direct_child.py
       - name: Set exact Python runtime
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -74,8 +75,9 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (41810, "6ce8a8eaf98808b1276ef931356151beaf7286da4c13ab9243ec9735ca0456a8"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "c0228c0a0566b5ff2432b257f84d72d5465922580745e03a544a011db6130948"),
+              "tools/ci/clang_known_calibration.py": (42448, "3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "bd15c707dd705be3be0562580121d182ac39bb6651ca37dcf75d84e74a75a87e"),
+              "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -105,7 +107,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "6ce8a8eaf98808b1276ef931356151beaf7286da4c13ab9243ec9735ca0456a8"
+          assert len(raw) == 42448 and hashlib.sha256(raw).hexdigest() == "3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY

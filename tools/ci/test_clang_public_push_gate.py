@@ -8,7 +8,7 @@ import sys
 import types
 import textwrap
 
-PIN=(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f")
+PIN=(16743,"66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4")
 
 def need(ok):
     if not ok:
@@ -1224,6 +1224,22 @@ def receipt_dashboard_join(raw):
     need(text.count("FLITZ_L0_PROFILE_SELECTION: ${{ env.FLITZ_RECEIPT_DASHBOARD_PROFILE || env.FLITZ_EXTENDED_DASHBOARD_PROFILE || github.job == 'automatic-extended-portable' && 'extended-portable' || github.job == 'automatic-extended-receipts-portable' && 'extended-receipts' || 'baseline' }}")==1)
 
 
+def automatic_projection_join(raw):
+    """The ordinary producer step has no upload authority; preserve the sole manual upload."""
+    text=raw.decode("utf-8","strict")
+    start="      - name: Produce scoped automatic first-party SARIF receipt without upload\n"
+    end="      - name: Project only completed owner manual pilot first-party findings\n"
+    need(text.count(start)==1 and text.count(end)==1)
+    left=text.index(start)
+    right=text.index(end)
+    need(left<right)
+    selected=text[left:right].encode("utf-8")
+    need(len(selected)==17746 and hashlib.sha256(selected).hexdigest()=="7803edd1da603b236e9e45393353f3030e8cfb2e04c7d3032943b775bd19c0bb")
+    need(text.count("      security-events: write")==1)
+    need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==1)
+    need("github/codeql-action/init@" not in text and "uses:" not in text[left:right])
+
+
 def main():
     need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
     file=Path(sys.argv[1])
@@ -1312,6 +1328,36 @@ def main():
     # Exercise exact marker and actual launcher AST, including prior stale 10.
     raw=Path(sys.argv[2]).read_bytes()
     inline_join(raw)
+    automatic_projection_join(raw)
+    auto_refused=0
+    start=b"      - name: Produce scoped automatic first-party SARIF receipt without upload\n"
+    end=b"      - name: Project only completed owner manual pilot first-party findings\n"
+    left=raw.index(start);right=raw.index(end);selected=raw[left:right]
+    for old,new in (
+        (b"steps.dashboard_analysis.outcome == 'success' &&",b""),
+        (b"github.event_name == 'push'",b"github.event_name == 'workflow_dispatch'"),
+        (b"github.job == 'calibration'",b"github.job == 'foreign'"),
+        (b"FLITZ_AUTO_EXPECTED_BEFORE: ${{ github.event.before }}",b"FLITZ_AUTO_EXPECTED_BEFORE: ${{ github.sha }}"),
+        (b"automatic-selected-first-party.sarif",b"foreign-selected-first-party.sarif"),
+        (b"        run: |",b"        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c\n        run: |"),
+    ):
+        need(selected.count(old)==1)
+        try:
+            automatic_projection_join(raw[:left]+selected.replace(old,new,1)+raw[right:])
+        except AssertionError:
+            auto_refused+=1
+        else:
+            need(False)
+    write=b"      security-events: write"
+    need(raw.count(write)==1)
+    try:
+        automatic_projection_join(raw.replace(write,write+b"\n"+write,1))
+    except AssertionError:
+        auto_refused+=1
+    else:
+        need(False)
+    need(auto_refused==7)
+    print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_WORKFLOW_SYNTHETIC positives=1 refused=7 upload=NO scanner=NO")
     need(mod.approved_push_marker({"result":want})==
          "CLANG_PUBLIC_PUSH_GATE state=OBSERVED_SINGLETON changed="+str(len(paths))+" selection=pilot scanner=NO")
     for wrong in ({"result":{"changed":10}},{"result":{"changed":len(paths)+1}},

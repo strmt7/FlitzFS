@@ -2,6 +2,7 @@ name: Clang FS L0 configuration and selected analyzer
 
 # Manual or ordinary singleton push with explicit native route enrollment and selected pilot analyzer.
 # No product build/test/install, raw artifact upload or repository-wide clean claim.
+# Ordinary selected producer projection is a local typed receipt only, not automatic upload.
 # Only an explicitly completed owner manual pilot may upload its scoped typed SARIF.
 # One exact owner-publication pulse adds shard zero without any automatic SARIF upload.
 on:
@@ -147,6 +148,11 @@ jobs:
             /tools/ci/qualify_hosted_protected_witness_stage_c4d.py
             /tools/ci/qualify_hosted_transfer_stage_a.py
             /tools/ci/flitz_selected_sarif.py
+            /tools/ci/flitz_automatic_scoped_sarif.py
+            /tools/ci/flitz_unreaped_direct_child.py
+            /tools/ci/test_flitz_automatic_scoped_sarif.py
+            /tools/ci/test_flitz_fs_automatic_scoped_sarif.py
+            /tools/ci/test_flitz_unreaped_direct_child.py
             /tools/ci/test_flitz_selected_sarif.py
             /tools/ci/flitz_full_configured_sarif.py
             /tools/ci/test_flitz_full_configured_sarif.py
@@ -193,15 +199,16 @@ jobs:
           assert stock == Path("/usr/bin/python3.12")
 
           paths = {
-              "tools/ci/clang_public_push_gate.py": (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f", "0f2b1ab081b65b715afc153e43501dd6cbc8728d"),
-              "tools/ci/test_clang_public_push_gate.py": (91535, "98fb3e32641d159867ef84fb48bb023c0b931f11dc5c29584eea6ae07255547f", "207665673576147df0c56804d7648d585ce30422"),
-              "tools/ci/clang_public_push_route.py": (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245", "2aa062cdc47496c0af747ff11340edaaf301e4a6"),
-              "tools/ci/test_clang_public_push_route.py": (169472, "0ba38eb0055bc928d801b7729f68feacee33645ceea31db66f6de7c63f851275", "36ebc2b0719c4d6d39b932e14ed018b019f886be"),
-              "tools/ci/clang_public_push_route_policy.json": (222407, "c0b05c33a4d11fa77e86cf2840ff116a40d115bf63fc6a578df22572431fe3e9", "0d312e057b015fefddff816b8633e5f299f9970a"),
+              "tools/ci/clang_public_push_gate.py": (16743, "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4", "6c68bbf5222105433741ab2b6bf3aff2a3b33c87"),
+              "tools/ci/test_clang_public_push_gate.py": (93965, "cc68593b518423546f21b83bdd54fd7d42df7779cfeb792b9f0821d8f3d1f1a2", "fdde3618b3677d82ec1d8d44d8014dd732d0465b"),
+              "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
+              "tools/ci/test_clang_public_push_route.py": (174031, "a30dcdfb52c8aba6350d7252b3421cceaccc323b1e4137a74e78653f59de6cbd", "a1a1da5c8f869626d826c0434e5c1390529a47dd"),
+              "tools/ci/clang_public_push_route_policy.json": (222635, "2b6cc04a37ce83f541f6acbcda6c7987fa6f771b332b37c287664c764092ae1e", "4d83ed0aecdbe60d38cf94478a11a3f70873ecf8"),
               "tools/ci/clang_fs_l0_material.py": (60488, "9491a95219a2d9e88e5b6b77ec41d71e0e0e6ea2d1d97badd0f9f6d7157d7855", "d0db83f40367dd57339ed38e9a9dd0492460a05b"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (88254, "15df2ac29e1a11434d1166ee96ff98cf2c57156880e291e94f123c67bdf5d932", "4853e9174e5d5d5c27960a36d57581d64bc30c74"),
               "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
-              "LICENSING.md": (88141, "2509ac1b46e1d985dacaf33f137bbdf5b1019395d0ccc272c117995528afc85a", "e3ca5e00808c26b46241ead6983410b589ffa5be"),
+              "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
+              "LICENSING.md": (89305, "d718c7621ebaa67462044f24b6ed5ce17bbb8d26e4964bc0b3a9307a6c562736", "20463bcb024689cbc220885335ae617b8bce20c9"),
           }
 
           def stamp(v):
@@ -271,8 +278,8 @@ jobs:
           fixture.HISTORICAL_LICENSE = bodies["LICENSING.md"]
           result = unittest.TextTestRunner(verbosity=2).run(
               unittest.defaultTestLoader.loadTestsFromModule(fixture))
-          assert result.testsRun == 74 and result.wasSuccessful() and not result.skipped
-          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=74 historical_reference_roles=25 historical_rearm=NO git_execution=NO scanner=NO")
+          assert result.testsRun == 75 and result.wasSuccessful() and not result.skipped
+          print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=75 historical_reference_roles=25 historical_rearm=NO git_execution=NO scanner=NO")
 
           def write_route(selection):
               assert selection in ("continue", "skip")
@@ -561,8 +568,9 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (41810, "6ce8a8eaf98808b1276ef931356151beaf7286da4c13ab9243ec9735ca0456a8"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "c0228c0a0566b5ff2432b257f84d72d5465922580745e03a544a011db6130948"),
+              "tools/ci/clang_known_calibration.py": (42448, "3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "bd15c707dd705be3be0562580121d182ac39bb6651ca37dcf75d84e74a75a87e"),
+              "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -637,7 +645,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 217491 and hashlib.sha256(raw).hexdigest() == "5bf5915168621e94f869804bbf2ac8144c7f23aa48802439a7f4435cbc27dee6"
+          assert len(raw) == 217491 and hashlib.sha256(raw).hexdigest() == "73857ad6af433368e32015d04cd804b99a31d0ad06a32f7837ec335f14f62afd"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py",
@@ -658,13 +666,13 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (69738, "e2e34ceef2bce64a627260b3e67f2e90da47e02757783b32a1ce396abae7a567"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (36719, "c5e08b036eb46c6ff30ccd1879b1e25cd5eb7cc9fb283d797dda12c7fddfac31"),
+              "tools/ci/clang_fs_l0_analyzer.py": (69077, "d0f108a707a3e92811711e8dc0720785fae9982b1bdc11b8acade0121e203826"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (36719, "4b6ee6771876a7aa2ed7a7e041a917c00a6ff0b965ee9e988cc6816853255957"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
               "tools/ci/flitz_full_configured_sarif.py": (23303, "43a944cc0adbf7eac64118b7399da3e5e86a656892414ce185dfa2b3d786de5b"),
               "tools/ci/test_flitz_full_configured_sarif.py": (37757, "f878830304934e3fa1b0d437464ba051229a273b7591761a5ec5ebd8c1bf6fa3"),
-              "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
+              "tools/ci/flitz_selected_sarif.py": (39936, "85eb9d798caa13e6e269dd5ff682d97c09bebfc59f3d16f4e547b290d9d05854"),
           }
           for name, (size, digest) in files.items():
               p = Path(name)
@@ -714,7 +722,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 41810 and hashlib.sha256(raw).hexdigest() == "6ce8a8eaf98808b1276ef931356151beaf7286da4c13ab9243ec9735ca0456a8"
+          assert len(raw) == 42448 and hashlib.sha256(raw).hexdigest() == "3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -734,7 +742,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 37368 and hashlib.sha256(raw).hexdigest() == "af5858375958537fd22b815e618a0b9d1ab7e58fd42a3b20b6da98797d02098f"
+          assert len(raw) == 37368 and hashlib.sha256(raw).hexdigest() == "8c11fa1e1d96d92641e87ff1a63076e6353e8964295dc77aa3f541b2e1612649"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -757,9 +765,255 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 69738 and hashlib.sha256(raw).hexdigest() == "e2e34ceef2bce64a627260b3e67f2e90da47e02757783b32a1ce396abae7a567"
+          assert len(raw) == 69077 and hashlib.sha256(raw).hexdigest() == "d0f108a707a3e92811711e8dc0720785fae9982b1bdc11b8acade0121e203826"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
+          PY
+      - name: Produce scoped automatic first-party SARIF receipt without upload
+        id: automatic_scoped_sarif
+        if: >-
+          ${{ steps.route.outputs.selection == 'continue' &&
+              steps.dashboard_analysis.outcome == 'success' &&
+              github.event_name == 'push' && github.job == 'calibration' &&
+              github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+        timeout-minutes: 10
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+          FLITZ_ANALYSIS_SELECTION: pilot
+          FLITZ_AUTOMATIC_SCOPED_SARIF: FS_CONFIGURED_PILOT_R1
+          FLITZ_AUTO_EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          # Fixed read-only source gate plus local producer receipt only. This step does not upload.
+          import contextlib
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import sys
+          import types
+          import unittest
+
+          try:
+              assert sys.version_info[:3] == (3, 15, 3)
+              assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+              assert not sys.flags.optimize and sys.platform == "linux" and os.geteuid() != 0
+              env = os.environ
+              assert env["GITHUB_REPOSITORY"] == "strmt7/FlitzFS" and env["GITHUB_REF"] == "refs/heads/main"
+              assert env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_JOB"] == "calibration"
+              assert env["GITHUB_ACTOR"] == env["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
+              assert env["GITHUB_RUN_ATTEMPT"] == "1" and env["RUNNER_ENVIRONMENT"] == "github-hosted"
+              assert env["RUNNER_OS"] == "Linux" and env["RUNNER_ARCH"] == "X64"
+              assert env["FLITZ_L0_PUBLIC"] == "public:false" and env["FLITZ_ANALYSIS_SELECTION"] == "pilot"
+              assert env["FLITZ_AUTOMATIC_SCOPED_SARIF"] == "FS_CONFIGURED_PILOT_R1"
+              assert env["GITHUB_WORKFLOW_REF"] == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"
+              head, before, run = env["GITHUB_SHA"], env["FLITZ_AUTO_EXPECTED_BEFORE"], env["GITHUB_RUN_ID"]
+              assert head == env["EXPECTED_HEAD"] == env["GITHUB_WORKFLOW_SHA"]
+              assert re.fullmatch(r"[a-f0-9]{40}", head) and head != "0" * 40
+              assert re.fullmatch(r"[a-f0-9]{40}", before) and before not in (head, "0" * 40)
+              assert re.fullmatch(r"[0-9]{1,32}", run)
+              assert not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(env) and not any(k.startswith("CODEQL_") for k in env)
+              workspace, temp = Path(env["GITHUB_WORKSPACE"]), Path(env["RUNNER_TEMP"])
+              assert workspace.is_absolute() and workspace.resolve(strict=True) == workspace == Path.cwd()
+              assert temp.is_absolute() and temp.resolve(strict=True) == temp
+              assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
+              assert not os.path.lexists(temp / "pr-diff-range.json")
+          except (AssertionError, KeyError, OSError, ValueError, TypeError) as error:
+              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_HOLD phase=START class=" + type(error).__name__ +
+                    " upload=NO repository_coverage=UNASSESSED", flush=True)
+              raise SystemExit(78) from None
+          roles = {
+              "tools/ci/clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb", "10e082bd755db89074fbd677b1b3474d1a236fe7"),
+              "tools/ci/clang_fs_l0_analyzer.py": (69077, "d0f108a707a3e92811711e8dc0720785fae9982b1bdc11b8acade0121e203826", "704c01f7255fe6fdac3cb6ae45cecdb1254efb03"),
+              "tools/ci/clang_fs_l0_configure.py": (37368, "8c11fa1e1d96d92641e87ff1a63076e6353e8964295dc77aa3f541b2e1612649", "efb56f4f3ea72b17e306a2b55d7141039104abad"),
+              "tools/ci/clang_fs_l0_material.py": (60488, "9491a95219a2d9e88e5b6b77ec41d71e0e0e6ea2d1d97badd0f9f6d7157d7855", "d0db83f40367dd57339ed38e9a9dd0492460a05b"),
+              "tools/ci/clang_fs_l0_material_current.py": (19230, "ff4067727dc63c0b77062b57410bca50b0c6a4e471eebf791e5b23104123b79e", "b10fc02260c3aadead858d38695dc15cd6ef01ef"),
+              "tools/ci/clang_fs_l0_material_enrollment.json": (88254, "15df2ac29e1a11434d1166ee96ff98cf2c57156880e291e94f123c67bdf5d932", "4853e9174e5d5d5c27960a36d57581d64bc30c74"),
+              "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
+              "tools/ci/clang_fs_l0_profile.py": (81290, "ae672f2aa6319c427324ff612ea463d493d7d4681de3ec9b50fe231ce39217cc", "2bc62402b8ec3be1fa62e0cc87d45464b6e5e348"),
+              "tools/ci/clang_known_calibration.py": (42448, "3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee", "44fe59521d3e9e5e851fceda9e00f1fe3a7a6cb5"),
+              "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063", "3e8b4be2bd72e431fefbd2da51e3cf7e38050118"),
+              "tools/ci/clang_public_push_gate.py": (16743, "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4", "6c68bbf5222105433741ab2b6bf3aff2a3b33c87"),
+              "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
+              "tools/ci/clang_public_push_route_policy.json": (222635, "2b6cc04a37ce83f541f6acbcda6c7987fa6f771b332b37c287664c764092ae1e", "4d83ed0aecdbe60d38cf94478a11a3f70873ecf8"),
+              "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09", "d412c049e20985a0a86aba4f030583d9f720151e"),
+              "tools/ci/flitz_automatic_scoped_sarif.py": (16973, "73f69e2abc9deb01da184114fecf86ae874de2404ef0215e9ad56211e6df0241", "ae6d345d812e76073dd9b14b553134175a402d47"),
+              "tools/ci/flitz_selected_sarif.py": (39936, "85eb9d798caa13e6e269dd5ff682d97c09bebfc59f3d16f4e547b290d9d05854", "c7c2e126c139cd095a5bc591b0a98ccc05c83d41"),
+              "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
+              "tools/ci/test_flitz_automatic_scoped_sarif.py": (13087, "cd7620ee829a32973217ba91c8429afab0f5f158074a3f551b532124b51f1ba9", "c58cbede637c2603c037b95cca76ed441a153ae2"),
+              "tools/ci/test_flitz_fs_automatic_scoped_sarif.py": (14872, "0076562b2f15a1dcb2eea1ab2e141b0177bac87aea66cb135161c0fccbe2206d", "0bfbd99a8bf93b012362751af90f19bfb75b9670"),
+              "tools/ci/test_flitz_unreaped_direct_child.py": (7880, "2002058d850cd98953e62b86d7c66dda4ae9553e6ba16456df1934542da88058", "1643ee76022ea5372370fec2a6687b059f242eb5"),
+          }
+          assert len(roles) == 20
+
+          def stamp(info):
+              return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+                      info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+          def held(path, maximum, expected=None):
+              assert path.is_absolute() and path.resolve(strict=True) == path
+              old = path.lstat()
+              assert stat.S_ISREG(old.st_mode) and old.st_nlink == 1 and old.st_uid == os.geteuid()
+              assert not old.st_mode & 0o022 and 0 < old.st_size <= maximum
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
+                  first = stream.read(old.st_size + 1)
+                  assert len(first) == old.st_size and stream.read(1) == b""
+                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
+                  assert stream.seek(0) == 0
+                  second = stream.read(old.st_size + 1)
+                  assert first == second and stream.read(1) == b""
+                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
+              assert stamp(path.lstat()) == stamp(old)
+              if expected is not None:
+                  native = hashlib.sha1(b"blob " + str(len(first)).encode("ascii") + b"\0" + first,
+                                        usedforsecurity=False).hexdigest()
+                  assert (len(first), hashlib.sha256(first).hexdigest(), native) == expected
+              return first, stamp(old)
+
+          class BoundedText(io.StringIO):
+              def write(self, text):
+                  assert self.tell() + len(text) <= 65536
+                  return super().write(text)
+
+          # No process, network or dynamic native library execution in this projection actor.
+          def deny(event, _):
+              if (event.startswith(("socket.", "subprocess.", "ctypes.")) or
+                  event in ("os.system", "os.fork", "os.forkpty", "os.posix_spawn", "os.posix_spawnp",
+                            "os.exec", "os.spawn", "os.kill", "os.killpg", "pty.spawn")):
+                  raise RuntimeError("projection actor audit refusal")
+
+          phase = "SOURCE"
+          try:
+              original = {name: held(workspace / name, pin[0], pin) for name, pin in roles.items()}
+              assert len({(mark[0], mark[1]) for _, mark in original.values()}) == 20
+              sys.addaudithook(deny)
+
+              def repeat():
+                  assert all(held(workspace / name, pin[0], pin) == original[name] for name, pin in roles.items())
+                  assert not os.path.lexists(temp / "pr-diff-range.json")
+                  assert not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(env) and not any(k.startswith("CODEQL_") for k in env)
+
+              # Explicit owned in-memory namespace; no arbitrary checkout package discovery.
+              assert "tools" not in sys.modules and "tools.ci" not in sys.modules
+              root = types.ModuleType("tools")
+              root.__path__ = []
+              ci = types.ModuleType("tools.ci")
+              ci.__path__ = []
+              root.ci = ci
+              sys.modules[root.__name__], sys.modules[ci.__name__] = root, ci
+
+              def load(name):
+                  role = "tools/ci/" + name + ".py"
+                  assert role in original and "tools.ci." + name not in sys.modules
+                  module = types.ModuleType("tools.ci." + name)
+                  module.__package__ = "tools.ci"
+                  module.__file__ = str(workspace / role)
+                  sys.modules[module.__name__] = module
+                  setattr(ci, name, module)
+                  exec(compile(original[role][0], module.__file__, "exec", dont_inherit=True, optimize=0),
+                       module.__dict__)
+                  return module
+
+              phase = "PURE"
+              capture, errors = BoundedText(), BoundedText()
+              with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(errors):
+                  for name in ("flitz_automatic_scoped_sarif", "flitz_unreaped_direct_child", "clang_compile_admission", "clang_sarif_observation", "clang_l0_dependency_report", "clang_public_push_gate", "clang_public_push_route", "flitz_selected_sarif"):
+                      load(name)
+                  suite = unittest.TestSuite()
+                  for name, class_name, expected_methods in (
+              ("test_flitz_automatic_scoped_sarif", "TestAutomaticScopedSarif", (
+                  "test_complete_zero_not_repository_clean",
+                  "test_exact_multiplicity_and_outside_scope",
+                  "test_ordinary_current_edit_keeps_scope_category",
+                  "test_basis_or_dependency_change_different_category",
+                  "test_held_or_incomplete_unit_never_outputs",
+                  "test_count_truncation_or_bad_routed_part_never_outputs",
+                  "test_source_geometry_exact_crlf_tab_and_unicode_control",
+                  "test_non_bmp_and_tab_code_points_not_utf16_or_bytes",
+                  "test_exact_source_identity_and_roster",
+                  "test_closed_paths_roles_and_native_context",
+                  "test_zip_and_ram_native_formats_distinct_actual_profiles",
+                  "test_exact_zip_research_and_ram_role_boundaries",
+              )),
+              ("test_flitz_unreaped_direct_child", "TestKnownDirectChild", (
+                  "test_exact_unreaped_wait_then_one_known_reap",
+                  "test_wrong_event_no_reap_and_one_pidfd_close",
+                  "test_wrong_direct_identity_or_signal_no_reap",
+                  "test_reap_relation_failure_retains_original",
+                  "test_timeout_prior_to_terminal_no_reap",
+                  "test_post_reap_deadline_and_post_close_deadline_hold",
+                  "test_close_failure_no_retry_or_successor",
+                  "test_invalid_pidfd_is_not_a_known_close_owner",
+                  "test_scope_and_non_original_already_reaped",
+              )),
+              ("test_flitz_fs_automatic_scoped_sarif", "AutomaticFsAdapterTests", (
+                  "test_exact_complete_raw_multiplicity_and_vendor_withholding",
+                  "test_stable_scope_only_normalizes_reviewed_transient_paths",
+                  "test_refuse_exact_argv_owner_and_source_gaps",
+                  "test_raw_report_and_routes_are_not_self_asserted",
+                  "test_exact_same_job_push_authority_and_known_direct",
+              )),
+                  ):
+                      module = load(name)
+                      klass = getattr(module, class_name)
+                      assert tuple(sorted(unittest.defaultTestLoader.getTestCaseNames(klass))) == tuple(sorted(expected_methods))
+                      assert len(expected_methods) == len(set(expected_methods))
+                      suite.addTests(klass(method) for method in expected_methods)
+                  result = unittest.TextTestRunner(stream=errors, verbosity=0).run(suite)
+                  assert result.testsRun == 26 and result.wasSuccessful() and not result.skipped
+                  assert not result.expectedFailures and not result.unexpectedSuccesses
+              assert not capture.getvalue()
+              repeat()
+              phase = "PROJECT"
+              output = temp / ("flitz-clang-fs-l0-analysis-" + run) / "automatic-selected-first-party.sarif"
+              assert not os.path.lexists(output)
+              captured, failure = BoundedText(), BoundedText()
+              sys.argv = [str(workspace / "tools/ci/flitz_selected_sarif.py")]
+              with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(failure):
+                  ci.flitz_selected_sarif.main()
+              assert not failure.getvalue()
+              marker = captured.getvalue()
+              match = re.fullmatch(
+                  r"FLITZ_AUTOMATIC_SCOPED_SARIF_READY category=(flitz-clang-auto-v1-[a-z2-7]{52})"
+                  r" selected=3 results=([0-9]{1,3}) outside_scope=([0-9]{1,3}) bytes=([0-9]{1,7})"
+                  r" sha256=([a-f0-9]{64}) material_manifest_sha256=([a-f0-9]{64})"
+                  r" scope_sha256=([a-f0-9]{64}) repository_coverage=UNASSESSED\n", marker)
+              assert match is not None
+              category, result_count, outside, extent, digest, manifest, scope = match.groups()
+              result_count, outside, extent = map(int, (result_count, outside, extent))
+              assert 0 <= result_count <= 128 and 0 <= outside <= 192 and result_count + outside <= 192 and 0 < extent <= 1048576
+              phase = "REPORT"
+              observed = held(output, 1048576)
+              raw = observed[0]
+              assert len(raw) == extent and hashlib.sha256(raw).hexdigest() == digest
+              doc = ci.flitz_selected_sarif.json_body(raw)
+              assert doc["version"] == "2.1.0" and len(doc["runs"]) == 1
+              row = doc["runs"][0]
+              props = row["properties"]
+              assert row["automationDetails"] == {"id": category + "/"}
+              assert row["columnKind"] == "unicodeCodePoints" and row["defaultEncoding"] == "UTF-8"
+              assert row["newlineSequences"] == list(ci.flitz_automatic_scoped_sarif.NEWLINE_SEQUENCES)
+              assert props["selectedUnitCount"] == 3 and props["firstPartyResults"] == len(row["results"]) == result_count
+              assert props["outsideSelectedFirstPartyScope"] == outside and props["producerFindings"] == result_count + outside
+              assert props["sourceCommit"] == head and props["workflowRun"] == run
+              assert props["materialManifestSHA256"] == manifest and props["scopeSHA256"] == scope
+              assert props["repositoryCoverage"] == "UNASSESSED"
+              repeat()
+              assert held(output, 1048576) == observed
+              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PURE tests=26 roles=20 source_repeat=YES scanner=NO upload=NO")
+              print(marker, end="")
+              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PRODUCER_ONLY_PASS selected=3 known_source_repeat=YES upload=NO repository_coverage=UNASSESSED")
+          except (AssertionError, OSError, ValueError, TypeError, KeyError, UnicodeError, IndexError, RuntimeError) as error:
+              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_HOLD phase=" + phase + " class=" + type(error).__name__ +
+                    " upload=NO repository_coverage=UNASSESSED", flush=True)
+              raise SystemExit(78) from None
           PY
       - name: Project only completed owner manual pilot first-party findings
         id: selected_sarif
@@ -800,10 +1054,10 @@ jobs:
           assert workspace.resolve(strict=True) == workspace and temp.resolve(strict=True) == temp
           assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
           roles = {
-              "tools/ci/flitz_selected_sarif.py": (21302, "990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a", "afb456e0a91e81424730225e588d84b6bee55be5"),
+              "tools/ci/flitz_selected_sarif.py": (39936, "85eb9d798caa13e6e269dd5ff682d97c09bebfc59f3d16f4e547b290d9d05854", "c7c2e126c139cd095a5bc591b0a98ccc05c83d41"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (69738, "e2e34ceef2bce64a627260b3e67f2e90da47e02757783b32a1ce396abae7a567", "8428c4dcee4fc52e54919056ec5a94044f1a1888"),
+              "tools/ci/clang_fs_l0_analyzer.py": (69077, "d0f108a707a3e92811711e8dc0720785fae9982b1bdc11b8acade0121e203826", "704c01f7255fe6fdac3cb6ae45cecdb1254efb03"),
               "tools/ci/clang_fs_l0_profile.py": (81290, "ae672f2aa6319c427324ff612ea463d493d7d4681de3ec9b50fe231ce39217cc", "2bc62402b8ec3be1fa62e0cc87d45464b6e5e348"),
               "tools/ci/clang_fs_l0_material.py": (60488, "9491a95219a2d9e88e5b6b77ec41d71e0e0e6ea2d1d97badd0f9f6d7157d7855", "d0db83f40367dd57339ed38e9a9dd0492460a05b"),
               "tools/ci/clang_fs_l0_material_current.py": (19230, "ff4067727dc63c0b77062b57410bca50b0c6a4e471eebf791e5b23104123b79e", "b10fc02260c3aadead858d38695dc15cd6ef01ef"),

@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import re
 import resource
-import signal
+import time
+import types
 import stat
 import subprocess
 import sys
@@ -203,6 +204,24 @@ def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE,(CAP,CAP))
     resource.setrlimit(resource.RLIMIT_CPU,(30,30))
 
+DIRECT_OWNER_PIN=(4186,"ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff","e82cef05711a28ea51be0502a1da26a99ae94987")
+_DIRECT_OWNER=None
+
+def direct_owner():
+    global _DIRECT_OWNER
+    if _DIRECT_OWNER is None:
+        path=Path(__file__).resolve(strict=True).parent/"flitz_unreaped_direct_child.py"
+        raw=read_exact(path,DIRECT_OWNER_PIN[0])
+        native=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw,
+                            usedforsecurity=False).hexdigest()
+        need((len(raw),hashlib.sha256(raw).hexdigest(),native)==DIRECT_OWNER_PIN,"git-tool")
+        module=types.ModuleType("exact_fs_push_direct_owner")
+        module.__file__=str(path)
+        sys.modules[module.__name__]=module
+        exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),module.__dict__)
+        _DIRECT_OWNER=module
+    return _DIRECT_OWNER
+
 def git_command(git,args,workspace,home,work,label):
     argv=[str(git),"-c","core.hooksPath=/dev/null","-c","protocol.allow=never","--no-replace-objects","--no-optional-locks",*args]
     env={"PATH":"/usr/bin:/bin","HOME":str(home),"TMPDIR":str(work),"LC_ALL":"C","LANG":"C",
@@ -210,40 +229,32 @@ def git_command(git,args,workspace,home,work,label):
          "GIT_OPTIONAL_LOCKS":"0","GIT_NO_LAZY_FETCH":"1","GIT_TERMINAL_PROMPT":"0"}
     op=work/(label+".stdout")
     ep=work/(label+".stderr")
-    rc=None
-    reason="natural"
-    retired=False
+    owner=direct_owner()
     try:
         with op.open("xb") as so,ep.open("xb") as se:
+            owner.before_launch()
+            until=time.monotonic()+45.0
             p=subprocess.Popen(argv,cwd=workspace,env=env,stdin=subprocess.DEVNULL,stdout=so,stderr=se,
                                close_fds=True,start_new_session=True,preexec_fn=limits)
             try:
-                rc=p.wait(timeout=45)
-            except subprocess.TimeoutExpired:
-                reason="timeout"
-                try:
-                    if p.poll() is None:os.killpg(p.pid,signal.SIGKILL)
-                except ProcessLookupError:pass
-                except OSError:reason="retirement"
-                try:rc=p.wait(timeout=10)
-                except (subprocess.TimeoutExpired,OSError):reason="retirement"
-            except OSError:reason="retirement"
-            if rc is not None:
-                try:os.killpg(p.pid,0)
-                except ProcessLookupError:retired=True
-                except OSError:pass
+                rc,evidence=owner.wait_natural(p,until)
+            except (owner.DirectHold,OSError,subprocess.SubprocessError):
+                raise PushHold("git-retirement") from None
+    except owner.DirectHold:
+        raise PushHold("git-retirement") from None
     except (OSError,subprocess.SubprocessError):
         raise PushHold("git-launch") from None
-    need(retired,"git-retirement")
-    need(reason=="natural","git-timeout")
+    need(evidence=={"pidfdObservation":True,"knownDirectClose":True,"descendants":"UNASSESSED"},"git-retirement")
     try:
         out=read_exact(op,CAP)
         err=read_exact(ep,CAP)
     except (OSError,ValueError):
         raise PushHold("git-stream") from None
     need(rc==0 and not err,"git-result")
+    # Keep the exact existing receipt grammar. In this selected source
+    # retired means known original direct terminal/reap, not group absence.
     return out,{"stdout_bytes":len(out),"stdout_sha256":hashlib.sha256(out).hexdigest(),
-                "stderr_bytes":0,"rc":rc,"retired":retired}
+                "stderr_bytes":0,"rc":rc,"retired":True}
 
 def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=None, route_raw=None):
     # This function is called only after exact first-party source admission
@@ -302,7 +313,7 @@ def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=
             before_tree=one("before-tree",["ls-tree","-r","-t","-z","--full-tree",before])
             result=route_gate.classify(current,previous,head,before,changed,
                                        current_tree,before_tree,static_raw,route_raw,
-                                       material_gate,sys.modules[__name__])
+                                       material_gate,sys.modules[__name__],require_automatic=True)
         elif before==APPROVED_BEFORE:
             result=commit_join(current,previous,head,before,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
         else:

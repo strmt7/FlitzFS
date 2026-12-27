@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import resource
-import signal
 import shutil
 import stat
 import subprocess
@@ -18,8 +17,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37368,"af5858375958537fd22b815e618a0b9d1ab7e58fd42a3b20b6da98797d02098f"),
-    "clang_known_calibration.py":(41810,"6ce8a8eaf98808b1276ef931356151beaf7286da4c13ab9243ec9735ca0456a8"),
+    "clang_fs_l0_configure.py":(37368,"8c11fa1e1d96d92641e87ff1a63076e6353e8964295dc77aa3f541b2e1612649"),
+    "clang_known_calibration.py":(42448,"3f5d7ec56125679895fe4b16ebb3bc406396deb0baae087b6f492180fc10b8ee"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -30,12 +29,12 @@ PINS={
     "clang_fs_l0_material_current.py":(19230,"ff4067727dc63c0b77062b57410bca50b0c6a4e471eebf791e5b23104123b79e"),
     "clang_fs_l0_material_enrollment.json":(88254,"15df2ac29e1a11434d1166ee96ff98cf2c57156880e291e94f123c67bdf5d932"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
-    "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
-    "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
-    "clang_public_push_route_policy.json":(222407,"c0b05c33a4d11fa77e86cf2840ff116a40d115bf63fc6a578df22572431fe3e9"),
+    "clang_public_push_gate.py":(16743,"66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4"),
+    "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
+    "clang_public_push_route_policy.json":(222635,"2b6cc04a37ce83f541f6acbcda6c7987fa6f771b332b37c287664c764092ae1e"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(23303,"43a944cc0adbf7eac64118b7399da3e5e86a656892414ce185dfa2b3d786de5b"),
-    "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
+    "flitz_selected_sarif.py":(39936,"85eb9d798caa13e6e269dd5ff682d97c09bebfc59f3d16f4e547b290d9d05854"),
 }
 PILOT=(
     ("flitzfs_blake3","third_party/blake3/c/blake3.c"),
@@ -382,7 +381,7 @@ def commands(row,i,dep,compiler,*,extended=False,receipt_dashboard=False):
     return [*args[:-6],"-M","-MF",dep,"-MT",token,row["source"]], [*args[:-6],"-fno-caret-diagnostics",*args[-6:]],token
 
 
-def local_command(cfg,argv,cwd,work,env,label,timeout,deadline):
+def local_command(cfg,cal,argv,cwd,work,env,label,timeout,deadline):
     need(type(argv) is list and all(type(a) is str and 0<len(a)<=4096 for a in argv)
          and re.fullmatch(r"unit-[0-9]{5}-(?:dependency|analyze)",label)
          and 0<timeout<=180 and time.monotonic()<deadline)
@@ -392,53 +391,29 @@ def local_command(cfg,argv,cwd,work,env,label,timeout,deadline):
         resource.setrlimit(resource.RLIMIT_FSIZE,(32*MIB,32*MIB))
         resource.setrlimit(resource.RLIMIT_AS,(5*GIB,5*GIB))
         resource.setrlimit(resource.RLIMIT_CPU,(timeout,timeout))
+    owner=cal.direct_owner()
+    until=min(deadline,time.monotonic()+timeout)
     with out.open("xb") as so,err.open("xb") as se:
         try:
+            owner.before_launch()
             proc=subprocess.Popen(argv,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=so,stderr=se,
                                   close_fds=True,start_new_session=True,preexec_fn=limits)
         except (OSError,ValueError,subprocess.SubprocessError):
             record={"argv":argv,"cwd":cwd,"label":label,"pid":None,"rc":None,"reason":"launch",
-                    "retired":False,"observer":[],"streams":"UNASSESSED"}
+                    "retired":False,"observer":[],"streams":"UNASSESSED","descendants":"UNASSESSED"}
             cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
             need(False)
-        reason="natural";rc=None;observer=[]
         try:
-            rc=proc.wait(timeout=max(0.1,min(timeout,deadline-time.monotonic())))
-        except subprocess.TimeoutExpired:
-            reason="timeout"
-        except OSError:
-            reason="wait-observation"
-        if reason!="natural":
-            try:
-                rc=proc.poll()
-            except OSError:
-                observer.append("poll-unconfirmed")
-            else:
-                if rc is None:
-                    try:
-                        os.killpg(proc.pid,signal.SIGKILL)
-                    except ProcessLookupError:
-                        observer.append("signal-original-absent")
-                    except OSError:
-                        observer.append("signal-unconfirmed")
-            try:
-                rc=proc.wait(timeout=10)
-            except (subprocess.TimeoutExpired,OSError):
-                observer.append("retirement-wait-unconfirmed")
-        retired=False
-        if rc is not None:
-            try:
-                os.killpg(proc.pid,0)
-            except ProcessLookupError:
-                retired=True
-            except OSError:
-                observer.append("group-observation-unconfirmed")
-    record={"argv":argv,"cwd":cwd,"label":label,"pid":proc.pid,"rc":rc,"reason":reason,
-            "retired":retired,"observer":observer}
-    if not retired:
-        record.update(reason="retirement",streams="UNASSESSED")
-        cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
-        need(False)
+            rc,evidence=owner.wait_natural(proc,until)
+        except (OSError,owner.DirectHold,subprocess.SubprocessError):
+            record={"argv":argv,"cwd":cwd,"label":label,"pid":proc.pid,"rc":None,"reason":"retirement",
+                    "retired":False,"observer":["direct-terminal-unconfirmed"],"streams":"UNASSESSED",
+                    "descendants":"UNASSESSED"}
+            cfg.save(work/(label+".receipt.json"),(json.dumps(record,sort_keys=True)+"\n").encode())
+            need(False)
+    need(evidence=={"pidfdObservation":True,"knownDirectClose":True,"descendants":"UNASSESSED"})
+    record={"argv":argv,"cwd":cwd,"label":label,"pid":proc.pid,"rc":rc,"reason":"natural",
+            "retired":True,"observer":[],**evidence}
     try:
         out_identity=cfg.exact(out,32*MIB)
         err_identity=cfg.exact(err,32*MIB)
@@ -958,7 +933,7 @@ def main():
         prefix=f"unit-{i:05d}"
         result={"index":i,"target":row["target"],"source":row["source"],"object":row["object"],
                 "state":"HOLD","producer_findings":None}
-        first=local_command(cfg,dep_argv,row["directory"],work,env,prefix+"-dependency",60,deadline)
+        first=local_command(cfg,cal,dep_argv,row["directory"],work,env,prefix+"-dependency",60,deadline)
         result["dependency_command"]=first
         if first["reason"]!="natural":
             pilot_diagnostic(cfg,geo,base,selection,row,source,work,prefix,result)
@@ -975,7 +950,7 @@ def main():
         cal.save_json(work/(prefix+".dependency-roles.json"),observation)
         recheck_dependencies(cfg,geo,observation)
         mark("analysis")
-        second=local_command(cfg,scan_argv,row["directory"],work,env,prefix+"-analyze",180,deadline)
+        second=local_command(cfg,cal,scan_argv,row["directory"],work,env,prefix+"-analyze",180,deadline)
         result["analyzer_command"]=second
         recheck_dependencies(cfg,geo,observation)
         need(cfg.exact(dep,geo.DEP_LIMIT)==observation["join"]["raw"] and not os.path.lexists(row["object"]))

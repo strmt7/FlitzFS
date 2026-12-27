@@ -50,6 +50,15 @@ DASHBOARD_GATE_INPUTS = (
 )
 
 
+AUTOMATIC_SARIF_GATE_INPUTS = (
+    "tools/ci/flitz_automatic_scoped_sarif.py",
+    "tools/ci/flitz_unreaped_direct_child.py",
+    "tools/ci/test_flitz_automatic_scoped_sarif.py",
+    "tools/ci/test_flitz_fs_automatic_scoped_sarif.py",
+    "tools/ci/test_flitz_unreaped_direct_child.py",
+)
+
+
 def shape_bytes(rows):
     return (json.dumps(rows, separators=(",", ":"), ensure_ascii=True,
                        allow_nan=False) + "\n").encode("ascii")
@@ -112,12 +121,17 @@ def decode_policy(raw, static_raw, material, gate):
     # historical gate roster; partial presence cannot become another role.
     dashboard_present = {p for p in DASHBOARD_GATE_INPUTS if p in rows}
     gate.need(dashboard_present in (set(), set(DASHBOARD_GATE_INPUTS)), "route-policy")
+    # The original historical policy remains decodable; a partial new gate
+    # roster can never masquerade as OTHER_SELECTED or documentation.
+    automatic_present = {p for p in AUTOMATIC_SARIF_GATE_INPUTS if p in rows}
+    gate.need(automatic_present in (set(), set(AUTOMATIC_SARIF_GATE_INPUTS)), "route-policy")
+    gate.need(not automatic_present or dashboard_present == set(DASHBOARD_GATE_INPUTS), "route-policy")
     gate.need({p for p, r in rows.items() if r[1] == "MATERIAL"}
               == set(static["material"])
               and {p for p, r in rows.items() if r[1] == "LOCKED_EXCLUDED"}
               == set(static["excluded"])
               and {p for p, r in rows.items() if r[1] == "GATE_INPUT"}
-              == set(GATE_INPUTS) | dashboard_present
+              == set(GATE_INPUTS) | dashboard_present | automatic_present
               and all(rows[p][0] == r[1] for p, r in static["material"].items())
               and all(rows[p][0] == r[1] for p, r in static["excluded"].items()),
               "route-policy")
@@ -184,7 +198,8 @@ def current_material_shape(native, static, material, gate):
 
 
 def classify(current_commit, before_commit, head, before, changed_raw,
-             current_tree_raw, before_tree_raw, static_raw, route_raw, material, gate):
+             current_tree_raw, before_tree_raw, static_raw, route_raw, material, gate, *,
+             require_automatic=False):
     """Join both complete native trees, exact diff, current role enrollment."""
     gate.need(gate.vid(head) and gate.vid(before) and head != before
               and gate.native_commit(current_commit) == head
@@ -200,6 +215,12 @@ def classify(current_commit, before_commit, head, before, changed_raw,
     current, current_shape = leaf_shape(current_native, gate)
     previous, previous_shape = leaf_shape(before_native, gate)
     roles, static, transition = decode_policy(route_raw, static_raw, material, gate)
+    # Every active selected current producer after this enrollment requires
+    # all five exact gate inputs. Only the historical pure fixture caller
+    # uses the default false to exercise the exact earlier policy bodies.
+    gate.need(type(require_automatic) is bool and (not require_automatic or all(
+              roles.get(p) == ("100644", "GATE_INPUT") for p in AUTOMATIC_SARIF_GATE_INPUTS)),
+              "route-policy")
     gate.need({p: row[0] for p, row in current.items()}
               == {p: row[0] for p, row in roles.items()}, "route-shape")
     current_material_shape(current_native, static, material, gate)

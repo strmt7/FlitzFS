@@ -9297,6 +9297,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_automatic_scoped_sarif.py",
+      "100644",
+      "GATE_INPUT"
+    ],
+    [
       "tools/ci/flitz_cfapi_native_cold_ingest.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -9450,6 +9455,11 @@
       "tools/ci/flitz_store_ui_selector.py",
       "100644",
       "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_unreaped_direct_child.py",
+      "100644",
+      "GATE_INPUT"
     ],
     [
       "tools/ci/hip_runtime_exports.py",
@@ -9767,9 +9777,19 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/test_flitz_automatic_scoped_sarif.py",
+      "100644",
+      "GATE_INPUT"
+    ],
+    [
       "tools/ci/test_flitz_configured_route_adapter.py",
       "100644",
       "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_fs_automatic_scoped_sarif.py",
+      "100644",
+      "GATE_INPUT"
     ],
     [
       "tools/ci/test_flitz_full_configured_sarif.py",
@@ -9875,6 +9895,11 @@
       "tools/ci/test_flitz_store_ui_selector.py",
       "100644",
       "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_unreaped_direct_child.py",
+      "100644",
+      "GATE_INPUT"
     ],
     [
       "tools/ci/test_hip_runtime_exports.py",
@@ -10618,20 +10643,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "d32fc9e127c9860b3d441f24de7747966505fed0262dfba6628683870ac8a550",
-    "current_shape_sha256": "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d",
+    "before_shape_sha256": "e944ebde31198e5e486510004579b8b0290965f2fd16d199fa8b71bf423be77d",
+    "current_shape_sha256": "dbbd4ccc8f668e5844ebaa6c498d1d430f6584f3a6e962ac18c4004da1fca689",
     "added": [
-      ".github/workflows/flitz-clean-native-continuations.yml",
-      "src/clean_cfapi_emit_claim_bridge.hpp",
-      "src/clean_native_cold_process.cpp",
-      "src/clean_native_cold_process.hpp",
-      "src/clean_ordinary_ingest.cpp",
-      "src/clean_ordinary_ingest.hpp",
-      "tests/test_cfapi_clean_ordinary_ingest.cpp",
-      "tests/test_clean_cfapi_emit_claim_bridge.cpp",
-      "tests/test_clean_native_cold_process.cpp",
-      "tools/ci/flitz_cfapi_native_cold_ingest.ps1",
-      "tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1"
+      "tools/ci/flitz_automatic_scoped_sarif.py",
+      "tools/ci/flitz_unreaped_direct_child.py",
+      "tools/ci/test_flitz_automatic_scoped_sarif.py",
+      "tools/ci/test_flitz_fs_automatic_scoped_sarif.py",
+      "tools/ci/test_flitz_unreaped_direct_child.py"
     ],
     "removed": [],
     "mode_changes": []

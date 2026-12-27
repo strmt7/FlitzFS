@@ -1028,3 +1028,25 @@ clearance, signing, Store eligibility or release authority.
 The original portable claim/emit bridge `src/clean_cfapi_emit_claim_bridge.hpp` and its original synthetic test `tests/test_clean_cfapi_emit_claim_bridge.cpp`, and the newly authored maintained native continuation control expressions in `tools/ci/flitz_cfapi_native_host.ps1`, `tools/ci/flitz_cfapi_native_vault.ps1`, `tools/ci/flitz_cfapi_native_cold_ingest.ps1`, `tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1` and `.github/workflows/flitz-clean-native-continuations.yml` are covered by the repository's [Flitz Noncommercial 1.0 terms](LICENSES/Flitz-Noncommercial-1.0.txt) only to the extent the repository rightsholder owns or may grant rights in those original contributions. This conditional notice does not modify any historical grant or third-party component, SDK, stock tool, runtime, header, library or notice; no ownership of Windows API behavior, redistribution permission, commercial clearance, Store certification or driver qualification is asserted.
 
 The portable bridge and automatic hosted native fixtures are bounded engineering controls. Their observed synthetic local NTFS behavior, direct-owner closure and controlled concurrency do not qualify an independent volume, broader filesystem or user workload, physical power-loss durability, or a Store product.
+
+### Maintained scoped automatic SARIF projection research and synthetic tests
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in the
+following exact maintained source paths:
+
+- `tools/ci/flitz_automatic_scoped_sarif.py`
+- `tools/ci/test_flitz_automatic_scoped_sarif.py`
+- `tools/ci/flitz_unreaped_direct_child.py`
+- `tools/ci/test_flitz_unreaped_direct_child.py`
+- `tools/ci/flitz_selected_sarif.py` (new original scoped projection logic only)
+- `tools/ci/test_flitz_fs_automatic_scoped_sarif.py`
+
+This designation covers the bounded original projection, direct-child
+retirement and synthetic controls, not SARIF, Git, Python, compiler,
+formatter, analyzer, runner or other third-party software and specifications.
+It preserves prior grants, title, independently applicable licenses and
+legacy obligations. Synthetic and exact formatter evidence is not a scanner
+assessment, repository-wide clean result, authorization to upload findings,
+commercial clearance, Store eligibility, distribution or release authority.

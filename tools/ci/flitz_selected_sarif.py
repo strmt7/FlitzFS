@@ -21,10 +21,58 @@ FS_PILOT = {
 FS_PUBLIC_ROOTS = ("src/", "include/flitzfs/", "tests/")
 EXCLUDED = frozenset(("third_party", "vendor", "external", "vendored"))
 CURRENT_MODULES = {
-    "clang_fs_l0_profile.py": (18814, "61de8c2025f236bb24c6819435bb05ebcdf7350da92b44e9bdb7718ff6f02cd6"),
-    "clang_fs_l0_material.py": (22376, "0c03e8194b09dd68f473b80ce114b58d7e6074f7bb6c872879671b4f201b8703"),
-    "clang_fs_l0_material_current.py": (13464, "f513ce051d0193a81ab6017b58c7e7204374db23d6858d0be2c36f3d1fa2aecd"),
-    "clang_fs_l0_material_enrollment.json": (68528, "91bdc2602a8a87e9d3783fb52543f4f421473521f8eb5670ae5199f8558469e2"),
+    "clang_fs_l0_profile.py": (
+        81290,
+        "ae672f2aa6319c427324ff612ea463d493d7d4681de3ec9b50fe231ce39217cc",
+        "2bc62402b8ec3be1fa62e0cc87d45464b6e5e348",
+    ),
+    "clang_fs_l0_material.py": (
+        60488,
+        "9491a95219a2d9e88e5b6b77ec41d71e0e0e6ea2d1d97badd0f9f6d7157d7855",
+        "d0db83f40367dd57339ed38e9a9dd0492460a05b",
+    ),
+    "clang_fs_l0_material_current.py": (
+        19230,
+        "ff4067727dc63c0b77062b57410bca50b0c6a4e471eebf791e5b23104123b79e",
+        "b10fc02260c3aadead858d38695dc15cd6ef01ef",
+    ),
+    "clang_fs_l0_material_enrollment.json": (
+        88254,
+        "15df2ac29e1a11434d1166ee96ff98cf2c57156880e291e94f123c67bdf5d932",
+        "4853e9174e5d5d5c27960a36d57581d64bc30c74",
+    ),
+}
+AUTOMATIC_MODULES = {
+    "flitz_automatic_scoped_sarif.py": (
+        16973,
+        "73f69e2abc9deb01da184114fecf86ae874de2404ef0215e9ad56211e6df0241",
+        "ae6d345d812e76073dd9b14b553134175a402d47",
+    ),
+    "clang_compile_admission.py": (
+        11788,
+        "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb",
+        "10e082bd755db89074fbd677b1b3474d1a236fe7",
+    ),
+    "clang_sarif_observation.py": (
+        9569,
+        "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09",
+        "d412c049e20985a0a86aba4f030583d9f720151e",
+    ),
+    "clang_l0_dependency_report.py": (
+        15434,
+        "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063",
+        "3e8b4be2bd72e431fefbd2da51e3cf7e38050118",
+    ),
+    "clang_public_push_gate.py": (
+        16743,
+        "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4",
+        "6c68bbf5222105433741ab2b6bf3aff2a3b33c87",
+    ),
+    "clang_public_push_route.py": (
+        18676,
+        "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96",
+        "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3",
+    ),
 }
 
 
@@ -240,16 +288,19 @@ def fs_projection(receipt, policy, source, expected_head, expected_run, read=rea
     if current is None:
         need(receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/1")
     else:
-        need(type(current) is dict and set(current) ==
-             {"manifest", "policy", "initial", "configuration", "tree"}
-             and receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/2"
-             and receipt.get("material_manifest") == current["manifest"]
-             and receipt.get("current_policy") == current["policy"]
-             and receipt.get("initial_material_receipt") == current["initial"]
-             and receipt.get("configuration_receipt") == current["configuration"]
-             and receipt.get("current_tree") == current["tree"]
-             and type(policy) is dict and policy.get("sourceCommit") == expected_head
-             and policy.get("sourceTree") == current["tree"])
+        need(
+            type(current) is dict
+            and set(current) == {"manifest", "policy", "initial", "configuration", "tree"}
+            and receipt.get("schema") == "flitz-clang-fs-l0-analyzer-private/2"
+            and receipt.get("material_manifest") == current["manifest"]
+            and receipt.get("current_policy") == current["policy"]
+            and receipt.get("initial_material_receipt") == current["initial"]
+            and receipt.get("configuration_receipt") == current["configuration"]
+            and receipt.get("current_tree") == current["tree"]
+            and type(policy) is dict
+            and policy.get("sourceCommit") == expected_head
+            and policy.get("sourceTree") == current["tree"]
+        )
     need(
         hex_string(expected_head, 40)
         and receipt.get("head") == expected_head
@@ -354,9 +405,364 @@ def fs_projection(receipt, policy, source, expected_head, expected_run, read=rea
     return doc, material
 
 
+def identity(raw):
+    need(type(raw) is bytes)
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def known_direct(row):
+    need(
+        type(row) is dict
+        and type(row.get("rc")) is int
+        and row["rc"] == 0
+        and row.get("reason") == "natural"
+        and row.get("retired") is True
+        and row.get("pidfdObservation") is True
+        and row.get("knownDirectClose") is True
+        and row.get("descendants") == "UNASSESSED"
+    )
+
+
+def below(path, root):
+    need(type(path) is str and path.startswith(str(root) + "/"))
+    return relative_name(path[len(str(root)) + 1 :])
+
+
+def automatic_basis(index, unit, row, compiler, source, work, configure, includes, guard):
+    """Join both observed argv to the exact admitted configured row, then normalize only named transient roles."""
+    need(
+        exact_int(index, 0, 165)
+        and type(row) is dict
+        and set(row) == {"source", "target", "object", "directory", "report", "argv"}
+        and all(unit.get(key) == row[key] for key in ("source", "target", "object"))
+    )
+    lang = "c" if row["source"].endswith(".c") else "cxx"
+    relative = below(row["source"], source)
+    need(PurePosixPath(relative).suffix in ((".c",) if lang == "c" else (".cc", ".cpp", ".cxx")))
+    need(
+        type(compiler) is dict
+        and set(compiler) == {"c", "cxx"}
+        and all(guard.absolute(value) == value for value in compiler.values())
+    )
+    report = str(configure / "reports" / f"unit-{index:05d}.sarif")
+    dep = str(work / f"unit-{index:05d}.d")
+    args = row["argv"]
+    need(
+        type(args) is list
+        and 6 < len(args) <= 512
+        and all(type(arg) is str and 0 < len(arg) <= 4096 for arg in args)
+        and args[0] == compiler[lang]
+        and row["report"] == report
+        and args[-6:] == ["--analyze", "-Xanalyzer", "-analyzer-output=sarif", "-o", report, row["source"]]
+        and "-fno-caret-diagnostics" not in args
+    )
+    first, second = unit["dependency_command"], unit["analyzer_command"]
+    known_direct(first)
+    known_direct(second)
+    need(
+        first.get("cwd") == second.get("cwd") == row["directory"]
+        and first.get("label") == f"unit-{index:05d}-dependency"
+        and second.get("label") == f"unit-{index:05d}-analyze"
+        and first.get("argv") == [*args[:-6], "-M", "-MF", dep, "-MT", f"flitz_clang_unit_{index:04d}", row["source"]]
+        and second.get("argv") == [*args[:-6], "-fno-caret-diagnostics", *args[-6:]]
+    )
+    build = source / "build-portable"
+    directory = "." if row["directory"] == str(build) else below(row["directory"], build)
+    obj = below(row["object"], build)
+    need(
+        obj.endswith(".o")
+        and type(includes) is list
+        and 0 < len(includes) <= 128
+        and len(set(includes)) == len(includes)
+    )
+    approved_includes = [relative_name(name) for name in includes]
+    normalized = []
+    machine = guard.MACHINE.get(relative, ())
+    machine_seen = []
+    std_seen = False
+    inner, pos = args[1:-6], 0
+    while pos < len(inner):
+        arg = inner[pos]
+        pos += 1
+        need(all(32 <= ord(ch) <= 126 for ch in arg) and not any(ch in arg for ch in r"\\;|&<>`$"))
+        if arg in ("-I", "-isystem", "-iquote"):
+            need(pos < len(inner))
+            name = below(inner[pos], source)
+            need(any(name == root or name.startswith(root + "/") for root in approved_includes))
+            normalized.extend((arg, "source/" + name))
+            pos += 1
+            continue
+        # The admitted configured row already checks exact machine/macro/standard/flags.
+        # Do not silently normalize an unknown pathname hidden in another argument.
+        need("/" not in arg and not arg.startswith("@"))
+        if arg.startswith(("-D", "-U")):
+            need(guard.DEFINE.fullmatch(arg[2:]) is not None and (not arg.startswith("-U") or "=" not in arg))
+        elif arg.startswith("-std="):
+            need(not std_seen and arg[5:] in guard.STD and (("++" in arg) == (lang == "cxx")))
+            std_seen = True
+        elif arg in guard.ALL_MACHINE:
+            need(arg in machine and arg not in machine_seen)
+            machine_seen.append(arg)
+        else:
+            need(
+                arg in guard.SIMPLE
+                or (
+                    guard.FLAG.fullmatch(arg) is not None
+                    and arg not in ("-Wa", "-Wl", "-Wp")
+                    and not arg.startswith(
+                        ("-Wno-analyzer", "-Wno-static-analyzer", "-Wno-everything", "-Wa=", "-Wl=", "-Wp=")
+                    )
+                )
+            )
+        normalized.append(arg)
+    need(tuple(machine_seen) == machine)
+    basis = {
+        "compiler_role": lang,
+        "directory_within_build": directory,
+        "source": relative,
+        "arguments": normalized,
+        "analyzer_suffix": [
+            "-fno-caret-diagnostics",
+            "--analyze",
+            "-Xanalyzer",
+            "-analyzer-output=sarif",
+            "-o",
+            "report",
+            "source",
+        ],
+    }
+    return hashlib.sha256(canonical_json(basis)).hexdigest()
+
+
+def automatic_authority(receipt, config, calibration, binding, head, run, before, gate, route_gate):
+    """Exact same-job source admission, not a fresh scan or authority from a receipt alone."""
+    need(
+        hex_string(before, 40)
+        and before not in (head, "0" * 40)
+        and calibration.get("schema") == "flitz-clang-calibration-private/2"
+        and calibration.get("head") == head
+        and calibration.get("run") == run
+        and type(calibration.get("attempt")) is int
+        and calibration["attempt"] == 1
+        and calibration.get("coverage") == "UNASSESSED"
+    )
+    push = route_gate.pilot_basis(receipt.get("push_admission"), gate)
+    need(
+        push
+        == route_gate.pilot_basis(config.get("push_admission"), gate)
+        == route_gate.pilot_basis(calibration.get("push_admission"), gate)
+    )
+    result = push["result"]
+    need(
+        result.get("head") == head
+        and result.get("before") == before
+        and result.get("tree") == binding["tree"]
+        and push["claim"] == {"head": head, "before": before, "commits": 1}
+    )
+    commands = calibration.get("commands")
+    need(type(commands) is list and len(commands) == 11)
+    for row in commands:
+        known_direct(row)
+
+
+def automatic_projection(
+    receipt,
+    policy,
+    source,
+    work,
+    configure,
+    config,
+    initial_bodies,
+    head,
+    run,
+    binding,
+    banner,
+    common,
+    guard,
+    base,
+    geo,
+    read=read_role,
+):
+    """Normalize one actual, complete pilot and independently preserve the retained raw primary routes."""
+    manual, routed = fs_projection(receipt, policy, source, head, run, read=read, current=binding)
+    census = source_census(policy["sourceCensus"], 40)
+    by_name = {name: (idx, extent, native) for idx, (name, extent, native) in enumerate(census)}
+    pins, report_reads, normalized = {}, {}, []
+    material = {}
+    need(type(policy["material"]) is list and 0 < len(policy["material"]) <= 4096)
+    for name, extent, sha, native in policy["material"]:
+        relative_name(name)
+        need(name not in material and exact_int(extent, 0, CAP) and hex_string(sha, 64) and hex_string(native, 40))
+        material[name] = {"bytes": extent, "sha256": sha, "native": native}
+    need(type(initial_bodies) is dict and set(initial_bodies) == set(material))
+    configured = config["configuration_capture"]["configuration"]["admission"]
+    rows = configured["rows"]
+    need(
+        configured.get("state") == "ADMISSION_CONSISTENCY_ONLY_NO_EXECUTION"
+        and type(configured.get("selected_units")) is int
+        and configured["selected_units"] == 166
+        and type(rows) is list
+        and len(rows) == 166
+    )
+    for index, unit, route in zip(receipt["indices"], receipt["units"], receipt["public_finding_routes"], strict=True):
+        basis = automatic_basis(
+            index, unit, rows[index], config["compiler"], source, work, configure, policy["includes"], guard
+        )
+        roles = unit["dependencies"]["roles"]
+        need(type(roles) is dict and 0 < len(roles) <= 32768)
+        public = []
+        for path, role in roles.items():
+            need(
+                type(role) is dict
+                and set(role) == {"kind", "identity"}
+                and role["kind"] in ("project", "llvm", "system")
+            )
+            identity_value = role["identity"]
+            need(
+                type(identity_value) is dict
+                and set(identity_value) == {"bytes", "sha256"}
+                and exact_int(identity_value["bytes"], 0, CAP)
+                and hex_string(identity_value["sha256"], 64)
+            )
+            if role["kind"] != "project":
+                need(type(path) is str and path.startswith("/") and not path.startswith(str(source) + "/"))
+                continue
+            name = below(path, source)
+            expected = material[name]
+            need(identity_value == {key: expected[key] for key in ("bytes", "sha256")})
+            raw = initial_bodies[name]
+            need(identity(raw) == identity_value and source_native(raw, 40) == expected["native"])
+            if common.first_party(name, FS_PUBLIC_ROOTS):
+                need(name in by_name and by_name[name][1:] == (expected["bytes"], expected["native"]))
+                public.append(name)
+                need(name not in pins or pins[name] == expected)
+                pins[name] = expected
+        public.sort()
+        need(len(public) == len(set(public)))
+        report = configure / "reports" / f"unit-{index:05d}.sarif"
+        raw, mark = read(report, base.REPORT_LIMIT)
+        need(identity(raw) == unit["report"])
+        counts = base.report(raw, banner)
+        doc = json_body(raw)
+        run_row = doc["runs"][0]
+        need(
+            counts == unit["base_report"]
+            and counts["findings"] == unit["producer_findings"]
+            and run_row["columnKind"] == common.COLUMN_KIND
+        )
+        actual_routes, outside = [], 0
+        for finding in run_row["results"]:
+            physical = finding["locations"][0]["physicalLocation"]
+            absolute = geo.file_uri(physical["artifactLocation"]["uri"])
+            need(absolute in roles)
+            role = roles[absolute]
+            region = physical["region"]
+            line, column, rule = region["startLine"], region["startColumn"], finding["ruleId"]
+            if role["kind"] != "project":
+                outside += 1
+                continue
+            name = below(absolute, source)
+            if name not in public:
+                outside += 1
+                continue
+            location = {
+                "source_role_index": by_name[name][0],
+                "path": name,
+                "line": line,
+                "column": column,
+                "rule": rule,
+            }
+            verify_location(location, census, FS_PUBLIC_ROOTS)
+            actual_routes.append(location)
+        actual_routes.sort(key=lambda row: (row["source_role_index"], row["line"], row["column"], row["rule"]))
+        need(actual_routes == route["routes"] and outside == route["withheld_by_policy"])
+        report_reads[report] = (raw, mark)
+        normalized.append(
+            {
+                "index": index,
+                "target": unit["target"],
+                "source": below(unit["source"], source),
+                "basis_sha256": basis,
+                "report_sha256": unit["report"]["sha256"],
+                "state": unit["geometry"]["state"],
+                "column_kind": run_row["columnKind"],
+                "dependency_closed": True,
+                "analyzer_closed": True,
+                "public_dependencies": public,
+                "producer_findings": unit["producer_findings"],
+                "outside_scope": outside,
+                "routes": [{key: row[key] for key in ("path", "line", "column", "rule")} for row in actual_routes],
+            }
+        )
+    context = {
+        "repository": "strmt7/FlitzFS",
+        "profile": "fs-configured-pilot-v1",
+        "head": head,
+        "tree": binding["tree"],
+        "run": run,
+        "material_sha256": binding["manifest"]["sha256"],
+        "policy_sha256": binding["policy"]["sha256"],
+        "clang_version": "23.1.8",
+    }
+    category, doc = common.build(context, normalized, pins, {name: body[0] for name, body in routed.items()})
+    current, historical = doc["runs"][0]["properties"], manual["runs"][0]["properties"]
+    need(
+        all(
+            current[key] == historical[key]
+            for key in (
+                "selectedUnitCount",
+                "producerFindings",
+                "firstPartyResults",
+                "outsideSelectedFirstPartyScope",
+                "repositoryCoverage",
+            )
+        )
+    )
+
+    # Same complete locations and rule multiplicity; ordinal presentation differs.
+    def comparable(value):
+        return sorted(
+            (row["properties"]["producerUnit"], row["ruleId"], canonical_json(row["locations"]))
+            for row in value["runs"][0]["results"]
+        )
+
+    need(comparable(doc) == comparable(manual))
+    return category, doc, routed, report_reads
+
+
+def read_automatic_banner(known, config, calibration, read=read_role):
+    retained = {}
+    banners = []
+    for label, lang, ordinal in (("clang-c-version", "c", 3), ("clang-cxx-version", "cxx", 4)):
+        row = calibration["commands"][ordinal]
+        known_direct(row)
+        need(row["argv"] == [config["compiler"][lang], "--version"])
+        receipt_path = known / (label + ".receipt.json")
+        retained[receipt_path] = read(receipt_path, 1024 * 1024)
+        need(json_body(retained[receipt_path][0]) == row)
+        for stream in ("stdout", "stderr"):
+            path = known / (label + "." + stream)
+            retained[path] = read(path, 64 * 1024 * 1024)
+            need(identity(retained[path][0]) == row[stream])
+        banner = retained[known / (label + ".stdout")][0].decode("utf-8", "strict").splitlines()[0]
+        need(re.fullmatch(r"clang version 23\.1\.8(?: [\x20-\x7e]+)?", banner) is not None)
+        banners.append(banner)
+    need(banners[0] == banners[1])
+    return banners[0], retained
+
+
 def main():
     need(len(sys.argv) == 1 and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode)
     env = os.environ
+    automatic = env.get("GITHUB_EVENT_NAME") == "push"
+    need(
+        not automatic
+        or (
+            env.get("GITHUB_JOB") == "calibration"
+            and env.get("FLITZ_AUTOMATIC_SCOPED_SARIF") == "FS_CONFIGURED_PILOT_R1"
+            and hex_string(env.get("FLITZ_AUTO_EXPECTED_BEFORE"), 40)
+        )
+    )
     need(
         env.get("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
         and env.get("GITHUB_REF") == "refs/heads/main"
@@ -365,7 +771,7 @@ def main():
         and env.get("RUNNER_ARCH") == "X64"
         and env.get("GITHUB_RUN_ATTEMPT") == "1"
         and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR") == "strmt7"
-        and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        and env.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push")
         and env.get("FLITZ_ANALYSIS_SELECTION") == "pilot"
         and env.get("FLITZ_L0_PUBLIC") == "public:false"
         and env.get("GITHUB_WORKFLOW_REF")
@@ -392,13 +798,19 @@ def main():
     canonical = configure / "source"
     need(work.resolve(strict=True) == work and canonical.resolve(strict=True) == canonical)
     ci = workspace / "tools/ci"
+    selected_modules = CURRENT_MODULES | (AUTOMATIC_MODULES if automatic else {})
+    module_reads = {}
 
     def pinned(name):
         p = ci / name
-        size, sha = CURRENT_MODULES[name]
-        raw, stamp = read_role(p, size)
-        need(len(raw) == size and hashlib.sha256(raw).hexdigest() == sha)
-        return raw, stamp
+        size, sha, native = selected_modules[name]
+        raw, mark = read_role(p, size)
+        need(len(raw) == size and hashlib.sha256(raw).hexdigest() == sha and source_native(raw, 40) == native)
+        if name in module_reads:
+            need(module_reads[name] == (raw, mark))
+        else:
+            module_reads[name] = (raw, mark)
+        return raw, mark
 
     def load(name):
         raw, _ = pinned(name)
@@ -427,32 +839,99 @@ def main():
     manifest = read_role(manifest_file, 2 * 1024 * 1024)
     policy = read_role(policy_file, 1024 * 1024)
     config_doc = json_body(config[0])
-    binding = {"manifest": observer.identity(manifest[0]), "policy": observer.identity(policy[0]),
-               "initial": initial_pin, "configuration": observer.identity(config[0]),
-               "tree": initial["tree"]}
-    need(manifest[0] == initial["manifest"] and policy[0] == material_gate.canonical_json(current_policy)
-         and config_doc.get("schema") == "flitz-clang-fs-l0-configuration-private/2"
-         and config_doc.get("head") == head and config_doc.get("run") == run
-         and config_doc.get("source_policy_commit") == head
-         and config_doc.get("source_policy_tree") == binding["tree"]
-         and config_doc.get("initial_material_receipt") == initial_pin
-         and config_doc.get("material_manifest") == binding["manifest"]
-         and config_doc.get("current_policy") == binding["policy"]
-         and config_doc.get("tracked_source") == config_doc.get("tracked_source_final")
-             == observer.observation_identity(initial))
-    doc, material = fs_projection(json_body(receipt[0]), current_policy, canonical, head, run, current=binding)
+    binding = {
+        "manifest": observer.identity(manifest[0]),
+        "policy": observer.identity(policy[0]),
+        "initial": initial_pin,
+        "configuration": observer.identity(config[0]),
+        "tree": initial["tree"],
+    }
+    need(
+        manifest[0] == initial["manifest"]
+        and policy[0] == material_gate.canonical_json(current_policy)
+        and config_doc.get("schema") == "flitz-clang-fs-l0-configuration-private/2"
+        and config_doc.get("head") == head
+        and config_doc.get("run") == run
+        and config_doc.get("source_policy_commit") == head
+        and config_doc.get("source_policy_tree") == binding["tree"]
+        and config_doc.get("initial_material_receipt") == initial_pin
+        and config_doc.get("material_manifest") == binding["manifest"]
+        and config_doc.get("current_policy") == binding["policy"]
+        and config_doc.get("tracked_source")
+        == config_doc.get("tracked_source_final")
+        == observer.observation_identity(initial)
+    )
+    supplemental = {}
+    category = FS_CATEGORY
+    receipt_doc = json_body(receipt[0])
+    if automatic:
+        known = temp / ("flitz-clang-calibration-" + run)
+        need(known.resolve(strict=True) == known)
+        calibration_path = known / "private-receipt.json"
+        calibration_file = read_role(calibration_path, 32 * 1024 * 1024)
+        need(identity(calibration_file[0]) == config_doc.get("known_controls_receipt"))
+        supplemental[calibration_path] = calibration_file
+        calibration = json_body(calibration_file[0])
+        common = load("flitz_automatic_scoped_sarif.py")
+        guard = load("clang_compile_admission.py")
+        base = load("clang_sarif_observation.py")
+        geo = load("clang_l0_dependency_report.py")
+        gate = load("clang_public_push_gate.py")
+        route_gate = load("clang_public_push_route.py")
+        automatic_authority(
+            receipt_doc,
+            config_doc,
+            calibration,
+            binding,
+            head,
+            run,
+            env["FLITZ_AUTO_EXPECTED_BEFORE"],
+            gate,
+            route_gate,
+        )
+        banner, banner_reads = read_automatic_banner(known, config_doc, calibration)
+        supplemental.update(banner_reads)
+        category, doc, material, report_reads = automatic_projection(
+            receipt_doc,
+            current_policy,
+            canonical,
+            work,
+            configure,
+            config_doc,
+            initial["bodies"],
+            head,
+            run,
+            binding,
+            banner,
+            common,
+            guard,
+            base,
+            geo,
+        )
+        need(not set(supplemental).intersection(report_reads))
+        supplemental.update(report_reads)
+    else:
+        doc, material = fs_projection(receipt_doc, current_policy, canonical, head, run, current=binding)
     final, final_pin = observer.read_initial(material_gate, static_raw, workspace, temp, head, run)
-    need(observer.same_observation(initial, final) and final_pin == initial_pin
-         and observer.selected_bodies(material_gate, static_raw, canonical) == initial["bodies"]
-         and read_role(receipt_file) == receipt and read_role(config_file) == config
-         and read_role(manifest_file, 2 * 1024 * 1024) == manifest
-         and read_role(policy_file, 1024 * 1024) == policy and read_role(reference_file, 166483) == reference)
-    for name in CURRENT_MODULES:
+    need(
+        observer.same_observation(initial, final)
+        and final_pin == initial_pin
+        and observer.selected_bodies(material_gate, static_raw, canonical) == initial["bodies"]
+        and read_role(receipt_file) == receipt
+        and read_role(config_file) == config
+        and read_role(manifest_file, 2 * 1024 * 1024) == manifest
+        and read_role(policy_file, 1024 * 1024) == policy
+        and read_role(reference_file, 166483) == reference
+    )
+    for name in selected_modules:
+        need(name in module_reads)
         pinned(name)
+    for path, old in supplemental.items():
+        need(read_role(path, len(old[0])) == old)
     for name, old in material.items():
         need(read_role(canonical / name, len(old[0])) == old)
     # This file is the sole, explicitly named SARIF output. Never upload a directory or an incomplete receipt.
-    out = work / "selected-first-party.sarif"
+    out = work / ("automatic-selected-first-party.sarif" if automatic else "selected-first-party.sarif")
     os.umask(0o077)
     raw = canonical_json(doc)
     need(0 < len(raw) <= 1024 * 1024 and not os.path.lexists(out))
@@ -461,8 +940,12 @@ def main():
     need(read_role(out, len(raw))[0] == raw)
     prop = doc["runs"][0]["properties"]
     print(
-        "FLITZ_SELECTED_FIRST_PARTY_SARIF_READY category="
-        + FS_CATEGORY
+        (
+            "FLITZ_AUTOMATIC_SCOPED_SARIF_READY category="
+            if automatic
+            else "FLITZ_SELECTED_FIRST_PARTY_SARIF_READY category="
+        )
+        + category
         + " selected=3 results="
         + str(prop["firstPartyResults"])
         + " outside_scope="
@@ -473,6 +956,7 @@ def main():
         + hashlib.sha256(raw).hexdigest()
         + " material_manifest_sha256="
         + binding["manifest"]["sha256"]
+        + (" scope_sha256=" + prop["scopeSHA256"] if automatic else "")
         + " repository_coverage=UNASSESSED",
         flush=True,
     )

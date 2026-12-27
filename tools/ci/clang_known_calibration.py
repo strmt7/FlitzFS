@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import resource
 import shutil
-import signal
 import stat
 import subprocess
 import sys
@@ -41,11 +40,11 @@ GH = (
 )
 STOCK = (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15")
 REPORT = (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09")
-PUSH_GATE = (15963, "3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f")
-PUSH_ROUTE = (17472, "1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245")
+PUSH_GATE = (16743, "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4")
+PUSH_ROUTE = (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96")
 PUSH_MATERIAL = (60488, "9491a95219a2d9e88e5b6b77ec41d71e0e0e6ea2d1d97badd0f9f6d7157d7855")
 PUSH_ENROLLMENT = (88254, "15df2ac29e1a11434d1166ee96ff98cf2c57156880e291e94f123c67bdf5d932")
-PUSH_POLICY = (222407, "c0b05c33a4d11fa77e86cf2840ff116a40d115bf63fc6a578df22572431fe3e9")
+PUSH_POLICY = (222635, "2b6cc04a37ce83f541f6acbcda6c7987fa6f771b332b37c287664c764092ae1e")
 PUSH_ROLES = {
     "clang_public_push_gate.py": PUSH_GATE,
     "clang_public_push_route.py": PUSH_ROUTE,
@@ -289,14 +288,26 @@ def save_json(path, value):
     save(path, (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii"))
 
 
-def retired(pid):
-    try:
-        os.killpg(pid, 0)
-    except ProcessLookupError:
-        return True
-    except PermissionError:
-        return False
-    return False
+DIRECT_OWNER_PIN = (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff")
+DIRECT_OWNER_NATIVE = "e82cef05711a28ea51be0502a1da26a99ae94987"
+_DIRECT_OWNER = None
+
+
+def direct_owner():
+    global _DIRECT_OWNER
+    if _DIRECT_OWNER is None:
+        path = Path(__file__).resolve(strict=True).parent / "flitz_unreaped_direct_child.py"
+        record, raw = exact(path, DIRECT_OWNER_PIN[0], True)
+        native = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw,
+                              usedforsecurity=False).hexdigest()
+        need((record["bytes"], record["sha256"]) == DIRECT_OWNER_PIN
+             and native == DIRECT_OWNER_NATIVE, "direct owner source pin")
+        module = types.ModuleType("exact_fs_calibration_direct_owner")
+        module.__file__ = str(path)
+        sys.modules[module.__name__] = module
+        exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), module.__dict__)
+        _DIRECT_OWNER = module
+    return _DIRECT_OWNER
 
 
 def child_limits():
@@ -305,44 +316,34 @@ def child_limits():
 
 
 def command(args, work, env, label, deadline):
-    """Own and retire one process group before reading its bounded streams."""
+    """Own and retire one exact original direct child, not its descendants."""
     need(re.fullmatch(r"[a-z0-9-]+", label), "closed label")
     out, err = work / (label + ".stdout"), work / (label + ".stderr")
-    wait = min(180.0, deadline - time.monotonic())
-    need(wait > 0, "job deadline")
+    until = min(deadline, time.monotonic() + 180.0)
+    need(until > time.monotonic(), "job deadline")
     record_path = work / (label + ".receipt.json")
+    owner = direct_owner()
     with out.open("xb") as stdout, err.open("xb") as stderr:
         try:
+            owner.before_launch()
             p = subprocess.Popen([str(x) for x in args], cwd=work, env=env, stdin=subprocess.DEVNULL,
                                  stdout=stdout, stderr=stderr, start_new_session=True, preexec_fn=child_limits)
-        except OSError:
+        except (OSError, owner.DirectHold, subprocess.SubprocessError):
             save_json(record_path, {"argv": list(map(str, args)), "rc": None, "reason": "launch",
-                                    "retired": False, "streams": "UNASSESSED"})
+                                    "retired": False, "streams": "UNASSESSED", "descendants": "UNASSESSED"})
             raise
-        reason = "natural"
         try:
-            rc = p.wait(timeout=wait)
-        except subprocess.TimeoutExpired:
-            reason = "timeout"
-            if p.poll() is None:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-            try:
-                rc = p.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                save_json(record_path, {"argv": list(map(str, args)), "rc": None, "reason": "retirement",
-                                        "retired": False, "streams": "UNASSESSED"})
-                raise
-        if not retired(p.pid):
-            save_json(record_path, {"argv": list(map(str, args)), "rc": rc, "reason": "retirement",
-                                    "retired": False, "streams": "UNASSESSED"})
-            raise ValueError("process group not retired")
+            rc, evidence = owner.wait_natural(p, until)
+        except (OSError, owner.DirectHold, subprocess.SubprocessError):
+            save_json(record_path, {"argv": list(map(str, args)), "rc": None, "reason": "retirement",
+                                    "retired": False, "streams": "UNASSESSED", "descendants": "UNASSESSED"})
+            raise ValueError("direct child not retired") from None
+    need(evidence == {"pidfdObservation": True, "knownDirectClose": True, "descendants": "UNASSESSED"},
+         "direct retirement")
     stdout_id, stdout_raw = exact(out, FILE_CAP, True)
     stderr_id, stderr_raw = exact(err, FILE_CAP, True)
-    row = {"argv": list(map(str, args)), "rc": rc, "reason": reason, "retired": True,
-           "stdout": stdout_id, "stderr": stderr_id}
+    row = {"argv": list(map(str, args)), "rc": rc, "reason": "natural", "retired": True,
+           "stdout": stdout_id, "stderr": stderr_id, **evidence}
     save_json(record_path, row)
     return row, stdout_raw, stderr_raw
 
