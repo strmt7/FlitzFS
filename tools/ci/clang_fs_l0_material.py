@@ -147,8 +147,8 @@ def _exact_shape(value: object, fields: set[str], why: str) -> dict:
     return value
 
 
-# Each reviewed literal activates exactly one further configuration authority.
-# No schema parsing, inferred future version or independent suffix lists.
+# Each reviewed literal activates its exact further configuration authority.
+# V22 has two inseparable additions; no inferred version or independent suffix lists.
 _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v2", None),
     ("flitz-fs-clang-l0-material-enrollment-v3", "configured_additions"),
@@ -170,6 +170,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v19", "h10_stage_c4e_b1_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v20", "cfapi_p1_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v21", "clean_generation_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v22", ("clean_recovery_additions", "clean_cfapi_range_additions")),
 )
 
 
@@ -179,7 +180,7 @@ def _static_schema_authority(schema: object) -> frozenset[str] | None:
     active = frozenset()
     for name, addition in _STATIC_SCHEMA_ADDITIONS:
         if addition is not None:
-            active = active | {addition}
+            active = active | frozenset(addition if type(addition) is tuple else (addition,))
         if schema == name:
             return active
     return None
@@ -273,6 +274,9 @@ def validate_static(doc: dict) -> dict:
     h10c4e_b1 = "h10_stage_c4e_b1_additions" in authority
     cfapi_p1 = "cfapi_p1_additions" in authority
     clean_generation = "clean_generation_additions" in authority
+    clean_recovery = "clean_recovery_additions" in authority
+    clean_cfapi_range = "clean_cfapi_range_additions" in authority
+    need(clean_recovery == clean_cfapi_range, "static paired clean V22 authority")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -451,6 +455,24 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_GENERATION_ADDITIONS), "static clean generation addition")
+    if clean_recovery:
+        need(cfg["clean_recovery_additions"] == CLEAN_RECOVERY_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_RECOVERY_ADDITIONS),
+             "static clean recovery addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_RECOVERY_ADDITIONS), "static clean recovery addition")
+    if clean_cfapi_range:
+        need(cfg["clean_cfapi_range_additions"] == CLEAN_CFAPI_RANGE_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_CFAPI_RANGE_ADDITIONS),
+             "static clean Cloud Files range addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_CFAPI_RANGE_ADDITIONS), "static clean Cloud Files range addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -711,6 +733,20 @@ CLEAN_GENERATION_ADDITIONS = [
 ]
 
 
+# Exact standalone append-only recovery controls; no historical root configured addition.
+CLEAN_RECOVERY_ADDITIONS = [
+    ["src/clean_generation_recovery.hpp", "header"],
+    ["tests/test_clean_generation_recovery.cpp", "potential-TU"],
+]
+
+
+# Exact standalone Cloud Files transfer geometry; no provider or root configured addition.
+CLEAN_CFAPI_RANGE_ADDITIONS = [
+    ["src/clean_cfapi_range_plan.hpp", "header"],
+    ["tests/test_clean_cfapi_range_plan.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -797,9 +833,11 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     h10c4e_b1 = static["configuration"].get("h10_stage_c4e_b1_additions", [])
     cfapi_p1 = static["configuration"].get("cfapi_p1_additions", [])
     clean_generation = static["configuration"].get("clean_generation_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation if k == "cmake"}
+    clean_recovery = static["configuration"].get("clean_recovery_additions", [])
+    clean_cfapi_range = static["configuration"].get("clean_cfapi_range_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -815,12 +853,15 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and h10c4e_b1 in ([], H10_STAGE_C4E_B1_ADDITIONS)
          and cfapi_p1 in ([], CFAPI_P1_ADDITIONS)
          and clean_generation in ([], CLEAN_GENERATION_ADDITIONS)
+         and clean_recovery in ([], CLEAN_RECOVERY_ADDITIONS)
+         and clean_cfapi_range in ([], CLEAN_CFAPI_RANGE_ADDITIONS)
+         and bool(clean_recovery) == bool(clean_cfapi_range)
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

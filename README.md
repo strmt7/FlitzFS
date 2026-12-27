@@ -178,3 +178,42 @@ successor used 416 and 66,073 bytes. These are complete synthetic wire sizes,
 not general compression ratios or physical-storage, native-provider, restart,
 power-loss, Microsoft Store or commercial-rights qualification. The existing
 legacy recovery and data formats remain unchanged. See [licensing scope](LICENSING.md).
+
+
+### Isolated append-only recovery controls
+
+The third standalone research test exercises a newly authored 192-byte commit
+record binding the exact generation number, logical extent, manifest and payload
+sizes and SHA-256 digests, and preceding commit and manifest digests. Both bodies
+must satisfy the explicit externally supplied custody and durability-evidence
+premises before a new record can be issued. Recovery uses externally expected
+commit digests: a freshly observed absent next record can select the verified
+prior generation, while a visible malformed, contradictory or unknown next
+record returns a hold with no selected current generation. It never deletes
+or overwrites either generation.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact isolated source:
+two complete 192-byte commit vectors, nine modeled interruption cuts
+(five prior selections, three holds, one successor selection), 32 directed
+refusals and 22 hold observations. The tests use synthetic evidence flags;
+they do not establish native flush, directory persistence, physical power-loss
+recovery, user-mode mount, package, driver or commercial-rights qualification.
+The existing legacy recovery mechanism remains unchanged.
+
+
+### Isolated Cloud Files transfer range controls
+
+The fourth standalone research test checks the original bounded transfer
+planner against documented Windows Cloud Files range alignment: a maximum
+16 MiB logical extent, aligned 4 KiB starts, transfers no larger than 64 KiB,
+and a short final transfer only at exact EOF. A finite required range is
+covered without gaps or overrun; the documented -1 length means to EOF.
+Rejected plans do not publish partial output.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact isolated source:
+3,150 synthetic requests (440 accepted, 2,710 refused), 8,671 planned segments,
+an exact 256-segment maximum and directed geometry and transfer refusals.
+The 135,173-byte fixture includes cross-record alignment and a 4,101-byte
+final transfer. These are portable geometry checks, not native callback,
+placeholder hydration, writeback, durability, independent-volume or Store
+qualification. Existing legacy and root build targets remain unchanged.

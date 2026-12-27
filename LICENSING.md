@@ -829,3 +829,16 @@ reversible identity preview only under separately verified role authority,
 and neither determines legal title nor changes earlier licenses, creates
 release rights, authorizes a later ref rewrite, product distribution,
 signing, installation or Store submission.
+
+
+### Isolated original append-only generation recovery control
+
+Only newly authored copyrightable original expression owned by Efstratios Mitridis in the exact development files `src/clean_generation_recovery.hpp`, `tests/test_clean_generation_recovery.cpp`, the separately added third-test clauses of `tests/clean_generation/CMakeLists.txt`, and the separately new "Isolated append-only recovery controls" README section, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The earlier exact original clean generation and framed-prefix source dependencies remain under their independently stated terms; no duplicate implementation or existing format, root configuration, legacy recovery, previous grant, third-party work or supplier right is newly designated. These bounded synthetic evidence and commit-recovery controls do not establish actual file-system flush or directory persistence, physical power-loss durability, a native mount or driver, commercial distribution, signing, Store approval, submission or release authority.
+
+### Original bounded Cloud Files transfer geometry research
+
+The newly authored original expression in `src/clean_cfapi_range_plan.hpp`, `tests/test_clean_cfapi_range_plan.cpp`, and the corresponding original standalone test-target additions is subject to the Flitz-Noncommercial-1.0 terms in `LICENSES/Flitz-Noncommercial-1.0.txt` only to the extent that the rights holder owns or may grant it. Existing AGPL grants, third-party notices, Microsoft inbox Cloud Files API and stock SDK/toolchain terms are unchanged. This portable research checks finite aligned transfer geometry against documented Microsoft API behavior, not a Windows provider, driver, product mount, independent volume, durable data recovery, Store package, or commercial title/redistribution approval. The tests use synthetic original bytes only; no external supplier implementation or owner data is included.
+
+The separately new "Isolated Cloud Files transfer range controls" README section
+is designated under the same conditional original-expression terms only to
+the extent that the rights holder owns or may grant that expression.
