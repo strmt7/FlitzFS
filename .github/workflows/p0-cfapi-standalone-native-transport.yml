@@ -3130,7 +3130,7 @@ jobs:
   clean_vault_transaction_r1:
     name: Prove maintained original clean native vault transaction (immutable push path)
     if: >-
-      github.event.before == 'bc72eb71a9aee323253234f00a7b97e00b313bf6' &&
+      github.event.before == '8b0e001c7a869dc36a9464d18c3719a18c98c82c' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -3154,7 +3154,7 @@ jobs:
       PUSH_AFTER: ${{ github.event.after }}
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
-      FLITZ_EXPECTED_BEFORE: 'bc72eb71a9aee323253234f00a7b97e00b313bf6'
+      FLITZ_EXPECTED_BEFORE: '8b0e001c7a869dc36a9464d18c3719a18c98c82c'
     steps:
       - name: Compile link and run exact maintained original vault transaction on disposable hosted local NTFS
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
@@ -3423,8 +3423,8 @@ jobs:
                     $contentType=E-Header $response.Content.Headers 'Content-Type' $true
                     $encoding=E-Header $response.Content.Headers 'Content-Encoding'
                     E-Metadata $scope ([int]$response.StatusCode) $response.RequestMessage.RequestUri.AbsoluteUri $contentType $encoding ($response.Headers.Contains('Link'))
-          FLITZ_VAULT_BOOTSTRAP_2: |2
                     $declared=E-Header $response.Content.Headers 'Content-Length'
+          FLITZ_VAULT_BOOTSTRAP_2: |2
                     Require ($null-eq$declared -or ($declared-cmatch'\A[0-9]{1,10}\z' -and [long]$declared-gt0 -and [long]$declared-le$cap)) 'EVENT_REST_LENGTH'
                     # HttpResponseMessage owns HttpContent and its cached read stream. Dispose
                     # that single owner below, not the stream separately or twice.
@@ -3450,6 +3450,39 @@ jobs:
                 }
                 Require $script:eventClose 'EVENT_MANAGED_RETIRE'
                 return $answer
+            }
+            function B-TokenAbsent{
+                ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')) -and
+                    -not(Test-Path -LiteralPath 'Env:FLITZ_EVENT_TOKEN')
+            }
+            function B-RemoveToken{
+                # Process-only provider assignment removes the entry. On PowerShell 7.5+
+                # a .NET string parameter receiving ordinary $null can instead retain
+                # an empty entry; empty is not accepted as absence here.
+                $env:FLITZ_EVENT_TOKEN=$null
+                Require (B-TokenAbsent) 'EVENT_TOKEN_ENV_RETIRE'
+            }
+            function B-EnvRemovalKat{
+                Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_VAULT_ENV_KAT') -and
+                         -not(Test-Path -LiteralPath 'Env:FLITZ_VAULT_ENV_KAT')) 'EVENT_ENV_KAT_ABSENT'
+                try{
+                    $env:FLITZ_VAULT_ENV_KAT=''
+                    $probe=[Environment]::GetEnvironmentVariable('FLITZ_VAULT_ENV_KAT')
+                    Require ($null-ne$probe -and $probe.Length-eq0 -and
+                             (Test-Path -LiteralPath 'Env:FLITZ_VAULT_ENV_KAT')) 'EVENT_ENV_KAT_EMPTY'
+                    $env:FLITZ_VAULT_ENV_KAT='FIXTURE'
+                    Require ([Environment]::GetEnvironmentVariable('FLITZ_VAULT_ENV_KAT')-ceq'FIXTURE' -and
+                             (Test-Path -LiteralPath 'Env:FLITZ_VAULT_ENV_KAT')) 'EVENT_ENV_KAT_VALUE'
+                    $env:FLITZ_VAULT_ENV_KAT=$null
+                    Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_VAULT_ENV_KAT') -and
+                             -not(Test-Path -LiteralPath 'Env:FLITZ_VAULT_ENV_KAT')) 'EVENT_ENV_KAT_REMOVE'
+                }finally{
+                    $probe=$null
+                    $env:FLITZ_VAULT_ENV_KAT=$null
+                    Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_VAULT_ENV_KAT') -and
+                             -not(Test-Path -LiteralPath 'Env:FLITZ_VAULT_ENV_KAT')) 'EVENT_ENV_KAT_RETIRE'
+                }
+                Write-Host 'FLITZ_VAULT_PROCESS_ENV_KAT empty_present=1 dummy_present=1 removed_null=1 removed_absent=1 final_absent=1 raw=0'
             }
             # Fixed synthetic typed relation controls; no event read or HTTP request.
             function E-KatBytes($value){
@@ -3654,6 +3687,7 @@ jobs:
                     $response=$client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
                     Require ($null-ne$response -and $null-ne$response.RequestMessage -and $null-ne$response.Content -and
                         [int]$response.StatusCode-eq200 -and $response.RequestMessage.RequestUri.AbsoluteUri-ceq$url -and
+          FLITZ_VAULT_BOOTSTRAP_3: |2
                         -not $response.Headers.Contains('Link')) 'B_HTTP_METADATA'
                     $enc=@($response.Content.Headers.ContentEncoding)
                     Require ($enc.Count-eq0 -or ($enc.Count-eq1 -and $enc[0]-ceq'identity')) 'B_HTTP_ENCODING'
@@ -3681,7 +3715,6 @@ jobs:
                         if($null-ne$owned){try{$owned.Dispose()}catch{$known=$false}}
                     }
                     if($null-ne$eof){try{[Array]::Clear($eof,0,$eof.Length)}catch{$known=$false}}
-          FLITZ_VAULT_BOOTSTRAP_3: |2
                     if($local.ElapsedMilliseconds-ge$remaining -or $watch.ElapsedMilliseconds-ge60000){$ready=$false}
                     if(-not $ready -or -not $known){
                         if($null-ne$body){try{[Array]::Clear($body,0,$body.Length)}catch{$known=$false}}
@@ -3750,6 +3783,7 @@ jobs:
                 $eventChains=Dir-Chain $pw
                 $script:phase='EVENT_PURE'
                 E-Kat
+                B-EnvRemovalKat
                 $script:phase='EVENT_DETAIL'
                 $eventPath=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
                 $scope=@{repository='strmt7/FlitzFS';workflow='.github/workflows/p0-cfapi-standalone-native-transport.yml'
@@ -3759,7 +3793,7 @@ jobs:
                 Repeat-Roles;Repeat-Chains $eventChains
                 Require ($null-eq[Environment]::GetEnvironmentVariable('GH_TOKEN') -and $null-eq[Environment]::GetEnvironmentVariable('GITHUB_TOKEN')) 'EVENT_CREDENTIAL_ENV'
                 $token=[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')
-                [Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)
+                B-RemoveToken
                 Require ($token -is [string] -and $token.Length-ge1 -and $token.Length-le1024 -and $token -cmatch '\A[!-~]+\z') 'EVENT_REST_TOKEN'
                 $eventProof=E-ProveRest $scope $token
                 foreach($role in $eventAssemblies){
@@ -3816,9 +3850,16 @@ jobs:
                 $sourceWatch=[Diagnostics.Stopwatch]::StartNew()
                 $sources=V-StageSources $stage $stageChains $token $sourceWatch
                 $token=$null
-                Require ($sources.Count-eq8 -and $script:held.Count-eq39 -and
-                         $script:vaultHttpKnown -and $script:vaultAuxKnown -and $script:vaultStageOwnersKnown -and
-                         $null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')) 'V_SOURCE_HELD_ROSTER'
+                Require ($sources-is[Collections.Generic.Dictionary[string,object]] -and $sources.Count-eq8) 'V_SOURCE_MAP_ROSTER'
+                foreach($role in (V-ExactTable)){
+                    Require ($sources.ContainsKey($role.path) -and $sources[$role.path]-is[pscustomobject]) 'V_SOURCE_MAP_ROLE'
+                }
+                Require ($script:held.Count-eq39) 'V_SOURCE_HELD_COUNT'
+                Require $script:vaultHttpKnown 'V_SOURCE_HTTP_RETIRE'
+                Require $script:vaultAuxKnown 'V_SOURCE_AUX_RETIRE'
+                Require $script:vaultStageOwnersKnown 'V_SOURCE_STAGE_RETIRE'
+                Require (B-TokenAbsent) 'V_SOURCE_TOKEN_ENV_RETIRE'
+                Write-Host 'FLITZ_VAULT_SOURCE_ROSTER map=8 held=39 http=1 aux=1 stage=1 token_env_absent=1'
                 Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
                 $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($stock.bin+';'+$stock.sdkbin+';C:\Windows\System32;C:\Windows');TEMP=$scratch;TMP=$scratch;VSLANG='1033'}
                 $compiler=$common.Clone();$compiler['LIB']=($stock.vclib+';'+$stock.ucrt+';'+$stock.um);$compiler['LIBPATH']=''
@@ -3847,7 +3888,7 @@ jobs:
                 else{Write-Host ('CFAPI_CLEAN_VAULT_EXCEPTION '+$_.Exception.GetType().Name)}
             }finally{
                 $token=$null
-                try{[Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)}catch{$script:eventClose=$false}
+                try{B-RemoveToken}catch{$script:eventClose=$false}
                 if($continuationLoaded){
                     if($vaultLoaded -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
                        $script:vaultHttpKnown -and $script:vaultAuxKnown -and $script:vaultStageOwnersKnown){
@@ -3890,16 +3931,22 @@ jobs:
           }
 
           try{
-              $actor=(Literal 'FLITZ_VAULT_BOOTSTRAP_1' 15427 'c2d03c87f46bc8bb6c5a761cf44062b840c5897ef72e75c834106b8d66933037' 15689 '99c888dd62f753c7773234e2e6e6bab20f666071a3d5c868913a8c25c600bf1d')+
-                  (Literal 'FLITZ_VAULT_BOOTSTRAP_2' 15481 '5644b53c1ec828931c836c9f62345302af831560cd49a22cd802a20f9b7af36f' 15738 'a6b56e14d55b35e7b29f37e2c77510622064fe7df1efebeca20630bd1b2db622')+
-                  (Literal 'FLITZ_VAULT_BOOTSTRAP_3' 12579 '6569fea31bc73c04c8b8cfeca23c1a1d9796969a62cd4b93a5fdd7e3343615db' 12768 '9bafd1fdc28f9b74689469e18fc0cb68c6fd2fa0483531281d62a583ece51644')
+              $actor=(Literal 'FLITZ_VAULT_BOOTSTRAP_1' 15497 'ba4f61d2dfa14c1ea09e6c7e5e55826f1a7032b0f0ef3ff1ecc322fbe985c0bc' 15760 '6d4b96951f2fd57f08c34de1f100e371b2ff21504d54c527a71d28771932dd48')+
+                  (Literal 'FLITZ_VAULT_BOOTSTRAP_2' 15464 'f3a747c66b5a70bac3ef526727618c2ceb25168686f01e0c7671412849cf541c' 15726 '611e8cbccf1792fd4127c106c66a0bfc058b6a207b9337273353864261608ba1')+
+                  (Literal 'FLITZ_VAULT_BOOTSTRAP_3' 14664 '1e454915ab2e70732e6918a81fa7b80f7265d4a68dfe71e1399873fcfba404ba' 14888 '04340d571e3b695f6ad840fe1a8d2d9b1378fae59ef4ce1a99c39a9e95edb65f')
               $body=$script:utf8.GetBytes($actor)
-              Require ($body.Length-eq43487 -and (Sha $body)-ceq'8b2f5168af43d46035f8990f65b5faf06200cdf5bc39be062fff1ae47d291646') 'ACTOR_WHOLE'
+              Require ($body.Length-eq45625 -and (Sha $body)-ceq'412e2066a437c6250af11e47fe07b081b1e6e1216f3545aee3225b7148fcfb59') 'ACTOR_WHOLE'
               $result=@(& ([ScriptBlock]::Create($actor)))
               Require ($result.Count-eq1 -and $result[0] -is [int] -and $result[0] -in @(0,78)) 'ACTOR_RESULT'
               exit $result[0]
           }catch{
-              try{[Environment]::SetEnvironmentVariable('FLITZ_EVENT_TOKEN',$null)}catch{}
+              $tokenAbsent=$false
+              try{
+                  $env:FLITZ_EVENT_TOKEN=$null
+                  $tokenAbsent=$null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN') -and
+                               -not(Test-Path -LiteralPath 'Env:FLITZ_EVENT_TOKEN')
+              }catch{}
+              Write-Host ("FLITZ_CFAPI_VAULT_WRAPPER_TOKEN_RETIRE absent={0}" -f [int]$tokenAbsent)
               Write-Host ("FLITZ_CFAPI_CLEAN_VAULT_WRAPPER HOLD class={0}" -f $_.Exception.GetType().Name)
               exit 78
           }
