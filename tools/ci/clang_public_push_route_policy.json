@@ -6187,6 +6187,11 @@
       "MATERIAL"
     ],
     [
+      "include/flitz/commerce/store_feature_policy.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "include/flitz/research/aead_envelope_preflight.hpp",
       "100644",
       "MATERIAL"
@@ -8207,6 +8212,11 @@
       "MATERIAL"
     ],
     [
+      "tests/store_feature_policy_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/store_reference/CMakeLists.txt",
       "100644",
       "MATERIAL"
@@ -9218,6 +9228,16 @@
     ],
     [
       "tools/ci/extract_extent_codec_oracle.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_native_host.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_native_vault.ps1",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10503,19 +10523,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f232c4da92d1da5a63412b11d9712be1f1fddb6a79905644cb2d999df2d08de0",
-    "current_shape_sha256": "ca17149781d1fd61199fe62dc24320bef3abe81986296aa977956acb5494817d",
+    "before_shape_sha256": "ca17149781d1fd61199fe62dc24320bef3abe81986296aa977956acb5494817d",
+    "current_shape_sha256": "b07e93f440d0331f851d1e17a955e1ec68519a79a6e449c3fc14be4361e79cdc",
     "added": [
-      "src/cfapi_standalone_transport.cpp",
-      "src/cfapi_standalone_transport.hpp",
-      "src/clean_cfapi_request_ledger.hpp",
-      "src/clean_native_vault_transaction.cpp",
-      "src/clean_native_vault_transaction.hpp",
-      "tests/test_cfapi_standalone_held_body.cpp",
-      "tests/test_cfapi_standalone_read.cpp",
-      "tests/test_cfapi_standalone_writeback.cpp",
-      "tests/test_clean_cfapi_request_ledger.cpp",
-      "tests/test_clean_native_vault_transaction.cpp"
+      "include/flitz/commerce/store_feature_policy.hpp",
+      "tests/store_feature_policy_tests.cpp",
+      "tools/ci/flitz_cfapi_native_host.ps1",
+      "tools/ci/flitz_cfapi_native_vault.ps1"
     ],
     "removed": [],
     "mode_changes": []

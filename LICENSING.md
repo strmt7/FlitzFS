@@ -924,3 +924,36 @@ grant or independent third-party material, establish native callback authority,
 actual restart or physical recovery, a driver, a mounted independent local
 volume, commercial distribution rights or Store eligibility. It does not
 authorize installation, signing, packaging, submission or release.
+
+### Shared proposed Store feature-admission controls
+
+The original source in `include/flitz/commerce/store_feature_policy.hpp`
+and `tests/store_feature_policy_tests.cpp`, and the newly appended original
+standalone control target in `tests/commerce/CMakeLists.txt`, are within the
+Flitz noncommercial source-license scope only to the extent the applicable
+copyright owner controls the relevant original expression. This does not
+replace or revoke any earlier grant, change any third-party terms, or assert
+title to any other incorporated work. The controls classify proposed new
+feature initiation and keep existing-data access, integrity, recovery, export,
+cancellation and safe retirement free of entitlement checks. They use synthetic
+fixture identifiers only; they do not activate any feature, implement a Store
+catalog or customer license, confer commercial/binary/distribution rights,
+permit system-wide RAM or unqualified volume/driver access, perform a purchase,
+or qualify a package/Store submission. A separate reviewed product and customer
+rights decision is required.
+
+### Maintained original native CFAPI engineering host controls
+
+The original source in `tools/ci/flitz_cfapi_native_host.ps1` and
+`tools/ci/flitz_cfapi_native_vault.ps1`, including the explicitly reviewed
+adaptations of earlier original standalone CFAPI transport and native
+fixture-control expression, is covered by the designated Flitz
+noncommercial source terms only to the extent the applicable copyright
+owner controls that original expression. This does not alter any earlier
+grant, third-party terms, Windows inbox driver or SDK licenses, stock
+compiler/runtime rights, or any separate artifact/customer terms. These
+are private bounded engineering custody and fixture controls, not active
+product integration, an installer, independent local-volume qualification,
+physical durability assurance, title or commercial/redistribution
+permission, a Store package or certification, or permission to access
+owner data or alter host/security/power settings.

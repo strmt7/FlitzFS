@@ -173,6 +173,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v22", ("clean_recovery_additions", "clean_cfapi_range_additions")),
     ("flitz-fs-clang-l0-material-enrollment-v23", ("clean_cold_reopen_additions", "clean_cold_ticket_additions")),
     ("flitz-fs-clang-l0-material-enrollment-v24", ("clean_native_transport_additions", "clean_native_vault_additions", "clean_cfapi_request_ledger_additions")),
+    ("flitz-fs-clang-l0-material-enrollment-v25", "store_feature_policy_additions"),
 )
 
 
@@ -286,6 +287,7 @@ def validate_static(doc: dict) -> dict:
     clean_native_vault = "clean_native_vault_additions" in authority
     clean_cfapi_request_ledger = "clean_cfapi_request_ledger_additions" in authority
     need(clean_native_transport == clean_native_vault == clean_cfapi_request_ledger, "static combined clean V24 authority")
+    store_feature_policy = "store_feature_policy_additions" in authority
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -527,6 +529,15 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS), "static clean Cloud Files request ledger addition")
+    if store_feature_policy:
+        need(cfg["store_feature_policy_additions"] == STORE_FEATURE_POLICY_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in STORE_FEATURE_POLICY_ADDITIONS),
+             "static Store feature policy addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in STORE_FEATURE_POLICY_ADDITIONS), "static Store feature policy addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -841,6 +852,13 @@ CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS = [
 ]
 
 
+# Exact standalone Store feature policy; not an enrolled runtime or configured root target.
+STORE_FEATURE_POLICY_ADDITIONS = [
+    ["include/flitz/commerce/store_feature_policy.hpp", "header"],
+    ["tests/store_feature_policy_tests.cpp", "potential-TU"],
+]
+
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -934,9 +952,10 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_native_transport = static["configuration"].get("clean_native_transport_additions", [])
     clean_native_vault = static["configuration"].get("clean_native_vault_additions", [])
     clean_cfapi_request_ledger = static["configuration"].get("clean_cfapi_request_ledger_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger if k == "cmake"}
+    store_feature_policy = static["configuration"].get("store_feature_policy_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -963,12 +982,14 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and clean_cfapi_request_ledger in ([], CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS)
          and bool(clean_native_transport) == bool(clean_native_vault) == bool(clean_cfapi_request_ledger)
          and (not clean_native_transport or bool(clean_cold_reopen))
+         and store_feature_policy in ([], STORE_FEATURE_POLICY_ADDITIONS)
+         and (not store_feature_policy or bool(clean_native_transport))
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),
