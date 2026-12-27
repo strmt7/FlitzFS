@@ -1,0 +1,184 @@
+# Original bounded CFAPI callback emit native engineering; no product mount or redistribution grant.
+# The path-specific conditional original notice is in LICENSING.md.
+name: P0 CFAPI bounded native callback emit engineering (one-shot)
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/p0-cfapi-native-emit.yml
+
+permissions: {}
+
+concurrency:
+  group: p0-cfapi-native-emit
+  cancel-in-progress: false
+
+jobs:
+  native_emit_bridge_r1:
+    name: Prove exact native CFAPI emit callback and known retirement in one synthetic image
+    if: >-
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      toJSON(github.event.created) == 'false' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out only the exact current native emit bootstrap source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/flitz_cfapi_native_emit_bootstrap.ps1
+      - name: Compile link and run exact original native CFAPI emit synthetic fixture
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        env:
+          REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+          PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+          PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_CREATED: ${{ toJSON(github.event.created) }}
+          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_NATIVE_FIXTURE_MODE: EMIT
+          FLITZ_BOOTSTRAP_BYTES: '47109'
+          FLITZ_BOOTSTRAP_GIT1: '4ccf673826a3b226134c52974bc1fc5b8d06a43b'
+          FLITZ_EVENT_TOKEN: ${{ github.token }}
+        run: |
+          # Exact held current native emit bootstrap before any REST token is taken.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Mark([string]$path,[bool]$directory){
+              $item=Get-Item -LiteralPath $path -Force
+              Require ($item.PSIsContainer-eq$directory -and ([long]$item.Attributes-band0x455640L)-eq0 -and
+                       [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'BOOTSTRAP_PATH_CLASS'
+              $extent=if($directory){0L}else{[long]$item.Length}
+              return ("{0}|{1}|{2}|{3}|{4}" -f $item.FullName,[long]$item.Attributes,$item.CreationTimeUtc.Ticks,
+                      $item.LastWriteTimeUtc.Ticks,$extent)
+          }
+          function Chain([string]$path){
+              $parent=[IO.Directory]::GetParent($path)
+              Require ($null-ne$parent) 'BOOTSTRAP_PARENT'
+              $names=[Collections.Generic.List[string]]::new()
+              while($null-ne$parent){
+                  Require ($names.Count-lt24) 'BOOTSTRAP_PARENT'
+                  $name=$parent.FullName
+                  Require ([string]::Equals([IO.Path]::GetFullPath($name),$name,[StringComparison]::OrdinalIgnoreCase)) 'BOOTSTRAP_PARENT'
+                  $names.Add($name)
+                  $parent=$parent.Parent
+              }
+              Require ($names.Count-ge1 -and $names[$names.Count-1]-cmatch'\A[A-Za-z]:\\\z') 'BOOTSTRAP_ROOT'
+              $result=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $result.Add([pscustomobject]@{path=$name;mark=(Mark $name $true)})
+              }
+              return ,$result
+          }
+          function Repeat-Chains($chain){
+              $previous=$null
+              foreach($row in $chain){
+                  $parent=[IO.Directory]::GetParent($row.path)
+                  if($null-eq$parent){
+                      Require ($row.path-cmatch'\A[A-Za-z]:\\\z') 'BOOTSTRAP_ROOT'
+                  }else{
+                      Require ($null-ne$previous -and
+                               [string]::Equals($parent.FullName,$previous,[StringComparison]::OrdinalIgnoreCase)) 'BOOTSTRAP_PARENT'
+                  }
+                  Require ((Mark $row.path $true)-ceq$row.mark) 'BOOTSTRAP_PARENT_REPEAT'
+                  $previous=$row.path
+              }
+          }
+          $stream=$null;$first=$null;$second=$null;$source=$null;$known=$false
+          try{
+              Require ($env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_REF-ceq'refs/heads/main' -and
+                       $env:GITHUB_EVENT_NAME-ceq'push' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+                       $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+                       $env:GITHUB_SHA-ceq$env:GITHUB_WORKFLOW_SHA -and $env:GITHUB_SHA-cmatch'\A[a-f0-9]{40}\z' -and
+                       $env:FLITZ_NATIVE_FIXTURE_MODE-ceq'EMIT' -and
+                       $env:FLITZ_EXPECTED_BEFORE-cmatch'\A[a-f0-9]{40}\z' -and
+                       $env:PUSH_BEFORE-ceq$env:FLITZ_EXPECTED_BEFORE) 'BOOTSTRAP_SCOPE'
+              $workspace=[IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+              Require ([string]::Equals($workspace,$env:GITHUB_WORKSPACE,[StringComparison]::OrdinalIgnoreCase) -and
+                       $workspace-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z') 'BOOTSTRAP_WORKSPACE'
+              $path=[IO.Path]::Combine($workspace,'tools','ci','flitz_cfapi_native_emit_bootstrap.ps1')
+              $chain=Chain $path;Repeat-Chains $chain
+              $mark=Mark $path $false
+              $extent=(Get-Item -LiteralPath $path -Force).Length
+              Require ($extent-in@(47109,47878) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'47109' -and
+                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'4ccf673826a3b226134c52974bc1fc5b8d06a43b') 'BOOTSTRAP_EXTENT'
+              $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              try{
+                  $first=[byte[]]::new([int]$extent);$second=[byte[]]::new([int]$extent)
+                  Repeat-Chains $chain
+                  Require ($stream.Length-eq$extent -and (Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
+                  $stream.ReadExactly($first,0,$first.Length)
+                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$extent) 'BOOTSTRAP_EOF'
+                  $stream.Position=0;$stream.ReadExactly($second,0,$second.Length)
+                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$extent -and
+                           [Convert]::ToHexString($first)-ceq[Convert]::ToHexString($second)) 'BOOTSTRAP_REPEAT'
+                  Repeat-Chains $chain
+                  Require ((Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
+                  $digest=Sha $first
+                  Require (($extent-eq47109 -and $digest-ceq'd19bd4dcda649e58c0c35ec2cab9d0c1e8eecfe211c588dcb838e81779a467e1') -or
+                           ($extent-eq47878 -and $digest-ceq'98c38003e374ae675a1de15b4ee2fd69eb9c45f0ebbfa35a7a0f9152519f6639')) 'BOOTSTRAP_PIN'
+                  $source=$utf8.GetString($first).Replace(([string][char]13+[string][char]10),[string][char]10)
+                  Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
+                           $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'BOOTSTRAP_TEXT'
+                  $canonical=$utf8.GetBytes($source)
+                  Require ($canonical.Length-eq47109 -and (Sha $canonical)-ceq'd19bd4dcda649e58c0c35ec2cab9d0c1e8eecfe211c588dcb838e81779a467e1') 'BOOTSTRAP_LF'
+                  $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$canonical.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
+                  $native=[byte[]]::new($prefix.Length+$canonical.Length)
+                  try{
+                      [Array]::Copy($prefix,0,$native,0,$prefix.Length)
+                      [Array]::Copy($canonical,0,$native,$prefix.Length,$canonical.Length)
+                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'4ccf673826a3b226134c52974bc1fc5b8d06a43b' -and
+                               (Sha $native)-ceq'518fcff2935a518089517c8d6329f8195f97dfd9454d0f1d67c4df099776e43b') 'BOOTSTRAP_NATIVE'
+                  }finally{
+                      [Array]::Clear($prefix,0,$prefix.Length);[Array]::Clear($native,0,$native.Length)
+                      [Array]::Clear($canonical,0,$canonical.Length)
+                  }
+              }finally{
+                  try{$stream.Dispose();$known=$true}finally{
+                      if($null-ne$first){[Array]::Clear($first,0,$first.Length)}
+                      if($null-ne$second){[Array]::Clear($second,0,$second.Length)}
+                  }
+                  $stream=$null
+              }
+              Repeat-Chains $chain
+              Require ($known -and (Mark $path $false)-ceq$mark) 'BOOTSTRAP_RETIRE'
+              Write-Host 'FLITZ_EMIT_NATIVE_BOOTSTRAP held_twice=1 exact_native_both=1 known_close=1 named_repeat=1'
+              $block=[ScriptBlock]::Create($source)
+              $source=$null
+              $result=@(& $block)
+              Require ($result.Count-eq1 -and $result[0]-is[int] -and $result[0]-in@(0,78)) 'BOOTSTRAP_RESULT'
+              exit $result[0]
+          }catch{
+              $env:FLITZ_EVENT_TOKEN=$null
+              $absent=$null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN') -and
+                      -not(Test-Path -LiteralPath 'Env:FLITZ_EVENT_TOKEN')
+              Write-Host ("FLITZ_EMIT_NATIVE_WRAPPER HOLD class={0} token_absent={1} known_close={2}" -f
+                  $_.Exception.GetType().Name,[int]$absent,[int]$known)
+              exit 78
+          }

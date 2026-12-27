@@ -1113,3 +1113,24 @@ applicable licenses or any legacy application obligations. It is not a grant
 of rights in a Windows API, SDK, runtime or supplier, nor a claim of native
 metadata authority, physical durability, independent mounted-volume behavior,
 commercial distribution, certification or Store submission.
+
+### Original bounded native callback emit bootstrap and one-event workflow
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in these
+exact maintained source paths:
+
+- `.github/workflows/p0-cfapi-native-emit.yml`
+- `tools/ci/flitz_cfapi_native_emit_bootstrap.ps1`
+
+This designation applies to the original bounded bootstrap and synthetic
+native callback engineering controls. It preserves any earlier grant, title,
+third-party material, independently applicable license or legacy obligation.
+It does not grant rights to the Windows SDK, compiler, runtime, stock
+components or Microsoft APIs and services. The associated native fixture
+and helper bodies remain separately identified original research candidates
+until maintained source enrollment; this notice does not establish
+authentication, owner-data permission, physical durability, an independent
+mounted volume, commercial clearance, Store eligibility, installation,
+signing, distribution, release or submission authority.

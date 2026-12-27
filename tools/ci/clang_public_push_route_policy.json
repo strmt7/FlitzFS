@@ -137,6 +137,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-native-emit.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-cfapi-persistent-native-vault.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9352,6 +9357,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_cfapi_native_emit_bootstrap.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cfapi_native_host.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -10698,11 +10708,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed",
-    "current_shape_sha256": "61258224d1494ad924a8e1e06f684ec2a4df0522a8c7794d053c09d1bc7df813",
+    "before_shape_sha256": "61258224d1494ad924a8e1e06f684ec2a4df0522a8c7794d053c09d1bc7df813",
+    "current_shape_sha256": "35c01f2d4de5909a0547ab1458b08e2341107ccb34855f611cf76c4976f36e0b",
     "added": [
-      "src/clean_dirty_writeback_journal.hpp",
-      "tests/test_clean_dirty_writeback_journal.cpp"
+      ".github/workflows/p0-cfapi-native-emit.yml",
+      "tools/ci/flitz_cfapi_native_emit_bootstrap.ps1"
     ],
     "removed": [],
     "mode_changes": []
