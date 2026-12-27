@@ -2,12 +2,16 @@
 
 ## Local development
 
-Use the owner's Windows PC for routine editing, builds, debugging, research,
-GUI tests, bounded GPU work and benchmarks. Run work locally when the host
-can safely provide the required backing, devices and containment. Use a
-disposable environment for destructive fault injection and unqualified driver
-provisioning. Historical test locations and fixture names do not control
-where new work can run.
+Use the owner's connected Windows PCs for editing, builds, debugging, research,
+GUI tests, bounded GPU work and benchmarks only when their actual resource
+headroom and safe containment permit. Dynamically choose the cloud or an idle
+host; never reserve fixed heavy loads on the owner's PCs. During owner-reported
+high usage, keep desktop work light and read-only unless a measured resource
+gap permits a bounded heavy task. Do not wake an offline PC or change power,
+security or driver settings merely to obtain a test. Use a disposable,
+separately authorized environment for destructive fault injection and
+unqualified driver provisioning. Historical test paths do not decide where
+new work runs.
 
 When the owner chooses cloud development, use the selected environment's
 checkout and the [cloud handoff](docs/development/cloud.md). Bind evidence
@@ -27,12 +31,17 @@ that complement local validation. Publish at meaningful checkpoints. Reuse
 valid unchanged evidence and prioritize product integration over another
 isolated probe.
 
-The owner authorized unattended 7-Zip and FlitzFS driver setup where needed.
-The WinFsp SDK can be staged with the read-only MSI and cabinet extractor
-for existing experimental and comparison work only; it is not the intended
-commercial filesystem provider. Driver installation remains conditional on
-the exact artifact meeting the stability requirement below. Continue
-independent development during setup or qualification work.
+Current licensing and operational policy supersedes earlier unattended driver
+setup instructions. No payment, paid signing, future mandatory fee or
+commercial-use cap is acceptable. WinFsp remains only a historical experimental
+and compatibility dependency, not the intended commercial filesystem provider.
+Retain its original notices and evidence. Existing free driver and Microsoft
+inbox routes require exact commercial rights, kernel trust, local-drive
+behavior and Store qualification, not an inference from free availability.
+Do not install or update kernel drivers, enable test signing, disable security
+features, change host security policies or perform mounted tests on owner data
+without separately authorized, isolated and verified safe conditions. Continue
+independent development when such qualification is pending.
 
 ## Flitz research family
 
