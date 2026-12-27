@@ -2004,7 +2004,7 @@ def project_combined_v21(gate, raw, static_raw, obs, material_gate):
     prior_static = material_gate.canonical_json(prior)
     if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == ENROLLMENT_PIN:
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
-             (82091, "4d5d2f8ac9d5e4b4c7dd0c4417015da61e7f559e2ab470f368c40bae8da182f3"))
+             (81246, "bbb87dc9fe8a2a01f1bb2fa483c0e729dae876d5dbc179afe6445fabd701500b"))
     material_gate.decode_static(prior_static)
     bodies = dict(obs["bodies"])
     for path in paths:
@@ -2071,7 +2071,7 @@ def project_clean_v20(gate, raw, static_raw, obs, material_gate):
     for role in ("material", "conventional", "cmake"):
         prior[role] = [row for row in prior[role] if row[0] not in paths]
     prior_static = material_gate.canonical_json(prior)
-    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == (82091, "4d5d2f8ac9d5e4b4c7dd0c4417015da61e7f559e2ab470f368c40bae8da182f3"):
+    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == (81246, "bbb87dc9fe8a2a01f1bb2fa483c0e729dae876d5dbc179afe6445fabd701500b"):
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (80267, "aabf5f1cb7c45d4e957a6927517893bdd94d12c35e12f82ee63481a354c7967d"))
     material_gate.decode_static(prior_static)
