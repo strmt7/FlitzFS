@@ -1132,9 +1132,9 @@ jobs:
           Write-Host ("FLITZ_CFAPI_HOSTED_R1 HOLD direct={0} known_managed_dispose={1} unknown_direct={2}" -f $script:directCount,[int]$script:closed,[int]$script:unknownDirect)
           exit 78
   writeback:
-    name: Prove disposable local CFAPI exclusive-lease writeback and recovery
+    name: Diagnose disposable local CFAPI mapped-view contention and recovery
     if: >-
-      github.event.before == 'f8daaf2fd34400bb0d4779ee3c262c7b5c2d1ac3' &&
+      github.event.before == '8890b85b356f49181a1bea94b98fcb4a4d532dad' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -1157,7 +1157,7 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
     steps:
-      - name: Compile exact original exclusive-lease writeback literal and observe isolated local NTFS fixture
+      - name: Compile exact original mapped-view diagnostic literal and observe isolated local NTFS fixture
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         env:
           FLITZ_CF_WB_SOURCE_A: |2
@@ -1653,12 +1653,12 @@ jobs:
                     else if(q.bad.load())cause=FetchReason::bad;
                     else if(phase<1||phase>3)cause=FetchReason::phase;
                     else if(!i->ProcessInfo)cause=FetchReason::process_missing;
-          FLITZ_CF_WB_SOURCE_B: |2
                     else if(i->ProcessInfo->StructSize<offsetof(CF_PROCESS_INFO,ProcessId)+sizeof(i->ProcessInfo->ProcessId))cause=FetchReason::process_extent;
                     else if(i->ProcessInfo->ProcessId!=q.pid)cause=FetchReason::process_pid;
                     else {
                         Packed z{};Body body{};
                         const HANDLE reader=g==0?q.callback_backings[count]:q.next_callback_backings[count];
+          FLITZ_CF_WB_SOURCE_B: |2
                         if(!read_packed_on(q,reader,z,body,g))cause=FetchReason::backing;
                         else if(q.bad.load()||q.generation.load()!=g)cause=FetchReason::post_read_bad;
                         else if(!q.time())cause=FetchReason::post_read_deadline;
@@ -1952,6 +1952,13 @@ jobs:
                 if(mapped_view==nullptr)stop("WB_LEASE_MAP_VIEW",GetLastError());
                 own_acl(mapped_file,t,false,true);
                 const auto mapped_after=observe_for(mapped_file,q,0,false);
+                // Finite diagnostic only, before the exact existing gate. No mapped bytes accessed.
+                std::printf("CFAPI_WB_LEASE_MAP_DIAG same_physical=%u same_cf_file=%u same_cf_root=%u before_disk=%lld after_disk=%lld before_allocation=%lld after_allocation=%lld before_modified=%lld after_modified=%lld before_ranges=%lu after_ranges=%lu before_cover=%lld after_cover=%lld calls_before=%u calls_now=%u active=%u no_map_access=1\n",
+                    same(mapped_before.key,mapped_after.key)?1u:0u,mapped_before.fileid==mapped_after.fileid?1u:0u,
+                    mapped_before.rootid==mapped_after.rootid?1u:0u,mapped_before.disk,mapped_after.disk,
+                    mapped_before.allocation,mapped_after.allocation,mapped_before.modified,mapped_after.modified,
+                    static_cast<unsigned long>(mapped_before.modified_ranges),static_cast<unsigned long>(mapped_after.modified_ranges),
+                    mapped_before.modified_cover,mapped_after.modified_cover,std::min(calls,9u),std::min(q.calls.load(),9u),std::min(q.active.load(),9u));
                 need(same_observed(mapped_before,mapped_after)&&mapped_after.disk==logical&&
                     mapped_after.modified==4096&&mapped_after.modified_ranges==1,"WB_LEASE_MAP_REPEAT");
                 // The view alone retains the underlying mapping reference. No dereference.
@@ -2043,10 +2050,10 @@ jobs:
                 CF_PLATFORM_INFO platform{};cf(CfGetPlatformInfo(&platform),"PLATFORM");
                 std::printf("CFAPI_PLATFORM build=%lu revision=%lu integration=%lu\n",
                     static_cast<unsigned long>(platform.BuildNumber),static_cast<unsigned long>(platform.RevisionNumber),static_cast<unsigned long>(platform.IntegrationNumber));
-                const auto temp=env(L"RUNNER_TEMP");auto chain=hold_chain(temp);
-                Dir outer=create_dir(temp+L"\\flitz-cfapi-writeback-lease-b",t);
-                Dir store=create_dir(outer.name+L"\\store",t);Dir view=create_dir(outer.name+L"\\view",t);
           FLITZ_CF_WB_SOURCE_C: |2
+                const auto temp=env(L"RUNNER_TEMP");auto chain=hold_chain(temp);
+                Dir outer=create_dir(temp+L"\\flitz-cfapi-writeback-lease-b-mapdiag",t);
+                Dir store=create_dir(outer.name+L"\\store",t);Dir view=create_dir(outer.name+L"\\view",t);
                 need(!same(outer.key,store.key)&&!same(outer.key,view.key)&&!same(store.key,view.key)&&
                     outer.key.VolumeSerialNumber==chain.back().key.VolumeSerialNumber&&
                     store.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&view.key.VolumeSerialNumber==outer.key.VolumeSerialNumber,"PRIVATE_DIRS");
@@ -2489,18 +2496,18 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq 'f8daaf2fd34400bb0d4779ee3c262c7b5c2d1ac3' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '8890b85b356f49181a1bea94b98fcb4a4d532dad' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
-              $source=(Literal 'FLITZ_CF_WB_SOURCE_A' 27210 '32c03e85d05c6776f3dceead931a832171bd6843942cd2a1af1ccfdd0ff205ca' 27702 '13d5190c0a5546cc65369b66e386bf663cb02e09721065ff33bc5d06bf420ea9')+
-                      (Literal 'FLITZ_CF_WB_SOURCE_B' 27194 'f091117d1e48049452a26b675664ff3d6c7dc93e254b8e1d213d4f139255537d' 27586 'ec2db62e2639bcfb8eb8fd9a38aa42703e9bf57c0efe382639869b6f61dd077c')+
-                      (Literal 'FLITZ_CF_WB_SOURCE_C' 27092 'd8febaf5a3bd9bb7b3dd95391ae20f78fcecbb2b1d73fb06df421a22a9b0ddba' 27391 'c150fd275e7efead805815f61400551c09420659d00f9d5a386a670c068050ec')
+              $source=(Literal 'FLITZ_CF_WB_SOURCE_A' 27587 'bfb7300ec92c5b29a48806a49b0399d5796c73ad78d13b05f6bfb159005bebf2' 28084 'cbd382fd544100a969f0c2cfe594e6bb0d521241417f3d8b0eaba59b99dda85b')+
+                      (Literal 'FLITZ_CF_WB_SOURCE_B' 27579 'bc11fc3924f57e8397e9db3314bc6b9dfc3c6db7f2085eb9ccd34e8d6203a0b5' 27970 'a7c40c2320c3dd2a609d607c7c772a4e1c7a06e7a10c0ab0ef2bcca247c5091c')+
+                      (Literal 'FLITZ_CF_WB_SOURCE_C' 27333 '95140fe9b0497b719e4a80e3c3006bb8bc4031cd5a0cf2c77b62a367387c97ad' 27635 'b400a12ae368511a18c3749362ab12502e213d88aacec6d4c2c59734f3b91445')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 81496 -and (Sha $body) -ceq 'cb84e7cebbbf5f207e1468f02fec188f8501230db1a5342b8d4f6e1ed590b430') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 82499 -and (Sha $body) -ceq 'bb2e1e47031a46b9e4e99455d901ba367d860aff1fda0616a4e97031b422493f') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -2550,14 +2557,14 @@ jobs:
               Pe-X64 $roles.CL;Pe-X64 $roles.LINK
               Repeat-Roles;Repeat-Chains $chains
               $script:phase='STAGE'
-              $stage=Join-Path $temp 'flitz-cfapi-writeback-compile-lease-b';$fixture=Join-Path $temp 'flitz-cfapi-writeback-lease-b'
+              $stage=Join-Path $temp 'flitz-cfapi-writeback-compile-lease-b-mapdiag';$fixture=Join-Path $temp 'flitz-cfapi-writeback-lease-b-mapdiag'
               Require (-not (Test-Path -LiteralPath $stage) -and -not (Test-Path -LiteralPath $fixture)) 'STAGE_ABSENCE'
               $null=New-Item -ItemType Directory -Path $stage
               $stageChain=Dir-Chain $stage
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 98304L 81496 'cb84e7cebbbf5f207e1468f02fec188f8501230db1a5342b8d4f6e1ed590b430'
+              $sourceRole=Open-Role SOURCE $src 98304L 82499 'bb2e1e47031a46b9e4e99455d901ba367d860aff1fda0616a4e97031b422493f'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -2576,11 +2583,13 @@ jobs:
               foreach($k in @('GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','RUNNER_OS','RUNNER_ARCH','RUNNER_TEMP')){$native[$k]=[Environment]::GetEnvironmentVariable($k)}
               $run=Invoke-Fixed $image.path @() $stage $native 180000
               Show-Direct NATIVE $run $stage
+              Require ($run.code-eq0 -and $run.errBytes-eq0) 'NATIVE_RESULT'
               $lines=$run.stdout -split '\r?\n'
               $marker=@($lines | Where-Object {$_ -cmatch '^FLITZ_CFAPI_LOCAL_WRITEBACK_LEASE_B PASS '})
               $ranges=@($lines | Where-Object {$_ -cmatch '^CFAPI_RANGE stage='})
               $slotReady=@($lines | Where-Object {$_ -cmatch '^CFAPI_BACKING_SLOTS_READY holders=8 same_file_id=1 separate_positions=1 cold_hash_each=1 read_share_only=1 encoded=200 logical=65536 backing_allocation=[0-9]+$'})
               $dirty=@($lines | Where-Object {$_ -cmatch '^CFAPI_WB_DIRTY edit_bytes=4096 modified=4096 modified_cover=4096 ranges=1 cache=65536 writer_close=1 same_file=1 exact_g1=1 usn_nonzero=1 usn_repeat=1$'})
+              $mapDiag=@($lines | Where-Object {$_ -cmatch '^CFAPI_WB_LEASE_MAP_DIAG same_physical=1 same_cf_file=1 same_cf_root=1 before_disk=65536 after_disk=65536 before_allocation=[0-9]+ after_allocation=[0-9]+ before_modified=4096 after_modified=4096 before_ranges=1 after_ranges=1 before_cover=4096 after_cover=4096 calls_before=[0-8] calls_now=[0-8] active=[0-8] no_map_access=1$'})
               $existing=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_LEASE_EXISTING handles_read_write_delete=3 denied_exclusive=3 known_handle_close=3 writable_view_only=1 denied_mapping_exclusive=1 known_unmap=1 no_map_access=1'})
               $later=@($lines | Where-Object {$_ -cmatch '^CFAPI_WB_LEASE_LATER '})
               foreach($leaseStage in @('pre_vault','pre_update','post_update','pre_reclaim')){
@@ -2592,13 +2601,13 @@ jobs:
               $retired=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_SLOT_RETIRE g0=8 g1=8 cold_repeat_each=1 known_close_each=1 after_disconnect=1 active=0'})
               $post=@($lines | Where-Object {$_ -ceq 'CFAPI_WB_POST_VAULT g0_payload=1 g0_manifest=1 g1_payload=1 g1_manifest=1 exact_independent_cold_close_each=1 survivor_same_id_owner_g1_close=1'})
               Require ($run.code-eq0 -and $run.errBytes-eq0 -and $marker.Count-eq1 -and $ranges.Count-eq5 -and $slotReady.Count-eq1 -and
-                  $dirty.Count-eq1 -and $existing.Count-eq1 -and $later.Count-eq4 -and $vault.Count-eq1 -and $leaseUpdate.Count-eq1 -and $retired.Count-eq1 -and $post.Count-eq1 -and
+                  $dirty.Count-eq1 -and $mapDiag.Count-eq1 -and $existing.Count-eq1 -and $later.Count-eq4 -and $vault.Count-eq1 -and $leaseUpdate.Count-eq1 -and $retired.Count-eq1 -and $post.Count-eq1 -and
                   $marker[0].Contains('logical=65536 encoded_each=200 g0_sha=91421ddc434954065ee25c14556ee6e12b2f179d641f4c09b6249886939db353 g1_sha=f3fb79af731492f8bef10f46697934e894f1a4af2396a906f86516dd31661db4 g0_packed_sha=0383fdf28153aa213ccc37ee5f0b1d8c528f9f53de5e8eba0a1e921a055b0497 g1_packed_sha=dcb868d8e5db919d1b67e491bd3b11349273d7c9eddab293099eef255d0a2de9 ') -and
                   $marker[0].Contains('dirty_capture=1 durable_both=1 nonzero_usn_compare=0 lease_data_exclusion=1 preexisting_denials=4 later_denials=12 clean_identity_g1=1 reclaim_clean=1 rehydrate_g1=1 unregistered=1 survivor=1 post_vault=1 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 physical_cold=0 ') -and
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq21 -and (Sha $body) -ceq 'cb84e7cebbbf5f207e1468f02fec188f8501230db1a5342b8d4f6e1ed590b430') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq21 -and (Sha $body) -ceq 'bb2e1e47031a46b9e4e99455d901ba367d860aff1fda0616a4e97031b422493f') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
