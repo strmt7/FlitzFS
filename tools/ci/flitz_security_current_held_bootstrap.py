@@ -1177,9 +1177,9 @@ M3_PROFILE_ARCHIVE = (177493, "c8a302321cbcd7cfee4ff667bcbbbec3870e24606f1d74588
 M3_PROFILE_FIXED = (
     (
         "LICENSING.md",
-        65048,
-        "c52f90a7ecaaf90fcad977ea31f62033c6afae30b3475f8cbc85e9910489eeb9",
-        "1437e4bd432a754105ee9d63e284f0490d6e95dd",
+        66146,
+        "ed3ad21166595d6075587c7112710ed48f3334ce004dc73c6aa0508ee3f5beb7",
+        "a54c00fcd85a0ff61b0f9a83c4d719d6fe3e1e02",
     ),
     (
         "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
@@ -1189,9 +1189,9 @@ M3_PROFILE_FIXED = (
     ),
     (
         "tools/ci/clang_public_push_route_policy.json",
-        217034,
-        "9474264f8439da32be2a850599e9d82a322e4f58b4f6ae9c61eda9586e32d1d2",
-        "3b87bf874d2d4cd63034fe65b3ba244a3957284f",
+        217155,
+        "5642bb7178f694d598fbf43ad3c0622e5062ae9d7a4044217374e77b9a0c3b56",
+        "dd3be6561fcfd62d655382ed2b7c6ae6472ba8d1",
     ),
     (
         "tools/ci/flitz_source_policy_v2.py",
@@ -1200,7 +1200,7 @@ M3_PROFILE_FIXED = (
         "e7e0d702c6dfdb302402ce615a5b3e3278234c2a",
     ),
 )
-M3_PROFILE_COUNTS = (193, 31, 3, 527, 1315)
+M3_PROFILE_COUNTS = (193, 31, 3, 530, 1315)
 M3_HISTORY = (
     '{"head":"ca6c8bdbcd81b2ae9a549080eede2983a3664194",'
     '"objectFormat":"sha1",'

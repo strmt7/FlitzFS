@@ -308,7 +308,7 @@ jobs:
           PYTHONUSERBASE: ""
           SSLKEYLOGFILE: ""
           FLITZ_HELD_BOOTSTRAP_BYTES: "57957"
-          FLITZ_HELD_BOOTSTRAP_SHA256: "421d278f54e7ba88aa108ea2042f5191ef9fb5684e560c6f3f1a939533323494"
+          FLITZ_HELD_BOOTSTRAP_SHA256: "a66911254a8d80a3edf3e4f281e140a96e815ff701aad8d7241f0044e7afd4ff"
         run: |
           set -euo pipefail
           hold() { printf 'FLITZ_CURRENT_HELD_LAUNCHER_R1 HOLD phase=%s successor=NO\n' "$1"; exit 78; }
@@ -737,7 +737,7 @@ jobs:
           PYTHONUSERBASE: ""
           SSLKEYLOGFILE: ""
           FLITZ_HELD_BOOTSTRAP_BYTES: "57957"
-          FLITZ_HELD_BOOTSTRAP_SHA256: "421d278f54e7ba88aa108ea2042f5191ef9fb5684e560c6f3f1a939533323494"
+          FLITZ_HELD_BOOTSTRAP_SHA256: "a66911254a8d80a3edf3e4f281e140a96e815ff701aad8d7241f0044e7afd4ff"
           PRIOR_OUTCOME: ${{ steps.current-native-source.outcome }}
           STOCK_OUTCOME: ${{ steps.held-bootstrap-stock.outcome }}
           FLITZ_HELD_CURRENT_ADMISSION: AUTHORIZED_CURRENT_ONLY
@@ -1160,7 +1160,7 @@ jobs:
           FLITZ_HELD_LAUNCHER_R1
       - name: Observe exact FS V1 source relation and dormant V2 absence
         id: held-bootstrap-v1-shadow
-        if: ${{ success() && github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' && github.event.before == '656020043cc718706dd6190490c9e23f4ab6ba91' && github.sha == '50dd4658ccddd437b15959fbd8d2994f37495ebf' }}
+        if: ${{ success() && github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' && github.event.before == '3288eac151b24d5ca2089b69ad2bd7be80313422' && github.workflow_sha == github.sha }}
         shell: /usr/bin/bash --noprofile --norc -eo pipefail {0}
         env:
           LD_LIBRARY_PATH: ""
@@ -1173,13 +1173,13 @@ jobs:
           PYTHONUSERBASE: ""
           SSLKEYLOGFILE: ""
           FLITZ_HELD_BOOTSTRAP_BYTES: "57957"
-          FLITZ_HELD_BOOTSTRAP_SHA256: "421d278f54e7ba88aa108ea2042f5191ef9fb5684e560c6f3f1a939533323494"
+          FLITZ_HELD_BOOTSTRAP_SHA256: "a66911254a8d80a3edf3e4f281e140a96e815ff701aad8d7241f0044e7afd4ff"
           PRIOR_OUTCOME: ${{ steps.current-native-source.outcome }}
           STOCK_OUTCOME: ${{ steps.held-bootstrap-stock.outcome }}
           CURRENT_OUTCOME: ${{ steps.held-bootstrap-current.outcome }}
           FLITZ_HELD_CURRENT_ADMISSION: AUTHORIZED_FS_SHADOW_ONLY
           FLITZ_SHADOW_WANT: |2
-            {"actualManifest":"V2_MANIFEST_ABSENT","actualV2Authority":"HOLD","archiveBytes":177493,"archiveSHA256":"c8a302321cbcd7cfee4ff667bcbbbec3870e24606f1d7458880c54daa6e7545e","attempt":1,"auditRegistration":1,"coverage":"UNASSESSED","extraVerifierSameHeld":true,"historicalRearm":false,"historicalSHA256":"5f65abffe55f6da7840fa2b627340371ebe4aede398aaf45ce028ad7b97558f6","invocationAuthorized":false,"knownClose":true,"nativeDeclaredDistinctObjects":54,"nativePrivateLeaves":37,"nativeSourceLeaves":10,"newSkipAuthorized":false,"objectFormat":"sha1","packetReused":true,"physicalAuthority":"OBSERVED_SAME_JOB_HELD_BYTES","repository":"strmt7/FlitzFS","rights":"UNASSESSED","scannerExecution":false,"schema":"flitz-fs-native-v1-shadow-projection/1","seals":47,"selectedBodyBytes":378587,"selectedBodyRoles":4,"sourceAuthority":"OBSERVED_CURRENT_NATIVE_SOURCE_RELATION","state":"CURRENT_V1_RELATION_SYNTHETIC_V2_ONLY","staticImports":7,"stockRepeat":true,"successor":"NO","syntheticGeneration":2,"syntheticLastDiff":3,"syntheticMissingManifest":"CONTROL_ROSTER","trackedLeaves":2069,"treeObjects":52,"uploadAuthorized":false,"v1Counts":{"DOC_ONLY":193,"GATE_INPUT":31,"LOCKED":3,"MATERIAL":527,"OTHER_SELECTED":1315},"v1PolicySHA256":"9474264f8439da32be2a850599e9d82a322e4f58b4f6ae9c61eda9586e32d1d2","v1ShapeSHA256":"e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1","verifierSHA256":"9b9acd940aa92f1d291c3ea1a485e326a6f7e8c3794abe1b3f1a880da53fa395"}
+            {"actualManifest":"V2_MANIFEST_ABSENT","actualV2Authority":"HOLD","archiveBytes":177493,"archiveSHA256":"c8a302321cbcd7cfee4ff667bcbbbec3870e24606f1d7458880c54daa6e7545e","attempt":1,"auditRegistration":1,"coverage":"UNASSESSED","extraVerifierSameHeld":true,"historicalRearm":false,"historicalSHA256":"5f65abffe55f6da7840fa2b627340371ebe4aede398aaf45ce028ad7b97558f6","invocationAuthorized":false,"knownClose":true,"nativeDeclaredDistinctObjects":54,"nativePrivateLeaves":37,"nativeSourceLeaves":10,"newSkipAuthorized":false,"objectFormat":"sha1","packetReused":true,"physicalAuthority":"OBSERVED_SAME_JOB_HELD_BYTES","repository":"strmt7/FlitzFS","rights":"UNASSESSED","scannerExecution":false,"schema":"flitz-fs-native-v1-shadow-projection/1","seals":47,"selectedBodyBytes":379806,"selectedBodyRoles":4,"sourceAuthority":"OBSERVED_CURRENT_NATIVE_SOURCE_RELATION","state":"CURRENT_V1_RELATION_SYNTHETIC_V2_ONLY","staticImports":7,"stockRepeat":true,"successor":"NO","syntheticGeneration":2,"syntheticLastDiff":3,"syntheticMissingManifest":"CONTROL_ROSTER","trackedLeaves":2072,"treeObjects":52,"uploadAuthorized":false,"v1Counts":{"DOC_ONLY":193,"GATE_INPUT":31,"LOCKED":3,"MATERIAL":530,"OTHER_SELECTED":1315},"v1PolicySHA256":"5642bb7178f694d598fbf43ad3c0622e5062ae9d7a4044217374e77b9a0c3b56","v1ShapeSHA256":"2853a775685b7028179d16b01b0d9c0ace5d223277534b5ede52098197261eb1","verifierSHA256":"9b9acd940aa92f1d291c3ea1a485e326a6f7e8c3794abe1b3f1a880da53fa395"}
         run: |
           set -euo pipefail
           hold() { printf 'FLITZ_CURRENT_HELD_LAUNCHER_R1 HOLD phase=%s successor=NO\n' "$1"; exit 78; }
