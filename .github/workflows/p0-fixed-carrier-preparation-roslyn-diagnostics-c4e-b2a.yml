@@ -1,5 +1,5 @@
 # Source-only original additions, not an assertion of tool or combined-product rights.
-name: C4e B2a startup binding path stock census (one-shot)
+name: C4e B2a four held stock loads (one-shot)
 
 "on":
   push:
@@ -15,10 +15,10 @@ concurrency:
 
 jobs:
   observe:
-    name: Observe fixed startup binding paths
-    # Exact current parent, metadata-only actor; cannot rearm later.
+    name: Observe four held compiler stock loads
+    # Exact current parent, four fixed stock loads only; cannot rearm later.
     if: >-
-      github.event.before == 'c6fbea5bd031b100d2866ed2efda205fe99624c5' &&
+      github.event.before == 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -42,11 +42,11 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       PUSH_CREATED: ${{ toJSON(github.event.created) }}
     steps:
-      - name: Observe exact startup path metadata; no load or target
+      - name: Observe four exact held stock loads; no compile or target
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         env:
           FLITZ_ROSLYN_ACTOR_1: |2
-            # Newly authored original-only x64 startup binding path census; no load, Add-Type, compiler, target, install or release.
+            # Newly authored original-only x64 fixed four-stock load receipt; no Add-Type, compiler, target, install or release.
             Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
             $ErrorActionPreference='Stop'
             $WarningPreference='Stop'
@@ -74,6 +74,11 @@ jobs:
             $script:allowed=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             $script:ready=$false
             $script:loadedPass=$false
+            $script:loadCalls=0
+            $script:loadReturns=0
+            $script:loadMetadataVerified=0
+            $script:loadReferenceRepeats=0
+            $script:loadPropertyReads=0
             $script:profile='NONE'
             $script:trusted=@('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
             $script:sec=[Security.AccessControl.AccessControlSections]::Owner -bor [Security.AccessControl.AccessControlSections]::Access
@@ -179,7 +184,7 @@ jobs:
             function Get-StockDigest([IO.FileStream]$s,[long]$n){
               Test-StockDeadline
               Need-Stock ($n -gt 0 -and $n -le 67108864L -and $s.Length -eq $n -and
-                $script:digestPasses -lt 228 -and $n -le (402653184L-$script:digestBytes)) 'BODY_CAP'
+                $script:digestPasses -lt 236 -and $n -le (402653184L-$script:digestBytes)) 'BODY_CAP'
               $s.Position=0;$left=$n
               $sha=[Security.Cryptography.SHA256]::Create()
               $buf=[byte[]]::new(65536)
@@ -472,7 +477,6 @@ jobs:
             # Distinct inert startup path census. Never call an assembly loader or
             # inspect a path obtained from these properties. Text matching is not a
             # binding, file identity, runtime closure, or load authorization.
-          FLITZ_ROSLYN_ACTOR_2: |2
             function Read-StartupPathList($raw,[bool]$files) {
               $bad=[ordered]@{state='HOLD_GRAMMAR';chars=0;entries=0;rows=@()}
               if($null -eq $raw){return ,([ordered]@{state='NULL';chars=0;entries=0;rows=@()})}
@@ -649,6 +653,7 @@ jobs:
                 propertiesRead=0;directedControls=0;rawEqualityControls=0;tpa=$null;appPaths=$null;repeat=$false;
                 explicitStockLoad=$false;pathsOpenedFromProperties=0;rawPathsPrinted=$false;runtimeEligible=$false;
                 bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false}
+          FLITZ_ROSLYN_ACTOR_2: |2
               $rawTpa=$null;$rawApp=$null
               if($missing -eq 4){
                 $typed.directedControls=Test-StartupControls $expected $root
@@ -688,8 +693,267 @@ jobs:
               Test-StockDeadline
             }
 
+            # New fixed stock-only observation; the four deliberate synchronous loads
+            # are not candidate compilation, loaded-image proof or dependency-closure proof.
+            # Any unexpected reference set is HOLD, not proof a side effect was prevented.
+            function Test-LoadReferenceRelation([object[]]$expected,[object[]]$observed){
+              if($null -eq $expected -or $null -eq $observed -or
+                $expected.Length -lt 1 -or $expected.Length -gt 1024 -or
+                $observed.Length -ne $expected.Length){return $false}
+              $comparer=[Collections.Generic.ReferenceEqualityComparer]::Instance
+              $a=[Collections.Generic.HashSet[object]]::new($comparer)
+              $b=[Collections.Generic.HashSet[object]]::new($comparer)
+              foreach($e in $expected){if($null -eq $e -or !$a.Add($e)){return $false}}
+              foreach($e in $observed){if($null -eq $e -or !$b.Add($e)){return $false}}
+              return $a.SetEquals($b)
+            }
+            function Test-LoadReferenceControls {
+              Test-StockDeadline
+              $a=[object]::new();$b=[object]::new();$c=[object]::new()
+              $x=[version]::new(1,2);$y=[version]::new(1,2)
+              Need-Stock ($x.Equals($y) -and ![object]::ReferenceEquals($x,$y)) 'LOAD_REF_CONTROL_VALUE'
+              Need-Stock (Test-LoadReferenceRelation @($a,$b) @($b,$a)) 'LOAD_REF_CONTROL_SAME'
+              Need-Stock (!(Test-LoadReferenceRelation @($a) @($a,$b))) 'LOAD_REF_CONTROL_ADDED'
+              Need-Stock (!(Test-LoadReferenceRelation @($a,$b) @($a))) 'LOAD_REF_CONTROL_REMOVED'
+              Need-Stock (!(Test-LoadReferenceRelation @($a,$b) @($a,$c))) 'LOAD_REF_CONTROL_SUBSTITUTE'
+              Need-Stock (!(Test-LoadReferenceRelation @($a,$a) @($a,$b))) 'LOAD_REF_CONTROL_DUP_EXPECTED'
+              Need-Stock (!(Test-LoadReferenceRelation @($a,$b) @($a,$a))) 'LOAD_REF_CONTROL_DUP_OBSERVED'
+              Need-Stock (!(Test-LoadReferenceRelation @($a,$null) @($a,$b))) 'LOAD_REF_CONTROL_NULL'
+              Need-Stock (!(Test-LoadReferenceRelation @() @())) 'LOAD_REF_CONTROL_EMPTY'
+              $over=[object[]]::new(1025)
+              Need-Stock (!(Test-LoadReferenceRelation $over $over)) 'LOAD_REF_CONTROL_CAP'
+              Need-Stock (!(Test-LoadReferenceRelation @($x) @($y))) 'LOAD_REF_CONTROL_VALUE_NOT_ID'
+              $next=[object[]](@($a,$b)+@($c))
+              Need-Stock (Test-LoadReferenceRelation $next @($c,$a,$b)) 'LOAD_REF_CONTROL_ONE_ADDITION'
+              Test-StockDeadline
+              return 11
+            }
+            function Confirm-LoadReferences([object[]]$expected){
+              Test-StockDeadline
+              $actual=[AppDomain]::CurrentDomain.GetAssemblies()
+              Need-Stock (Test-LoadReferenceRelation $expected $actual) 'LOAD_REFERENCE_SET_CHANGED'
+              $script:loadReferenceRepeats++
+              Test-StockDeadline
+            }
+            function Confirm-LoadProperties($snapshot){
+              Test-StockDeadline
+              Need-Stock ((Test-StartupRawSame $snapshot.rawTpa ([AppContext]::GetData('TRUSTED_PLATFORM_ASSEMBLIES'))) -and
+                (Test-StartupRawSame $snapshot.rawApp ([AppContext]::GetData('APP_PATHS')))) 'LOAD_PROPERTY_REPEAT'
+              $script:loadPropertyReads+=2
+              Test-StockDeadline
+            }
+            function Confirm-LoadRows([object[]]$objects){
+              Test-StockDeadline
+              Need-Stock ($objects.Length -eq 4) 'LOAD_FIXED_ROWS'
+              $rows=Get-LoadedRoslynRoster
+              for($j=0;$j -lt 4;$j++){
+                $r=$rows[$j]
+                if($null -eq $objects[$j]){
+                  Need-Stock ($r.count -eq 0 -and $r.state -ceq 'ABSENT') 'LOAD_UNEXPECTED_ROLE'
+                }else{
+                  Need-Stock ($r.count -eq 1 -and $r.state -ceq 'PATH_CONTEXT_MATCH' -and !$r.dynamic -and
+                    $r.pathMatch -and $r.defaultContext -and
+                    [object]::ReferenceEquals($r.assembly,$objects[$j]) -and
+                    [string]::Equals($r.assembly.GetName().Name,$r.name,[StringComparison]::Ordinal) -and
+                    [string]::Equals($r.assembly.Location,$r.entry.path,[StringComparison]::Ordinal)) 'LOAD_CANONICAL_ROLE'
+                }
+              }
+              Test-StockDeadline
+              return ,$rows
+            }
+            function Repeat-LoadBody($entry){
+              Test-StockDeadline
+              Need-Stock ((Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) -and
+                (Get-StockDigest $entry.stream $entry.mark.bytes) -ceq $entry.sha -and
+                (Test-StockSame $entry.mark (Get-StockMark $entry.path $false))) 'LOAD_HELD_BODY'
+              Test-StockDeadline
+            }
+            function Read-LoadedRoslynMetadata($observed,$helper){
+              # PowerShell can resolve type literals during parsing/compilation, even
+              # inside a later branch. No metadata-library type literal in this actor.
+              # Resolve four fixed types only from the already observed held assembly.
+              Test-StockDeadline
+              Need-Stock ($helper.role -ceq 'ENGINE_SYSTEM_REFLECTION_METADATA' -and
+                $helper.state -ceq 'PATH_CONTEXT_MATCH' -and $null -ne $helper.assembly) 'ROSLYN_METADATA_HELPER'
+              $heldHelper=Get-RoslynHeld $helper.role
+              Need-Stock ([object]::ReferenceEquals($heldHelper.stream,$helper.entry.stream)) 'ROSLYN_METADATA_HELPER_HELD'
+              $a=$helper.assembly
+              $pt=$a.GetType('System.Reflection.PortableExecutable.PEReader',$false,$false)
+              $ot=$a.GetType('System.Reflection.PortableExecutable.PEStreamOptions',$false,$false)
+              $xt=$a.GetType('System.Reflection.Metadata.PEReaderExtensions',$false,$false)
+              $mt=$a.GetType('System.Reflection.Metadata.MetadataReader',$false,$false)
+              Need-Stock ($null -ne $pt -and $null -ne $ot -and $null -ne $xt -and $null -ne $mt) 'ROSLYN_METADATA_TYPE'
+              foreach($t in @($pt,$ot,$xt,$mt)){
+                Need-Stock ($null -ne $t -and [object]::ReferenceEquals($t.Assembly,$a)) 'ROSLYN_METADATA_TYPE'
+              }
+              Need-Stock $ot.IsEnum 'ROSLYN_METADATA_ENUM'
+              $leave=[Enum]::ToObject($ot,1)
+              Need-Stock ($leave.ToString() -ceq 'LeaveOpen') 'ROSLYN_METADATA_ENUM'
+              $ctor=$pt.GetConstructor([Type[]]@([IO.Stream],$ot))
+              $method=$xt.GetMethod('GetMetadataReader',[Type[]]@($pt))
+              Need-Stock ($null -ne $ctor -and $ctor.IsPublic -and !$ctor.IsStatic -and
+                [object]::ReferenceEquals($ctor.DeclaringType,$pt) -and $null -ne $method -and
+                $method.IsPublic -and $method.IsStatic -and [object]::ReferenceEquals($method.DeclaringType,$xt) -and
+                [object]::ReferenceEquals($method.ReturnType,$mt)) 'ROSLYN_METADATA_SIGNATURE'
+              $cp=@($ctor.GetParameters());$mp=@($method.GetParameters())
+              Need-Stock ($cp.Count -eq 2 -and $mp.Count -eq 1 -and
+                [object]::ReferenceEquals($cp[0].ParameterType,[IO.Stream]) -and
+                [object]::ReferenceEquals($cp[1].ParameterType,$ot) -and
+                [object]::ReferenceEquals($mp[0].ParameterType,$pt)) 'ROSLYN_METADATA_SIGNATURE'
+              $e=Get-RoslynHeld $observed.role
+              Need-Stock ([object]::ReferenceEquals($e.stream,$observed.entry.stream)) 'ROSLYN_LOADED_HOLDER'
+              $e.stream.Position=0
+              Test-StockDeadline
+              $pe=$ctor.Invoke([object[]]@($e.stream,$leave))
+              try{
+                Need-Stock ($null -ne $pe -and [object]::ReferenceEquals($pe.GetType(),$pt) -and
+                  $pe.HasMetadata) 'ROSLYN_LOADED_METADATA'
+                $mr=$method.Invoke($null,[object[]]@($pe))
+                Need-Stock ($null -ne $mr -and [object]::ReferenceEquals($mr.GetType(),$mt) -and
+                  $mr.IsAssembly) 'ROSLYN_LOADED_ASSEMBLY'
+                $module=$mr.GetModuleDefinition();$def=$mr.GetAssemblyDefinition()
+                $fileMvid=$mr.GetGuid($module.Mvid)
+                $mvid=$fileMvid -ne [guid]::Empty -and $fileMvid -eq $observed.assembly.ManifestModule.ModuleVersionId
+                $nameMatch=$mr.GetString($def.Name) -ceq $observed.name
+                $versionMatch=$def.Version.Equals($observed.assembly.GetName().Version)
+              }finally{if($null -ne $pe){try{$pe.Dispose()}catch{$script:closed=$false;throw}}}
+              Need-Stock ((Test-StockSame $e.mark (Get-StockMark $e.path $false)) -and
+                (Test-StockSame $heldHelper.mark (Get-StockMark $heldHelper.path $false))) 'ROSLYN_LOADED_HOLDER_REPEAT'
+              Test-StockDeadline
+              return ,([ordered]@{mvid=$mvid;nameMatch=$nameMatch;versionMatch=$versionMatch})
+            }
+            function Confirm-LoadMetadata([object[]]$objects,[object[]]$references,$snapshot,[int]$index){
+              $rows=Confirm-LoadRows $objects
+              Need-Stock ($index -ge 0 -and $index -lt 4 -and $null -ne $objects[$index] -and
+                $null -ne $objects[3]) 'LOAD_METADATA_SLOT'
+              $script:phase='ROSLYN_STOCK_METADATA';$script:role=$rows[$index].role
+              Confirm-LoadReferences $references
+              $m=Read-LoadedRoslynMetadata $rows[$index] $rows[3]
+              # Repeat the complete retained reference set immediately after the helper.
+              Confirm-LoadReferences $references
+              Need-Stock ($m.mvid -and $m.nameMatch -and $m.versionMatch) 'LOAD_METADATA_MISMATCH'
+              $again=Confirm-LoadRows $objects
+              Need-Stock ([object]::ReferenceEquals($again[$index].entry.stream,$rows[$index].entry.stream) -and
+                [object]::ReferenceEquals($again[$index].assembly,$rows[$index].assembly)) 'LOAD_METADATA_REPEAT'
+              Confirm-LoadProperties $snapshot
+              Confirm-LoadReferences $references
+              $script:loadMetadataVerified++
+              return ,$m
+            }
+            function Observe-FourStockLoads($profile,$snapshot){
+              $script:phase='ROSLYN_LOAD_PREREQUISITE';$script:role='NONE'
+              Need-Stock ($script:profile -ceq 'WIN25VS2026_340' -and
+                $snapshot.typed.state -ceq 'STARTUP_PATH_METADATA_ONLY' -and
+                $snapshot.typed.loadedAbsent -eq 4 -and $snapshot.typed.directedControls -eq 43 -and
+                $snapshot.typed.rawEqualityControls -eq 4 -and $snapshot.typed.propertiesRead -eq 6 -and
+                $snapshot.typed.repeat -and !$snapshot.typed.explicitStockLoad -and
+                $snapshot.typed.tpa.state -ceq 'PARSED' -and $snapshot.typed.tpa.chars -eq 16830 -and
+                $snapshot.typed.tpa.entries -eq 279 -and $snapshot.typed.tpa.canonicalTextMatches -eq 4 -and
+                $snapshot.typed.appPaths.state -ceq 'NULL' -and $snapshot.typed.appPaths.chars -eq 0 -and
+                $snapshot.typed.appPaths.entries -eq 0 -and $snapshot.typed.appPaths.classification -ceq 'NONE' -and
+                $script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'LOAD_EXACT_STARTUP'
+              $controls=Test-LoadReferenceControls
+              Need-Stock ($controls -eq 11) 'LOAD_REFERENCE_CONTROLS'
+              $objects=[object[]]::new(4);$metadata=[object[]]::new(4)
+              $references=[object[]][AppDomain]::CurrentDomain.GetAssemblies()
+              Need-Stock (Test-LoadReferenceRelation $references $references) 'LOAD_REFERENCE_BASE'
+              $base=$references.Length
+              Need-Stock ($base -le 1020) 'LOAD_REFERENCE_ROOM'
+              $rows=Confirm-LoadRows $objects
+              Confirm-LoadProperties $snapshot
+              Confirm-LoadReferences $references
+              # The only order: Immutable, Metadata, CodeAnalysis, CSharp.
+              $order=[int[]]@(2,3,0,1)
+              $names=@('ENGINE_SYSTEM_COLLECTIONS_IMMUTABLE','ENGINE_SYSTEM_REFLECTION_METADATA',
+                'ENGINE_MICROSOFT_CODEANALYSIS','ENGINE_MICROSOFT_CODEANALYSIS_CSHARP')
+              for($i=0;$i -lt 4;$i++){
+                $index=$order[$i];$script:phase='ROSLYN_STOCK_LOAD_BEFORE';$script:role=$names[$i]
+                $rows=Confirm-LoadRows $objects
+                $r=$rows[$index]
+                Need-Stock ($r.role -ceq $names[$i] -and $r.state -ceq 'ABSENT' -and
+                  $r.count -eq 0 -and $null -eq $objects[$index] -and
+                  $script:loadCalls -eq $i -and $script:loadReturns -eq $i) 'LOAD_ORDER'
+                if($i -ge 2){Need-Stock ($script:loadMetadataVerified -eq $i) 'LOAD_HELPER_PREREQUISITE'}
+                $entry=Get-RoslynHeld $names[$i]
+                Need-Stock ([object]::ReferenceEquals($entry.stream,$r.entry.stream)) 'LOAD_SAME_HELD'
+                Repeat-LoadBody $entry
+                Confirm-LoadProperties $snapshot
+                Confirm-LoadReferences $references
+                Test-StockDeadline
+                $script:phase='ROSLYN_STOCK_LOAD_DIRECT'
+                $script:loadCalls++
+                # One direct fixed stock pathname only, not property-derived. Default
+                # probing may still return another object; strict postchecks refuse it.
+                $assembly=[Runtime.Loader.AssemblyLoadContext]::Default.LoadFromAssemblyPath($entry.path)
+                $script:loadReturns++
+                Test-StockDeadline
+                Need-Stock ($null -ne $assembly -and !$assembly.IsDynamic -and
+                  [string]::Equals($assembly.GetName().Name,$r.name,[StringComparison]::Ordinal) -and
+                  [string]::Equals($assembly.Location,$entry.path,[StringComparison]::Ordinal) -and
+                  [object]::ReferenceEquals([Runtime.Loader.AssemblyLoadContext]::GetLoadContext($assembly),
+                    [Runtime.Loader.AssemblyLoadContext]::Default)) 'LOAD_RETURN_IDENTITY'
+                $objects[$index]=$assembly
+                $references=[object[]]($references+@($assembly))
+                Confirm-LoadReferences $references
+                $rows=Confirm-LoadRows $objects
+                Confirm-LoadReferences $references
+                $script:phase='ROSLYN_STOCK_LOAD_AFTER'
+                Repeat-LoadBody $entry
+                Confirm-LoadProperties $snapshot
+                Confirm-LoadReferences $references
+                if($i -eq 1){
+                  $metadata[2]=Confirm-LoadMetadata $objects $references $snapshot 2
+                  $metadata[3]=Confirm-LoadMetadata $objects $references $snapshot 3
+                }elseif($i -ge 2){
+                  $metadata[$index]=Confirm-LoadMetadata $objects $references $snapshot $index
+                }
+              }
+              $script:phase='ROSLYN_STOCK_LOAD_FINAL';$script:role='NONE'
+              # All 57 stock bodies were held and hashed in the initial four passes;
+              # exact four load roles each have two additional body hashes. No other
+              # body read is authorized below. Repeat every named and ancestor profile.
+              foreach($entry in $script:held){
+                $script:role=$entry.role
+                Need-Stock (Test-StockSame $entry.mark (Get-StockMark $entry.path $false)) 'LOAD_FINAL_HELD'
+              }
+              foreach($pair in $script:states.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key) -ceq $pair.Value) 'LOAD_FINAL_PATH'
+              }
+              foreach($pair in $script:dirStates.GetEnumerator()){
+                Need-Stock ((Get-StockPathClass $pair.Key $true) -ceq $pair.Value) 'LOAD_FINAL_DIR'
+              }
+              foreach($pair in $script:dirs.GetEnumerator()){
+                Need-Stock (Test-StockSame $pair.Value (Get-StockMark $pair.Key $true)) 'LOAD_FINAL_ANCESTOR'
+              }
+              $script:role='NONE'
+              Confirm-RoslynProfile $profile
+              Need-Stock ($script:loadCalls -eq 4 -and $script:loadReturns -eq 4 -and
+                $script:loadMetadataVerified -eq 4 -and $references.Length -eq $base+4 -and
+                $script:digestPasses -eq 236 -and $script:digestBytes -eq 388110152L) 'LOAD_FINAL_ACCOUNTING'
+              $rows=Confirm-LoadRows $objects
+              $typedRows=[object[]]::new(4)
+              for($j=0;$j -lt 4;$j++){
+                $r=$rows[$j];$m=$metadata[$j]
+                Need-Stock ($null -ne $m -and $m.mvid -and $m.nameMatch -and $m.versionMatch) 'LOAD_FINAL_METADATA'
+                $typedRows[$j]=[ordered]@{role=$r.role;count=$r.count;state='EXACT_STOCK_PATH_CONTEXT_METADATA';
+                  pathMatch=$true;defaultContext=$true;dynamic=$false;mvidMatch=$m.mvid;
+                  nameMatch=$m.nameMatch;versionMatch=$m.versionMatch}
+              }
+              Confirm-LoadProperties $snapshot
+              Confirm-LoadReferences $references
+              Need-Stock ($script:loadReferenceRepeats -eq 30 -and $script:loadPropertyReads -eq 28) 'LOAD_FINAL_REPEAT_ACCOUNTING'
+              Test-StockDeadline
+              $typed=[ordered]@{state='FIXED_FOUR_STOCK_LOAD_OBSERVATION';rows=$typedRows;loadOrder=$names;
+                directCalls=$script:loadCalls;directReturns=$script:loadReturns;metadataVerified=$script:loadMetadataVerified;
+                referenceControls=$controls;referenceBase=$base;referenceFinal=$references.Length;
+                referenceRepeats=$script:loadReferenceRepeats;propertyReads=$script:loadPropertyReads;repeat=$true;
+                loadedImage='UNASSESSED';nativeFileId='UNASSESSED';runtimeClosure='UNASSESSED';stockInitializers='UNASSESSED';
+                runtimeEligible=$false;bindingAuthority='UNASSESSED';effectiveAccess='UNASSESSED';rights='UNASSESSED';successor=$false}
+              return ,([ordered]@{typed=$typed;references=$references})
+            }
+
             $result=$null
-            $roslynProfile=$null;$startupSnapshot=$null
+            $roslynProfile=$null;$startupSnapshot=$null;$stockLoad=$null
             try{
               Need-Stock ($IsWindows -and [Environment]::Is64BitProcess -and
                 $PSVersionTable.PSEdition -ceq 'Core' -and $PSVersionTable.PSVersion.ToString() -ceq '7.6.11' -and
@@ -699,10 +963,10 @@ jobs:
                 $env:GITHUB_REF -ceq 'refs/heads/main' -and $env:GITHUB_ACTOR -ceq 'strmt7' -and
                 $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and $env:GITHUB_RUN_ATTEMPT -ceq '1' -and
                 $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and
-                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq 'c6fbea5bd031b100d2866ed2efda205fe99624c5' -and
+                $env:PUSH_CREATED -ceq 'false' -and $env:PUSH_BEFORE -ceq 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' -and
                 $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and
                 $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
-                $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -cin @('X64','ARM64') -and
+                $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                 $env:GITHUB_WORKFLOW_REF -ceq ('strmt7/FlitzFS/.github/workflows/' +
                   'p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')) 'EVENT'
               $script:phase='IMAGE'
@@ -867,13 +1131,15 @@ jobs:
               Need-Stock ($script:digestPasses -eq 228 -and $script:digestBytes -eq 330497304L) 'ROSLYN_FINAL_ACCOUNTING'
               Confirm-RoslynProfile $roslynProfile
               Confirm-StartupFinal $startupSnapshot
-              $script:loadedPass=$startupSnapshot.typed.state -ceq 'STARTUP_PATH_METADATA_ONLY'
-              $state=$startupSnapshot.typed.state
+              $stockLoad=Observe-FourStockLoads $roslynProfile $startupSnapshot
+              Need-Stock ($null -ne $stockLoad -and $stockLoad.typed.state -ceq 'FIXED_FOUR_STOCK_LOAD_OBSERVATION') 'LOAD_TYPED'
+              $script:loadedPass=$true
+              $state=$stockLoad.typed.state
               $script:phase='RECEIPT';$script:role='NONE'
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-startup-path-observation/1';state=$state;
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-four-stock-load-observation/1';state=$state;
                 profile=$script:profile;arch=$env:RUNNER_ARCH;imageOS=$env:ImageOS;imageVersion=$env:ImageVersion;expectedMachine=$machine;
                 fileRoles=57;directoryRoles=5;engineRoles=40;closedReferencePinRoles=15;noticeRoles=2;
-                startupStock=$startupSnapshot.typed;explicitStockLoad=$false;
+                startupStock=$startupSnapshot.typed;stockLoad=$stockLoad.typed;explicitStockLoad=$true;
                 heldCount=$script:held.Count;observedBytes=$script:total;requiredMissing=$missing;
                 fullHashPasses=$script:digestPasses;fullHashBytes=$script:digestBytes;minimalPeReads=$script:peReads;
                 roles=$script:rows.ToArray();directories=$script:dirRows.ToArray();ancestorCount=$script:dirs.Count;
@@ -881,7 +1147,7 @@ jobs:
                 volumeC=$c.DriveFormat;repeat=$true;knownManagedDispose=$true;nativeHandleClose='UNASSESSED';
                 shellStartup='ALREADY_OCCURRED';shellLoader='UNASSESSED';fileId='UNASSESSED';effectiveAccess='UNASSESSED';
                 publisherSignature='UNASSESSED';runtimeClosure='UNASSESSED';autoReferenceLocations='UNASSESSED';rights='UNASSESSED';
-                runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;pythonExecution=$false;
+                loadedImage='UNASSESSED';stockInitializers='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;pythonExecution=$false;
                 compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;ownerData=$false;successor=$false}
               $script:ready=$true
             }catch{$script:ready=$false}
@@ -891,16 +1157,28 @@ jobs:
               else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
             }
             if(!$script:closed){$script:phase='CLOSE';$script:predicate='CLOSE_UNKNOWN';$script:ready=$false}
+            if($script:ready -and $script:closed){
+              try{
+                $script:phase='ROSLYN_LOAD_POST_CLOSE_REFERENCE';$script:role='NONE'
+                Confirm-LoadProperties $startupSnapshot
+                Confirm-LoadReferences $stockLoad.references
+                Need-Stock ($script:loadReferenceRepeats -eq 31 -and $script:loadPropertyReads -eq 30) 'LOAD_POST_CLOSE_ACCOUNTING'
+                $stockLoad.typed.referenceRepeats=$script:loadReferenceRepeats
+                $stockLoad.typed.propertyReads=$script:loadPropertyReads
+              }catch{$script:ready=$false}
+            }
             if(!$script:ready){
-              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-startup-path-observation/1';state='HOLD';profile=$script:profile;
+              $result=[ordered]@{schema='flitz-fs-c4e-b2a-roslyn-four-stock-load-observation/1';state='HOLD';profile=$script:profile;
                 phase=$script:phase;role=$script:role;predicate=$script:predicate;knownManagedDispose=$script:closed;
-                nativeHandleClose='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
+                stockLoadCalls=$script:loadCalls;stockLoadReturns=$script:loadReturns;stockMetadataVerified=$script:loadMetadataVerified;
+                explicitStockLoad=($script:loadCalls -gt 0);
+                nativeHandleClose='UNASSESSED';loadedImage='UNASSESSED';stockInitializers='UNASSESSED';runtimeEligible=$false;addType=$false;managedCompile=$false;nativeBridge=$false;
                 pythonExecution=$false;compilerExecution=$false;download=$false;build=$false;provider=$false;mount=$false;successor=$false}
             }
             $json=[System.Text.Json.JsonSerializer]::Serialize([object]$result,
               [Collections.Specialized.OrderedDictionary],[System.Text.Json.JsonSerializerOptions]::new())
-            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK HOLD receipt-cap successor=NO');return [int]78}
-            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK '+$json)
+            if($json.Length -gt 65536){[Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD HOLD receipt-cap successor=NO');return [int]78}
+            [Console]::WriteLine('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD '+$json)
             if(!$script:ready -or !$script:complete -or !$script:loadedPass){return [int]78}
             return [int]0
           FLITZ_ROSLYN_PROFILE_X64: |2
@@ -967,7 +1245,7 @@ jobs:
             D|PWSH_ROOT|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
             D|PWSH_REF|SYSTEM|c4121e437a22430d7a54eb57cd997b1392f712c7ad974360cc0518a4eb4d1a4b|13|0|1
         run: |2
-          # Fixed current-shell split literal transport for original startup-path Roslyn stock census.
+          # Fixed current-shell split literal transport for the exact four-stock load observation.
           Microsoft.PowerShell.Core\Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
           $WarningPreference='Stop'
@@ -1061,9 +1339,9 @@ jobs:
               $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
               $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:REPOSITORY_PRIVATE -ceq 'false' -and
               $env:PUSH_FORCED -ceq 'false' -and $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-              $env:PUSH_BEFORE -ceq 'c6fbea5bd031b100d2866ed2efda205fe99624c5' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+              $env:PUSH_BEFORE -ceq 'e6f89a8a9316427e3cad04fd37d908bbeed4803e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
               $env:GITHUB_SHA -cmatch '\A[0-9a-f]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
-              $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and
+              $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
               $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml@refs/heads/main')
             $mwPhase='IMAGE'
             $mwArch=[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
@@ -1113,8 +1391,8 @@ jobs:
             Need-Mw ($mwHeld.Count -eq 2 -and $mwDirs.Count -eq 4)
             $mwPhase='LITERAL'
             $mwPinsLiteral=@(
-              ,@('FLITZ_ROSLYN_ACTOR_1',22680L,'6136977edd738d6082e9c3c4928d3feceb8b7a3349897e32226f6499c8b6a29f',23106L,'541f20e329fc27a1e9a92609d3654e9207f2deb0fcefe65eaa7e3b6a3803076d')
-              ,@('FLITZ_ROSLYN_ACTOR_2',24902L,'607a4bad95036ea88b138ca7b56dcd47d828b967f25dd447004fec5325e93bcd',25332L,'e69f80691127c3e98c0cbd8de1f53e092f775a298acb05aae9f63aa5fb0e6e22')
+              ,@('FLITZ_ROSLYN_ACTOR_1',31669L,'d9c6f2fed7ba871eaad58be46e05faca35f1e73d95faea9f0611caa80ab966c7',32276L,'cddfadcd7d0ad2ff620de4f2fe81544bfd1659cd68d9b04152ff5010063cc741')
+              ,@('FLITZ_ROSLYN_ACTOR_2',31744L,'2bd91d82adce309685413ae8dbc85366ff33bee95f24d5e70bc090ef47c7e999',32271L,'d937240661e672bde5d2ccf4b2d3de95470c27c71edbc4e1b64f4d24dd29da6c')
             )
             $mwBuilder=[Text.StringBuilder]::new()
             foreach($p in $mwPinsLiteral){
@@ -1142,7 +1420,7 @@ jobs:
             $mwLiteral=$mwBuilder.ToString()
             $mwBody=$mwUtf8.GetBytes($mwLiteral)
             $mwDigest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mwBody)).ToLowerInvariant()
-            Need-Mw ($mwBody.Length -eq 47582 -and $mwDigest -ceq '761b6860335513542b68facb2b348e90d81cf29a6ab0d1896e72b100eb4aaeae')
+            Need-Mw ($mwBody.Length -eq 63413 -and $mwDigest -ceq '1de716aad558a1e9158be5a44381bc6d3fd9cfe3b66a29d8bd6d5db6f4968dd4')
             Check-MwClock
             Need-Mw ($mwClock.ElapsedMilliseconds -lt 30000 -and !$mwInvoked)
             # This is the one exact immutable authored literal, never a user value,
@@ -1169,12 +1447,12 @@ jobs:
             else{$ExecutionContext.SessionState.PSVariable.Remove('PSModuleAutoLoadingPreference')}
           }
           if(!$mwReady -or !$mwDisposed){
-            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK_TRANSPORT HOLD phase='+$mwPhase+
+            [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD_TRANSPORT HOLD phase='+$mwPhase+
               ' invoked='+$mwInvoked.ToString().ToUpperInvariant()+' managed_dispose='+$mwDisposed.ToString().ToUpperInvariant()+
-              ' new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+              ' stock_load=ACTOR_SCOPED new_process=NO add_type=NO emit=NO target=NO successor=NO'))
             exit 78
           }
-          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_STARTUP_PATH_STOCK_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
+          [Console]::WriteLine(('FLITZ_C4E_B2A_ROSLYN_FOUR_STOCK_LOAD_TRANSPORT OBSERVED literal_sha256='+$mwDigest+
             ' actor_exit='+$mwActorExit+' held_shell=2 ancestor_marks=4 source_repeat=YES managed_dispose=YES'+
-            ' native_close=UNASSESSED runtime_eligible=NO new_process=NO add_type=NO emit=NO target=NO successor=NO'))
+            ' native_close=UNASSESSED runtime_eligible=NO stock_load=ACTOR_SCOPED new_process=NO add_type=NO emit=NO target=NO successor=NO'))
           exit $mwActorExit
