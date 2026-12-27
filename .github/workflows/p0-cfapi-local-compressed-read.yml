@@ -19,7 +19,7 @@ jobs:
   observe:
     name: Prove disposable local compressed CFAPI read and reclaim
     if: >-
-      github.event.before == '7f8ab3d3f7a89c7ad44f8edd7a20ff76dc66dace' &&
+      github.event.before == '413abd4629bd2f25b681433e4feccee6a2e98df1' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -252,6 +252,7 @@ jobs:
 
             struct Token {
                 std::array<unsigned char,SECURITY_MAX_SID_SIZE> user{};
+                std::array<unsigned char,SECURITY_MAX_SID_SIZE> default_owner{};
                 DWORD user_size=0,elevation=0,integrity=0;TOKEN_ELEVATION_TYPE type{};
             };
             Token token() {
@@ -281,6 +282,10 @@ jobs:
                 need(n>=sizeof(TOKEN_USER),"TOKEN_USER_EXTENT");auto u=reinterpret_cast<const TOKEN_USER*>(b.data());
                 need(bounded_sid(u->User.Sid,n),"TOKEN_USER_SID");t.user_size=GetLengthSid(u->User.Sid);
                 need(t.user_size<=t.user.size(),"TOKEN_USER_CAP");std::memcpy(t.user.data(),u->User.Sid,t.user_size);
+                b.fill(0);win(GetTokenInformation(h,TokenOwner,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_OWNER");
+                need(n>=sizeof(TOKEN_OWNER),"TOKEN_OWNER_EXTENT");auto o=reinterpret_cast<const TOKEN_OWNER*>(b.data());
+                need(bounded_sid(o->Owner,n)&&GetLengthSid(o->Owner)<=t.default_owner.size(),"TOKEN_OWNER_SID");
+                std::memcpy(t.default_owner.data(),o->Owner,GetLengthSid(o->Owner));
                 close(h);return t;
             }
             PSECURITY_DESCRIPTOR descriptor(Token& t,bool directory) {
@@ -315,6 +320,74 @@ jobs:
                     else ok=false;
                 }
                 need(LocalFree(d)==nullptr,"ACL_FREE");need(ok&&user&&system,"ACL_SCOPE");
+            }
+            // Only the freshly created disposable placeholder may reach this owner-only scope.
+            struct AclProof {
+                bool exact=false,user_owner=false,default_owner=false;
+                SECURITY_DESCRIPTOR_CONTROL control{};
+                std::vector<unsigned char> dacl;
+            };
+            AclProof placeholder_acl(HANDLE h,Token& t) {
+                PSID owner=nullptr;PACL acl=nullptr;PSECURITY_DESCRIPTOR d=nullptr;
+                DWORD rc=GetSecurityInfo(h,SE_FILE_OBJECT,OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION,&owner,nullptr,&acl,nullptr,&d);
+                if(rc!=ERROR_SUCCESS)stop("INITIAL_ACL_READ",rc);
+                AclProof result{};DWORD rev=0;
+                const SIZE_T extent=d?LocalSize(d):0;
+                const auto base=reinterpret_cast<std::uintptr_t>(d);
+                auto within=[&](const void* p,SIZE_T length) {
+                    const auto pos=reinterpret_cast<std::uintptr_t>(p);
+                    return p&&extent>0&&extent<=65536&&pos>=base&&pos-base<=extent&&length<=extent-(pos-base);
+                };
+                auto sid_ok=[&](PSID p) {
+                    if(!within(p,8))return false;
+                    const auto* raw=static_cast<const unsigned char*>(p);
+                    const DWORD length=8u+4u*raw[1];
+                    return within(p,length)&&IsValidSid(p)&&GetLengthSid(p)==length;
+                };
+                bool shape=extent>=SECURITY_DESCRIPTOR_MIN_LENGTH&&extent<=65536&&IsValidSecurityDescriptor(d)&&
+                    GetSecurityDescriptorControl(d,&result.control,&rev)&&sid_ok(owner)&&within(acl,sizeof(ACL))&&
+                    acl->AclSize>=sizeof(ACL)&&within(acl,acl->AclSize)&&IsValidAcl(acl)&&(result.control&SE_DACL_PRESENT);
+                const char* owner_class="INVALID";
+                bool user=false,system=false;
+                unsigned count=0;
+                if(shape){
+                    result.user_owner=EqualSid(owner,t.user.data())!=FALSE;
+                    result.default_owner=EqualSid(owner,t.default_owner.data())!=FALSE;
+                    owner_class=result.user_owner?"USER":IsWellKnownSid(owner,WinBuiltinAdministratorsSid)?"ADMINISTRATORS":
+                        IsWellKnownSid(owner,WinLocalSystemSid)?"SYSTEM":result.default_owner?"TOKEN_DEFAULT_OTHER":"OTHER";
+                    count=acl->AceCount;
+                    bool exact=count==2&&acl->AclSize<=4096;
+                    for(DWORD i=0;i<count&&i<8;++i){
+                        void* p=nullptr;
+                        const auto* a=(GetAce(acl,i,&p)&&within(p,sizeof(ACE_HEADER)))?static_cast<const ACCESS_ALLOWED_ACE*>(p):nullptr;
+                        const char* type="INVALID";const char* flags="INVALID";const char* mask="INVALID";const char* sid_class="INVALID";
+                        if(a&&a->Header.AceSize>=sizeof(ACE_HEADER)&&within(a,a->Header.AceSize)){
+                            type=a->Header.AceType==ACCESS_ALLOWED_ACE_TYPE?"ALLOW":"OTHER";
+                            flags=a->Header.AceFlags==INHERITED_ACE?"INHERITED_ONLY":a->Header.AceFlags==0?"NONE":"OTHER";
+                            if(a->Header.AceType==ACCESS_ALLOWED_ACE_TYPE&&a->Header.AceSize>=offsetof(ACCESS_ALLOWED_ACE,SidStart)+8){
+                                mask=a->Mask==FILE_ALL_ACCESS?"FILE_ALL":"OTHER";
+                                PSID sid=const_cast<DWORD*>(&a->SidStart);
+                                const auto* raw=static_cast<const unsigned char*>(sid);
+                                if(8u+4u*raw[1]<=a->Header.AceSize-static_cast<DWORD>(offsetof(ACCESS_ALLOWED_ACE,SidStart))&&sid_ok(sid)){
+                                    if(EqualSid(sid,t.user.data())){sid_class="USER";if(user)exact=false;user=true;}
+                                    else if(IsWellKnownSid(sid,WinLocalSystemSid)){sid_class="SYSTEM";if(system)exact=false;system=true;}
+                                    else {sid_class="OTHER";exact=false;}
+                                    if(a->Header.AceFlags!=INHERITED_ACE||a->Mask!=FILE_ALL_ACCESS)exact=false;
+                                }else exact=false;
+                            }else exact=false;
+                        }else exact=false;
+                        std::printf("CFAPI_ACL_ACE ordinal=%lu type=%s flags=%s mask=%s sid=%s\n",static_cast<unsigned long>(i),type,flags,mask,sid_class);
+                    }
+                    result.exact=exact&&user&&system;
+                    if(result.exact){
+                        const auto* raw=reinterpret_cast<const unsigned char*>(acl);
+                        result.dacl.assign(raw,raw+acl->AclSize);
+                    }
+                }
+                std::printf("CFAPI_ACL_INITIAL shape=%u owner=%s owner_is_token_default=%u dacl_protected=%u ace_count_class=%s exact_two_acl=%u\n",
+                    shape?1u:0u,owner_class,result.default_owner?1u:0u,(result.control&SE_DACL_PROTECTED)?1u:0u,
+                    !shape?"INVALID":count==2?"TWO":count<=8?"OTHER_BOUNDED":"OVER_CAP",result.exact?1u:0u);
+                need(LocalFree(d)==nullptr,"INITIAL_ACL_FREE");return result;
             }
             void repeat_owned_dir(const Dir& d,Token& t,bool cloud=false) {
                 own_acl(d.h,t,true);repeat_dir(d,cloud);
@@ -574,10 +647,43 @@ jobs:
                 entry.Flags=CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC;
                 DWORD processed=0;cf(CfCreatePlaceholders(view.name.c_str(),&entry,1,CF_CREATE_FLAG_STOP_ON_ERROR,&processed),"PLACEHOLDER_CREATE");
                 need(processed==1&&entry.Result==S_OK,"PLACEHOLDER_RESULT");tick(q);
-                auto initial=snapshot(file,q,t);q.fileid.store(initial.fileid);q.rootid.store(initial.rootid);
+                // Observe the exact newly created placeholder without requesting any data.
+                repeat_owned_dir(outer,t);repeat_owned_dir(store,t);repeat_owned_dir(view,t,true);members(view.name,file_name);
+                HANDLE meta=opened(file,FILE_READ_ATTRIBUTES|READ_CONTROL,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                    OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                auto profile=placeholder_acl(meta,t);
+                need(profile.exact&&(profile.user_owner||profile.default_owner),"ACL_SCOPE");
+                auto initial=observe(meta,q);q.fileid.store(initial.fileid);q.rootid.store(initial.rootid);
                 need(initial.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&!same(initial.key,written.key)&&
-                    !same(initial.key,view.key)&&initial.disk==0&&initial.ranges==0&&q.calls.load()==0,"INITIAL_DEHYDRATED");
-                root_registration(view,q,t);print_observed("initial",initial);
+                    !same(initial.key,outer.key)&&!same(initial.key,store.key)&&!same(initial.key,view.key)&&
+                    initial.disk==0&&initial.ranges==0&&q.calls.load()==0,"INITIAL_DEHYDRATED");
+                for(const auto& d:chain)need(!same(initial.key,d.key),"INITIAL_ANCESTRY");
+                root_registration(view,q,t);
+                if(!profile.user_owner){
+                    // No privileges/impersonation, DACL write, arbitrary path or fallback.
+                    // Only the exact existing owner equal to the current token default may change.
+                    HANDLE edit=opened(file,FILE_READ_ATTRIBUTES|READ_CONTROL|WRITE_OWNER,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                        OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                    auto before=observe(edit,q);auto repeat=placeholder_acl(edit,t);
+                    need(same_observed(initial,before)&&before.disk==0&&before.ranges==0&&repeat.exact&&
+                        !repeat.user_owner&&repeat.default_owner&&repeat.control==profile.control&&repeat.dacl==profile.dacl,
+                        "OWNER_REPAIR_REPEAT");
+                    need(same(id(meta),initial.key),"OWNER_META_REPEAT");
+                    repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);
+                    members(view.name,file_name);tick(q);quiet(q);need(q.calls.load()==0,"OWNER_REPAIR_CALLBACK");
+                    DWORD rc=SetSecurityInfo(edit,SE_FILE_OBJECT,OWNER_SECURITY_INFORMATION,t.user.data(),nullptr,nullptr,nullptr);
+                    if(rc!=ERROR_SUCCESS)stop("OWNER_REPAIR",rc);
+                    auto after=placeholder_acl(edit,t);auto changed=observe(edit,q);
+                    need(after.exact&&after.user_owner&&after.dacl==profile.dacl&&
+                        (after.control&(SE_DACL_PRESENT|SE_DACL_PROTECTED|SE_DACL_AUTO_INHERITED|SE_DACL_AUTO_INHERIT_REQ))==
+                        (profile.control&(SE_DACL_PRESENT|SE_DACL_PROTECTED|SE_DACL_AUTO_INHERITED|SE_DACL_AUTO_INHERIT_REQ))&&
+                        same_observed(initial,changed)&&changed.disk==0&&changed.ranges==0,"OWNER_REPAIR_RESULT");
+                    own_acl(edit,t,false,true);close(edit);
+                    std::puts("CFAPI_OWNER_REPAIR original_default_only=1 exact_dacl_unchanged=1 known_close=1");
+                }
+                own_acl(meta,t,false,true);auto admitted_initial=observe(meta,q);
+                need(same_observed(initial,admitted_initial)&&admitted_initial.disk==0&&admitted_initial.ranges==0,"INITIAL_ACL_REPEAT");
+                close(meta);repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);print_observed("initial",initial);
                 first_partial(file,initial,q);
                 auto partial=snapshot(file,q,t);need(same_observed(initial,partial)&&partial.disk>=4096&&partial.disk<=logical&&partial.probe_cover==4096,"PARTIAL_OBSERVATION");
                 print_observed("partial",partial);
@@ -781,17 +887,17 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '7f8ab3d3f7a89c7ad44f8edd7a20ff76dc66dace' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '413abd4629bd2f25b681433e4feccee6a2e98df1' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
-              $source=(Literal 'FLITZ_CF_SOURCE_A' 18642 'a1f13fc4e1751a6c24a3f4d952e7817c480635dafa59c7c356c81fb3c02955e0' 18995 '78e29ec637e480de70092c56ca7d69e6834ad73b2c8b9ded015e12a261b7c93a')+
-                      (Literal 'FLITZ_CF_SOURCE_B' 18467 '285c3dfd9caa192e3de6a24d6bf0780b7ae840cda2fab54a1c7936e1964dbb79' 18705 '744036a8a683360a0e0941f25e4121d1b6fa82aabb824c7b1fb9041be225b459')
+              $source=(Literal 'FLITZ_CF_SOURCE_A' 23452 '0892afc26c8dec601f15bfa46e139eef704849324bea3f63fe5b24161209187f' 23878 'fdf49f6ffc422dcab7056f0ef85ad3278cecea0ec54dbc0b2cd7c6e30f5ede9f')+
+                      (Literal 'FLITZ_CF_SOURCE_B' 21117 'c35af5a4a924dcdbaa2f2dab9efc485427b50fcd274644a5f5c6dd1c04746e36' 21388 '07c7a9cde981edf6e875d9c954204425616244edf82c00adc62e5e4e34bba3c7')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 37109 -and (Sha $body) -ceq '31f18b95472dd0b3b233c6a5d80d556f8ffb656a9de589633f0aea6019562308') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 44569 -and (Sha $body) -ceq '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -847,7 +953,7 @@ jobs:
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 65536L 37109 '31f18b95472dd0b3b233c6a5d80d556f8ffb656a9de589633f0aea6019562308'
+              $sourceRole=Open-Role SOURCE $src 65536L 44569 '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -874,7 +980,7 @@ jobs:
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '31f18b95472dd0b3b233c6a5d80d556f8ffb656a9de589633f0aea6019562308') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
