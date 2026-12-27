@@ -2632,3 +2632,238 @@ jobs:
           }
           Write-Host ("FLITZ_CFAPI_HOSTED_LEASE_B HOLD direct={0} known_managed_dispose={1} unknown_direct={2}" -f $script:directCount,[int]$script:closed,[int]$script:unknownDirect)
           exit 78
+
+  stock_p2:
+    name: Observe fixed P2 compiler and static library metadata
+    if: >-
+      github.event.before == '89e10bf04f9f86884423be0abb34a20744e54aef' &&
+      toJSON(github.event.created) == 'false' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      toJSON(github.event.deleted) == 'false' &&
+      github.event.after == github.sha &&
+      github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 10
+    env:
+      REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+      PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+      PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+      PUSH_AFTER: ${{ github.event.after }}
+      PUSH_BEFORE: ${{ github.event.before }}
+      PUSH_CREATED: ${{ toJSON(github.event.created) }}
+    steps:
+      - name: Observe fixed stock only, without invoking compiler or target
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        run: |2
+          # Fixed stock metadata only; no checkout, compiler, archive invocation, supplier, or target.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:phase='START'
+          $script:held=[Collections.Generic.List[object]]::new()
+          $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          $script:openKnown=$true
+          $script:auxClosed=$true
+          $script:closed=$false
+          $script:firstBytes=0L
+          $script:hashes=0
+          $script:hashBytes=0L
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Path-Mark([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Dir-Chain([string]$path){
+              $p=[IO.Path]::GetFullPath($path)
+              Require ($p.Length -le 240 -and $p -cmatch '\A[A-Za-z]:\\' -and [string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_PATH'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=0;$i -lt 32;$i++){
+                  $all.Add([pscustomobject]@{path=$p;mark=(Path-Mark $p $true)})
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){return ,$all.ToArray()}
+                  $p=$parent.FullName
+              }
+              throw 'DIRECTORY_CAP'
+          }
+          function Repeat-Chains($chains){
+              foreach($r in $chains){Require (Same-Mark $r.mark (Path-Mark $r.path $true)) 'DIRECTORY_REPEAT'}
+          }
+          function Held-Digest($r){
+              $stream=$r.stream;$extent=$r.mark.bytes
+              Require ($extent -gt 0 -and $extent -le $r.cap -and $stream.Length-eq$extent -and
+                       (Same-Mark $r.mark (Path-Mark $r.path $false))) 'HELD_GEOMETRY'
+              Require ($script:hashes -lt 60 -and $script:hashBytes -le (536870912L-$extent)) 'HASH_CAP'
+              $script:hashes++;$script:hashBytes+=$extent
+              $stream.Position=0;$buf=[byte[]]::new(65536)
+              $hash=$null;$script:auxClosed=$false
+              try{
+                  $hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+                  $left=$extent
+                  while($left -gt 0){
+                      $take=[int][Math]::Min($left,$buf.Length)
+                      $stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+                  }
+                  Require ($stream.ReadByte()-eq -1 -and $stream.Length-eq$extent) 'HELD_EOF'
+                  $digest=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+              }finally{
+                  $cleared=$false;$hashClosed=$false
+                  try{[Array]::Clear($buf,0,$buf.Length);$cleared=$true}catch{}
+                  try{if($null-ne$hash){$hash.Dispose();$hashClosed=$true}}catch{}
+                  if($cleared -and $hashClosed){$script:auxClosed=$true}
+              }
+              Require $script:auxClosed 'AUXILIARY_RETIRE'
+              Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'HELD_REPEAT_MARK'
+              return $digest
+          }
+          function Open-Role([string]$role,[string]$path,[long]$cap,[long]$bytes=0,[string]$sha=''){
+              Require ($script:held.Count -lt 30 -and $cap -gt 0 -and $cap -le 67108864L) 'ROLE_CAP'
+              $m=Path-Mark $path $false
+              Require ($m.bytes -gt 0 -and $m.bytes -le $cap -and ($bytes -eq 0 -or $m.bytes -eq $bytes)) 'ROLE_EXTENT'
+              $r=[pscustomobject]@{role=$role;path=$path;mark=$m;cap=$cap;stream=$null;sha=''}
+              Require ($script:firstBytes -le (268435456L-$m.bytes) -and $script:paths.Add($path)) 'ROLE_AGGREGATE'
+              $script:firstBytes+=$m.bytes
+              $script:held.Add($r)
+              $script:openKnown=$false
+              $r.stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              $script:openKnown=$true
+              $r.sha=Held-Digest $r
+              if($bytes -gt 0){Require ($r.sha -ceq $sha) 'ROLE_PIN'}
+              $class=if($bytes -gt 0){'PRIOR_EXACT'}else{'OBSERVED_NOMINAL'}
+              Write-Host ("CFAPI_P2_STOCK role={0} bytes={1} sha256={2} class={3}" -f $role,$m.bytes,$r.sha,$class)
+              return $r
+          }
+          function Repeat-Roles{
+              foreach($r in $script:held){Require ((Held-Digest $r) -ceq $r.sha) 'ROLE_REPEAT'}
+          }
+          function Pe-X64($r,[string]$kind){
+              $s=$r.stream;Require ($r.mark.bytes -ge 512) 'PE_EXTENT'
+              $s.Position=0;$head=[byte[]]::new(64);$s.ReadExactly($head,0,64)
+              Require ($head[0]-eq 77 -and $head[1]-eq 90) 'PE_MZ'
+              $off=[BitConverter]::ToUInt32($head,60)
+              Require ($off-ge64 -and $off-le4096 -and $off+26-le$r.mark.bytes) 'PE_OFFSET'
+              $s.Position=$off;$p=[byte[]]::new(26);$s.ReadExactly($p,0,26)
+              Require ([BitConverter]::ToUInt32($p,0)-eq 17744 -and [BitConverter]::ToUInt16($p,4)-eq 34404 -and
+                       [BitConverter]::ToUInt16($p,24)-eq 523) 'PE_X64'
+              $dll=([BitConverter]::ToUInt16($p,22)-band 0x2000)-ne 0
+              Require (($kind -ceq 'ANY') -or ($kind -ceq 'DLL' -and $dll) -or ($kind -ceq 'EXE' -and -not $dll)) 'PE_KIND'
+          }
+          function Archive-Magic($r){
+              Require ($r.mark.bytes -ge 8 -and (Same-Mark $r.mark (Path-Mark $r.path $false))) 'ARCHIVE_EXTENT'
+              $r.stream.Position=0;$b=[byte[]]::new(8);$r.stream.ReadExactly($b,0,8)
+              Require ([Convert]::ToHexString($b) -ceq '213C617263683E0A') 'ARCHIVE_MAGIC'
+          }
+          $decision=78
+          try{
+              Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+                  $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
+                  $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
+                  $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                  $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+                  $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
+                  $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
+                  $env:PUSH_BEFORE -ceq '89e10bf04f9f86884423be0abb34a20744e54aef' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
+                  $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
+              Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
+                  [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
+                  [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
+              $script:phase='STOCK'
+              $pw='C:\Program Files\PowerShell\7'
+              Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                  [string]::Equals([Environment]::ProcessPath,[IO.Path]::Combine($pw,'pwsh.exe'),[StringComparison]::OrdinalIgnoreCase) -and
+                  [string]::Equals([Management.Automation.PSObject].Assembly.Location,[IO.Path]::Combine($pw,'System.Management.Automation.dll'),[StringComparison]::OrdinalIgnoreCase)) 'SHELL_PATH'
+              $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
+              $bin=Join-Path $vc 'bin\Hostx64\x64'
+              $sdk='C:\Program Files (x86)\Windows Kits\10';$inc=Join-Path $sdk 'Include\10.0.26100.0'
+              $lib=Join-Path $sdk 'Lib\10.0.26100.0'
+              $um=Join-Path $lib 'um\x64';$ucrt=Join-Path $lib 'ucrt\x64';$vclib=Join-Path $vc 'lib\x64'
+              $sdkbin=Join-Path $sdk 'bin\10.0.26100.0\x64'
+              $includes=@((Join-Path $vc 'include'),(Join-Path $inc 'ucrt'),(Join-Path $inc 'shared'),(Join-Path $inc 'um'))
+              $chains=[Collections.Generic.List[object]]::new()
+              foreach($path in (@($pw,$bin,$sdkbin,$um,$ucrt,$vclib,(Join-Path $sdk 'Licenses\10.0.26100.0'),'C:\Windows\System32','C:\Windows\System32\drivers')+$includes)){
+                  foreach($r in (Dir-Chain $path)){$chains.Add($r)}
+              }
+              Require ($chains.Count -gt 0 -and $chains.Count -le 416) 'DIRECTORY_ROSTER'
+              $spec=@(
+                @('PWSH',(Join-Path $pw 'pwsh.exe'),1048576L,301344L,'d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734'),
+                @('SMA',(Join-Path $pw 'System.Management.Automation.dll'),33554432L,19674936L,'f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf'),
+                @('CL',(Join-Path $bin 'cl.exe'),33554432L,784232L,'d8c46a127d398eba987caecda686ec54f8563774535d364a784aaffac7daadee'),
+                @('C1XX',(Join-Path $bin 'c1xx.dll'),67108864L,12583264L,'b81dee743af12f5447d091b132a15613e3ab28aeae69b3c16c708101a7926691'),
+                @('SDK_LICENSE',(Join-Path $sdk 'Licenses\10.0.26100.0\sdk_license.rtf'),1048576L,248573L,'0f4a26ac9dc50066f8a1bfeaaf3f092d1b9e4791df5487b9f3c31e7c3dc4d7f5'),
+                @('SDK_NOTICES',(Join-Path $sdk 'Licenses\10.0.26100.0\sdk_third_party_notices.rtf'),1048576L,22279L,'ebb6640a8246b39b70322c5cec9aad7a71e86ea7b86c9c604d3a7f3ff1b30e89'),
+                @('LINK',(Join-Path $bin 'link.exe'),33554432L,3592544L,'5aaf9365fabd86eb2a7f3fccd85c835e1453c462a93d44270058ba583414c276'),
+                @('CFAPI_HEADER',(Join-Path $inc 'um\cfapi.h'),1048576L,36046L,'c50fb112b31a38e91151b84c46fcfefeb395aa12faa60cdc270103cdce7c4ae7'),
+                @('WINDOWS_HEADER',(Join-Path $inc 'um\Windows.h'),2097152L,7511L,'b337d661d03a4abefb7b86a2742ce1ad5d19b57cd8b858bd13e7bbcc1dbeeaaa'),
+                @('NTSTATUS_HEADER',(Join-Path $inc 'shared\ntstatus.h'),4194304L,708572L,'966271a59c8af0ebf21c53c9dbd4588de16565bb4cf92799a7f7c9272e43d1b2'),
+                @('SDDL_HEADER',(Join-Path $inc 'shared\sddl.h'),1048576L,17824L,'69dbf70f61188aeab9a6be1bbfb291e10d54299fa41baa3fd26362e9cdf793b2'),
+                @('ACLAPI_HEADER',(Join-Path $inc 'um\aclapi.h'),1048576L,21344L,'963251e7ffd638a9e93e60e22b0ee95abf858e846dcc49d6b1df61ae0c59270b'),
+                @('BCRYPT_HEADER',(Join-Path $inc 'shared\bcrypt.h'),1048576L,79906L,'0cf4c7a0e55aaaeab9bad8f2ab7b2bfdc20da3b51c1ca2c5ad8919529dbc7526'),
+                @('CLDAPI_LIB',(Join-Path $um 'CldApi.lib'),16777216L,13084L,'d04c000e707cd70b48e8ea0997b18c9b3dfb84c6d216b2050fdf43d151591994'),
+                @('BCRYPT_LIB',(Join-Path $um 'Bcrypt.lib'),16777216L,14576L,'9fe31df255d17b0339391ff80a71bf2c5d442cc301bd2fe6eeea00b626f10785'),
+                @('ADVAPI32_LIB',(Join-Path $um 'Advapi32.lib'),16777216L,178306L,'ecafe89a632a35b183c2129d2d8612b31a4d43a9cda78c4b2e3bc6b130ae3c6f'),
+                @('CLDAPI_DLL','C:\Windows\System32\cldapi.dll',16777216L,200704L,'70ba42a6b2a6221ba6194e44edfa1681964751163c2235bebe3cdf2ac66a0b87'),
+                @('CLDFLT_SYS','C:\Windows\System32\drivers\cldflt.sys',16777216L,606208L,'20438f2994303e60c5fa80f5ee5c292f2e7958eccfa3adfeedd97a3fa7b33ea7'),
+                @('C2',(Join-Path $bin 'c2.dll'),67108864L,12683576L,'edec5bd39cd78cf31137e7a387f94753dc69b5a1ed5a16725a61aa1bfbe67580'),
+                @('CVTRES',(Join-Path $bin 'cvtres.exe'),67108864L,46536L,'3ff5863a972cfffd3761161d1ae70c2f663723e84c8c37b3a66661c765207c97'),
+                @('RC',(Join-Path $sdkbin 'rc.exe'),67108864L,55736L,'9e2ee68da28b3318f50a9f1008d64567a9b402bda384a007a9b71a3f16bd011b'),
+                @('MT',(Join-Path $sdkbin 'mt.exe'),67108864L,1976744L,'fa74dd31612c78de40169599640fb955ef9ccb9f2dfabf80f100022ff1b8bc22'),
+                @('C1_DLL',(Join-Path $bin 'c1.dll'),67108864L,0L,''),
+                @('LIB_EXE',(Join-Path $bin 'lib.exe'),67108864L,0L,''),
+                @('LIBCMT',(Join-Path $vclib 'libcmt.lib'),67108864L,0L,''),
+                @('LIBCPMT',(Join-Path $vclib 'libcpmt.lib'),67108864L,0L,''),
+                @('LIBVCRUNTIME',(Join-Path $vclib 'libvcruntime.lib'),67108864L,0L,''),
+                @('OLDNAMES',(Join-Path $vclib 'oldnames.lib'),67108864L,0L,''),
+                @('LIBUCRT',(Join-Path $ucrt 'libucrt.lib'),67108864L,0L,''),
+                @('KERNEL32_LIB',(Join-Path $um 'Kernel32.lib'),67108864L,0L,'')
+              )
+              $roles=@{}
+              foreach($v in $spec){
+                  $r=Open-Role $v[0] $v[1] $v[2] $v[3] $v[4]
+                  Require ($r -is [pscustomobject]) 'ROLE_RESULT';$roles.Add($v[0],$r)
+              }
+              Require ($roles.Count -eq 30 -and $script:held.Count -eq 30 -and $script:hashes -eq 30 -and
+                       $script:hashBytes -eq $script:firstBytes -and $script:paths.Count -eq 30) 'STOCK_ROSTER'
+              $script:phase='GEOMETRY'
+              foreach($name in @('PWSH','CL','LINK','CVTRES','RC','MT','LIB_EXE')){Pe-X64 $roles[$name] 'EXE'}
+              foreach($name in @('C1XX','C2','C1_DLL','CLDAPI_DLL')){Pe-X64 $roles[$name] 'DLL'}
+              Pe-X64 $roles.CLDFLT_SYS 'ANY'
+              foreach($name in @('CLDAPI_LIB','BCRYPT_LIB','ADVAPI32_LIB','LIBCMT','LIBCPMT','LIBVCRUNTIME','OLDNAMES','LIBUCRT','KERNEL32_LIB')){Archive-Magic $roles[$name]}
+              $script:phase='REPEAT'
+              Repeat-Roles;Repeat-Chains $chains
+              Require ($script:hashes -eq 60 -and $script:hashBytes -eq (2L*$script:firstBytes)) 'REPEAT_ROSTER'
+              $decision=0
+          }catch{
+              Write-Host ("CFAPI_P2_STOCK_HOLD phase={0} roles={1} hashes={2} hash_bytes={3}" -f $script:phase,$script:held.Count,$script:hashes,$script:hashBytes)
+              $reason=$_.Exception.Message
+              if($reason -cmatch '\A[A-Z_]{1,48}\z'){Write-Host ('CFAPI_P2_STOCK_REASON '+$reason)}
+              else{Write-Host ('CFAPI_P2_STOCK_EXCEPTION_CLASS '+$_.Exception.GetType().Name)}
+          }finally{
+              $script:closed=$script:openKnown -and $script:auxClosed
+              for($i=$script:held.Count-1;$i-ge0;$i--){
+                  try{
+                      $owned=$script:held[$i].stream
+                      if($null-eq$owned){$script:closed=$false;continue}
+                      $script:held[$i].stream=$null
+                      $owned.Dispose()
+                  }catch{$decision=78;$script:closed=$false}
+              }
+          }
+          if($decision-eq0 -and $script:closed){
+              Write-Host ("FLITZ_CFAPI_P2_STOCK_R1 PASS roles=30 prior_exact=22 nominal=8 pe=12 archive_magic=9 hashes=60 first_bytes={0} hash_bytes={1} directory_marks={2} held_repeat=1 managed_dispose=1 auxiliary_retired=1 no_checkout=1 no_download=1 compiler=0 lib_invoked=0 linker=0 target=0 native_close=UNASSESSED loader=UNASSESSED effective_access=UNASSESSED rights=UNASSESSED store=UNASSESSED" -f $script:firstBytes,$script:hashBytes,$chains.Count)
+              exit 0
+          }
+          Write-Host ("FLITZ_CFAPI_P2_STOCK_R1 HOLD known_managed_dispose={0} open_known={1} auxiliary_retired={2} roles={3}" -f [int]$script:closed,[int]$script:openKnown,[int]$script:auxClosed,$script:held.Count)
+          exit 78
