@@ -2871,7 +2871,7 @@ jobs:
   compile_p2:
     name: Compile exact original P2 source offline after bounded Git source custody
     if: >-
-      github.event.before == '23f638180a4f0f9dc3b8f27c3973f561be43abe0' &&
+      github.event.before == '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4412,7 +4412,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '23f638180a4f0f9dc3b8f27c3973f561be43abe0' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -4906,7 +4906,7 @@ jobs:
             $script:firstBytes=0L;$script:hashes=0;$script:hashBytes=0L
             $script:sourceReads=0;$script:sourceReadBytes=0L;$script:objectBytes=0L;$script:headerBytes=0L
             $script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
-            $script:includeLines=0;$script:projectLines=0;$script:stockLines=0;$script:projectMixedLines=0;$script:ucrtMixedLines=0;$script:fixedProjectParentLines=0
+            $script:includeLines=0;$script:projectLines=0;$script:stockLines=0;$script:projectMixedLines=0;$script:ucrtMixedLines=0;$script:fixedProjectParentLines=0;$script:fixedProjectParentSecondLines=0
             $script:stockHeaders=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
             $script:extraHeaders=[Collections.Generic.List[object]]::new()
             $script:headerDirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -5240,14 +5240,13 @@ jobs:
                         Require ($nameCount-eq0 -and $count-eq0) 'TU_DIAGNOSTIC';$nameCount++;continue
                     }
                     $m=[regex]::Match($line,'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ ()-]+)\z')
-                    $projectMixed=$false;$ucrtMixed=$false;$projectParentFixed=$false
+                    $projectMixed=$false;$ucrtMixed=$false;$projectParentFixed=$false;$projectParentFixedSecond=$false
                     if(-not $m.Success){
                         # Measured CL emits mixed separators on a project-relative header include.
                         # Only a lexical suffix under this exact held source root can be normalized,
                         # and only when it already identifies a fixed held project HEADER.
                         $candidate=[regex]::Match($line,'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ /()-]+)\z')
                         if($candidate.Success){
-          FLITZ_P2_COMPILE_B: |2
                             $originalPath=$candidate.Groups[2].Value
                             if($originalPath.Length-le240 -and $originalPath.StartsWith($sourceRoot+'\',[StringComparison]::OrdinalIgnoreCase)){
                                 $suffix=$originalPath.Substring($sourceRoot.Length+1)
@@ -5286,6 +5285,7 @@ jobs:
                                 if($project.ContainsKey($knownParent) -and $project.ContainsKey($knownChild)){
                                     $parentRole=$project[$knownParent];$childRole=$project[$knownChild]
                                     $fixedPins=($parentRole.role.path-ceq$knownParent -and $parentRole.role.kind-ceq'HEADER' -and
+          FLITZ_P2_COMPILE_B: |2
                                         $parentRole.role.bytes-eq4097 -and
                                         $parentRole.role.sha-ceq'd457f9761beb350a96c494ef5c0717f768227045af92b563f15ed90e929ebb2b' -and
                                         $parentRole.role.git-ceq'1e3fea7814857bc52236298b6a88a46c5eb18a76' -and
@@ -5314,6 +5314,60 @@ jobs:
                                 }
                                 if(-not $projectParentFixed){
                                     Write-Host ("P2_FIXED_PROJECT_PARENT_DIAG ordinal={0} line_ordinal={1} prefix={2} spelling={3} scope={4} parent={5} edge={6} pins={7} marks={8} canonical={9}" -f
+                                        $script:ordinal,$lineOrdinal,[int]$fixedPrefix,[int]$fixedSpelling,[int]$fixedScope,[int]$fixedParent,[int]$fixedEdge,[int]$fixedPins,[int]$fixedMarks,[int]$fixedCanonical)
+                                }
+                            }
+                            # R7a admitted line187 and observed ordinal23, line401, two spaces, project-root path
+                            # length73 and first forbidden slash at50. The held exact source
+                            # fixed_carrier_output_transfer.hpp:21 spells ../fixed_file_carrier.hpp and
+                            # this one existing enrolled quote edge is the only candidate.
+                            # Never normalize or open an observed path containing .. .
+                            if(-not $m.Success -and $script:ordinal-eq23 -and $lineOrdinal-eq401){
+                                $knownParent='src/windows/fixed_carrier_output_transfer.hpp'
+                                $knownChild='src/fixed_file_carrier.hpp'
+                                $exactSuffix='src\windows\../fixed_file_carrier.hpp'
+                                $fixedPrefix=$originalPath.StartsWith($sourceRoot+'\',[StringComparison]::OrdinalIgnoreCase)
+                                $fixedSpelling=$false;$fixedPins=$false;$fixedMarks=$false;$fixedCanonical=$false
+                                if($fixedPrefix){
+                                    $fixedSpelling=$originalPath.Substring($sourceRoot.Length+1)-ceq$exactSuffix
+                                }
+                                $fixedDepth=$candidate.Groups[1].Value.Length-eq2 -and $depth-ge1
+                                $fixedScope=($script:fixedProjectParentLines-eq1 -and $script:fixedProjectParentSecondLines-eq0 -and $nameCount-eq1 -and $fixedDepth -and $tu.role.ordinal-eq23 -and
+                                    $tu.role.path-ceq'src/store_file.cpp' -and
+                                    $tu.role.sha-ceq'bf3b0514e6d3cf1c5ff8164699fafbe42f140382892bec7a211c85aec653bb8e')
+                                $fixedParent=$fixedDepth -and $stack[1]-ceq('P|'+$knownParent)
+                                $fixedEdge=$edges.Contains($knownParent+'|'+$knownChild)
+                                if($project.ContainsKey($knownParent) -and $project.ContainsKey($knownChild)){
+                                    $parentRole=$project[$knownParent];$childRole=$project[$knownChild]
+                                    $fixedPins=($parentRole.role.path-ceq$knownParent -and $parentRole.role.kind-ceq'HEADER' -and
+                                        $parentRole.role.bytes-eq7503 -and
+                                        $parentRole.role.sha-ceq'906d2d8eb6fa5b2277300b830aaa2237e14e76a1ae15521495d8fad231b909fd' -and
+                                        $parentRole.role.git-ceq'e5a6dea7ee2ea9efe23c3e0cd85b2af48acb4247' -and
+                                        $parentRole.role.git256-ceq'83effaf38e1cf1c235a4d953232eb6309851784bee67d5a9ab0a6d607ff22279' -and
+                                        $childRole.role.path-ceq$knownChild -and $childRole.role.kind-ceq'HEADER' -and
+                                        $childRole.role.bytes-eq27461 -and
+                                        $childRole.role.sha-ceq'9305791388abcbf2be2b27b0b16286e79d2251f7286a743fb9b9ebecd1c4c9c7' -and
+                                        $childRole.role.git-ceq'28989a10129f254311dfe9ce1222a166b955138d' -and
+                                        $childRole.role.git256-ceq'e89cd2d0e42ab99c2440a4b2295c4f4b43541db8fb98a2c4346924b3154d1873' -and
+                                        $null-ne$parentRole.stream -and $null-ne$childRole.stream)
+                                }
+                                if($fixedPrefix -and $fixedSpelling -and $fixedScope -and $fixedParent -and $fixedEdge -and $fixedPins){
+                                    # Both roles were admitted by the same held SHA/native1/native256
+                                    # source roster. Recheck these known named marks only; no
+                                    # observed spelling or arbitrary path enters a path API here.
+                                    $fixedMarks=(Same-Mark $parentRole.mark (Path-Mark $parentRole.path $false)) -and
+                                        (Same-Mark $childRole.mark (Path-Mark $childRole.path $false))
+                                    if($fixedMarks){
+                                        $knownCanonical=Source-Path $sourceRoot $knownChild
+                                        $fixedCanonical=[string]::Equals($knownCanonical,$childRole.path,[StringComparison]::OrdinalIgnoreCase)
+                                        if($fixedCanonical){
+                                            $m=[regex]::Match(('Note: including file:'+$candidate.Groups[1].Value+$knownCanonical),'\ANote: including file:( +)([A-Za-z]:\\[A-Za-z0-9_.\\ ()-]+)\z')
+                                            $projectParentFixedSecond=$m.Success
+                                        }
+                                    }
+                                }
+                                if(-not $projectParentFixedSecond){
+                                    Write-Host ("P2_FIXED_PROJECT_PARENT_SECOND_DIAG ordinal={0} line_ordinal={1} prefix={2} spelling={3} scope={4} parent={5} edge={6} pins={7} marks={8} canonical={9}" -f
                                         $script:ordinal,$lineOrdinal,[int]$fixedPrefix,[int]$fixedSpelling,[int]$fixedScope,[int]$fixedParent,[int]$fixedEdge,[int]$fixedPins,[int]$fixedMarks,[int]$fixedCanonical)
                                 }
                             }
@@ -5374,6 +5428,13 @@ jobs:
                             $script:fixedProjectParentLines++
                             Write-Host ("P2_FIXED_PROJECT_PARENT_ADMITTED ordinal={0} line_ordinal={1} exact_spelling=1 quoted_edge=1 held_pins=1 held_marks=1 canonical_fixed=1 original_geometry=1 original_edge=1" -f $script:ordinal,$lineOrdinal)
                         }
+                        if($projectParentFixedSecond){
+                            Require (-not $projectParentFixed -and -not $projectMixed -and $script:ordinal-eq23 -and $lineOrdinal-eq401 -and
+                                $canonical-ceq'src/fixed_file_carrier.hpp' -and $parent-ceq'P|src/windows/fixed_carrier_output_transfer.hpp' -and
+                                $script:fixedProjectParentLines-eq1 -and $script:fixedProjectParentSecondLines-eq0) 'FIXED_PROJECT_PARENT_SECOND_ROUTE'
+                            $script:fixedProjectParentSecondLines++
+                            Write-Host ("P2_FIXED_PROJECT_PARENT_SECOND_ADMITTED ordinal={0} line_ordinal={1} exact_spelling=1 quoted_edge=1 held_pins=1 held_marks=1 canonical_fixed=1 original_geometry=1 original_edge=1 prior_admission=1" -f $script:ordinal,$lineOrdinal)
+                        }
                         if($projectMixed){
                             $script:projectMixedLines++
                             if($script:projectMixedLines-eq1){Write-Host ("P2_INCLUDE_PROJECT_SEPARATOR_ADMITTED ordinal={0} line_ordinal={1} roster=1 held_mark=1 edge=1" -f $script:ordinal,$lineOrdinal)}
@@ -5420,7 +5481,7 @@ jobs:
                     $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                     $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                     $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                    $env:PUSH_BEFORE -ceq '23f638180a4f0f9dc3b8f27c3973f561be43abe0' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                    $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                     $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
                 Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5549,7 +5610,10 @@ jobs:
                 $script:phase='FINAL_REPEAT'
                 Require ($script:directCount-eq55 -and $objects.Count-eq55 -and $script:includeLines-eq($script:projectLines+$script:stockLines) -and
                     $script:projectMixedLines-le$script:projectLines -and $script:ucrtMixedLines-le$script:stockLines -and
-                    $script:fixedProjectParentLines-le1 -and $script:fixedProjectParentLines-le$script:projectLines) 'COMPILE_ROSTER'
+                    $script:fixedProjectParentLines-le1 -and $script:fixedProjectParentLines-le$script:projectLines -and
+                    $script:fixedProjectParentSecondLines-le1 -and
+                    ($script:fixedProjectParentLines+$script:fixedProjectParentSecondLines)-le2 -and
+                    ($script:fixedProjectParentLines+$script:fixedProjectParentSecondLines)-le$script:projectLines) 'COMPILE_ROSTER'
                 $outFiles=@(Get-ChildItem -LiteralPath $outRoot -Force -ErrorAction Stop | Select-Object -First 56)
                 $outSet=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 foreach($object in $objects){Require ($outSet.Add($object.path) -and (Held-Digest $object)-ceq$object.sha) 'OBJECT_REPEAT'}
@@ -5582,7 +5646,7 @@ jobs:
                 }
             }
             if($decision-eq0 -and $script:closed){
-                Write-Host ("P2_INCLUDE_PROJECT_SEPARATOR_FINAL mixed_project_lines={0} project_lines={1} mixed_ucrt_lines={2} stock_lines={3} other_stock_grammar_unchanged=1 fixed_parent_lines={4}" -f $script:projectMixedLines,$script:projectLines,$script:ucrtMixedLines,$script:stockLines,$script:fixedProjectParentLines)
+                Write-Host ("P2_INCLUDE_PROJECT_SEPARATOR_FINAL mixed_project_lines={0} project_lines={1} mixed_ucrt_lines={2} stock_lines={3} other_stock_grammar_unchanged=1 fixed_parent_lines={4} fixed_parent_second_lines={5}" -f $script:projectMixedLines,$script:projectLines,$script:ucrtMixedLines,$script:stockLines,$script:fixedProjectParentLines,$script:fixedProjectParentSecondLines)
                 Write-Host ("FLITZ_CFAPI_P2_COMPILE_R1 PASS direct=55 coff=55 fixed_stock=31 source_roles=150 source_reads=300 source_bytes=4867324 include_lines={0} project_lines={1} stock_lines={2} stock_header_roles={3} extra_header_holders={4} extra_header_bytes={5} object_bytes={6} full_hashes={7} full_hash_bytes={8} known_managed_retire=1 compile_only=1 lib=0 link=0 native=0 no_token_child=1 stock_transitive_postobserved=1 loader=UNASSESSED rights=UNASSESSED store=UNASSESSED" -f $script:includeLines,$script:projectLines,$script:stockLines,$script:stockHeaders.Count,$script:extraHeaders.Count,$script:headerBytes,$script:objectBytes,$script:hashes,$script:hashBytes)
                 return 0
             }
@@ -5685,7 +5749,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '23f638180a4f0f9dc3b8f27c3973f561be43abe0' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '33cd8ec4b777cd2dd435082c15c5b8e9ed740fc6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -5693,9 +5757,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               Require ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_P2_SOURCE_TOKEN')) 'NO_SOURCE_TOKEN'
               $transportChain=Transport-Enter
-              $actor=(Literal 'FLITZ_P2_COMPILE_A' 27426 'a71cf55ebd34582f1791ea02b8b7eacab6a346f8d03c73c43d2a9bf53da3b8bb' 27881 '1fb62da87afbd6785017e180d9caa9db1fbc40dc9698e27fe9070ee48bff5630')+(Literal 'FLITZ_P2_COMPILE_B' 27409 '1c968cb92a117f11dbef6c122f9e7136e49fcea05843d669597be35b72c26fe5' 27749 '287393b23c0d651f61c65007f0ccd95ef8d3a8df143bbd80555138ef8ea9d27e')
+              $actor=(Literal 'FLITZ_P2_COMPILE_A' 30481 'a49f90720ac211f45c6788b1cc92286757946f1ee43fdd3ec216ca777b907f8c' 30974 'c181804feac82c10733ec8637f3e746d269fa947a5a8d7fbd676da8cd0950c9a')+(Literal 'FLITZ_P2_COMPILE_B' 30290 'f42c3097eb52e4a0eb22e83e230cf1cc39cc08524ef97b18be53bef31e29ce08' 30656 'c1c9f3c91c2eb5e29c62ba7b4e930f4b3190054640b98485912be058a1e18df7')
               $actorBytes=$script:utf8.GetBytes($actor)
-              Require ($actorBytes.Length-eq54835 -and (Sha $actorBytes)-ceq'4e754c156342759213bbb903919f879794d6db3ee83672dd5fc6c3aa47bb4e44') 'COMPILE_ACTOR_PIN'
+              Require ($actorBytes.Length-eq60771 -and (Sha $actorBytes)-ceq'69bf13b8d001b9b871a0e57a2269b2a45fcf1de1e0b90fdfa42f197be830a10f') 'COMPILE_ACTOR_PIN'
               [Array]::Clear($actorBytes,0,$actorBytes.Length)
               # This is solely the exact authored, digest-pinned literal, not a generic interpreter.
               $transportResult=@(& ([scriptblock]::Create($actor)))
