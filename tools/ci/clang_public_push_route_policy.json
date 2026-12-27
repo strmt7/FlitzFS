@@ -9092,6 +9092,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_nested_source_consistency.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_private_store_evidence.py",
       "100644",
       "OTHER_SELECTED"
@@ -9132,6 +9137,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_source_historical_authority.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_source_policy_v2.py",
       "100644",
       "OTHER_SELECTED"
@@ -9153,6 +9163,11 @@
     ],
     [
       "tools/ci/flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_local_msix_profile.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9512,6 +9527,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/test_flitz_nested_source_consistency.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/test_flitz_private_store_evidence.py",
       "100644",
       "OTHER_SELECTED"
@@ -9558,6 +9578,11 @@
     ],
     [
       "tools/ci/test_flitz_store_audit_security.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_local_msix_profile.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10323,10 +10348,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
-    "current_shape_sha256": "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d",
+    "before_shape_sha256": "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d",
+    "current_shape_sha256": "e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1",
     "added": [
-      ".github/workflows/p0-cfapi-local-compressed-read.yml"
+      "tools/ci/flitz_nested_source_consistency.py",
+      "tools/ci/flitz_source_historical_authority.json",
+      "tools/ci/flitz_store_local_msix_profile.py",
+      "tools/ci/test_flitz_nested_source_consistency.py",
+      "tools/ci/test_flitz_store_local_msix_profile.py"
     ],
     "removed": [],
     "mode_changes": []

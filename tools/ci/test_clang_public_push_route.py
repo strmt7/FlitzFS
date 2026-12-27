@@ -8,10 +8,95 @@ M = None
 R = None
 STATIC = None
 POLICY = None
+HISTORICAL = None
+HISTORICAL_BODIES = None
+HISTORICAL_LICENSE = None
 
 
 def encode(doc):
     return json.dumps(doc, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+def historical_need(ok):
+    if not ok:
+        raise ValueError("HISTORICAL_REFERENCE_HOLD")
+
+
+def historical_reference(raw, policy):
+    historical_need(type(raw) is bytes and 0 < len(raw) <= 65536)
+    try:
+        doc = json.loads(raw.decode("ascii"))
+    except (ValueError, RecursionError):
+        raise ValueError("HISTORICAL_REFERENCE_HOLD") from None
+    historical_need(type(doc) is dict and encode(doc)==raw and set(doc)==
+                    {"schema","anchor","license","relations","roles","authority"})
+    historical_need(doc["schema"]=="flitz-fs-historical-source-reference/1")
+    anchor=doc["anchor"]
+    historical_need(type(anchor) is dict and set(anchor)==
+                    {"head","tree","leaves","workflows","controls","controlBytes",
+                     "lexicalReferralPairs","reusableWorkflowJobs","scope"})
+    historical_need(anchor["head"]=="f8daaf2fd34400bb0d4779ee3c262c7b5c2d1ac3" and anchor["tree"]=="021f6ae8861847e3a9deab4e7174a8d2eb560b29" and
+                    anchor["leaves"]==2064 and anchor["workflows"]==55 and anchor["controls"]==352 and
+                    anchor["controlBytes"]==6810175 and anchor["lexicalReferralPairs"]==202 and
+                    anchor["reusableWorkflowJobs"]==0 and anchor["scope"]=="STATIC_SOURCE_RELATION_ONLY")
+    historical_need(doc["authority"]=={"historicalReferenceOnly":True,"currentExecution":False,
+                    "automaticRearm":False,"newSkip":False,"scanner":False,"rights":"UNASSESSED"})
+    historical_need(all(type(doc["authority"][k]) is bool for k in doc["authority"] if k!="rights"))
+    def hex_id(v,width):
+        return type(v) is str and len(v)==width and all(c in "0123456789abcdef" for c in v)
+    def pins(v,keys):
+        historical_need(type(v) is dict and set(v)==keys and type(v["bytes"]) is int and
+                        0<v["bytes"]<=1024*1024 and hex_id(v["sha256"],64) and
+                        hex_id(v["nativeSha256"],64))
+    historical_need(type(doc["license"]) is dict and set(doc["license"])=={"lf","crlf"})
+    for v in doc["license"].values():
+        pins(v,{"bytes","sha256","git","nativeSha256"})
+        historical_need(hex_id(v["git"],40))
+    historical_need(type(doc["roles"]) is list and len(doc["roles"])==25)
+    paths=[]
+    selected = {p:(mode,role) for p,mode,role in policy["rows"]}
+    for v in doc["roles"]:
+        pins(v,{"path","mode","bytes","sha256","nativeSha1","nativeSha256"})
+        p=v["path"]
+        historical_need(type(p) is str and R.path_ok(p) and v["mode"]=="100644" and
+                        hex_id(v["nativeSha1"],40) and selected.get(p)==("100644","OTHER_SELECTED"))
+        paths.append(p)
+    historical_need(paths==sorted(set(paths)))
+    historical_need(type(doc["relations"]) is list and len(doc["relations"])==15)
+    workflows=[];helpers=[]
+    for v in doc["relations"]:
+        historical_need(type(v) is dict and set(v)=={"workflow","helper","event","branch","soleChangedPath"})
+        w,h=v["workflow"],v["helper"]
+        historical_need(type(w) is str and w.startswith(".github/workflows/p0-") and w.endswith(".yml") and
+                        type(h) is str and h.startswith("tools/ci/") and
+                        (h.endswith(".py") or h.endswith(".ps1")) and
+                        v["event"]=="push" and v["branch"]=="main" and v["soleChangedPath"]==w)
+        workflows.append(w);helpers.append(h)
+    historical_need(workflows==sorted(set(workflows)) and len(set(helpers))==10 and
+                    set(workflows)|set(helpers)==set(paths) and not set(workflows)&set(helpers))
+    return doc
+
+
+def historical_join(doc, sources, license_raw):
+    historical_need(type(sources) is dict and set(sources)=={r["path"] for r in doc["roles"]})
+    def same(raw,row,native):
+        return (type(raw) is bytes and len(raw)==row["bytes"] and R.digest(raw)==row["sha256"] and
+                M.native("blob",raw)==row[native] and
+                R.digest(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw)==row["nativeSha256"])
+    old=doc["license"]["lf"]
+    historical_need(type(license_raw) is bytes and len(license_raw)>old["bytes"] and b"\r" not in license_raw)
+    prefix=license_raw[:old["bytes"]]
+    historical_need(same(prefix,old,"git") and same(prefix.replace(b"\n",b"\r\n"),doc["license"]["crlf"],"git"))
+    for row in doc["roles"]:
+        historical_need(same(sources[row["path"]],row,"nativeSha1"))
+    for relation in doc["relations"]:
+        w,h=relation["workflow"],relation["helper"]
+        workflow=sources[w].decode("utf-8","strict")
+        helper=sources[h].decode("utf-8","strict")
+        trigger='"on":\n  push:\n    branches:\n      - main\n    paths:\n      - '+repr(w)+'\n\n'
+        historical_need(workflow.count(trigger)==1 and h.rsplit("/",1)[1] in workflow)
+        historical_need(("GITHUB_WORKFLOW_REF" in helper and "GITHUB_EVENT_NAME" in helper) and
+                        old["sha256"] in helper and doc["license"]["crlf"]["sha256"] in helper)
 
 
 def leaves_for(doc, static):
@@ -119,9 +204,21 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_common_license_provenance(self):
+    def historical_cfapi_local_compressed_read(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = ["tools/ci/flitz_nested_source_consistency.py","tools/ci/flitz_source_historical_authority.json","tools/ci/flitz_store_local_msix_profile.py","tools/ci/test_flitz_nested_source_consistency.py","tools/ci/test_flitz_store_local_msix_profile.py"]
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
+            "current_shape_sha256": "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d",
+            "added": [".github/workflows/p0-cfapi-local-compressed-read.yml"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_common_license_provenance(self):
+        doc, static = self.historical_cfapi_local_compressed_read()
         doc["rows"] = [row for row in doc["rows"] if row[0] != ".github/workflows/p0-cfapi-local-compressed-read.yml"]
         doc["transition"] = {
             "before_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
@@ -785,12 +882,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2064)
+        self.assertEqual(len(rows), 2069)
         self.assertEqual(len(static["material"]), 527)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 31)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1310)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1315)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -1757,22 +1854,85 @@ class RouteTests(unittest.TestCase):
         prior_doc, prior_static = self.historical_common_license_provenance()
         before = leaves_for(prior_doc, prior_static)
         path = ".github/workflows/p0-cfapi-local-compressed-read.yml"
-        self.assertEqual(self.doc["transition"]["added"], [path])
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", "README.md")
-        result = self.classify(current, before)
+        doc, static = self.historical_cfapi_local_compressed_read()
+        base = leaves_for(doc, static)
+        self.assertEqual(doc["transition"]["added"], [path])
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for changed in (self.policy_role, "LICENSING.md", "README.md"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static))
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 4, True))
         self.assertEqual(result["docs"], 1)
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), [path])
-        self.assertEqual({name: role for name, _, role in self.doc["rows"]}[path], "OTHER_SELECTED")
-        change = self.classify(self.content_change(path))
+        self.assertEqual({name: role for name, _, role in doc["rows"]}[path], "OTHER_SELECTED")
+        changed = dict(base)
+        changed_path(changed, path)
+        change = self.classify(changed, base, doc, static_raw=encode(static))
         self.assertEqual((change["decision"], change["roster"]), ("PILOT", [[path, "OTHER_SELECTED"]]))
         incomplete = dict(current)
         del incomplete[path]
-        self.rejected("route-shape", lambda: self.classify(incomplete, before))
+        self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static)))
+
+    def test_exact_reduced_historical_reference_source_transition(self):
+        prior_doc, prior_static = self.historical_cfapi_local_compressed_read()
+        before = leaves_for(prior_doc, prior_static)
+        paths = ["tools/ci/flitz_nested_source_consistency.py","tools/ci/flitz_source_historical_authority.json","tools/ci/flitz_store_local_msix_profile.py","tools/ci/test_flitz_nested_source_consistency.py","tools/ci/test_flitz_store_local_msix_profile.py"]
+        self.assertEqual(self.doc["transition"]["added"], paths)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "f0d388e6e9fb05866e5bef2b86f1f26ce626331b7d60953131f35abfa3c1b04d")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "e6f0867a11710a27216c449971256bd0f2de0d07f12e616de8b522bde16fd2d1")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md")
+        result = self.classify(current, before)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 7, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        roles = {name: role for name, _, role in self.doc["rows"]}
+        for path in paths:
+            self.assertEqual(roles[path], "OTHER_SELECTED")
+            self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, "OTHER_SELECTED"]])
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before))
+
+    def test_exact_historical_reference_held_source_and_license_prefix(self):
+        evidence = historical_reference(HISTORICAL, self.doc)
+        historical_join(evidence, HISTORICAL_BODIES, HISTORICAL_LICENSE)
+        self.assertEqual(len(evidence["roles"]), 25)
+        self.assertEqual(len(evidence["relations"]), 15)
+        roles = {name: role for name, _, role in self.doc["rows"]}
+        for row in evidence["roles"]:
+            path = row["path"]
+            self.assertEqual(roles[path], "OTHER_SELECTED")
+            self.assertEqual(self.classify(self.content_change(path))["roster"], [[path, "OTHER_SELECTED"]])
+
+    def test_historical_reference_directed_refusals(self):
+        evidence = historical_reference(HISTORICAL, self.doc)
+        cases = []
+        bad = copy.deepcopy(evidence);bad["authority"]["automaticRearm"] = True;cases.append(bad)
+        bad = copy.deepcopy(evidence);bad["roles"][0]["mode"] = "100755";cases.append(bad)
+        bad = copy.deepcopy(evidence);bad["roles"][1] = bad["roles"][0];cases.append(bad)
+        bad = copy.deepcopy(evidence);bad["relations"][0]["event"] = "workflow_dispatch";cases.append(bad)
+        bad = copy.deepcopy(evidence);bad["relations"][0]["soleChangedPath"] = "LICENSING.md";cases.append(bad)
+        for bad in cases:
+            with self.assertRaises(ValueError):
+                historical_reference(encode(bad), self.doc)
+        bad = copy.deepcopy(self.doc)
+        path=evidence["roles"][0]["path"]
+        next(row for row in bad["rows"] if row[0]==path)[2]="DOC_ONLY"
+        with self.assertRaises(ValueError):
+            historical_reference(HISTORICAL,bad)
+        bad_sources=dict(HISTORICAL_BODIES);bad_sources[path]+=b"x"
+        with self.assertRaises(ValueError):
+            historical_join(evidence,bad_sources,HISTORICAL_LICENSE)
+        bad_sources=dict(HISTORICAL_BODIES);del bad_sources[path]
+        with self.assertRaises(ValueError):
+            historical_join(evidence,bad_sources,HISTORICAL_LICENSE)
+        with self.assertRaises(ValueError):
+            historical_join(evidence,HISTORICAL_BODIES,b"x"+HISTORICAL_LICENSE[1:])
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))
