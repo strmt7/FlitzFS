@@ -19,7 +19,7 @@ jobs:
   observe:
     name: Prove disposable local compressed CFAPI read and reclaim
     if: >-
-      github.event.before == '413abd4629bd2f25b681433e4feccee6a2e98df1' &&
+      github.event.before == '365d4eaadc3b92e5b48d3e17a5156e81eecbf375' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -657,7 +657,7 @@ jobs:
                 need(initial.key.VolumeSerialNumber==outer.key.VolumeSerialNumber&&!same(initial.key,written.key)&&
                     !same(initial.key,outer.key)&&!same(initial.key,store.key)&&!same(initial.key,view.key)&&
                     initial.disk==0&&initial.ranges==0&&q.calls.load()==0,"INITIAL_DEHYDRATED");
-                for(const auto& d:chain)need(!same(initial.key,d.key),"INITIAL_ANCESTRY");
+                for(const auto& ancestor:chain)need(!same(initial.key,ancestor.key),"INITIAL_ANCESTRY");
                 root_registration(view,q,t);
                 if(!profile.user_owner){
                     // No privileges/impersonation, DACL write, arbitrary path or fallback.
@@ -887,7 +887,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq '413abd4629bd2f25b681433e4feccee6a2e98df1' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq '365d4eaadc3b92e5b48d3e17a5156e81eecbf375' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -895,9 +895,9 @@ jobs:
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
               $source=(Literal 'FLITZ_CF_SOURCE_A' 23452 '0892afc26c8dec601f15bfa46e139eef704849324bea3f63fe5b24161209187f' 23878 'fdf49f6ffc422dcab7056f0ef85ad3278cecea0ec54dbc0b2cd7c6e30f5ede9f')+
-                      (Literal 'FLITZ_CF_SOURCE_B' 21117 'c35af5a4a924dcdbaa2f2dab9efc485427b50fcd274644a5f5c6dd1c04746e36' 21388 '07c7a9cde981edf6e875d9c954204425616244edf82c00adc62e5e4e34bba3c7')
+                      (Literal 'FLITZ_CF_SOURCE_B' 21131 '5bbc27069da4c7d9299eca354017e46c6dd90968183c90240d1dc31f729eb184' 21402 '014ad663b7fa67cd2a2ca3a301767ac940f8f5cb0629ebedc1e37cbf9eefa36f')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 44569 -and (Sha $body) -ceq '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 44583 -and (Sha $body) -ceq '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -953,7 +953,7 @@ jobs:
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 65536L 44569 '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb'
+              $sourceRole=Open-Role SOURCE $src 65536L 44583 '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -980,7 +980,7 @@ jobs:
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '7cfaac3c12bf8ecaa6d092903309a71a5d1dff4454d8718d19502401886f31bb') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '2ee7dc698cc19a071bc3aca4b79f64b4f695216f5374dccf7f245b3ce6bf4d6a') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
