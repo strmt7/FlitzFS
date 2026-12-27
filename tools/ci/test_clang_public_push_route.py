@@ -204,9 +204,29 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_persistent_native_workflow(self):
+    def historical_v29(self):
         static = copy.deepcopy(self.static)
         doc = copy.deepcopy(self.doc)
+        paths = {path for path, _ in M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS}
+        self.assertEqual(paths, {"src/clean_dirty_writeback_journal.hpp", "tests/test_clean_dirty_writeback_journal.cpp"})
+        for key in ("material", "conventional"):
+            static[key] = [row for row in static[key] if row[0] not in paths]
+        del static["configuration"]["clean_dirty_writeback_journal_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v29"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944",
+            "current_shape_sha256": "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed",
+            "added": ["src/clean_local_capacity.hpp","src/clean_native_persistent_vault.cpp",
+                      "src/clean_native_persistent_vault.hpp","tests/test_cfapi_standalone_writeback_metadata.cpp",
+                      "tests/test_clean_local_capacity.cpp","tests/test_clean_native_persistent_vault.cpp",
+                      "tools/ci/flitz_cfapi_native_persistent_receipt.ps1"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_persistent_native_workflow(self):
+        doc, static = self.historical_v29()
         material = {path for path, _ in (*M.CLEAN_LOCAL_CAPACITY_ADDITIONS,
                     *M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS, *M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS)}
         other = {"tools/ci/flitz_cfapi_native_persistent_receipt.ps1"}
@@ -1160,8 +1180,8 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2137)
-        self.assertEqual(len(static["material"]), 574)
+        self.assertEqual(len(rows), 2139)
+        self.assertEqual(len(static["material"]), 576)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
@@ -2672,39 +2692,78 @@ class RouteTests(unittest.TestCase):
     def test_exact_combined_native_persist_metadata_capacity_enrollment_transition(self):
         prior_doc, prior_static = self.historical_persistent_native_workflow()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_v29()
+        base = leaves_for(doc, static)
         material = {path for path, _ in (*M.CLEAN_LOCAL_CAPACITY_ADDITIONS,
                     *M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS, *M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS)}
         other = {"tools/ci/flitz_cfapi_native_persistent_receipt.ps1"}
         paths = sorted(material | other)
         self.assertEqual((len(material), len(other), len(paths)), (6, 1, 7))
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", "README.md",
-                        "tools/ci/clang_fs_l0_material_enrollment.json", "tests/clean_generation/CMakeLists.txt",
-                        "tools/ci/flitz_cfapi_native_host.ps1", "tools/ci/flitz_cfapi_native_vault.ps1",
-                        "tools/ci/flitz_cfapi_native_cold_ingest.ps1", "tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1",
-                        ".github/workflows/flitz-clean-native-continuations.yml")
-        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for path in (self.policy_role, "LICENSING.md", "README.md",
+                     "tools/ci/clang_fs_l0_material_enrollment.json", "tests/clean_generation/CMakeLists.txt",
+                     "tools/ci/flitz_cfapi_native_host.ps1", "tools/ci/flitz_cfapi_native_vault.ps1",
+                     "tools/ci/flitz_cfapi_native_cold_ingest.ps1", "tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1",
+                     ".github/workflows/flitz-clean-native-continuations.yml"):
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
         self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 17, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
         for path in paths:
             role = "MATERIAL" if path in material else "OTHER_SELECTED"
-            self.assertIn([path, "100644", role], self.doc["rows"])
-            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"], [[path, role]])
+            self.assertIn([path, "100644", role], doc["rows"])
+            only = dict(base)
+            changed_path(only, path)
+            self.assertEqual(self.classify(only, base, doc, static_raw=encode(static),
+                                          require_automatic=True)["roster"], [[path, role]])
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static), require_automatic=True))
+            wrong_role = copy.deepcopy(doc)
+            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "OTHER_SELECTED" if path in material else "DOC_ONLY"
+            self.rejected("route-policy", lambda: self.classify(current, before, wrong_role, static_raw=encode(static), require_automatic=True))
+            wrong_mode = dict(current)
+            wrong_mode[path] = ("100755", current[path][1], current[path][2])
+            self.rejected("route-shape", lambda: self.classify(wrong_mode, before, doc, static_raw=encode(static), require_automatic=True))
+        extra = dict(current)
+        extra["tools/ci/foreign_native_relay.ps1"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static), require_automatic=True))
+
+
+    def test_exact_dirty_writeback_journal_enrollment_transition(self):
+        prior_doc, prior_static = self.historical_v29()
+        before = leaves_for(prior_doc, prior_static)
+        paths = sorted(path for path, _ in M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS)
+        self.assertEqual(paths, ["src/clean_dirty_writeback_journal.hpp", "tests/test_clean_dirty_writeback_journal.cpp"])
+        self.assertEqual(self.doc["transition"]["added"], paths)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "61258224d1494ad924a8e1e06f684ec2a4df0522a8c7794d053c09d1bc7df813")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", "README.md",
+                        "tools/ci/clang_fs_l0_material_enrollment.json", "tests/clean_generation/CMakeLists.txt")
+        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 7, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path, "100644", "MATERIAL"], self.doc["rows"])
+            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"], [[path, "MATERIAL"]])
             incomplete = dict(current)
             del incomplete[path]
             self.rejected("route-shape", lambda: self.classify(incomplete, before, require_automatic=True))
             wrong_role = copy.deepcopy(self.doc)
-            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "OTHER_SELECTED" if path in material else "DOC_ONLY"
+            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "OTHER_SELECTED"
             self.rejected("route-policy", lambda: self.classify(current, before, wrong_role, require_automatic=True))
             wrong_mode = dict(current)
             wrong_mode[path] = ("100755", current[path][1], current[path][2])
             self.rejected("route-shape", lambda: self.classify(wrong_mode, before, require_automatic=True))
         extra = dict(current)
-        extra["tools/ci/foreign_native_relay.ps1"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        extra["src/foreign_dirty_journal.hpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
         self.rejected("route-shape", lambda: self.classify(extra, before, require_automatic=True))
 
 

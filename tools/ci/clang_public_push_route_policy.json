@@ -6552,6 +6552,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_dirty_writeback_journal.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_generation.hpp",
       "100644",
       "MATERIAL"
@@ -8428,6 +8433,11 @@
     ],
     [
       "tests/test_clean_cold_ticket.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_dirty_writeback_journal.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10688,16 +10698,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "fabf17470450ce4d0d66bcb37f2468f37fcbcdf33e8637d8f2f4288a307e7944",
-    "current_shape_sha256": "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed",
+    "before_shape_sha256": "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed",
+    "current_shape_sha256": "61258224d1494ad924a8e1e06f684ec2a4df0522a8c7794d053c09d1bc7df813",
     "added": [
-      "src/clean_local_capacity.hpp",
-      "src/clean_native_persistent_vault.cpp",
-      "src/clean_native_persistent_vault.hpp",
-      "tests/test_cfapi_standalone_writeback_metadata.cpp",
-      "tests/test_clean_local_capacity.cpp",
-      "tests/test_clean_native_persistent_vault.cpp",
-      "tools/ci/flitz_cfapi_native_persistent_receipt.ps1"
+      "src/clean_dirty_writeback_journal.hpp",
+      "tests/test_clean_dirty_writeback_journal.cpp"
     ],
     "removed": [],
     "mode_changes": []

@@ -1099,3 +1099,17 @@ permission, commercial clearance, signing, release, installation,
 redistribution or submission authorization.
 
 The original maintained synthetic native-continuation orchestration sources in tools/ci/flitz_cfapi_native_host.ps1, tools/ci/flitz_cfapi_native_vault.ps1, tools/ci/flitz_cfapi_native_cold_ingest.ps1, tools/ci/flitz_cfapi_native_persistent_receipt.ps1 and tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1, and its .github/workflows/flitz-clean-native-continuations.yml source, are covered by the same Flitz original-code terms only to the extent authored and licensable by the Flitz copyright holder. This does not relicense any Windows API, stock compiler, SDK, library, action, runtime, third-party material, independently held data or previously licensed content; all applicable prior notices, grants and obligations remain unchanged. The fixed hosted synthetic proof is not a software release, commercial permission, Store certification or vendor redistribution grant.
+
+### Bounded dirty-rescan writeback journal (original-only)
+
+Under the Flitz Noncommercial Source License 1.0 at
+`LICENSES/Flitz-Noncommercial-1.0.txt`, Efstratios Mitridis designates only the
+original copyrightable expression that he owns and may license in
+`src/clean_dirty_writeback_journal.hpp`,
+`tests/test_clean_dirty_writeback_journal.cpp`, and the corresponding newly
+authored standalone research target and documentation. This designation
+does not alter earlier grants, title, third-party notices, independently
+applicable licenses or any legacy application obligations. It is not a grant
+of rights in a Windows API, SDK, runtime or supplier, nor a claim of native
+metadata authority, physical durability, independent mounted-volume behavior,
+commercial distribution, certification or Store submission.

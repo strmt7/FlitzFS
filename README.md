@@ -411,3 +411,23 @@ mode, exact source and owner-specific private roots, process/receipt custody
 and independent authority handoff. No legacy-core link, arbitrary owner
 file, provider relocation, normal-medium Windows package, storage release,
 driver installation, production or Microsoft Store eligibility is implied.
+
+### Bounded dirty-writeback journal research
+
+The independent clean-generation research target
+`flitzfs_clean_dirty_writeback_journal_tests` exercises the original
+`FLTZWBJ1` portable 384-byte record and full externally anchored writeback
+history (up to 252 immutable records for 64 generations). Every admitted
+restart classification remains dirty and requires fresh independent
+revalidation; a missing, mismatched, uncertain or saturated history holds
+without selecting a generation or authorizing mark, reclaim, repair, deletion
+or automatic promotion. The synthetic fixture checks five complete record
+answers, ten prior/next cut classifications, private decoded ownership,
+malformed record/chain/anchor refusals and the maximum history geometry.
+Journal allocation must be accounted separately from the capacity model.
+
+This standalone C++20 CTest is research-only. It does not open a filesystem
+path, invoke CFAPI, observe native metadata, write a durable journal or establish
+physical-power-loss durability, a mounted independent volume, customer-data
+readiness or Microsoft Store eligibility. The root FlitzFS project and native
+fixture opt-in remain unchanged.
