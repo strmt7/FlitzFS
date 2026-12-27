@@ -4,6 +4,7 @@ Run as an exact reviewed inline source body in a closed workflow step. It
 does not run Git, an analyzer, supplier, subprocess, network or upload. The
 stock-only mode uses trivial original in-memory source, not a checkout.
 The current-only mode observes the existing producer's same-job captures.
+The FS-only shadow mode proves V1 source parity and V2 absence separately.
 Unknown authority or lifetime is a typed HOLD; no security method is skipped.
 """
 
@@ -377,10 +378,10 @@ def boundary(mode):
         and sys.flags.optimize == 0
     )
     need(sys.path == STOCK_PATH and os.getuid() == os.geteuid() > 0 and os.getgid() == os.getegid() > 0)
-    need(sys.argv == ["-", mode] and mode in ("stock-only", "current-only"))
+    need(sys.argv == ["-", mode] and mode in ("stock-only", "current-only", "shadow-only"))
     expected = set(BASE_ENV) if mode == "stock-only" else set(BASE_ENV) | set(FIELD_NAMES) | set(OUTER_ENV)
     need(set(os.environ) == expected and all(os.environ[k] == v for k, v in BASE_ENV.items()))
-    if mode == "current-only":
+    if mode != "stock-only":
         need(os.environ[IMAGE_VERSION_ENV] == IMAGE)
     with Path("/proc/self/status").open("rb") as stream:
         raw = stream.read(16385)
@@ -459,7 +460,7 @@ def stock_snapshot(mode, deadline):
         if path.suffix == ".zip" and os.path.lexists(path):
             paths.add(path)
     for name, module in tuple(sys.modules.items()):
-        if name in MODULES:
+        if name in MODULES or (mode == "shadow-only" and name == M3_PROFILE_MODULE):
             continue
         spec = getattr(module, "__spec__", None)
         origin = getattr(spec, "origin", None)
@@ -762,7 +763,13 @@ def canonical_zip(rows):
     # Independent byte geometry for the exact closed ASCII source-only ZIP.
     local = bytearray()
     central = bytearray()
-    need(len(rows) == 6)
+    need(
+        tuple(name for name, body in rows)
+        in (
+            tuple(name + ".py" for name in MODULE_NAMES),
+            tuple(name + ".py" for name in MODULE_NAMES + (M3_PROFILE_MODULE,)),
+        )
+    )
     for name, body in rows:
         key = name.encode("ascii")
         need(1 <= len(key) <= 64 and 1 <= len(body) <= SOURCE_CAP)
@@ -796,7 +803,13 @@ def canonical_zip(rows):
 
 
 def stock_zip(rows):
-    need(len(rows) == 6)
+    need(
+        tuple(name for name, body in rows)
+        in (
+            tuple(name + ".py" for name in MODULE_NAMES),
+            tuple(name + ".py" for name in MODULE_NAMES + (M3_PROFILE_MODULE,)),
+        )
+    )
     bio = io.BytesIO()
     with zipfile.ZipFile(bio, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
         for name, body in rows:
@@ -1001,16 +1014,18 @@ def stock_modules_match(before):
     return set(sys.modules) >= set(before) and all(sys.modules[k] is v for k, v in before.items())
 
 
-def selected_imports(path, cached, modules_before, hooks):
+def selected_imports(path, cached, modules_before, hooks, module_names):
+    need(module_names in (MODULE_NAMES, MODULE_NAMES + (M3_PROFILE_MODULE,)))
+    modules = set(module_names)
     need(
-        no_collisions(MODULES, path, sys.modules, sys.path_importer_cache, zipimport._zip_directory_cache)
+        no_collisions(modules, path, sys.modules, sys.path_importer_cache, zipimport._zip_directory_cache)
         and stock_modules_match(modules_before)
     )
     importer = zipimport.zipimporter(path)
     need(type(importer) is zipimport.zipimporter and importer.archive == path and importer.prefix == "")
     need(set(zipimport._zip_directory_cache) == {path})
     sys.path_importer_cache[path] = importer
-    for role in MODULE_NAMES:
+    for role in module_names:
         need(machinery.BuiltinImporter.find_spec(role) is None and machinery.FrozenImporter.find_spec(role) is None)
         need(source_entry(importer.find_spec(role), role, importer, path))
         need(source_entry(machinery.PathFinder.find_spec(role, [path]), role, importer, path))
@@ -1036,7 +1051,12 @@ def selected_imports(path, cached, modules_before, hooks):
         import flitz_security_route as route
 
         resolved = (coverage, producer, route, event, current, held)
-        for role, module in zip(MODULE_NAMES, resolved, strict=True):
+        if module_names != MODULE_NAMES:
+            import flitz_source_policy_v2 as shadow
+
+            need(shadow.route is route)
+            resolved += (shadow,)
+        for role, module in zip(module_names, resolved, strict=True):
             need(
                 sys.modules[role] is module
                 and module.__file__ == path + "/" + role + ".py"
@@ -1052,7 +1072,7 @@ def selected_imports(path, cached, modules_before, hooks):
             and current.route is route
             and held.current is current
             and held.route is route
-            and set(sys.modules) == set(modules_before) | MODULES
+            and set(sys.modules) == set(modules_before) | modules
             and stock_modules_match(modules_before)
             and sys.path == [path]
             and not STICKY
@@ -1063,10 +1083,12 @@ def selected_imports(path, cached, modules_before, hooks):
     return resolved, importer
 
 
-def import_repeat(resolved, importer, path, cached, modules_before, hooks):
+def import_repeat(resolved, importer, path, cached, modules_before, hooks, module_names):
+    need(module_names in (MODULE_NAMES, MODULE_NAMES + (M3_PROFILE_MODULE,)))
+    modules = set(module_names)
     need(
         identity_roster() == hooks
-        and set(sys.modules) == set(modules_before) | MODULES
+        and set(sys.modules) == set(modules_before) | modules
         and stock_modules_match(modules_before)
         and not STICKY
         and set(sys.path_importer_cache) == set(cached) | {path}
@@ -1074,14 +1096,16 @@ def import_repeat(resolved, importer, path, cached, modules_before, hooks):
         and sys.path_importer_cache[path] is importer
         and set(zipimport._zip_directory_cache) == {path}
     )
-    for role, module in zip(MODULE_NAMES, resolved, strict=True):
+    for role, module in zip(module_names, resolved, strict=True):
         need(
             sys.modules[role] is module
             and module.__file__ == path + "/" + role + ".py"
             and module.__package__ == ""
             and source_entry(module.__spec__, role, importer, path)
         )
-    coverage, producer, route, event, current, held = resolved
+    coverage, producer, route, event, current, held = resolved[:6]
+    if module_names != MODULE_NAMES:
+        need(len(resolved) == 7 and resolved[6].route is route)
     need(
         event.coverage is coverage
         and event.route is route
@@ -1145,33 +1169,226 @@ def closed_result(result):
     return result
 
 
+# One exact FS-only current shadow profile (rebind fixed source roles after any V1 change).
+M3_PROFILE_REPO = "strmt7/FlitzFS"
+M3_PROFILE_PATH = "tools/ci/flitz_source_policy_v2.py"
+M3_PROFILE_MODULE = "flitz_source_policy_v2"
+M3_PROFILE_ARCHIVE = (177493, "c8a302321cbcd7cfee4ff667bcbbbec3870e24606f1d7458880c54daa6e7545e")
+M3_PROFILE_FIXED = (
+    (
+        "LICENSING.md",
+        65048,
+        "c52f90a7ecaaf90fcad977ea31f62033c6afae30b3475f8cbc85e9910489eeb9",
+        "1437e4bd432a754105ee9d63e284f0490d6e95dd",
+    ),
+    (
+        "tools/ci/build_windows_h10_local_bridge_stage_b2.ps1",
+        58091,
+        "97651a764608b6bdc1bda77bf18f2a85f4b6875b207b9915df347e30f0002d8a",
+        "4329fed78d4346e281d5d974a76cbf547e577662",
+    ),
+    (
+        "tools/ci/clang_public_push_route_policy.json",
+        217034,
+        "9474264f8439da32be2a850599e9d82a322e4f58b4f6ae9c61eda9586e32d1d2",
+        "3b87bf874d2d4cd63034fe65b3ba244a3957284f",
+    ),
+    (
+        "tools/ci/flitz_source_policy_v2.py",
+        38414,
+        "9b9acd940aa92f1d291c3ea1a485e326a6f7e8c3794abe1b3f1a880da53fa395",
+        "e7e0d702c6dfdb302402ce615a5b3e3278234c2a",
+    ),
+)
+M3_PROFILE_COUNTS = (193, 31, 3, 527, 1315)
+M3_HISTORY = (
+    '{"head":"ca6c8bdbcd81b2ae9a549080eede2983a3664194",'
+    '"objectFormat":"sha1",'
+    '"recordSHA256":"d68a1e933d4669e2d77ec10a0b09cf51d77274c90993b8c817842ff49e8de8e9",'
+    '"repository":"strmt7/FlitzFS",'
+    '"schema":"flitz-fs-v1-historical-source-anchor/1",'
+    '"tree":"153ef8b982e3862d94b867f5f50a820a6de4797a",'
+    '"v1PolicySHA256":"26df345b676e0b17c50cd884da3d0af3a475ed414d5e796410ab7a6d4d3b3e23"}\n'
+).encode("ascii")
+M3_HISTORY_SHA256 = "5f65abffe55f6da7840fa2b627340371ebe4aede398aaf45ce028ad7b97558f6"
+M3_HISTORY_PROOF_SHA256 = "d68a1e933d4669e2d77ec10a0b09cf51d77274c90993b8c817842ff49e8de8e9"
+
+
+def current_shadow_projection(current, coverage, shadow, result, snapshot, verifier_entry):
+    # This is called only after this invocation independently validates the
+    # original complete held relation. The already-held full native packet
+    # is the sole source of additional bytes; no new Git or supplier command.
+    need(result["repository"] == M3_PROFILE_REPO and result["objectFormat"] == "sha1")
+    need(
+        type(verifier_entry) is dict
+        and set(verifier_entry) == {"raw", "mark"}
+        and type(verifier_entry["raw"]) is bytes
+        and pin(verifier_entry["raw"]) == M3_PROFILE_FIXED[-1][1:3]
+    )
+    need(shadow.FS_REPO == M3_PROFILE_REPO and shadow.FS_VERIFIER == M3_PROFILE_PATH)
+    need(tuple(row[0] for row in M3_PROFILE_FIXED) == shadow.FS_FIXED_BODIES)
+    private = snapshot["private"]
+    census_raw = private["native-private-census.json"]["raw"]
+    commit_raw = private["commit.stdout"]["raw"]
+    listing = private["listing.stdout"]["raw"]
+    sizes = private["batch-check.stdout"]["raw"]
+    packet = private["batch.stdout"]["raw"]
+    request = private["objects.stdin"]["raw"]
+    census = current.json_record(census_raw, current.MAX_META)
+    need(
+        census["head"] == result["head"]
+        and census["tree"] == result["tree"]
+        and census["censusSHA256"] == result["censusSHA256"]
+        and census["format"] == "sha1"
+        and census["repository"] == M3_PROFILE_REPO
+    )
+    need(coverage.canonical(census) == census_raw)
+    rows = {r["path"]: r for r in census["rows"]}
+    need(len(rows) == len(census["rows"]) == census["trackedLeaves"])
+    want_by_oid = {}
+    total = 0
+    for path, extent, sha, oid in M3_PROFILE_FIXED:
+        known = rows.get(path)
+        need(
+            known is not None
+            and known["mode"] == "100644"
+            and known["native"] == oid
+            and known["bytes"] == extent
+            and known["sha256"] == sha
+            and type(extent) is int
+            and 0 < extent <= (256 * 1024 if path == "LICENSING.md" else MIB)
+            and extent <= 4 * MIB - total
+            and oid not in want_by_oid
+        )
+        total += extent
+        want_by_oid[oid] = (path, extent, sha)
+    need(sum(row["native"] in want_by_oid for row in census["rows"]) == len(M3_PROFILE_FIXED))
+    expected, nodes, payload = current.packet_plan("sha1", 40, result["tree"], listing, request, sizes, packet)
+    need(nodes == census["treeObjects"] and payload == census["uniqueBytes"])
+    # The first full validation rehashed every blob. This second bounded
+    # pass joins the exact framing/order through EOF and copies only four
+    # prereviewed body roles, never the entire packet or any arbitrary path.
+    reader, finish = current.packet_reader(expected, packet)
+    selected = {}
+    for oid, extent, _header in expected:
+        n, chunks = reader(oid)
+        need(n == extent)
+        if oid not in want_by_oid:
+            continue
+        path, wanted, sha = want_by_oid[oid]
+        need(n == wanted and path not in selected)
+        body = bytearray()
+        for chunk in chunks:
+            need(type(chunk) is bytes and 0 < len(chunk) <= min(1024**2, n - len(body)))
+            body.extend(chunk)
+        raw = bytes(body)
+        need(len(raw) == wanted and pin(raw) == (wanted, sha) and coverage.native("sha1", "blob", raw) == oid)
+        selected[path] = raw
+    finish()
+    need(
+        len(selected) == len(M3_PROFILE_FIXED)
+        and sum(len(raw) for raw in selected.values()) == total
+        and selected[M3_PROFILE_PATH] == verifier_entry["raw"]
+        and hashlib.sha256(M3_HISTORY).hexdigest() == M3_HISTORY_SHA256
+    )
+    relation_raw = coverage.canonical(result)
+    approval = shadow.FsShadowApproval(
+        M3_PROFILE_REPO,
+        "sha1",
+        result["head"],
+        result["tree"],
+        result["run"],
+        result["attempt"],
+        hashlib.sha256(relation_raw).hexdigest(),
+        result["censusSHA256"],
+        hashlib.sha256(census_raw).hexdigest(),
+        result["receiptSHA256"],
+        M3_HISTORY_SHA256,
+        M3_HISTORY_PROOF_SHA256,
+        M3_PROFILE_FIXED,
+        M3_PROFILE_COUNTS,
+    )
+    projected = shadow.project_fs_v1_shadow(
+        approval,
+        relation_raw,
+        census_raw,
+        commit_raw,
+        M3_HISTORY,
+        tuple((path, selected[path]) for path, *_ in M3_PROFILE_FIXED),
+    )
+    need(
+        projected["schema"] == "flitz-fs-native-v1-shadow-projection/1"
+        and projected["head"] == result["head"]
+        and projected["tree"] == result["tree"]
+        and projected["run"] == result["run"]
+        and projected["attempt"] == 1
+        and projected["actualManifest"] == "V2_MANIFEST_ABSENT"
+        and projected["actualV2Authority"] == "HOLD"
+        and projected["syntheticGeneration"] == 2
+        and projected["syntheticLastDiff"] == 3
+        and projected["coverage"] == projected["rights"] == "UNASSESSED"
+        and all(
+            projected[k] is False
+            for k in (
+                "scannerExecution",
+                "invocationAuthorized",
+                "uploadAuthorized",
+                "newSkipAuthorized",
+                "historicalRearm",
+            )
+        )
+    )
+    return projected | {
+        "selectedBodyRoles": len(selected),
+        "selectedBodyBytes": total,
+        "packetReused": True,
+        "extraVerifierSameHeld": True,
+    }
+
+
 def perform(mode, custody):
     global PHASE
     PHASE = "stock-before"
     deadline = custody.deadline
     boundary(mode)
+    shadow_only = mode == "shadow-only"
+    module_names = MODULE_NAMES + (M3_PROFILE_MODULE,) if shadow_only else MODULE_NAMES
+    if shadow_only:
+        # Stock stdlib import before archive-only path and audit registration.
+        import dataclasses
+
+        need(type(dataclasses) is types.ModuleType and sys.modules.get("dataclasses") is dataclasses)
     # Fixed date operation warms the stock-only lazy date parser before the
     # closed archive path is selected. Nothing is imported from a checkout.
     need(datetime.datetime.strptime("20261129", "%Y%m%d").strftime("%Y%m%d") == "20261129")
     hooks = identity_roster()
     cached = stock_cache()
     modules_before = dict(sys.modules)
-    need(not MODULES & set(modules_before))
+    need(not set(module_names) & set(modules_before))
     stock = stock_snapshot(mode, deadline)
     fd_roster(custody.owned)
     source = None
-    if mode == "current-only":
+    verifier_entry = None
+    if mode != "stock-only":
         PHASE = "source-admission"
         workspace, temporary, event, work, env, expected = current_paths()
         need(custody.directory(temporary) >= 3)
         source = held_sources(custody, workspace, expected)
         rows = tuple((name + ".py", source["tools/ci/" + name + ".py"]["raw"]) for name in MODULE_NAMES)
         archive_pin = ACTUAL_ARCHIVE_PIN
+        if shadow_only:
+            need(env["GITHUB_REPOSITORY"] == M3_PROFILE_REPO)
+            verifier_entry = custody.file(
+                workspace / M3_PROFILE_PATH, SOURCE_CAP, custody.owner, (0o644,), collect=True
+            )
+            need(pin(verifier_entry["raw"]) == M3_PROFILE_FIXED[-1][1:3])
+            rows += ((M3_PROFILE_MODULE + ".py", verifier_entry["raw"]),)
+            archive_pin = M3_PROFILE_ARCHIVE
     else:
         rows = SYNTHETIC_ROWS
         archive_pin = SYNTHETIC_ARCHIVE_PIN
     PHASE = "archive"
-    need(tuple(name for name, body in rows) == tuple(name + ".py" for name in MODULE_NAMES))
+    need(tuple(name for name, body in rows) == tuple(name + ".py" for name in module_names))
     need(all(type(body) is bytes and 0 < len(body) <= SOURCE_CAP for name, body in rows))
     raw = stock_zip(rows)
     archive_sha = validate_zip(raw, rows)
@@ -1190,9 +1407,9 @@ def perform(mode, custody):
     sys.audit("flitz.current_held.audit_probe", "fixed-current-held-registration", 1)
     need(AUDIT_PROBE_COUNT == 1 and not STICKY)
     PHASE = "import-preflight"
-    resolved, importer = selected_imports(archive_path, cached, modules_before, hooks)
-    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks)
-    coverage, producer, route, event_module, current, held = resolved
+    resolved, importer = selected_imports(archive_path, cached, modules_before, hooks, module_names)
+    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks, module_names)
+    coverage, producer, route, event_module, current, held = resolved[:6]
     if mode == "stock-only":
         PHASE = "synthetic"
         need(tuple(module.VALUE for module in resolved) == (7, 18, 13, 20, 58, 71))
@@ -1231,19 +1448,30 @@ def perform(mode, custody):
         )
         PHASE = "held-repeat"
         repeat_private(custody, work, workspace / ".git", snapshot)
-        result = result | {
-            "state": "CURRENT_HELD_OBSERVATION",
-            "physicalAuthority": "OBSERVED_SAME_JOB_HELD_BYTES",
-            "sourceAuthority": "OBSERVED_CURRENT_NATIVE_SOURCE_RELATION",
-        }
+        if shadow_only:
+            PHASE = "current-v1-shadow"
+            projected = current_shadow_projection(current, coverage, resolved[6], result, snapshot, verifier_entry)
+            result = projected | {
+                "nativePrivateLeaves": result["privateLeaves"],
+                "nativeSourceLeaves": result["sourceLeaves"],
+                "nativeDeclaredDistinctObjects": result["declaredDistinctObjects"],
+                "physicalAuthority": "OBSERVED_SAME_JOB_HELD_BYTES",
+                "sourceAuthority": "OBSERVED_CURRENT_NATIVE_SOURCE_RELATION",
+            }
+        else:
+            result = result | {
+                "state": "CURRENT_HELD_OBSERVATION",
+                "physicalAuthority": "OBSERVED_SAME_JOB_HELD_BYTES",
+                "sourceAuthority": "OBSERVED_CURRENT_NATIVE_SOURCE_RELATION",
+            }
     PHASE = "repeat"
-    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks)
+    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks, module_names)
     verify_sealed(fd, raw, archive_mark, archive_path, custody.owned)
     custody.repeat()
-    if mode == "current-only":
+    if mode != "stock-only":
         repeat_private(custody, work, workspace / ".git", snapshot)
     need(stock_snapshot(mode, deadline) == stock)
-    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks)
+    import_repeat(resolved, importer, archive_path, cached, modules_before, hooks, module_names)
     verify_sealed(fd, raw, archive_mark, archive_path, custody.owned)
     # No later archive import. Remove only the exact known cache entries,
     # and keep the held archive descriptor until final reverse retirement.
@@ -1262,7 +1490,7 @@ def perform(mode, custody):
         "archiveBytes": len(raw),
         "archiveSHA256": archive_sha,
         "seals": SEALS,
-        "staticImports": len(MODULE_NAMES),
+        "staticImports": len(module_names),
         "auditRegistration": AUDIT_PROBE_COUNT,
         "stockRepeat": True,
         "successor": "NO",
