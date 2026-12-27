@@ -17,7 +17,7 @@ jobs:
   ruff-format-common-mandatory-fixed2-r1:
     name: "Exact common mandatory tool intent fixed2 Ruff format and no-fix"
     if: >-
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'dbc2ae0b554f1879ab8079b3d5dfd2720a5fa2cf' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       github.repository == 'strmt7/FlitzFS' &&
@@ -38,7 +38,7 @@ jobs:
       - name: Format and check exact original common mandatory intent two-role source without invocation
         shell: bash
         env:
-          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_EXPECTED_BEFORE: 'dbc2ae0b554f1879ab8079b3d5dfd2720a5fa2cf'
           FLITZ_RUFF_TOKEN: ${{ github.token }}
           FLITZ_RUFF_EVENT_PATH_HELPER: |2
             """Closed one-push immutable commit-path relation for Flitz hosted actors.
