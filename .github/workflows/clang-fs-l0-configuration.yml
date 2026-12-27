@@ -2,8 +2,8 @@ name: Clang FS L0 configuration and selected analyzer
 
 # Manual or ordinary singleton push with explicit native route enrollment and selected pilot analyzer.
 # No product build/test/install, raw artifact upload or repository-wide clean claim.
-# Ordinary selected producer projection is a local typed receipt only, not automatic upload.
-# Only an explicitly completed owner manual pilot may upload its scoped typed SARIF.
+# Ordinary owner singleton push uploads only a completed scoped first-party SARIF under its stable category.
+# Only an explicitly completed owner manual pilot or ordinary owner singleton selected pilot may upload its scoped typed SARIF.
 # One exact owner-publication pulse adds shard zero without any automatic SARIF upload.
 on:
   push:
@@ -49,17 +49,19 @@ env:
 
 jobs:
   calibration:
-    name: Clang 23.1.8 FS L0 configuration and optional analyzer (Linux x64)
+    name: Clang 23.1.8 FS L0 configuration and automatic selected analyzer (Linux x64)
     if: >-
-      ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
+      ${{ github.event_name == 'push' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
           github.run_attempt == '1' &&
           github.event.repository.visibility == 'public' &&
           toJSON(github.event.repository.private) == 'false' &&
-          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
-          !(github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
-            github.actor == 'strmt7' && github.triggering_actor == 'strmt7') }}
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+    permissions:
+      contents: read
+      attestations: read
+      security-events: write
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps: &calibration_steps
@@ -200,7 +202,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (16743, "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4", "6c68bbf5222105433741ab2b6bf3aff2a3b33c87"),
-              "tools/ci/test_clang_public_push_gate.py": (93965, "cc68593b518423546f21b83bdd54fd7d42df7779cfeb792b9f0821d8f3d1f1a2", "fdde3618b3677d82ec1d8d44d8014dd732d0465b"),
+              "tools/ci/test_clang_public_push_gate.py": (97633, "01d034049b475e7b768ad7be36d30b906cdd03a3bd3b4c83dd5a229c6d2ea2e7", "eaedc1b706495d060a95e1d77f7803945853280c"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
               "tools/ci/test_clang_public_push_route.py": (174031, "a30dcdfb52c8aba6350d7252b3421cceaccc323b1e4137a74e78653f59de6cbd", "a1a1da5c8f869626d826c0434e5c1390529a47dd"),
               "tools/ci/clang_public_push_route_policy.json": (222635, "2b6cc04a37ce83f541f6acbcda6c7987fa6f771b332b37c287664c764092ae1e", "4d83ed0aecdbe60d38cf94478a11a3f70873ecf8"),
@@ -769,7 +771,7 @@ jobs:
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
-      - name: Produce scoped automatic first-party SARIF receipt without upload
+      - name: Produce exact scoped automatic first-party SARIF receipt
         id: automatic_scoped_sarif
         if: >-
           ${{ steps.route.outputs.selection == 'continue' &&
@@ -1007,14 +1009,49 @@ jobs:
               assert props["repositoryCoverage"] == "UNASSESSED"
               repeat()
               assert held(output, 1048576) == observed
+              phase = "OUTPUT"
+              # Exact current step command file: only the validated literal category is published.
+              command_file = Path(env["GITHUB_OUTPUT"])
+              assert command_file.is_absolute() and command_file.is_relative_to(temp)
+              assert command_file.resolve(strict=True) == command_file
+              before_mark = command_file.lstat()
+              assert stat.S_ISREG(before_mark.st_mode) and before_mark.st_uid == os.geteuid()
+              assert before_mark.st_nlink == 1 and not before_mark.st_mode & 0o022 and before_mark.st_size == 0
+              output_raw = ("category=" + category + "\n").encode("ascii")
+              assert len(output_raw) <= 128
+              with os.fdopen(os.open(command_file, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW), "wb") as stream:
+                  assert stamp(os.fstat(stream.fileno())) == stamp(before_mark)
+                  assert stream.write(output_raw) == len(output_raw)
+                  stream.flush()
+                  after_mark = os.fstat(stream.fileno())
+                  assert stamp(after_mark)[:5] == stamp(before_mark)[:5]
+                  assert after_mark.st_size == len(output_raw) and stamp(command_file.lstat()) == stamp(after_mark)
+              assert held(command_file, 128) == (output_raw, stamp(after_mark))
+              repeat()
+              assert held(output, 1048576) == observed
               print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PURE tests=26 roles=20 source_repeat=YES scanner=NO upload=NO")
               print(marker, end="")
-              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PRODUCER_ONLY_PASS selected=3 known_source_repeat=YES upload=NO repository_coverage=UNASSESSED")
+              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PRODUCER_READY selected=3 known_source_repeat=YES category_output=YES upload=NOT_ATTEMPTED_BY_PRODUCER repository_coverage=UNASSESSED")
           except (AssertionError, OSError, ValueError, TypeError, KeyError, UnicodeError, IndexError, RuntimeError) as error:
               print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_HOLD phase=" + phase + " class=" + type(error).__name__ +
                     " upload=NO repository_coverage=UNASSESSED", flush=True)
               raise SystemExit(78) from None
           PY
+      - name: Upload the sole completed automatic scoped first-party SARIF
+        if: >-
+          ${{ steps.route.outputs.selection == 'continue' &&
+              steps.dashboard_analysis.outcome == 'success' &&
+              steps.automatic_scoped_sarif.outcome == 'success' &&
+              github.event_name == 'push' && github.job == 'calibration' &&
+              github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7 MIT wrapper only
+        with:
+          sarif_file: ${{ runner.temp }}/flitz-clang-fs-l0-analysis-${{ github.run_id }}/automatic-selected-first-party.sarif
+          checkout_path: ${{ github.workspace }}
+          ref: ${{ github.ref }}
+          sha: ${{ github.sha }}
+          category: ${{ steps.automatic_scoped_sarif.outputs.category }}
+          wait-for-processing: true
       - name: Project only completed owner manual pilot first-party findings
         id: selected_sarif
         if: >-
@@ -1182,6 +1219,23 @@ jobs:
           sha: ${{ github.sha }}
           category: flitz-clang-fs-l0-pilot-first-party-v1
           wait-for-processing: true
+
+  manual-configuration:
+    name: Clang 23.1.8 FS L0 manual configuration and optional selected analyzer (Linux x64)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection != 'pilot' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+    permissions:
+      contents: read
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
 
   automatic-extended-receipts-portable:
     name: Clang one-shot extended portable receipt configuration (Linux x64; no analyzer or upload)
