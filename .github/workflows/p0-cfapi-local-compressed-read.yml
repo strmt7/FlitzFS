@@ -19,7 +19,7 @@ jobs:
   observe:
     name: Prove disposable local compressed CFAPI read and reclaim
     if: >-
-      github.event.before == 'eaf72fcf3adf60373acb2b8e560e5b467b2f556e' &&
+      github.event.before == 'a77719988872c08e41f7eefadc8361d783060aa6' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -781,7 +781,7 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq 'eaf72fcf3adf60373acb2b8e560e5b467b2f556e' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq 'a77719988872c08e41f7eefadc8361d783060aa6' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
@@ -822,7 +822,7 @@ jobs:
                 @('CFAPI_HEADER',(Join-Path $inc 'um\cfapi.h'),1048576L,0L,''),
                 @('WINDOWS_HEADER',(Join-Path $inc 'um\Windows.h'),2097152L,0L,''),
                 @('NTSTATUS_HEADER',(Join-Path $inc 'shared\ntstatus.h'),4194304L,0L,''),
-                @('SDDL_HEADER',(Join-Path $inc 'um\sddl.h'),1048576L,0L,''),
+                @('SDDL_HEADER',(Join-Path $inc 'shared\sddl.h'),1048576L,0L,''),
                 @('ACLAPI_HEADER',(Join-Path $inc 'um\aclapi.h'),1048576L,0L,''),
                 @('BCRYPT_HEADER',(Join-Path $inc 'shared\bcrypt.h'),1048576L,0L,''),
                 @('CLDAPI_LIB',(Join-Path $um 'CldApi.lib'),16777216L,0L,''),
