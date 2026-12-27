@@ -9077,6 +9077,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_license_provenance.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_native_coverage_hosted.py",
       "100644",
       "OTHER_SELECTED"
@@ -9490,6 +9495,11 @@
       "tools/ci/test_flitz_full_configured_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_license_provenance.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_flitz_native_coverage_hosted.py",
@@ -10308,10 +10318,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "3c7b782f012c317091550855e5c62154f0604fef4ad767dfad3b5ba2efdaff72",
-    "current_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
+    "before_shape_sha256": "812fa49486a8d5e2c40822c46b4bdbd35d188fd28731b91b98b0edd1ffaa69fd",
+    "current_shape_sha256": "21d1d4143820439e28a5f1af7ad8bca3bbce76c290e2ff2b378c42c46a16d176",
     "added": [
-      ".github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml"
+      "tools/ci/flitz_license_provenance.py",
+      "tools/ci/test_flitz_license_provenance.py"
     ],
     "removed": [],
     "mode_changes": []

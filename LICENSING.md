@@ -748,3 +748,12 @@ Only the newly authored, copyrightable original expression owned by Efstratios M
 ### Original fixed managed compiler loaded-stock and diagnostic-only relation
 
 Only the newly authored, copyrightable original expression owned by Efstratios Mitridis in `.github/workflows/p0-fixed-carrier-preparation-roslyn-diagnostics-c4e-b2a.yml`, including its original closed stock/diagnostic relation, literal transport and original synthetic control source, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent the project owner holds the applicable rights. Existing or derived expression, independently applicable grants, PowerShell, .NET, Roslyn, Windows, GitHub-hosted runner terms, stock binaries, data, technical interfaces and third-party notices remain unchanged. The fixed inert loaded-stock observations and any separately admitted diagnostic-only compiler check do not establish native build or target execution, runtime loader or effective-access authority, product security, driver/provider execution, combined-work title, commercial distribution, Store acceptance or publishing authority.
+
+## Common current-source license-provenance relation
+
+Under the existing Flitz Noncommercial Source License 1.0 referenced in this notice, Efstratios Mitridis makes available only the copyrightable original expression he owns in these exact development files:
+
+- `tools/ci/flitz_license_provenance.py`
+- `tools/ci/test_flitz_license_provenance.py`
+
+This designation excludes third-party works, source and binary inputs, prior independent grants, licensing texts and notices, upstream tools, datasets and assets. The relation checks exact current source evidence only and does not determine ownership, recipient terms, commercial eligibility, fees, runtime or distribution rights. Existing application and historical terms remain unchanged. No source archive, binary distribution, product activation, package signing or Store submission is authorized by this designation.
