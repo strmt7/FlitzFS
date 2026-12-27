@@ -6487,6 +6487,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_generation.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/cli.cpp",
       "100644",
       "MATERIAL"
@@ -6543,6 +6548,11 @@
     ],
     [
       "src/folded_checkpoint.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/framed_prefix_block_research.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -7547,6 +7557,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tests/clean_generation/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/commerce/CMakeLists.txt",
       "100644",
       "MATERIAL"
@@ -8232,6 +8247,11 @@
       "MATERIAL"
     ],
     [
+      "tests/test_clean_generation.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_compact_checkpoints.cpp",
       "100644",
       "MATERIAL"
@@ -8263,6 +8283,11 @@
     ],
     [
       "tests/test_fixed_file_carrier.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_framed_prefix_block_research.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10373,10 +10398,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "41f64d45ac62ee47f734186f468fd01baba9438e003ae03591c1d903b8b473a7",
-    "current_shape_sha256": "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4",
+    "before_shape_sha256": "b86160348a13c46b4ea029178d3985754f0e927b9f1dc87d6980affb93e594a4",
+    "current_shape_sha256": "fb80cba1a79a99df840b30b16d80e909250d254e14c7f61f4ac56dc7d577d6ad",
     "added": [
-      "LICENSES/AGPL-3.0.txt"
+      "src/clean_generation.hpp",
+      "src/framed_prefix_block_research.hpp",
+      "tests/clean_generation/CMakeLists.txt",
+      "tests/test_clean_generation.cpp",
+      "tests/test_framed_prefix_block_research.cpp"
     ],
     "removed": [],
     "mode_changes": []

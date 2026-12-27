@@ -101,6 +101,14 @@ CFAPI_P1_AUTHORITY = (
 )
 
 
+CLEAN_GENERATION_AUTHORITY = (
+    ("src/clean_generation.hpp", "header"),
+    ("src/framed_prefix_block_research.hpp", "header"),
+    ("tests/clean_generation/CMakeLists.txt", "cmake"),
+    ("tests/test_clean_generation.cpp", "potential-TU"),
+    ("tests/test_framed_prefix_block_research.cpp", "potential-TU"),
+)
+
 # Exact original root portable optional targets; this separate configuration is never the default.
 EXTENDED_OPTIONS = (
     "FLITZFS_BUILD_FIXED_CARRIER_RESEARCH",
@@ -408,6 +416,9 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
     p1 = tuple(tuple(row) for row in static["configuration"].get("cfapi_p1_additions", []))
     need(p1 in ((), CFAPI_P1_AUTHORITY)
          and bool(p1) == projection_root_observed(observation["bodies"]), "exact local projection root authority")
+    clean = tuple(tuple(row) for row in static["configuration"].get("clean_generation_additions", []))
+    need(clean in ((), CLEAN_GENERATION_AUTHORITY) and (not clean or p1 == CFAPI_P1_AUTHORITY),
+         "exact independent clean generation source authority")
     if receipt_root_observed(observation["bodies"]):
         doc = {**doc, "options": {**doc["options"], RECEIPT_OPTION: "OFF"}}
     if p1:
@@ -425,10 +436,11 @@ def extended_policy(doc):
                       (520, 490, 255, 235, 18, 166, 107, 158, 97),
                       (522, 492, 256, 236, 18, 166, 107, 158, 98),
                       (527, 496, 257, 239, 19, 166, 107, 158, 99),
-                      (530, 499, 259, 240, 19, 166, 107, 158, 101)), "extended base geometry")
+                      (530, 499, 259, 240, 19, 166, 107, 158, 101),
+                      (535, 503, 261, 242, 20, 166, 107, 158, 103)), "extended base geometry")
     options = dict(doc["options"])
-    need((geometry[0] == 530 and options.get(PROJECTION_OPTION) == "OFF") or
-         (geometry[0] != 530 and PROJECTION_OPTION not in options), "extended local projection remains OFF")
+    need((geometry[0] in (530, 535) and options.get(PROJECTION_OPTION) == "OFF") or
+         (geometry[0] not in (530, 535) and PROJECTION_OPTION not in options), "extended local projection remains OFF")
     need(all(options.get(key) == "OFF" for key in EXTENDED_OPTIONS)
          and all(options.get(key) == "OFF" for key in ("FLITZFS_WITH_ZSTD", "FLITZFS_REQUIRE_ZSTD",
                                                       "FLITZFS_WITH_LZ4", "FLITZFS_REQUIRE_LZ4",
@@ -461,14 +473,16 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
     h10c4e_a1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_a1_additions", []))
     h10c4e_b1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_b1_additions", []))
     cfapi_p1 = tuple(tuple(row) for row in static["configuration"].get("cfapi_p1_additions", []))
+    clean = tuple(tuple(row) for row in static["configuration"].get("clean_generation_additions", []))
     need(h10c4d in ((), H10_STAGE_C4D_AUTHORITY) and h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_a1 or h10c4d == H10_STAGE_C4D_AUTHORITY)
          and (not h10c4e_b1 or h10c4e_a1 == H10_STAGE_C4E_A1_AUTHORITY)
          and cfapi_p1 in ((), CFAPI_P1_AUTHORITY)
-         and (not cfapi_p1 or h10c4e_b1 == H10_STAGE_C4E_B1_AUTHORITY), "extended C19/C20/C21/P1 authority")
+         and (not cfapi_p1 or h10c4e_b1 == H10_STAGE_C4E_B1_AUTHORITY)
+         and clean in ((), CLEAN_GENERATION_AUTHORITY) and (not clean or cfapi_p1 == CFAPI_P1_AUTHORITY), "extended C19/C20/C21/P1/clean authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
+    need(doc["counts"]["material"] == (535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
          "extended authority geometry")
     return extended_policy(doc)
 
@@ -482,13 +496,14 @@ def receipt_extended_policy(doc):
     need(geometry in ((520, 490, 255, 235, 18, 166, 107, 158, 97),
                       (522, 492, 256, 236, 18, 166, 107, 158, 98),
                       (527, 496, 257, 239, 19, 166, 107, 158, 99),
-                      (530, 499, 259, 240, 19, 166, 107, 158, 101)), "receipt base geometry")
+                      (530, 499, 259, 240, 19, 166, 107, 158, 101),
+                      (535, 503, 261, 242, 20, 166, 107, 158, 103)), "receipt base geometry")
     roots = [row for row in doc["material"] if row[0] == "CMakeLists.txt"]
     projection = roots == [["CMakeLists.txt", *PROJECTION_ROOT_PIN]]
     need((projection or roots == [["CMakeLists.txt", *RECEIPT_ROOT_PIN]])
          and doc["options"].get(RECEIPT_OPTION) == "OFF"
-         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] == 530)
-              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] != 530)),
+         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535))
+              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] not in (530, 535))),
          "receipt exact root option authority")
     extended = extended_policy(doc)
     options = dict(extended["options"])
@@ -521,13 +536,15 @@ def derive_receipt_extended_current_policy(reference_raw, static_raw, observatio
     h10c4e_a1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_a1_additions", []))
     h10c4e_b1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_b1_additions", []))
     cfapi_p1 = tuple(tuple(row) for row in static["configuration"].get("cfapi_p1_additions", []))
+    clean = tuple(tuple(row) for row in static["configuration"].get("clean_generation_additions", []))
     need(h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_b1 or h10c4e_a1 == H10_STAGE_C4E_A1_AUTHORITY)
          and cfapi_p1 in ((), CFAPI_P1_AUTHORITY)
-         and (not cfapi_p1 or h10c4e_b1 == H10_STAGE_C4E_B1_AUTHORITY), "receipt exact C20/C21/P1 authority")
+         and (not cfapi_p1 or h10c4e_b1 == H10_STAGE_C4E_B1_AUTHORITY)
+         and clean in ((), CLEAN_GENERATION_AUTHORITY) and (not clean or cfapi_p1 == CFAPI_P1_AUTHORITY), "receipt exact C20/C21/P1/clean authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
+    need(doc["counts"]["material"] == (535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
     need(receipt_root_observed(observation["bodies"]), "receipt exact current root body")
     return receipt_extended_policy(doc)
 
@@ -573,16 +590,17 @@ def _verify_current_profile(capture, reference_raw, static_raw, observation, mat
     h10c4e_a1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_a1_additions", []))
     h10c4e_b1 = tuple(tuple(row) for row in static["configuration"].get("h10_stage_c4e_b1_additions", []))
     cfapi_p1 = tuple(tuple(row) for row in static["configuration"].get("cfapi_p1_additions", []))
+    clean = tuple(tuple(row) for row in static["configuration"].get("clean_generation_additions", []))
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
                               aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c,
-                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, extended=extended, receipts=receipts)
+                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, clean, extended=extended, receipts=receipts)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
                        h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
                        h10c4b_authority=(), h10c4c_authority=(), h10c4d_authority=(), h10c4e_a1_authority=(),
-                       h10c4e_b1_authority=(), cfapi_p1_authority=(),
+                       h10c4e_b1_authority=(), cfapi_p1_authority=(), clean_authority=(),
                        *, extended=False, receipts=False):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
@@ -728,7 +746,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     need(cfapi_p1_authority in ((), CFAPI_P1_AUTHORITY)
          and (not cfapi_p1_authority or h10c4e_b1_authority == H10_STAGE_C4E_B1_AUTHORITY),
          "exact CFAPI P1 material authority")
-    expected_not_configured = (101 if cfapi_p1_authority else 99 if h10c4e_b1_authority else 98 if h10c4e_a1_authority else 97 if h10c4d_authority else 95 if h10c4b_authority
+    need(clean_authority in ((), CLEAN_GENERATION_AUTHORITY)
+         and (not clean_authority or cfapi_p1_authority == CFAPI_P1_AUTHORITY),
+         "exact independent clean generation material authority")
+    expected_not_configured = (103 if clean_authority else 101 if cfapi_p1_authority else 99 if h10c4e_b1_authority else 98 if h10c4e_a1_authority else 97 if h10c4d_authority else 95 if h10c4b_authority
                                else 93 if h10b2_authority
                                else 92 if h10b_authority else 91 if h10_authority
                                else 90 if aead_authority
@@ -741,7 +762,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        if cfapi_p1_authority:
+        if clean_authority:
+            expected_geometry = (535, 503, 261, 242, 502, 20, 18)
+        elif cfapi_p1_authority:
             expected_geometry = (530, 499, 259, 240, 498, 19, 17)
         elif h10c4e_b1_authority:
             expected_geometry = (527, 496, 257, 239, 495, 19, 17)
@@ -834,6 +857,10 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         if cfapi_p1_authority:
             need(all(path in enrolled and path not in configured and conventional.get(path) == kind
                      for path, kind in cfapi_p1_authority), "CFAPI P1 material-only geometry")
+        if clean_authority:
+            need(all(path in enrolled and path not in configured
+                     and (path in cmake if kind == "cmake" else conventional.get(path) == kind)
+                     for path, kind in clean_authority), "independent clean generation material-only geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
@@ -882,6 +909,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     if not cfapi_p1_authority:
         need(not any(path in source_material for path, _ in CFAPI_P1_AUTHORITY),
              "CFAPI P1 material without exact authority")
+    if not clean_authority:
+        need(not any(path in source_material for path, _ in CLEAN_GENERATION_AUTHORITY),
+             "independent clean material without exact authority")
     actual_material_bytes = verify_material(source_material, doc["material"])
     need(actual_material_bytes == doc["counts"]["materialBytes"]
          and len(source_material) == doc["counts"]["material"], "source closure")
@@ -899,12 +929,12 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
              h10c4d_authority == H10_STAGE_C4D_AUTHORITY, "receipt current C19/C20/C21 authority")
         doc = receipt_extended_policy(doc)
         configured_rows, configured_targets, configured_tu, expected_not_configured = (
-            172, 113, 164, 95 if cfapi_p1_authority else 93 if h10c4e_b1_authority else 92 if h10c4e_a1_authority else 91)
+            172, 113, 164, 97 if clean_authority else 95 if cfapi_p1_authority else 93 if h10c4e_b1_authority else 92 if h10c4e_a1_authority else 91)
     elif extended:
         need(h10c4c_authority == H10_STAGE_C4C_AUTHORITY, "extended preceding C18 authority")
         doc = extended_policy(doc)
         configured_rows, configured_targets, configured_tu, expected_not_configured = (
-            170, 111, 162, 97 if cfapi_p1_authority else 95 if h10c4e_b1_authority else 94 if h10c4e_a1_authority else 93 if h10c4d_authority else 91)
+            170, 111, 162, 99 if clean_authority else 97 if cfapi_p1_authority else 95 if h10c4e_b1_authority else 94 if h10c4e_a1_authority else 93 if h10c4d_authority else 91)
     need(type(capture) is dict and capture.get("state") ==
          "SELECTED_FS_CONFIGURATION_SOURCE_CUSTODY_ONLY"
          and capture.get("repository_coverage") == "UNASSESSED", "capture state")

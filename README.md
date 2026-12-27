@@ -147,3 +147,34 @@ private hosted smoke result is engineering evidence only; normal-user Windows 11
 Smart App Control, actual packaging, source rights, entitlement and Store
 certification remain unqualified. Existing formats and prior rights are
 unchanged.
+
+
+## Isolated original-generation backing research
+
+The separately configured [clean-generation research project](tests/clean_generation/CMakeLists.txt)
+builds only two newly authored CPU test executables and their original headers.
+It does not configure or link the historical FlitzFS core or any optional
+compression supplier. It does not activate a production format or mount provider.
+
+To build and test in a disposable build directory with a qualified C++20 toolchain:
+
+```sh
+cmake -S tests/clean_generation -B build-clean-generation
+cmake --build build-clean-generation --config Release
+ctest --test-dir build-clean-generation -C Release --output-on-failure
+```
+
+The independent portable generation experiment stores up to 16 MiB in bounded
+64 KiB records. It uses a strict complete-price generic frame or exact raw
+fallback, an externally expected SHA-256 manifest and generation tuple, and
+private cold-verified reads including cross-record ranges and non-aligned EOF.
+The original native-shaped framed-prefix research test remains separate.
+
+Direct strict C++20 and ASan/UBSan tests passed for the exact generation fixture
+(12 hash known-answer controls, five complete generation vectors, 66 refusals,
+483,382 compared bytes, maximum 256 records). The fixed synthetic 135,173-byte
+initial generation used 416 manifest and 65,829 payload bytes; its edited
+successor used 416 and 66,073 bytes. These are complete synthetic wire sizes,
+not general compression ratios or physical-storage, native-provider, restart,
+power-loss, Microsoft Store or commercial-rights qualification. The existing
+legacy recovery and data formats remain unchanged. See [licensing scope](LICENSING.md).

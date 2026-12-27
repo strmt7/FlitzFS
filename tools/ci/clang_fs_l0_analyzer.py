@@ -18,21 +18,21 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37007,"94c4f22968f501d2c9521f972e7bca876f72e10a2bf4dc3bbeb5510bbdc2a32e"),
-    "clang_known_calibration.py":(41810,"499530776071d8539697add5eb21d804ad6d1f5ac8e5a3ae0daa0c5f3a7db9db"),
+    "clang_fs_l0_configure.py":(37187,"39475001866f7efe4edae8cb5be45d3c5073a5200c770ab8388876c371609769"),
+    "clang_known_calibration.py":(41810,"126c284ef2c9701622058437bee6cddbaeaa461e698401b0f6ae772e6c71ae45"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(60755,"3ff877ccf71ade9dda6af1cc5d6d882d4dce329f3de95a711df1a4edfe3ec098"),
-    "clang_fs_l0_material.py":(42241,"60be72ff98d5d0a41ecffc0a295054f23fa8ea6b5bbbb5598d1d91d394a6b782"),
-    "clang_fs_l0_material_current.py":(15788,"1a6727a5852416575bbc4eac1e195ce2e084dc55627ba1dff92180d2d1c515c4"),
-    "clang_fs_l0_material_enrollment.json":(80267,"aabf5f1cb7c45d4e957a6927517893bdd94d12c35e12f82ee63481a354c7967d"),
+    "clang_fs_l0_profile.py":(62970,"9238bdfeb87d2da4dfc14548f50dd268ab293b1547aaf8825024521b46869005"),
+    "clang_fs_l0_material.py":(43666,"799733a45a95e5b019376d911b93489dec588ab383901f7f6b13e02b1880eacf"),
+    "clang_fs_l0_material_current.py":(15977,"abaa3ff591c3f007439f102e6cf18a535b2bbfa9054b1f8f570919ee229be404"),
+    "clang_fs_l0_material_enrollment.json":(81246,"bbb87dc9fe8a2a01f1bb2fa483c0e729dae876d5dbc179afe6445fabd701500b"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(15963,"3f4b6591ad0812c0b924c81658b6ea1df357bfdfb2c68e55b239ee1551f1f90f"),
     "clang_public_push_route.py":(17472,"1ca8c60f6ce4b4b1eb2c415af7f53e2684a7a4d07d39fc33910cf04385452245"),
-    "clang_public_push_route_policy.json":(217237,"429479af23a1ec47f6f040dbdbcecfba7d927674b506460ffb4c3fa279692818"),
+    "clang_public_push_route_policy.json":(217878,"1793cd822348691ec7a6f5790e8a3b764cbe246fbc715a8b9c3700d4187ee106"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(23303,"43a944cc0adbf7eac64118b7399da3e5e86a656892414ce185dfa2b3d786de5b"),
     "flitz_selected_sarif.py":(21302,"990c5ee0c301d2528438f9c5f325c12b288a9ddca1382e7fdfef8831fae0bf3a"),
@@ -918,7 +918,7 @@ def main():
         need(composition["state"]=="FS_RECEIPT_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
              and (composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
                   composition["not_configured_tu"],composition["headers_dependency_coverage_unassessed"])
-                 in ((172,113,164,93,239),(172,113,164,95,240)))
+                 in ((172,113,164,93,239),(172,113,164,95,240),(172,113,164,97,242)))
     elif extended_dashboard:
         need(composition["state"]=="FS_EXTENDED_SELECTED_CONFIGURATION_COMPOSITION_ONLY"
              and (composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],

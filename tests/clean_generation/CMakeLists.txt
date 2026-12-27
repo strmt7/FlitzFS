@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.22)
+project(FlitzFSCleanGenerationResearch LANGUAGES CXX)
+
+# Standalone opt-in research project. No legacy FlitzFS project is configured,
+# no supplier acquisition is requested, and neither executable links flitzfs_core.
+enable_testing()
+set(FLITZFS_CLEAN_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../..")
+
+add_executable(flitzfs_framed_prefix_block_research_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_framed_prefix_block_research.cpp")
+add_executable(flitzfs_clean_generation_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_generation.cpp")
+
+foreach(target IN ITEMS flitzfs_framed_prefix_block_research_tests flitzfs_clean_generation_tests)
+  target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_compile_features("${target}" PRIVATE cxx_std_20)
+  set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options("${target}" PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options("${target}" PRIVATE -Wall -Wextra -Wpedantic -Werror
+      -Wconversion -Wsign-conversion -Wshadow)
+  else()
+    message(FATAL_ERROR "Clean generation research compiler is not qualified")
+  endif()
+endforeach()
+
+add_test(NAME bounded_framed_prefix_block_research COMMAND flitzfs_framed_prefix_block_research_tests)
+add_test(NAME bounded_clean_generation_research COMMAND flitzfs_clean_generation_tests)
+set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generation_research PROPERTIES
+  TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)

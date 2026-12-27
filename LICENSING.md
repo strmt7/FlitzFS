@@ -807,3 +807,8 @@ eligibility, signing, Store approval, submission or release.
 
 For FlitzFS the exact former root LICENSE is byte-identical to the complete
 license at `LICENSES/AGPL-3.0.txt`.
+
+
+### Isolated original generation and framed-prefix research source
+
+Only newly authored copyrightable original expression owned by Efstratios Mitridis in the exact development files `src/framed_prefix_block_research.hpp`, `tests/test_framed_prefix_block_research.cpp`, `src/clean_generation.hpp`, `tests/test_clean_generation.cpp`, `tests/clean_generation/CMakeLists.txt`, and the separately new "Isolated original-generation backing research" README section, is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The independently authored generic frame, generation manifest, SHA-256 implementation and tests do not incorporate a historical production codec or link the legacy FlitzFS core. No claim is made to ownership of standard SHA-256 mathematical facts or independently applicable standard-library, compiler, operating-system, supplier, dataset or other rights. The prior native-shaped research encoding is not activated as an existing data-format feature or default. The existing native recovery, legacy formats, source, prior grants and separately applicable third-party notices remain unchanged. These isolated portable source fixtures do not establish commercial distribution entitlement, native storage durability, a driver/mount, signing, Store approval, submission or release authority.

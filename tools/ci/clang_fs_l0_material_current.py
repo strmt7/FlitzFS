@@ -132,6 +132,7 @@ def selected_bodies(material_gate, static_raw, root):
     h10c4e_a1 = static["configuration"].get("h10_stage_c4e_a1_additions", [])
     h10c4e_b1 = static["configuration"].get("h10_stage_c4e_b1_additions", [])
     cfapi_p1 = static["configuration"].get("cfapi_p1_additions", [])
+    clean_generation = static["configuration"].get("clean_generation_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -146,7 +147,8 @@ def selected_bodies(material_gate, static_raw, root):
          and h10c4e_a1 in ([], material_gate.H10_STAGE_C4E_A1_ADDITIONS)
          and h10c4e_b1 in ([], material_gate.H10_STAGE_C4E_B1_ADDITIONS)
          and cfapi_p1 in ([], material_gate.CFAPI_P1_ADDITIONS)
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1)
+         and clean_generation in ([], material_gate.CLEAN_GENERATION_ADDITIONS)
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation)
          and len(out) == len(static["material"]))
     return out
 
