@@ -19,7 +19,7 @@ jobs:
   observe:
     name: Prove disposable local compressed CFAPI read and reclaim
     if: >-
-      github.event.before == 'd88ec6458a4fe28c717a9c823131f63e61b6c072' &&
+      github.event.before == 'a485ae799c5561b59c28853c4b085d92063e59f9' &&
       toJSON(github.event.created) == 'false' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -401,7 +401,7 @@ jobs:
             }
 
             enum class FetchReason : unsigned {
-                pending=0,accepted,identity,range,concurrent,cap,deadline,bad,phase,process_missing,process_extent,process_pid,backing,
+                pending=0,accepted,identity,range,active_cap,cap,deadline,bad,phase,process_missing,process_extent,process_pid,backing,
                 post_read_bad,post_read_deadline,transfer,post_transfer_bad,post_transfer_deadline,exception
             };
             struct FetchDiagnostic {
@@ -416,7 +416,7 @@ jobs:
                     case FetchReason::accepted:return "ACCEPTED";
                     case FetchReason::identity:return "IDENTITY";
                     case FetchReason::range:return "RANGE";
-                    case FetchReason::concurrent:return "CONCURRENT";
+                    case FetchReason::active_cap:return "ACTIVE_CAP";
                     case FetchReason::cap:return "CAP";
                     case FetchReason::deadline:return "DEADLINE";
                     case FetchReason::bad:return "PRIOR_BAD";
@@ -445,6 +445,7 @@ jobs:
                 std::array<FetchDiagnostic,8> fetch_diagnostics{};
                 std::array<unsigned char,32> root_identity{},file_identity{};
                 HANDLE backing=INVALID_HANDLE_VALUE;
+                std::array<HANDLE,8> callback_backings{};
                 Mark backing_mark{};Digest backing_hash{};
                 bool registered=false,connected=false,unregistered=false;
                 CF_CONNECTION_KEY key{};
@@ -455,12 +456,15 @@ jobs:
                 DWORD got=0;if(!ReadFile(h,p,n,&got,nullptr)||got!=n)return false;
                 unsigned char extra=0;got=1;return ReadFile(h,&extra,1,&got,nullptr)&&got==0;
             }
-            bool read_packed(State& q,Packed& p,Body& b) {
-                if(!stable(q.backing_mark,ordinary(q.backing,false,encoded)))return false;
-                if(!SetFilePointerEx(q.backing,li(0),nullptr,FILE_BEGIN)||
-                    !exact_read(q.backing,p.data(),encoded))return false;
+            bool read_packed_on(const State& q,HANDLE held,Packed& p,Body& b) {
+                if(held==INVALID_HANDLE_VALUE||held==nullptr||!stable(q.backing_mark,ordinary(held,false,encoded)))return false;
+                if(!SetFilePointerEx(held,li(0),nullptr,FILE_BEGIN)||
+                    !exact_read(held,p.data(),encoded))return false;
                 return p==pack()&&decode(p,b)&&expected(b)&&
-                    stable(q.backing_mark,ordinary(q.backing,false,encoded));
+                    stable(q.backing_mark,ordinary(held,false,encoded));
+            }
+            bool read_packed(State& q,Packed& p,Body& b) {
+                return read_packed_on(q,q.backing,p,b);
             }
             bool request_identity(const State& q,const CF_CALLBACK_INFO* i) {
                 return i&&i->StructSize>=sizeof(CF_CALLBACK_INFO)&&i->CallbackContext==&q&&
@@ -503,10 +507,10 @@ jobs:
                 const bool bounded=requested(p,r);
                 FetchReason cause=FetchReason::pending;
                 try {
-                    // Exact old admission ordering and single active reader; classify first refusal only.
+                    // Preserve the exact old admission ordering, with at most eight separate backing readers.
+                    // Each atomic ordinal owns one fixed holder for its sole read; no shared offset or lock through CfExecute.
                     // No callback logs until the owner observes atomics. Do not retain native callback pointers.
                     // Cancel stays sticky; a race at the last check/transfer is not a no-transfer guarantee.
-          FLITZ_CF_SOURCE_B: |2
                     const auto phase=q.phase.load();
                     if(diagnostic){
                         diagnostic->phase.store(phase);diagnostic->active.store(std::min(active,8u));
@@ -516,7 +520,7 @@ jobs:
                     }
                     if(!owns)cause=FetchReason::identity;
                     else if(!bounded)cause=FetchReason::range;
-                    else if(active!=0)cause=FetchReason::concurrent;
+                    else if(active>=8)cause=FetchReason::active_cap;
                     else if(count>=8)cause=FetchReason::cap;
                     else if(!q.time())cause=FetchReason::deadline;
                     else if(q.bad.load())cause=FetchReason::bad;
@@ -526,7 +530,8 @@ jobs:
                     else if(i->ProcessInfo->ProcessId!=q.pid)cause=FetchReason::process_pid;
                     else {
                         Packed z{};Body body{};
-                        if(!read_packed(q,z,body))cause=FetchReason::backing;
+                        if(!read_packed_on(q,q.callback_backings[count],z,body))cause=FetchReason::backing;
+          FLITZ_CF_SOURCE_B: |2
                         else if(q.bad.load())cause=FetchReason::post_read_bad;
                         else if(!q.time())cause=FetchReason::post_read_deadline;
                         else {
@@ -711,12 +716,31 @@ jobs:
                 win(WriteFile(writer,p.data(),encoded,&wrote,nullptr),"BACKING_WRITE");need(wrote==encoded,"BACKING_WRITE_EXTENT");
                 win(FlushFileBuffers(writer),"BACKING_FLUSH");auto written=ordinary(writer,false,encoded);
                 need(same(original.key,written.key),"BACKING_ID");close(writer);
-                q.backing=opened(backing,GENERIC_READ|READ_CONTROL,0,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                q.backing=opened(backing,GENERIC_READ|READ_CONTROL,FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
                 own_acl(q.backing,t,false);q.backing_mark=ordinary(q.backing,false,encoded);
                 need(same(q.backing_mark.key,written.key)&&!same(written.key,view.key)&&!same(written.key,store.key)&&
                     written.key.VolumeSerialNumber==outer.key.VolumeSerialNumber,"BACKING_REOPEN");
                 Packed cold{};need(read_packed(q,cold,scratch)&&sha(cold.data(),encoded)==q.backing_hash,"BACKING_COLD");
                 const auto backing_allocation=standard(q.backing).AllocationSize.QuadPart;
+                // Each CreateFile creates a separate file object/seek position, never DuplicateHandle.
+                // Read sharing admits only reads, not data-write/delete; it is not a same-SID/privileged security guarantee.
+                for(unsigned slot=0;slot<q.callback_backings.size();++slot){
+                    auto& held=q.callback_backings[slot];
+                    held=opened(backing,GENERIC_READ|READ_CONTROL,FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                    need(held!=q.backing,"BACKING_SLOT_ALIAS");
+                    for(unsigned earlier=0;earlier<slot;++earlier)need(held!=q.callback_backings[earlier],"BACKING_SLOT_ALIAS");
+                    own_acl(held,t,false);need(stable(q.backing_mark,ordinary(held,false,encoded)),"BACKING_SLOT_MARK");
+                    Packed slot_cold{};need(read_packed_on(q,held,slot_cold,scratch)&&sha(slot_cold.data(),encoded)==q.backing_hash,"BACKING_SLOT_COLD");
+                    own_acl(held,t,false);need(stable(q.backing_mark,ordinary(held,false,encoded)),"BACKING_SLOT_REPEAT");tick(q);
+                }
+                // Same physical file but independent native positions. Reset only the main holder.
+                win(SetFilePointerEx(q.backing,li(0),nullptr,FILE_BEGIN),"BACKING_MAIN_REWIND");
+                for(auto held:q.callback_backings){
+                    LARGE_INTEGER pos{};win(SetFilePointerEx(held,li(0),&pos,FILE_CURRENT),"BACKING_SLOT_POSITION");
+                    need(pos.QuadPart==encoded,"BACKING_SLOT_INDEPENDENT_POSITION");
+                }
+                std::printf("CFAPI_BACKING_SLOTS_READY holders=8 same_file_id=1 separate_positions=1 cold_hash_each=1 read_share_only=1 encoded=%lu logical=%lu backing_allocation=%lld\n",
+                    static_cast<unsigned long>(encoded),static_cast<unsigned long>(logical),backing_allocation);
                 const NTSTATUS rng=BCryptGenRandom(nullptr,q.root_identity.data(),static_cast<ULONG>(q.root_identity.size()),BCRYPT_USE_SYSTEM_PREFERRED_RNG);
                 if(rng!=0)stop("ROOT_NONCE",static_cast<DWORD>(rng));
                 q.file_identity=digest;
@@ -802,13 +826,24 @@ jobs:
                 auto final=snapshot(file,q,t);need(same_observed(initial,final)&&final.disk==logical,"FINAL_HYDRATED");
                 root_registration(view,q,t);members(view.name,file_name);members(store.name,L"packed.rle");
                 need(read_packed(q,cold,scratch)&&sha(cold.data(),encoded)==q.backing_hash,"FINAL_BACKING");
+                need(!q.connected&&q.active.load()==0,"BACKING_SLOT_RETIRE_GATE");
+                for(auto held:q.callback_backings){
+                    own_acl(held,t,false);need(stable(q.backing_mark,ordinary(held,false,encoded)),"BACKING_SLOT_FINAL_MARK");
+                    Packed slot_cold{};need(read_packed_on(q,held,slot_cold,scratch)&&sha(slot_cold.data(),encoded)==q.backing_hash,"BACKING_SLOT_FINAL_COLD");
+                    own_acl(held,t,false);need(stable(q.backing_mark,ordinary(held,false,encoded)),"BACKING_SLOT_FINAL_REPEAT");tick(q);
+                }
+                for(auto holder=q.callback_backings.rbegin();holder!=q.callback_backings.rend();++holder)close(*holder);
+                tick(q);
+                std::puts("CFAPI_BACKING_SLOTS_CLOSED holders=8 cold_repeat_each=1 known_close_each=1 after_disconnect=1 active=0");
                 repeat_owned_dir(outer,t);repeat_owned_dir(store,t);root_registration(view,q,t);
                 for(const auto& a:chain)repeat_dir(a);
                 tick(q);cf(CfUnregisterSyncRoot(view.name.c_str()),"UNREGISTER");q.unregistered=true;
                 // Unregister can skip files. Verify this exact fully hydrated own file survived as ordinary.
-                HANDLE survivor=opened(file,GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                HANDLE survivor=opened(file,GENERIC_READ|READ_CONTROL,FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+                own_acl(survivor,t,false,true);
                 need(same(ordinary(survivor,false,logical).key,initial.key),"SURVIVOR_ID");
                 Body latest{};need(exact_read(survivor,latest.data(),logical)&&expected(latest)&&sha(latest.data(),logical)==digest,"SURVIVOR_BYTES");
+                own_acl(survivor,t,false,true);need(same(ordinary(survivor,false,logical).key,initial.key),"SURVIVOR_ID_REPEAT");
                 close(survivor);repeat_dir(view);members(view.name,file_name);
                 close(q.backing);close(view.h);close(store.h);close(outer.h);
                 for(auto i=chain.rbegin();i!=chain.rend();++i)close(i->h);
@@ -980,17 +1015,17 @@ jobs:
                   $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
                   $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
                   $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
-                  $env:PUSH_BEFORE -ceq 'd88ec6458a4fe28c717a9c823131f63e61b6c072' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
+                  $env:PUSH_BEFORE -ceq 'a485ae799c5561b59c28853c4b085d92063e59f9' -and $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
                   $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-local-compressed-read.yml@refs/heads/main') 'EVENT_GATE'
               Require ($env:ImageOS -ceq 'win25-vs2026' -and $env:ImageVersion -ceq '20261213.340.1' -and
                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq [Runtime.InteropServices.Architecture]::X64 -and
                   [Environment]::OSVersion.Version.Build -eq 26100) 'IMAGE_GATE'
               $script:phase='LITERAL'
-              $source=(Literal 'FLITZ_CF_SOURCE_A' 25140 '9e14bacfe6b981e3154a46a96fbe2eb74921ab37eb21f47fba950e265a275d72' 25600 '4d0bb6a99eb60851de3e158c3399bc7c82f51a86702b0c12c8af0030d5996147')+
-                      (Literal 'FLITZ_CF_SOURCE_B' 25039 '8098cc81c37575e2e950b1e1fecb320516ba6a0f0ac3ecedfa7644a2ea1c93dd' 25369 '1323a40caeaeff548226dca2d5b288184cd8c9c25b333b34c4dd9f35607ff7c3')
+              $source=(Literal 'FLITZ_CF_SOURCE_A' 26637 '1e20ed6028532f6c79e4a8ae9a64c9ee13be49c9e8ba6005e7c2604167120529' 27122 '74e920eb867cc0430493768360f95d1486123679d1a58f33730cb40b47366a65')+
+                      (Literal 'FLITZ_CF_SOURCE_B' 26455 '743b11e726ebf6143c5f59ff9cb23bb3b4d1e348b5e05a180423b0965a677c64' 26795 '8d8dccccec32e39ca646cd90e255ebaf6e69e93f5bead44cf860779301778612')
               $body=$script:utf8.GetBytes($source)
-              Require ($body.Length -eq 50179 -and (Sha $body) -ceq 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601') 'WHOLE_LITERAL'
+              Require ($body.Length -eq 53092 -and (Sha $body) -ceq '443f94d32a9510a99dc1441ac027a3497a399b529258a4ffbbc99675cd580593') 'WHOLE_LITERAL'
               $script:phase='STOCK'
               $pw='C:\Program Files\PowerShell\7'
               Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
@@ -1046,7 +1081,7 @@ jobs:
               $src=Join-Path $stage 'fixture.cpp';$obj=Join-Path $stage 'fixture.obj';$exe=Join-Path $stage 'fixture.exe'
               $writer=[IO.File]::Open($src,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
               try{$writer.Write($body,0,$body.Length);$writer.Flush($true)}finally{$writer.Dispose()}
-              $sourceRole=Open-Role SOURCE $src 65536L 50179 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601'
+              $sourceRole=Open-Role SOURCE $src 65536L 53092 '443f94d32a9510a99dc1441ac027a3497a399b529258a4ffbbc99675cd580593'
               Repeat-Roles;Repeat-Chains $stageChain
               $script:phase='COMPILE'
               $common=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';C:\Windows\System32;C:\Windows');TEMP=$stage;TMP=$stage;VSLANG='1033'}
@@ -1067,13 +1102,15 @@ jobs:
               Show-Direct NATIVE $run $stage
               $marker=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^FLITZ_CFAPI_LOCAL_READ_R1 PASS '})
               $ranges=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^CFAPI_RANGE stage='})
-              Require ($run.code-eq0 -and $run.errBytes-eq0 -and $marker.Count-eq1 -and $ranges.Count-eq5 -and
+              $slotReady=@($run.stdout -split '\r?\n' | Where-Object {$_ -cmatch '^CFAPI_BACKING_SLOTS_READY holders=8 same_file_id=1 separate_positions=1 cold_hash_each=1 read_share_only=1 encoded=200 logical=65536 backing_allocation=[0-9]+$'})
+              $slotClosed=@($run.stdout -split '\r?\n' | Where-Object {$_ -ceq 'CFAPI_BACKING_SLOTS_CLOSED holders=8 cold_repeat_each=1 known_close_each=1 after_disconnect=1 active=0'})
+              Require ($run.code-eq0 -and $run.errBytes-eq0 -and $marker.Count-eq1 -and $ranges.Count-eq5 -and $slotReady.Count-eq1 -and $slotClosed.Count-eq1 -and
                   $marker[0].Contains('logical=65536 encoded=200 ') -and $marker[0].Contains('backing_sha=0383fdf28153aa213ccc37ee5f0b1d8c528f9f53de5e8eba0a1e921a055b0497 logical_sha=91421ddc434954065ee25c14556ee6e12b2f179d641f4c09b6249886939db353 ') -and
                   $marker[0].Contains('reclaim_lease_read=1 fully_hydrated_before_unregister=1 unregistered=1 survivor=1 read_paths=5 local_ntfs=1 same_volume=1 distinct_volume=0 network_provider=0 custom_driver=0 writeback=0 physical_cold=0 ') -and
                   $marker[0].EndsWith(' store_eligible=0')) 'NATIVE_RESULT'
               $script:phase='FINAL_REPEAT'
               Repeat-Roles;Repeat-Chains $chains;Repeat-Chains $stageChain
-              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq 'a62b6cc1cf50a91914df1a70185e1d087052d518aec929f6050ea8be6d0e2601') 'FINAL_ROSTER'
+              Require ($script:directCount-eq2 -and $script:held.Count-eq20 -and (Sha $body) -ceq '443f94d32a9510a99dc1441ac027a3497a399b529258a4ffbbc99675cd580593') 'FINAL_ROSTER'
               $decision=0
           }catch{
               Write-Host ("CFAPI_GATE HOLD phase={0} direct_count={1} unknown_direct={2}" -f $script:phase,$script:directCount,[int]$script:unknownDirect)
