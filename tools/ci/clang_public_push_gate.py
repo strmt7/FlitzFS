@@ -1,5 +1,7 @@
 """Exact public singleton FS Clang pilot admission; no scanner or material-coverage claim."""
+import ast
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import unittest
 
 REPO="strmt7/FlitzFS"
 BRANCH="refs/heads/main"
@@ -330,3 +333,250 @@ def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=
         raise
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
         raise PushHold("unexpected") from None
+
+
+# Exact source-bound unittest roster for already authenticated immutable first-party fixtures.
+# This helper is independent of native push admission and does not load candidate modules.
+MAX_SOURCE = 1024 * 1024
+MAX_TESTS = 256
+MAX_SUITE_DEPTH = 4
+MAX_SUITE_NODES = 2 * MAX_TESTS + 1
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_TEST_NAME = re.compile(r"test_[a-z0-9_]+\Z")
+_BLOCKED_METHODS = frozenset({
+    "__init__", "__new__", "__call__", "__getattribute__", "__getattr__",
+    "__setattr__", "__delattr__", "__repr__", "__str__", "shortDescription",
+    "id", "run", "countTestCases", "defaultTestResult", "_callTestMethod",
+    "_callSetUp", "_callTearDown", "_callCleanup",
+})
+
+
+class RosterError(ValueError):
+    """Fixed closed failure class; no fixture content or test output."""
+
+
+def _roster_need(ok, reason):
+    if not ok:
+        raise RosterError(reason)
+
+
+def source_roster(raw, class_name):
+    """Direct literal test methods only; no discovered or inherited additions."""
+    _roster_need(type(raw) is bytes and 0 < len(raw) <= MAX_SOURCE, "SOURCE_EXTENT")
+    _roster_need(type(class_name) is str and _IDENTIFIER.fullmatch(class_name) is not None,
+         "CLASS_NAME")
+    try:
+        tree = ast.parse(raw, filename="<reviewed fixture>", mode="exec")
+    except (SyntaxError, ValueError, RecursionError):
+        raise RosterError("SOURCE_AST") from None
+    classes = [n for n in tree.body if type(n) is ast.ClassDef]
+    _roster_need(len(classes) == 1, "CLASS_ROSTER")
+    node = classes[0]
+    _roster_need(node.name == class_name and not node.decorator_list and not node.keywords
+         and not getattr(node, "type_params", []) and len(node.bases) == 1,
+         "CLASS_SHAPE")
+    base = node.bases[0]
+    _roster_need(type(base) is ast.Attribute and base.attr == "TestCase"
+         and type(base.value) is ast.Name and base.value.id == "unittest",
+         "CLASS_BASE")
+    _roster_need(not any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                 and n.name == "load_tests" for n in tree.body), "LOAD_TESTS")
+    methods = [n for n in node.body
+               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    names = [n.name for n in methods]
+    _roster_need(len(names) == len(set(names)) and not _BLOCKED_METHODS.intersection(names),
+         "METHOD_ROSTER")
+    selected = []
+    for method in methods:
+        if not method.name.startswith("test"):
+            continue
+        _roster_need(type(method) is ast.FunctionDef
+             and _TEST_NAME.fullmatch(method.name) is not None
+             and not method.decorator_list and not getattr(method, "type_params", []),
+             "TEST_SHAPE")
+        args = method.args
+        _roster_need(not args.posonlyargs and [a.arg for a in args.args] == ["self"]
+             and not args.kwonlyargs and not args.defaults and not args.kw_defaults
+             and args.vararg is None and args.kwarg is None, "TEST_ARGS")
+        selected.append(method.name)
+    _roster_need(0 < len(selected) <= MAX_TESTS, "TEST_COUNT")
+    return tuple(sorted(selected))
+
+
+def _bind(raw, fixture, class_name):
+    names = source_roster(raw, class_name)
+    _roster_need(type(fixture) is types.ModuleType and "load_tests" not in vars(fixture),
+         "MODULE_SHAPE")
+    module_name = fixture.__name__
+    _roster_need(type(module_name) is str and 0 < len(module_name) <= 128
+         and all(_IDENTIFIER.fullmatch(p) is not None for p in module_name.split(".")),
+         "MODULE_NAME")
+    _roster_need(sys.modules.get(module_name) is fixture, "MODULE_REGISTRY")
+    klass = vars(fixture).get(class_name)
+    _roster_need(type(klass) is type and klass.__name__ == class_name
+         and klass.__qualname__ == class_name and klass.__module__ == module_name
+         and klass.__bases__ == (unittest.TestCase,), "RUNTIME_CLASS")
+    test_classes = [v for v in vars(fixture).values()
+                    if type(v) is type and issubclass(v, unittest.TestCase)]
+    _roster_need(len(test_classes) == 1 and test_classes[0] is klass, "RUNTIME_CLASSES")
+    direct = vars(klass)
+    _roster_need(not _BLOCKED_METHODS.intersection(direct)
+         and tuple(sorted(k for k in direct if k.startswith("test"))) == names,
+         "RUNTIME_METHODS")
+    functions = {}
+    bad_flags = (inspect.CO_VARARGS | inspect.CO_VARKEYWORDS | inspect.CO_GENERATOR
+                 | inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR)
+    for name in names:
+        fn = direct[name]
+        _roster_need(type(fn) is types.FunctionType and fn.__name__ == name
+             and fn.__qualname__ == class_name + "." + name
+             and fn.__module__ == module_name and fn.__code__.co_name == name
+             and fn.__code__.co_argcount == 1 and fn.__code__.co_posonlyargcount == 0
+             and fn.__code__.co_kwonlyargcount == 0
+             and not fn.__code__.co_flags & bad_flags
+             and fn.__defaults__ is None and fn.__kwdefaults__ is None,
+             "RUNTIME_METHOD_SHAPE")
+        functions[name] = fn
+    expected = tuple(module_name + "." + class_name + "." + name for name in names)
+    return klass, functions, expected
+
+
+def _leaf_id(test, klass, functions):
+    _roster_need(type(test) is klass, "LEAF_CLASS")
+    name = test._testMethodName
+    _roster_need(type(name) is str and name in functions, "LEAF_METHOD")
+    method = getattr(test, name)
+    _roster_need(type(method) is types.MethodType and method.__self__ is test
+         and method.__func__ is functions[name], "LEAF_IDENTITY")
+    expected = klass.__module__ + "." + klass.__qualname__ + "." + name
+    identifier = test.id()
+    _roster_need(type(identifier) is str and identifier == expected, "LEAF_ID")
+    return expected
+
+
+def _suite_leaves(suite, klass, functions, expected):
+    """Only stock TestSuite containers; bound exact leaf identities once."""
+    todo = [(suite, 0)]
+    suites = set()
+    leaves = {}
+    identifiers = []
+    count = 0
+    while todo:
+        node, depth = todo.pop()
+        count += 1
+        _roster_need(count <= MAX_SUITE_NODES and depth <= MAX_SUITE_DEPTH, "SUITE_BOUNDS")
+        if type(node) is unittest.TestSuite:
+            _roster_need(id(node) not in suites and type(node._tests) is list
+                 and 0 < len(node._tests) <= MAX_TESTS, "SUITE_CONTAINER")
+            suites.add(id(node))
+            _roster_need(len(todo) + len(node._tests) <= MAX_SUITE_NODES, "SUITE_BOUNDS")
+            todo.extend((child, depth + 1) for child in reversed(node._tests))
+            continue
+        _roster_need(len(leaves) < MAX_TESTS and id(node) not in leaves, "LEAF_DUPLICATE")
+        identifier = _leaf_id(node, klass, functions)
+        leaves[id(node)] = (node, identifier)
+        identifiers.append(identifier)
+    _roster_need(tuple(sorted(identifiers)) == expected, "LEAF_ROSTER")
+    return leaves
+
+
+class _Trace:
+    """One exact top-level owner per start/success/stop; subtests are not leaves."""
+    def __init__(self, expected):
+        _roster_need(type(expected) is tuple and 0 < len(expected) <= MAX_TESTS
+             and all(type(i) is str and i for i in expected)
+             and expected == tuple(sorted(set(expected))), "TRACE_EXPECTED")
+        self.expected = expected
+        self.active = None
+        self.started = set()
+        self.succeeded = set()
+        self.stopped = set()
+
+    def start(self, identifier):
+        _roster_need(self.active is None and identifier in self.expected
+             and identifier not in self.started, "START_ROSTER")
+        self.active = identifier
+        self.started.add(identifier)
+
+    def success(self, identifier):
+        _roster_need(self.active is not None and self.active == identifier
+             and identifier not in self.succeeded,
+             "SUCCESS_ROSTER")
+        self.succeeded.add(identifier)
+
+    def subtest(self, identifier):
+        _roster_need(self.active is not None and self.active == identifier
+             and identifier not in self.succeeded, "SUBTEST_OWNER")
+
+    def stop(self, identifier):
+        _roster_need(self.active is not None and self.active == identifier
+             and identifier not in self.stopped,
+             "STOP_ROSTER")
+        self.stopped.add(identifier)
+        self.active = None
+
+    def complete(self):
+        want = set(self.expected)
+        _roster_need(self.active is None and self.started == self.succeeded == self.stopped == want,
+             "TRACE_INCOMPLETE")
+
+
+def run_closed_fixture(raw, fixture, class_name, *, stream=None, verbosity=2):
+    """Run exactly the source AST leaf roster through stock unittest machinery.
+
+    Return a count and canonical ID digest only after exact successful retirement
+    of every leaf, immutable runtime method binding and no skipped/error result.
+    The caller separately owns the exact source pin and execution custody.
+    """
+    _roster_need(type(verbosity) is int and verbosity in (0, 1, 2), "VERBOSITY")
+    klass, functions, expected = _bind(raw, fixture, class_name)
+    loader = unittest.TestLoader()
+    _roster_need(type(loader) is unittest.TestLoader and loader.suiteClass is unittest.TestSuite
+         and loader.testMethodPrefix == "test"
+         and tuple(loader.getTestCaseNames(klass)) == tuple(sorted(functions)),
+         "LOADER_NAMES")
+    suite = loader.loadTestsFromTestCase(klass)
+    _roster_need(not loader.errors, "LOADER_ERRORS")
+    leaves = _suite_leaves(suite, klass, functions, expected)
+    trace = _Trace(expected)
+
+    def identifier(test):
+        entry = leaves.get(id(test))
+        _roster_need(entry is not None and entry[0] is test, "RESULT_OWNER")
+        actual = _leaf_id(test, klass, functions)
+        _roster_need(actual == entry[1], "RESULT_IDENTITY")
+        return actual
+
+    class ClosedResult(unittest.TextTestResult):
+        def startTest(self, test):
+            trace.start(identifier(test))
+            super().startTest(test)
+
+        def addSuccess(self, test):
+            trace.success(identifier(test))
+            super().addSuccess(test)
+
+        def addSubTest(self, test, subtest, err):
+            trace.subtest(identifier(test))
+            super().addSubTest(test, subtest, err)
+
+        def stopTest(self, test):
+            trace.stop(identifier(test))
+            super().stopTest(test)
+
+    runner = unittest.TextTestRunner(stream=stream, verbosity=verbosity,
+                                     failfast=False, resultclass=ClosedResult)
+    result = runner.run(suite)
+    _roster_need(type(result) is ClosedResult and result.testsRun == len(expected)
+         and result.wasSuccessful() and not result.shouldStop and not result.skipped
+         and not result.failures and not result.errors and not result.expectedFailures
+         and not result.unexpectedSuccesses, "RESULT_INCOMPLETE")
+    trace.complete()
+    repeated_klass, repeated_functions, repeated_expected = _bind(raw, fixture, class_name)
+    _roster_need(repeated_klass is klass and repeated_expected == expected
+         and all(repeated_functions[k] is fn for k, fn in functions.items()),
+         "METHOD_REPEAT")
+    encoded = ("\n".join(expected) + "\n").encode("ascii")
+    return {"tests": len(expected), "sourceBytes": len(raw),
+            "sourceSHA256": hashlib.sha256(raw).hexdigest(),
+            "rosterSHA256": hashlib.sha256(encoded).hexdigest()}

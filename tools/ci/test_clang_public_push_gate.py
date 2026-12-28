@@ -2,13 +2,15 @@
 import ast
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
 import types
 import textwrap
+import unittest
 
-PIN=(16743,"66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4")
+PIN=(28116,"f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0")
 
 def need(ok):
     if not ok:
@@ -1289,7 +1291,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19193 and hashlib.sha256(selected).hexdigest()=="3f7b93a54dcfd60fb1ecacdce90c457f2a297bcedd3e5a739c094c8cab285705")
+    need(len(selected)==19193 and hashlib.sha256(selected).hexdigest()=="47e4864e47ed9b6e832fc26e104fc407c8f49f46105397b1c16826f2ae5cde5b")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
@@ -1359,6 +1361,267 @@ def current_full8_dashboard_join(raw):
     need(text.count("      security-events: write")==3
          and text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3
          and "github.job == 'automatic-current-full8-merge'" not in text)
+
+
+# Original qualified closed-roster invented fixture tests; existing gate controls remain separate.
+H = None
+fixture_serial = 0
+GOOD = b"""import unittest
+class Fixture(unittest.TestCase):
+    def test_b(self):
+        for number in (1, 2):
+            with self.subTest(number=number):
+                self.assertGreater(number, 0)
+    def test_a(self):
+        self.assertEqual(2 + 2, 4)
+"""
+
+
+def make_module(raw, name=None):
+    global fixture_serial
+    if name is None:
+        fixture_serial += 1
+        name = "invented_fixture_" + str(fixture_serial)
+    obj = types.ModuleType(name)
+    assert name not in sys.modules
+    sys.modules[name] = obj
+    exec(compile(raw, "<invented fixture>", "exec", dont_inherit=True, optimize=0),
+         obj.__dict__)
+    return obj
+
+
+def fixture_source(body):
+    return ("import unittest\nclass Fixture(unittest.TestCase):\n"
+            "    def test_a(self):\n        " + body + "\n").encode()
+
+
+class ClosedRosterTests(unittest.TestCase):
+    def test_exact_source_roster_and_limit(self):
+        self.assertEqual(H.source_roster(GOOD, "Fixture"), ("test_a", "test_b"))
+        maximum = b"import unittest\nclass Fixture(unittest.TestCase):\n" + b"".join(
+            ("    def test_%03d(self): pass\n" % i).encode() for i in range(256))
+        names = H.source_roster(maximum, "Fixture")
+        self.assertEqual(len(names), 256)
+        self.assertEqual(names[0], "test_000")
+        self.assertEqual(names[-1], "test_255")
+        with self.assertRaisesRegex(H.RosterError, "TEST_COUNT"):
+            H.source_roster(maximum + b"    def test_256(self): pass\n", "Fixture")
+
+    def test_invented_source_refusal_matrix(self):
+        cases = (
+            (b"", "Fixture", "SOURCE_EXTENT"),
+            ("not bytes", "Fixture", "SOURCE_EXTENT"),
+            (b"x" * (1024 * 1024 + 1), "Fixture", "SOURCE_EXTENT"),
+            (GOOD, "Fixture.bad", "CLASS_NAME"),
+            (b"not valid:", "Fixture", "SOURCE_AST"),
+            (GOOD + b"class Extra: pass\n", "Fixture", "CLASS_ROSTER"),
+            (GOOD, "Wrong", "CLASS_SHAPE"),
+            (GOOD.replace(b"class Fixture", b"@staticmethod\nclass Fixture"),
+             "Fixture", "CLASS_SHAPE"),
+            (GOOD.replace(b"unittest.TestCase", b"object"),
+             "Fixture", "CLASS_BASE"),
+            (GOOD.replace(b"unittest.TestCase", b"unittest.TestCase, object"),
+             "Fixture", "CLASS_SHAPE"),
+            (GOOD.replace(b"unittest.TestCase", b"unittest.TestCase, metaclass=type"),
+             "Fixture", "CLASS_SHAPE"),
+            (GOOD + b"def load_tests(*args): pass\n", "Fixture", "LOAD_TESTS"),
+            (GOOD + b"    def test_a(self): pass\n", "Fixture", "METHOD_ROSTER"),
+            (GOOD + b"    def run(self): pass\n", "Fixture", "METHOD_ROSTER"),
+            (GOOD.replace(b"    def test_b", b"    @staticmethod\n    def test_b"),
+             "Fixture", "TEST_SHAPE"),
+            (GOOD.replace(b"    def test_b", b"    async def test_b"),
+             "Fixture", "TEST_SHAPE"),
+            (GOOD.replace(b"test_b", b"testBad"), "Fixture", "TEST_SHAPE"),
+            (GOOD.replace(b"test_b", "test_é".encode()), "Fixture", "TEST_SHAPE"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self, extra)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self=0)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self, *args)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self, **kwargs)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self, *, extra=1)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b(self)", b"test_b(self, /)"),
+             "Fixture", "TEST_ARGS"),
+            (GOOD.replace(b"test_b", b"check_b").replace(b"test_a", b"check_a"),
+             "Fixture", "TEST_COUNT"),
+        )
+        self.assertEqual(len(cases), 25)
+        for raw, name, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(H.RosterError, reason):
+                H.source_roster(raw, name)
+
+    def test_exact_runtime_roster_positive_and_identity_digest(self):
+        fixture = make_module(GOOD, "invented_fixture")
+        stream = io.StringIO()
+        receipt = H.run_closed_fixture(GOOD, fixture, "Fixture", stream=stream, verbosity=0)
+        expected = b"invented_fixture.Fixture.test_a\ninvented_fixture.Fixture.test_b\n"
+        self.assertEqual(receipt, {
+            "tests": 2, "sourceBytes": len(GOOD),
+            "sourceSHA256": hashlib.sha256(GOOD).hexdigest(),
+            "rosterSHA256": hashlib.sha256(expected).hexdigest(),
+        })
+        self.assertIn("Ran 2 tests", stream.getvalue())
+        other = make_module(GOOD, "other_fixture")
+        other_receipt = H.run_closed_fixture(
+            GOOD, other, "Fixture", stream=io.StringIO(), verbosity=0)
+        self.assertEqual(other_receipt["tests"], 2)
+        self.assertNotEqual(other_receipt["rosterSHA256"], receipt["rosterSHA256"])
+
+    def test_invented_runtime_identity_refusals(self):
+        wrong_method = make_module(GOOD.replace(b"test_b", b"test_c"))
+        loader = make_module(GOOD)
+        loader.load_tests = None
+        duplicate = make_module(GOOD)
+        duplicate.Alias = duplicate.Fixture
+        wrong_module = make_module(GOOD, "wrong-name")
+        class_module = make_module(GOOD)
+        class_module.Fixture.__module__ = "other"
+        orphan = make_module(GOOD)
+        del sys.modules[orphan.__name__]
+        extra = make_module(GOOD)
+        extra.Fixture.test_extra = extra.Fixture.test_a
+        missing = make_module(GOOD)
+        del missing.Fixture.test_b
+        swapped = make_module(GOOD)
+        swapped.Fixture.test_a = swapped.Fixture.test_b
+        foreign = make_module(GOOD)
+        foreign.Fixture.test_a = make_module(GOOD, "foreign_fixture").Fixture.test_a
+        generator_raw = fixture_source("yield 1")
+        generator = make_module(generator_raw)
+        cases = (
+            (GOOD, {}, "MODULE_SHAPE"),
+            (GOOD, wrong_method, "RUNTIME_METHODS"),
+            (GOOD, loader, "MODULE_SHAPE"),
+            (GOOD, duplicate, "RUNTIME_CLASSES"),
+            (GOOD, wrong_module, "MODULE_NAME"),
+            (GOOD, class_module, "RUNTIME_CLASS"),
+            (GOOD, orphan, "MODULE_REGISTRY"),
+            (GOOD, extra, "RUNTIME_METHODS"),
+            (GOOD, missing, "RUNTIME_METHODS"),
+            (GOOD, swapped, "RUNTIME_METHOD_SHAPE"),
+            (GOOD, foreign, "RUNTIME_METHOD_SHAPE"),
+            (generator_raw, generator, "RUNTIME_METHOD_SHAPE"),
+        )
+        self.assertEqual(len(cases), 12)
+        for raw, fixture, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(H.RosterError, reason):
+                H.run_closed_fixture(raw, fixture, "Fixture", stream=io.StringIO(), verbosity=0)
+
+    def test_exact_suite_leaf_shape_and_identity(self):
+        fixture = make_module(GOOD)
+        klass, functions, expected = H._bind(GOOD, fixture, "Fixture")
+        a, b = klass("test_a"), klass("test_b")
+        good = unittest.TestSuite([unittest.TestSuite([b]), a])
+        leaves = H._suite_leaves(good, klass, functions, expected)
+        self.assertEqual({entry[1] for entry in leaves.values()}, set(expected))
+        self.assertEqual(len(leaves), 2)
+        other = make_module(GOOD, "outside").Fixture("test_a")
+        cyclic = unittest.TestSuite()
+        cyclic._tests.append(cyclic)
+        deep = unittest.TestSuite([a, b])
+        for _ in range(5):
+            deep = unittest.TestSuite([deep])
+        bad = unittest.TestSuite()
+        bad._tests = [object()]
+
+        class OtherSuite(unittest.TestSuite):
+            pass
+
+        cases = (
+            (unittest.TestSuite(), "SUITE_CONTAINER"),
+            (unittest.TestSuite([a]), "LEAF_ROSTER"),
+            (unittest.TestSuite([a, a]), "LEAF_DUPLICATE"),
+            (unittest.TestSuite([a, klass("test_a")]), "LEAF_ROSTER"),
+            (unittest.TestSuite([a, other]), "LEAF_CLASS"),
+            (cyclic, "SUITE_CONTAINER"),
+            (deep, "SUITE_BOUNDS"),
+            (bad, "LEAF_CLASS"),
+            (OtherSuite([a, b]), "LEAF_CLASS"),
+        )
+        self.assertEqual(len(cases), 9)
+        for suite, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(H.RosterError, reason):
+                H._suite_leaves(suite, klass, functions, expected)
+
+    def test_trace_exact_positive_and_finite_refusals(self):
+        expected = ("a", "b")
+        trace = H._Trace(expected)
+        for name in ("b", "a"):
+            trace.start(name)
+            trace.subtest(name)
+            trace.success(name)
+            trace.stop(name)
+        trace.complete()
+        cases = (
+            ((("start", "a"), ("start", "b")), "START_ROSTER"),
+            ((("start", "outside"),), "START_ROSTER"),
+            ((("start", "a"), ("stop", "a"), ("start", "a")), "START_ROSTER"),
+            ((("success", "a"),), "SUCCESS_ROSTER"),
+            ((("success", None),), "SUCCESS_ROSTER"),
+            ((("start", "a"), ("success", "b")), "SUCCESS_ROSTER"),
+            ((("start", "a"), ("success", "a"), ("success", "a")), "SUCCESS_ROSTER"),
+            ((("stop", None),), "STOP_ROSTER"),
+            ((("start", "a"), ("stop", "b")), "STOP_ROSTER"),
+            ((("subtest", None),), "SUBTEST_OWNER"),
+            ((("start", "a"), ("subtest", "b")), "SUBTEST_OWNER"),
+            ((("start", "a"), ("success", "a"), ("subtest", "a")), "SUBTEST_OWNER"),
+            ((("start", "a"), ("stop", "a"), ("complete", None)), "TRACE_INCOMPLETE"),
+            ((("start", "a"), ("success", "a"), ("complete", None)), "TRACE_INCOMPLETE"),
+            ((("start", "a"), ("success", "a"), ("stop", "a"), ("complete", None)),
+             "TRACE_INCOMPLETE"),
+        )
+        self.assertEqual(len(cases), 15)
+        for ops, reason in cases:
+            trace = H._Trace(expected)
+            with self.subTest(reason=reason), self.assertRaisesRegex(H.RosterError, reason):
+                for call, name in ops:
+                    action = getattr(trace, call)
+                    action() if call == "complete" else action(name)
+        for bad in ((), ("a", "a"), ("b", "a"), (None,), ["a"]):
+            with self.subTest(bad=bad), self.assertRaisesRegex(H.RosterError, "TRACE_EXPECTED"):
+                H._Trace(bad)
+
+    def test_invented_failure_skip_error_subtest_and_expected_failures(self):
+        failure_raw = fixture_source("self.fail('invented')")
+        fail_fixture = make_module(failure_raw)
+        skip_raw = fixture_source("self.skipTest('invented')")
+        error_raw = fixture_source("raise RuntimeError('invented')")
+        sub_raw = fixture_source("with self.subTest(i=1): self.fail('invented')")
+        setup_raw = (b"import unittest\nclass Fixture(unittest.TestCase):\n"
+                     b"    @classmethod\n    def setUpClass(cls): raise RuntimeError('invented')\n"
+                     b"    def test_a(self): pass\n")
+        expected_fail = make_module(failure_raw)
+        expected_fail.Fixture.test_a.__unittest_expecting_failure__ = True
+        unexpected_success_raw = fixture_source("pass")
+        unexpected_success = make_module(unexpected_success_raw)
+        unexpected_success.Fixture.test_a.__unittest_expecting_failure__ = True
+        cases = (
+            (failure_raw, fail_fixture),
+            (skip_raw, make_module(skip_raw)),
+            (error_raw, make_module(error_raw)),
+            (sub_raw, make_module(sub_raw)),
+            (setup_raw, make_module(setup_raw)),
+            (failure_raw, expected_fail),
+            (unexpected_success_raw, unexpected_success),
+        )
+        self.assertEqual(len(cases), 7)
+        for raw, fixture in cases:
+            with self.subTest(raw=hashlib.sha256(raw).hexdigest()), self.assertRaisesRegex(
+                    H.RosterError, "RESULT_INCOMPLETE"):
+                H.run_closed_fixture(raw, fixture, "Fixture", stream=io.StringIO(), verbosity=0)
+
+    def test_runtime_leaf_mutation_or_unexpected_verbosity_refuses(self):
+        mutation_raw = fixture_source("self._testMethodName = 'outside'")
+        with self.assertRaisesRegex(H.RosterError, "LEAF_METHOD"):
+            H.run_closed_fixture(mutation_raw, make_module(mutation_raw), "Fixture",
+                                 stream=io.StringIO(), verbosity=0)
+        for verbosity in (False, -1, 3, "0"):
+            with self.subTest(verbosity=verbosity), self.assertRaisesRegex(H.RosterError, "VERBOSITY"):
+                H.run_closed_fixture(GOOD, make_module(GOOD), "Fixture", stream=io.StringIO(),
+                                     verbosity=verbosity)
 
 
 def main():
@@ -1982,6 +2245,31 @@ def main():
     refuse("changed-exact",lambda:mod.current_push_marker({"result":{**actual,"subject":"CLEAN"}}))
     need(observed-before_new==10)
     print("CLANG_CURRENT_PUSH_SYNTHETIC positives=4 refusals=10 material=PENDING scanner=NO")
+
+    # The helper's own eight fixed invented tests are an exact direct-class
+    # fixture. No discovered additions or custom module loader are accepted.
+    global H
+    H = mod
+    expected_methods = (
+        "test_exact_runtime_roster_positive_and_identity_digest",
+        "test_exact_source_roster_and_limit",
+        "test_exact_suite_leaf_shape_and_identity",
+        "test_invented_failure_skip_error_subtest_and_expected_failures",
+        "test_invented_runtime_identity_refusals",
+        "test_invented_source_refusal_matrix",
+        "test_runtime_leaf_mutation_or_unexpected_verbosity_refuses",
+        "test_trace_exact_positive_and_finite_refusals",
+    )
+    loader = unittest.TestLoader()
+    need(type(loader) is unittest.TestLoader and not loader.errors
+         and tuple(loader.getTestCaseNames(ClosedRosterTests)) == expected_methods)
+    suite = loader.loadTestsFromTestCase(ClosedRosterTests)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    need(result.testsRun == len(expected_methods) and result.wasSuccessful()
+         and not result.shouldStop and not result.skipped and not result.errors
+         and not result.failures and not result.expectedFailures and not result.unexpectedSuccesses)
+    print("FLITZ_CLOSED_UNITTEST_ROSTER_HELPER_PURE tests=" + str(len(expected_methods))
+          + " invented_fixture=YES git=NO scanner=NO upload=NO")
 
 if __name__=="__main__":
     main()

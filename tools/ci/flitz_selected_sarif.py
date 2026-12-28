@@ -64,9 +64,9 @@ AUTOMATIC_MODULES = {
         "3e8b4be2bd72e431fefbd2da51e3cf7e38050118",
     ),
     "clang_public_push_gate.py": (
-        16743,
-        "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4",
-        "6c68bbf5222105433741ab2b6bf3aff2a3b33c87",
+        28116,
+        "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0",
+        "e9db2bfce3e1dd66810ece7a92d372a31899e912",
     ),
     "clang_public_push_route.py": (
         18676,

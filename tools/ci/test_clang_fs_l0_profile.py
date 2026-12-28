@@ -15,8 +15,8 @@ GATE_SHA = "53c39d7bf78d5b5bbf81a461f637bb2b5a51449a1c340b90be0df21e065d4655"
 MATERIAL_PIN = (89767, "c71e3523a1da0394ccb4412c3fe1439400d81261f57edcebf92b23451bad2341")
 OBSERVER_PIN = (24523, "979a6a9d42c7a2346488b1eb4c728d1f622a075106bc3a4f999190bf7fa1b04f")
 ENROLLMENT_PIN = (107278, "32e8550cf88388893208f4b70c49176b24148ef6bdaeb19f9b19f89c473b5108")
-CALIBRATION_PIN = (42449, "a1f5ad584fa298321cb168c058d6f173b4d33e733feb5d27d1ce7b978c1dd194")
-CONFIGURE_PIN = (37370, "e9f7cd5db6e606ddd4223cb8ea45b54989fbd9de0dab6655c5eb452168f69df9")
+CALIBRATION_PIN = (42449, "02f9fba2948934bd69c4cdf46e8e3656f000d889feee72b8dfe7dbba3b6e71f1")
+CONFIGURE_PIN = (37370, "7a3c58e5f8f01496fdbc789e08d9975c9d857be0b652876db708a05d067ed0ed")
 
 
 def need(ok):
@@ -5577,8 +5577,8 @@ def common_cpu_block_v42_current_controls(gate, raw, static_raw, obs, material_g
     frame = b"blob " + str(len(cmake)).encode("ascii") + b"\0" + cmake
     need((len(cmake), hashlib.sha256(cmake).hexdigest(),
           material_gate.native("blob", cmake), hashlib.sha256(frame).hexdigest()) ==
-         (16592, "3620ce39f8a8664073165cf2850fa6d3cd6aa7bb375979380a85016d2ddc31b9",
-          "31069621ec3379868b8171370c14e392cff9d095", "0b02411e4e35407be994684488c698d673e6e85d6c79d2a955babf934365cf0a"))
+         (16597, "16a7dfa9fb812b27cc612aab73bada1b3130e259b350542205776642c3be1ee9",
+          "8c3ec8e040755ab4e692b1a08b5c45e7e337377c", "8f19ebb11ae4b4f41594bc93f696e1b2a0983ab1ec464c733630d5bd0f102c74"))
     for derive in (gate.extended_policy, gate.receipt_extended_policy):
         for missing in (True, False):
             bad = copy.deepcopy(doc)

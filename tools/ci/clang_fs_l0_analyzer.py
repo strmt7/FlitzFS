@@ -17,8 +17,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37370,"e9f7cd5db6e606ddd4223cb8ea45b54989fbd9de0dab6655c5eb452168f69df9"),
-    "clang_known_calibration.py":(42449,"a1f5ad584fa298321cb168c058d6f173b4d33e733feb5d27d1ce7b978c1dd194"),
+    "clang_fs_l0_configure.py":(37370,"7a3c58e5f8f01496fdbc789e08d9975c9d857be0b652876db708a05d067ed0ed"),
+    "clang_known_calibration.py":(42449,"02f9fba2948934bd69c4cdf46e8e3656f000d889feee72b8dfe7dbba3b6e71f1"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -29,12 +29,12 @@ PINS={
     "clang_fs_l0_material_current.py":(24523,"979a6a9d42c7a2346488b1eb4c728d1f622a075106bc3a4f999190bf7fa1b04f"),
     "clang_fs_l0_material_enrollment.json":(107278,"32e8550cf88388893208f4b70c49176b24148ef6bdaeb19f9b19f89c473b5108"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
-    "clang_public_push_gate.py":(16743,"66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4"),
+    "clang_public_push_gate.py":(28116,"f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0"),
     "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
     "clang_public_push_route_policy.json":(237749,"01adc385bcad01605416af28d166f8bb699b5c42823c094b4a9bca75b95950d7"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(35302,"f6848d6eca7dadd286d9da757af4150bdcfaecbfcbacaf938b90cce1a336b740"),
-    "flitz_selected_sarif.py":(39938,"c29ff7a2d82afafb5c9991d074b2120772a30c53c8dafdc20ad9e7f4a95d88d1"),
+    "flitz_selected_sarif.py":(39938,"938b15d9884ea51fda2d39a93a87e053ed0e650089b086b03f5e875098c7d634"),
 }
 PILOT=(
     ("flitzfs_blake3","third_party/blake3/c/blake3.c"),
