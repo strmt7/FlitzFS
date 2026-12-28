@@ -1285,3 +1285,6 @@ independently held data or previously licensed content is relicensed. This
 portable engineering model and test result is not native execution or product
 qualification, commercial permission, Store certification or vendor
 redistribution authority.
+
+The original dedicated synthetic committed-snapshot continuation source paths
+`.github/workflows/p0-cfapi-snapshot-combined-native.yml`, `tests/test_clean_native_committed_snapshot.cpp`, `tests/test_clean_native_snapshot_journal_producer.cpp`, `tools/ci/flitz_cfapi_native_snapshot_combined_bootstrap.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_driver.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_host.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_vault.ps1` are subject to the same Flitz original-code terms only to the extent authored and licensable by the Flitz copyright holder. This does not relicense any existing Windows API, stock compiler, SDK, library, external action, runtime, third-party material, independently held data or previously licensed content. Preserve every applicable prior notice, grant and obligation. Dormant synthetic source enrollment and a portable inert receipt are not native, independent-volume, Store certification, vendor redistribution or commercial-title authority.

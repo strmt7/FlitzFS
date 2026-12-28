@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 99067
-GATE_SHA = "8e1872ce89a09885f8bcd4fd74b7c644502a6afae0567c758f82ad752449298a"
-MATERIAL_PIN = (75152, "78bd7a4a0985d71454211fce3da9888f23a4ac0c3ef86b30a9c0acfe2b552c50")
-OBSERVER_PIN = (22182, "6d4e62d976c0b47428d3aab2c8a5bc1494df89d32fe75e6c7806d32a7d1d8dc7")
-ENROLLMENT_PIN = (93839, "9f2df213ee160a9973196e2c0a56389dff45583305edb25700c9d10210823aab")
-CALIBRATION_PIN = (42448, "dddcbb97fd5d1f4c27c22969d19094c985d118ec9dbbab7e7bcbca0d52d6e153")
-CONFIGURE_PIN = (37368, "1f4296bdab11c0bbc95142b60c04aa362af6967b8306a257aa288de9d02bcd2c")
+GATE_BYTES = 101450
+GATE_SHA = "2b9428e6238758d0e983424bab6c8c859fd70f0bf1fd38c3df744a19b5a169f7"
+MATERIAL_PIN = (76842, "77844d86869cfeea876078a914bc4ab1916954e5201eb579ef851dfebb22e8d7")
+OBSERVER_PIN = (22526, "c1eb1587291153fb8da7a2e4d3ec80134975458893867a3b0883b932a541e173")
+ENROLLMENT_PIN = (94381, "85f5c02ba436594928cb2bb5d61046b1a2446c9e918de8209a48e922eb88654a")
+CALIBRATION_PIN = (42448, "fdf2c7cba050b1f951e7d16c2f5d1e955657e0d80e7e58935f61bd672dc4c7e4")
+CONFIGURE_PIN = (37369, "4b88b473428746561986d3b37778fc2c1cd55745d50bda0e42b00cf1426b5c5c")
 
 
 def need(ok):
@@ -2001,7 +2001,7 @@ def project_native_cancel_model_v34(gate, raw, static_raw, obs, material_gate):
     for role in ("material", "conventional"):
         prior[role] = [row for row in prior[role] if row[0] not in paths]
     prior_static = material_gate.canonical_json(prior)
-    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == ENROLLMENT_PIN:
+    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == (93839, "9f2df213ee160a9973196e2c0a56389dff45583305edb25700c9d10210823aab"):
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (93398, "8fc3da1ba0a77a36a013deb67a4f262baa1ef5217699aae5c73a8e19304ab3c5"))
     material_gate.decode_static(prior_static)
@@ -2045,6 +2045,55 @@ def project_native_cancel_model_v34(gate, raw, static_raw, obs, material_gate):
               b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
               b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
               b"Synthetic preceding V34 projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    return prior_static, prior_obs
+
+
+
+def project_native_snapshot_combined_v35(gate, raw, static_raw, obs, material_gate):
+    """Exact synthetic V35 predecessor; remove only two new independent native snapshot combined TUs, no CMake or configured graph change."""
+    current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current["counts"]["material"] == 596)
+    paths = {path for path, _ in material_gate.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS}
+    need(paths == {"tests/test_clean_native_committed_snapshot.cpp", "tests/test_clean_native_snapshot_journal_producer.cpp"})
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v36")
+    del prior["configuration"]["clean_native_snapshot_combined_additions"]
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v35"
+    for role in ("material", "conventional"):
+        prior[role] = [row for row in prior[role] if row[0] not in paths]
+    prior_static = material_gate.canonical_json(prior)
+    if (len(static_raw), hashlib.sha256(static_raw).hexdigest()) == ENROLLMENT_PIN:
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (93839, "9f2df213ee160a9973196e2c0a56389dff45583305edb25700c9d10210823aab"))
+    material_gate.decode_static(prior_static)
+    bodies = dict(obs["bodies"])
+    for path in paths:
+        del bodies[path]
+    need(gate.root_observed(bodies, gate.PROJECTION_ROOT_PIN))
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    for path in paths:
+        del rows[path]
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, role, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding V35 projection only\n")
     head = material_gate.native("commit", commit)
     manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
     prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
@@ -4417,6 +4466,101 @@ def native_cancel_model_v35_current_controls(gate, raw, static_raw, obs, materia
     return doc
 
 
+def native_snapshot_combined_v36_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Two independent native snapshot combined sources; material-only in L0."""
+    refusal_count = 0
+
+    def refused(call):
+        nonlocal refusal_count
+        try:
+            call()
+        except ValueError:
+            refusal_count += 1
+            return
+        raise AssertionError("independent native snapshot combined fixture admitted")
+
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    paths = dict(material_gate.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS)
+    key = "clean_native_snapshot_combined_additions"
+    need(paths == {"tests/test_clean_native_committed_snapshot.cpp": "potential-TU", "tests/test_clean_native_snapshot_journal_producer.cpp": "potential-TU"})
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (596, 563, 295, 268, 21, 166, 107, 158, 137))
+    need(doc["options"][gate.PROJECTION_OPTION] == "OFF")
+    for derive in (gate.extended_policy, gate.receipt_extended_policy):
+        for missing in (True, False):
+            bad = copy.deepcopy(doc)
+            if missing:
+                del bad["options"][gate.PROJECTION_OPTION]
+            else:
+                bad["options"][gate.PROJECTION_OPTION] = "ON"
+            refused(lambda bad=bad, derive=derive: derive(bad))
+        for geometry in ((595, 563, 295, 268, 20, 137),
+                         (595, 562, 294, 268, 21, 136),
+                         (595, 562, 295, 267, 21, 137)):
+            bad = copy.deepcopy(doc)
+            bad["counts"].update(zip(("material", "sourceRoles", "potentialTU", "headers",
+                                      "cmakeRoles", "notConfiguredTU"), geometry))
+            refused(lambda bad=bad, derive=derive: derive(bad))
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 137)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 133)),
+            ("receipts", gate.derive_receipt_extended_current_policy,
+             gate.verify_receipt_extended_current_configured, (172, 113, 164, 131))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.PROJECTION_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 268
+             and result["source_material_roles"] == 596)
+        for path, kind in paths.items():
+            need(path not in {row[1] for row in selected["configured"]})
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.PROJECTION_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad: verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in paths:
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    for change in ("missing-key", "empty", "extra", "wrong"):
+        changed = json.loads(static_raw)
+        config = changed["configuration"]
+        if change == "missing-key":
+            del config[key]
+            need(gate.clean_v36_authority(changed) == ())
+        elif change == "empty":
+            config[key].clear()
+        elif change == "extra":
+            config[key].append(["src/foreign.cpp", "potential-TU"])
+        else:
+            need(config[key][0][1] == "potential-TU")
+            config[key][0][1] = "header"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+        if change != "missing-key":
+            refused(lambda changed=changed: gate.clean_v36_authority(changed))
+    changed = json.loads(static_raw)
+    del changed["configuration"]["clean_native_cancel_model_additions"]
+    refused(lambda changed=changed: gate.derive_current_policy(raw, material_gate.canonical_json(changed), obs, material_gate))
+    need(refusal_count == 28)
+    print("CLANG_FS_NATIVE_SNAPSHOT_COMBINED_V36_CURRENT_PURE state=PASS material=596 conventional=563 "
+          "profiles=3 new_tu=2 unconfigured=137 new_headers=0 dependency_unassessed new_cmake=0 "
+          "research_only=YES compile=NO native=NO refused=28 configure=NO analysis=NO")
+    return doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -4454,7 +4598,8 @@ def main():
     static_raw = exact_source(enrollment, ENROLLMENT_PIN)
     obs, first_receipt = observer.prepare_initial(
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
-    v34_static, v34_obs = project_native_cancel_model_v34(gate, raw, static_raw, obs, material_gate)
+    v35_static, v35_obs = project_native_snapshot_combined_v35(gate, raw, static_raw, obs, material_gate)
+    v34_static, v34_obs = project_native_cancel_model_v34(gate, raw, v35_static, v35_obs, material_gate)
     v33_static, v33_obs = project_native_snapshot_regression_v33(gate, raw, v34_static, v34_obs, material_gate)
     v32_static, v32_obs = project_committed_snapshot_v32(gate, raw, v33_static, v33_obs, material_gate)
     v31_static, v31_obs = project_bounded_research_v31(gate, raw, v32_static, v32_obs, material_gate)
@@ -4489,15 +4634,16 @@ def main():
     bounded_research_v32_current_controls(gate, raw, v32_static, v32_obs, material_gate)
     committed_snapshot_v33_current_controls(gate, raw, v33_static, v33_obs, material_gate)
     native_snapshot_regression_v34_current_controls(gate, raw, v34_static, v34_obs, material_gate)
-    doc = native_cancel_model_v35_current_controls(gate, raw, static_raw, obs, material_gate)
+    native_cancel_model_v35_current_controls(gate, raw, v35_static, v35_obs, material_gate)
+    doc = native_snapshot_combined_v36_current_controls(gate, raw, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=594 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=561 cmake=21 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=135 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28"
+          + " material=596 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=563 cmake=21 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=137 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

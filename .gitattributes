@@ -69,3 +69,12 @@ tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1 text eol=lf
 # Original standalone portable native cancellation owner model and tests (exact LF).
 src/clean_native_cancel_model.hpp text eol=lf
 tests/test_clean_native_cancel_model.cpp text eol=lf
+
+# Original dedicated synthetic committed-snapshot continuation source (exact LF).
+.github/workflows/p0-cfapi-snapshot-combined-native.yml text eol=lf
+tests/test_clean_native_committed_snapshot.cpp text eol=lf
+tests/test_clean_native_snapshot_journal_producer.cpp text eol=lf
+tools/ci/flitz_cfapi_native_snapshot_combined_bootstrap.ps1 text eol=lf
+tools/ci/flitz_cfapi_native_snapshot_combined_driver.ps1 text eol=lf
+tools/ci/flitz_cfapi_native_snapshot_combined_host.ps1 text eol=lf
+tools/ci/flitz_cfapi_native_snapshot_combined_vault.ps1 text eol=lf

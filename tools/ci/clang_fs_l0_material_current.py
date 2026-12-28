@@ -154,6 +154,7 @@ def selected_bodies(material_gate, static_raw, root):
     clean_committed_readonly_snapshot = static["configuration"].get("clean_committed_readonly_snapshot_additions", [])
     clean_native_snapshot_regression = static["configuration"].get("clean_native_snapshot_regression_additions", [])
     clean_native_cancel_model = static["configuration"].get("clean_native_cancel_model_additions", [])
+    clean_native_snapshot_combined = static["configuration"].get("clean_native_snapshot_combined_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -207,7 +208,9 @@ def selected_bodies(material_gate, static_raw, root):
          and (not clean_native_snapshot_regression or bool(clean_committed_readonly_snapshot))
          and clean_native_cancel_model in ([], material_gate.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS)
          and (not clean_native_cancel_model or bool(clean_native_snapshot_regression))
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model)
+         and clean_native_snapshot_combined in ([], material_gate.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS)
+         and (not clean_native_snapshot_combined or bool(clean_native_cancel_model))
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model) + len(clean_native_snapshot_combined)
          and len(out) == len(static["material"]))
     return out
 

@@ -523,3 +523,18 @@ ordinary portable strict compiler and ASan/UBSan result is a model check, not
 a native `CancelIoEx`, overlapped buffer-disposal, Windows filesystem, mounted
 drive, durability or Store qualification. Unknown outcomes remain HOLD and no
 operation, fallback, retry or publication is authorized by this model.
+
+### Dedicated committed snapshot native continuation (pending qualification)
+
+The dedicated `SNAPSHOT_COMBINED` source route is dormant until an explicitly
+admitted single-owner push. It preserves the maintained four ordinary native
+continuations and their existing two-GiB holder-read cap. The separate
+fixed 17-source, 18-direct-process profile has a checked four-GiB holder-read
+cap and an eight-output metadata-only budget gate before its first writer.
+The existing legacy PERSIST phases were observed in a separate synthetic
+hosted job on its known fixed NTFS runner root; the new journal producer,
+read-only committed snapshot observers and deliberate final wrong-authority
+HOLD have not undergone native execution through this combined profile.
+No fallback, retry, overwrite, delete, mount, format, owner data, independent
+volume, physical-power-loss, provider, commercial title or Store approval is
+established by this source-only enrollment.
