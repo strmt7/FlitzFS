@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '89ea8f6e4c07daddd21b4bd049c0c8beb6874640' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_LINK_STOCK_PARENT: "89ea8f6e4c07daddd21b4bd049c0c8beb6874640"
+      FLITZ_LINK_STOCK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -240,7 +240,7 @@ jobs:
       - name: Fixed private link-stock metadata owner
         shell: pwsh
         env:
-          FLITZ_LINK_STOCK_ACTOR: |2
+          FLITZ_LINK_STOCK_ACTOR_A: |2
             # Original protected Windows /MD link-stock metadata only; no child or candidate.
             Set-StrictMode -Version Latest
             $ErrorActionPreference='Stop'
@@ -411,15 +411,16 @@ jobs:
                 Require ($null-ne$h -and $h.Length-eq60 -and (($off-eq16 -and $len-eq12 -and $radix-eq10 -and $blank) -or
                     ($off-in@(28,34) -and $len-eq6 -and $radix-eq10 -and $blank) -or ($off-eq40 -and $len-eq8 -and $radix-eq8 -and $blank) -or
                     ($off-eq48 -and $len-eq10 -and $radix-eq10 -and -not$blank))) 'ARCHIVE_NUMBER_SHAPE'
-                [int]$digits=0;$padding=$false
+                [int]$digits=0;$padding=$false;$signed=$false
                 for($p=0;$p-lt$len;$p++){
                     $v=[int]$h[$off+$p]
+                    if($off-eq16 -and $p-eq0 -and $v-in@(43,45)){$signed=$true;continue}
                     if($v-eq32){$padding=$true;continue}
                     if(-not$padding -and $v-ge48 -and $v-lt(48+$radix)){$digits+=1;continue}
                     $class=if($v-ge48 -and $v-lt(48+$radix)){'DIGIT_VALID'}elseif($v-ge48 -and $v-le57){'DIGIT_RADIX'}elseif($v-in@(43,45)){'SIGN'}elseif($v-eq0){'NUL'}elseif($v-lt128){'ASCII_OTHER'}else{'NONASCII'}
                     return ("field=$field offset=$off width=$len radix=$radix blankAllowed="+[int]$blank+" position=$p class=$class padding="+[int]$padding+" digits=$digits")
                 }
-                if($digits-eq0 -and -not$blank){return "field=$field offset=$off width=$len radix=$radix blankAllowed=0 position=$len class=ALL_SPACE padding=1 digits=0"}
+                if($digits-eq0 -and ($signed -or -not$blank)){$class=if($signed){'SIGN_NO_DIGITS'}else{'ALL_SPACE'};return ("field=$field offset=$off width=$len radix=$radix blankAllowed="+[int]$blank+" position=$len class=$class padding=1 digits=0")}
                 return ''
             }
             function A-EmitNumberFault([byte[]]$h,[int]$off,[int]$len,[int]$radix,[bool]$blank,[int]$stock,[int]$member){
@@ -432,17 +433,20 @@ jobs:
                 Require ($null-ne$header -and $header.Length-eq60 -and $offset-ge0 -and
                          $length-ge1 -and $length-le12 -and $offset-le(60-$length) -and
                          $radix-in@(8,10)) 'ARCHIVE_NUMBER_SHAPE'
-                [long]$value=0;[int]$digits=0;$padding=$false
+                [long]$value=0;[int]$digits=0;$padding=$false;[long]$sign=1;$signed=$false
+                $date=$offset-eq16 -and $length-eq12 -and $radix-eq10 -and $blankAllowed
                 for($i=0;$i-lt$length;$i++){
                     $v=[int]$header[$offset+$i]
+                    if($date -and $i-eq0 -and $v-in@(43,45)){$signed=$true;if($v-eq45){$sign=-1};continue}
                     if($v-eq32){$padding=$true;continue}
                     if($stockOrdinal-ge0 -and -not(-not$padding -and $v-ge48 -and $v-lt(48+$radix))){A-EmitNumberFault $header $offset $length $radix $blankAllowed $stockOrdinal $memberOrdinal}
                     Require (-not$padding -and $v-ge48 -and $v-lt(48+$radix)) 'ARCHIVE_NUMBER'
                     $value=$value*$radix+($v-48);$digits+=1
                 }
-                if($stockOrdinal-ge0 -and -not($digits-gt0 -or $blankAllowed)){A-EmitNumberFault $header $offset $length $radix $blankAllowed $stockOrdinal $memberOrdinal}
-                Require ($digits-gt0 -or $blankAllowed) 'ARCHIVE_NUMBER'
-                return $value
+                $admitted=$digits-gt0 -or ($blankAllowed -and -not$signed)
+                if($stockOrdinal-ge0 -and -not$admitted){A-EmitNumberFault $header $offset $length $radix $blankAllowed $stockOrdinal $memberOrdinal}
+                Require $admitted 'ARCHIVE_NUMBER'
+                return ($sign*$value)
             }
             function A-Name([byte[]]$header){
                 Require ($null-ne$header -and $header.Length-eq60) 'ARCHIVE_NAME'
@@ -529,6 +533,7 @@ jobs:
                 Require $known 'ARCHIVE_KAT_OWNER'
                 return $result
             }
+          FLITZ_LINK_STOCK_ACTOR_B: |2
             function Test-ArchiveLayoutKat{
                 $plain=New-ArchiveFixture @('/','/','a.obj/') @(4,8,20) $false
                 $withLong=New-ArchiveFixture @('/','/','//','/0') @(4,8,2,21) $true
@@ -582,18 +587,26 @@ jobs:
             function Test-NumberFaultKat{
                 $h=[byte[]]::new(60)
                 $rows=@(
-                    @(16,12,10,$true,0,45,'DATE','SIGN',0,0),
+                    @(16,12,10,$true,1,45,'DATE','SIGN',0,1),
                     @(28,6,10,$true,2,49,'UID','DIGIT_VALID',1,0),
                     @(34,6,10,$true,0,0,'GID','NUL',0,0),
                     @(40,8,8,$true,0,56,'MODE','DIGIT_RADIX',0,0),
                     @(48,10,10,$false,0,65,'SIZE','ASCII_OTHER',0,0),
                     @(48,10,10,$false,0,128,'SIZE','NONASCII',0,0),
                     @(48,10,10,$false,10,32,'SIZE','ALL_SPACE',1,0),
-                    @(40,8,8,$true,2,55,'MODE','DIGIT_VALID',1,1)
+                    @(40,8,8,$true,2,55,'MODE','DIGIT_VALID',1,1),
+                    @(16,12,10,$true,12,32,'DATE','SIGN_NO_DIGITS',1,0),
+                    @(28,6,10,$true,0,43,'UID','SIGN',0,0),
+                    @(34,6,10,$true,0,45,'GID','SIGN',0,0),
+                    @(40,8,8,$true,0,43,'MODE','SIGN',0,0),
+                    @(48,10,10,$false,0,45,'SIZE','SIGN',0,0),
+                    @(16,12,10,$true,1,43,'DATE','SIGN',0,0),
+                    @(16,12,10,$true,2,49,'DATE','DIGIT_VALID',1,0)
                 )
                 foreach($q in $rows){
                     for($k=0;$k-lt60;$k++){$h[$k]=32}
                     if($q[9]-eq1){$h[$q[0]]=49}
+                    if($q[6]-ceq'DATE' -and $q[9]-eq0){$h[16]=45}
                     if($q[4]-lt$q[1]){$h[$q[0]+$q[4]]=[byte]$q[5]}
                     $want="field="+$q[6]+" offset="+$q[0]+" width="+$q[1]+" radix="+$q[2]+" blankAllowed="+[int]$q[3]+" position="+$q[4]+" class="+$q[7]+" padding="+$q[8]+" digits="+$q[9]
                     Require ((A-NumberFault $h $q[0] $q[1] $q[2] $q[3])-ceq$want) 'ARCHIVE_KAT'
@@ -603,7 +616,10 @@ jobs:
                 Require ((A-NumberFault $h 28 6 10 $true)-ceq'' -and (A-Number $h 28 6 10 $true)-eq0) 'ARCHIVE_KAT'
                 $h[48]=49
                 Require ((A-NumberFault $h 48 10 10 $false)-ceq'' -and (A-Number $h 48 10 10 $false)-eq1) 'ARCHIVE_KAT'
-                Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_NUMBER_SYNTHETIC positives=2 refused=8 raw=NO'
+                for($k=0;$k-lt60;$k++){$h[$k]=32}
+                $h[17]=49
+                foreach($v in 43,45){$h[16]=$v;$want=if($v-eq43){1L}else{-1L};Require ((A-NumberFault $h 16 12 10 $true)-ceq'' -and (A-Number $h 16 12 10 $true)-eq$want) 'ARCHIVE_KAT'}
+                Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_NUMBER_SYNTHETIC positives=4 refused=15 raw=NO'
             }
             # No successor after unknown acquisition or retirement, no destructive cleanup.
             function Close-StockHeld{
@@ -734,6 +750,40 @@ jobs:
               Need ($b.Length-eq$lfBytes -and (Sha $b)-ceq$lfHash) 'ACTOR_SCALAR_CANONICAL'
               return $canonical
           }
+          function Read-ExactPair([string]$a,[string]$b,[int]$aLF,[string]$aHash,[int]$aCRLF,[string]$aCRHash,[int]$bLF,[string]$bHash,[int]$bCRLF,[string]$bCRHash,[int]$whole,[string]$wholeHash){
+              $an=$utf8.GetByteCount($a);$bn=$utf8.GetByteCount($b)
+              Need (($an-eq$aLF -and $bn-eq$bLF) -or ($an-eq$aCRLF -and $bn-eq$bCRLF)) 'ACTOR_SCALAR_JOIN'
+              $source=(Read-ExactPiece $a $aLF $aHash $aCRLF $aCRHash)+(Read-ExactPiece $b $bLF $bHash $bCRLF $bCRHash)
+              $raw=$utf8.GetBytes($source)
+              Need ($raw.Length-eq$whole -and (Sha $raw)-ceq$wholeHash) 'ACTOR_WHOLE'
+              return $source
+          }
+          function Test-ActorPairKat{
+              $lfA="A`n";$lfB="B`n";$crA="A`r`n";$crB="B`r`n";$want=$lfA+$lfB
+              $rows=@(
+                  [pscustomobject]@{a=$lfA;b=$lfB;reason='';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$crA;b=$crB;reason='';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a='';b=$lfB;reason='ACTOR_SCALAR_JOIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$lfA;b='';reason='ACTOR_SCALAR_JOIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=($lfA+"`n");b=$lfB;reason='ACTOR_SCALAR_JOIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$lfB;b=$lfA;reason='ACTOR_SCALAR_PIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$lfA;b=$crB;reason='ACTOR_SCALAR_JOIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$crA;b=$lfB;reason='ACTOR_SCALAR_JOIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a="A`r";b=$lfB;reason='ACTOR_SCALAR_PIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a="A`r`r";b=$crB;reason='ACTOR_SCALAR_PIN';whole='daee1cd25194ae952d046ad9b9c81d3c07dc5332440b58d6d7461b248be56712'}
+                  [pscustomobject]@{a=$lfA;b=$lfB;reason='ACTOR_WHOLE';whole='0000000000000000000000000000000000000000000000000000000000000000'}
+              )
+              [int]$good=0;[int]$bad=0
+              foreach($q in $rows){
+                  try{
+                      $joined=Read-ExactPair $q.a $q.b 2 '06f961b802bc46ee168555f066d28f4f0e9afdf3f88174c1ee6f9de004fc30a0' 3 '26ffd5886253906a36a7ea0f6e26056fc36472626cb4894bcb100a34dc69d1db' 2 'c0cde77fa8fef97d476c10aad3d2d54fcc2f336140d073651c2dcccf1e379fd6' 3 '65be7a95a3a5b68952c6ee7d6d7429270e8b24f632656ba2bf161885dcdbf6b3' 4 $q.whole
+                      Need ($q.reason-ceq'' -and $joined-ceq$want) 'ACTOR_SCALAR_KAT'
+                      $good+=1
+                  }catch{if($_.Exception.Message-cne$q.reason){throw};$bad+=1}
+              }
+              Need ($good-eq2 -and $bad-eq9) 'ACTOR_SCALAR_KAT'
+              Write-Host 'FLITZ_P1_LINK_STOCK_ACTOR_PAIR_SYNTHETIC positives=2 refused=9 raw=NO'
+          }
           try{
               Need ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
                   $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
@@ -744,9 +794,8 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-link-stock-metadata.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_LINK_STOCK_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_LINK_STOCK_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_LINK_STOCK_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $source=Read-ExactPiece $env:FLITZ_LINK_STOCK_ACTOR 31645 '58b2fe6c2c01bb12af995999ae2d07ff9321de551f783c1b117b86d11ae87cdf' 32122 '41ea12aab7c3e096d355df93bf8d95f34a600586d58bb9dfb58ebcf91402352a'
-              $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq31645 -and (Sha $raw)-ceq'58b2fe6c2c01bb12af995999ae2d07ff9321de551f783c1b117b86d11ae87cdf') 'ACTOR_WHOLE'
+              Test-ActorPairKat
+              $source=Read-ExactPair $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B 16739 'e1ce7c148ade0edfa43cd3a94d53648774a39836c795f8f3779dc526daa393c5' 17031 'fec074551b2a060085e33ea2371a036f2041c321db5b9db4873883cf46b1abd8' 15950 '997c8ddda2fa4a219ee2ae9c0ee89c58a7464dba0303a2477a7e26a71b398d43' 16150 '8a52674d3ce92b6a24f90111b8c0348bf7f907da5d933176cf8569596bb035c8' 32689 'ee8096cc908c9313cf7defa0f670057d08fbee7ec2ec5983fabb17924e1b80bd'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
@@ -761,7 +810,7 @@ jobs:
               exit 78
           }catch{
               $reason=$_.Exception.Message
-              if($reason-cnotin@('ENTRY','ENTRY_PARENT','TOKEN_ENV','ACTOR_SCALAR_PIN','ACTOR_SCALAR_CANONICAL','ACTOR_WHOLE','ACTOR_AST')){$reason='MANAGED_UNKNOWN'}
+              if($reason-cnotin@('ENTRY','ENTRY_PARENT','TOKEN_ENV','ACTOR_SCALAR_PIN','ACTOR_SCALAR_CANONICAL','ACTOR_SCALAR_JOIN','ACTOR_SCALAR_KAT','ACTOR_WHOLE','ACTOR_AST')){$reason='MANAGED_UNKNOWN'}
               Write-Output ('FLITZ_P1_LINK_STOCK_WRAPPER_HOLD phase='+$reason)
               exit 78
           }
