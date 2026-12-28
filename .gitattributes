@@ -109,3 +109,9 @@ src/clean_native_cancel_fixture_protocol.hpp text eol=lf
 src/clean_native_cancel_fixture_win32.hpp text eol=lf
 tests/test_clean_native_cancel_fixture_protocol.cpp text eol=lf
 tests/test_clean_native_cancel_fixture_win32.cpp text eol=lf
+
+# Original common completed-producer scoped SARIF source (exact LF).
+tools/ci/flitz_automatic_scoped_sarif.py text eol=lf
+tools/ci/test_flitz_automatic_scoped_sarif.py text eol=lf
+tools/ci/flitz_completed_producer_projection.py text eol=lf
+tools/ci/test_flitz_completed_producer_projection.py text eol=lf

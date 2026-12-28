@@ -9627,6 +9627,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_completed_producer_projection.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_configured_route_adapter.py",
       "100644",
       "OTHER_SELECTED"
@@ -10103,6 +10108,11 @@
     ],
     [
       "tools/ci/test_flitz_clean_product_cmake_observation.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_completed_producer_projection.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10978,13 +10988,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "d52f47d07d0d973da94695f6b8244292c4385c22e22ee362323f5c7204094b77",
-    "current_shape_sha256": "cd28d35e9def41cb3de5e50223dc514a0715306a3e451bc03718e12114102b13",
+    "before_shape_sha256": "cd28d35e9def41cb3de5e50223dc514a0715306a3e451bc03718e12114102b13",
+    "current_shape_sha256": "02ec1d56789cecf7a58356697f46deef363588ddbab68fcdb4f21f8228d870bf",
     "added": [
-      "src/clean_native_cancel_fixture_protocol.hpp",
-      "src/clean_native_cancel_fixture_win32.hpp",
-      "tests/test_clean_native_cancel_fixture_protocol.cpp",
-      "tests/test_clean_native_cancel_fixture_win32.cpp"
+      "tools/ci/flitz_completed_producer_projection.py",
+      "tools/ci/test_flitz_completed_producer_projection.py"
     ],
     "removed": [],
     "mode_changes": []
