@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == 'c565bf75d28d572e584470bd6c66174c8ecdcb12' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_LINK_STOCK_PARENT: "c565bf75d28d572e584470bd6c66174c8ecdcb12"
+      FLITZ_LINK_STOCK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -466,13 +466,20 @@ jobs:
                 if($value-lt128){return 'ASCII_OTHER'}
                 return 'NONASCII'
             }
-            function Read-ArchiveLayout([IO.Stream]$stream,[long]$extent,[int]$cap,[int]$stockOrdinal=-1){
+            # Only the fixed hosted UCRT metadata census may accept the measured NUL at
+            # completed member index 4. A real following header must still fit and parse.
+            function A-PadAdmitted([int]$value,[int]$stock,[int]$member,[long]$afterPad,[bool]$ucrtCensusScope){
+                if($value-eq10){return $true}
+                return ($value-eq0 -and $ucrtCensusScope -and $stock-eq14 -and $member-eq4 -and $afterPad-ge60)
+            }
+            function Read-ArchiveLayout([IO.Stream]$stream,[long]$extent,[int]$cap,[int]$stockOrdinal=-1,[bool]$ucrtCensusScope=$false,[bool]$emitPadFault=$true){
                 Require ($null-ne$stream -and $stream.CanRead -and $stream.CanSeek -and $extent-ge8 -and
                          $extent-le16777216L -and $stream.Length-eq$extent -and $cap-ge3 -and $cap-le65536) 'ARCHIVE_EXTENT'
                 $magic=[byte[]]::new(8);$header=[byte[]]::new(60);$stream.Position=0
                 $stream.ReadExactly($magic,0,8)
                 Require ([Text.Encoding]::ASCII.GetString($magic)-ceq("!<arch>"+[char]10)) 'ARCHIVE_MAGIC'
                 [long]$position=8;[long]$longSize=-1;[int]$members=0;[int]$objects=0;[int]$pads=0;[int]$longReferences=0
+                $ucrtMember4Nul=$false
                 while($position-lt$extent){
                     Require ($script:buildWatch.ElapsedMilliseconds-lt180000) 'STOCK_DEADLINE'
                     Require ($members-lt$cap -and $position%2-eq0 -and $position-le($extent-60)) 'ARCHIVE_HEADER_EXTENT'
@@ -510,11 +517,13 @@ jobs:
                     if($position%2-ne0 -and $position-lt$extent){
                         $stream.Position=$position
                         $pad=[int]$stream.ReadByte()
-                        if($pad-ne10 -and $stockOrdinal-ge0){
+                        $padAdmitted=A-PadAdmitted $pad $stockOrdinal ($members-1) ($extent-$position-1L) $ucrtCensusScope
+                        if(-not$padAdmitted -and $stockOrdinal-ge0 -and $emitPadFault){
                             Require ($stockOrdinal-in@(6,7,8,11,12,13,14) -and $members-ge1 -and $members-le65536) 'ARCHIVE_PAD'
                             Write-Host ("FLITZ_P1_LINK_STOCK_ARCHIVE_PAD_DIAG stock=$stockOrdinal member="+($members-1)+" class="+(A-PadClass $pad)+' raw=NO')
                         }
-                        Require ($pad-eq10) 'ARCHIVE_PAD'
+                        Require $padAdmitted 'ARCHIVE_PAD'
+                        if($pad-eq0){Require (-not$ucrtMember4Nul) 'ARCHIVE_PAD';$ucrtMember4Nul=$true}
                         $position+=1;$pads+=1
                     }
                 }
@@ -522,7 +531,7 @@ jobs:
                          $members-eq(2+$objects+[int]($longSize-ge0))) 'ARCHIVE_ROSTER'
                 $stream.Position=$extent
                 Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$extent) 'ARCHIVE_EOF'
-                return [pscustomobject]@{members=$members;objects=$objects;longnames=[bool]($longSize-ge0);longReferences=$longReferences;pads=$pads;metadataBytes=(8L+60L*$members+$pads)}
+                return [pscustomobject]@{members=$members;objects=$objects;longnames=[bool]($longSize-ge0);longReferences=$longReferences;pads=$pads;metadataBytes=(8L+60L*$members+$pads);ucrtMember4Nul=$ucrtMember4Nul}
             }
             function New-ArchiveFixture([string[]]$names,[int[]]$sizes,[bool]$finalPad){
                 Require ($names.Count-eq$sizes.Count -and $names.Count-ge1 -and $names.Count-le8) 'ARCHIVE_KAT_SHAPE'
@@ -538,18 +547,17 @@ jobs:
                 }
                 return ,$out.ToArray()
             }
-            function Test-ArchiveBytes([byte[]]$raw,[int]$cap){
+            function Test-ArchiveBytes([byte[]]$raw,[int]$cap,[int]$stockOrdinal=-1,[bool]$ucrtCensusScope=$false){
                 $stream=$null;$known=$false
                 try{
                     $stream=[IO.MemoryStream]::new($raw,$false)
-                    $result=Read-ArchiveLayout $stream $raw.Length $cap
+                    $result=Read-ArchiveLayout $stream $raw.Length $cap $stockOrdinal $ucrtCensusScope $false
                 }finally{
                     if($null-ne$stream){$stream.Dispose();$known=$true}
                 }
                 Require $known 'ARCHIVE_KAT_OWNER'
                 return $result
             }
-          FLITZ_LINK_STOCK_ACTOR_B: |2
             function Test-ArchiveLayoutKat{
                 $plain=New-ArchiveFixture @('/','/','a.obj/') @(4,8,20) $false
                 $withLong=New-ArchiveFixture @('/','/','//','/0') @(4,8,2,21) $true
@@ -570,6 +578,7 @@ jobs:
                 $bad=[Collections.Generic.List[object]]::new()
                 $changes=@(
                     [pscustomobject]@{offset=0;value=0;reason='ARCHIVE_MAGIC'}
+          FLITZ_LINK_STOCK_ACTOR_B: |2
                     [pscustomobject]@{offset=66;value=0;reason='ARCHIVE_HEADER_END'}
                     [pscustomobject]@{offset=56;value=120;reason='ARCHIVE_NUMBER'}
                     [pscustomobject]@{offset=8;value=65;reason='ARCHIVE_LINKER_ORDER'}
@@ -646,6 +655,55 @@ jobs:
                 }
                 Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_PAD_SYNTHETIC positives=9 refused=2 raw=NO acceptance_change=NO'
             }
+            function Test-UcrtMember4PadKat{
+                # Authored six-member layout. Member index 4 has exactly one odd-pad byte;
+                # next member begins at 382 and must independently parse to exact EOF.
+                $names=@('/','/','a.obj/','b.obj/','c.obj/','d.obj/')
+                $raw=New-ArchiveFixture $names @(4,8,20,20,21,20) $false
+                Require ($raw.Length-eq462 -and $raw[381]-eq10) 'ARCHIVE_KAT'
+                $nul=[byte[]]$raw.Clone();$nul[381]=0
+                $lf=Test-ArchiveBytes $raw 8
+                $n=Test-ArchiveBytes $nul 8 14 $true
+                Require ($lf.members-eq6 -and $lf.objects-eq4 -and $lf.pads-eq1 -and $lf.metadataBytes-eq369 -and
+                         -not$lf.ucrtMember4Nul -and $n.members-eq$lf.members -and $n.objects-eq$lf.objects -and
+                         $n.pads-eq$lf.pads -and $n.metadataBytes-eq$lf.metadataBytes -and $n.ucrtMember4Nul) 'ARCHIVE_KAT'
+                $lfScope=Test-ArchiveBytes $raw 8 14 $true
+                Require (-not$lfScope.ucrtMember4Nul -and $lfScope.metadataBytes-eq369) 'ARCHIVE_KAT'
+                $bad=[Collections.Generic.List[object]]::new()
+                $bad.Add([pscustomobject]@{raw=$nul;stock=-1;scope=$false;reason='ARCHIVE_PAD'})
+                $bad.Add([pscustomobject]@{raw=$nul;stock=14;scope=$false;reason='ARCHIVE_PAD'})
+                $bad.Add([pscustomobject]@{raw=$nul;stock=13;scope=$true;reason='ARCHIVE_PAD'})
+                foreach($v in 1,13,32,127,128,255){
+                    $copy=[byte[]]$raw.Clone();$copy[381]=[byte]$v
+                    $bad.Add([pscustomobject]@{raw=$copy;stock=14;scope=$true;reason='ARCHIVE_PAD'})
+                }
+                $wrongMember=New-ArchiveFixture $names @(4,8,20,21,20,20) $false
+                Require ($wrongMember.Length-eq462 -and $wrongMember[301]-eq10) 'ARCHIVE_KAT'
+                $wrongMember[301]=0
+                $bad.Add([pscustomobject]@{raw=$wrongMember;stock=14;scope=$true;reason='ARCHIVE_PAD'})
+                $final=New-ArchiveFixture @('/','/','a.obj/','b.obj/','c.obj/') @(4,8,20,20,21) $true
+                Require ($final.Length-eq382 -and $final[381]-eq10) 'ARCHIVE_KAT'
+                $final[381]=0
+                $bad.Add([pscustomobject]@{raw=$final;stock=14;scope=$true;reason='ARCHIVE_PAD'})
+                # A later member cannot receive the same exception, even after member 4.
+                $two=New-ArchiveFixture @('/','/','a.obj/','b.obj/','c.obj/','d.obj/','e.obj/') @(4,8,20,20,21,21,20) $false
+                Require ($two.Length-eq544 -and $two[381]-eq10 -and $two[463]-eq10) 'ARCHIVE_KAT'
+                $two[381]=0;$two[463]=0
+                $bad.Add([pscustomobject]@{raw=$two;stock=14;scope=$true;reason='ARCHIVE_PAD'})
+                $truncated=[byte[]]($nul[0..440])
+                $bad.Add([pscustomobject]@{raw=$truncated;stock=14;scope=$true;reason='ARCHIVE_PAD'})
+                $nextHeader=[byte[]]$nul.Clone();$nextHeader[440]=0
+                $bad.Add([pscustomobject]@{raw=$nextHeader;stock=14;scope=$true;reason='ARCHIVE_HEADER_END'})
+                $nextExtent=[byte[]]$nul.Clone();$nextExtent[430]=57
+                $bad.Add([pscustomobject]@{raw=$nextExtent;stock=14;scope=$true;reason='ARCHIVE_MEMBER_EXTENT'})
+                [int]$refused=0
+                foreach($q in $bad){
+                    try{$null=Test-ArchiveBytes $q.raw 8 $q.stock $q.scope;throw 'ARCHIVE_KAT_ADMITTED'}
+                    catch{if($_.Exception.Message-cne$q.reason){throw};$refused+=1}
+                }
+                Require ($bad.Count-eq15 -and $refused-eq15 -and -not(A-PadAdmitted -1 14 4 60 $true)) 'ARCHIVE_KAT'
+                Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_UCRT_MEMBER4_SYNTHETIC positives=3 refused=16 raw=NO'
+            }
             # No successor after unknown acquisition or retirement, no destructive cleanup.
             function Close-StockHeld{
                 Require (-not$script:closeAttempted) 'HELD_CLOSE_RETRY'
@@ -688,6 +746,7 @@ jobs:
                 Test-ArchiveLayoutKat
                 Test-NumberFaultKat
                 Test-PadClassKat
+                Test-UcrtMember4PadKat
                 $script:phase='STOCK'
                 Require-FixedNtfs 'C:\'
                 $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
@@ -695,6 +754,7 @@ jobs:
                 $sdk='C:\Program Files (x86)\Windows Kits\10'
                 $sdkbin=Join-Path $sdk 'bin\10.0.26100.0\x64'
                 $lib=Join-Path $sdk 'Lib\10.0.26100.0';$um=Join-Path $lib 'um\x64';$ucrt=Join-Path $lib 'ucrt\x64'
+                $ucrtPath=Join-Path $ucrt 'ucrt.lib'
                 $stock=@(
                     [pscustomobject]@{role='PWSH';path='C:\Program Files\PowerShell\7\pwsh.exe';bytes=301344L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734';cap=1048576L;kind='ENGINE'}
                     [pscustomobject]@{role='SMA';path='C:\Program Files\PowerShell\7\System.Management.Automation.dll';bytes=19674936L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf';cap=33554432L;kind='ENGINE'}
@@ -710,7 +770,7 @@ jobs:
                     [pscustomobject]@{role='MSVCRT';path=(Join-Path $vclib 'msvcrt.lib');bytes=0L;sha='';cap=16777216L;kind='ARCHIVE'}
                     [pscustomobject]@{role='MSVCPRT';path=(Join-Path $vclib 'msvcprt.lib');bytes=0L;sha='';cap=16777216L;kind='ARCHIVE'}
                     [pscustomobject]@{role='VCRUNTIME';path=(Join-Path $vclib 'vcruntime.lib');bytes=0L;sha='';cap=16777216L;kind='ARCHIVE'}
-                    [pscustomobject]@{role='UCRT';path=(Join-Path $ucrt 'ucrt.lib');bytes=0L;sha='';cap=16777216L;kind='ARCHIVE'}
+                    [pscustomobject]@{role='UCRT';path=$ucrtPath;bytes=0L;sha='';cap=16777216L;kind='ARCHIVE'}
                 )
                 $roster=@('PWSH','SMA','LINK','CVTRES','RC','MT','OLDNAMES','KERNEL32_LIB','ADVAPI32_LIB','SDK_LICENSE','SDK_NOTICES','MSVCRT','MSVCPRT','VCRUNTIME','UCRT')
                 Require ($stock.Count-eq15 -and $roster.Count-eq15) 'STOCK_ROSTER'
@@ -727,13 +787,23 @@ jobs:
                 Require ($knownBytes-eq26559032L) 'STOCK_ROSTER'
                 $layouts=[Collections.Generic.List[object]]::new()
                 $observed=[Collections.Generic.List[object]]::new()
+                $ucrtMember4Nul=$false
                 for($i=0;$i-lt15;$i++){
                     Require ($script:buildWatch.ElapsedMilliseconds-lt180000 -and $script:openKnown -and $script:auxClosed) 'STOCK_DEADLINE'
                     $v=$stock[$i];$r=Open-Role $v.role $v.path $v.cap $v.bytes $v.sha
                     Require ($r-is[pscustomobject] -and $r.role-ceq$roster[$i] -and $null-ne$r.stream -and $script:held.Count-eq($i+1)) 'STOCK_ROSTER'
                     if($v.kind-ceq'EXE'){Pe-X64 $r 'EXE'}
                     if($v.kind-ceq'ARCHIVE'){
-                        $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i
+                        # UCRT is an initially unpinned census role, not a publisher proof.
+                        # The first full same-held hash already exists; the second is required
+                        # after every remaining header/EOF and before any qualification output.
+                        $ucrtCensusScope=($i-eq14 -and $v.role-ceq'UCRT' -and $r.role-ceq'UCRT' -and
+                            $v.path-ceq$ucrtPath -and $r.path-ceq$ucrtPath -and $v.bytes-eq0L -and $v.sha-ceq'' -and
+                            $v.cap-eq16777216L -and $r.sha-cmatch'\A[0-9a-f]{64}\z')
+                        Require ($ucrtCensusScope-eq($i-eq14)) 'STOCK_ROSTER'
+                        $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i $ucrtCensusScope
+                        Require ($q-is[pscustomobject] -and $q.ucrtMember4Nul-is[bool] -and (-not$q.ucrtMember4Nul -or $ucrtCensusScope)) 'ARCHIVE_RECEIPT'
+                        if($q.ucrtMember4Nul){Require (-not$ucrtMember4Nul) 'ARCHIVE_RECEIPT';$ucrtMember4Nul=$true}
                         Require ($q-is[pscustomobject] -and $q.members-ge3 -and $q.members-le65536 -and
                                  $q.metadataBytes-ge188 -and $q.metadataBytes-le3997704L -and
                                  $script:archiveHeaderBytes-le(27983928L-$q.metadataBytes)) 'ARCHIVE_RECEIPT'
@@ -751,6 +821,7 @@ jobs:
                 Require (Close-StockHeld) 'HELD_RETIRE'
                 Require ($script:closed -and $script:namedMarksRepeated) 'HELD_RETIRE'
                 $receipt=[ordered]@{state='PASS';profile='P1_MD_LINK_STOCK_METADATA';image='20261213.340.1';knownRoles=11;observedRoles=4;heldRoles=15;hashes=30;firstBytes=$script:firstBytes;weightedBytes=$script:hashBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveClass='LAYOUT_ONLY';observed=$observed;layouts=$layouts;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';symbolDirectory='UNASSESSED';rawBodies=$false;child=0;compiler=$false;link=$false;native=$false;candidate=$false;package=$false;install=$false;store=$false}
+                Write-Host ('FLITZ_P1_LINK_STOCK_ARCHIVE_UCRT_MEMBER4_NUL stock=14 member=4 accepted='+[int]$ucrtMember4Nul+' complete_layout=1 repeated_hash=1 known_close=1 raw=NO')
                 Write-Output ('FLITZ_P1_LINK_STOCK_RECEIPT '+($receipt|ConvertTo-Json -Depth 6 -Compress))
                 exit 0
             }catch{
@@ -821,7 +892,7 @@ jobs:
               Need ($env:FLITZ_LINK_STOCK_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_LINK_STOCK_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_LINK_STOCK_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
               Test-ActorPairKat
-              $source=Read-ExactPair $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B 17485 '4a26c382adbf8a4f100ecefb816519226b402e09b58751d0cb7781a2e13467d0' 17793 '741802e748860bdd87b1f3aad1cade5462979f44a2a4fe4150e143e6a97bb40d' 16503 'cf7443798c962e972c53b4f9e0c7cc55c804be0a1233ddb99b3658158d7ea925' 16713 'dad08e9be81f0eabb1c632bc1cd6128d6630e152732bda1003a61f86986521e4' 33988 '4dcfd182d236fd0c682882e3b95cbe21b989a039f71cfa2c0012998b91650897'
+              $source=Read-ExactPair $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B 19543 'a6b7ade4edd6bb8431920c38d3f0bcfbc67b1a43e32c48361172998cb34771c8' 19880 '051e88df96a1b7bb9103c74fa5d854c5a35d18fc79a7ee1335eac252662d12d2' 19578 'fc34e74301df2042e07d022f54e41839cf0e2c4cb42b31b1f465fce3f3504604' 19830 '9cc38b21ab164bb3a8e0089bbc2cad009287ff9711a669b13699f612281481d3' 39121 'ecfdeb638a0ce3ce1c6da5a0ddd291d2b9a672940a0445510250b6289f9a5ee8'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
