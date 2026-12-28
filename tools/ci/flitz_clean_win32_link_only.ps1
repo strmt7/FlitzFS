@@ -81,17 +81,22 @@ function Repeat-Chains($chains){
 $script:held=[Collections.Generic.List[object]]::new()
 $script:owned=[Collections.Generic.List[object]]::new()
 $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-$script:modeProfile=[pscustomobject]@{finalHeld=33;hashes=233;firstCap=109034473L;weightedCap=759151057L;arrayHashes=6;arrayCap=37800761L;roleDigestSumCap=796951818L}
+$script:modeProfile=[pscustomobject]@{finalHeld=34;hashes=304;firstCap=125811689L;weightedCap=1061106083L;arrayHashes=7;arrayCap=54577977L;roleDigestSumCap=1115684060L}
 $script:arrayHashes=0;$script:arrayBytes=0L
 $script:correctedDirectiveBytes=$null
+$script:linkImageRaw=$null;$script:linkImageRawKnown=$false
+$script:digestOwner=[pscustomobject]@{bytes=$null;hash=$null;bufferKnown=$false;hashAttempted=$false;hashKnown=$false;clearAttempted=$false;disposeAttempted=$false}
+$script:digestKnown=0
+$script:manifestOwner=[pscustomobject]@{bytes=$null;text=$null;input=$null;reader=$null;bytesKnown=$false;inputAttempted=$false;inputKnown=$false;readerAttempted=$false;readerKnown=$false;readerCloseAttempted=$false;inputCloseAttempted=$false;clearAttempted=$false}
+$script:manifestKnown=0
 $script:archiveRows=0;$script:archiveHeaderBytes=0L
 $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:eventClose=$true
 $script:closeAttempted=$false;$script:closed=$false;$script:namedMarksRepeated=$false
 $script:hashes=0;$script:hashBytes=0L;$script:firstBytes=0L
 $script:ordinal=0;$script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
 # Fixed direct custody slots and all capture state before any Start.
-$script:directSlots=[Collections.Generic.List[object]]::new(2)
-for($slotIndex=0;$slotIndex-lt2;$slotIndex++){
+$script:directSlots=[Collections.Generic.List[object]]::new(3)
+for($slotIndex=0;$slotIndex-lt3;$slotIndex++){
     $capture=@(
       [pscustomobject]@{stream=$null;buffer=[byte[]]::new(1048577);limit=1048576;used=0;eof=$false;task=$null}
       [pscustomobject]@{stream=$null;buffer=[byte[]]::new(65537);limit=65536;used=0;eof=$false;task=$null}
@@ -117,7 +122,7 @@ function Get-P1AuxSlotState{
 function Reserve-P1AuxOwner([string]$kind,[object]$bytes){
     Require ($script:auxClosed -and (Get-P1AuxSlotState)-ceq'IDLE' -and
              (($kind-ceq'JSON' -and $bytes-is[byte[]] -and $bytes.Length-ge1 -and $bytes.Length-le2097152 -and $script:auxJsonKnown-lt42) -or
-              ($kind-ceq'ENUM' -and $null-eq$bytes -and $script:auxEnumKnown-lt4))) 'AUXILIARY_RETIRE'
+              ($kind-ceq'ENUM' -and $null-eq$bytes -and $script:auxEnumKnown-lt6))) 'AUXILIARY_RETIRE'
     # Sticky unknown is set before any new managed acquisition attempt. A failed
     # acquisition retains its preallocated slot and borrowed JSON bytes.
     $script:auxClosed=$false
@@ -161,30 +166,55 @@ function Test-P1AuxStateKat{
     Require ($cases.Count-eq19 -and $idle-eq1 -and $ready-eq2 -and $hold-eq16 -and (Get-P1AuxSlotState)-ceq'IDLE' -and $script:auxClosed) 'AUX_OWNER_KAT'
     Write-Host 'FLITZ_P1_AUX_OWNER_STATE_SYNTHETIC idle=1 ready=2 refused=16 file_io=NO process=NO owner_acquire=NO'
 }
+function Test-P1DigestSlotIdle{
+    $q=$script:digestOwner
+    return ($null-eq$q.bytes -and $null-eq$q.hash -and -not$q.bufferKnown -and
+            -not$q.hashAttempted -and -not$q.hashKnown -and -not$q.clearAttempted -and -not$q.disposeAttempted)
+}
+function Test-P1ManifestSlotIdle{
+    $q=$script:manifestOwner
+    return ($null-eq$q.bytes -and $null-eq$q.text -and $null-eq$q.input -and $null-eq$q.reader -and
+            -not$q.bytesKnown -and -not$q.inputAttempted -and -not$q.inputKnown -and
+            -not$q.readerAttempted -and -not$q.readerKnown -and -not$q.readerCloseAttempted -and
+            -not$q.inputCloseAttempted -and -not$q.clearAttempted)
+}
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
     Require ($extent -gt 0 -and $extent -le $r.cap -and $stream.Length-eq$extent -and
              (Same-Mark $r.mark (Path-Mark $r.path $false))) 'HELD_GEOMETRY'
     Require ($script:hashes -lt $script:modeProfile.hashes -and $script:hashBytes -le ($script:modeProfile.weightedCap-$extent)) 'HASH_CAP'
+    Require ($script:auxClosed -and (Test-P1DigestSlotIdle)) 'AUXILIARY_RETIRE'
     $script:hashes++;$script:hashBytes+=$extent
-    $stream.Position=0;$buf=[byte[]]::new(65536)
-    $hash=$null;$script:auxClosed=$false
+    $stream.Position=0;$slot=$script:digestOwner;$script:auxClosed=$false
     try{
-        $hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+        $slot.bytes=[byte[]]::new(65536)
+        Require ($slot.bytes-is[byte[]] -and $slot.bytes.Length-eq65536) 'AUXILIARY_RETIRE'
+        $slot.bufferKnown=$true;$slot.hashAttempted=$true
+        $slot.hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+        Require ($null-ne$slot.hash -and $slot.hash-is[IDisposable]) 'AUXILIARY_RETIRE'
+        $slot.hashKnown=$true
         $left=$extent
         while($left -gt 0){
             Require ($script:buildWatch.ElapsedMilliseconds-lt420000) 'LINK_PROFILE_DEADLINE'
-            $take=[int][Math]::Min($left,$buf.Length)
-            $stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+            $take=[int][Math]::Min($left,$slot.bytes.Length)
+            $stream.ReadExactly($slot.bytes,0,$take);$slot.hash.AppendData($slot.bytes,0,$take);$left-=$take
         }
         Require ($stream.ReadByte()-eq -1 -and $stream.Length-eq$extent) 'HELD_EOF'
-        $digest=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+        $digest=[Convert]::ToHexString($slot.hash.GetHashAndReset()).ToLowerInvariant()
     }finally{
-        $cleared=$false;$hashClosed=$false
-        try{[Array]::Clear($buf,0,$buf.Length);$cleared=$true}catch{}
-        try{if($null-ne$hash){$hash.Dispose();$hashClosed=$true}}catch{}
-        if($cleared -and $hashClosed){$script:auxClosed=$true}
+        # First unknown acquisition/clear/Dispose retains the exact slot and
+        # fences all subsequent explicit owner retirement. No retry.
+        if($slot.bufferKnown -and $slot.hashKnown){
+            $slot.clearAttempted=$true
+            [Array]::Clear($slot.bytes,0,$slot.bytes.Length);$slot.bytes=$null
+            $slot.disposeAttempted=$true
+            $slot.hash.Dispose();$slot.hash=$null
+            $slot.bufferKnown=$false;$slot.hashAttempted=$false;$slot.hashKnown=$false
+            $slot.clearAttempted=$false;$slot.disposeAttempted=$false
+            Require (Test-P1DigestSlotIdle) 'AUXILIARY_RETIRE'
+            $script:digestKnown+=1;$script:auxClosed=$true
+        }
     }
     Require $script:auxClosed 'AUXILIARY_RETIRE'
     Repeat-Chains $r.parents
@@ -326,20 +356,25 @@ function Test-StockDependencyRepeatKat{
     Write-Host 'FLITZ_P1_DEPS_REPEAT_SYNTHETIC positives=8 refused=5 shape_refused=6 conservation_positive=3 conservation_refused=9 cap=2048 exact_stock_only=YES raw=NO file_io=NO'
 }
 function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
-    # Fixed same-job compile twice; no actual linker or candidate execution.
-    $roleOrder=@('CL','CL')
+    # Fixed same-job compile twice then link once; no candidate execution.
+    $roleOrder=@('CL','CL','LINK')
     Require (-not $script:unknownDirect -and $script:ordinal-eq$script:directCount -and
              $script:directCount-ge0 -and $script:directCount-lt$roleOrder.Count -and
              $script:buildWatch.ElapsedMilliseconds-lt420000) 'DIRECT_SCOPE'
     $expectedRole=$roleOrder[$script:directCount]
     $expectedMs=120000
     $vectorOrdinal=$script:directCount
-    Require ($script:directSlots.Count-eq2) 'DIRECT_SCOPE'
+    Require ($script:directSlots.Count-eq3) 'DIRECT_SCOPE'
     $directSlot=$script:directSlots[$vectorOrdinal]
     Require ($directSlot.ordinal-eq$vectorOrdinal -and -not$directSlot.used -and $null-eq$directSlot.process -and
              $null-eq$directSlot.stdoutReader -and $null-eq$directSlot.stderrReader -and $directSlot.states.Count-eq2) 'DIRECT_SCOPE'
     $expectedArgc=25
-    Require ($vectorOrdinal-in@(0,1) -and (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal]))) 'DIRECT_FIXED_VECTOR_SHAPE'
+    if($vectorOrdinal-lt2){
+        Require (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal])) 'DIRECT_FIXED_VECTOR_SHAPE'
+    }else{
+        $expectedArgc=23
+        Require ($vectorOrdinal-eq2 -and (Test-FixedLinkVector $arguments $script:linkObjects $script:linkLibraries $script:linkRoots $script:linkImage)) 'DIRECT_LINK_VECTOR_SHAPE'
+    }
     Require ($arguments.Count-eq$expectedArgc -and $script:vectors[$vectorOrdinal].Count-eq$expectedArgc) 'DIRECT_ARGC' 
     for($i=0;$i-lt$arguments.Count;$i++){Require ($arguments[$i]-ceq$script:vectors[$script:directCount][$i]) 'DIRECT_FIXED_VECTOR'}
     $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})
@@ -356,7 +391,8 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
     foreach($arg in $arguments){$start.ArgumentList.Add($arg)}
     Require ($start.ArgumentList.Count-eq$expectedArgc) 'DIRECT_LIST_SHAPE'
     for($i=0;$i-lt$expectedArgc;$i++){Require ($start.ArgumentList[$i]-ceq$arguments[$i]) 'DIRECT_LIST_SHAPE'}
-    Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')
+    if($vectorOrdinal-lt2){Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')}
+    else{Write-Host 'FLITZ_P1_LINK_ARGV_ADMITTED ordinal=2 managed_list=23 flags=10 output=1 objects=2 libraries=7 roots=3 raw=NO os_argv=UNOBSERVED'}
     # Capture buffers, states and retained direct slot already exist.
     $states=$directSlot.states;$out=$states[0].buffer;$err=$states[1].buffer
     Require ($states[0].buffer.Length-eq1048577 -and $states[1].buffer.Length-eq65537 -and
@@ -460,7 +496,7 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
         outBytes=$states[0].used;errBytes=$states[1].used
         naturalKnown=$true;dualEof=$true;stdoutReaderClosed=$true;stderrReaderClosed=$true;processClosed=$true;knownClose=$true
     }
-    Require ($script:directBytes -le (2228224L-$result.outBytes-$result.errBytes)) 'DIRECT_AGGREGATE'
+    Require ($script:directBytes -le (3342336L-$result.outBytes-$result.errBytes)) 'DIRECT_AGGREGATE'
     $script:directBytes+=$result.outBytes+$result.errBytes
     return $result
 }
@@ -625,10 +661,11 @@ function Require-FixedNtfs([string]$path){
 }
 function Check-OutputRoster([string]$path,[int]$ordinal){
     $parent=Fixed-LexicalPath $path
-    Require ($ordinal-in@(-1,0,1)) 'OUTPUT_ORDINAL'
+    Require ($ordinal-in@(-1,0,1,2)) 'OUTPUT_ORDINAL'
     [string[]]$expected=@()
     if($ordinal-eq0){$expected=@('cli.json','cli.obj')}
     elseif($ordinal-eq1){$expected=@('cli.json','cli.obj','core.json','core.obj')}
+    elseif($ordinal-eq2){$expected=@('cli.json','cli.obj','core.json','core.obj','flitz.exe')}
     $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $enumerator=$null;Reserve-P1AuxOwner 'ENUM' $null
     try{
@@ -2314,9 +2351,9 @@ function Test-P1MeasuredPairRejected($cli,$core){
     catch{Require ($_.Exception.Message-ceq'MEASURED_DIRECTIVE_PAIR') 'MEASURED_DIRECTIVE_KAT';$refused=$true}
     Require $refused 'MEASURED_DIRECTIVE_KAT'
 }
-# Corrected own-role geometry only. Current exact compiler sources are not
-# byte-reproducible across hosted events. Historical strict fixture parsers
-# above are unchanged; this gate is separate, and never invokes LINK in R1.
+# Corrected own-role geometry only. Current exact compiler sources have not
+# been byte-reproducible across hosted events. Historical strict fixture
+# parsers remain unchanged; this gate itself never invokes LINK.
 function Add-P1CorrectedObjectRange($rangeKeys,[long]$lo,[long]$length,[long]$tableEnd,[long]$symbolPointer){
     Require ($length-gt0 -and $lo-ge$tableEnd -and $lo-le$symbolPointer -and
              $length-le($symbolPointer-$lo) -and $symbolPointer-lt1048576L -and $rangeKeys.Count-lt5670) 'CORRECTED_COFF_RANGE'
@@ -3105,18 +3142,27 @@ function Get-P1PeManifest([byte[]]$raw,$image){
     Require ($dataSize-ge1 -and $dataSize-le65536 -and [BitConverter]::ToUInt32($raw,$at+8)-in@(0,65001) -and [BitConverter]::ToUInt32($raw,$at+12)-eq0) 'IMAGE_MANIFEST_DATA'
     $data=Get-P1PeRvaSpan $image $dataRva $dataSize
     Require ($data.offset-ge($span.offset+$language.offset+16L) -and $data.offset+$dataSize-le($span.offset+$dir.size)) 'IMAGE_MANIFEST_DATA'
-    $manifest=[byte[]]::new([int]$dataSize);[Array]::Copy($raw,[int]$data.offset,$manifest,0,$manifest.Length)
-    # The fixed linker-generated manifest is UTF-8. Reject BOM variants other
-    # than UTF-8, NUL or malformed XML. XmlReader DTD and external resolution off.
-    $start=0;if($manifest.Length-ge3 -and $manifest[0]-eq239 -and $manifest[1]-eq187 -and $manifest[2]-eq191){$start=3}
-    $xmlText=$script:utf8.GetString($manifest,$start,$manifest.Length-$start)
-    Require ($xmlText.Length-ge1 -and $xmlText.IndexOf([char]0)-lt0) 'IMAGE_MANIFEST_TEXT'
-    $settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null
-    $settings.MaxCharactersInDocument=65536;$settings.MaxCharactersFromEntities=0
-    $reader=$null;$stringReader=$null;$readerKnown=$false;$stringKnown=$false;$script:auxClosed=$false
+    Require ($script:auxClosed -and (Test-P1ManifestSlotIdle) -and $script:manifestKnown-lt3) 'AUXILIARY_RETIRE'
+    $slot=$script:manifestOwner;$script:auxClosed=$false
     try{
-        $stringReader=[IO.StringReader]::new($xmlText);$stringKnown=$true
-        $reader=[Xml.XmlReader]::Create($stringReader,$settings);$readerKnown=$true
+        $slot.bytes=[byte[]]::new([int]$dataSize)
+        Require ($slot.bytes-is[byte[]] -and $slot.bytes.Length-eq$dataSize) 'AUXILIARY_RETIRE'
+        $slot.bytesKnown=$true
+        [Array]::Copy($raw,[int]$data.offset,$slot.bytes,0,$slot.bytes.Length)
+        # Exact preexisting UTF-8, XML structure, DTD/resolver and depth policy.
+        $start=0
+        if($slot.bytes.Length-ge3 -and $slot.bytes[0]-eq239 -and $slot.bytes[1]-eq187 -and $slot.bytes[2]-eq191){$start=3}
+        $slot.text=$script:utf8.GetString($slot.bytes,$start,$slot.bytes.Length-$start)
+        Require ($slot.text.Length-ge1 -and $slot.text.IndexOf([char]0)-lt0) 'IMAGE_MANIFEST_TEXT'
+        $settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null
+        $settings.MaxCharactersInDocument=65536;$settings.MaxCharactersFromEntities=0
+        $slot.inputAttempted=$true
+        $slot.input=[IO.StringReader]::new($slot.text)
+        Require ($null-ne$slot.input -and $slot.input-is[IDisposable]) 'AUXILIARY_RETIRE'
+        $slot.inputKnown=$true;$slot.readerAttempted=$true
+        $slot.reader=[Xml.XmlReader]::Create($slot.input,$settings)
+        Require ($null-ne$slot.reader -and $slot.reader-is[IDisposable]) 'AUXILIARY_RETIRE'
+        $slot.readerKnown=$true;$reader=$slot.reader
         $nodes=0;$levels=0;$assembly=0;$eof=$false
         [string[]]$names=[string[]]::new(13);[string[]]$namespaces=[string[]]::new(13)
         while($reader.Read()){
@@ -3141,13 +3187,23 @@ function Get-P1PeManifest([byte[]]$raw,$image){
         $eof=$reader.EOF
         Require ($eof -and $assembly-eq1 -and $levels-eq1) 'IMAGE_MANIFEST_UAC'
     }finally{
-        # No later retire after an unknown reader close; retain outer HOLD.
-        if($readerKnown -and $stringKnown -and $null-ne$reader -and $null-ne$stringReader){
-            $reader.Dispose();$reader=$null
-            $stringReader.Dispose();$stringReader=$null
-            $script:auxClosed=$true
+        # Known refusal before reader acquisition may clear the known bytes.
+        # Unknown acquisition or the first unknown Dispose/clear preserves
+        # the slot and leaves the entire subsequent image/held graph fenced.
+        if($slot.bytesKnown -and (-not$slot.inputAttempted -or $slot.inputKnown) -and
+           (-not$slot.readerAttempted -or $slot.readerKnown)){
+            if($slot.readerKnown){$slot.readerCloseAttempted=$true;$slot.reader.Dispose();$slot.reader=$null;$reader=$null}
+            if($slot.inputKnown){$slot.inputCloseAttempted=$true;$slot.input.Dispose();$slot.input=$null}
+            $slot.clearAttempted=$true
+            [Array]::Clear($slot.bytes,0,$slot.bytes.Length);$slot.bytes=$null;$slot.text=$null
+            $slot.bytesKnown=$false;$slot.inputAttempted=$false;$slot.inputKnown=$false
+            $slot.readerAttempted=$false;$slot.readerKnown=$false;$slot.readerCloseAttempted=$false
+            $slot.inputCloseAttempted=$false;$slot.clearAttempted=$false
+            Require (Test-P1ManifestSlotIdle) 'AUXILIARY_RETIRE'
+            $script:manifestKnown+=1;$script:auxClosed=$true
         }
     }
+    Require $script:auxClosed 'AUXILIARY_RETIRE'
     return [pscustomobject]@{manifestBytes=$dataSize;language=$language.id;asInvoker=$true;uiAccess=$false;manifestOnly=$true}
 }
 function Get-P1LinkedImageSummary([byte[]]$raw){
@@ -3253,7 +3309,7 @@ function Test-P1LinkedImageKat{
     Test-P1PeFixtureRejected $delay 'IMAGE_DIRECTORY_PROFILE' '97edb277465e5b1f7de7614d64fed0bb24c770091b14f7c10c27c57054af8681'
     $badUac=New-P1PeFixture ($xml.Replace('asInvoker','requireAdministrator'))
     Test-P1PeFixtureRejected $badUac 'IMAGE_MANIFEST_UAC' '4a6bf9dafe8895b60b58754759de97d323a49c0619c6ef82f4495af48dcc55da'
-    Require ($rows.Count+2-eq15) 'IMAGE_KAT_ROSTER'
+    Require ($rows.Count+2-eq15 -and $script:manifestKnown-eq2 -and (Test-P1ManifestSlotIdle)) 'IMAGE_KAT_ROSTER'
     Write-Host 'FLITZ_P1_LINK_PE_SYNTHETIC positives=1 refused=15 imports=2 manifest=1 native=NO raw=NO'
 }
 
@@ -3598,7 +3654,7 @@ try{
     [int[]]$referenceSections=@(1890,1151)
     # Reserve both fresh owned exact byte arrays before the first Read-Role.
     # Keep the same two array hashes and same held-digest calls as the prior
-    # actual shadow. Do not call either strict prelink admission or linker.
+    # actual shadow and corrected prelink gate; no link while arrays are held.
     $script:prelinkRaw=[object[]]::new(2);[long]$prelinkBytes=0;$raw=$null
     try{
         for($i=0;$i-lt2;$i++){
@@ -3641,8 +3697,8 @@ try{
         Require ($shadowComplete -and $summaries.Count-eq2 -and
                  $summaries[0].objectOrdinal-eq0 -and $summaries[1].objectOrdinal-eq1) 'COFF_SHADOW_INCOMPLETE'
         # Exact same held arrays already joined by length and repeated SHA.
-        # This additional gate is not a linker authority: R1 always returns
-        # forced HOLD even when both corrected own-role profiles qualify.
+        # Only both complete corrected own-role profiles and exact pair,
+        # followed by known scratch retirement and held repeat, can reach LINK.
         for($i=0;$i-lt2;$i++){
             $script:ordinal=$i
             try{
@@ -3683,25 +3739,93 @@ try{
             }
         }
     }
-    Require $script:auxClosed 'AUXILIARY_RETIRE'
-    # Final same-held repeat only. No linker start, no image owner or image output.
-    $script:phase='RETIRE';Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
-    Check-OutputRoster $out 1
+    Require ($script:auxClosed -and $null-eq$script:correctedDirectiveBytes -and
+             $null-eq$script:prelinkRaw[0] -and $null-eq$script:prelinkRaw[1] -and
+             $corrected.Count-eq2 -and $null-ne$correctedPair -and $script:directCount-eq2 -and
+             $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose) 'AUXILIARY_RETIRE'
+    $script:linkObjects=[string[]]@($objectOwners[0].path,$objectOwners[1].path)
+    $script:linkLibraries=[string[]]@($stocks.KERNEL32_LIB.path,$stocks.ADVAPI32_LIB.path,$stocks.OLDNAMES.path,$stocks.MSVCRT.path,$stocks.MSVCPRT.path,$stocks.VCRUNTIME.path,$stocks.UCRT.path)
+    $script:linkRoots=[string[]]@($vclib,$umlib,$ucrtlib)
+    $script:linkImage=Join-Path $out 'flitz.exe'
+    Require (-not([IO.File]::Exists($script:linkImage) -or [IO.Directory]::Exists($script:linkImage))) 'LINK_IMAGE_EXISTS'
+    $linkVector=New-FixedLinkVector $script:linkObjects $script:linkLibraries $script:linkRoots $script:linkImage
+    $script:vectors+=,$linkVector
+    Require ($script:vectors.Count-eq3) 'DIRECT_ARGC'
+    Write-Host ('FLITZ_P1_LINK_PRELINK_OBJECTS state=PASS objects=2 cli_sections='+$corrected[0].sections+' core_sections='+$corrected[1].sections+' cli_directive_bytes='+$corrected[0].directiveBytes+' core_directive_bytes='+$corrected[1].directiveBytes+' default_role_counts='+($correctedPair.libraries-join',')+' mismatch_counts='+($correctedPair.mismatches-join',')+' alternate_count='+$correctedPair.alternates+' profile=CORRECTED_OWN_GEOMETRY_EXACT raw=NO')
     Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
-    Require ($script:held.Count-eq33 -and $script:owned.Count-eq33 -and $script:hashes-eq233 -and $script:arrayHashes-eq6 -and
+    Check-OutputRoster $out 1;Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
+    $script:phase='LINK';$script:ordinal=2
+    $linkResult=Invoke-Fixed $stocks.LINK.path $linkVector $root $variables 120000
+    if($linkResult.code-ne0 -or $linkResult.errBytes-ne0){
+        $diag=[regex]::Matches(($linkResult.stdout+[char]10+$linkResult.stderr),'(?im)\b(?:fatal error|error|warning)\s+(LNK[0-9]{4})(?::|\s)')
+        $typed=@($diag | Select-Object -First 8 | ForEach-Object {$_.Groups[1].Value})
+        Write-Host ('FLITZ_P1_LINK_DIAGNOSTIC matches='+$diag.Count+' codes='+($typed-join','))
+    }
+    Require ($linkResult.code-eq0 -and $linkResult.knownClose -and $linkResult.errBytes-eq0) 'LINK_RESULT'
+    Write-Host ('FLITZ_P1_LINK_DIRECT state=PASS ordinal=2 natural=1 rc=0 known_close=1 dual_eof=1 stdout_bytes='+$linkResult.outBytes+' stderr_bytes='+$linkResult.errBytes+' raw=NO candidate_run=NO')
+    $script:phase='LINK_OUTPUT'
+    $image=Open-Role 'IMAGE' $script:linkImage 16777216L
+    Check-OutputRoster $out 2
+    # Exact same one-open/two-read-hash/array-hash schedule as Read-Role,
+    # but retain the newly generated image array before any read touches it.
+    Require ($image.role-ceq'IMAGE' -and $null-ne$image.stream -and $image.mark.bytes-gt0L -and
+             $image.mark.bytes-le16777216L -and $script:auxClosed -and $null-eq$script:linkImageRaw -and
+             -not$script:linkImageRawKnown) 'READ_ROLE_CAP'
+    Require ((Held-Digest $image)-ceq$image.sha) 'READ_REPEAT'
+    $script:auxClosed=$false
+    $script:linkImageRaw=[byte[]]::new([int]$image.mark.bytes)
+    Require ($script:linkImageRaw-is[byte[]] -and $script:linkImageRaw.Length-eq$image.mark.bytes) 'READ_ROLE_PIN'
+    $image.stream.Position=0;$image.stream.ReadExactly($script:linkImageRaw,0,$script:linkImageRaw.Length)
+    Require ($image.stream.ReadByte()-eq-1 -and $script:arrayHashes-lt$script:modeProfile.arrayHashes -and
+             $script:arrayBytes-le($script:modeProfile.arrayCap-$script:linkImageRaw.Length)) 'READ_ROLE_PIN'
+    $script:arrayHashes+=1;$script:arrayBytes+=$script:linkImageRaw.Length
+    Require ((Sha $script:linkImageRaw)-ceq$image.sha) 'READ_ROLE_PIN'
+    $script:auxClosed=$true
+    try{
+        Require ((Held-Digest $image)-ceq$image.sha) 'READ_REPEAT'
+        $peResult=Get-P1LinkedImageSummary $script:linkImageRaw
+    }finally{
+        # Unknown read/hash/parser retirement keeps the held image and array.
+        # Only a known graph may clear the raw array once, with sticky failure.
+        if($script:auxClosed){
+            $script:auxClosed=$false
+            [Array]::Clear($script:linkImageRaw,0,$script:linkImageRaw.Length);$script:linkImageRaw=$null
+            $script:linkImageRawKnown=$true;$script:auxClosed=$true
+        }
+    }
+    Require ($script:auxClosed -and $script:linkImageRawKnown -and $null-eq$script:linkImageRaw) 'AUXILIARY_RETIRE'
+    Write-Host ('FLITZ_P1_LINK_PE_METADATA state=PASS image_bytes='+$image.mark.bytes+' image_sha256='+$image.sha+' sections='+$peResult.sections+' import_rows='+$peResult.imports.rows+' import_class_counts='+($peResult.imports.classCounts-join',')+' manifest_bytes='+$peResult.manifest.manifestBytes+' as_invoker=1 ui_access=0 loader=UNASSESSED raw=NO native=NO')
+    $script:phase='LINK_TRACE'
+    try{$trace=Get-P1LinkTrace $linkResult.stdout $script:linkObjects $script:linkLibraries}
+    catch{
+        $message=$_.Exception.Message
+        $typed=[regex]::Match($message,'\ALINK_TRACE_REFUSED:(LINK_TRACE_[A-Z_]{1,24}):(ENTRY|OTHER|START|FINISH|SEARCH|FOUND|REFERENCE|LOAD):([0-9]{1,4})\z')
+        if($typed.Success){Write-Host ('FLITZ_P1_LINK_TRACE_HOLD reason='+$typed.Groups[1].Value+' class='+$typed.Groups[2].Value+' line='+$typed.Groups[3].Value+' raw=NO')}
+        else{Write-Host 'FLITZ_P1_LINK_TRACE_HOLD reason=UNASSESSED class=ENTRY line=0 raw=NO'}
+        throw 'LINK_TRACE_GATE'
+    }
+    $linkResult.stdout=$null;$linkResult.stderr=$null
+    Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
+    Check-OutputRoster $out 2
+    $script:phase='RETIRE';Repeat-Roles
+    Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
+    Require ($script:held.Count-eq34 -and $script:owned.Count-eq34 -and $script:hashes-eq304 -and $script:arrayHashes-eq7 -and
              $script:firstBytes-le$script:modeProfile.firstCap -and $script:hashBytes-le$script:modeProfile.weightedCap -and
              $script:arrayBytes-le$script:modeProfile.arrayCap -and ($script:hashBytes+$script:arrayBytes)-le$script:modeProfile.roleDigestSumCap -and
              $script:buildWatch.ElapsedMilliseconds-lt420000) 'EXACT_HELD_SCHEDULE'
     Require (Close-FixedCfapiHeld) 'HELD_RETIRE'
-    Require ($results.Count-eq2 -and $summaries.Count-eq2 -and $corrected.Count-eq2 -and $null-ne$correctedPair -and $script:directCount-eq2 -and $script:directSlots.Count-eq2 -and
-             $script:auxJsonKnown-eq42 -and $script:auxEnumKnown-eq4 -and $script:auxClosed -and $null-eq$script:correctedDirectiveBytes -and (Get-P1AuxSlotState)-ceq'IDLE' -and
-             $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and
+    Require ($results.Count-eq2 -and $summaries.Count-eq2 -and $corrected.Count-eq2 -and $null-ne$correctedPair -and $script:directCount-eq3 -and $script:directSlots.Count-eq3 -and
+             $script:auxJsonKnown-eq42 -and $script:auxEnumKnown-eq6 -and $script:auxClosed -and $null-eq$script:correctedDirectiveBytes -and
+             $script:linkImageRawKnown -and $null-eq$script:linkImageRaw -and (Get-P1AuxSlotState)-ceq'IDLE' -and
+             $script:digestKnown-eq304 -and (Test-P1DigestSlotIdle) -and
+             $script:manifestKnown-eq3 -and (Test-P1ManifestSlotIdle) -and
+             $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and $script:directSlots[2].knownClose -and
              $script:closed -and $script:namedMarksRepeated -and $script:archiveRows-eq7 -and
              $archiveLayouts.Count-eq7 -and $script:archiveHeaderBytes-eq417411L -and $ucrtMeasured) 'COMPLETE'
     $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha})
-    $receipt=[ordered]@{state='GEOMETRY_OBSERVED_HOLD';profile='P1_CORRECTED_LINK_OWN_GATE_DIAGNOSTIC';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=4;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=33;heldDigestCalls=233;arrayHashes=6;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$false;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
-    Write-Host ('FLITZ_P1_CORRECTED_LINK_OWN_GATE_DIAGNOSTIC_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
-    return [int]78
+    $receipt=[ordered]@{state='PASS';profile='P1_CORRECTED_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=6;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;imageArrayKnown=$true;digestOwnersKnown=304;manifestOwnersKnown=3;manifestOwnerIdle=$true;pe=$peResult;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
+    Write-Host ('FLITZ_P1_CORRECTED_COMPILE_LINK_ONLY_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
+    return [int]0
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message

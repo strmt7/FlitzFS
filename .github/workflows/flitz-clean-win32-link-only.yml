@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '201fab473afcdaff6c80d91b91aa070339ba3297' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_LINK_PARENT: "201fab473afcdaff6c80d91b91aa070339ba3297"
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -343,7 +343,7 @@ jobs:
           }
           function OuterActorRead($slot,[int]$expectedSize){
               Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
-                       $expectedSize-ge1 -and $expectedSize-le270336) 'ACTOR_EXTENT'
+                       $expectedSize-ge1 -and $expectedSize-le278528) 'ACTOR_EXTENT'
               Repeat-Chains $slot.parents
               Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
               $raw=[byte[]]::new($expectedSize)
@@ -354,7 +354,7 @@ jobs:
               return ,$raw
           }
           function OuterActorSame([byte[]]$a,[byte[]]$b){
-              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt270336){return $false}
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt278528){return $false}
               for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
               return $true
           }
@@ -395,8 +395,8 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=266839
-              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le270336) 'ACTOR_EXTENT'
+              $outerSize=276717
+              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le278528) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
               Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
@@ -405,7 +405,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize '5988d05577f24f2714560394c5ff12d803c55105da24a433e11e4dae1cf93f99' '0ab1f647793420b102de1bfa9406a0779cbcf0a5' 'c8e480f17773bb2e60dcba0da391ffb436d67eca6063a4b6514178dcce80a695'
+              OuterActorPin $outerFirst $outerSize '3d15a157ecb25dec546d93e88a3dfb6cab70c44b28c150cf5394918f91a65563' 'b790e5973cd323b0efaef2b7307a70baabd5b9ec' '4697a001212cb36180b59afea7e461dd271d6dff195eb9d014467f6c71bd6b8b'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null
@@ -418,7 +418,7 @@ jobs:
               $outerBlock=$outerAst.GetScriptBlock()
               $outerActorRetireKnown=$false
               $outerResults=@(& $outerBlock)
-              Require ($outerResults.Count-eq1 -and $outerResults[0]-is[int] -and $outerResults[0]-in@(78,79)) 'ACTOR_RETURN_SHAPE'
+              Require ($outerResults.Count-eq1 -and $outerResults[0]-is[int] -and $outerResults[0]-in@(0,78,79)) 'ACTOR_RETURN_SHAPE'
               $outerCode=[int]$outerResults[0]
               Require ($outerCode-ne79) 'ACTOR_RETIRE_UNKNOWN'
               $outerActorRetireKnown=$true
@@ -445,6 +445,10 @@ jobs:
                       if($null-ne$outerFirst){[Array]::Clear($outerFirst,0,$outerFirst.Length);$outerFirst=$null}
                   }catch{$outerCode=78;$outerReason='ACTOR_FINAL_NAMED'}
               }
+          }
+          if($outerCode-eq0 -and $outerActorRetireKnown -and $outerClosed -and $outerReason-ceq'NONE'){
+              Write-Host 'FLITZ_P1_LINK_WRAPPER_COMPLETE state=PASS actor_code=0 source_reads=3 known_source_close=1 final_named=1 raw=NO candidate_run=NO'
+              exit 0
           }
           Write-Host ('FLITZ_P1_LINK_WRAPPER_HOLD reason='+$outerReason+' actor_code='+$outerCode+' actor_retire_known='+[int]$outerActorRetireKnown+' source_close_known='+[int]$outerClosed+' raw=NO')
           if(-not$outerActorRetireKnown){exit 79}
