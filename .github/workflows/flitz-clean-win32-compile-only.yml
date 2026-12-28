@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == 'be01006f6b82262dbe16e3f8672ad5f11b11101f' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "be01006f6b82262dbe16e3f8672ad5f11b11101f"
+      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -666,6 +666,83 @@ jobs:
                     if($null-ne$enumerator){$enumerator.Dispose();$script:auxClosed=$true}
                 }
             }
+            function New-DependencyAliasDiagnostic([string[]]$prior,[string]$path,[string[]]$own,[string[]]$stockRoots,[int]$total,[int]$ordinal){
+                # Failure-only bounded typed observation of an already lexical path.
+                # No path lookup, file open, normalization, hash or raw path emission.
+                Require ($null-ne$prior -and $prior.Count-eq$ordinal -and $ordinal-ge1 -and $ordinal-lt$total -and
+                         $total-le2048 -and $null-ne$own -and $own.Count-ge1 -and $own.Count-le4 -and
+                         $null-ne$stockRoots -and $stockRoots.Count-eq4 -and -not [string]::IsNullOrEmpty($path)) 'DEPS_ALIAS_DIAGNOSTIC_SHAPE'
+                $first=-1;$matches=0
+                for($i=0;$i-lt$prior.Count;$i++){
+                    if([string]::Equals($prior[$i],$path,[StringComparison]::OrdinalIgnoreCase)){$first=$i;$matches+=1}
+                }
+                Require ($matches-eq1 -and $first-ge0 -and $first-lt$ordinal) 'DEPS_ALIAS_DIAGNOSTIC_SHAPE'
+                $spelling='CASE_ONLY'
+                if([string]::Equals($prior[$first],$path,[StringComparison]::Ordinal)){$spelling='EXACT_REPEAT'}
+                $ownRole=-1;$ownMatches=0;$stockRole=-1;$stockMatches=0
+                for($i=0;$i-lt$own.Count;$i++){
+                    if([string]::Equals($own[$i],$path,[StringComparison]::OrdinalIgnoreCase)){$ownRole=$i;$ownMatches+=1}
+                }
+                for($i=0;$i-lt4;$i++){
+                    if($path.StartsWith(($stockRoots[$i]+'\'),[StringComparison]::OrdinalIgnoreCase)){$stockRole=$i;$stockMatches+=1}
+                }
+                $region='OTHER'
+                if($ownMatches-eq1 -and $stockMatches-eq0){$region='PROJECT'}
+                elseif($ownMatches-eq0 -and $stockMatches-eq1){$region='STOCK'}
+                elseif($ownMatches+$stockMatches-gt1){$region='AMBIGUOUS'}
+                if($region-cne'PROJECT'){$ownRole=-1}
+                if($region-cne'STOCK'){$stockRole=-1}
+                $leaf=$path.Substring($path.LastIndexOf('\')+1);$dot=$leaf.LastIndexOf('.');$extension='NOEXT'
+                if($dot-ge0){
+                    $suffix=$leaf.Substring($dot+1).ToUpperInvariant();$extension='OTHER'
+                    if($suffix-cin@('H','HPP','HXX','INL','INC','TCC','C','CPP','IXX','DEF')){$extension=$suffix}
+                }
+                return [pscustomobject]@{first=$first;current=$ordinal;total=$total;spelling=$spelling;region=$region;ownRole=$ownRole;stockRole=$stockRole;extension=$extension}
+            }
+            function Test-DependencyAliasDiagnosticKat{
+                # Authored inert strings only, including repeated and case-only spellings;
+                # neither the diagnostic nor the KAT makes a path admissible.
+                $own=[string[]]@('D:\Fixture\src\a.hpp','D:\Fixture\src\b.hpp','D:\Fixture\src\c.hpp')
+                $roots=[string[]]@('C:\Invented SDK\vc','C:\Invented SDK\ucrt','C:\Invented SDK\shared','C:\Invented SDK\um')
+                $positive=@(
+                    [pscustomobject]@{prior=[string[]]@('C:\Invented SDK\vc\a.h');path='C:\Invented SDK\vc\a.h';first=0;spelling='EXACT_REPEAT';region='STOCK';ownRole=-1;stockRole=0;extension='H'},
+                    [pscustomobject]@{prior=[string[]]@('C:\Invented SDK\vc\a.h','C:\Invented SDK\shared\B.HPP');path='c:\invented sdk\shared\b.hpp';first=1;spelling='CASE_ONLY';region='STOCK';ownRole=-1;stockRole=2;extension='HPP'},
+                    [pscustomobject]@{prior=[string[]]@('D:\Fixture\src\a.hpp');path='D:\Fixture\src\a.hpp';first=0;spelling='EXACT_REPEAT';region='PROJECT';ownRole=0;stockRole=-1;extension='HPP'},
+                    [pscustomobject]@{prior=[string[]]@('D:\Outside\private.zz');path='D:\Outside\private.zz';first=0;spelling='EXACT_REPEAT';region='OTHER';ownRole=-1;stockRole=-1;extension='OTHER'},
+                    [pscustomobject]@{prior=[string[]]@('C:\Invented SDK\ucrt\vector');path='C:\Invented SDK\ucrt\vector';first=0;spelling='EXACT_REPEAT';region='STOCK';ownRole=-1;stockRole=1;extension='NOEXT'},
+                    [pscustomobject]@{prior=[string[]]@('C:\Invented SDK\um\A.INL');path='c:\invented sdk\um\a.inl';first=0;spelling='CASE_ONLY';region='STOCK';ownRole=-1;stockRole=3;extension='INL'}
+                )
+                foreach($row in $positive){
+                    $ordinal=$row.prior.Count;$total=$ordinal+1
+                    $x=New-DependencyAliasDiagnostic $row.prior $row.path $own $roots $total $ordinal
+                    Require ($x.first-eq$row.first -and $x.current-eq$ordinal -and $x.total-eq$total -and
+                        $x.spelling-ceq$row.spelling -and $x.region-ceq$row.region -and $x.ownRole-eq$row.ownRole -and
+                        $x.stockRole-eq$row.stockRole -and $x.extension-ceq$row.extension) 'DEPS_ALIAS_DIAGNOSTIC_KAT'
+                }
+                $one=[string[]]@('C:\Invented SDK\vc\a.h');$same='C:\Invented SDK\vc\a.h'
+                $ambiguous=New-DependencyAliasDiagnostic $one $same ([string[]]@($same)) $roots 2 1
+                Require ($ambiguous.first-eq0 -and $ambiguous.current-eq1 -and $ambiguous.total-eq2 -and
+                         $ambiguous.spelling-ceq'EXACT_REPEAT' -and $ambiguous.region-ceq'AMBIGUOUS' -and
+                         $ambiguous.ownRole-eq-1 -and $ambiguous.stockRole-eq-1 -and $ambiguous.extension-ceq'H') 'DEPS_ALIAS_DIAGNOSTIC_KAT'
+                $bad=@(
+                    [pscustomobject]@{prior=$one;path=$same;own=$own;roots=$roots;total=0;ordinal=1},
+                    [pscustomobject]@{prior=$one;path=$same;own=$own;roots=$roots;total=2049;ordinal=1},
+                    [pscustomobject]@{prior=[string[]]@();path=$same;own=$own;roots=$roots;total=2;ordinal=0},
+                    [pscustomobject]@{prior=$one;path=$same;own=$own;roots=$roots;total=1;ordinal=1},
+                    [pscustomobject]@{prior=$one;path=$same;own=$own;roots=$roots;total=3;ordinal=2},
+                    [pscustomobject]@{prior=$one;path='C:\Invented SDK\vc\b.h';own=$own;roots=$roots;total=2;ordinal=1},
+                    [pscustomobject]@{prior=[string[]]@($same,'c:\invented sdk\vc\a.h');path=$same;own=$own;roots=$roots;total=3;ordinal=2},
+                    [pscustomobject]@{prior=$one;path=$same;own=[string[]]@();roots=$roots;total=2;ordinal=1},
+                    [pscustomobject]@{prior=$one;path=$same;own=$own;roots=[string[]]@('C:\Invented SDK\vc');total=2;ordinal=1}
+                )
+                $refused=0
+                foreach($row in $bad){
+                    try{$null=New-DependencyAliasDiagnostic $row.prior $row.path $row.own $row.roots $row.total $row.ordinal}
+                    catch{if($_.Exception.Message-cne'DEPS_ALIAS_DIAGNOSTIC_SHAPE'){throw};$refused+=1}
+                }
+                Require ($positive.Count-eq6 -and $bad.Count-eq9 -and $refused-eq9) 'DEPS_ALIAS_DIAGNOSTIC_KAT'
+                Write-Host 'FLITZ_P1_DEPS_ALIAS_SYNTHETIC positives=7 refused=9 cap=2048 raw=NO file_io=NO acceptance_change=NO'
+            }
             function Check-Dependencies($role,[string]$tu,[string[]]$own,[string[]]$stockRoots){
                 $bytes=Read-Role $role 2097152; $opts=[System.Text.Json.JsonDocumentOptions]::new();$opts.MaxDepth=32
                 $doc=$null;$script:auxClosed=$false
@@ -683,10 +760,19 @@ jobs:
                     $inc=$data.GetProperty('Includes')
                     Require ($inc.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $inc.GetArrayLength()-gt0 -and $inc.GetArrayLength()-le2048) 'DEPS_COUNT'
                     $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                    $priorPaths=[Collections.Generic.List[string]]::new(2048)
                     $project=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                     [int]$stock=0
                     foreach($v in $inc.EnumerateArray()){
-                        $p=Fixed-LexicalPath (String-Value $v);Require ($seen.Add($p)) 'DEPS_ALIAS'
+                        $p=Fixed-LexicalPath (String-Value $v)
+                        if($seen.Contains($p)){
+                            try{
+                                $alias=New-DependencyAliasDiagnostic ($priorPaths.ToArray()) $p $own $stockRoots ($inc.GetArrayLength()) ($priorPaths.Count)
+                                Write-Host ('FLITZ_P1_DEPS_ALIAS_DIAGNOSTIC state=OBSERVED ordinal='+$script:ordinal+' total='+$alias.total+' first='+$alias.first+' current='+$alias.current+' spelling='+$alias.spelling+' region='+$alias.region+' own_role='+$alias.ownRole+' stock_root='+$alias.stockRole+' extension='+$alias.extension+' raw=NO acceptance_change=NO')
+                            }catch{Write-Host 'FLITZ_P1_DEPS_ALIAS_DIAGNOSTIC state=UNASSESSED reason=DIAGNOSTIC_UNAVAILABLE raw=NO acceptance_change=NO'}
+                        }
+                        Require ($seen.Add($p)) 'DEPS_ALIAS'
+                        $priorPaths.Add($p)
                         if($own.Where({Path-Equal $_ $p}).Count-eq1){
                             Require ($project.Add($p)) 'DEPS_PROJECT_DUP'
                         }else{
@@ -721,6 +807,7 @@ jobs:
             try{
                 Require-Source-Event
                 Test-CompileVectorKat
+                Test-DependencyAliasDiagnosticKat
                 $script:phase='SOURCE';$workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\'
                 $sourceSpecs=@(
@@ -832,7 +919,7 @@ jobs:
             }catch{
                 if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
                 $reason=$_.Exception.Message
-                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_VECTOR_KAT','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
+                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_VECTOR_KAT','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
                 Write-Output ('FLITZ_P1_COMPILE_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
                 exit 78
             }
@@ -863,10 +950,10 @@ jobs:
               Need ($env:FLITZ_P1_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
               $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 21558 '479e1091d6bccaab9c1acc36b7f934faf1bfb48d36ea8a83a935a4ea1b324f75' 21932 'db961a34fb369b1024498a088d046bb15721d5337af84cae02f0eb2e61ff386e'
-              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17244 '6dbe0454b4025c972ca3fe89aaff67088a0b5f205213997ffbcbbf3caffca7d9' 17453 '45ddac06e40d4d0be8adb8a7671f70229d0c339ccc335c4118353702c897741a'
+              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 24247 '0701182b3b85761a5ce2edfa6e61dcb1f35b5102544cf1d79be60312397c9f56' 24543 '6ca0e9d0e9e1bad67b1c33c0d72904058ca7d56f72a4cd79bc76d26693b7df98'
               $source=$piece0+$piece1
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq38802 -and (Sha $raw)-ceq'418108f429fff4561a30f22a11dfa8e2ec90ae85024effc344ae488ce493d6cd') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq45805 -and (Sha $raw)-ceq'feb6fbd55ecb7fdf29901d63e5cd19b0ed48f0241c8ce920616c8dedee1296bc') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
