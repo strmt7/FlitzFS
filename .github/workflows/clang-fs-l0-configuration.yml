@@ -247,7 +247,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0", "e9db2bfce3e1dd66810ece7a92d372a31899e912"),
-              "tools/ci/test_clang_public_push_gate.py": (124943, "e9ab4894996db1fa08165d68a2f80050fef1c8a5c3c69890d1f0ee3742e6b25e", "52d2a265a2c0726ad77acbab28525b248ac859d2"),
+              "tools/ci/test_clang_public_push_gate.py": (124943, "a57c7dbed70d2fc78daa680e64818161cf8aa5e4129be76de2c30b4c748ec984", "3c57beeb1dd2730d5d37149907202ee3b12f1291"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
               "tools/ci/test_clang_public_push_route.py": (312453, "d949fd982ff816e2ab4ceb33d1bcd0240f3e436f6a7ae76de3280775f9fca976", "cb143bf88c0d7818f8077ab6da7e6a1b3e51b25c"),
               "tools/ci/clang_public_push_route_policy.json": (235642, "0f7b0f4eaf0df5d0bc6ea081b606c345793e74848f5d8e3dbdd75d8153ac7a2d", "0139efc579e4fec36a19a695149001a6a9f84ad3"),
@@ -686,8 +686,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (42449, "02f9fba2948934bd69c4cdf46e8e3656f000d889feee72b8dfe7dbba3b6e71f1"),
-              "tools/ci/test_clang_known_calibration.py": (16210, "339bde463c972521fc16fb5d2d42abaa9a663e4ed3cba2ea6d637790329e9bb5"),
+              "tools/ci/clang_known_calibration.py": (42449, "e587f4d7ba77ebce6b920736a401637c94f390b8c58cd6471e33adca294a46d9"),
+              "tools/ci/test_clang_known_calibration.py": (16210, "16e49098da968ebc71cf381536a4f5edfd361fd1d245b537aa976a101ac2a742"),
               "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff"),
           }
           for name, (size, digest) in files.items():
@@ -771,7 +771,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 374903 and hashlib.sha256(raw).hexdigest() == "b06b9dffb195dc1963f957558153c44990473858c165f97852c993c54049f845"
+          assert len(raw) == 374903 and hashlib.sha256(raw).hexdigest() == "a4b90afa842ba43ac7dea9547eea3e82953b6ba0170b53c248dfd231b3722052"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py",
@@ -792,8 +792,8 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (74925, "6b0a17bf8c627ea8bb1e4c45b8baf681648772c6ebbd2b01b8825a33eebb5e9c"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (42147, "e2f54f1f64d60a0de77f64d140d96b0b6bf57dc3b5190f243d1ab07912f04df2"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74925, "c8fa9c9e211e7d0aca0e5073a60bd7730e379025f74ab69af846d9d0fa54147a"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (42147, "a2c1cab8ebc35f96dafaef769a71fcc245bfc75e3227fca295bab4dee4649c92"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
               "tools/ci/flitz_full_configured_sarif.py": (35302, "f6848d6eca7dadd286d9da757af4150bdcfaecbfcbacaf938b90cce1a336b740"),
@@ -850,7 +850,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 42449 and hashlib.sha256(raw).hexdigest() == "02f9fba2948934bd69c4cdf46e8e3656f000d889feee72b8dfe7dbba3b6e71f1"
+          assert len(raw) == 42449 and hashlib.sha256(raw).hexdigest() == "e587f4d7ba77ebce6b920736a401637c94f390b8c58cd6471e33adca294a46d9"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY
@@ -870,7 +870,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_configure.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 37370 and hashlib.sha256(raw).hexdigest() == "7a3c58e5f8f01496fdbc789e08d9975c9d857be0b652876db708a05d067ed0ed"
+          assert len(raw) == 37370 and hashlib.sha256(raw).hexdigest() == "a598c2127f837d540525ef88008abe6c6bdd3a1391ae364de747ee836568b739"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -893,7 +893,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 74925 and hashlib.sha256(raw).hexdigest() == "6b0a17bf8c627ea8bb1e4c45b8baf681648772c6ebbd2b01b8825a33eebb5e9c"
+          assert len(raw) == 74925 and hashlib.sha256(raw).hexdigest() == "c8fa9c9e211e7d0aca0e5073a60bd7730e379025f74ab69af846d9d0fa54147a"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -1078,14 +1078,14 @@ jobs:
               raise SystemExit(78) from None
           roles = {
               "tools/ci/clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb", "10e082bd755db89074fbd677b1b3474d1a236fe7"),
-              "tools/ci/clang_fs_l0_analyzer.py": (74925, "6b0a17bf8c627ea8bb1e4c45b8baf681648772c6ebbd2b01b8825a33eebb5e9c", "73eac3534a9964053a025a5f016ca8a840605dce"),
-              "tools/ci/clang_fs_l0_configure.py": (37370, "7a3c58e5f8f01496fdbc789e08d9975c9d857be0b652876db708a05d067ed0ed", "cfb0e0420f29507b84452b1d8737d70ca3935815"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74925, "c8fa9c9e211e7d0aca0e5073a60bd7730e379025f74ab69af846d9d0fa54147a", "f9c08af1bd93d46818c63465d180390a6b38fc8b"),
+              "tools/ci/clang_fs_l0_configure.py": (37370, "a598c2127f837d540525ef88008abe6c6bdd3a1391ae364de747ee836568b739", "2e033b9d9a7df52cc043f42c08fca0a3e5fc5b05"),
               "tools/ci/clang_fs_l0_material.py": (89767, "c71e3523a1da0394ccb4412c3fe1439400d81261f57edcebf92b23451bad2341", "bed907e0f4b57a007079e6298e8692840b5734b5"),
               "tools/ci/clang_fs_l0_material_current.py": (24523, "979a6a9d42c7a2346488b1eb4c728d1f622a075106bc3a4f999190bf7fa1b04f", "fcaffed65c12769c58ef6dc2dcb59c9af6858b1d"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (107278, "32e8550cf88388893208f4b70c49176b24148ef6bdaeb19f9b19f89c473b5108", "58f3683083c5588dcbb89f016f17650e658be2be"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
               "tools/ci/clang_fs_l0_profile.py": (118947, "53c39d7bf78d5b5bbf81a461f637bb2b5a51449a1c340b90be0df21e065d4655", "43fd492e9ac5166c20fbd8e1f61c4c8bb7658b47"),
-              "tools/ci/clang_known_calibration.py": (42449, "02f9fba2948934bd69c4cdf46e8e3656f000d889feee72b8dfe7dbba3b6e71f1", "b3ca9bb521491bc3cfdf1afe0990b13340bdcf87"),
+              "tools/ci/clang_known_calibration.py": (42449, "e587f4d7ba77ebce6b920736a401637c94f390b8c58cd6471e33adca294a46d9", "4d87b812c482fb8c547d31fa7b23579812783f97"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063", "3e8b4be2bd72e431fefbd2da51e3cf7e38050118"),
               "tools/ci/clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0", "e9db2bfce3e1dd66810ece7a92d372a31899e912"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
@@ -1340,7 +1340,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (39938, "938b15d9884ea51fda2d39a93a87e053ed0e650089b086b03f5e875098c7d634", "913f8959a90c503c8e1d07572a141dd6559a09d8"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (74925, "6b0a17bf8c627ea8bb1e4c45b8baf681648772c6ebbd2b01b8825a33eebb5e9c", "73eac3534a9964053a025a5f016ca8a840605dce"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74925, "c8fa9c9e211e7d0aca0e5073a60bd7730e379025f74ab69af846d9d0fa54147a", "f9c08af1bd93d46818c63465d180390a6b38fc8b"),
               "tools/ci/clang_fs_l0_profile.py": (118947, "53c39d7bf78d5b5bbf81a461f637bb2b5a51449a1c340b90be0df21e065d4655", "43fd492e9ac5166c20fbd8e1f61c4c8bb7658b47"),
               "tools/ci/clang_fs_l0_material.py": (89767, "c71e3523a1da0394ccb4412c3fe1439400d81261f57edcebf92b23451bad2341", "bed907e0f4b57a007079e6298e8692840b5734b5"),
               "tools/ci/clang_fs_l0_material_current.py": (24523, "979a6a9d42c7a2346488b1eb4c728d1f622a075106bc3a4f999190bf7fa1b04f", "fcaffed65c12769c58ef6dc2dcb59c9af6858b1d"),
