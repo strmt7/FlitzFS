@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == 'c95cd284535480ea81e2ec858f47c87f43708d4d' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_LINK_STOCK_PARENT: "c95cd284535480ea81e2ec858f47c87f43708d4d"
+      FLITZ_LINK_STOCK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -455,6 +455,17 @@ jobs:
                 Require ($name.Length-ge1 -and $name[0]-ne[char]32) 'ARCHIVE_NAME'
                 return $name
             }
+            # Failure-only single-read pad class; no raw byte or location.
+            function A-PadClass([int]$value){
+                Require ($value-ge-1 -and $value-le255) 'ARCHIVE_PAD'
+                if($value-eq-1){return 'EOF'}
+                if($value-eq0){return 'NUL'}
+                if($value-eq10){return 'LF'}
+                if($value-eq13){return 'CR'}
+                if($value-eq32){return 'SPACE'}
+                if($value-lt128){return 'ASCII_OTHER'}
+                return 'NONASCII'
+            }
             function Read-ArchiveLayout([IO.Stream]$stream,[long]$extent,[int]$cap,[int]$stockOrdinal=-1){
                 Require ($null-ne$stream -and $stream.CanRead -and $stream.CanSeek -and $extent-ge8 -and
                          $extent-le16777216L -and $stream.Length-eq$extent -and $cap-ge3 -and $cap-le65536) 'ARCHIVE_EXTENT'
@@ -498,7 +509,12 @@ jobs:
                     # A following member starts aligned; an absent final pad is not a new member.
                     if($position%2-ne0 -and $position-lt$extent){
                         $stream.Position=$position
-                        Require ($stream.ReadByte()-eq10) 'ARCHIVE_PAD'
+                        $pad=[int]$stream.ReadByte()
+                        if($pad-ne10 -and $stockOrdinal-ge0){
+                            Require ($stockOrdinal-in@(6,7,8,11,12,13,14) -and $members-ge1 -and $members-le65536) 'ARCHIVE_PAD'
+                            Write-Host ("FLITZ_P1_LINK_STOCK_ARCHIVE_PAD_DIAG stock=$stockOrdinal member="+($members-1)+" class="+(A-PadClass $pad)+' raw=NO')
+                        }
+                        Require ($pad-eq10) 'ARCHIVE_PAD'
                         $position+=1;$pads+=1
                     }
                 }
@@ -621,6 +637,15 @@ jobs:
                 foreach($v in 43,45){$h[16]=$v;$want=if($v-eq43){1L}else{-1L};Require ((A-NumberFault $h 16 12 10 $true)-ceq'' -and (A-Number $h 16 12 10 $true)-eq$want) 'ARCHIVE_KAT'}
                 Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_NUMBER_SYNTHETIC positives=4 refused=15 raw=NO'
             }
+            function Test-PadClassKat{
+                $values=@(-1,0,10,13,32,65,127,128,255)
+                $classes=@('EOF','NUL','LF','CR','SPACE','ASCII_OTHER','ASCII_OTHER','NONASCII','NONASCII')
+                for($i=0;$i-lt$values.Count;$i++){Require ((A-PadClass $values[$i])-ceq$classes[$i]) 'ARCHIVE_KAT'}
+                foreach($v in -2,256){
+                    try{$null=A-PadClass $v;throw 'ARCHIVE_KAT_ADMITTED'}catch{if($_.Exception.Message-cne'ARCHIVE_PAD'){throw}}
+                }
+                Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_PAD_SYNTHETIC positives=9 refused=2 raw=NO acceptance_change=NO'
+            }
             # No successor after unknown acquisition or retirement, no destructive cleanup.
             function Close-StockHeld{
                 Require (-not$script:closeAttempted) 'HELD_CLOSE_RETRY'
@@ -662,6 +687,7 @@ jobs:
                 Require-LinkStockEvent
                 Test-ArchiveLayoutKat
                 Test-NumberFaultKat
+                Test-PadClassKat
                 $script:phase='STOCK'
                 Require-FixedNtfs 'C:\'
                 $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
@@ -795,7 +821,7 @@ jobs:
               Need ($env:FLITZ_LINK_STOCK_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_LINK_STOCK_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_LINK_STOCK_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
               Test-ActorPairKat
-              $source=Read-ExactPair $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B 16739 'e1ce7c148ade0edfa43cd3a94d53648774a39836c795f8f3779dc526daa393c5' 17031 'fec074551b2a060085e33ea2371a036f2041c321db5b9db4873883cf46b1abd8' 15950 '997c8ddda2fa4a219ee2ae9c0ee89c58a7464dba0303a2477a7e26a71b398d43' 16150 '8a52674d3ce92b6a24f90111b8c0348bf7f907da5d933176cf8569596bb035c8' 32689 'ee8096cc908c9313cf7defa0f670057d08fbee7ec2ec5983fabb17924e1b80bd'
+              $source=Read-ExactPair $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B 17485 '4a26c382adbf8a4f100ecefb816519226b402e09b58751d0cb7781a2e13467d0' 17793 '741802e748860bdd87b1f3aad1cade5462979f44a2a4fe4150e143e6a97bb40d' 16503 'cf7443798c962e972c53b4f9e0c7cc55c804be0a1233ddb99b3658158d7ea925' 16713 'dad08e9be81f0eabb1c632bc1cd6128d6630e152732bda1003a61f86986521e4' 33988 '4dcfd182d236fd0c682882e3b95cbe21b989a039f71cfa2c0012998b91650897'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
