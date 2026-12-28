@@ -159,6 +159,7 @@ jobs:
             /tools/ci/flitz_full_configured_sarif.py
             /tools/ci/test_flitz_full_configured_sarif.py
             /CMakeLists.txt
+            /clean_product/CMakeLists.txt
             /LICENSE
             /LICENSING.md
             /LICENSES/
