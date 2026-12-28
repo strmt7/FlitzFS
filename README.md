@@ -6,7 +6,7 @@
 </p>
 
 <!-- BEGIN FLITZ BADGES -->
-[![License: mixed license scope; see licensing index](https://img.shields.io/static/v1?label=License&message=Mixed%20license&color=orange&style=flat)](LICENSING.md)
+[![License scope: see applicable terms](https://img.shields.io/static/v1?label=License&message=Scope&color=orange&style=flat)](LICENSING.md)
 [![Windows checks](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/ci.yml?branch=main&event=push&label=Windows%20checks&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/ci.yml)
 [![Code scanning](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-codeql-source.yml?branch=main&event=workflow_dispatch&label=Code%20scanning&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-codeql-source.yml)
 [![Lint](https://img.shields.io/github/actions/workflow/status/strmt7/FlitzFS/flitz-workflow-lint.yml?branch=main&event=push&label=Lint&style=flat)](https://github.com/strmt7/FlitzFS/actions/workflows/flitz-workflow-lint.yml)
@@ -431,3 +431,46 @@ path, invoke CFAPI, observe native metadata, write a durable journal or establis
 physical-power-loss durability, a mounted independent volume, customer-data
 readiness or Microsoft Store eligibility. The root FlitzFS project and native
 fixture opt-in remain unchanged.
+
+### Bounded paired residual and shifted-substring edit research
+
+The isolated clean-generation research project now registers three additional
+portable synthetic CTests for the original paired-residual, shifted-substring
+edit mechanism and complete shifted-edit envelope. The root FlitzFS project
+and the independent clean-product static core do not select these candidates
+by default. The prior clean-generation wire remains unchanged. Each new format
+candidate is admitted only when its complete price (manifest, body and detached
+digest) is strictly smaller than the exact earlier incumbent; a tie retains the
+earlier bytes. The complete shifted-edit envelope bounds the pair graph,
+suffix/interval work and independently revalidates the selected plan, script,
+hashes and logical data before a private Reader is admitted.
+
+Direct strict C++20 and ASan/UBSan tests passed the separate synthetic
+mechanisms (paired residual 12 cases; shifted edit 81 cases; complete shifted
+edit 10 cases). A private, nonblind comparison of the same three previously
+measured first-party engineering-text inputs reduced the complete encoded
+total from 579,986 to 441,944 bytes (138,042 bytes, 23.8% smaller), with all
+three strict wins. The exact previously matched 40 range requests still
+returned all 660,763 requested logical bytes per arm; logical stored-record
+touches increased from 44 to 62 (40.9%), with per-request maximum increasing
+from two to four. These are record-touch counts, not measured physical reads,
+latency or throughput. The comparison does not establish a held-out result,
+generalization, performance, native mount, owner-data readiness, or product or
+Microsoft Store eligibility. No private comparison driver or corpus is
+enrolled or distributed by these three tests.
+
+### Standalone clean-product generated-build observation
+
+The original source-only Python verifier in `tools/ci/flitz_clean_product_cmake_observation.py`
+and its fixed synthetic unit test check the prospective Linux CMake 4.5.2
+standalone clean-product shape: a closed File API graph, three exact C++ source
+roles, compile database, cache and generated link/test definitions. It requires a
+static exact test definition before build and a separate resolved one-test CTest
+listing after the expected artifact exists, plus repeated artifact and generated
+source observations. The protected synthetic seven-method test exercised 125
+finite refusal controls and one complete staged shape. No CMake, compiler or
+CTest executable was run by this test, and no supplier or native code was
+acquired. Actual standalone CMake configuration, compilation, CTest execution,
+stock-tool identity and whole-descendant process containment remain unassessed.
+This source-only observation does not select a released product, enable legacy
+FlitzFS, mount a drive, certify a Store package or confer commercial rights.

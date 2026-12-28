@@ -1187,3 +1187,36 @@ revision and runs only the fixed source controls), authorizes distribution or
 paid APIs, proves an
 actual tool qualification, nor changes or removes any existing security scanner,
 Store gate, product component or commercial eligibility condition.
+
+### Original bounded compression research and synthetic portable fixtures
+
+Only the copyrightable original expression owned by Efstratios Mitridis in
+`src/clean_pair_residual_research.hpp`, `src/clean_shift_edit_research.hpp`,
+`src/clean_shift_edit_envelope.hpp`, `tests/clean_shift_edit_research_oracle.hpp`,
+`tests/test_clean_pair_residual_research.cpp`,
+`tests/test_clean_shift_edit_research.cpp`, and
+`tests/test_clean_shift_edit_envelope.cpp`, and the corresponding newly
+authored standalone research test registration in
+`tests/clean_generation/CMakeLists.txt`, is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt` only to the extent that he holds the
+applicable rights. Earlier original-code terms, third-party grants, notices,
+runtime dependencies, retained historical formats and independently held
+material are unchanged. The private comparison driver and corpus are not
+included. No legal title, redistribution right, released default, native
+filesystem, physical durability, installation, signing, commercial
+permission or Microsoft Store certification follows from this research.
+
+### Original standalone clean-product generated-build observation
+
+Only the copyrightable original expression owned by Efstratios Mitridis in
+`tools/ci/flitz_clean_product_cmake_observation.py` and
+`tools/ci/test_flitz_clean_product_cmake_observation.py`, and the corresponding
+newly authored source-only verification hook in
+`.github/workflows/flitz-security-coverage-receipt.yml`, is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt` only to the extent that he holds the
+applicable rights. The prior clean-product and legacy grants and third-party
+notices remain unchanged. No CMake, CTest, LLVM, Python, compiler, stock tool,
+operating-system or other third-party code or binary is relicensed, acquired or
+distributed by these inert checks, and no release, native operation,
+installation, signing, commercial permission or Microsoft Store eligibility is
+established.

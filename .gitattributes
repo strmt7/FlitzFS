@@ -25,3 +25,15 @@ tools/ci/flitz_mandatory_development_tools.json text eol=lf
 tools/ci/flitz_mandatory_development_tool_route.py text eol=lf
 tools/ci/test_flitz_mandatory_development_tool_route.py text eol=lf
 .github/workflows/flitz-mandatory-development-tools.yml text eol=lf
+
+# Original isolated bounded compression research and inert standalone CMake observation (exact LF).
+src/clean_pair_residual_research.hpp text eol=lf
+src/clean_shift_edit_envelope.hpp text eol=lf
+src/clean_shift_edit_research.hpp text eol=lf
+tests/clean_shift_edit_research_oracle.hpp text eol=lf
+tests/test_clean_pair_residual_research.cpp text eol=lf
+tests/test_clean_shift_edit_envelope.cpp text eol=lf
+tests/test_clean_shift_edit_research.cpp text eol=lf
+tests/clean_generation/CMakeLists.txt text eol=lf
+tools/ci/flitz_clean_product_cmake_observation.py text eol=lf
+tools/ci/test_flitz_clean_product_cmake_observation.py text eol=lf

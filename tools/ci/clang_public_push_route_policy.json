@@ -6657,7 +6657,22 @@
       "MATERIAL"
     ],
     [
+      "src/clean_pair_residual_research.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_persistent_vault_authority.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_shift_edit_envelope.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_shift_edit_research.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -7732,6 +7747,11 @@
       "MATERIAL"
     ],
     [
+      "tests/clean_shift_edit_research_oracle.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/commerce/CMakeLists.txt",
       "100644",
       "MATERIAL"
@@ -8517,7 +8537,22 @@
       "MATERIAL"
     ],
     [
+      "tests/test_clean_pair_residual_research.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_clean_persistent_vault_authority.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_shift_edit_envelope.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_shift_edit_research.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -9427,6 +9462,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_product_cmake_observation.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_configured_route_adapter.py",
       "100644",
       "OTHER_SELECTED"
@@ -9900,6 +9940,11 @@
       "tools/ci/test_flitz_automatic_scoped_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_clean_product_cmake_observation.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_flitz_configured_route_adapter.py",
@@ -10773,13 +10818,18 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "d850ca29aca40ba95414d7c2d469d1a4cd12bfaafc6639bf07c986aa14792fea",
-    "current_shape_sha256": "5b26fcade75ea92a9e5af75ead6779822b958653df33f5a866b1a652f182137d",
+    "before_shape_sha256": "5b26fcade75ea92a9e5af75ead6779822b958653df33f5a866b1a652f182137d",
+    "current_shape_sha256": "676748a220e090edee47ca8c9ea191df788c6aa99f4a674fc4132c65325cd3c8",
     "added": [
-      ".github/workflows/flitz-mandatory-development-tools.yml",
-      "tools/ci/flitz_mandatory_development_tool_route.py",
-      "tools/ci/flitz_mandatory_development_tools.json",
-      "tools/ci/test_flitz_mandatory_development_tool_route.py"
+      "src/clean_pair_residual_research.hpp",
+      "src/clean_shift_edit_envelope.hpp",
+      "src/clean_shift_edit_research.hpp",
+      "tests/clean_shift_edit_research_oracle.hpp",
+      "tests/test_clean_pair_residual_research.cpp",
+      "tests/test_clean_shift_edit_envelope.cpp",
+      "tests/test_clean_shift_edit_research.cpp",
+      "tools/ci/flitz_clean_product_cmake_observation.py",
+      "tools/ci/test_flitz_clean_product_cmake_observation.py"
     ],
     "removed": [],
     "mode_changes": []
