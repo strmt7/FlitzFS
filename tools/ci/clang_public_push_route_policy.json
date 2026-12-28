@@ -92,6 +92,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-link-stock-metadata.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-codeql-source.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10988,11 +10993,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "cd28d35e9def41cb3de5e50223dc514a0715306a3e451bc03718e12114102b13",
-    "current_shape_sha256": "02ec1d56789cecf7a58356697f46deef363588ddbab68fcdb4f21f8228d870bf",
+    "before_shape_sha256": "02ec1d56789cecf7a58356697f46deef363588ddbab68fcdb4f21f8228d870bf",
+    "current_shape_sha256": "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e",
     "added": [
-      "tools/ci/flitz_completed_producer_projection.py",
-      "tools/ci/test_flitz_completed_producer_projection.py"
+      ".github/workflows/flitz-clean-win32-link-stock-metadata.yml"
     ],
     "removed": [],
     "mode_changes": []

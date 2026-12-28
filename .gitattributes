@@ -115,3 +115,6 @@ tools/ci/flitz_automatic_scoped_sarif.py text eol=lf
 tools/ci/test_flitz_automatic_scoped_sarif.py text eol=lf
 tools/ci/flitz_completed_producer_projection.py text eol=lf
 tools/ci/test_flitz_completed_producer_projection.py text eol=lf
+
+# Original fixed read-only clean Windows /MD link stock metadata workflow (exact LF).
+.github/workflows/flitz-clean-win32-link-stock-metadata.yml text eol=lf
