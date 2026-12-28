@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '622ae8b2a16ab9605559076af9ddb30546699c5f' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_LINK_STOCK_PARENT: "622ae8b2a16ab9605559076af9ddb30546699c5f"
+      FLITZ_LINK_STOCK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -540,7 +540,6 @@ jobs:
                 if($value-eq10){return 0}
                 if($value-eq0){return 1}
                 if($value-eq32){return 2}
-          FLITZ_LINK_STOCK_ACTOR_B: |2
                 if($value-eq13){return 3}
                 if($value-lt128){return 4}
                 return 5
@@ -555,6 +554,7 @@ jobs:
                     $code=[int]$codes[$i]
                     if($i-ge$members){Require ($code-eq0) 'ARCHIVE_SHADOW_VECTOR';continue}
                     Require ($code-ge0 -and $code-le5) 'ARCHIVE_SHADOW_VECTOR'
+          FLITZ_LINK_STOCK_ACTOR_B: |2
                     $counts[$code]+=1
                     $slot=[int]($i-shr1)
                     if(($i-band1)-eq0){$packed[$slot]=[byte]$code}
@@ -819,7 +819,6 @@ jobs:
                 $offsets=@(221,303,385,467,549);$values=@(0,32,13,65,255)
                 for($i=0;$i-lt5;$i++){Require ($all[$offsets[$i]]-eq10) 'ARCHIVE_KAT';$all[$offsets[$i]]=[byte]$values[$i]}
                 $q=Test-ShadowBytes $all
-          FLITZ_LINK_STOCK_ACTOR_C: |2
                 Require ($q.members-eq8 -and $q.pads-eq5 -and $q.nonLF-eq5 -and $q.packed.Length-eq4 -and
                          $q.packed[0]-eq0 -and $q.packed[1]-eq33 -and $q.packed[2]-eq67 -and $q.packed[3]-eq5 -and
                          $q.counts[0]-eq3) 'ARCHIVE_KAT'
@@ -838,6 +837,7 @@ jobs:
                 $x=[byte[]]$two.Clone();$x[440]=0;$bad.Add([pscustomobject]@{raw=$x;cap=8;reason='ARCHIVE_HEADER_END'})
                 $x=[byte[]]$two.Clone();$x[430]=57;$x[431]=57;$x[432]=57;$bad.Add([pscustomobject]@{raw=$x;cap=8;reason='ARCHIVE_MEMBER_EXTENT'})
                 $x=[byte[]]$two.Clone();$x[0]=0;$bad.Add([pscustomobject]@{raw=$x;cap=8;reason='ARCHIVE_MAGIC'})
+          FLITZ_LINK_STOCK_ACTOR_C: |2
                 $x=[byte[]]$two.Clone();$x[56]=120;$bad.Add([pscustomobject]@{raw=$x;cap=8;reason='ARCHIVE_NUMBER'})
                 $x=[byte[]]$two.Clone();$x[8]=65;$bad.Add([pscustomobject]@{raw=$x;cap=8;reason='ARCHIVE_LINKER_ORDER'})
                 $bad.Add([pscustomobject]@{raw=$two;cap=2;reason='ARCHIVE_EXTENT'})
@@ -863,31 +863,60 @@ jobs:
                 Require ($bad.Count-eq8 -and $badPack.Count-eq4 -and $refused-eq14) 'ARCHIVE_KAT'
                 Write-Host 'FLITZ_P1_LINK_STOCK_UCRT_PAD_SHADOW_SYNTHETIC positives=4 class_codes=9 refused=14 acceptance=NO raw=NO'
             }
-            function Emit-UcrtPadShadow($q){
-                Require ($q-is[pscustomobject] -and $q.packed-is[byte[]] -and $q.counts-is[int[]] -and
-                         $q.members-ge7 -and $q.members-le65536 -and $q.packed.Length-eq[int][Math]::Ceiling($q.members/2.0) -and
-                         $q.counts.Length-eq6 -and $q.nonLF-ge2 -and $q.nonLF-le$q.pads -and $q.pads-le$q.members -and
-                         ($q.counts[0]+$q.counts[1]+$q.counts[2]+$q.counts[3]+$q.counts[4]+$q.counts[5])-eq$q.members -and
-                         ($q.counts[1]+$q.counts[2]+$q.counts[3]+$q.counts[4]+$q.counts[5])-eq$q.nonLF -and
-                         ($q.members%2-eq0 -or ($q.packed[$q.packed.Length-1]-band240)-eq0)) 'ARCHIVE_SHADOW_VECTOR'
-                Require (($q.packed[2]-band15)-eq1 -and (($q.packed[2]-shr4)-band15)-eq1) 'ARCHIVE_SHADOW_VECTOR'
-                $encoded=[Convert]::ToBase64String($q.packed)
-                $chunks=[int][Math]::Ceiling($encoded.Length/2048.0)
-                Require ($q.packed.Length-le32768 -and $encoded.Length-ge4 -and $encoded.Length-le43692 -and
-                         $chunks-ge1 -and $chunks-le22) 'ARCHIVE_SHADOW_VECTOR'
-                Write-Host ('FLITZ_P1_LINK_STOCK_UCRT_PAD_SHADOW_ROSTER stock=14 members='+$q.members+' objects='+$q.objects+
-                    ' pads='+$q.pads+' non_lf='+$q.nonLF+' class_nul='+$q.counts[1]+' class_space='+$q.counts[2]+
-                    ' class_cr='+$q.counts[3]+' class_ascii_other='+$q.counts[4]+' class_nonascii='+$q.counts[5]+
-                    ' packing=NIBBLE_LE_0_TO5 vector_bytes='+$q.packed.Length+' chunks='+$chunks+' vector_sha256='+(Sha $q.packed)+
-                    ' layout=COMPLETE acceptance=NO stock_pins=NO raw_archive=NO')
-                for($i=0;$i-lt$chunks;$i++){
-                    $off=$i*2048;$n=[Math]::Min(2048,$encoded.Length-$off)
-                    Require ($n-ge1 -and $n-le2048) 'ARCHIVE_SHADOW_VECTOR'
-                    Write-Host ('FLITZ_P1_LINK_STOCK_UCRT_PAD_SHADOW_CHUNK ordinal='+$i+' total='+$chunks+' chars='+$n+
-                        ' data='+$encoded.Substring($off,$n)+' derived_class_metadata=YES raw_archive=NO')
+            # Exact previously measured derived alignment-class vector, not archive
+            # bytes, member names, publisher hash or an externally supplied identity.
+            function Ucrt-ExpectedPacked{
+                $encoded='AAARABARAREAAQEQEAEBEAEQEAEAAAAAEBEAAAAAAAAAAAAAAAEREQERERERAQAQEAEQERAAAAAAABERARARAQAREQEBAAEAABEQABEQABEAEQEAEBEBEREAERAQAQAAAREQAAEREAARAAABAQABABEBARAQABAAEQEBAQAQEAEQABEQAAABABERABAQEAEAEBAAAQERAQEBEQEAAAABEQARAQEBAQEBABEQEBAQAAEQEBERAAABAQEBEBAQERABABEAEBABABEBEAEQEQAREAARABEQARAQEBEAABEREAERARAQEQABABEAEQAQARABEQABERAAABEBAQAREAEREQABERARABEQABABERAAEAERAAEQABABEQEBABEQEQABABEBEBABEBARABARAQAAABARERERAQAAAAAAAAAQEREREQEAAAAAEAEQAQAQEQAAEREAEREAAAABAAAAEAEQAQARAAAAAAAAAAAAEQAAEQAAABERABEAEREAABEREREREREAAAAAEQAAAAAAEQAAABEQARABEAERABEQEAEQAQEQARAQAREQAQAQABERAREQERERAREBAAEBEAEBEQARAQARAAEAAAEBEQABAAEQAQEBEQEREQAREQAREAEAEREQAAAREQAQEAEREQAREAAAEQAAAQAREQEBEQAREBEAAAAQARAQEREBAREBEAAAEREQEAARERERABABABABAAAAERABERAQEQAQEQABAREQAQAAABAAABARAREREREBAQAQABERERERAAAREREBAAAREAAREREREQAAERERAREREREQEREAAAAAAAAQEAABAAEQEBEREQAQEQEAAAEQEBEREQAQEAABABAAEBAAAAARAAARAREREQEAEBERAAEQEQEAEREREREREREAEBEBERERAQAAAAAAEQAAEQA='
+                $packed=[Convert]::FromBase64String($encoded)
+                Require ($encoded.Length-eq932 -and $packed.Length-eq698 -and
+                         [Convert]::ToBase64String($packed)-ceq$encoded -and
+                         (Sha $packed)-ceq'5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60') 'ARCHIVE_UCRT_MEASURED_PROFILE'
+                return ,$packed
+            }
+            function Require-UcrtMeasuredVector($q){
+                Require ($q-is[pscustomobject] -and $q.members-eq1395 -and $q.objects-eq1392 -and
+                         $q.longnames-is[bool] -and $q.longnames -and $q.longReferences-ge0 -and $q.longReferences-le$q.objects -and
+                         $q.pads-eq679 -and $q.nonLF-eq679 -and $q.metadataBytes-eq84387L -and
+                         $q.packed-is[byte[]] -and $q.packed.Length-eq698 -and $q.counts-is[int[]] -and $q.counts.Length-eq6) 'ARCHIVE_UCRT_MEASURED_PROFILE'
+                Require ($q.counts[0]-eq716 -and $q.counts[1]-eq679 -and $q.counts[2]-eq0 -and
+                         $q.counts[3]-eq0 -and $q.counts[4]-eq0 -and $q.counts[5]-eq0 -and
+                         ($q.packed[$q.packed.Length-1]-band240)-eq0) 'ARCHIVE_UCRT_MEASURED_PROFILE'
+                $expected=Ucrt-ExpectedPacked
+                Require ([Convert]::ToBase64String($q.packed)-ceq[Convert]::ToBase64String($expected) -and
+                         (Sha $q.packed)-ceq'5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60') 'ARCHIVE_UCRT_MEASURED_PROFILE'
+            }
+            function New-UcrtMeasuredVectorFixture{
+                # Inert typed copy of the derived measured metadata; no stock I/O.
+                return [pscustomobject]@{members=1395;objects=1392;longnames=$true;longReferences=0;pads=679;nonLF=679;
+                    metadataBytes=84387L;packed=(Ucrt-ExpectedPacked);counts=[int[]](716,679,0,0,0,0)}
+            }
+            function Test-UcrtMeasuredVectorKat{
+                $q=New-UcrtMeasuredVectorFixture;Require-UcrtMeasuredVector $q
+                $q=New-UcrtMeasuredVectorFixture;$q.longReferences=1392;Require-UcrtMeasuredVector $q
+                $bad=[Collections.Generic.List[object]]::new()
+                $q=New-UcrtMeasuredVectorFixture;$q.members=1394;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.objects=1391;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.longnames=$false;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.longReferences=-1;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.longReferences=1393;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.pads=678;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.nonLF=678;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.metadataBytes=84386L;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.counts[0]=715;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.counts[1]=678;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.counts[2]=1;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.packed[2]=16;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.packed[2]=16;$q.packed[0]=1;$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.packed=[byte[]]($q.packed[0..696]);$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.packed[697]=[byte]($q.packed[697]-bor16);$bad.Add($q)
+                $q=New-UcrtMeasuredVectorFixture;$q.packed='x';$bad.Add($q)
+                [int]$refused=0
+                foreach($row in $bad){
+                    try{Require-UcrtMeasuredVector $row;throw 'ARCHIVE_KAT_ADMITTED'}
+                    catch{if($_.Exception.Message-cne'ARCHIVE_UCRT_MEASURED_PROFILE'){throw};$refused+=1}
                 }
-                Write-Host ('FLITZ_P1_LINK_STOCK_UCRT_PAD_SHADOW_END chunks='+$chunks+' vector_sha256='+(Sha $q.packed)+
-                    ' known_close=1 repeated_hash=1 acceptance=NO stock_pins=NO raw_archive=NO')
+                Require ($bad.Count-eq16 -and $refused-eq16) 'ARCHIVE_KAT'
+                Write-Host 'FLITZ_P1_LINK_STOCK_UCRT_MEASURED_VECTOR_SYNTHETIC positives=2 refused=16 derived_metadata=YES raw_archive=NO'
             }
             # No successor after unknown acquisition or retirement, no destructive cleanup.
             function Close-StockHeld{
@@ -933,6 +962,7 @@ jobs:
                 Test-PadClassKat
                 Test-UcrtMember4PadKat
                 Test-UcrtPadShadowKat
+                Test-UcrtMeasuredVectorKat
                 $script:phase='STOCK'
                 Require-FixedNtfs 'C:\'
                 $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
@@ -973,7 +1003,7 @@ jobs:
                 Require ($knownBytes-eq26559032L) 'STOCK_ROSTER'
                 $layouts=[Collections.Generic.List[object]]::new()
                 $observed=[Collections.Generic.List[object]]::new()
-                $ucrtMember4Nul=$false
+                $ucrtMeasured=$false
                 for($i=0;$i-lt15;$i++){
                     Require ($script:buildWatch.ElapsedMilliseconds-lt180000 -and $script:openKnown -and $script:auxClosed) 'STOCK_DEADLINE'
                     $v=$stock[$i];$r=Open-Role $v.role $v.path $v.cap $v.bytes $v.sha
@@ -988,37 +1018,17 @@ jobs:
                             $v.cap-eq16777216L -and $r.sha-cmatch'\A[0-9a-f]{64}\z')
                         Require ($ucrtCensusScope-eq($i-eq14)) 'STOCK_ROSTER'
                         if($ucrtCensusScope){
-                            # This distinct profile is diagnostic-only. It must observe
-                            # the strict R4 parser HOLD before any shadow traversal.
-                            $strictHold=$false
-                            try{$null=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i $true}
-                            catch{if($_.Exception.Message-cne'ARCHIVE_PAD'){throw};$strictHold=$true}
-                            Require $strictHold 'ARCHIVE_SHADOW_NO_HOLD'
-                            Require ($script:held.Count-eq15 -and $script:owned.Count-eq15 -and $script:hashes-eq15 -and
-                                     $script:archiveRows-eq6 -and $layouts.Count-eq6 -and $observed.Count-eq3) 'STOCK_ROSTER'
-                            $script:phase='SHADOW_LAYOUT'
-                            $shadow=Read-UcrtPadShadow $r.stream $r.mark.bytes 65536 $true
-                            Require ($shadow-is[pscustomobject] -and $shadow.members-ge7 -and $shadow.members-le65536 -and
-                                     $shadow.metadataBytes-ge188 -and $shadow.metadataBytes-le3997704L -and
-                                     $script:archiveHeaderBytes-le(27983928L-$shadow.metadataBytes) -and
-                                     $shadow.nonLF-ge2 -and $shadow.nonLF-le$shadow.pads -and
-                                     $shadow.packed-is[byte[]] -and $shadow.packed.Length-ge4 -and
-                                     ($shadow.packed[2]-band15)-eq1 -and (($shadow.packed[2]-shr4)-band15)-eq1) 'ARCHIVE_SHADOW_VECTOR'
-                            $script:phase='SHADOW_REPEAT'
-                            Repeat-Roles
-                            Require ($script:hashes-eq30 -and $script:firstBytes-le93667896L -and $script:hashBytes-eq(2L*$script:firstBytes) -and
-                                     $script:hashBytes-le187335792L -and $script:buildWatch.ElapsedMilliseconds-lt180000) 'STOCK_RECEIPT'
-                            $script:phase='SHADOW_RETIRE'
-                            Require (Close-StockHeld) 'HELD_RETIRE'
-                            Require ($script:closed -and $script:namedMarksRepeated) 'HELD_RETIRE'
-                            $script:phase='SHADOW_COMPLETE'
-                            Emit-UcrtPadShadow $shadow
-                            Write-Output 'FLITZ_P1_LINK_STOCK_HOLD reason=ARCHIVE_PAD phase=SHADOW_COMPLETE held=15 hashes=30 closeKnown=1 child=0 raw=NO'
-                            exit 78
+                            # Only this exact image/path/role census can use the previously
+                            # measured complete alignment-class vector. The shadow walk
+                            # must still validate every header/member and exact EOF.
+                            $q=Read-UcrtPadShadow $r.stream $r.mark.bytes 65536 $true
+                            Require-UcrtMeasuredVector $q
+                            Require (-not$ucrtMeasured) 'ARCHIVE_UCRT_MEASURED_PROFILE'
+                            $ucrtMeasured=$true
+                        }else{
+                            $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i $false
+                            Require ($q-is[pscustomobject] -and $q.ucrtMember4Nul-is[bool] -and -not$q.ucrtMember4Nul) 'ARCHIVE_RECEIPT'
                         }
-                        $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i $ucrtCensusScope
-                        Require ($q-is[pscustomobject] -and $q.ucrtMember4Nul-is[bool] -and (-not$q.ucrtMember4Nul -or $ucrtCensusScope)) 'ARCHIVE_RECEIPT'
-                        if($q.ucrtMember4Nul){Require (-not$ucrtMember4Nul) 'ARCHIVE_RECEIPT';$ucrtMember4Nul=$true}
                         Require ($q-is[pscustomobject] -and $q.members-ge3 -and $q.members-le65536 -and
                                  $q.metadataBytes-ge188 -and $q.metadataBytes-le3997704L -and
                                  $script:archiveHeaderBytes-le(27983928L-$q.metadataBytes)) 'ARCHIVE_RECEIPT'
@@ -1027,11 +1037,22 @@ jobs:
                     }
                     if($i-ge11){$observed.Add([pscustomobject]@{role=$v.role;bytes=$r.mark.bytes;sha256=$r.sha})}
                 }
-                throw 'ARCHIVE_SHADOW_NO_UCRT'
+                Require ($script:held.Count-eq15 -and $script:owned.Count-eq15 -and $script:hashes-eq15 -and
+                         $script:archiveRows-eq7 -and $layouts.Count-eq7 -and $observed.Count-eq4 -and $ucrtMeasured) 'STOCK_ROSTER'
+                Repeat-Roles
+                Require ($script:hashes-eq30 -and $script:firstBytes-le93667896L -and $script:hashBytes-eq(2L*$script:firstBytes) -and
+                         $script:hashBytes-le187335792L -and $script:buildWatch.ElapsedMilliseconds-lt180000) 'STOCK_RECEIPT'
+                $script:phase='RETIRE'
+                Require (Close-StockHeld) 'HELD_RETIRE'
+                Require ($script:closed -and $script:namedMarksRepeated) 'HELD_RETIRE'
+                $receipt=[ordered]@{state='PASS';profile='P1_MD_LINK_STOCK_METADATA';image='20261213.340.1';knownRoles=11;observedRoles=4;heldRoles=15;hashes=30;firstBytes=$script:firstBytes;weightedBytes=$script:hashBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveClass='LAYOUT_ONLY';observed=$observed;layouts=$layouts;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';symbolDirectory='UNASSESSED';rawBodies=$false;child=0;compiler=$false;link=$false;native=$false;candidate=$false;package=$false;install=$false;store=$false}
+                Write-Host 'FLITZ_P1_LINK_STOCK_UCRT_MEASURED_VECTOR stock=14 members=1395 objects=1392 pads=679 NUL=679 vector_sha256=5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60 complete_layout=1 repeated_hash=1 known_close=1 raw_archive=NO'
+                Write-Output ('FLITZ_P1_LINK_STOCK_RECEIPT '+($receipt|ConvertTo-Json -Depth 6 -Compress))
+                exit 0
             }catch{
                 if(-not$script:closeAttempted){try{$null=Close-StockHeld}catch{}}
                 $reason=$_.Exception.Message
-                if($reason-cnotin@('EVENT_ENV','TOKEN_ENV','HOST_PROFILE','LOCAL_NTFS','PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_X64','PE_KIND','ARCHIVE_NUMBER_SHAPE','ARCHIVE_NUMBER','ARCHIVE_NAME','ARCHIVE_EXTENT','ARCHIVE_MAGIC','ARCHIVE_HEADER_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_MEMBER_EXTENT','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_OBJECT_EXTENT','ARCHIVE_LONG_REFERENCE','ARCHIVE_MEMBER_NAME','ARCHIVE_PAD','ARCHIVE_SHADOW_VECTOR','ARCHIVE_SHADOW_NO_HOLD','ARCHIVE_SHADOW_NO_UCRT','ARCHIVE_ROSTER','ARCHIVE_EOF','ARCHIVE_RECEIPT','ARCHIVE_KAT_SHAPE','ARCHIVE_KAT_OWNER','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','STOCK_DEADLINE','STOCK_ROSTER','STOCK_RECEIPT','HELD_CLOSE_RETRY','FINAL_NAMED_MARK','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
+                if($reason-cnotin@('EVENT_ENV','TOKEN_ENV','HOST_PROFILE','LOCAL_NTFS','PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_X64','PE_KIND','ARCHIVE_NUMBER_SHAPE','ARCHIVE_NUMBER','ARCHIVE_NAME','ARCHIVE_EXTENT','ARCHIVE_MAGIC','ARCHIVE_HEADER_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_MEMBER_EXTENT','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_OBJECT_EXTENT','ARCHIVE_LONG_REFERENCE','ARCHIVE_MEMBER_NAME','ARCHIVE_PAD','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','ARCHIVE_ROSTER','ARCHIVE_EOF','ARCHIVE_RECEIPT','ARCHIVE_KAT_SHAPE','ARCHIVE_KAT_OWNER','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','STOCK_DEADLINE','STOCK_ROSTER','STOCK_RECEIPT','HELD_CLOSE_RETRY','FINAL_NAMED_MARK','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
                 Write-Output ('FLITZ_P1_LINK_STOCK_HOLD reason='+$reason+' phase='+$script:phase+' held='+$script:held.Count+' hashes='+$script:hashes+' closeKnown='+[int]$script:closed+' child=0 raw=NO')
                 exit 78
             }
@@ -1141,7 +1162,7 @@ jobs:
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
               Test-ActorPairKat
               Test-ActorTripleKat
-              $source=Read-ExactTriple $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B $env:FLITZ_LINK_STOCK_ACTOR_C 17209 '222ce7ba6b859855ad45adb76d0e472d69d1421e722508a00a23e902b6fc7516' 17508 '5aae2e0d7952f6537c60f477e8ca0b546f040154e4811f01167bc3d8a36ffb73' 17192 '586c2841391ca11482640a311460d83ad5da97284bc824b1492c708d35a25355' 17470 '54d16d43f3d9632a13ec40ade7a63b4b163f9e2ae3695d73a4eb30989e8ac7b1' 17193 'd371802015b4e30540dcc8a772e9eb4d1825f58caa30f37479097aa2edf60f7f' 17408 '5d911bdde60afeedc589e67219266699e4b004196ed9a9967bdafa4f2feb18ba' 51594 '00066490ac5668f9289c3ac9dd9a9517853e09e0b67b8c759dd704745b889d50'
+              $source=Read-ExactTriple $env:FLITZ_LINK_STOCK_ACTOR_A $env:FLITZ_LINK_STOCK_ACTOR_B $env:FLITZ_LINK_STOCK_ACTOR_C 17930 'd324a54c12769993433258090b31a6011dce455a4f86da81630ab73e8bc03f0a' 18243 '1975c9c8dcb71c1f9d43a9d7d3c0633311d390f8d45aafb2dae09a3213e69267' 17896 'd205fb75b7a13be26b0eabaa0fff3953ea5215a18f68eed3c9686dacbddc2fe7' 18178 '859ea414a8930704a0fa4cb216b7fb365c377dd5aa4caf682bd9bdf61c3ef70b' 17965 'e841440e43081d4670856701e784da96b1929c8a5ad34e19351d3387e5f5de2b' 18183 'c5bf46b73ef7f10a4c16b90f2c95429ca30c3086cb08dbe82bccfe0abaaa3dca' 53791 '8681804a28b765ceee688ab3dc6cb9a38844e06707e28ed1124d3922c3567bd0'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
