@@ -102,6 +102,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-mandatory-development-tools.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-private-history-identity-proof.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9442,6 +9447,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_mandatory_development_tool_route.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_mandatory_development_tools.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_native_coverage_hosted.py",
       "100644",
       "OTHER_SELECTED"
@@ -9908,6 +9923,11 @@
     ],
     [
       "tools/ci/test_flitz_license_provenance.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_mandatory_development_tool_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10753,12 +10773,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736",
-    "current_shape_sha256": "d850ca29aca40ba95414d7c2d469d1a4cd12bfaafc6639bf07c986aa14792fea",
+    "before_shape_sha256": "d850ca29aca40ba95414d7c2d469d1a4cd12bfaafc6639bf07c986aa14792fea",
+    "current_shape_sha256": "5b26fcade75ea92a9e5af75ead6779822b958653df33f5a866b1a652f182137d",
     "added": [
-      ".github/gitleaks.toml",
-      "tools/ci/flitz_gitleaks_boundary.py",
-      "tools/ci/test_flitz_gitleaks_boundary.py"
+      ".github/workflows/flitz-mandatory-development-tools.yml",
+      "tools/ci/flitz_mandatory_development_tool_route.py",
+      "tools/ci/flitz_mandatory_development_tools.json",
+      "tools/ci/test_flitz_mandatory_development_tool_route.py"
     ],
     "removed": [],
     "mode_changes": []

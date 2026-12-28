@@ -136,15 +136,15 @@ on a consequential unresolved legal question.
 
 Read the relevant source directly. Use exact searches such as `rg` for paths,
 symbols and counts. Keep context bounded, use clear public prose and preserve
-safety and technical detail. Optional aids are not prerequisites for building,
-testing or review. Do not install or start them automatically.
+safety and technical detail. The mandatory shared development tool roles below govern navigation and research.
+They are not product runtime prerequisites. Do not install or start unqualified
+profiles automatically.
 
 [Choose a local check](docs/development/building.md#choose-a-local-check).
 For review, plan or gate links, use [repo_context.py](tools/dev/repo_context.py)
 as needed. [Index large receipts and read selected values](docs/development/README.md#bounded-evidence-navigation)
 before opening full JSON. Keep full logs in the task directory.
 
-Use Caveman, CocoIndex or Crawl4AI only when explicitly selected for the task.
 For semantic search, bind a reviewed local provider and private cache to the
 current source. Use `--limit`, retain the search receipt and confirm matches
 against the source. Never overwrite another repository's MCP registration,
@@ -181,6 +181,44 @@ the existing scoped checks without a fresh alternatives review.
 Pin and audit dependencies and support safe private installation of missing
 user-mode tools where appropriate. Dependency setup never changes GPU or
 unrelated drivers; qualified FlitzFS driver deployment follows the condition above.
+
+## Shared development tools (mandatory)
+
+FlitzZip, FlitzFS and FlitzRAM use the same mandatory development tool roles.
+These are development requirements, not product runtime dependencies.
+
+- Caveman and CocoIndex are mandatory. Apply the Caveman concise internal
+  communication method on every task; preserve exact evidence, negation,
+  safety and technical detail, and use normal clear public prose. A reviewed
+  prompt-only profile does not require a hook, external service or runtime.
+- Use the latest independently qualified, pinned local CocoIndex Code profile
+  first for broad conceptual code navigation. Bind its reviewed provider and
+  private cache to the current source, limit results, retain actual-use and
+  freshness evidence, and confirm matches against the source. Direct source
+  reads and exact searches such as `rg` remain authoritative for identifiers,
+  paths, counts and technical claims. Never overwrite another repository's
+  registration, credentials or index.
+- Use an independently qualified, pinned self-hosted Crawl4AI profile first
+  for supported web-page reading and crawling. Use documented upstream
+  configuration, robots checks, finite limits and URL, status, text, version and
+  digest evidence. Search remains available for discovery; use exact native
+  transports for API, package, source and license bytes. Search snippets are
+  not evidence. Do not use an external LLM, personal account or
+  browser profile, stealth, challenge or access-control bypass to obtain research content.
+- Missing, blocked, unqualified or unsupported tools must be recorded as
+  a specific HOLD, not a successful invocation, waiver or removal. Use a
+  permitted direct primary-source or exact-search alternative after a
+  measured unavailable or unsupported result, retain the failed evidence
+  and continue unaffected work. Do not rerun endlessly or infer authority
+  from an unavailable tool.
+- Where a required profile is absent, establish the exact latest publisher
+  candidate, its dependency closure, license and zero-fee eligibility before
+  proposing the repository-local integration. Keep the currently qualified
+  version distinct from a newer unqualified candidate. Provisioning,
+  acquisition, automatic hooks and shared caches require their own authorized
+  scope; no implicit install, paid prerequisite, product redistribution,
+  license bypass or deletion of an existing development tool is authorized
+  by this rule. Preserve prior source grants and independent build/test lanes.
 
 ## Local source and Git workflow
 
