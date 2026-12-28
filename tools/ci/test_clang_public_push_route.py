@@ -219,9 +219,70 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_advisory_heavy_shadow(self):
+    def historical_p1_runtime_models(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        material = {path for path, _ in M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS}
+        self.assertEqual(sorted(material), [
+            "research/common_cpu_block/CMakeLists.txt",
+            "research/common_cpu_block/block_codec_v1.cpp",
+            "research/common_cpu_block/block_codec_v1.hpp",
+            "research/common_cpu_block/block_codec_v1_fast_nomatch.hpp",
+            "research/common_cpu_block/block_codec_v1_fast_nomatch_tests.cpp",
+            "research/common_cpu_block/block_codec_v1_public_consumer.cpp",
+            "research/common_cpu_block/block_codec_v1_test_fixtures.hpp",
+            "research/common_cpu_block/block_codec_v1_tests.cpp",
+            "research/common_cpu_block/block_codec_v1_wire.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_frame.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_oracle.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_reference.hpp",
+            "research/decimal_lane/adaptive_context/phrase_dependency_profile.hpp",
+            "research/decimal_lane/context_rank/context_rank_frame.hpp",
+            "research/decimal_lane/context_rank/context_rank_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/context_rank_oracle.hpp",
+            "research/decimal_lane/context_rank/context_rank_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jl_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jl_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jl_types.hpp",
+            "research/decimal_lane/context_rank/cr_joint_literal_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_literal_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_reference.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_reference.hpp",
+            "research/decimal_lane/context_rank/cr_joint_tail_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_tail_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jt_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jt_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jt_types.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_phrase_primitives.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_v2_sha256.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_wire_primitives.hpp",
+        ])
+        readme = "research/common_cpu_block/README.md"
+        for path in material:
+            self.assertIn([path,"100644","MATERIAL"],doc["rows"])
+        self.assertIn([readme,"100644","OTHER_SELECTED"],doc["rows"])
+        for key in ("material", "conventional", "cmake"):
+            static[key] = [row for row in static[key] if row[0] not in material]
+        del static["configuration"]["clean_common_cpu_block_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v41"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in material | {readme}]
+        doc["transition"] = {
+            "before_shape_sha256": "2a8f494d53321bec7a6d9a9bcd10ad056dd6aa2400acb117f682d866c6dada8a",
+            "current_shape_sha256": "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5",
+            "added": ["clean_product/directory_roster_model.hpp","clean_product/directory_roster_model_tests.cpp","clean_product/p1_fixed18_owner_model.hpp","clean_product/p1_fixed18_owner_model_tests.cpp"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+
+    def historical_advisory_heavy_shadow(self):
+        doc, static = self.historical_p1_runtime_models()
         material = {path for path, _ in M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS}
         self.assertEqual(material, {
             "clean_product/directory_roster_model.hpp",
@@ -1617,12 +1678,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2208)
-        self.assertEqual(len(static["material"]), 608)
+        self.assertEqual(len(rows), 2247)
+        self.assertEqual(len(static["material"]), 646)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 195)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1366)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1367)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -4233,13 +4294,104 @@ class RouteTests(unittest.TestCase):
 
 
     def test_exact_clean_product_p1_runtime_models_enrollment_transition(self):
+        doc, static = self.historical_p1_runtime_models()
+        base = leaves_for(doc, static)
         prior_doc, prior_static = self.historical_advisory_heavy_shadow()
         before = leaves_for(prior_doc, prior_static)
         paths = sorted(path for path, _ in M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS)
         self.assertEqual(paths, ["clean_product/directory_roster_model.hpp","clean_product/directory_roster_model_tests.cpp","clean_product/p1_fixed18_owner_model.hpp","clean_product/p1_fixed18_owner_model_tests.cpp"])
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "2a8f494d53321bec7a6d9a9bcd10ad056dd6aa2400acb117f682d866c6dada8a")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
+                         "tools/ci/clang_fs_l0_material_enrollment.json",
+                         ".github/workflows/clang-fs-l0-configuration.yml",
+                         "tools/ci/clang_fs_l0_material.py",
+                         "tools/ci/clang_fs_l0_material_current.py",
+                         "tools/ci/test_clang_fs_l0_material.py",
+                         "clean_product/CMakeLists.txt", "clean_product/windows_file_cli.cpp")
+        current = dict(base)
+        for changed in changed_paths:
+            changed_path(current, changed)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
+        self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
+                         ("PILOT",14,0,14,True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
+        for path in paths:
+            self.assertIn([path,"100644","MATERIAL"],doc["rows"])
+            only = dict(base); changed_path(only, path)
+            self.assertEqual(self.classify(only,base,doc,static_raw=encode(static))["roster"],[[path,"MATERIAL"]])
+            for bad_role in ("DOC_ONLY","OTHER_SELECTED","GATE_INPUT"):
+                wrong_role=copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
+            missing=dict(current);del missing[path]
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
+            wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
+        extra=dict(current);extra["clean_product/unapproved_p1_runtime_model.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
+        missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
+
+
+    def test_exact_clean_common_cpu_block_enrollment_transition(self):
+        prior_doc, prior_static = self.historical_p1_runtime_models()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS}
+        readme = "research/common_cpu_block/README.md"
+        paths = sorted(material | {readme})
+        self.assertEqual(paths, [
+            "research/common_cpu_block/CMakeLists.txt",
+            "research/common_cpu_block/README.md",
+            "research/common_cpu_block/block_codec_v1.cpp",
+            "research/common_cpu_block/block_codec_v1.hpp",
+            "research/common_cpu_block/block_codec_v1_fast_nomatch.hpp",
+            "research/common_cpu_block/block_codec_v1_fast_nomatch_tests.cpp",
+            "research/common_cpu_block/block_codec_v1_public_consumer.cpp",
+            "research/common_cpu_block/block_codec_v1_test_fixtures.hpp",
+            "research/common_cpu_block/block_codec_v1_tests.cpp",
+            "research/common_cpu_block/block_codec_v1_wire.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_frame.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_oracle.hpp",
+            "research/decimal_lane/adaptive_context/adaptive_context_reference.hpp",
+            "research/decimal_lane/adaptive_context/phrase_dependency_profile.hpp",
+            "research/decimal_lane/context_rank/context_rank_frame.hpp",
+            "research/decimal_lane/context_rank/context_rank_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/context_rank_oracle.hpp",
+            "research/decimal_lane/context_rank/context_rank_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jl_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jl_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jl_types.hpp",
+            "research/decimal_lane/context_rank/cr_joint_literal_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_literal_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_residual_reference.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_joint_schedule_reference.hpp",
+            "research/decimal_lane/context_rank/cr_joint_tail_frame.hpp",
+            "research/decimal_lane/context_rank/cr_joint_tail_frame_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jt_oracle.hpp",
+            "research/decimal_lane/context_rank/cr_jt_reference.hpp",
+            "research/decimal_lane/context_rank/cr_jt_types.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_phrase_primitives.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_v2_sha256.hpp",
+            "research/private_app_cpu/owned_clean_phrase/owned_wire_primitives.hpp",
+        ])
         self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "2a8f494d53321bec7a6d9a9bcd10ad056dd6aa2400acb117f682d866c6dada8a")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5")
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5")
         self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
         self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
         changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
@@ -4248,16 +4400,17 @@ class RouteTests(unittest.TestCase):
                          "tools/ci/clang_fs_l0_material.py",
                          "tools/ci/clang_fs_l0_material_current.py",
                          "tools/ci/test_clang_fs_l0_material.py",
-                         "clean_product/CMakeLists.txt", "clean_product/windows_file_cli.cpp")
+                         "tools/ci/test_clang_public_push_route.py")
         current = self.content_change(*changed_paths)
         result = self.classify(current,before,require_automatic=True)
         self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
-                         ("PILOT",14,0,14,True))
+                         ("PILOT",48,0,48,True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
         for path in paths:
-            self.assertIn([path,"100644","MATERIAL"],self.doc["rows"])
-            self.assertEqual(self.classify(self.content_change(path))["roster"],[[path,"MATERIAL"]])
-            for bad_role in ("DOC_ONLY","OTHER_SELECTED","GATE_INPUT"):
+            role = "OTHER_SELECTED" if path == readme else "MATERIAL"
+            self.assertIn([path,"100644",role],self.doc["rows"])
+            self.assertEqual(self.classify(self.content_change(path))["roster"],[[path,role]])
+            for bad_role in ("DOC_ONLY","MATERIAL" if path == readme else "OTHER_SELECTED","GATE_INPUT"):
                 wrong_role=copy.deepcopy(self.doc)
                 next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
                 self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,require_automatic=True))
@@ -4265,12 +4418,12 @@ class RouteTests(unittest.TestCase):
             self.rejected("route-shape",lambda:self.classify(missing,before,require_automatic=True))
             wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
             self.rejected("route-shape",lambda:self.classify(wrong_mode,before,require_automatic=True))
-        extra=dict(current);extra["clean_product/unapproved_p1_runtime_model.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
+        extra=dict(current);extra["research/common_cpu_block/unapproved_shared_model.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
         self.rejected("route-shape",lambda:self.classify(extra,before,require_automatic=True))
         missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
         self.rejected("route-transition",lambda:self.classify(missing_policy,before,require_automatic=True))
         for prior_path in prior_doc["transition"]["added"]:
-            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            role=next(row[2] for row in prior_doc["rows"] if row[0]==prior_path)
             self.assertIn([prior_path,"100644",role],self.doc["rows"])
         for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
             self.assertIn([gate_path,"100644","GATE_INPUT"],self.doc["rows"])

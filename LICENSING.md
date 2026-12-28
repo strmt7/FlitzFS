@@ -1379,3 +1379,47 @@ Only the newly authored copyrightable original expression owned by Efstratios Mi
 ### Original fixed P1 runtime ownership and directory-roster development models
 
 Only the newly authored copyrightable original expression owned by Efstratios Mitridis in the exact files `clean_product/p1_fixed18_owner_model.hpp`, `clean_product/p1_fixed18_owner_model_tests.cpp`, `clean_product/directory_roster_model.hpp`, `clean_product/directory_roster_model_tests.cpp`, and the corresponding explicit default-off portable development targets in `clean_product/CMakeLists.txt` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The narrow sticky-unknown retirement correction in `clean_product/windows_file_cli.cpp` is subject to the same existing owner-original designation only for copyrightable expression he owns. Earlier source lineage, grants and independently applicable terms remain intact. The portable models and directed synthetic controls do not establish native directory enumeration, retained Windows object identity, standard-caller admission, physical write durability, mounted filesystem or execution of the corrected Windows CLI. The separate prior clean CLI compile-and-link-only evidence remains limited to its exact earlier source and stock; it is not inherited as native evidence for changed source. No Windows API, SDK, compiler, runtime, Microsoft Store service or third-party expression is relicensed, adopted or approved for distribution. No commercial or binary rights, installation, release, packaging, WACK or Store eligibility or submission is established by this source enrollment.
+
+### Shared original common CPU block V1 research source (existing grants retained)
+
+The following exact independently authored source roles are shared from immutable FlitzRAM revision `54cca3e51fc0e81ab2aa7283401d4b864b83269a1442d6c8c503189ade4a986f`. Only original copyrightable expression owned by Efstratios Mitridis is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds and may grant those rights. The prior source lineage, notices and independently applicable grants remain intact; this designation does not revoke or narrow historical rights or relicense third-party material.
+
+- `research/common_cpu_block/block_codec_v1.cpp`
+- `research/common_cpu_block/block_codec_v1.hpp`
+- `research/common_cpu_block/block_codec_v1_fast_nomatch.hpp`
+- `research/common_cpu_block/block_codec_v1_fast_nomatch_tests.cpp`
+- `research/common_cpu_block/block_codec_v1_public_consumer.cpp`
+- `research/common_cpu_block/block_codec_v1_test_fixtures.hpp`
+- `research/common_cpu_block/block_codec_v1_tests.cpp`
+- `research/common_cpu_block/block_codec_v1_wire.hpp`
+- `research/decimal_lane/adaptive_context/adaptive_context_frame.hpp`
+- `research/decimal_lane/adaptive_context/adaptive_context_oracle.hpp`
+- `research/decimal_lane/adaptive_context/adaptive_context_reference.hpp`
+- `research/decimal_lane/adaptive_context/phrase_dependency_profile.hpp`
+- `research/decimal_lane/context_rank/context_rank_frame.hpp`
+- `research/decimal_lane/context_rank/context_rank_frame_oracle.hpp`
+- `research/decimal_lane/context_rank/context_rank_oracle.hpp`
+- `research/decimal_lane/context_rank/context_rank_reference.hpp`
+- `research/decimal_lane/context_rank/cr_jl_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_jl_reference.hpp`
+- `research/decimal_lane/context_rank/cr_jl_types.hpp`
+- `research/decimal_lane/context_rank/cr_joint_literal_frame.hpp`
+- `research/decimal_lane/context_rank/cr_joint_literal_frame_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_joint_residual_frame.hpp`
+- `research/decimal_lane/context_rank/cr_joint_residual_frame_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_joint_residual_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_joint_residual_reference.hpp`
+- `research/decimal_lane/context_rank/cr_joint_schedule_frame.hpp`
+- `research/decimal_lane/context_rank/cr_joint_schedule_frame_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_joint_schedule_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_joint_schedule_reference.hpp`
+- `research/decimal_lane/context_rank/cr_joint_tail_frame.hpp`
+- `research/decimal_lane/context_rank/cr_joint_tail_frame_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_jt_oracle.hpp`
+- `research/decimal_lane/context_rank/cr_jt_reference.hpp`
+- `research/decimal_lane/context_rank/cr_jt_types.hpp`
+- `research/private_app_cpu/owned_clean_phrase/owned_phrase_primitives.hpp`
+- `research/private_app_cpu/owned_clean_phrase/owned_v2_sha256.hpp`
+- `research/private_app_cpu/owned_clean_phrase/owned_wire_primitives.hpp`
+
+The newly authored standalone research-only CMake and README adaptation in `research/common_cpu_block/CMakeLists.txt` and `research/common_cpu_block/README.md` is subject to the same owner-original conditional terms. The forced exact clean compatibility profile selects no historical external application donor or third-party implementation. Standard libraries, compiler, linker, archive tools, SDK, platform, external tools, generated or supplier material and any other independent terms are outside this source scope. The shared source, explicit default-off correctness-only graph and exact role pins are not commercial binary title, current native execution, product/default integration, GPU or physical-memory proof, runtime/driver qualification, retail readiness or Store release/submission authority.
