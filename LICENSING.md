@@ -7,7 +7,7 @@ Source License 1.0](LICENSES/Flitz-Noncommercial-1.0.txt).
 The grant does not cover third-party or derived material, the built application
 and its dependencies, SDKs, drivers, data, evidence or other material outside
 the listed paths. No terms are changed for material outside this scope. The
-[GNU Affero General Public License text](LICENSE) is retained verbatim wherever
+[GNU Affero General Public License text](LICENSES/AGPL-3.0.txt) is retained verbatim wherever
 that license applies. Third-party components and notices retain their terms;
 see the [dependency guide](docs/DEPENDENCY_AUDIT.md).
 
@@ -855,7 +855,7 @@ The newly authored original expression in `src/clean_cold_ticket.hpp`, `tests/te
 ### Current license-document path clarification
 
 The historical opening section's "GNU Affero General Public License text" link
-still points to the root `LICENSE` mixed-scope index. The exact retained
+formerly pointed to the root `LICENSE` mixed-scope index. The exact retained
 verbatim AGPL text is [LICENSES/AGPL-3.0.txt](LICENSES/AGPL-3.0.txt). The
 historical "Private raw history exact parent preview" section's reference to
 the root `LICENSE` is clarified by the actual conditional original-expression
@@ -1155,3 +1155,19 @@ this workflow, and no existing scanner or Store gate is changed or removed.
 ### Independent clean-core development target
 
 Only the newly authored copyrightable original expression owned by Efstratios Mitridis in `clean_product/CMakeLists.txt`, `src/clean_file_core.hpp`, `src/clean_file_core.cpp`, `src/clean_file_dev_linux.cpp` and `tests/test_clean_file_core.cpp` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The retained isolated original clean-generation and framed-prefix research sources and fixed synthetic fixture lineage are not relicensed, and their existing and independently applicable grants remain unchanged. The static development core has an explicit independent expected-generation anchor; the separate Linux-only file fixture does not establish a general product file API, physical durability, native Windows mount, third-party/runtime distribution rights, legal title, Microsoft Store eligibility, installation, signing, release or submission authority. The historical FlitzFS application, its dependencies, earlier grants and third-party notices remain unchanged.
+
+### Shared Gitleaks count-only policy source boundary (2026-12-27)
+
+Only newly introduced copyrightable original Flitz-authored expression in
+`tools/ci/flitz_gitleaks_boundary.py`,
+`tools/ci/test_flitz_gitleaks_boundary.py`, and, where newly added,
+`.github/gitleaks.toml`, together with the new fixed synthetic-only step in
+`.github/workflows/flitz-security-coverage-receipt.yml`, is covered by the
+current Flitz noncommercial source boundary to the extent its copyright is
+held by Flitz. Existing grants and historical material remain unchanged. The existing
+FlitzZip public-checksum policy is retained byte-for-byte; neither that policy
+nor any third-party source, notice, identifier or integrity fact is relicensed.
+Gitleaks' MIT-licensed source and the selected image's separate components,
+terms and provenance remain independent. This source-only policy and synthetic
+test boundary grants no supplier acquisition, execution, redistribution,
+commercial title or complete scan coverage.

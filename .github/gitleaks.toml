@@ -1,0 +1,4 @@
+title = "Flitz shared default secret scan"
+
+[extend]
+useDefault = true

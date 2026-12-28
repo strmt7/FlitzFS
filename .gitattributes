@@ -16,3 +16,6 @@ src/clean_file_core.cpp text eol=lf
 src/clean_file_core.hpp text eol=lf
 src/clean_file_dev_linux.cpp text eol=lf
 tests/test_clean_file_core.cpp text eol=lf
+tools/ci/flitz_gitleaks_boundary.py text eol=lf
+tools/ci/test_flitz_gitleaks_boundary.py text eol=lf
+.github/gitleaks.toml text eol=lf

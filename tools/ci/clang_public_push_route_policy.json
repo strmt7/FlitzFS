@@ -12,6 +12,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/gitleaks.toml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/pull_request_template.md",
       "100644",
       "OTHER_SELECTED"
@@ -9427,6 +9432,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_gitleaks_boundary.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_license_provenance.py",
       "100644",
       "OTHER_SELECTED"
@@ -9890,6 +9900,11 @@
       "tools/ci/test_flitz_full_configured_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_gitleaks_boundary.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_flitz_license_provenance.py",
@@ -10738,14 +10753,12 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4",
-    "current_shape_sha256": "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736",
+    "before_shape_sha256": "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736",
+    "current_shape_sha256": "d850ca29aca40ba95414d7c2d469d1a4cd12bfaafc6639bf07c986aa14792fea",
     "added": [
-      "clean_product/CMakeLists.txt",
-      "src/clean_file_core.cpp",
-      "src/clean_file_core.hpp",
-      "src/clean_file_dev_linux.cpp",
-      "tests/test_clean_file_core.cpp"
+      ".github/gitleaks.toml",
+      "tools/ci/flitz_gitleaks_boundary.py",
+      "tools/ci/test_flitz_gitleaks_boundary.py"
     ],
     "removed": [],
     "mode_changes": []

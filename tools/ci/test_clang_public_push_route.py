@@ -86,6 +86,21 @@ def historical_join(doc, sources, license_raw):
     old=doc["license"]["lf"]
     historical_need(type(license_raw) is bytes and len(license_raw)>old["bytes"] and b"\r" not in license_raw)
     prefix=license_raw[:old["bytes"]]
+    # The current AGPL link correction is one exact positional inverse, not a
+    # changed historical license or a general prefix normalization.
+    if not same(prefix,old,"git"):
+        corrected_lf={"bytes":62646,"sha256":"5979dc0a72d68a6f8d7e79f0b7a88b7d8fe7c9fa836377134b5acc2ba0adb306","git":"e69b2dc3d2056e17e99ff55a2b64055d152ba60a","nativeSha256":"989f6a62a9164db71e3241264d3db7d12b0fd69f2618fa129103b7173dc47b35"}
+        corrected_crlf={"bytes":63409,"sha256":"648dd05caea7186e19917bba0faf145c446f45d6f18dbd2c0b2b61008d167777","git":"a966a1c94b2ffb03997dcef6d764d2b09e9b80b9","nativeSha256":"2e17c4970702f89acd75db005466d2f6fb0b9822b1c8c0fcb0fabd952105b7dc"}
+        pos=464
+        before_link=b"[GNU Affero General Public License text](LICENSE)"
+        after_link=b"[GNU Affero General Public License text](LICENSES/AGPL-3.0.txt)"
+        corrected=license_raw[:corrected_lf["bytes"]]
+        historical_need(old["bytes"]==62632 and len(license_raw)>corrected_lf["bytes"]
+                        and same(corrected,corrected_lf,"git")
+                        and same(corrected.replace(b"\n",b"\r\n"),corrected_crlf,"git")
+                        and corrected[pos:pos+len(after_link)]==after_link
+                        and corrected.count(after_link)==1 and before_link not in corrected)
+        prefix=corrected[:pos]+before_link+corrected[pos+len(after_link):]
     historical_need(same(prefix,old,"git") and same(prefix.replace(b"\n",b"\r\n"),doc["license"]["crlf"],"git"))
     for row in doc["roles"]:
         historical_need(same(sources[row["path"]],row,"nativeSha1"))
@@ -204,9 +219,22 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_mandatory_style_workflow(self):
+    def historical_clean_product_seed(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        paths = {".github/gitleaks.toml", "tools/ci/flitz_gitleaks_boundary.py", "tools/ci/test_flitz_gitleaks_boundary.py"}
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4",
+            "current_shape_sha256": "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736",
+            "added": ["clean_product/CMakeLists.txt","src/clean_file_core.cpp","src/clean_file_core.hpp","src/clean_file_dev_linux.cpp","tests/test_clean_file_core.cpp"],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+
+    def historical_mandatory_style_workflow(self):
+        doc, static = self.historical_clean_product_seed()
         paths = {path for path, _ in M.CLEAN_PRODUCT_SEED_ADDITIONS}
         self.assertEqual(paths, {"clean_product/CMakeLists.txt", "src/clean_file_core.cpp",
                                  "src/clean_file_core.hpp", "src/clean_file_dev_linux.cpp",
@@ -1224,12 +1252,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2147)
+        self.assertEqual(len(rows), 2150)
         self.assertEqual(len(static["material"]), 581)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 193)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1334)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1337)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -2902,43 +2930,91 @@ class RouteTests(unittest.TestCase):
     def test_exact_independent_clean_product_seed_enrollment_transition(self):
         prior_doc, prior_static = self.historical_mandatory_style_workflow()
         before = leaves_for(prior_doc, prior_static)
+        doc, static = self.historical_clean_product_seed()
+        base = leaves_for(doc, static)
         paths = sorted(path for path, _ in M.CLEAN_PRODUCT_SEED_ADDITIONS)
         self.assertEqual(paths, ["clean_product/CMakeLists.txt", "src/clean_file_core.cpp",
                                  "src/clean_file_core.hpp", "src/clean_file_dev_linux.cpp",
                                  "tests/test_clean_file_core.cpp"])
-        self.assertEqual(self.doc["transition"]["added"], paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
-        current = self.content_change(self.policy_role, "LICENSING.md", ".gitattributes",
-                                      "tools/ci/clang_fs_l0_material_enrollment.json",
-                                      ".github/workflows/clang-fs-l0-configuration.yml")
-        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], "b30d1ee7a6d80f8bc88b7fdb5b8548893a74b5e1f5ec69ecb58980a3edaa70b4")
+        self.assertEqual(doc["transition"]["current_shape_sha256"], "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        current = dict(base)
+        for changed in (self.policy_role, "LICENSING.md", ".gitattributes", "tools/ci/clang_fs_l0_material_enrollment.json",
+                        ".github/workflows/clang-fs-l0-configuration.yml"):
+            changed_path(current, changed)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
         self.assertEqual((result["decision"], result["changed"], result["docs"], result["selected"],
                           result["shape_changed"]), ("PILOT", 10, 0, 10, True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
         for path in paths:
-            self.assertIn([path, "100644", "MATERIAL"], self.doc["rows"])
-            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"], [[path, "MATERIAL"]])
+            self.assertIn([path, "100644", "MATERIAL"], doc["rows"])
+            only = dict(base)
+            changed_path(only, path)
+            self.assertEqual(self.classify(only, base, doc, static_raw=encode(static), require_automatic=True)["roster"], [[path, "MATERIAL"]])
+            incomplete = dict(current)
+            del incomplete[path]
+            self.rejected("route-shape", lambda: self.classify(incomplete, before, doc, static_raw=encode(static), require_automatic=True))
+            wrong_role = copy.deepcopy(doc)
+            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "OTHER_SELECTED"
+            self.rejected("route-policy", lambda: self.classify(current, before, wrong_role, static_raw=encode(static), require_automatic=True))
+            wrong_mode = dict(current)
+            wrong_mode[path] = ("100755", current[path][1], current[path][2])
+            self.rejected("route-shape", lambda: self.classify(wrong_mode, before, doc, static_raw=encode(static), require_automatic=True))
+        missing_all = dict(current)
+        for path in paths:
+            del missing_all[path]
+        self.rejected("route-shape", lambda: self.classify(missing_all, before, doc, static_raw=encode(static), require_automatic=True))
+        extra = dict(current)
+        extra["clean_product/unapproved.cpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static), require_automatic=True))
+        for path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([path, "100644", "GATE_INPUT"], doc["rows"])
+
+
+    def test_exact_common_gitleaks_source_policy_enrollment_transition(self):
+        prior_doc, prior_static = self.historical_clean_product_seed()
+        before = leaves_for(prior_doc, prior_static)
+        paths = [".github/gitleaks.toml",
+                 "tools/ci/flitz_gitleaks_boundary.py",
+                 "tools/ci/test_flitz_gitleaks_boundary.py"]
+        self.assertEqual(self.doc["transition"]["added"], paths)
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], "b1b9cc67bd981948c0bc7efd1467f6d1cb9f783de44e73fdb820baa408722736")
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], "d850ca29aca40ba95414d7c2d469d1a4cd12bfaafc6639bf07c986aa14792fea")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), self.doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))), self.doc["transition"]["current_shape_sha256"])
+        current = self.content_change(self.policy_role, "LICENSING.md", ".gitattributes",
+                                      ".github/workflows/flitz-security-coverage-receipt.yml",
+                                      ".github/workflows/clang-fs-l0-configuration.yml")
+        result = self.classify(current, before, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["docs"], result["selected"],
+                          result["shape_changed"]), ("PILOT", 8, 0, 8, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path,"100644","OTHER_SELECTED"], self.doc["rows"])
+            self.assertEqual(self.classify(self.content_change(path), require_automatic=True)["roster"], [[path, "OTHER_SELECTED"]])
             incomplete = dict(current)
             del incomplete[path]
             self.rejected("route-shape", lambda: self.classify(incomplete, before, require_automatic=True))
             wrong_role = copy.deepcopy(self.doc)
-            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "OTHER_SELECTED"
+            next(row for row in wrong_role["rows"] if row[0] == path)[2] = "DOC_ONLY"
             self.rejected("route-policy", lambda: self.classify(current, before, wrong_role, require_automatic=True))
             wrong_mode = dict(current)
             wrong_mode[path] = ("100755", current[path][1], current[path][2])
             self.rejected("route-shape", lambda: self.classify(wrong_mode, before, require_automatic=True))
-        missing_all = dict(current)
+        incomplete = dict(current)
         for path in paths:
-            del missing_all[path]
-        self.rejected("route-shape", lambda: self.classify(missing_all, before, require_automatic=True))
+            del incomplete[path]
+        self.rejected("route-shape", lambda: self.classify(incomplete, before, require_automatic=True))
         extra = dict(current)
-        extra["clean_product/unapproved.cpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        extra[".gitleaksignore"] = ("100644", "blob", M.native("blob", b"unapproved"))
         self.rejected("route-shape", lambda: self.classify(extra, before, require_automatic=True))
-        for path in R.AUTOMATIC_SARIF_GATE_INPUTS:
-            self.assertIn([path, "100644", "GATE_INPUT"], self.doc["rows"])
+        for path in prior_doc["transition"]["added"]:
+            self.assertIn([path, "100644", "MATERIAL"], self.doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path, "100644", "GATE_INPUT"], self.doc["rows"])
 
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):
@@ -2976,6 +3052,27 @@ class RouteTests(unittest.TestCase):
             historical_join(evidence,bad_sources,HISTORICAL_LICENSE)
         with self.assertRaises(ValueError):
             historical_join(evidence,HISTORICAL_BODIES,b"x"+HISTORICAL_LICENSE[1:])
+        pos=464
+        before_link=b"[GNU Affero General Public License text](LICENSE)"
+        after_link=b"[GNU Affero General Public License text](LICENSES/AGPL-3.0.txt)"
+        source=HISTORICAL_LICENSE
+        if source[pos:pos+len(after_link)]==after_link:
+            legacy=source[:pos]+before_link+source[pos+len(after_link):]
+            corrected=source
+        else:
+            self.assertEqual(source[pos:pos+len(before_link)],before_link)
+            legacy=source
+            corrected=source[:pos]+after_link+source[pos+len(before_link):]
+        historical_join(evidence,HISTORICAL_BODIES,legacy)
+        historical_join(evidence,HISTORICAL_BODIES,corrected)
+        for bad in (
+            corrected[:pos]+after_link.replace(b"3.0",b"3.1")+corrected[pos+len(after_link):],
+            corrected[:pos]+after_link+after_link+corrected[pos+len(after_link):],
+            corrected[:pos]+b"x"+corrected[pos:],
+            corrected[:pos-1]+b"x"+corrected[pos:],
+        ):
+            with self.assertRaises(ValueError):
+                historical_join(evidence,HISTORICAL_BODIES,bad)
 
     def test_existing_readme_only_noop(self):
         result = self.classify(self.content_change("README.md"))
