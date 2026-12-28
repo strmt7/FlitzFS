@@ -20,7 +20,7 @@ jobs:
       ${{ github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
           github.event_name == 'push' &&
-          github.event.before == '4678af3db7a645724617b001649edf9b9858f1fe' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.run_attempt == '1' &&
           github.workflow_sha == github.sha &&
@@ -52,11 +52,11 @@ jobs:
           PUSH_AFTER: ${{ github.event.after }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_CREATED: ${{ toJSON(github.event.created) }}
-          FLITZ_EXPECTED_BEFORE: '4678af3db7a645724617b001649edf9b9858f1fe'
-          FLITZ_EXPECTED_WORKFLOW_BYTES: '11270'
+          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_EXPECTED_WORKFLOW_BYTES: '13122'
           FLITZ_NATIVE_FIXTURE_MODE: 'SNAPSHOT_COMBINED'
-          FLITZ_BOOTSTRAP_BYTES: '58663'
-          FLITZ_BOOTSTRAP_GIT1: 'eb8e68b1a34cd369a9202fd8e593522b6d93eb5b'
+          FLITZ_BOOTSTRAP_BYTES: '59151'
+          FLITZ_BOOTSTRAP_GIT1: 'e716ca62da04a8d20d4411041ca0b92439b6ba42'
           FLITZ_EVENT_TOKEN: ${{ github.token }}
         run: |
           # Exact held current tracked bootstrap before any REST token is taken.
@@ -128,8 +128,8 @@ jobs:
               $chain=Chain $path;Repeat-Chains $chain
               $mark=Mark $path $false
               $extent=(Get-Item -LiteralPath $path -Force).Length
-              Require ($extent-in@(58663,59578) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'58663' -and
-                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'eb8e68b1a34cd369a9202fd8e593522b6d93eb5b') 'BOOTSTRAP_EXTENT'
+              Require ($extent-in@(59151,60072) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'59151' -and
+                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'e716ca62da04a8d20d4411041ca0b92439b6ba42') 'BOOTSTRAP_EXTENT'
               $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
               try{
                   $first=[byte[]]::new([int]$extent);$second=[byte[]]::new([int]$extent)
@@ -143,20 +143,20 @@ jobs:
                   Repeat-Chains $chain
                   Require ((Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
                   $digest=Sha $first
-                  Require (($extent-eq58663 -and $digest-ceq'5813c35c792a58b2ade6a12ce37e4bdda61a9459972cdf68b9cc39ad1b8f879c') -or
-                           ($extent-eq59578 -and $digest-ceq'aeaf3b31f6adc48adc7e3e68c23a9c5fe2e507b2d4258801f388918b6f98250a')) 'BOOTSTRAP_PIN'
+                  Require (($extent-eq59151 -and $digest-ceq'8e9b22731964d43065c01477340ac5b0f55f0e69574728d892ac55650d7ad018') -or
+                           ($extent-eq60072 -and $digest-ceq'a4917160d100279c4f3abb996a7fdc16c53719bf1d72327559b185a2725eae2c')) 'BOOTSTRAP_PIN'
                   $source=$utf8.GetString($first).Replace(([string][char]13+[string][char]10),[string][char]10)
                   Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
                            $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'BOOTSTRAP_TEXT'
                   $canonical=$utf8.GetBytes($source)
-                  Require ($canonical.Length-eq58663 -and (Sha $canonical)-ceq'5813c35c792a58b2ade6a12ce37e4bdda61a9459972cdf68b9cc39ad1b8f879c') 'BOOTSTRAP_LF'
+                  Require ($canonical.Length-eq59151 -and (Sha $canonical)-ceq'8e9b22731964d43065c01477340ac5b0f55f0e69574728d892ac55650d7ad018') 'BOOTSTRAP_LF'
                   $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$canonical.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
                   $native=[byte[]]::new($prefix.Length+$canonical.Length)
                   try{
                       [Array]::Copy($prefix,0,$native,0,$prefix.Length)
                       [Array]::Copy($canonical,0,$native,$prefix.Length,$canonical.Length)
-                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'eb8e68b1a34cd369a9202fd8e593522b6d93eb5b' -and
-                               (Sha $native)-ceq'bd18cb6810a861a2d255e895f4ee292d212db44e38f53ca46eb70ecbdedbcb3a') 'BOOTSTRAP_NATIVE'
+                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'e716ca62da04a8d20d4411041ca0b92439b6ba42' -and
+                               (Sha $native)-ceq'f7d8fdfcc087e1937ba8077b4bde2474d1608329022e6011417fd8552302e5f9') 'BOOTSTRAP_NATIVE'
                   }finally{
                       [Array]::Clear($prefix,0,$prefix.Length);[Array]::Clear($native,0,$native.Length)
                       [Array]::Clear($canonical,0,$canonical.Length)
@@ -174,6 +174,30 @@ jobs:
               $block=[ScriptBlock]::Create($source)
               $source=$null
               $result=@(& $block)
+              # Failure-only finite shape, never raw values, names or type names.
+              # The exact prior singleton Int32 decision predicate remains unchanged.
+              if(-not($result.Count-eq1 -and $result[0]-is[int] -and $result[0]-in@(0,78))){
+                  $count=[int]$result.Count
+                  $scan=[Math]::Min($count,16)
+                  $classes=[int[]]::new(8)
+                  for($index=0;$index-lt$scan;$index++){
+                      $item=$result[$index]
+                      if([object]::ReferenceEquals($null,$item)){$classes[0]=$classes[0]+1}
+                      elseif($item-is[int]){$classes[1]=$classes[1]+1}
+                      elseif($item-is[string]){$classes[2]=$classes[2]+1}
+                      elseif($item-is[bool]){$classes[3]=$classes[3]+1}
+                      elseif($item-is[long]){$classes[4]=$classes[4]+1}
+                      elseif($item-is[pscustomobject]){$classes[5]=$classes[5]+1}
+                      elseif($item-is[array]){$classes[6]=$classes[6]+1}
+                      else{$classes[7]=$classes[7]+1}
+                  }
+                  $countClass=if($count-le16){$count.ToString([Globalization.CultureInfo]::InvariantCulture)}else{'OVER16'}
+                  $singletonInt32=($count-eq1 -and $result[0]-is[int])
+                  $allowed=($singletonInt32 -and $result[0]-in@(0,78))
+                  Write-Host ("FLITZ_SNAPSHOT_COMBINED_NATIVE_RESULT_SHAPE HOLD count_class={0} scanned={1} null={2} int32={3} string={4} bool={5} int64={6} pscustomobject={7} array={8} other={9} singleton_int32={10} allowed_decision={11} raw=0 successor=NO" -f
+                      $countClass,$scan,$classes[0],$classes[1],$classes[2],$classes[3],$classes[4],$classes[5],$classes[6],$classes[7],[int]$singletonInt32,[int]$allowed)
+                  $item=$null
+              }
               Require ($result.Count-eq1 -and $result[0]-is[int] -and $result[0]-in@(0,78)) 'BOOTSTRAP_RESULT'
               exit $result[0]
           }catch{

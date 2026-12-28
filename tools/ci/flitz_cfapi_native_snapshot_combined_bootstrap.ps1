@@ -795,7 +795,13 @@ try{
     $script:phase='SNAPSHOT_COMBINED_PURE'
     Test-SJC-ArgShape
     PVA-ReceiptKat
-    SJR-ReceiptKat
+    # SJR pure carrier deliberately returns a fixed success-stream string.
+    # Admit it exactly here, then emit the public marker only on the information stream.
+    $sjrKat=@(SJR-ReceiptKat)
+    Require ($sjrKat.Count-eq1 -and $sjrKat[0]-is[string] -and
+             $sjrKat[0]-ceq'FLITZ_PRIVATE_NATIVE_SNAPSHOT_RELAY_PURE state=PASS positive=13 refused=64 private_token_bytes=631 producer_relay_bytes=1099 process=NO native=NO raw_relay=NO') 'SJR_KAT_RESULT'
+    Write-Host $sjrKat[0]
+    $sjrKat=$null
     SJC-TraceKat
     Test-SJC-Budget
     $currentTable=V-ExactTable
