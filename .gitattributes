@@ -98,3 +98,8 @@ clean_product/windows_file_cli.cpp text eol=lf
 
 # Original protected clean Windows CLI compile-only workflow (exact LF).
 .github/workflows/flitz-clean-win32-compile-only.yml text eol=lf
+
+# Exact LF checkout of the original P1 compile-only header closure.
+src/clean_generation.hpp text eol=lf
+src/clean_generation_recovery.hpp text eol=lf
+src/framed_prefix_block_research.hpp text eol=lf
