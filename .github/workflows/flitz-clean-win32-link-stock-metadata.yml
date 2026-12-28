@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == 'a2cf1380f093ae0fe62679ddd2806b84c1fbb171' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_LINK_STOCK_PARENT: "a2cf1380f093ae0fe62679ddd2806b84c1fbb171"
+      FLITZ_LINK_STOCK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -405,7 +405,30 @@ jobs:
                 Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
             }
             # Closed COFF archive header/extent walk; never interpret member payload/symbols.
-            function A-Number([byte[]]$header,[int]$offset,[int]$length,[int]$radix,[bool]$blankAllowed){
+            # Failure-only mirror: fixed header fields, class and ordinal facts only.
+            function A-NumberFault([byte[]]$h,[int]$off,[int]$len,[int]$radix,[bool]$blank){
+                $field=switch($off){16{'DATE'} 28{'UID'} 34{'GID'} 40{'MODE'} 48{'SIZE'} default{throw 'ARCHIVE_NUMBER_SHAPE'}}
+                Require ($null-ne$h -and $h.Length-eq60 -and (($off-eq16 -and $len-eq12 -and $radix-eq10 -and $blank) -or
+                    ($off-in@(28,34) -and $len-eq6 -and $radix-eq10 -and $blank) -or ($off-eq40 -and $len-eq8 -and $radix-eq8 -and $blank) -or
+                    ($off-eq48 -and $len-eq10 -and $radix-eq10 -and -not$blank))) 'ARCHIVE_NUMBER_SHAPE'
+                [int]$digits=0;$padding=$false
+                for($p=0;$p-lt$len;$p++){
+                    $v=[int]$h[$off+$p]
+                    if($v-eq32){$padding=$true;continue}
+                    if(-not$padding -and $v-ge48 -and $v-lt(48+$radix)){$digits+=1;continue}
+                    $class=if($v-ge48 -and $v-lt(48+$radix)){'DIGIT_VALID'}elseif($v-ge48 -and $v-le57){'DIGIT_RADIX'}elseif($v-in@(43,45)){'SIGN'}elseif($v-eq0){'NUL'}elseif($v-lt128){'ASCII_OTHER'}else{'NONASCII'}
+                    return ("field=$field offset=$off width=$len radix=$radix blankAllowed="+[int]$blank+" position=$p class=$class padding="+[int]$padding+" digits=$digits")
+                }
+                if($digits-eq0 -and -not$blank){return "field=$field offset=$off width=$len radix=$radix blankAllowed=0 position=$len class=ALL_SPACE padding=1 digits=0"}
+                return ''
+            }
+            function A-EmitNumberFault([byte[]]$h,[int]$off,[int]$len,[int]$radix,[bool]$blank,[int]$stock,[int]$member){
+                Require ($stock-in@(6,7,8,11,12,13,14) -and $member-ge0 -and $member-lt65536) 'ARCHIVE_NUMBER_SHAPE'
+                $fact=A-NumberFault $h $off $len $radix $blank
+                Require ($fact-is[string] -and $fact.Length-gt0 -and $fact.Length-le180) 'ARCHIVE_NUMBER'
+                Write-Host ("FLITZ_P1_LINK_STOCK_ARCHIVE_NUMBER_DIAG stock=$stock member=$member "+$fact+' raw=NO')
+            }
+            function A-Number([byte[]]$header,[int]$offset,[int]$length,[int]$radix,[bool]$blankAllowed,[int]$stockOrdinal=-1,[int]$memberOrdinal=-1){
                 Require ($null-ne$header -and $header.Length-eq60 -and $offset-ge0 -and
                          $length-ge1 -and $length-le12 -and $offset-le(60-$length) -and
                          $radix-in@(8,10)) 'ARCHIVE_NUMBER_SHAPE'
@@ -413,9 +436,11 @@ jobs:
                 for($i=0;$i-lt$length;$i++){
                     $v=[int]$header[$offset+$i]
                     if($v-eq32){$padding=$true;continue}
+                    if($stockOrdinal-ge0 -and -not(-not$padding -and $v-ge48 -and $v-lt(48+$radix))){A-EmitNumberFault $header $offset $length $radix $blankAllowed $stockOrdinal $memberOrdinal}
                     Require (-not$padding -and $v-ge48 -and $v-lt(48+$radix)) 'ARCHIVE_NUMBER'
                     $value=$value*$radix+($v-48);$digits+=1
                 }
+                if($stockOrdinal-ge0 -and -not($digits-gt0 -or $blankAllowed)){A-EmitNumberFault $header $offset $length $radix $blankAllowed $stockOrdinal $memberOrdinal}
                 Require ($digits-gt0 -or $blankAllowed) 'ARCHIVE_NUMBER'
                 return $value
             }
@@ -426,7 +451,7 @@ jobs:
                 Require ($name.Length-ge1 -and $name[0]-ne[char]32) 'ARCHIVE_NAME'
                 return $name
             }
-            function Read-ArchiveLayout([IO.Stream]$stream,[long]$extent,[int]$cap){
+            function Read-ArchiveLayout([IO.Stream]$stream,[long]$extent,[int]$cap,[int]$stockOrdinal=-1){
                 Require ($null-ne$stream -and $stream.CanRead -and $stream.CanSeek -and $extent-ge8 -and
                          $extent-le16777216L -and $stream.Length-eq$extent -and $cap-ge3 -and $cap-le65536) 'ARCHIVE_EXTENT'
                 $magic=[byte[]]::new(8);$header=[byte[]]::new(60);$stream.Position=0
@@ -439,11 +464,11 @@ jobs:
                     $stream.Position=$position;$stream.ReadExactly($header,0,60)
                     Require ($header[58]-eq96 -and $header[59]-eq10) 'ARCHIVE_HEADER_END'
                     $name=A-Name $header
-                    $null=A-Number $header 16 12 10 $true
-                    $null=A-Number $header 28 6 10 $true
-                    $null=A-Number $header 34 6 10 $true
-                    $null=A-Number $header 40 8 8 $true
-                    $size=A-Number $header 48 10 10 $false
+                    $null=A-Number $header 16 12 10 $true $stockOrdinal $members
+                    $null=A-Number $header 28 6 10 $true $stockOrdinal $members
+                    $null=A-Number $header 34 6 10 $true $stockOrdinal $members
+                    $null=A-Number $header 40 8 8 $true $stockOrdinal $members
+                    $size=A-Number $header 48 10 10 $false $stockOrdinal $members
                     $data=$position+60L
                     Require ($size-ge0 -and $size-le($extent-$data)) 'ARCHIVE_MEMBER_EXTENT'
                     if($members-lt2){
@@ -554,6 +579,32 @@ jobs:
                 Require ($good.Count-eq4 -and $bad.Count-eq16 -and $refused-eq16) 'ARCHIVE_KAT'
                 Write-Output 'FLITZ_P1_LINK_STOCK_ARCHIVE_SYNTHETIC positives=4 refused=16 layout_only=YES file_io=NO process=NO'
             }
+            function Test-NumberFaultKat{
+                $h=[byte[]]::new(60)
+                $rows=@(
+                    @(16,12,10,$true,0,45,'DATE','SIGN',0,0),
+                    @(28,6,10,$true,2,49,'UID','DIGIT_VALID',1,0),
+                    @(34,6,10,$true,0,0,'GID','NUL',0,0),
+                    @(40,8,8,$true,0,56,'MODE','DIGIT_RADIX',0,0),
+                    @(48,10,10,$false,0,65,'SIZE','ASCII_OTHER',0,0),
+                    @(48,10,10,$false,0,128,'SIZE','NONASCII',0,0),
+                    @(48,10,10,$false,10,32,'SIZE','ALL_SPACE',1,0),
+                    @(40,8,8,$true,2,55,'MODE','DIGIT_VALID',1,1)
+                )
+                foreach($q in $rows){
+                    for($k=0;$k-lt60;$k++){$h[$k]=32}
+                    if($q[9]-eq1){$h[$q[0]]=49}
+                    if($q[4]-lt$q[1]){$h[$q[0]+$q[4]]=[byte]$q[5]}
+                    $want="field="+$q[6]+" offset="+$q[0]+" width="+$q[1]+" radix="+$q[2]+" blankAllowed="+[int]$q[3]+" position="+$q[4]+" class="+$q[7]+" padding="+$q[8]+" digits="+$q[9]
+                    Require ((A-NumberFault $h $q[0] $q[1] $q[2] $q[3])-ceq$want) 'ARCHIVE_KAT'
+                    try{$null=A-Number $h $q[0] $q[1] $q[2] $q[3];throw 'ARCHIVE_KAT_ADMITTED'}catch{if($_.Exception.Message-cne'ARCHIVE_NUMBER'){throw}}
+                }
+                for($k=0;$k-lt60;$k++){$h[$k]=32}
+                Require ((A-NumberFault $h 28 6 10 $true)-ceq'' -and (A-Number $h 28 6 10 $true)-eq0) 'ARCHIVE_KAT'
+                $h[48]=49
+                Require ((A-NumberFault $h 48 10 10 $false)-ceq'' -and (A-Number $h 48 10 10 $false)-eq1) 'ARCHIVE_KAT'
+                Write-Host 'FLITZ_P1_LINK_STOCK_ARCHIVE_NUMBER_SYNTHETIC positives=2 refused=8 raw=NO'
+            }
             # No successor after unknown acquisition or retirement, no destructive cleanup.
             function Close-StockHeld{
                 Require (-not$script:closeAttempted) 'HELD_CLOSE_RETRY'
@@ -594,6 +645,7 @@ jobs:
             try{
                 Require-LinkStockEvent
                 Test-ArchiveLayoutKat
+                Test-NumberFaultKat
                 $script:phase='STOCK'
                 Require-FixedNtfs 'C:\'
                 $vc='C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025'
@@ -639,7 +691,7 @@ jobs:
                     Require ($r-is[pscustomobject] -and $r.role-ceq$roster[$i] -and $null-ne$r.stream -and $script:held.Count-eq($i+1)) 'STOCK_ROSTER'
                     if($v.kind-ceq'EXE'){Pe-X64 $r 'EXE'}
                     if($v.kind-ceq'ARCHIVE'){
-                        $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536
+                        $q=Read-ArchiveLayout $r.stream $r.mark.bytes 65536 $i
                         Require ($q-is[pscustomobject] -and $q.members-ge3 -and $q.members-le65536 -and
                                  $q.metadataBytes-ge188 -and $q.metadataBytes-le3997704L -and
                                  $script:archiveHeaderBytes-le(27983928L-$q.metadataBytes)) 'ARCHIVE_RECEIPT'
@@ -692,9 +744,9 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-link-stock-metadata.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_LINK_STOCK_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_LINK_STOCK_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_LINK_STOCK_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $source=Read-ExactPiece $env:FLITZ_LINK_STOCK_ACTOR 27827 '25915e1130194dfc490ba876ecab4f07c8c506d09f130ca0bf8540d193d2eda2' 28252 '7fb304cc2441c232c427fb823b5c9c817c332b45b6e7ec8e1516fc131459f42d'
+              $source=Read-ExactPiece $env:FLITZ_LINK_STOCK_ACTOR 31645 '58b2fe6c2c01bb12af995999ae2d07ff9321de551f783c1b117b86d11ae87cdf' 32122 '41ea12aab7c3e096d355df93bf8d95f34a600586d58bb9dfb58ebcf91402352a'
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq27827 -and (Sha $raw)-ceq'25915e1130194dfc490ba876ecab4f07c8c506d09f130ca0bf8540d193d2eda2') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq31645 -and (Sha $raw)-ceq'58b2fe6c2c01bb12af995999ae2d07ff9321de551f783c1b117b86d11ae87cdf') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
