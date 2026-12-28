@@ -1306,3 +1306,24 @@ controlled by its copyright holder. Publisher names, identifiers,
 measurements and primary-reference links do not change the terms of any
 third-party component or earlier grant. No external driver software is
 included, adopted or approved for distribution by this documentation.
+
+## Original read-only caller-token metadata diagnostic development source
+
+The original fixed read-only diagnostic in `tests/test_cfapi_caller_token_metadata.cpp`
+and its exact dormant hosted source paths
+`.github/workflows/p0-cfapi-caller-token-metadata.yml`,
+`tools/ci/flitz_cfapi_caller_token_bootstrap.ps1`,
+`tools/ci/flitz_cfapi_caller_token_driver.ps1`,
+`tools/ci/flitz_cfapi_caller_token_host.ps1`,
+`tools/ci/flitz_cfapi_caller_token_receipt.ps1` and
+`tools/ci/flitz_cfapi_caller_token_vault.ps1` are subject to the applicable
+owner-original terms only to the extent original expression is authored and
+licensable by the Flitz copyright holder. All earlier rights and notices
+remain unchanged. No Windows API, SDK, stock tool, runtime, third-party
+material, external action or independently held content is relicensed.
+The diagnostic is designed to observe a bounded caller-token shape without
+explicit token creation, impersonation, account changes or owner data. It
+does not establish an ordinary-account provenance, a local-drive alias
+admission, a CFAPI action, independent volume, native execution, product
+qualification, Store certification, commercial permission or redistribution
+authority.

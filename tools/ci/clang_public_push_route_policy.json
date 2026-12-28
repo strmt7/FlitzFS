@@ -147,6 +147,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-caller-token-metadata.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-cfapi-local-compressed-read.yml",
       "100644",
       "OTHER_SELECTED"
@@ -8487,6 +8492,11 @@
       "MATERIAL"
     ],
     [
+      "tests/test_cfapi_caller_token_metadata.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_cfapi_clean_ordinary_ingest.cpp",
       "100644",
       "MATERIAL"
@@ -9495,6 +9505,31 @@
       "tools/ci/flitz_automatic_scoped_sarif.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/flitz_cfapi_caller_token_bootstrap.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_caller_token_driver.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_caller_token_host.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_caller_token_receipt.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_cfapi_caller_token_vault.ps1",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/flitz_cfapi_native_cold_ingest.ps1",
@@ -10913,12 +10948,16 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "7fba2d97be84245bdf52b2a13c942b34fe452309cf54fdcba5eb251c1a6aee85",
-    "current_shape_sha256": "f0acf6cb1aa716ca76f66b8a4897bd30534426ddcebd8e2955943b0ddf3e822a",
+    "before_shape_sha256": "f0acf6cb1aa716ca76f66b8a4897bd30534426ddcebd8e2955943b0ddf3e822a",
+    "current_shape_sha256": "01bc0f84edb444590f59c719f93cfb634e6e3db309793f1f16c1e2eae983dfb8",
     "added": [
-      "docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md",
-      "include/flitz/commerce/store_provider_owner_model.hpp",
-      "tests/store_provider_owner_model_tests.cpp"
+      ".github/workflows/p0-cfapi-caller-token-metadata.yml",
+      "tests/test_cfapi_caller_token_metadata.cpp",
+      "tools/ci/flitz_cfapi_caller_token_bootstrap.ps1",
+      "tools/ci/flitz_cfapi_caller_token_driver.ps1",
+      "tools/ci/flitz_cfapi_caller_token_host.ps1",
+      "tools/ci/flitz_cfapi_caller_token_receipt.ps1",
+      "tools/ci/flitz_cfapi_caller_token_vault.ps1"
     ],
     "removed": [],
     "mode_changes": []

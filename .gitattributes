@@ -83,3 +83,12 @@ include/flitz/commerce/store_provider_owner_model.hpp text eol=lf
 tests/store_provider_owner_model_tests.cpp text eol=lf
 
 docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md text eol=lf
+
+# Original fixed read-only caller-token metadata diagnostic source (exact LF).
+.github/workflows/p0-cfapi-caller-token-metadata.yml text eol=lf
+tests/test_cfapi_caller_token_metadata.cpp text eol=lf
+tools/ci/flitz_cfapi_caller_token_bootstrap.ps1 text eol=lf
+tools/ci/flitz_cfapi_caller_token_driver.ps1 text eol=lf
+tools/ci/flitz_cfapi_caller_token_host.ps1 text eol=lf
+tools/ci/flitz_cfapi_caller_token_receipt.ps1 text eol=lf
+tools/ci/flitz_cfapi_caller_token_vault.ps1 text eol=lf
