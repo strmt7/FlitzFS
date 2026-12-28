@@ -122,3 +122,10 @@ tools/ci/test_flitz_completed_producer_projection.py text eol=lf
 # Original fixed clean Windows CLI compile-and-link-only source (exact LF).
 .github/workflows/flitz-clean-win32-link-only.yml text eol=lf
 tools/ci/flitz_clean_win32_link_only.ps1 text eol=lf
+
+# Original advisory heavy workflow trigger shadow source (exact LF).
+.github/workflows/source-evidence.yml text eol=lf
+tools/ci/flitz_fs_heavy_trigger_shadow.py text eol=lf
+tools/ci/flitz_fs_heavy_trigger_shadow_probe.py text eol=lf
+tools/ci/test_flitz_fs_heavy_trigger_shadow.py text eol=lf
+tools/ci/test_flitz_fs_heavy_trigger_shadow_probe.py text eol=lf

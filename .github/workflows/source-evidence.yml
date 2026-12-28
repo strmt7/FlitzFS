@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Use qualified Python for bounded native diagnostics
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -58,3 +59,13 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           compression-level: 6
+      - name: Observe exact FS heavy trigger shadow without changing jobs
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        env:
+          PYTHONNOUSERSITE: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: ''
+        run: python -B -m tools.ci.flitz_fs_heavy_trigger_shadow_probe
