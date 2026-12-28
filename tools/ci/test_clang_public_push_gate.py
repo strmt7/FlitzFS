@@ -1263,7 +1263,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19192 and hashlib.sha256(selected).hexdigest()=="16f7e92a85a02e57e24fb97c19ba565eba59ca1dffee1523e8a7d146f71b45e3")
+    need(len(selected)==19192 and hashlib.sha256(selected).hexdigest()=="5af2de4a0301e8fce000b1560bbc37584e1faa74c308b9b77a0db0992165a326")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)

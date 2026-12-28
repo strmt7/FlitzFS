@@ -538,3 +538,28 @@ HOLD have not undergone native execution through this combined profile.
 No fallback, retry, overwrite, delete, mount, format, owner data, independent
 volume, physical-power-loss, provider, commercial title or Store approval is
 established by this source-only enrollment.
+
+### Isolated native read-only cancellation fixture development
+
+The separate original portable cancellation-fixture protocol and its directed
+synthetic tests define bounded private state and terminal-evidence grammar.
+The separately formatted portable fixture preserved all 22 parse and nine
+encode refusals, 26 raw outcome classes and 12 composed checks in both
+strict C++20 and ASan/UBSan execution. This is not a native I/O test.
+To include only that portable contract in the isolated clean-generation test
+project, explicitly configure
+`-DFLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_PROTOCOL=ON`; the option is OFF by
+default. The separate Windows object development target
+`-DFLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_COMPILE=ON` is also OFF by default,
+excluded from ordinary builds, and does not link an executable or register a
+CTest. Exact admitted SDK and compiler stock roles remain a separate gate.
+
+The native fixture source is limited to its own synthetic regular file and
+private fixed root. It binds a directly returned directory owner before
+metadata, retains exact read request and completion evidence, and requires
+known terminal and owner retirement before publication. A cancellation request
+does not by itself establish I/O completion; late or unknown results remain
+HOLD, with no successor, retry, fallback or success inference. No provider,
+owner data, mounted drive, format, driver, native execution, product default,
+physical durability or Store qualification is established by this source
+enrollment.

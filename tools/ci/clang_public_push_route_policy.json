@@ -6662,6 +6662,16 @@
       "MATERIAL"
     ],
     [
+      "src/clean_native_cancel_fixture_protocol.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_native_cancel_fixture_win32.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_native_cancel_model.hpp",
       "100644",
       "MATERIAL"
@@ -8593,6 +8603,16 @@
     ],
     [
       "tests/test_clean_local_capacity.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_native_cancel_fixture_protocol.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_native_cancel_fixture_win32.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10958,10 +10978,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "aa3bb77885c012fb5f7081ee52c88cccd9ee6182b6d32cfa4a341bec744d59f5",
-    "current_shape_sha256": "d52f47d07d0d973da94695f6b8244292c4385c22e22ee362323f5c7204094b77",
+    "before_shape_sha256": "d52f47d07d0d973da94695f6b8244292c4385c22e22ee362323f5c7204094b77",
+    "current_shape_sha256": "cd28d35e9def41cb3de5e50223dc514a0715306a3e451bc03718e12114102b13",
     "added": [
-      ".github/workflows/flitz-clean-win32-compile-only.yml"
+      "src/clean_native_cancel_fixture_protocol.hpp",
+      "src/clean_native_cancel_fixture_win32.hpp",
+      "tests/test_clean_native_cancel_fixture_protocol.cpp",
+      "tests/test_clean_native_cancel_fixture_win32.cpp"
     ],
     "removed": [],
     "mode_changes": []

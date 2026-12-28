@@ -1335,3 +1335,23 @@ Only the newly authored copyrightable original expression owned by Efstratios Mi
 ### Original protected clean Windows CLI compile-only qualification source
 
 Only the newly authored copyrightable original expression owned by Efstratios Mitridis in `.github/workflows/flitz-clean-win32-compile-only.yml` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The retained original CFAPI development helper lineage, its prior grants and notices, and the independently applicable terms of all prior source and third-party components remain unchanged. The separate one-event development workflow has a dormant parent gate and a fixed stock compiler and SDK role profile; it does not link, run or distribute the clean product executable, install a tool, or establish platform SDK/runtime redistribution rights. Source enrollment alone does not establish a native build, caller identity, physical durability, mounted filesystem, commercial permission, WACK, release or Microsoft Store eligibility or submission.
+
+### Original isolated native cancellation fixture development source
+
+Only the newly authored copyrightable original expression owned by
+Efstratios Mitridis in `src/clean_native_cancel_fixture_protocol.hpp`,
+`src/clean_native_cancel_fixture_win32.hpp`,
+`tests/test_clean_native_cancel_fixture_protocol.cpp`,
+`tests/test_clean_native_cancel_fixture_win32.cpp`, and the added explicit
+default-off development options in `tests/clean_generation/CMakeLists.txt`
+is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent
+he holds the applicable rights. The retained original cancellation model,
+persistent-vault and standalone transport grants, earlier history, and
+independently applicable third-party notices and terms remain unchanged.
+The source describes a bounded synthetic cancellation protocol and a separate
+private-root read-only Win32 fixture. No Windows API, SDK, stock compiler,
+runtime or third-party component is relicensed, adopted or approved for
+distribution. Source enrollment alone does not establish a native build or
+execution, cancellation completion, physical durability, mounted filesystem,
+commercial or binary rights, supported-API or WACK result, customer
+entitlement, installation, release or Microsoft Store eligibility or submission.

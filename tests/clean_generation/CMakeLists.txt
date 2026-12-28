@@ -111,6 +111,48 @@ if(FLITZ_CLEAN_NATIVE_CANCEL_MODEL)
     TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
 endif()
 
+# The original cancellation fixture protocol is a portable synthetic contract.
+# It owns no native handle and does not create, open or publish a filesystem.
+option(FLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_PROTOCOL "Build isolated portable cancellation fixture protocol" OFF)
+if(FLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_PROTOCOL)
+  add_executable(flitzfs_clean_native_cancel_fixture_protocol_tests
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_native_cancel_fixture_protocol.cpp")
+  target_include_directories(flitzfs_clean_native_cancel_fixture_protocol_tests PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_compile_features(flitzfs_clean_native_cancel_fixture_protocol_tests PRIVATE cxx_std_20)
+  set_target_properties(flitzfs_clean_native_cancel_fixture_protocol_tests PROPERTIES CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options(flitzfs_clean_native_cancel_fixture_protocol_tests PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(flitzfs_clean_native_cancel_fixture_protocol_tests PRIVATE -Wall -Wextra -Wpedantic -Werror
+      -Wconversion -Wsign-conversion -Wshadow)
+  else()
+    message(FATAL_ERROR "Clean native cancellation fixture protocol compiler is not qualified")
+  endif()
+  add_test(NAME bounded_clean_native_cancel_fixture_protocol COMMAND flitzfs_clean_native_cancel_fixture_protocol_tests)
+  set_tests_properties(bounded_clean_native_cancel_fixture_protocol PROPERTIES
+    TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
+endif()
+
+# Explicit compile-only development target; no executable, link, registration
+# or automatic CTest. The hosted direct stock-role route is a separate gate.
+option(FLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_COMPILE "Build isolated Windows cancellation fixture objects only" OFF)
+if(FLITZ_CLEAN_NATIVE_CANCEL_FIXTURE_COMPILE)
+  if(NOT WIN32 OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+      OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+    message(FATAL_ERROR "Windows x64 MSVC required for the native cancellation fixture compile-only target")
+  endif()
+  add_library(flitzfs_clean_native_cancel_fixture_objects OBJECT
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/src/cfapi_standalone_transport.cpp"
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_native_cancel_fixture_win32.cpp")
+  set_target_properties(flitzfs_clean_native_cancel_fixture_objects PROPERTIES
+    EXCLUDE_FROM_ALL TRUE CXX_EXTENSIONS OFF MSVC_RUNTIME_LIBRARY MultiThreaded)
+  target_include_directories(flitzfs_clean_native_cancel_fixture_objects PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_compile_features(flitzfs_clean_native_cancel_fixture_objects PRIVATE cxx_std_20)
+  target_compile_definitions(flitzfs_clean_native_cancel_fixture_objects PRIVATE
+    UNICODE _UNICODE _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=NTDDI_WIN11_GE)
+  target_compile_options(flitzfs_clean_native_cancel_fixture_objects PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+endif()
+
 # The native fixture executables are opt-in and not CTest cases: the fixed
 # hosted runner owns the separate-process authority relay and private roots.
 option(FLITZ_CLEAN_NATIVE_COLD_INGEST "Build isolated native cold/ingest fixtures" OFF)

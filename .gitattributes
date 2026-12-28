@@ -103,3 +103,9 @@ clean_product/windows_file_cli.cpp text eol=lf
 src/clean_generation.hpp text eol=lf
 src/clean_generation_recovery.hpp text eol=lf
 src/framed_prefix_block_research.hpp text eol=lf
+
+# Original isolated portable/native cancellation fixture source (exact LF).
+src/clean_native_cancel_fixture_protocol.hpp text eol=lf
+src/clean_native_cancel_fixture_win32.hpp text eol=lf
+tests/test_clean_native_cancel_fixture_protocol.cpp text eol=lf
+tests/test_clean_native_cancel_fixture_win32.cpp text eol=lf
