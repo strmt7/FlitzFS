@@ -509,3 +509,17 @@ production default is introduced. This is a compatibility regression gate for
 the old synthetic path. It does not qualify the new native snapshot observer or
 journal producer, an independent mounted filesystem, hostile-replacement
 atomicity, physical durability, owner data or Microsoft Store eligibility.
+
+### Bounded portable cancellation owner research
+
+The original cancellation state model now has a distinct standalone, opt-in
+research fixture. Configure only the isolated clean-generation test project
+with `-DFLITZ_CLEAN_NATIVE_CANCEL_MODEL=ON` to include its synthetic CTest;
+the option is OFF by default and adds no root-product target. The separately
+qualified fixed two-source fixture preserved all 105 directed cases after
+formatting, including late-cancel veto, distinct terminal evidence, sticky
+unknown, one attempt per independent owner and exact known retirement. The
+ordinary portable strict compiler and ASan/UBSan result is a model check, not
+a native `CancelIoEx`, overlapped buffer-disposal, Windows filesystem, mounted
+drive, durability or Store qualification. Unknown outcomes remain HOLD and no
+operation, fallback, retry or publication is authorized by this model.

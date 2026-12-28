@@ -1273,3 +1273,15 @@ independently held data or previously licensed content is relicensed. This
 fixed old-path synthetic engineering regression is not product or native
 snapshot qualification, commercial permission, Store certification or vendor
 redistribution authority.
+
+The newly authored original portable cancellation-owner model in
+`src/clean_native_cancel_model.hpp`, its independent synthetic directed tests in
+`tests/test_clean_native_cancel_model.cpp`, and the corresponding standalone
+opt-in test registration in `tests/clean_generation/CMakeLists.txt` are covered
+by the same Flitz original-code terms only to the extent authored and licensable
+by the Flitz copyright holder. All earlier rights and notices remain unchanged;
+no Windows API, SDK, stock tool, library, dependency, supplier binary,
+independently held data or previously licensed content is relicensed. This
+portable engineering model and test result is not native execution or product
+qualification, commercial permission, Store certification or vendor
+redistribution authority.

@@ -89,6 +89,28 @@ set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generati
   bounded_clean_shift_edit_envelope_research bounded_clean_committed_readonly_snapshot_research PROPERTIES
   TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
 
+# The original portable cancellation owner is an inert synthetic model.
+# Explicit standalone opt-in only: no Win32 I/O, native authority or product target.
+option(FLITZ_CLEAN_NATIVE_CANCEL_MODEL "Build isolated portable cancellation model" OFF)
+if(FLITZ_CLEAN_NATIVE_CANCEL_MODEL)
+  add_executable(flitzfs_clean_native_cancel_model_tests
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_native_cancel_model.cpp")
+  target_include_directories(flitzfs_clean_native_cancel_model_tests PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_compile_features(flitzfs_clean_native_cancel_model_tests PRIVATE cxx_std_20)
+  set_target_properties(flitzfs_clean_native_cancel_model_tests PROPERTIES CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options(flitzfs_clean_native_cancel_model_tests PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(flitzfs_clean_native_cancel_model_tests PRIVATE -Wall -Wextra -Wpedantic -Werror
+      -Wconversion -Wsign-conversion -Wshadow)
+  else()
+    message(FATAL_ERROR "Clean native cancellation model compiler is not qualified")
+  endif()
+  add_test(NAME bounded_clean_native_cancel_model COMMAND flitzfs_clean_native_cancel_model_tests)
+  set_tests_properties(bounded_clean_native_cancel_model PROPERTIES
+    TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
+endif()
+
 # The native fixture executables are opt-in and not CTest cases: the fixed
 # hosted runner owns the separate-process authority relay and private roots.
 option(FLITZ_CLEAN_NATIVE_COLD_INGEST "Build isolated native cold/ingest fixtures" OFF)
