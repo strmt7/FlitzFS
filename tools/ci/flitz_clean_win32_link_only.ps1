@@ -1482,6 +1482,171 @@ function Test-P1MeasuredCliChks64([byte[]]$coff,[int]$objectOrdinal,[int]$ordina
             [BitConverter]::ToUInt32($coff,$rowOffset+24)-eq0 -and [BitConverter]::ToUInt32($coff,$rowOffset+28)-eq0 -and
             [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0)
 }
+# Complete bounded prelink diagnostic shadow only. Its class labels recognize
+# fixed public Microsoft STL/CRT mismatch names, never authorize any token.
+# The strict parser below remains the sole admission for both objects.
+function Get-P1ShadowLengthClass([int]$n){
+    Require ($n-ge0 -and $n-le256) 'COFF_SHADOW_SHAPE'
+    if($n-eq0){return 'ZERO'}
+    if($n-eq1){return 'ONE'}
+    if($n-le4){return 'TWO_TO_FOUR'}
+    if($n-le8){return 'FIVE_TO_EIGHT'}
+    if($n-le16){return 'NINE_TO_SIXTEEN'}
+    if($n-le32){return 'SEVENTEEN_TO_THIRTYTWO'}
+    if($n-le64){return 'THIRTYTHREE_TO_SIXTYFOUR'}
+    if($n-le128){return 'SIXTYFIVE_TO_128'}
+    return '129_TO_256'
+}
+function Get-P1ShadowKeyClass([string]$key){
+    Require ($null-ne$key -and $key.Length-le256) 'COFF_SHADOW_SHAPE'
+    [string[]]$knownKeys=@('_MSC_VER','_ITERATOR_DEBUG_LEVEL','RuntimeLibrary','annotate_string','annotate_vector','annotate_optional','_PPLTASKS_WITH_WINRT','_COROUTINE_ABI')
+    [string[]]$keyClasses=@('MSC_VER','ITERATOR_DEBUG','RUNTIME_LIBRARY','ANNOTATE_STRING','ANNOTATE_VECTOR','ANNOTATE_OPTIONAL','PPL_WINRT','COROUTINE_ABI')
+    for($k=0;$k-lt$knownKeys.Length;$k++){if($key-ceq$knownKeys[$k]){return $keyClasses[$k]}}
+    foreach($known in $knownKeys){if($key.Equals($known,[StringComparison]::OrdinalIgnoreCase)){return 'CASE_ALIAS'}}
+    if($key.Length-eq0){return 'EMPTY'}
+    if($key-cmatch'\A_CRT_[A-Za-z0-9_]+\z'){return 'CRT_PREFIX'}
+    if($key-cmatch'\A_MSVC_[A-Za-z0-9_]+\z'){return 'MSVC_PREFIX'}
+    if($key-cmatch'\Aannotate_[A-Za-z0-9_]+\z'){return 'ANNOTATE_PREFIX'}
+    if($key-cmatch'\A[A-Za-z_][A-Za-z0-9_]*\z'){return 'OTHER_IDENTIFIER'}
+    return 'OTHER'
+}
+function Get-P1ShadowValueClass([string]$datum){
+    Require ($null-ne$datum -and $datum.Length-le256) 'COFF_SHADOW_SHAPE'
+    if($datum.Length-eq0){return 'EMPTY'}
+    [string[]]$exactValues=@('0','1','2','1900','1952','MD_DynamicRelease','MDd_DynamicDebug','MT_StaticRelease','MTd_StaticDebug')
+    [string[]]$valueClasses=@('ZERO','ONE','TWO','MSC_1900','MSC_1952','MD_DYNAMIC_RELEASE','MD_DYNAMIC_DEBUG','MT_STATIC_RELEASE','MT_STATIC_DEBUG')
+    for($k=0;$k-lt$exactValues.Length;$k++){if($datum-ceq$exactValues[$k]){return $valueClasses[$k]}}
+    if($datum-cmatch'\A19[0-9]{2}\z'){return 'MSC_19_OTHER'}
+    if($datum-cmatch'\A[0-9]+\z'){return 'DECIMAL'}
+    if($datum-cmatch'\A[+-][0-9]+\z'){return 'SIGNED_DECIMAL'}
+    if($datum-cmatch'\A[A-Za-z_][A-Za-z0-9_]*\z'){return 'IDENTIFIER'}
+    return 'OTHER'
+}
+function Get-P1DirectiveMismatchShadow([byte[]]$coff,[int]$lo,[int]$hi,[int]$objectOrdinal){
+    Require ($null-ne$coff -and $objectOrdinal-in@(0,1) -and $lo-ge0 -and $hi-gt$lo -and
+             $hi-le$coff.Length -and ($hi-$lo)-le65536) 'COFF_SHADOW_SHAPE'
+    $start=$lo
+    if(($hi-$lo)-ge3 -and $coff[$lo]-eq239 -and $coff[$lo+1]-eq187 -and $coff[$lo+2]-eq191){$start+=3}
+    Require ($start-lt$hi) 'DIRECTIVE_TEXT'
+    for($position=$start;$position-lt$hi;$position++){
+        $octet=$coff[$position]
+        Require ($octet-eq9 -or ($octet-ge32 -and $octet-le126)) 'DIRECTIVE_TEXT'
+    }
+    [string[]]$libNames=@('kernel32','advapi32','oldnames','msvcrt','msvcprt','vcruntime','ucrt')
+    [string[]]$staticNames=@('libcmt','libcpmt','libvcruntime','libucrt','libcmtd','libcpmtd','libvcruntimed','libucrtd')
+    [int[]]$libClasses=[int[]]::new(10)
+    $mismatchRows=[Collections.Generic.List[object]]::new(256)
+    $firstByKey=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    [int]$tokens=0;[int]$other=0;$cursor=$start
+    while($cursor-lt$hi){
+        if($coff[$cursor]-in@(9,32)){$cursor+=1;continue}
+        $stop=$cursor
+        while($stop-lt$hi -and $coff[$stop]-notin@(9,32)){
+            Require ($stop-$cursor-lt256) 'DIRECTIVE_TOKEN_EXTENT';$stop+=1
+        }
+        Require ($tokens-lt256) 'DIRECTIVE_TOKEN_COUNT'
+        [int]$ordinal=$tokens;$tokens+=1
+        $word=[Text.Encoding]::ASCII.GetString($coff,$cursor,$stop-$cursor);$cursor=$stop
+        $parsed=[regex]::Match($word,'\A[-/]([A-Za-z]+):(?:"([^" ]+)"|([^" ]+))\z',[Text.RegularExpressions.RegexOptions]::CultureInvariant)
+        Require $parsed.Success 'DIRECTIVE_GRAMMAR'
+        $option=$parsed.Groups[1].Value.ToUpperInvariant()
+        $value=$parsed.Groups[3].Value
+        if($parsed.Groups[2].Success){$value=$parsed.Groups[2].Value}
+        if($option-ceq'DEFAULTLIB'){
+            [int]$class=9
+            if($value-cmatch'\A[A-Za-z0-9_]+(?:\.[Ll][Ii][Bb])?\z'){
+                $name=$value.ToLowerInvariant()
+                if($name.EndsWith('.lib',[StringComparison]::Ordinal)){$name=$name.Substring(0,$name.Length-4)}
+                $class=8
+                if($name-cin$staticNames){$class=7}
+                else{for($k=0;$k-lt$libNames.Length;$k++){if($libNames[$k]-ceq$name){$class=$k}}}
+            }
+            $libClasses[$class]+=1
+        }elseif($option-ceq'FAILIFMISMATCH'){
+            $equal=$value.IndexOf('=')
+            Require ($equal-ge0 -and $equal-eq$value.LastIndexOf('=')) 'MISMATCH_GRAMMAR'
+            $key=$value.Substring(0,$equal);$datum=$value.Substring($equal+1)
+            Require ($mismatchRows.Count-lt256) 'COFF_SHADOW_SHAPE'
+            $repeat=$firstByKey.ContainsKey($key);$same=$false
+            if($repeat){$same=$firstByKey[$key]-ceq$datum}else{$firstByKey.Add($key,$datum)}
+            $mismatchRows.Add([pscustomobject]@{ordinal=$ordinal;keyClass=(Get-P1ShadowKeyClass $key);valueClass=(Get-P1ShadowValueClass $datum);
+                keyLengthClass=(Get-P1ShadowLengthClass $key.Length);valueLengthClass=(Get-P1ShadowLengthClass $datum.Length);
+                repeat=[int]$repeat;sameFirstValue=[int]$same})
+        }else{$other+=1}
+    }
+    $sum=$other+$mismatchRows.Count
+    foreach($count in $libClasses){$sum+=$count}
+    Require ($tokens-ge1 -and $tokens-eq$sum) 'COFF_SHADOW_SHAPE'
+    return [pscustomobject]@{objectOrdinal=$objectOrdinal;tokens=$tokens;directiveBytes=$hi-$lo;libClasses=$libClasses;
+        mismatchRows=$mismatchRows.ToArray();otherOptions=$other;distinctMismatchKeys=$firstByKey.Count}
+}
+function Get-P1CoffPrelinkShadow([byte[]]$coff,[int]$objectOrdinal){
+    Require ($objectOrdinal-in@(0,1) -and $null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_SHADOW_SHAPE'
+    Require ([BitConverter]::IsLittleEndian -and [BitConverter]::ToUInt16($coff,0)-eq34404 -and [BitConverter]::ToUInt16($coff,16)-eq0) 'COFF_HEADER'
+    [int]$sectionCount=[BitConverter]::ToUInt16($coff,2)
+    Require ($sectionCount-ge1 -and $sectionCount-le4096) 'COFF_SECTION_COUNT'
+    [long]$tableEnd=20L+40L*$sectionCount;[long]$extent=$coff.Length
+    Require ($tableEnd-le$extent) 'COFF_SECTION_TABLE'
+    [long]$symPointer=[BitConverter]::ToUInt32($coff,8);[long]$symCount=[BitConverter]::ToUInt32($coff,12)
+    if($symPointer-ne0){
+        Require ($tableEnd-le$symPointer -and $symPointer-le($extent-4L) -and ($symCount*18L)-le($extent-$symPointer-4L)) 'COFF_SYMBOL_EXTENT'
+    }else{Require ($symCount-eq0) 'COFF_SYMBOL_EXTENT'}
+    $ranges=[Collections.Generic.List[object]]::new($sectionCount)
+    $info=[Collections.Generic.List[object]]::new(16);$chosen=$null
+    for($ordinal=0;$ordinal-lt$sectionCount;$ordinal++){
+        $rowOffset=20+40*$ordinal;$sectionName=[Text.Encoding]::ASCII.GetString($coff,$rowOffset,8)
+        [long]$rawSize=[BitConverter]::ToUInt32($coff,$rowOffset+16);[long]$rawPointer=[BitConverter]::ToUInt32($coff,$rowOffset+20)
+        [uint32]$flags=[BitConverter]::ToUInt32($coff,$rowOffset+36)
+        if($rawPointer-ne0){
+            Require ($tableEnd-le$rawPointer -and $rawPointer-le$extent -and $rawSize-le($extent-$rawPointer)) 'COFF_RAW_EXTENT'
+            if($rawSize-ne0){$ranges.Add([pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal})}
+        }else{Require ($rawSize-eq0 -or ($flags-band128)-ne0) 'COFF_RAW_EXTENT'}
+        if($sectionName-ceq'.drectve'){
+            Require ($null-eq$chosen) 'COFF_DIRECTIVE_DUPLICATE'
+            Require (($flags-band512)-ne0 -and $rawPointer-ne0 -and $rawSize-ge1 -and $rawSize-le65536) 'COFF_DIRECTIVE_SHAPE'
+            Require ([BitConverter]::ToUInt32($coff,$rowOffset+24)-eq0 -and [BitConverter]::ToUInt32($coff,$rowOffset+28)-eq0 -and
+                     [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0) 'COFF_DIRECTIVE_RELOC'
+            $chosen=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal}
+        }elseif(($flags-band512)-ne0){
+            Require ($info.Count-lt16) 'COFF_SHADOW_INFO_CAP'
+            $fact=Get-P1CoffOtherInfoFact $coff $objectOrdinal $ordinal $sectionCount $symPointer $symCount
+            $info.Add([pscustomobject]@{fact=$fact;lo=$rawPointer;hi=$rawPointer+$rawSize;range=($rawPointer-ne0 -and $rawSize-ne0)})
+        }
+    }
+    Require ($null-ne$chosen) 'COFF_DIRECTIVE_MISSING'
+    Require ($symPointer-eq0 -or $chosen.hi-le$symPointer) 'COFF_DIRECTIVE_SYMBOL_JOIN'
+    foreach($span in $ranges){Require ($span.ordinal-eq$chosen.ordinal -or $chosen.hi-le$span.lo -or $span.hi-le$chosen.lo) 'COFF_DIRECTIVE_OVERLAP'}
+    $infoRows=[Collections.Generic.List[object]]::new(16)
+    foreach($row in $info){
+        $disjoint=$row.range;$beforeSymbols=($row.range -and ($symPointer-eq0 -or $row.hi-le$symPointer))
+        if($row.range){
+            foreach($span in $ranges){
+                if($span.ordinal-ne$row.fact.sectionOrdinal -and $row.hi-gt$span.lo -and $span.hi-gt$row.lo){$disjoint=$false}
+            }
+        }
+        $infoRows.Add([pscustomobject]@{fact=$row.fact;disjoint=[int]$disjoint;beforeSymbols=[int]$beforeSymbols})
+    }
+    $directives=Get-P1DirectiveMismatchShadow $coff ([int]$chosen.lo) ([int]$chosen.hi) $objectOrdinal
+    return [pscustomobject]@{objectOrdinal=$objectOrdinal;sections=$sectionCount;infoRows=$infoRows.ToArray();directives=$directives}
+}
+function Write-P1CoffPrelinkShadow($shadow,[int]$objectOrdinal){
+    Require ($null-ne$shadow -and $shadow.objectOrdinal-eq$objectOrdinal -and $objectOrdinal-in@(0,1) -and
+             $shadow.sections-ge1 -and $shadow.sections-le4096 -and $shadow.infoRows.Count-le16 -and
+             $shadow.directives.objectOrdinal-eq$objectOrdinal -and $shadow.directives.mismatchRows.Count-le256 -and
+             $shadow.directives.tokens-ge1 -and $shadow.directives.tokens-le256) 'COFF_SHADOW_SHAPE'
+    foreach($row in $shadow.infoRows){
+        $f=$row.fact
+        Write-Host ("FLITZ_P1_COFF_SHADOW_INFO object={0} section={1} sections={2} name_class={3} flags={4} raw_size={5} raw_pointer={6} relocation_pointer={7} line_pointer={8} relocations={9} lines={10} disjoint={11} before_symbols={12} acceptance=NO raw=NO" -f
+            $f.objectOrdinal,$f.sectionOrdinal,$f.sections,$f.nameClass,$f.flagsHex,$f.rawSize,$f.rawPointer,$f.relocationPointer,$f.linePointer,$f.relocations,$f.lines,$row.disjoint,$row.beforeSymbols)
+    }
+    foreach($row in $shadow.directives.mismatchRows){
+        Write-Host ("FLITZ_P1_COFF_SHADOW_MISMATCH object={0} token={1} key_class={2} value_class={3} key_length={4} value_length={5} repeat={6} same_first_value={7} acceptance=NO raw=NO" -f
+            $objectOrdinal,$row.ordinal,$row.keyClass,$row.valueClass,$row.keyLengthClass,$row.valueLengthClass,$row.repeat,$row.sameFirstValue)
+    }
+    Write-Host ("FLITZ_P1_COFF_SHADOW_COMPLETE object={0} sections={1} info={2} directive_bytes={3} tokens={4} mismatch={5} distinct_mismatch_keys={6} lib_classes={7} other_options={8} acceptance=NO raw=NO" -f
+        $objectOrdinal,$shadow.sections,$shadow.infoRows.Count,$shadow.directives.directiveBytes,$shadow.directives.tokens,$shadow.directives.mismatchRows.Count,
+        $shadow.directives.distinctMismatchKeys,($shadow.directives.libClasses-join','),$shadow.directives.otherOptions)
+}
 function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false){
     Require ($objectOrdinal-in@(-1,0,1)) 'COFF_INFO_DIAG_SHAPE'
     Require ($null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_EXTENT'
@@ -1690,6 +1855,99 @@ function Test-P1MeasuredCliInfoKat{
     Test-P1MeasuredCliInfoRejected $overlap 0 $true 'COFF_MEASURED_CLI_OVERLAP';$refused+=1
     Require ($refused-eq20) 'COFF_MEASURED_CLI_KAT'
     Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO_SYNTHETIC positives=1 refused=20 actual_object=NO raw=NO file_io=NO process=NO'
+}
+function Test-P1CoffShadowRejected([byte[]]$wire,[int]$role,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1CoffPrelinkShadow $wire $role}
+    catch{Require ($_.Exception.Message-ceq$reason) 'COFF_SHADOW_KAT';$refused=$true}
+    Require $refused 'COFF_SHADOW_KAT'
+}
+function Test-P1CoffPrelinkShadowKat{
+    $keys=@(
+        [pscustomobject]@{v='_MSC_VER';c='MSC_VER'}
+        [pscustomobject]@{v='_ITERATOR_DEBUG_LEVEL';c='ITERATOR_DEBUG'}
+        [pscustomobject]@{v='RuntimeLibrary';c='RUNTIME_LIBRARY'}
+        [pscustomobject]@{v='annotate_string';c='ANNOTATE_STRING'}
+        [pscustomobject]@{v='annotate_vector';c='ANNOTATE_VECTOR'}
+        [pscustomobject]@{v='annotate_optional';c='ANNOTATE_OPTIONAL'}
+        [pscustomobject]@{v='_PPLTASKS_WITH_WINRT';c='PPL_WINRT'}
+        [pscustomobject]@{v='_COROUTINE_ABI';c='COROUTINE_ABI'}
+        [pscustomobject]@{v='annotate_Vector';c='CASE_ALIAS'}
+        [pscustomobject]@{v='';c='EMPTY'}
+        [pscustomobject]@{v='_CRT_X';c='CRT_PREFIX'}
+        [pscustomobject]@{v='_MSVC_FOO';c='MSVC_PREFIX'}
+        [pscustomobject]@{v='annotate_extra';c='ANNOTATE_PREFIX'}
+        [pscustomobject]@{v='someKey';c='OTHER_IDENTIFIER'}
+        [pscustomobject]@{v='bad-key';c='OTHER'}
+    )
+    $values=@(
+        [pscustomobject]@{v='';c='EMPTY'}
+        [pscustomobject]@{v='0';c='ZERO'}
+        [pscustomobject]@{v='1';c='ONE'}
+        [pscustomobject]@{v='2';c='TWO'}
+        [pscustomobject]@{v='1900';c='MSC_1900'}
+        [pscustomobject]@{v='1952';c='MSC_1952'}
+        [pscustomobject]@{v='MD_DynamicRelease';c='MD_DYNAMIC_RELEASE'}
+        [pscustomobject]@{v='MDd_DynamicDebug';c='MD_DYNAMIC_DEBUG'}
+        [pscustomobject]@{v='MT_StaticRelease';c='MT_STATIC_RELEASE'}
+        [pscustomobject]@{v='MTd_StaticDebug';c='MT_STATIC_DEBUG'}
+        [pscustomobject]@{v='1911';c='MSC_19_OTHER'}
+        [pscustomobject]@{v='123';c='DECIMAL'}
+        [pscustomobject]@{v='+42';c='SIGNED_DECIMAL'}
+        [pscustomobject]@{v='value';c='IDENTIFIER'}
+        [pscustomobject]@{v='bad/value';c='OTHER'}
+    )
+    foreach($row in $keys){Require ((Get-P1ShadowKeyClass $row.v)-ceq$row.c) 'COFF_SHADOW_KAT'}
+    foreach($row in $values){Require ((Get-P1ShadowValueClass $row.v)-ceq$row.c) 'COFF_SHADOW_KAT'}
+    [int[]]$lengths=@(0,1,2,4,5,8,9,16,17,32,33,64,65,128,129,256)
+    [string[]]$lengthClasses=@('ZERO','ONE','TWO_TO_FOUR','TWO_TO_FOUR','FIVE_TO_EIGHT','FIVE_TO_EIGHT','NINE_TO_SIXTEEN','NINE_TO_SIXTEEN',
+        'SEVENTEEN_TO_THIRTYTWO','SEVENTEEN_TO_THIRTYTWO','THIRTYTHREE_TO_SIXTYFOUR','THIRTYTHREE_TO_SIXTYFOUR','SIXTYFIVE_TO_128','SIXTYFIVE_TO_128','129_TO_256','129_TO_256')
+    for($k=0;$k-lt$lengths.Length;$k++){Require ((Get-P1ShadowLengthClass $lengths[$k])-ceq$lengthClasses[$k]) 'COFF_SHADOW_KAT'}
+    $enc=[Text.Encoding]::ASCII
+    $d=$enc.GetBytes('/DEFAULTLIB:msvcrt /DEFAULTLIB:libcmt /DEFAULTLIB:unknown /DEFAULTLIB:"bad/path" /FAILIFMISMATCH:"_MSC_VER=1900" /FAILIFMISMATCH:"annotate_vector=0" /FAILIFMISMATCH:"annotate_string=0" /FAILIFMISMATCH:"annotate_optional=0" /FAILIFMISMATCH:"annotate_vector=1" /FAILIFMISMATCH:"private_key=abc" /FAILIFMISMATCH:"annotate_vector=0" /INCLUDE:invented')
+    $wire=New-P1CoffFixture $d 3
+    $name=$enc.GetBytes(('.chks64'+[char]0))
+    Set-P1ExactFixtureBytes $wire 20 $name;Set-P1ExactFixtureBytes $wire 56 ([BitConverter]::GetBytes([uint32]2560))
+    Set-P1ExactFixtureBytes $wire 100 $name;Set-P1ExactFixtureBytes $wire 136 ([BitConverter]::GetBytes([uint32]2560))
+    $shadow=Get-P1CoffPrelinkShadow $wire 0
+    Require ($shadow.sections-eq3 -and $shadow.infoRows.Count-eq2 -and $shadow.infoRows[0].fact.sectionOrdinal-eq0 -and
+             $shadow.infoRows[0].fact.nameClass-ceq'SHORT_CHKS64' -and $shadow.infoRows[0].disjoint-eq1 -and $shadow.infoRows[0].beforeSymbols-eq1 -and
+             $shadow.infoRows[1].fact.sectionOrdinal-eq2 -and $shadow.infoRows[1].disjoint-eq0 -and $shadow.infoRows[1].beforeSymbols-eq0 -and
+             $shadow.directives.tokens-eq12 -and $shadow.directives.otherOptions-eq1 -and ($shadow.directives.libClasses-join',')-ceq'0,0,0,1,0,0,0,1,1,1' -and
+             $shadow.directives.mismatchRows.Count-eq7 -and $shadow.directives.distinctMismatchKeys-eq5) 'COFF_SHADOW_KAT'
+    Require ($shadow.directives.mismatchRows[1].ordinal-eq5 -and $shadow.directives.mismatchRows[1].keyClass-ceq'ANNOTATE_VECTOR' -and
+             $shadow.directives.mismatchRows[1].valueClass-ceq'ZERO' -and $shadow.directives.mismatchRows[4].repeat-eq1 -and
+             $shadow.directives.mismatchRows[4].sameFirstValue-eq0 -and $shadow.directives.mismatchRows[6].repeat-eq1 -and
+             $shadow.directives.mismatchRows[6].sameFirstValue-eq1) 'COFF_SHADOW_KAT'
+    $d2=$enc.GetBytes('/DEFAULTLIB:msvcrt /FAILIFMISMATCH:"annotate_vector=0"')
+    $wire2=New-P1CoffFixture $d2
+    $shadow2=Get-P1CoffPrelinkShadow $wire2 1
+    Require ($shadow2.objectOrdinal-eq1 -and $shadow2.infoRows.Count-eq0 -and $shadow2.directives.mismatchRows.Count-eq1 -and
+             $shadow2.directives.mismatchRows[0].keyClass-ceq'ANNOTATE_VECTOR') 'COFF_SHADOW_KAT'
+    # The original strict parser must still refuse this very same directive.
+    Test-P1CoffRejected $d2 'MISMATCH_ROLE' $true
+    $info16=New-P1CoffFixture $d2 18
+    for($k=2;$k-lt18;$k++){Set-P1ExactFixtureBytes $info16 (20+40*$k+36) ([BitConverter]::GetBytes([uint32]512))}
+    Require ((Get-P1CoffPrelinkShadow $info16 0).infoRows.Count-eq16) 'COFF_SHADOW_KAT'
+    [string[]]$words=[string[]]::new(256);for($k=0;$k-lt256;$k++){$words[$k]='/FAILIFMISMATCH:"annotate_vector=0"'}
+    $maxwire=New-P1CoffFixture ($enc.GetBytes(($words-join' ')))
+    $maxshadow=Get-P1CoffPrelinkShadow $maxwire 1
+    Require ($maxshadow.directives.tokens-eq256 -and $maxshadow.directives.mismatchRows.Count-eq256 -and
+             $maxshadow.directives.distinctMismatchKeys-eq1 -and $maxshadow.directives.mismatchRows[255].ordinal-eq255 -and
+             $maxshadow.directives.mismatchRows[255].sameFirstValue-eq1) 'COFF_SHADOW_KAT'
+    $refused=0
+    $info17=New-P1CoffFixture $d2 19
+    for($k=2;$k-lt19;$k++){Set-P1ExactFixtureBytes $info17 (20+40*$k+36) ([BitConverter]::GetBytes([uint32]512))}
+    Test-P1CoffShadowRejected $info17 0 'COFF_SHADOW_INFO_CAP';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ($enc.GetBytes((($words-join' ')+' '+$words[0])))) 1 'DIRECTIVE_TOKEN_COUNT';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ($enc.GetBytes('/FAILIFMISMATCH:noequal'))) 0 'MISMATCH_GRAMMAR';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ($enc.GetBytes('/FAILIFMISMATCH:a=b=c'))) 0 'MISMATCH_GRAMMAR';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ([byte[]]@(1))) 0 'DIRECTIVE_TEXT';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ($enc.GetBytes(('/FAILIFMISMATCH:'+('a'*256))))) 0 'DIRECTIVE_TOKEN_EXTENT';$refused+=1
+    Test-P1CoffShadowRejected (New-P1CoffFixture ($enc.GetBytes('not-a-directive'))) 0 'DIRECTIVE_GRAMMAR';$refused+=1
+    Test-P1CoffShadowRejected $wire2 2 'COFF_SHADOW_SHAPE';$refused+=1
+    Require ($keys.Count-eq15 -and $values.Count-eq15 -and $lengths.Length-eq16 -and $refused-eq8) 'COFF_SHADOW_KAT'
+    Write-Host 'FLITZ_P1_COFF_SHADOW_SYNTHETIC key_classes=15 value_classes=15 length_cases=16 complete=4 refused=8 strict_mismatch_refused=1 acceptance=NO file_io=NO process=NO raw=NO'
 }
 function Test-P1CoffDirectiveKat{
     $enc=[Text.Encoding]::ASCII
@@ -2273,6 +2531,7 @@ try{
     Test-P1CoffDirectiveKat
     Test-P1CoffOtherInfoKat
     Test-P1MeasuredCliInfoKat
+    Test-P1CoffPrelinkShadowKat
     Test-FixedLinkVectorKat
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
@@ -2459,13 +2718,47 @@ try{
     Require ($objectOwners.Count-eq2 -and $script:directCount-eq2 -and $script:held.Count-eq33) 'LINK_PRE_OBJECTS'
     $script:phase='PRELINK'
     $summaries=[Collections.Generic.List[object]]::new(2)
-    for($i=0;$i-lt2;$i++){
-        $obj=$objectOwners[$i]
-        Require ($obj.role-ceq('OBJ'+$i) -and $null-ne$obj.stream -and $obj.path-ceq$script:compileObjects[$i] -and
-                 $results[$i].ordinal-eq$i -and $results[$i].natural -and $results[$i].rc-eq0 -and $results[$i].directKnown -and
-                 $results[$i].objectBytes-eq$obj.mark.bytes -and $results[$i].objectSHA256-ceq$obj.sha) 'LINK_PRE_OBJECTS'
-        $raw=Read-Role $obj 16777216L
-        try{
+    # Reserve both fresh owned exact byte arrays before the first Read-Role.
+    # This is the same two array hashes and same held-digest calls as the
+    # already fixed successful path, only before the original strict order.
+    $script:prelinkRaw=[object[]]::new(2);[long]$prelinkBytes=0;$raw=$null
+    try{
+        for($i=0;$i-lt2;$i++){
+            $obj=$objectOwners[$i]
+            Require ($obj.role-ceq('OBJ'+$i) -and $null-ne$obj.stream -and $obj.path-ceq$script:compileObjects[$i] -and
+                     $results[$i].ordinal-eq$i -and $results[$i].natural -and $results[$i].rc-eq0 -and $results[$i].directKnown -and
+                     $results[$i].objectBytes-eq$obj.mark.bytes -and $results[$i].objectSHA256-ceq$obj.sha) 'LINK_PRE_OBJECTS'
+            $script:prelinkRaw[$i]=Read-Role $obj 16777216L
+            if($script:prelinkRaw[$i]-isnot[byte[]] -or
+               ($i-eq1 -and [object]::ReferenceEquals($script:prelinkRaw[0],$script:prelinkRaw[1]))){
+                $script:auxClosed=$false
+                throw 'COFF_SHADOW_OWNER'
+            }
+            Require ($script:prelinkRaw[$i].Length-eq$obj.mark.bytes -and
+                     $prelinkBytes-le(33554432L-$script:prelinkRaw[$i].Length)) 'LINK_PRE_OBJECTS'
+            $prelinkBytes+=$script:prelinkRaw[$i].Length
+        }
+        # Pure diagnostics only. A malformed/incomplete shadow is recorded,
+        # then the unchanged strict parser below is still called in role order.
+        $shadowComplete=$true
+        for($i=0;$i-lt2;$i++){
+            try{
+                $shadow=Get-P1CoffPrelinkShadow $script:prelinkRaw[$i] $i
+                Require ($shadow.sections-eq$results[$i].sections) 'COFF_SHADOW_SHAPE'
+                Write-P1CoffPrelinkShadow $shadow $i
+            }catch{
+                $shadowComplete=$false;$shadowReason=$_.Exception.Message
+                if($shadowReason-cnotin@('COFF_SHADOW_SHAPE','COFF_SHADOW_INFO_CAP','COFF_HEADER','COFF_SECTION_COUNT','COFF_SECTION_TABLE',
+                    'COFF_SYMBOL_EXTENT','COFF_RAW_EXTENT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_RELOC',
+                    'COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_DIRECTIVE_OVERLAP','COFF_INFO_DIAG_SHAPE',
+                    'DIRECTIVE_TEXT','DIRECTIVE_TOKEN_EXTENT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_GRAMMAR','MISMATCH_GRAMMAR')){$shadowReason='MANAGED_UNKNOWN'}
+                try{Write-Host ('FLITZ_P1_COFF_SHADOW_HOLD object='+$i+' reason='+$shadowReason+' acceptance=NO raw=NO')}catch{}
+            }
+        }
+        # Original exact strict parser/admission is unchanged. Diagnostics
+        # can neither admit a core/unknown INFO section nor a mismatch key.
+        for($i=0;$i-lt2;$i++){
+            $obj=$objectOwners[$i];$raw=$script:prelinkRaw[$i]
             Require ($raw.Length-eq$obj.mark.bytes) 'LINK_PRE_OBJECTS'
             $freshCliJoin=($i-eq0 -and $obj.mark.bytes-eq642158L -and $results[$i].sections-eq1890)
             $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true
@@ -2474,10 +2767,26 @@ try{
             if($coffSummary.measuredCliInfo-eq1){
                 Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO state=PASS object=0 section=1889 sections=1890 flags=00000A00 raw_size=15120 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
             }
-            $summaries.Add($coffSummary)
-        }finally{if($script:auxClosed){[Array]::Clear($raw,0,$raw.Length);$raw=$null}}
+            $summaries.Add($coffSummary);$raw=$null
+        }
+        $prelink=Join-P1CoffDirectiveSummaries $summaries[0] $summaries[1]
+        # Even a strict success cannot proceed if the independent diagnostic
+        # observation itself was incomplete. A strict refusal still precedes this.
+        Require $shadowComplete 'COFF_SHADOW_INCOMPLETE'
+    }finally{
+        $raw=$null
+        if($script:auxClosed){
+            for($i=1;$i-ge0;$i--){
+                if($null-ne$script:prelinkRaw[$i]){
+                    # Fence the entire retained graph on an unexpected clear
+                    # failure; never retry the attempted array or continue.
+                    $script:auxClosed=$false
+                    [Array]::Clear($script:prelinkRaw[$i],0,$script:prelinkRaw[$i].Length);$script:prelinkRaw[$i]=$null
+                    $script:auxClosed=$true
+                }
+            }
+        }
     }
-    $prelink=Join-P1CoffDirectiveSummaries $summaries[0] $summaries[1]
     $script:linkObjects=[string[]]@($objectOwners[0].path,$objectOwners[1].path)
     $script:linkLibraries=[string[]]@($stocks.KERNEL32_LIB.path,$stocks.ADVAPI32_LIB.path,$stocks.OLDNAMES.path,$stocks.MSVCRT.path,$stocks.MSVCPRT.path,$stocks.VCRUNTIME.path,$stocks.UCRT.path)
     $script:linkRoots=[string[]]@($vclib,$umlib,$ucrtlib)
@@ -2535,7 +2844,7 @@ try{
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message
-    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
+    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
     Write-Host ('FLITZ_P1_LINK_ONLY_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
     if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){return [int]78}
     return [int]79
