@@ -17,7 +17,7 @@ jobs:
   ruff-format-common-mandatory-fixed2-r1:
     name: "Exact common mandatory tool intent fixed2 Ruff format and no-fix"
     if: >-
-      github.event.before == 'dbc2ae0b554f1879ab8079b3d5dfd2720a5fa2cf' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       github.repository == 'strmt7/FlitzFS' &&
@@ -38,7 +38,7 @@ jobs:
       - name: Format and check exact original common mandatory intent two-role source without invocation
         shell: bash
         env:
-          FLITZ_EXPECTED_BEFORE: 'dbc2ae0b554f1879ab8079b3d5dfd2720a5fa2cf'
+          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
           FLITZ_RUFF_TOKEN: ${{ github.token }}
           FLITZ_RUFF_EVENT_PATH_HELPER: |2
             """Closed one-push immutable commit-path relation for Flitz hosted actors.
@@ -228,6 +228,7 @@ jobs:
             import tokenize
             import gzip
             import hashlib
+            import http.client
             import json
             import os
             from pathlib import Path
@@ -460,6 +461,555 @@ jobs:
                 return held
 
 
+            # Diagnostic-only fixed public download status. It never reads a response body,
+            # stages a supplier file, invokes Ruff, or advances to any original direct.
+            DOWNLOAD_DIAG_ROLES = (("RUFF_ARCHIVE", RUFF), ("RUFF_LICENSE", LICENSE))
+            DOWNLOAD_DIAG_CAP = 4
+            DOWNLOAD_DIAG_ROWS = []
+            DOWNLOAD_DIAG_UNKNOWN = False
+            DOWNLOAD_DIAG_CONTROLS = None
+            DOWNLOAD_REDIRECT_CODES = (301, 302, 303, 307, 308)
+
+
+            class DownloadStatusOnly(urllib.request.HTTPErrorProcessor):
+                # CPython 3.12.3 build_opener replaces the default processor with this
+                # subclass. Do not enter HTTPRedirectHandler.http_error_302 (it drains
+                # the response body); return the exact status-bearing response owner.
+                def http_response(self, request, response):
+                    return response
+
+                https_response = http_response
+
+
+            def download_redirect_target(current, locations, visited, redirects):
+                # Strict subset of the previous Redirect policy: only one absolute,
+                # printable ASCII Location and no repeated target; no normalization,
+                # extra hostname, scheme, credential, port, fragment or fallback.
+                if not (type(locations) is list and len(locations) == 1
+                        and type(locations[0]) is str and 0 < len(locations[0]) <= 8192
+                        and locations[0].isascii() and all(32 < ord(c) < 127 for c in locations[0])
+                        and "\\" not in locations[0] and 0 <= redirects < DOWNLOAD_DIAG_CAP):
+                    return None
+                target = locations[0]
+                if target in visited:
+                    return None
+                try:
+                    old, new = urlsplit(current), urlsplit(target)
+                    allowed = (old.scheme == new.scheme == "https"
+                               and old.hostname in ("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
+                               and new.hostname in ("release-assets.githubusercontent.com", "objects.githubusercontent.com")
+                               and new.port in (None, 443) and new.username is None and new.password is None
+                               and not new.fragment and new.path.startswith("/"))
+                except (ValueError, UnicodeError):
+                    return None
+                return target if allowed else None
+
+
+            def download_status_row(owner, role, current, visited, redirects, owner_kind):
+                row = {"role": role, "status": None, "redirects": redirects,
+                       "class": "RESPONSE_INVALID", "knownClose": False}
+                next_url = None
+                try:
+                    status = owner.status
+                    if type(status) is int and 100 <= status <= 599:
+                        row["status"] = status
+                        if (owner_kind == "HTTP_ERROR_EXCEPTION"):
+                            # Unexpected stock error wrapper: classify, retire, no follow.
+                            row["class"] = owner_kind
+                        elif owner_kind == "HTTP_RESPONSE" and owner.geturl() == current:
+                            if status in DOWNLOAD_REDIRECT_CODES:
+                                next_url = download_redirect_target(
+                                    current, owner.headers.get_all("Location", []), visited, redirects)
+                                row["class"] = "REDIRECT_ALLOWED" if next_url is not None else "REDIRECT_REFUSED"
+                            elif status == 200:
+                                row["class"] = "HTTP_200"
+                            else:
+                                row["class"] = "HTTP_STATUS"
+                except BaseException:
+                    row["class"] = "RESPONSE_INVALID"
+                    next_url = None
+                finally:
+                    try:
+                        owner.close()
+                        row["knownClose"] = owner.closed is True
+                    except BaseException:
+                        row["knownClose"] = False
+                    if not row["knownClose"]:
+                        next_url = None
+                return row, next_url
+
+
+            def download_diagnostic_kat():
+                class Headers:
+                    def __init__(self, locations):
+                        self.locations = locations
+
+                    def get_all(self, name, default):
+                        need(name == "Location" and default == [], "DOWNLOAD_KAT_HEADER")
+                        return self.locations
+
+                class Owner:
+                    def __init__(self, status, route, locations, fail_close=False):
+                        self.status = status
+                        self.route = route
+                        self.headers = Headers(locations)
+                        self.close_calls = 0
+                        self.body_calls = 0
+                        self.closed = False
+                        self.fail_close = fail_close
+
+                    def geturl(self):
+                        return self.route
+
+                    def read(self, *args):
+                        self.body_calls += 1
+                        raise Hold("DOWNLOAD_KAT_BODY")
+
+                    def close(self):
+                        self.close_calls += 1
+                        if self.fail_close:
+                            raise Hold("DOWNLOAD_KAT_CLOSE")
+                        self.closed = True
+
+                # Pure dispatch wiring: the replacement processor returns the same
+                # mock response untouched, rather than calling a redirect/error handler.
+                processor = DownloadStatusOnly()
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), processor, NoEventRedirect())
+                stock_processors = [h for h in opener.handlers if isinstance(h, urllib.request.HTTPErrorProcessor)]
+                need(stock_processors == [processor], "DOWNLOAD_KAT_PROCESSOR")
+                inert = Owner(302, RUFF[0], [])
+                need(processor.http_response(None, inert) is inert
+                     and processor.https_response(None, inert) is inert
+                     and inert.close_calls == inert.body_calls == 0, "DOWNLOAD_KAT_PROCESSOR")
+                origin = RUFF[0]
+                allowed = "https://release-assets.githubusercontent.com/fixed-synthetic"
+                allowed2 = "https://objects.githubusercontent.com/fixed-synthetic"
+                rows = (
+          FLITZ_RUFF_ACTOR_2: |2
+                    (200, origin, [], 0, {origin}, "HTTP_RESPONSE", False, "HTTP_200", None, True),
+                    (404, origin, [], 0, {origin}, "HTTP_RESPONSE", False, "HTTP_STATUS", None, True),
+                    (302, origin, [allowed], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_ALLOWED", allowed, True),
+                    (307, allowed, [allowed2], 1, {origin, allowed}, "HTTP_RESPONSE", False, "REDIRECT_ALLOWED", allowed2, True),
+                    (302, origin, [], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, [allowed, allowed2], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, ["http://release-assets.githubusercontent.com/fixed"], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, ["https://example.invalid/fixed"], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, ["https://user@release-assets.githubusercontent.com/fixed"], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, [allowed + "#fragment"], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, ["https://release-assets.githubusercontent.com:444/fixed"], 0, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, [allowed], 4, {origin}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, allowed, [allowed], 1, {origin, allowed}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, LICENSE[0], [allowed], 0, {LICENSE[0]}, "HTTP_RESPONSE", False, "REDIRECT_REFUSED", None, True),
+                    (302, origin, [allowed], 0, {origin}, "HTTP_ERROR_EXCEPTION", False, "HTTP_ERROR_EXCEPTION", None, True),
+                    (302, origin, [allowed], 0, {origin}, "HTTP_RESPONSE", True, "REDIRECT_ALLOWED", None, False),
+                    (True, origin, [], 0, {origin}, "HTTP_RESPONSE", False, "RESPONSE_INVALID", None, True),
+                )
+                for status, route, locations, redirects, visited, kind, fail, expected, target, closed in rows:
+                    owner = Owner(status, route, locations, fail)
+                    role = "RUFF_LICENSE" if route == LICENSE[0] else "RUFF_ARCHIVE"
+                    row, successor = download_status_row(owner, role, route, visited, redirects, kind)
+                    need(row == {"role": role, "status": status if type(status) is int else None, "redirects": redirects,
+                                 "class": expected, "knownClose": closed}
+                         and successor == target and owner.close_calls == 1 and owner.body_calls == 0, "DOWNLOAD_KAT_ROW")
+                wrong = Owner(200, allowed, [])
+                row, target = download_status_row(wrong, "RUFF_ARCHIVE", origin, {origin}, 0, "HTTP_RESPONSE")
+                need(row["class"] == "RESPONSE_INVALID" and row["knownClose"] and target is None
+                     and wrong.close_calls == 1 and wrong.body_calls == 0, "DOWNLOAD_KAT_ROUTE")
+                return {"rows": len(rows) + 1, "knownCloseCases": len(rows), "unknownCloseCases": 1,
+                        "bodyRead": False, "network": False, "processorPair": True}
+
+
+            def observe_download_status(role, pin):
+                global DOWNLOAD_DIAG_UNKNOWN
+                need((role, pin) in DOWNLOAD_DIAG_ROLES and not DOWNLOAD_DIAG_UNKNOWN, "DOWNLOAD_DIAG_ROLE")
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), DownloadStatusOnly(), NoEventRedirect())
+                current = pin[0]
+                visited = {current}
+                redirects = 0
+                while True:
+                    need(len(DOWNLOAD_DIAG_ROWS) < 2 * (DOWNLOAD_DIAG_CAP + 1) and not DOWNLOAD_DIAG_UNKNOWN,
+                         "DOWNLOAD_DIAG_ROSTER")
+                    need(deadline() > 0, "DOWNLOAD_DIAG_DEADLINE")
+                    request = urllib.request.Request(current, method="GET",
+                                                     headers={"User-Agent": "FlitzZip-private-publisher-proof"})
+                    owner = None
+                    owner_kind = "HTTP_RESPONSE"
+                    try:
+                        owner = opener.open(request, timeout=min(5, deadline()))
+                    except urllib.error.HTTPError as error:
+                        owner = error
+                        owner_kind = "HTTP_ERROR_EXCEPTION"
+                    except urllib.error.URLError:
+                        owner_kind = "URL_ERROR"
+                    except BaseException:
+                        owner_kind = "OPEN_EXCEPTION"
+                    if owner is None:
+                        DOWNLOAD_DIAG_UNKNOWN = True
+                        DOWNLOAD_DIAG_ROWS.append({"role": role, "status": None, "redirects": redirects,
+                                                   "class": owner_kind, "knownClose": False})
+                        raise Hold("DOWNLOAD_DIAG_OPEN_UNKNOWN")
+                    # Only an exact stock response (or exact HTTPError wrapper around
+                    # that response) owns this direct lease. No arbitrary object method.
+                    valid_owner = (owner_kind == "HTTP_RESPONSE" and type(owner) is http.client.HTTPResponse
+                                   or owner_kind == "HTTP_ERROR_EXCEPTION" and type(owner) is urllib.error.HTTPError)
+                    if not valid_owner:
+                        DOWNLOAD_DIAG_UNKNOWN = True
+                        DOWNLOAD_DIAG_ROWS.append({"role": role, "status": None, "redirects": redirects,
+                                                   "class": "OWNER_UNKNOWN", "knownClose": False})
+                        raise Hold("DOWNLOAD_DIAG_OWNER_UNKNOWN")
+                    underlying = owner if owner_kind == "HTTP_RESPONSE" else owner.fp
+                    row, next_url = download_status_row(owner, role, current, visited, redirects, owner_kind)
+                    # HTTPResponse.close also retires its exact connection file in the
+                    # qualified CPython source. A synthetic HTTPError replacement fp or
+                    # any close uncertainty cannot become known real response custody.
+                    row["knownClose"] = (row["knownClose"] and type(underlying) is http.client.HTTPResponse
+                                         and underlying.closed is True and underlying.fp is None)
+                    if not row["knownClose"]:
+                        next_url = None
+                        DOWNLOAD_DIAG_UNKNOWN = True
+                    DOWNLOAD_DIAG_ROWS.append(row)
+                    need(row["knownClose"] and not DOWNLOAD_DIAG_UNKNOWN, "DOWNLOAD_DIAG_CLOSE")
+                    if next_url is None:
+                        return row["class"] == "HTTP_200"
+                    need(row["class"] == "REDIRECT_ALLOWED" and redirects < DOWNLOAD_DIAG_CAP,
+                         "DOWNLOAD_DIAG_REDIRECT")
+                    visited.add(next_url)
+                    current = next_url
+                    redirects += 1
+
+
+            # R3 is deliberately a body-custody-only event. The measured R2 transport
+            # admitted exactly archive 302 -> 200 and a separate direct license 200.
+            # No other status, hop, host or fallback is admitted for a body.
+            DOWNLOAD_BODY_ROWS = []
+            DOWNLOAD_BODY_CONTROLS = None
+            DOWNLOAD_BODY_COMPLETE = False
+
+
+            def body_publisher_gate():
+                prior = PRIOR_PUBLISHER["publisher"]
+                need(RUFF == ("https://github.com/astral-sh/ruff/releases/download/0.17.8/" + RUFF_NAME,
+                              10288236, "eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5")
+                     and COMMIT == "9c57bfb5156c57d704518ceee4fbbc39545a5ace"
+                     and LICENSE == ("https://raw.githubusercontent.com/astral-sh/ruff/" + COMMIT + "/LICENSE",
+                                     20802, "f8cefa12192e013795946d1156753043cf70aeaf21995c2e0679e6abb7bed54e")
+                     and PRIOR_PUBLISHER["archiveSHA"] == RUFF[2]
+                     and prior["matching"] == 1 and prior["verified"] is True
+                     and prior["signedDispatch"] is True and prior["signedMain"] is True
+                     and prior["sourceCommit"] == COMMIT and prior["sha256"] == RUFF[2]
+                     and prior["subject"] == RUFF_NAME, "BODY_PRIOR_PUBLISHER")
+                # Retain exact previously admitted source license pin; actual private
+                # development custody only, no redistribution or commercial clearance.
+
+
+            def body_route(role, pin, current, visited, redirects, status, locations):
+                if (role, pin) not in DOWNLOAD_DIAG_ROLES or type(status) is not int:
+                    return None, None
+                if role == "RUFF_LICENSE":
+                    if current == pin[0] and redirects == 0 and visited == {current} and status == 200 and locations == []:
+                        return "BODY", None
+                    return None, None
+                if (current == pin[0] and redirects == 0 and visited == {current}
+                        and status == 302):
+                    target = download_redirect_target(current, locations, visited, redirects)
+                    return ("REDIRECT", target) if target is not None else (None, None)
+                if (redirects == 1 and current != pin[0] and visited == {pin[0], current}
+                        and status == 200 and locations == []
+                        and download_redirect_target(pin[0], [current], {pin[0]}, 0) == current):
+                    return "BODY", None
+                return None, None
+
+
+            def body_headers(owner, extent):
+                lengths = owner.headers.get_all("Content-Length", [])
+                encodings = owner.headers.get_all("Content-Encoding", [])
+                transfers = owner.headers.get_all("Transfer-Encoding", [])
+                return (type(lengths) is list and len(lengths) == 1 and type(lengths[0]) is str
+                        and re.fullmatch(r"[0-9]{1,12}", lengths[0]) is not None
+                        and int(lengths[0]) == extent and type(owner.length) is int
+                        and owner.length == extent and owner.chunked is False
+                        and type(encodings) is list and encodings in ([], ["identity"])
+                        and type(transfers) is list and transfers == [])
+
+
+            def body_copy(owner, extent, expected, write, row, check, uncertain):
+                # CPython 3.12.3 HTTPResponse.read1 on a non-chunked response uses at
+                # most one underlying read; check the actor wall budget before/after
+                # each call. The fixed socket timeout bounds inactivity, not creation
+                # or the whole operation independently of the hosted job timeout.
+                total = 0
+                digest = hashlib.sha256()
+                while total < extent:
+                    check()
+                    row["readCalls"] += 1
+                    try:
+                        block = owner.read1(min(65536, extent - total))
+                    except BaseException:
+                        uncertain()
+                        raise
+                    check()
+                    need(type(block) is bytes and 0 < len(block) <= min(65536, extent - total),
+                         "BODY_READ_EXTENT")
+                    total += len(block)
+                    row["bodyBytes"] = total
+                    digest.update(block)
+                    need(write(block) == len(block), "BODY_WRITE")
+                check()
+                row["readCalls"] += 1
+                try:
+                    tail = owner.read1(1)
+                except BaseException:
+                    uncertain()
+                    raise
+                check()
+                need(type(tail) is bytes and tail == b"" and total == extent
+                     and digest.hexdigest() == expected, "BODY_STRONG")
+                row["hashMatch"] = True
+
+
+            def body_response_uncertain():
+                global DOWNLOAD_DIAG_UNKNOWN
+                DOWNLOAD_DIAG_UNKNOWN = True
+
+
+            def stage_body(owner, path, extent, expected, row):
+                global HELD_UNKNOWN
+                fd = None
+                try:
+                    try:
+                        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                                     | os.O_CLOEXEC, 0o600)
+                    except BaseException:
+                        HELD_UNKNOWN = True
+                        raise
+                    row["fileCreated"] = True
+                    st = os.fstat(fd)
+                    need(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+                         and st.st_nlink == 1 and st.st_size == 0 and stat.S_IMODE(st.st_mode) == 0o600
+                         and stamp(st) == stamp(path.lstat()), "BODY_OUTPUT_OWNER")
+
+                    def write(block):
+                        offset = 0
+                        while offset < len(block):
+                            deadline()
+                            n = os.write(fd, block[offset:])
+                            need(type(n) is int and 0 < n <= len(block) - offset, "BODY_WRITE")
+                            offset += n
+                        return offset
+
+                    body_copy(owner, extent, expected, write, row, deadline, body_response_uncertain)
+                    need(os.fstat(fd).st_size == extent, "BODY_OUTPUT_EXTENT")
+                    os.fchmod(fd, 0o400)
+                    os.fsync(fd)
+                    deadline()
+                finally:
+                    if fd is not None:
+                        try:
+                            os.close(fd)
+                            try:
+                                os.fstat(fd)
+                            except OSError as error:
+                                need(error.errno == errno.EBADF, "BODY_OUTPUT_CLOSE")
+                            else:
+                                raise Hold("BODY_OUTPUT_CLOSE")
+                            row["outputKnownClose"] = True
+                        except BaseException:
+                            HELD_UNKNOWN = True
+                            raise
+
+
+            def close_body_response(owner, underlying, row):
+                try:
+                    owner.close()
+                    row["knownClose"] = (owner.closed is True and underlying.closed is True
+                                         and underlying.fp is None)
+                except BaseException:
+                    row["knownClose"] = False
+
+
+            def fetch_measured_body(path, role, pin, holders):
+                global DOWNLOAD_DIAG_UNKNOWN
+                need((role, pin) in DOWNLOAD_DIAG_ROLES and not DOWNLOAD_DIAG_UNKNOWN
+                     and not HELD_UNKNOWN, "BODY_ROLE")
+                body_publisher_gate()
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), DownloadStatusOnly(), NoEventRedirect())
+                current = pin[0]
+                visited = {current}
+                redirects = 0
+                while True:
+                    need(len(DOWNLOAD_BODY_ROWS) < 3 and not DOWNLOAD_DIAG_UNKNOWN
+                         and not HELD_UNKNOWN and deadline() > 0, "BODY_ROSTER")
+                    row = {"role": role, "status": None, "redirects": redirects, "class": "RESPONSE_INVALID",
+                           "knownClose": False, "readCalls": 0, "bodyBytes": 0, "hashMatch": False,
+                           "fileCreated": False, "outputKnownClose": False}
+                    request = urllib.request.Request(current, method="GET",
+                                                     headers={"User-Agent": "FlitzZip-private-publisher-proof"})
+                    owner = None
+                    owner_kind = "HTTP_RESPONSE"
+                    try:
+                        owner = opener.open(request, timeout=min(5, deadline()))
+                    except urllib.error.HTTPError as error:
+                        owner = error
+                        owner_kind = "HTTP_ERROR_EXCEPTION"
+                    except urllib.error.URLError:
+                        owner_kind = "URL_ERROR"
+                    except BaseException:
+                        owner_kind = "OPEN_EXCEPTION"
+                    if owner is None:
+                        DOWNLOAD_DIAG_UNKNOWN = True
+                        row["class"] = owner_kind
+                        DOWNLOAD_BODY_ROWS.append(row)
+                        raise Hold("BODY_OPEN_UNKNOWN")
+                    valid = (owner_kind == "HTTP_RESPONSE" and type(owner) is http.client.HTTPResponse
+                             or owner_kind == "HTTP_ERROR_EXCEPTION" and type(owner) is urllib.error.HTTPError)
+                    if not valid:
+                        DOWNLOAD_DIAG_UNKNOWN = True
+                        row["class"] = "OWNER_UNKNOWN"
+                        DOWNLOAD_BODY_ROWS.append(row)
+                        raise Hold("BODY_OWNER_UNKNOWN")
+                    underlying = owner if owner_kind == "HTTP_RESPONSE" else owner.fp
+                    action, next_url = None, None
+                    try:
+                        status = owner.status
+                        if type(status) is int and 100 <= status <= 599:
+                            row["status"] = status
+                        need(type(underlying) is http.client.HTTPResponse and owner_kind == "HTTP_RESPONSE"
+                             and owner.geturl() == current and row["status"] is not None, "BODY_RESPONSE")
+                        action, next_url = body_route(role, pin, current, visited, redirects, status,
+                                                      owner.headers.get_all("Location", []))
+                        need(action is not None, "BODY_MEASURED_ROUTE")
+                        if action == "REDIRECT":
+                            row["class"] = "REDIRECT_ALLOWED"
+                        else:
+                            row["class"] = "BODY_200"
+                            need(body_headers(owner, pin[1]), "BODY_HEADERS")
+                            stage_body(owner, path, pin[1], pin[2], row)
+                    finally:
+                        if type(underlying) is http.client.HTTPResponse:
+                            close_body_response(owner, underlying, row)
+                        # An unqualified underlying object is not called or retried.
+                        # Its owner remains unknown and no successor may enter.
+                        if not row["knownClose"]:
+                            DOWNLOAD_DIAG_UNKNOWN = True
+                        DOWNLOAD_BODY_ROWS.append(row)
+                    need(row["knownClose"] and not DOWNLOAD_DIAG_UNKNOWN and not HELD_UNKNOWN, "BODY_CLOSE")
+                    if action == "REDIRECT":
+                        need(next_url is not None and redirects == 0 and row["readCalls"] == 0
+                             and not row["fileCreated"], "BODY_REDIRECT_NO_READ")
+                        visited.add(next_url)
+                        current = next_url
+                        redirects += 1
+                        continue
+                    need(action == "BODY" and row["hashMatch"] and row["fileCreated"] and row["outputKnownClose"]
+                         and row["bodyBytes"] == pin[1], "BODY_COMPLETE")
+                    held = hold_into(holders, path, pin[1])
+                    need((held.size, held.sha) == (pin[1], pin[2]), "BODY_HELD_PIN")
+                    return held
+
+
+            def download_body_kat():
+                body_publisher_gate()
+                origin, license_url = RUFF[0], LICENSE[0]
+                target = "https://release-assets.githubusercontent.com/fixed-synthetic"
+                bad = "https://example.invalid/fixed"
+                routes = (
+                    ("RUFF_ARCHIVE", RUFF, origin, {origin}, 0, 302, [target], ("REDIRECT", target)),
+                    ("RUFF_ARCHIVE", RUFF, target, {origin, target}, 1, 200, [], ("BODY", None)),
+                    ("RUFF_LICENSE", LICENSE, license_url, {license_url}, 0, 200, [], ("BODY", None)),
+                    ("RUFF_ARCHIVE", RUFF, origin, {origin}, 0, 200, [], (None, None)),
+                    ("RUFF_ARCHIVE", RUFF, origin, {origin}, 0, 307, [target], (None, None)),
+                    ("RUFF_ARCHIVE", RUFF, origin, {origin}, 0, 302, [bad], (None, None)),
+                    ("RUFF_ARCHIVE", RUFF, target, {origin, target}, 1, 302, [bad], (None, None)),
+                    ("RUFF_LICENSE", LICENSE, license_url, {license_url}, 0, 302, [target], (None, None)),
+                    ("RUFF_ARCHIVE", RUFF, target, {origin, target}, 2, 200, [], (None, None)),
+                )
+                for role, pin, current, visited, redirects, status, locations, expected in routes:
+                    need(body_route(role, pin, current, visited, redirects, status, locations) == expected, "BODY_KAT_ROUTE")
+
+                class Headers:
+                    def __init__(self, lengths, encodings, transfers):
+                        self.values = {"Content-Length": lengths, "Content-Encoding": encodings,
+                                       "Transfer-Encoding": transfers}
+
+                    def get_all(self, name, default):
+                        need(default == [] and name in self.values, "BODY_KAT_HEADER")
+                        return self.values[name]
+
+                class Owner:
+                    def __init__(self, lengths, encodings, transfers, length, chunked, blocks=(), fail=False):
+          FLITZ_RUFF_ACTOR_3: |2
+                        self.headers = Headers(lengths, encodings, transfers)
+                        self.length, self.chunked = length, chunked
+                        self.blocks, self.calls = list(blocks), 0
+                        self.fail, self.closed, self.fp = fail, False, object()
+                        self.close_calls = 0
+
+                    def read1(self, amount):
+                        self.calls += 1
+                        need(type(amount) is int and 0 < amount <= 65536, "BODY_KAT_READ")
+                        if self.fail:
+                            raise Hold("BODY_KAT_READ_FAIL")
+                        return self.blocks.pop(0) if self.blocks else b""
+
+                    def close(self):
+                        self.close_calls += 1
+                        if self.fail:
+                            raise Hold("BODY_KAT_CLOSE_FAIL")
+                        self.closed, self.fp = True, None
+
+                headers = (
+                    (["3"], [], [], 3, False, True),
+                    (["3"], ["identity"], [], 3, False, True),
+                    ([], [], [], 3, False, False),
+                    (["3", "3"], [], [], 3, False, False),
+                    (["4"], [], [], 3, False, False),
+                    (["3"], ["gzip"], [], 3, False, False),
+                    (["3"], [], ["chunked"], 3, False, False),
+                    (["3"], [], [], 3, True, False),
+                    (["3"], [], [], None, False, False),
+                )
+                for lengths, encodings, transfers, length, chunked, expected in headers:
+                    owner = Owner(lengths, encodings, transfers, length, chunked)
+                    need(body_headers(owner, 3) is expected and owner.calls == 0, "BODY_KAT_HEADER")
+                expected = hashlib.sha256(b"abc").hexdigest()
+                copies = (((b"a", b"bc", b""), False, True, False),
+                          ((b"ab", b""), False, False, False),
+                          ((b"abcd",), False, False, False),
+                          ((b"abd", b""), False, False, False),
+                          ((b"abc",), True, False, True))
+                for blocks, fail, accepted, unknown in copies:
+                    owner = Owner(["3"], [], [], 3, False, blocks, fail)
+                    row = {"readCalls": 0, "bodyBytes": 0, "hashMatch": False}
+                    written = bytearray()
+                    sticky = []
+                    ok = False
+                    try:
+                        body_copy(owner, 3, expected, lambda b: (written.extend(b), len(b))[1],
+                                  row, lambda: 1, lambda: sticky.append(True))
+                        ok = True
+                    except Hold:
+                        pass
+                    need(ok is accepted and bool(sticky) is unknown and row["hashMatch"] is accepted
+                         and (not accepted or written == b"abc"), "BODY_KAT_COPY")
+                for fail in (False, True):
+                    owner = Owner(["3"], [], [], 3, False, fail=fail)
+                    row = {"knownClose": False}
+                    close_body_response(owner, owner, row)
+                    need(row["knownClose"] is (not fail) and owner.close_calls == 1, "BODY_KAT_CLOSE")
+                return {"routes": len(routes), "headers": len(headers), "copies": len(copies),
+                        "closeCases": 2, "network": False, "files": False, "supplier": False}
+
+            def common_body_receipt():
+                # Exact logical framing/response/output custody, not extra transport bytes,
+                # supplier rights or a claim that still-live held files have retired.
+                return {"scope": "EXACT_LOGICAL_HTTP_BODY_CUSTODY",
+                        "controls": DOWNLOAD_DIAG_CONTROLS, "bodyControls": DOWNLOAD_BODY_CONTROLS,
+                        "rows": DOWNLOAD_BODY_ROWS, "responseOwnerUnknown": DOWNLOAD_DIAG_UNKNOWN,
+                        "bodyRead": any(r["readCalls"] > 0 for r in DOWNLOAD_BODY_ROWS),
+                        "supplierFile": any(r["fileCreated"] for r in DOWNLOAD_BODY_ROWS),
+                        "bodyComplete": DOWNLOAD_BODY_COMPLETE}
+
+
             class Budget:
                 def __init__(self, stream, cap):
                     self.stream, self.cap, self.total = stream, cap, 0
@@ -579,7 +1129,6 @@ jobs:
             def command(role, args, work, cwd, env, accepted):
                 global DIRECT_UNKNOWN, DIRECT_COUNT
                 need(DIRECT_COUNT < len(DIRECT_ROLES) and role == DIRECT_ROLES[DIRECT_COUNT] and not DIRECT_UNKNOWN and deadline() > 0
-          FLITZ_RUFF_ACTOR_2: |2
                      and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL and threading.active_count() == 1,
                      "DIRECT_SCOPE")
                 out = work / ("direct-%02d.stdout" % DIRECT_COUNT)
@@ -772,6 +1321,7 @@ jobs:
                     need(time.monotonic() < stop and (declared is None or len(body) == int(declared)), "EVENT_REST_LENGTH")
                 need(response.closed, "EVENT_REST_CLOSE")
                 return bytes(body), {"status": status, "response_url": response_url, "content_type": content_type,
+          FLITZ_RUFF_ACTOR_4: |2
                                      "content_encoding": content_encoding, "link_present": bool(links)}
 
 
@@ -884,7 +1434,6 @@ jobs:
                     coded = base64.b64decode(group["indexBase64"], validate=True)
                     need(all(value < len(alphabet) for value in coded), "RECIPE_CODE")
                     after = bytes(alphabet[value] for value in coded)
-          FLITZ_RUFF_ACTOR_3: |2
                     need((len(after), hashlib.sha256(after).hexdigest()) == (group["newBytes"], group["newSha256"])
                          and hashlib.sha256(before).hexdigest() == group["oldSha256"], "RECIPE_BODY")
                     built.extend(old[cursor:a])
@@ -1049,7 +1598,7 @@ jobs:
 
 
             def main():
-                global PHASE
+                global PHASE, DOWNLOAD_DIAG_CONTROLS, DOWNLOAD_BODY_CONTROLS, DOWNLOAD_BODY_COMPLETE
                 os.umask(0o077)
                 resource.setrlimit(resource.RLIMIT_AS, (4096*MIB, 4096*MIB))
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -1094,13 +1643,31 @@ jobs:
                     need((style.size, style.sha) == STYLE_PIN, "STYLE_HELD")
                     for raw in originals.values():
                         syntax_and_comments(raw)
-                    PHASE = "DOWNLOAD_EXACT"
-                    ra = fetch(work / RUFF_NAME, RUFF, holders)
-                    license_ = fetch(work / "ruff-LICENSE", LICENSE, holders)
+                    PHASE = "DOWNLOAD_BODY_PURE"
+                    DOWNLOAD_DIAG_CONTROLS = download_diagnostic_kat()
+                    need(DOWNLOAD_DIAG_CONTROLS == {"rows": 18, "knownCloseCases": 17,
+                         "unknownCloseCases": 1, "bodyRead": False, "network": False,
+                         "processorPair": True}, "DOWNLOAD_DIAG_KAT")
+                    DOWNLOAD_BODY_CONTROLS = download_body_kat()
+                    need(DOWNLOAD_BODY_CONTROLS == {"routes": 9, "headers": 9, "copies": 5,
+                         "closeCases": 2, "network": False, "files": False, "supplier": False}, "BODY_KAT_COUNT")
+                    body_publisher_gate()
+                    PHASE = "DOWNLOAD_LICENSE_BODY"
+                    license_ = fetch_measured_body(work / "ruff-LICENSE", "RUFF_LICENSE", LICENSE, holders)
+                    PHASE = "DOWNLOAD_ARCHIVE_BODY"
+                    ra = fetch_measured_body(work / RUFF_NAME, "RUFF_ARCHIVE", RUFF, holders)
+                    PHASE = "DOWNLOAD_BODY_FINAL_REPEAT"
+                    need([(r["role"], r["status"], r["redirects"], r["class"]) for r in DOWNLOAD_BODY_ROWS] ==
+                         [("RUFF_LICENSE", 200, 0, "BODY_200"), ("RUFF_ARCHIVE", 302, 0, "REDIRECT_ALLOWED"),
+                          ("RUFF_ARCHIVE", 200, 1, "BODY_200")] and all(r["knownClose"] for r in DOWNLOAD_BODY_ROWS)
+                         and not DOWNLOAD_DIAG_UNKNOWN and not HELD_UNKNOWN and DIRECT_COUNT == 0, "BODY_FINAL_ROSTER")
+                    need(license_.repeat() == LICENSE[2] and ra.repeat() == RUFF[2], "BODY_FINAL_REPEAT")
+                    DOWNLOAD_BODY_COMPLETE = True
                     PHASE = "EXTRACT_EXACT"
                     selected, tar_rows = extract(ra, work, holders)
                     inert = selected["ruff.inert"]
                     need((inert.size, inert.sha) == RUFF_PIN and not os.access(inert.path, os.X_OK)
+          FLITZ_RUFF_ACTOR_5: |2
                          and nominal_elf(inert.read, inert.size, "RUFF") == RUFF_NOMINAL, "RUFF_EXACT_INERT")
                     PHASE = "STOCK_RUNTIME"
                     stock_holders = {}
@@ -1170,7 +1737,6 @@ jobs:
                               "priorPublisher": PRIOR_PUBLISHER, "eventPath": event_receipt,
                               "ruff": {"bytes": exec_held.size, "sha256": exec_held.sha, "tarMembers": tar_rows},
                               "style": {"bytes": style.size, "sha256": style.sha, "explicitPrivate": True},
-          FLITZ_RUFF_ACTOR_4: |2
                               "license": {"bytes": license_.size, "sha256": license_.sha},
                               "loaderInitial": initial, "direct": receipts, "findings": findings,
                               "roles": [dict(row, recipe=None) for row in role_rows], "sourceInvoked": False,
@@ -1180,6 +1746,7 @@ jobs:
                     retire(holders)
                     holders.clear()
                     result["knownClose"] = True
+                    print("FLITZ_RUFF_COMMON_MANDATORY_FIXED2_BODY_R4 " + json.dumps(common_body_receipt(), sort_keys=True, separators=(",", ":"), ensure_ascii=True))
                     for row in role_rows:
                         print("FLITZ_RUFF_COMMON_MANDATORY_FIXED2_ROLE_R1 " + json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
                     print("FLITZ_RUFF_COMMON_MANDATORY_FIXED2_R1 " + json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
@@ -1196,6 +1763,7 @@ jobs:
                     if isinstance(error, SystemExit):
                         raise
                     reason = str(error) if isinstance(error, (Hold, PathHold)) and re.fullmatch(r"[A-Z_]{1,64}", str(error)) else type(error).__name__
+                    print("FLITZ_RUFF_COMMON_MANDATORY_FIXED2_BODY_R4 " + json.dumps(common_body_receipt(), sort_keys=True, separators=(",", ":"), ensure_ascii=True))
                     print("FLITZ_RUFF_COMMON_MANDATORY_FIXED2_R1 HOLD phase=" + PHASE + " reason=" + reason + " direct=" + str(DIRECT_COUNT)
                           + " unknown=" + str(int(DIRECT_UNKNOWN)) + " heldUnknown=" + str(int(HELD_UNKNOWN)) + " sourceInvoked=0")
                     sys.exit(78)
@@ -1218,10 +1786,11 @@ jobs:
           exec(compile(helper_body, "<flitz-immutable-push-path-r1>", "exec", dont_inherit=True, optimize=0), helper.__dict__)
           del helper_body, helper, helper_name
           pins = (
-              ("FLITZ_RUFF_ACTOR_1", 17312, "c41c0a99b4aa3b614e1eddadeb0b2181488c93ed66718ba8838e41daf289d3cb"),
-              ("FLITZ_RUFF_ACTOR_2", 15469, "580188db3c60d460c4e386aee784d8fac672b5fa98344de01216dde63264d8db"),
-              ("FLITZ_RUFF_ACTOR_3", 15498, "ac7e20d26cce22ce52b517a80cc21405324b85d1a9a6075f8d5b04b8f27216fb"),
-              ("FLITZ_RUFF_ACTOR_4", 1593, "a5ae10f67564a39ea9ccd24291afef7be397925a8e7ffb86bff6c937a676aaac"),
+              ("FLITZ_RUFF_ACTOR_1", 17987, "dd7d452ad69133d72456666ab3af67bd68ab8a481edf345d77480e0e2d4a8e6f"),
+              ("FLITZ_RUFF_ACTOR_2", 17976, "85b04bf752a9a9707adef482111eb1dae96f5297cb182843370c1e355e925959"),
+              ("FLITZ_RUFF_ACTOR_3", 17992, "b8ade8b85b4a4d035a455175f602dc34506ad0ad24ca4456fda3fa979c10f319"),
+              ("FLITZ_RUFF_ACTOR_4", 17995, "d0ca9e19cf4e018924520fbbc29e6941458020a3c12c1d28882cc30e89c71e95"),
+              ("FLITZ_RUFF_ACTOR_5", 6302, "de97eeb26fa2f95398525fe4ff5b590f854a3eec86b4e09f34e28055a25191d3"),
           )
           parts = []
           for name, extent, digest in pins:
@@ -1230,7 +1799,7 @@ jobs:
                   raise SystemExit(78)
               parts.append(raw)
           body = b"".join(parts)
-          if len(body) != 49872 or hashlib.sha256(body).hexdigest() != "b76d5f2fc225db9b55e5375c0543e7d862e818075bee4ad9f474a53433f1f531":
+          if len(body) != 78252 or hashlib.sha256(body).hexdigest() != "25bb2abc1d8d0dae3c5ba073c14534702a46cbc61425aac6f55425974ecaefc2":
               raise SystemExit(78)
           exec(compile(body, "<flitz-ruff-common-mandatory-fixed2-r1>", "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__"})
