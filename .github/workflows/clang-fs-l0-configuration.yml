@@ -160,6 +160,7 @@ jobs:
             /tools/ci/test_flitz_full_configured_sarif.py
             /CMakeLists.txt
             /clean_product/CMakeLists.txt
+            /clean_product/windows_file_cli.cpp
             /LICENSE
             /LICENSING.md
             /LICENSES/
