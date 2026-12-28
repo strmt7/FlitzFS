@@ -92,3 +92,6 @@ tools/ci/flitz_cfapi_caller_token_driver.ps1 text eol=lf
 tools/ci/flitz_cfapi_caller_token_host.ps1 text eol=lf
 tools/ci/flitz_cfapi_caller_token_receipt.ps1 text eol=lf
 tools/ci/flitz_cfapi_caller_token_vault.ps1 text eol=lf
+
+# Original isolated Windows clean-file development executable (exact LF).
+clean_product/windows_file_cli.cpp text eol=lf

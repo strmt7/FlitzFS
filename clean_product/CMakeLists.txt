@@ -52,3 +52,18 @@ foreach(target IN LISTS clean_targets)
 endforeach()
 # File fixture is intentionally not an automatic CTest: a separate qualified
 # owner supplies a new private root and two fixed fresh phase processes.
+
+# Separate original Windows clean-file executable, not a legacy target or package.
+option(FLITZ_FS_ENABLE_CLEAN_WIN32_CLI "Build the explicit Windows clean-file development executable" OFF)
+if(FLITZ_FS_ENABLE_CLEAN_WIN32_CLI)
+  if(NOT WIN32 OR NOT MSVC)
+    message(FATAL_ERROR "Select a separately qualified Windows MSVC clean-file build.")
+  endif()
+  add_executable(flitzfs_clean_windows_cli "${clean_source}/windows_file_cli.cpp")
+  target_link_libraries(flitzfs_clean_windows_cli PRIVATE flitzfs_clean_core Kernel32 Advapi32)
+  target_compile_features(flitzfs_clean_windows_cli PRIVATE cxx_std_20)
+  set_target_properties(flitzfs_clean_windows_cli PROPERTIES CXX_EXTENSIONS OFF)
+  target_compile_definitions(flitzfs_clean_windows_cli PRIVATE UNICODE _UNICODE WINVER=0x0A00 _WIN32_WINNT=0x0A00 NTDDI_VERSION=NTDDI_WIN11_GE)
+  target_compile_options(flitzfs_clean_windows_cli PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+  target_link_options(flitzfs_clean_windows_cli PRIVATE "/MANIFESTUAC:level='asInvoker' uiAccess='false'")
+endif()

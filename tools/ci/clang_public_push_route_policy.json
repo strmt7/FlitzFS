@@ -402,6 +402,11 @@
       "MATERIAL"
     ],
     [
+      "clean_product/windows_file_cli.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "cmake/StageWindowsAsanRuntime.cmake",
       "100644",
       "MATERIAL"
@@ -10948,16 +10953,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f0acf6cb1aa716ca76f66b8a4897bd30534426ddcebd8e2955943b0ddf3e822a",
-    "current_shape_sha256": "01bc0f84edb444590f59c719f93cfb634e6e3db309793f1f16c1e2eae983dfb8",
+    "before_shape_sha256": "01bc0f84edb444590f59c719f93cfb634e6e3db309793f1f16c1e2eae983dfb8",
+    "current_shape_sha256": "aa3bb77885c012fb5f7081ee52c88cccd9ee6182b6d32cfa4a341bec744d59f5",
     "added": [
-      ".github/workflows/p0-cfapi-caller-token-metadata.yml",
-      "tests/test_cfapi_caller_token_metadata.cpp",
-      "tools/ci/flitz_cfapi_caller_token_bootstrap.ps1",
-      "tools/ci/flitz_cfapi_caller_token_driver.ps1",
-      "tools/ci/flitz_cfapi_caller_token_host.ps1",
-      "tools/ci/flitz_cfapi_caller_token_receipt.ps1",
-      "tools/ci/flitz_cfapi_caller_token_vault.ps1"
+      "clean_product/windows_file_cli.cpp"
     ],
     "removed": [],
     "mode_changes": []

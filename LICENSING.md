@@ -1327,3 +1327,7 @@ does not establish an ordinary-account provenance, a local-drive alias
 admission, a CFAPI action, independent volume, native execution, product
 qualification, Store certification, commercial permission or redistribution
 authority.
+
+### Original isolated Windows clean-file development executable
+
+Only the newly authored copyrightable original expression owned by Efstratios Mitridis in `clean_product/windows_file_cli.cpp` and the additional explicit default-off Windows target in `clean_product/CMakeLists.txt` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The retained original clean-generation, framed-prefix, recovery and static-core source grants, earlier history, third-party notices and independently applicable terms remain unchanged. The source declares a bounded Win32 create/inspect/restore development route for Windows 11 24H2 or later without legacy application, WinFSP or driver linkage. No native build, execution, physical durability, mounted filesystem, commercial or binary rights, supported-API or WACK result, customer entitlement, installation, distribution, release or Microsoft Store submission is established by this source enrollment. No ownership or adoption of Windows SDK, compiler or runtime components is asserted.
