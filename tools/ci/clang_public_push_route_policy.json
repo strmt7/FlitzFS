@@ -92,6 +92,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-link-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-clean-win32-link-stock-metadata.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9632,6 +9637,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_win32_link_only.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_completed_producer_projection.py",
       "100644",
       "OTHER_SELECTED"
@@ -10993,10 +11003,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "02ec1d56789cecf7a58356697f46deef363588ddbab68fcdb4f21f8228d870bf",
-    "current_shape_sha256": "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e",
+    "before_shape_sha256": "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e",
+    "current_shape_sha256": "049b96dfaac9bbe9e9baa823951f4b43a1fcc0eeb2ac6f9bc442435042763fb4",
     "added": [
-      ".github/workflows/flitz-clean-win32-link-stock-metadata.yml"
+      ".github/workflows/flitz-clean-win32-link-only.yml",
+      "tools/ci/flitz_clean_win32_link_only.ps1"
     ],
     "removed": [],
     "mode_changes": []

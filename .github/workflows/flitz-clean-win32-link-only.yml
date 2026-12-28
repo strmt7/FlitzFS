@@ -1,0 +1,455 @@
+name: "FlitzFS protected clean Windows CLI compile-and-link-only"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/flitz-clean-win32-link-only.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flitz-clean-win32-link-only-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  link-only:
+    name: "Original clean CLI exact Windows SDK compile-and-link-only"
+    if: >-
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha &&
+      github.workflow_sha == github.sha &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
+    steps:
+      - name: Admit exact owner singleton public push
+        shell: pwsh
+        run: |
+          # Fixed trusted hosted event only; no Git, REST, provider, or source execution.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:eventCap=1048576
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+              Require ($path.Length-ge3 -and $path.Length-le240 -and
+                       $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+              foreach($part in $path.Substring(3).Split('\')){
+                  if($part-ceq''){Require ($path.Length-eq3) 'PATH_COMPONENT';continue}
+                  Require ($part-cne'.' -and $part-cne'..' -and -not $part.EndsWith('.') -and -not $part.EndsWith(' ')) 'PATH_COMPONENT'
+                  $stem=$part.Split('.')[0].TrimEnd(' ')
+                  Require ($stem-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_DOS_DEVICE'
+              }
+              $p=[IO.Path]::GetFullPath($path)
+              Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+              return $p
+          }
+          function Dir-Chain([string]$path){
+              $p=Fixed-LexicalPath $path
+              $names=[Collections.Generic.List[string]]::new()
+              $rootFound=$false
+              # Discover only lexical parent names first. No filesystem observation
+              # precedes validation of the root and every ancestor in root-to-leaf order.
+              for($i=0;$i-lt32;$i++){
+                  $names.Add($p)
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                      $rootFound=$true;break
+                  }
+                  $p=Fixed-LexicalPath $parent.FullName
+              }
+              Require $rootFound 'DIRECTORY_CAP'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+              }
+              return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $p=Fixed-LexicalPath $path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-ne$parent){
+                  $null=Dir-Chain $parent.FullName
+              }else{
+                  Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }
+              # The leaf is observed only after the closed root-to-parent walk.
+              return Path-MarkRaw $p $directory
+          }
+          function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
+          function Require-FixedNtfs([string]$path){
+              $p=Fixed-LexicalPath $path
+              $volume=$p.Substring(0,3)
+              $d=[IO.DriveInfo]::new($volume)
+              Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
+          }
+          function E-Get([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              Require ($node.TryGetProperty($name,[ref]$value)) 'EVENT_JSON_FIELD'
+              return $value
+          }
+          function E-Has([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              return $node.TryGetProperty($name,[ref]$value)
+          }
+          function E-String([System.Text.Json.JsonElement]$node,[string]$name){
+              $value=E-Get $node $name
+              Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'EVENT_JSON_STRING'
+              return $value.GetString()
+          }
+          function E-Flag([System.Text.Json.JsonElement]$node,[string]$name,[bool]$expected){
+              $value=E-Get $node $name
+              $kind=if($expected){[System.Text.Json.JsonValueKind]::True}else{[System.Text.Json.JsonValueKind]::False}
+              return ($value.ValueKind-eq$kind)
+          }
+          function E-Only([System.Text.Json.JsonElement]$node,[string]$why){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $node.GetArrayLength()-eq1) $why
+              $only=[System.Text.Json.JsonElement]::new();$count=0
+              foreach($item in $node.EnumerateArray()){$only=$item;$count++}
+              Require ($count-eq1 -and $only.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) $why
+              return $only
+          }
+          function E-Shape([System.Text.Json.JsonElement]$root){
+              $stack=[Collections.Generic.Stack[object]]::new();$stack.Push(@($root,0));$count=0
+              while($stack.Count-gt0){
+                  $row=$stack.Pop();$node=[System.Text.Json.JsonElement]$row[0];$depth=[int]$row[1]
+                  $count++;Require ($count-le40000 -and $depth-le32) 'EVENT_JSON_BUDGET'
+                  if($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object){
+                      $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                      foreach($prop in $node.EnumerateObject()){
+                          Require ($prop.Name.Length-le512 -and $names.Add($prop.Name)) 'EVENT_JSON_DUPLICATE'
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($prop.Value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array){
+                      foreach($value in $node.EnumerateArray()){
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String){
+                      Require ($node.GetString().Length-le$script:eventCap) 'EVENT_JSON_STRING'
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Number){
+                      Require ([double]::IsFinite($node.GetDouble())) 'EVENT_JSON_NUMBER'
+                  }
+              }
+              Require ($root.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+          }
+
+          function Check-Event([System.Text.Json.JsonElement]$row,[string]$parent,[string]$head){
+              $repo=E-Get $row 'repository';$owner=E-Get $repo 'owner';$sender=E-Get $row 'sender'
+              Require ((E-String $row 'before')-ceq$parent -and (E-String $row 'after')-ceq$head -and
+                  (E-String $row 'ref')-ceq'refs/heads/main' -and (E-Flag $row 'created' $false) -and
+                  (E-Flag $row 'forced' $false) -and (E-Flag $row 'deleted' $false) -and
+                  (E-String $repo 'full_name')-ceq'strmt7/FlitzFS' -and (E-Flag $repo 'private' $false) -and
+                  (E-String $repo 'visibility')-ceq'public' -and
+                  (E-String $owner 'login')-ceq'strmt7' -and (E-String $sender 'login')-ceq'strmt7') 'EVENT_EXACT'
+              $commit=E-Only (E-Get $row 'commits') 'EVENT_SINGLE_COMMIT';$tip=E-Get $row 'head_commit'
+              Require ((E-String $commit 'id')-ceq$head -and (E-String $tip 'id')-ceq$head -and
+                  (E-Flag $commit 'distinct' $true) -and (E-Flag $tip 'distinct' $true)) 'EVENT_SINGLE_COMMIT'
+              # GitHub Actions' documented push payload omits these file arrays.
+              # Their absence is not a sole changed-path proof. The workflow path trigger
+              # establishes inclusion; the publishing controller has a separate exact
+              # one-path commit publication proof outside this actor.
+              foreach($item in @($commit,$tip)){
+                  foreach($key in @('added','removed','modified')){
+                      Require (-not (E-Has $item $key)) 'EVENT_PATH_ARRAY_SHAPE'
+                  }
+              }
+          }
+          function Read-TrustedEvent([string]$path,[string]$parent,[string]$head){
+              $mark=Path-Mark $path $false
+              Require ($mark.bytes-gt0 -and $mark.bytes-le$script:eventCap) 'EVENT_EXTENT'
+              $bytes=[byte[]]::new([int]$mark.bytes);$stream=$null;$doc=$null
+              $streamKnown=$false;$docKnown=$false;$bufferKnown=$false
+              try{
+                  $stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                  Require ($stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  $stream.ReadExactly($bytes,0,$bytes.Length)
+                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes) 'EVENT_REPEAT'
+                  $digest=Sha $bytes
+                  $stream.Position=0;$stream.ReadExactly($bytes,0,$bytes.Length)
+                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes -and (Sha $bytes)-ceq$digest -and
+                           (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  Require (-not ($bytes.Length-ge3 -and $bytes[0]-eq239 -and $bytes[1]-eq187 -and $bytes[2]-eq191)) 'EVENT_JSON_BOM'
+                  $options=[System.Text.Json.JsonDocumentOptions]::new();$options.MaxDepth=32
+                  $options.AllowTrailingCommas=$false;$options.CommentHandling=[System.Text.Json.JsonCommentHandling]::Disallow
+                  $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$options)
+                  E-Shape $doc.RootElement
+                  Check-Event $doc.RootElement $parent $head
+              }finally{
+                  try{if($null-ne$doc){$doc.Dispose();$docKnown=$true}}catch{}
+                  if($docKnown){try{[Array]::Clear($bytes,0,$bytes.Length);$bufferKnown=$true}catch{}}
+                  if($docKnown -and $bufferKnown){try{if($null-ne$stream){$stream.Dispose();$streamKnown=$true}}catch{}}
+              }
+              Require ($streamKnown -and $docKnown -and $bufferKnown -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_MANAGED_RETIRE'
+          }
+          try{
+              $parent=$env:FLITZ_P1_LINK_PARENT;$head=$env:GITHUB_SHA
+              Require ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
+                  $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
+                  $env:GITHUB_EVENT_NAME-ceq'push' -and $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and
+                  $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+                  $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+                  $env:GITHUB_WORKFLOW_SHA-ceq$head -and $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-link-only.yml@refs/heads/main' -and
+                  $parent-cmatch'\A[0-9a-f]{40}\z' -and $parent-cne('0'*40) -and
+                  $head-cmatch'\A[0-9a-f]{40}\z' -and $head-cne('0'*40) -and $head-cne$parent) 'EVENT_ENTRY'
+              Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+              $temp=Fixed-LexicalPath $env:RUNNER_TEMP;Require-FixedNtfs $temp
+              $path=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
+              Require (Path-Equal $path ([IO.Path]::Combine($temp,'_github_workflow\event.json'))) 'EVENT_FIXED_PATH'
+              Read-TrustedEvent $path $parent $head
+              Write-Output 'FLITZ_P1_LINK_EVENT_ADMITTED one_commit=1 path_arrays=ABSENT trigger=INCLUSION_ONLY sole_path=UNASSESSED_IN_ACTOR tree=UNASSESSED known_close=1'
+          }catch{
+              $reason=$_.Exception.Message
+              if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','EVENT_JSON_OBJECT','EVENT_JSON_FIELD','EVENT_JSON_STRING','EVENT_JSON_BUDGET','EVENT_JSON_DUPLICATE','EVENT_JSON_NUMBER','LOCAL_NTFS','EVENT_EXACT','EVENT_SINGLE_COMMIT','EVENT_PATH_ARRAY_SHAPE','EVENT_EXTENT','EVENT_REPEAT','EVENT_JSON_BOM','EVENT_MANAGED_RETIRE','EVENT_ENTRY','TOKEN_ENV','EVENT_FIXED_PATH')){$reason='MANAGED_UNKNOWN'}
+              Write-Output ('FLITZ_P1_LINK_EVENT_HOLD reason='+$reason)
+              exit 78
+          }
+      - name: Checkout exact event source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          submodules: false
+          lfs: false
+      - name: Fixed held original link-only actor source owner
+        shell: pwsh
+        run: |
+          # Original protected Windows compile-and-link-only qualification; no candidate execution.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+              Require ($path.Length-ge3 -and $path.Length-le240 -and
+                       $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+              foreach($part in $path.Substring(3).Split('\')){
+                  if($part-ceq''){Require ($path.Length-eq3) 'PATH_COMPONENT';continue}
+                  Require ($part-cne'.' -and $part-cne'..' -and -not $part.EndsWith('.') -and -not $part.EndsWith(' ')) 'PATH_COMPONENT'
+                  $stem=$part.Split('.')[0].TrimEnd(' ')
+                  Require ($stem-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_DOS_DEVICE'
+              }
+              $p=[IO.Path]::GetFullPath($path)
+              Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+              return $p
+          }
+          function Dir-Chain([string]$path){
+              $p=Fixed-LexicalPath $path
+              $names=[Collections.Generic.List[string]]::new()
+              $rootFound=$false
+              # Discover only lexical parent names first. No filesystem observation
+              # precedes validation of the root and every ancestor in root-to-leaf order.
+              for($i=0;$i-lt32;$i++){
+                  $names.Add($p)
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                      $rootFound=$true;break
+                  }
+                  $p=Fixed-LexicalPath $parent.FullName
+              }
+              Require $rootFound 'DIRECTORY_CAP'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+              }
+              return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $p=Fixed-LexicalPath $path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-ne$parent){
+                  $null=Dir-Chain $parent.FullName
+              }else{
+                  Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }
+              # The leaf is observed only after the closed root-to-parent walk.
+              return Path-MarkRaw $p $directory
+          }
+          function Repeat-Chains($chains){
+              $previous=$null
+              foreach($r in $chains){
+                  $p=Fixed-LexicalPath $r.path
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                  }else{
+                      Require ($null-ne$previous -and
+                               [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+                  }
+                  Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+                  $previous=$p
+              }
+          }
+
+
+          # Exact tracked source owner wrapper. No arbitrary path/code acquisition.
+          # The separate fixed event step and pinned checkout precede this step.
+          function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
+          function Require-FixedNtfs([string]$path){
+              $p=Fixed-LexicalPath $path
+              $volume=$p.Substring(0,3)
+              $d=[IO.DriveInfo]::new($volume)
+              Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
+          }
+          function OuterActorRead($slot,[int]$expectedSize){
+              Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
+                       $expectedSize-ge1 -and $expectedSize-le262144) 'ACTOR_EXTENT'
+              Repeat-Chains $slot.parents
+              Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+              $raw=[byte[]]::new($expectedSize)
+              $slot.stream.Position=0;$slot.stream.ReadExactly($raw,0,$raw.Length)
+              Require ($slot.stream.ReadByte()-eq-1 -and $slot.stream.Length-eq$expectedSize) 'ACTOR_EOF'
+              Repeat-Chains $slot.parents
+              Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+              return ,$raw
+          }
+          function OuterActorSame([byte[]]$a,[byte[]]$b){
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt262144){return $false}
+              for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
+              return $true
+          }
+          function OuterActorPin([byte[]]$raw,[int]$extent,[string]$strong,[string]$native,[string]$native256){
+              Require ($raw.Length-eq$extent -and (Sha $raw)-ceq$strong) 'ACTOR_PIN'
+              $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+[string]$extent+[char]0))
+              $framed=[byte[]]::new($prefix.Length+$raw.Length)
+              try{
+                  [Array]::Copy($prefix,0,$framed,0,$prefix.Length)
+                  [Array]::Copy($raw,0,$framed,$prefix.Length,$raw.Length)
+                  $n1=[Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($framed)).ToLowerInvariant()
+                  $n256=Sha $framed
+                  Require ($n1-ceq$native -and $n256-ceq$native256) 'ACTOR_NATIVE_PIN'
+              }finally{[Array]::Clear($framed,0,$framed.Length);[Array]::Clear($prefix,0,$prefix.Length)}
+          }
+          $outerSlot=$null;$outerOpenKnown=$true;$outerCloseAttempted=$false;$outerClosed=$false
+          $outerFirst=$null;$outerAgain=$null;$outerFinal=$null;$outerText=$null
+          $outerCode=78;$outerReason='NONE';$outerActorRetireKnown=$true
+          try{
+              Require ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
+                       $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
+                       $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME-ceq'push' -and
+                       $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+                       $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+                       $env:GITHUB_WORKFLOW_SHA-ceq$env:GITHUB_SHA -and
+                       $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-link-only.yml@refs/heads/main' -and
+                       $env:FLITZ_P1_LINK_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_LINK_PARENT-cne('0'*40) -and
+                       $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_LINK_PARENT) 'ENTRY'
+              Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+              Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and
+                       [Environment]::OSVersion.Version.Build-eq26100 -and [Environment]::Is64BitProcess -and
+                       [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+                       $PSVersionTable.PSEdition-ceq'Core' -and $ExecutionContext.SessionState.LanguageMode-eq'FullLanguage' -and
+                       (Path-Equal $PSHOME 'C:\Program Files\PowerShell\7')) 'HOST_PROFILE'
+              $outerWorkspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
+              Require-FixedNtfs $outerWorkspace
+              $outerPath=Fixed-LexicalPath ([IO.Path]::Combine($outerWorkspace,'tools\ci\flitz_clean_win32_link_only.ps1'))
+              $outerParent=[IO.Path]::GetDirectoryName($outerPath)
+              $outerParents=Dir-Chain $outerParent
+              $outerMark=Path-Mark $outerPath $false
+              $outerSize=164349
+              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le262144) 'ACTOR_EXTENT'
+              $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
+              Repeat-Chains $outerSlot.parents
+              Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
+              $outerOpenKnown=$false
+              $outerSlot.stream=[IO.File]::Open($outerSlot.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
+              $outerOpenKnown=$true
+              $outerFirst=OuterActorRead $outerSlot $outerSize
+              OuterActorPin $outerFirst $outerSize '75f17ef769400d44bc4b63e670682bba462012931cb7389c3a52d56c6e2d813a' '47a41821c85788b686c3bd735c4271641ede1867' '815d571a83cb796d83eadc603f607dad821e332112c5c397fe9cec6dcecb726e'
+              $outerAgain=OuterActorRead $outerSlot $outerSize
+              Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
+              [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null
+              $outerText=$script:utf8.GetString($outerFirst)
+              Require ($outerText.Length-eq$outerFirst.Length -and $outerText.IndexOf([char]0)-lt0) 'ACTOR_TEXT'
+              $outerTokens=$null;$outerErrors=$null
+              $outerAst=[System.Management.Automation.Language.Parser]::ParseInput($outerText,[ref]$outerTokens,[ref]$outerErrors)
+              Require ($null-ne$outerAst -and $null-ne$outerTokens -and ($null-eq$outerErrors -or $outerErrors.Count-eq0)) 'ACTOR_AST'
+              Write-Host 'FLITZ_P1_LINK_WRAPPER_READY pinned_source=1 source_reads=2 parsed=1 path_trigger_inclusion_only=1 tree_unassessed=1 actor_held=1 raw=NO'
+              $outerBlock=$outerAst.GetScriptBlock()
+              $outerActorRetireKnown=$false
+              $outerResults=@(& $outerBlock)
+              Require ($outerResults.Count-eq1 -and $outerResults[0]-is[int] -and $outerResults[0]-in@(0,78,79)) 'ACTOR_RETURN_SHAPE'
+              $outerCode=[int]$outerResults[0]
+              Require ($outerCode-ne79) 'ACTOR_RETIRE_UNKNOWN'
+              $outerActorRetireKnown=$true
+              $outerFinal=OuterActorRead $outerSlot $outerSize
+              Require (OuterActorSame $outerFirst $outerFinal) 'ACTOR_REPEAT'
+          }catch{
+              $outerReason=$_.Exception.Message
+              if($outerReason-cnotin@('ENTRY','TOKEN_ENV','HOST_PROFILE','LOCAL_NTFS','PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','ACTOR_EXTENT','ACTOR_MARK','ACTOR_OWNER','ACTOR_EOF','ACTOR_PIN','ACTOR_NATIVE_PIN','ACTOR_REPEAT','ACTOR_TEXT','ACTOR_AST','ACTOR_RETURN_SHAPE','ACTOR_RETIRE_UNKNOWN')){$outerReason='MANAGED_UNKNOWN'}
+              if($outerActorRetireKnown){$outerCode=78}else{$outerCode=79}
+          }finally{
+              # Independent source file owner only. No child retirement claim here.
+              if($outerActorRetireKnown -and $outerOpenKnown -and $null-ne$outerSlot -and $null-ne$outerSlot.stream -and -not$outerCloseAttempted){
+                  $outerCloseAttempted=$true
+                  try{
+                      $outerSlot.stream.Dispose();$outerSlot.stream=$null;$outerClosed=$true
+                  }catch{$outerClosed=$false;$outerCode=78;$outerReason='ACTOR_CLOSE_UNKNOWN'}
+              }
+              if($outerClosed){
+                  try{
+                      Repeat-Chains $outerSlot.parents
+                      Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
+                      if($null-ne$outerFinal){[Array]::Clear($outerFinal,0,$outerFinal.Length);$outerFinal=$null}
+                      if($null-ne$outerAgain){[Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null}
+                      if($null-ne$outerFirst){[Array]::Clear($outerFirst,0,$outerFirst.Length);$outerFirst=$null}
+                  }catch{$outerCode=78;$outerReason='ACTOR_FINAL_NAMED'}
+              }
+          }
+          if($outerCode-eq0 -and $outerActorRetireKnown -and $outerClosed -and $outerReason-ceq'NONE'){
+              Write-Host 'FLITZ_P1_LINK_WRAPPER_COMPLETE state=PASS actor_code=0 source_reads=3 known_source_close=1 final_named=1 raw=NO candidate_run=NO'
+              exit 0
+          }
+          Write-Host ('FLITZ_P1_LINK_WRAPPER_HOLD reason='+$outerReason+' actor_code='+$outerCode+' actor_retire_known='+[int]$outerActorRetireKnown+' source_close_known='+[int]$outerClosed+' raw=NO')
+          if(-not$outerActorRetireKnown){exit 79}
+          exit 78
