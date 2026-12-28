@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '476dd5e3b37eae79427e2475ad3777ffb0eb5f30' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "476dd5e3b37eae79427e2475ad3777ffb0eb5f30"
+      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -335,11 +335,20 @@ jobs:
             $script:held=[Collections.Generic.List[object]]::new()
             $script:owned=[Collections.Generic.List[object]]::new()
             $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            $script:modeProfile=[pscustomobject]@{finalHeld=22;hashes=152;firstCap=91865058L;weightedCap=580140846L}
+            $script:modeProfile=[pscustomobject]@{finalHeld=22;hashes=152;firstCap=91865332L;weightedCap=580142764L}
             $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:eventClose=$true
             $script:closeAttempted=$false;$script:closed=$false;$script:namedMarksRepeated=$false
             $script:hashes=0;$script:hashBytes=0L;$script:firstBytes=0L
             $script:ordinal=0;$script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
+            # Fixed direct custody slots and all capture state before either Start.
+            $script:directSlots=[Collections.Generic.List[object]]::new(2)
+            for($slotIndex=0;$slotIndex-lt2;$slotIndex++){
+                $capture=@(
+                  [pscustomobject]@{stream=$null;buffer=[byte[]]::new(1048577);limit=1048576;used=0;eof=$false;task=$null}
+                  [pscustomobject]@{stream=$null;buffer=[byte[]]::new(65537);limit=65536;used=0;eof=$false;task=$null}
+                )
+                $script:directSlots.Add([pscustomobject]@{ordinal=$slotIndex;used=$false;start=$null;process=$null;watch=[Diagnostics.Stopwatch]::new();startAttempted=$false;stdoutReader=$null;stderrReader=$null;states=$capture;exitKnown=$false;stdoutCloseAttempted=$false;stdoutClosed=$false;stderrCloseAttempted=$false;stderrClosed=$false;processCloseAttempted=$false;processClosed=$false;knownClose=$false})
+            }
             $script:buildWatch=[Diagnostics.Stopwatch]::StartNew()
             $script:phase='ENTRY'
             function Held-Digest($r){
@@ -497,6 +506,7 @@ jobs:
                 $seed=$good[1]
                 foreach($field in @('total','raw','project','stock','repeat','unique','map','seen','roots')){
                     $m=[ordered]@{};foreach($p in $seed.PSObject.Properties){$m[$p.Name]=$p.Value}
+          FLITZ_P1_ACTOR_1: |2
                     if($field-ceq'roots'){$m[$field]=[int[]]@(5,7,20,3)}else{$m[$field]=[int]($m[$field]+1)}
                     $c=[pscustomobject]$m
                     Require (-not (Test-DependencyOccurrenceConservation $c.total $c.raw $c.project $c.stock $c.repeat $c.unique $c.map $c.seen $c.roots)) 'DEPS_REPEAT_KAT'
@@ -515,6 +525,10 @@ jobs:
                 $expectedMs=120000
                 Require ($arguments.Count-eq25 -and $script:vectors[$script:directCount].Count-eq25) 'DIRECT_ARGC'
                 $vectorOrdinal=$script:directCount
+                Require ($script:directSlots.Count-eq2) 'DIRECT_SCOPE'
+                $directSlot=$script:directSlots[$vectorOrdinal]
+                Require ($directSlot.ordinal-eq$vectorOrdinal -and -not$directSlot.used -and $null-eq$directSlot.process -and
+                         $null-eq$directSlot.stdoutReader -and $null-eq$directSlot.stderrReader -and $directSlot.states.Count-eq2) 'DIRECT_SCOPE'
                 Require (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal])) 'DIRECT_FIXED_VECTOR_SHAPE'
                 for($i=0;$i-lt$arguments.Count;$i++){Require ($arguments[$i]-ceq$script:vectors[$script:directCount][$i]) 'DIRECT_FIXED_VECTOR'}
                 $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})
@@ -522,7 +536,8 @@ jobs:
                          [string]::Equals($exe,$r[0].path,[StringComparison]::OrdinalIgnoreCase)) 'DIRECT_FIXED_ROLE'
                 Repeat-Chains $r[0].parents
                 Require (Same-Mark $r[0].mark (Path-Mark $r[0].path $false)) 'DIRECT_FIXED_MARK'
-                $start=[Diagnostics.ProcessStartInfo]::new()
+                $directSlot.used=$true
+                $directSlot.start=[Diagnostics.ProcessStartInfo]::new();$start=$directSlot.start
                 $start.FileName=$exe;$start.WorkingDirectory=$cwd;$start.UseShellExecute=$false
                 $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true;$start.CreateNoWindow=$true
                 $start.Environment.Clear()
@@ -531,20 +546,24 @@ jobs:
                 Require ($start.ArgumentList.Count-eq25) 'DIRECT_LIST_SHAPE'
                 for($i=0;$i-lt25;$i++){Require ($start.ArgumentList[$i]-ceq$arguments[$i]) 'DIRECT_LIST_SHAPE'}
                 Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')
-                $p=[Diagnostics.Process]::new();$p.StartInfo=$start
-                $script:unknownDirect=$true;$script:directCount++
-                $watch=[Diagnostics.Stopwatch]::StartNew()
+                # Capture buffers, states and retained direct slot already exist.
+                $states=$directSlot.states;$out=$states[0].buffer;$err=$states[1].buffer
+                Require ($states[0].buffer.Length-eq1048577 -and $states[1].buffer.Length-eq65537 -and
+                         $null-eq$states[0].task -and $null-eq$states[1].task -and
+                         $null-eq$states[0].stream -and $null-eq$states[1].stream) 'DIRECT_BUFFER_GEOMETRY'
+                $script:unknownDirect=$true
+                $directSlot.process=[Diagnostics.Process]::new();$p=$directSlot.process;$p.StartInfo=$start
+                $directSlot.startAttempted=$true;$script:directCount++
+                $watch=$directSlot.watch;$watch.Start()
                 Require ($p.Start()) 'DIRECT_START'
-                $out=[byte[]]::new(1048577);$err=[byte[]]::new(65537)
-                # The property getters select synchronous ownership in Process. Retain the
-                # actual reader owners once; BaseStream is borrowed and never disposed here.
-                $stdoutReader=$p.StandardOutput;$stderrReader=$p.StandardError
+                # Bind each returned reader and borrowed stream immediately in the retained
+                # slot. A failure leaves every prior owner, eventual read task and buffer.
+                $directSlot.stdoutReader=$p.StandardOutput;$stdoutReader=$directSlot.stdoutReader
+                $directSlot.stderrReader=$p.StandardError;$stderrReader=$directSlot.stderrReader
                 Require ($null-ne$stdoutReader -and $null-ne$stderrReader -and
                          -not [object]::ReferenceEquals($stdoutReader,$stderrReader)) 'DIRECT_READER_OWNERS'
-                $states=@(
-                  [pscustomobject]@{stream=$stdoutReader.BaseStream;buffer=$out;limit=1048576;used=0;eof=$false;task=$null},
-                  [pscustomobject]@{stream=$stderrReader.BaseStream;buffer=$err;limit=65536;used=0;eof=$false;task=$null}
-                )
+                $states[0].stream=$stdoutReader.BaseStream
+                $states[1].stream=$stderrReader.BaseStream
                 Require ($null-ne$states[0].stream -and $null-ne$states[1].stream -and
                          -not [object]::ReferenceEquals($states[0].stream,$states[1].stream)) 'DIRECT_STREAM_BORROWS'
                 foreach($s in $states){
@@ -595,37 +614,28 @@ jobs:
                     Write-Host ("FLITZ_P1_DIRECT_RETIRE_SIGNAL ordinal={0} local_ms={1} aggregate_ms={2} wait0_called={3} wait0_signaled={4} pre_wait_local_ms={5} pre_wait_aggregate_ms={6} wait_ms={7} wait_called={8} bounded_wait_signaled={9} post_local_ms={10} post_aggregate_ms={11} post_within={12} retire_gate={13} stdout_eof=1 stderr_eof=1 has_exited_observed=1" -f
                         $script:ordinal,$localMs,$globalMs,[int]$wait0Called,[int]$wait0Good,$preWaitLocal,$preWaitGlobal,$waitBound,[int]$waitCalled,[int]($waitCalled -and $waitGood),$postLocal,$postGlobal,[int]$postGood,[int]$retireGood)
                 }
-                # Never close a reader with an unknown outstanding read/child. Conversely,
-                # after dual EOF and the original process signal, attempt every known owner
-                # once even if output decoding or a deadline would subsequently refuse it.
+                # Dual EOF and the original process signal precede any owner retirement.
+                # An unknown exit observation or first unknown Dispose arrests this entire
+                # sequence, retains all unresolved owners in the direct slot, and has no successor.
                 $naturalKnown=$localGood -and $globalGood -and $waitGood
                 Require ($naturalKnown) 'DIRECT_RETIRE'
-                $exitKnown=$false;$stdoutClosed=$false;$stderrClosed=$false;$processClosed=$false
                 $exitCode=-1
-                try{
-                    $exitCode=$p.ExitCode;$exitKnown=$true
-                }catch{
-                    $exitKnown=$false
-                }finally{
-                    try{
-                        $stdoutReader.Dispose();$stdoutClosed=$true
-                    }catch{
-                        $stdoutClosed=$false
-                    }finally{
-                        try{
-                            $stderrReader.Dispose();$stderrClosed=$true
-                        }catch{
-                            $stderrClosed=$false
-                        }finally{
-                            try{
-                                $p.Dispose();$processClosed=$true
-                            }catch{
-                                $processClosed=$false
-                            }
-                        }
-                    }
+                try{$exitCode=$p.ExitCode;$directSlot.exitKnown=$true}catch{$directSlot.exitKnown=$false}
+                if($directSlot.exitKnown){
+                    $directSlot.stdoutCloseAttempted=$true
+                    try{$stdoutReader.Dispose();$directSlot.stdoutClosed=$true}catch{$directSlot.stdoutClosed=$false}
                 }
+                if($directSlot.stdoutClosed){
+                    $directSlot.stderrCloseAttempted=$true
+                    try{$stderrReader.Dispose();$directSlot.stderrClosed=$true}catch{$directSlot.stderrClosed=$false}
+                }
+                if($directSlot.stderrClosed){
+                    $directSlot.processCloseAttempted=$true
+                    try{$p.Dispose();$directSlot.processClosed=$true}catch{$directSlot.processClosed=$false}
+                }
+                $exitKnown=$directSlot.exitKnown;$stdoutClosed=$directSlot.stdoutClosed;$stderrClosed=$directSlot.stderrClosed;$processClosed=$directSlot.processClosed
                 $knownClose=$exitKnown -and $stdoutClosed -and $stderrClosed -and $processClosed
+                $directSlot.knownClose=$knownClose
                 if($knownClose){$script:unknownDirect=$false}
                 $ownerLocal=$watch.ElapsedMilliseconds;$ownerGlobal=$script:buildWatch.ElapsedMilliseconds
                 $ownerWithin=$ownerLocal-lt$milliseconds -and $ownerGlobal-lt300000
@@ -650,17 +660,16 @@ jobs:
                    -not $script:localRetired -or -not $script:eventClose){
                     return $false
                 }
-                $allClosed=$true
                 for($i=$script:owned.Count-1;$i-ge0;$i--){
                     try{
                         Require ($null-ne$script:owned[$i].stream) 'HELD_OWNER_MISSING'
                         $script:owned[$i].stream.Dispose()
+                        $script:owned[$i].stream=$null
                     }catch{
-                        $allClosed=$false
+                        return $false
                     }
                 }
-                $script:closed=$allClosed
-                if(-not $allClosed){return $false}
+                $script:closed=$true
                 # All managed owners are known closed before repeating any final name.
                 # No reopened body, delete, cleanup or stronger file-ID claim.
                 $allNamed=$true
@@ -685,15 +694,118 @@ jobs:
                 return ,$v
             }
             function Object-Keys($node,[string[]]$names){
-                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'DEPS_OBJECT'
+                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object -and ($names.Count-eq2 -or $names.Count-eq5)) 'DEPS_OBJECT'
+                $wanted=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                foreach($name in $names){Require ($null-ne$name -and $wanted.Add($name)) 'DEPS_KEYS'}
                 $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-                foreach($p in $node.EnumerateObject()){Require ($seen.Add($p.Name) -and $p.Name-cin$names) 'DEPS_KEYS'}
-          FLITZ_P1_ACTOR_1: |2
-                Require ($seen.Count-eq$names.Count) 'DEPS_KEYS'
+                [int]$count=0
+                foreach($p in $node.EnumerateObject()){
+                    Require ($count-lt$names.Count -and $wanted.Contains($p.Name) -and $seen.Add($p.Name)) 'DEPS_KEYS'
+                    $count+=1
+                }
+                Require ($count-eq$names.Count -and $seen.SetEquals($wanted)) 'DEPS_KEYS'
             }
             function String-Value($node){
                 Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'DEPS_STRING'
                 return $node.GetString()
+            }
+            function Test-OrdinalJsonLiteral($node,[string]$expected){
+                Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'DEPS_STRING'
+                $actual=$node.GetString()
+                return [string]::Equals($actual,$expected,[StringComparison]::Ordinal)
+            }
+            function Test-OrdinalDependencyLiterals{
+                # Fixed invented JSON only. Same production key/literal helpers, no files or process.
+                $rootNames=[string[]]@('Version','Data')
+                $dataNames=[string[]]@('Source','ProvidedModule','Includes','ImportedModules','ImportedHeaderUnits')
+                $keyCases=@(
+                    [pscustomobject]@{raw='{"Version":0,"Data":0}';names=$rootNames;allow=$true}
+                    [pscustomobject]@{raw='{"Data":0,"\u0056ersion":0}';names=$rootNames;allow=$true}
+                    [pscustomobject]@{raw='{"ImportedHeaderUnits":0,"Source":0,"Includes":0,"ProvidedModule":0,"ImportedModules":0}';names=$dataNames;allow=$true}
+                    [pscustomobject]@{raw='{"version":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Version\u0000":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Ver\u00adsion":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Ver\u200bsion":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Versi\u00f3n":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Versio\u0301n":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Version":0,"Version":0,"Data":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Version":0,"Data":0,"Extra":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Version":0}';names=$rootNames;allow=$false}
+                    [pscustomobject]@{raw='{"Source":0,"ProvidedModule\u034f":0,"Includes":0,"ImportedModules":0,"ImportedHeaderUnits":0}';names=$dataNames;allow=$false}
+                    [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"importedHeaderUnits":0}';names=$dataNames;allow=$false}
+                    [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"ImportedHeaderUnits":0,"Extra":0}';names=$dataNames;allow=$false}
+                    [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"\u0053ource":0}';names=$dataNames;allow=$false}
+                )
+                $versionCases=@(
+                    [pscustomobject]@{raw='"1.2"';allow=$true}
+                    [pscustomobject]@{raw='"1\u002e2"';allow=$true}
+                    [pscustomobject]@{raw='"1.2\u0000"';allow=$false}
+                    [pscustomobject]@{raw='"1.\u00ad2"';allow=$false}
+                    [pscustomobject]@{raw='"1.\u200b2"';allow=$false}
+                    [pscustomobject]@{raw='"1.2\u034f"';allow=$false}
+                    [pscustomobject]@{raw='"1.2 "';allow=$false}
+                    [pscustomobject]@{raw='"1.2\u00e9"';allow=$false}
+                    [pscustomobject]@{raw='"1.2e\u0301"';allow=$false}
+                )
+                $moduleCases=@(
+                    [pscustomobject]@{raw='""';allow=$true}
+                    [pscustomobject]@{raw='"\u0000"';allow=$false}
+                    [pscustomobject]@{raw='"\u00ad"';allow=$false}
+                    [pscustomobject]@{raw='"\u200b"';allow=$false}
+                    [pscustomobject]@{raw='"\u034f"';allow=$false}
+                    [pscustomobject]@{raw='" "';allow=$false}
+                    [pscustomobject]@{raw='"M"';allow=$false}
+                    [pscustomobject]@{raw='"m"';allow=$false}
+                    [pscustomobject]@{raw='"\u00e9"';allow=$false}
+                    [pscustomobject]@{raw='"e\u0301"';allow=$false}
+                )
+          FLITZ_P1_ACTOR_2: |2
+                $opts=[System.Text.Json.JsonDocumentOptions]::new();$opts.MaxDepth=4
+                [int]$keyOk=0;[int]$keyRefused=0;[int]$versionOk=0;[int]$versionRefused=0;[int]$moduleOk=0;[int]$moduleRefused=0;[int]$typeRefused=0
+                foreach($c in $keyCases){
+                    $bytes=$script:utf8.GetBytes([string]$c.raw);$doc=$null;$script:auxClosed=$false
+                    try{
+                        $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts)
+                        $allow=$true
+                        try{Object-Keys ($doc.RootElement) $c.names}catch{
+                            if(-not [string]::Equals($_.Exception.Message,'DEPS_KEYS',[StringComparison]::Ordinal)){throw}
+                            $allow=$false
+                        }
+                        Require ($allow-eq$c.allow) 'DEPS_ORDINAL_KAT'
+                        if($allow){$keyOk+=1}else{$keyRefused+=1}
+                    }finally{if($null-ne$doc){$doc.Dispose();$script:auxClosed=$true}}
+                }
+                foreach($kind in 0,1){
+                    $cases=$versionCases;$expected='1.2'
+                    if($kind-eq1){$cases=$moduleCases;$expected=''}
+                    foreach($c in $cases){
+                        $bytes=$script:utf8.GetBytes([string]$c.raw);$doc=$null;$script:auxClosed=$false
+                        try{
+                            $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts)
+                            $allow=Test-OrdinalJsonLiteral ($doc.RootElement) $expected
+                            Require ($allow-eq$c.allow) 'DEPS_ORDINAL_KAT'
+                            if($kind-eq0){if($allow){$versionOk+=1}else{$versionRefused+=1}}
+                            else{if($allow){$moduleOk+=1}else{$moduleRefused+=1}}
+                        }finally{if($null-ne$doc){$doc.Dispose();$script:auxClosed=$true}}
+                    }
+                }
+                foreach($raw in @('null','0','true','{}','[]')){
+                    $bytes=$script:utf8.GetBytes([string]$raw);$doc=$null;$script:auxClosed=$false
+                    try{
+                        $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts)
+                        foreach($expected in @('1.2','')){
+                            $refused=$false
+                            try{$null=Test-OrdinalJsonLiteral ($doc.RootElement) $expected}catch{
+                                if(-not [string]::Equals($_.Exception.Message,'DEPS_STRING',[StringComparison]::Ordinal)){throw}
+                                $refused=$true
+                            }
+                            Require $refused 'DEPS_ORDINAL_KAT';$typeRefused+=1
+                        }
+                    }finally{if($null-ne$doc){$doc.Dispose();$script:auxClosed=$true}}
+                }
+                Require ($keyOk-eq3 -and $keyRefused-eq13 -and $versionOk-eq2 -and $versionRefused-eq7 -and
+                         $moduleOk-eq1 -and $moduleRefused-eq9 -and $typeRefused-eq10 -and $script:auxClosed) 'DEPS_ORDINAL_KAT'
+                Write-Host 'FLITZ_P1_DEPS_ORDINAL_SYNTHETIC key_positive=3 key_refused=13 version_positive=2 version_refused=7 module_positive=1 module_refused=9 type_refused=10 raw=NO file_io=NO'
             }
             function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
             function Require-FixedNtfs([string]$path){
@@ -844,10 +956,10 @@ jobs:
                 try {
                     $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts)
                     $root=$doc.RootElement;Object-Keys $root @('Version','Data')
-                    Require ((String-Value ($root.GetProperty('Version')))-ceq'1.2') 'DEPS_VERSION'
+                    Require (Test-OrdinalJsonLiteral ($root.GetProperty('Version')) '1.2') 'DEPS_VERSION'
                     $data=$root.GetProperty('Data');Object-Keys $data @('Source','ProvidedModule','Includes','ImportedModules','ImportedHeaderUnits')
                     Require (Path-Equal (Fixed-LexicalPath (String-Value ($data.GetProperty('Source')))) $tu) 'DEPS_SOURCE'
-                    Require ((String-Value ($data.GetProperty('ProvidedModule')))-ceq'') 'DEPS_MODULE'
+                    Require (Test-OrdinalJsonLiteral ($data.GetProperty('ProvidedModule')) '') 'DEPS_MODULE'
                     foreach($k in @('ImportedModules','ImportedHeaderUnits')){
                         $a=$data.GetProperty($k)
                         Require ($a.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $a.GetArrayLength()-eq0) 'DEPS_EXTERNAL_MODULE'
@@ -868,6 +980,7 @@ jobs:
                                 Require ($firstByFold.ContainsKey($p)) 'DEPS_REPEAT_SHAPE'
                                 $alias=New-StockDependencyRepeatDecision ($firstByFold[$p]) $p $own $stockRoots $total $rawCount
                             }catch{Write-Host 'FLITZ_P1_DEPS_ALIAS_DIAGNOSTIC state=UNASSESSED reason=DIAGNOSTIC_UNAVAILABLE raw=NO'}
+          FLITZ_P1_ACTOR_3: |2
                             if($null-ne$alias -and $alias.allowed){
                                 # Exact repeated spelling within one previously admitted fixed stock
                                 # root is an occurrence, not another distinct dependency.
@@ -921,6 +1034,7 @@ jobs:
                 Test-CompileVectorKat
                 Test-DependencyAliasDiagnosticKat
                 Test-StockDependencyRepeatKat
+                Test-OrdinalDependencyLiterals
                 $script:phase='SOURCE';$workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\'
                 $sourceSpecs=@(
@@ -928,7 +1042,7 @@ jobs:
                     @('src\clean_file_core.hpp',1398L,'2878eb8730e6ebc666c2ce5c8d722cf26597e0d119773ab64e1d2271c004849d'),
                     @('src\clean_generation.hpp',19670L,'5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6'),
                     @('src\clean_generation_recovery.hpp',8254L,'07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d'),
-                    @('clean_product\windows_file_cli.cpp',42569L,'9d45085671043feb3942736e2043abd5370b6686ad545faa4ed16081579ebb10'),
+                    @('clean_product\windows_file_cli.cpp',42843L,'d8fe86baa54758ef9700127e8396d1b9687769ce25a685dbe1d146d28915d434'),
                     @('src\framed_prefix_block_research.hpp',10403L,'e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382')
                 )
                 $sources=@{}
@@ -1024,7 +1138,8 @@ jobs:
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
                 Require ($script:held.Count-eq22 -and $script:owned.Count-eq22 -and $script:hashes-eq152 -and $script:firstBytes-le$script:modeProfile.firstCap -and $script:hashBytes-le$script:modeProfile.weightedCap) 'EXACT_HELD_SCHEDULE'
                 Require (Close-FixedCfapiHeld) 'HELD_RETIRE'
-                Require ($results.Count-eq2 -and $script:directCount-eq2 -and $script:closed -and $script:namedMarksRepeated) 'COMPLETE'
+                Require ($results.Count-eq2 -and $script:directCount-eq2 -and $script:directSlots.Count-eq2 -and
+                         $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and $script:closed -and $script:namedMarksRepeated) 'COMPLETE'
                 $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha})
                 $receipt=[ordered]@{state='PASS';profile='P1_COMPILE_ONLY';sourceRoles=6;exactStock=10;observedSDK=2;sdkDeclaration=$sdkObserved;heldRoles=22;hashes=152;firstBytes=$script:firstBytes;weightedBytes=$script:hashBytes;compile=2;results=$results;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';link=$false;candidateRun=$false;native=$false;store=$false;install=$false}
                 Write-Output ('FLITZ_P1_COMPILE_RECEIPT '+($receipt|ConvertTo-Json -Depth 6 -Compress))
@@ -1032,9 +1147,10 @@ jobs:
             }catch{
                 if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
                 $reason=$_.Exception.Message
-                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_VECTOR_KAT','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_REPEAT_SHAPE','DEPS_REPEAT_KAT','DEPS_REPEAT_CONSERVATION','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
+                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_VECTOR_KAT','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_REPEAT_SHAPE','DEPS_REPEAT_KAT','DEPS_REPEAT_CONSERVATION','DEPS_ORDINAL_KAT','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
                 Write-Output ('FLITZ_P1_COMPILE_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
-                exit 78
+                if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){exit 78}
+                exit 79
             }
         run: |
           Set-StrictMode -Version Latest
@@ -1062,11 +1178,13 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_P1_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 26476 '66a3e8e631217205c71825397511a7a5c3a2b98a693eda6ed5c84559394acf23' 26912 '895fe425423ac4ab24be98bc2770dde5f7d02c06ea22faa091d34975f7b2e732'
-              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 29301 '57b288aa41af77ecf18f7db96b874673ea761fc22e508fd3d469b43934e4b6c3' 29648 '6c2147f2e1690e7f835e34959c69f6116c4823fcd6539731e6695345f16b123f'
-              $source=$piece0+$piece1
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 16106 'e77fa4d1ebf767b1f96dced299431e6cf569a2b90570503391e22547e01aa2df' 16360 '6026759d1fb8258586e7c36fcf700e4c46d40895535d6a366840de7aeb266220'
+              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 16087 'e7662e79659a7326ded9dd1a73d4bc681f224b51b0b7cd6df124578d797f41d7' 16339 '3ba0908b2e1fd5f502d802ebd75b868cac7791940e4f63414f100d0cfd20e2b1'
+              $piece2=Read-ExactPiece $env:FLITZ_P1_ACTOR_2 16148 '8330c72663b86cbf83730dc73b5e07d4b501b82e560e0b52efeca10bb9881251' 16368 '02d4eea5de15499afa3353928a998eef44783eb0a394cd6b122864100dbf6433'
+              $piece3=Read-ExactPiece $env:FLITZ_P1_ACTOR_3 16155 '565bdf8b96c3b2f9b4eeae660f4e8ccaaf2a954f4e412a685c9ab48e078f218b' 16326 '18111aeb67c793b2b324e94af2818284d867cd092a0fe993fd288cfab2e63164'
+              $source=$piece0+$piece1+$piece2+$piece3
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq55777 -and (Sha $raw)-ceq'5d92c45f7306a20a007d6318286c41babe47a3791868745e006b05bb3ef63ca5') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq64496 -and (Sha $raw)-ceq'c86b2b629a508242ac78358265158280bcd2fb0ec9d0c3312d841d0b4f099d3f') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
