@@ -1700,7 +1700,97 @@ function Write-P1CoffPrelinkShadow($shadow,[int]$objectOrdinal){
         $objectOrdinal,$shadow.sections,$shadow.infoRows.Count,$shadow.directives.directiveBytes,$shadow.directives.tokens,$shadow.directives.mismatchRows.Count,
         $shadow.directives.distinctMismatchKeys,($shadow.directives.libClasses-join','),$shadow.directives.otherOptions)
 }
-function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false,[bool]$freshCoreJoin=$false){
+# Measured same-event own CLI/core profile only. Current R4 observed both
+# exact 413-byte/11-token profiles with seven literal mismatch roles and
+# one exact SDK-emitted x64 alternative at ordinal5. No arbitrary directive,
+# alias, raw wire identity, or explicit linker argv option is admitted.
+function Get-P1MeasuredOwnDirectiveSummary([byte[]]$directive,[int]$sectionCount,[int]$objectOrdinal,[bool]$freshOwnJoin){
+    Require ($freshOwnJoin -and (($objectOrdinal-eq0 -and $sectionCount-eq1890) -or
+             ($objectOrdinal-eq1 -and $sectionCount-eq1151))) 'MEASURED_DIRECTIVE_JOIN'
+    Require ($null-ne$directive -and $directive.Length-eq413) 'MEASURED_DIRECTIVE_EXTENT'
+    $start=0
+    if($directive[0]-eq239 -and $directive[1]-eq187 -and $directive[2]-eq191){$start=3}
+    for($position=$start;$position-lt$directive.Length;$position++){
+        $octet=$directive[$position]
+        Require ($octet-eq9 -or ($octet-ge32 -and $octet-le126)) 'MEASURED_DIRECTIVE_TEXT'
+    }
+    [string[]]$libNames=@('kernel32','advapi32','oldnames','msvcrt','msvcprt','vcruntime','ucrt')
+    [string[]]$staticNames=@('libcmt','libcpmt','libvcruntime','libucrt','libcmtd','libcpmtd','libvcruntimed','libucrtd')
+    [int[]]$keyPositions=@(0,1,2,4,6,7,8)
+    [string[]]$keyNames=@('_MSC_VER','_ITERATOR_DEBUG_LEVEL','RuntimeLibrary','_CRT_STDIO_ISO_WIDE_SPECIFIERS','annotate_string','annotate_vector','annotate_optional')
+    [string[]]$keyValues=@('1900','0','MD_DynamicRelease','0','0','0','0')
+    [int[]]$libCounts=[int[]]::new(7);[int[]]$mismatchCounts=[int[]]::new(7)
+    [int]$tokens=0;[int]$alternates=0;$cursor=$start
+    while($cursor-lt$directive.Length){
+        if($directive[$cursor]-in@(9,32)){$cursor+=1;continue}
+        $stop=$cursor
+        while($stop-lt$directive.Length -and $directive[$stop]-notin@(9,32)){
+            Require ($stop-$cursor-lt256) 'MEASURED_DIRECTIVE_TOKEN_EXTENT';$stop+=1
+        }
+        Require ($tokens-lt11) 'MEASURED_DIRECTIVE_TOKEN_COUNT'
+        [int]$ordinal=$tokens;$tokens+=1
+        $word=[Text.Encoding]::ASCII.GetString($directive,$cursor,$stop-$cursor);$cursor=$stop
+        $parsed=[regex]::Match($word,'\A[-/]([A-Za-z]+):(?:"([^" ]+)"|([^" ]+))\z',[Text.RegularExpressions.RegexOptions]::CultureInvariant)
+        Require $parsed.Success 'MEASURED_DIRECTIVE_GRAMMAR'
+        $option=$parsed.Groups[1].Value.ToUpperInvariant()
+        $value=$parsed.Groups[3].Value
+        if($parsed.Groups[2].Success){$value=$parsed.Groups[2].Value}
+        [int]$keyRole=-1
+        for($k=0;$k-lt$keyPositions.Length;$k++){if($keyPositions[$k]-eq$ordinal){$keyRole=$k}}
+        if($keyRole-ge0){
+            Require ($option-ceq'FAILIFMISMATCH' -and $mismatchCounts[$keyRole]-eq0 -and
+                     $value-ceq($keyNames[$keyRole]+'='+$keyValues[$keyRole])) 'MEASURED_DIRECTIVE_MISMATCH'
+            $mismatchCounts[$keyRole]=1
+        }elseif($ordinal-eq5){
+            Require ($alternates-eq0 -and
+                     $word-ceq'/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue') 'MEASURED_DIRECTIVE_ALTERNATE'
+            $alternates=1
+        }else{
+            Require ($ordinal-in@(3,9,10) -and $option-ceq'DEFAULTLIB' -and
+                     $value-cmatch'\A[A-Za-z0-9_]+(?:\.[Ll][Ii][Bb])?\z') 'MEASURED_DIRECTIVE_LIBRARY'
+            $name=$value.ToLowerInvariant()
+            if($name.EndsWith('.lib',[StringComparison]::Ordinal)){$name=$name.Substring(0,$name.Length-4)}
+            Require ($name-cnotin$staticNames) 'STATIC_RUNTIME'
+            [int]$libRole=-1
+            for($k=0;$k-lt$libNames.Length;$k++){if($libNames[$k]-ceq$name){$libRole=$k}}
+            Require ($libRole-in@(2,3,4) -and $libCounts[$libRole]-eq0) 'MEASURED_DIRECTIVE_LIBRARY'
+            $libCounts[$libRole]=1
+        }
+    }
+    Require ($tokens-eq11 -and $alternates-eq1 -and ($libCounts-join',')-ceq'0,0,1,1,1,0,0' -and
+             ($mismatchCounts-join',')-ceq'1,1,1,1,1,1,1') 'MEASURED_DIRECTIVE_CONSERVATION'
+    return [pscustomobject]@{role=$objectOrdinal;sections=$sectionCount;directiveBytes=$directive.Length;tokens=$tokens;
+        libraries=$libCounts;mismatches=$mismatchCounts;mscVersion=1900;alternates=$alternates;measuredOwnDirective=1}
+}
+function Join-P1MeasuredOwnDirectiveSummaries($cliSummary,$coreSummary){
+    # The complete internal own-role summaries are immediately joined;
+    # neither unknown nor generic profile can enter this measured route.
+    for($role=0;$role-lt2;$role++){
+        $summary=$cliSummary;$expectedSections=1890
+        if($role-eq1){$summary=$coreSummary;$expectedSections=1151}
+        Require ($null-ne$summary -and $summary-is[pscustomobject]) 'MEASURED_DIRECTIVE_PAIR'
+        foreach($field in @('role','sections','directiveBytes','tokens','libraries','mismatches','mscVersion','alternates','measuredOwnDirective','measuredCliInfo','measuredCoreInfo')){
+            Require ($null-ne$summary.PSObject.Properties[$field]) 'MEASURED_DIRECTIVE_PAIR'
+        }
+        Require ($summary.role-is[int] -and $summary.role-eq$role -and
+                 $summary.sections-is[int] -and $summary.sections-eq$expectedSections -and
+                 $summary.directiveBytes-is[int] -and $summary.directiveBytes-eq413 -and
+                 $summary.tokens-is[int] -and $summary.tokens-eq11 -and
+                 $summary.libraries-is[int[]] -and $summary.libraries.Length-eq7 -and
+                 $summary.mismatches-is[int[]] -and $summary.mismatches.Length-eq7 -and
+                 ($summary.libraries-join',')-ceq'0,0,1,1,1,0,0' -and
+                 ($summary.mismatches-join',')-ceq'1,1,1,1,1,1,1' -and
+                 $summary.mscVersion-is[int] -and $summary.mscVersion-eq1900 -and
+                 $summary.alternates-is[int] -and $summary.alternates-eq1 -and
+                 $summary.measuredOwnDirective-is[int] -and $summary.measuredOwnDirective-eq1 -and
+                 $summary.measuredCliInfo-is[int] -and $summary.measuredCliInfo-eq(1-$role) -and
+                 $summary.measuredCoreInfo-is[int] -and $summary.measuredCoreInfo-eq$role) 'MEASURED_DIRECTIVE_PAIR'
+    }
+    [int[]]$libs=[int[]]::new(7);[int[]]$mismatches=[int[]]::new(7)
+    for($i=0;$i-lt7;$i++){$libs[$i]=$cliSummary.libraries[$i]+$coreSummary.libraries[$i];$mismatches[$i]=$cliSummary.mismatches[$i]+$coreSummary.mismatches[$i]}
+    return [pscustomobject]@{libraries=$libs;mismatches=$mismatches;mscVersion=1900;alternates=2;measuredOwnDirective=1}
+}
+function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false,[bool]$freshCoreJoin=$false,[bool]$measuredDirectiveJoin=$false){
     Require ($objectOrdinal-in@(-1,0,1)) 'COFF_INFO_DIAG_SHAPE'
     Require ($null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_EXTENT'
     Require ([BitConverter]::IsLittleEndian -and [BitConverter]::ToUInt16($coff,0)-eq34404 -and [BitConverter]::ToUInt16($coff,16)-eq0) 'COFF_HEADER'
@@ -1760,6 +1850,14 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$
     }
     $directive=[byte[]]::new([int]($chosen.hi-$chosen.lo))
     [Array]::Copy($coff,[int]$chosen.lo,$directive,0,$directive.Length)
+    if($measuredDirectiveJoin){
+        $freshOwnJoin=(($objectOrdinal-eq0 -and $freshCliJoin) -or ($objectOrdinal-eq1 -and $freshCoreJoin))
+        Require ($null-ne$measuredInfo -and $measuredRole-eq$objectOrdinal -and $freshOwnJoin) 'MEASURED_DIRECTIVE_JOIN'
+        $own=Get-P1MeasuredOwnDirectiveSummary $directive $sectionCount $objectOrdinal $freshOwnJoin
+        return [pscustomobject]@{role=$own.role;sections=$own.sections;directiveBytes=$own.directiveBytes;tokens=$own.tokens;
+            libraries=$own.libraries;mismatches=$own.mismatches;mscVersion=$own.mscVersion;alternates=$own.alternates;measuredOwnDirective=1;
+            measuredCliInfo=[int]($measuredRole-eq0);measuredCoreInfo=[int]($measuredRole-eq1)}
+    }
     $summary=Get-P1DirectiveSummary $directive $sectionCount
     return [pscustomobject]@{sections=$summary.sections;directiveBytes=$summary.directiveBytes;tokens=$summary.tokens;
         libraries=$summary.libraries;mismatches=$summary.mismatches;mscVersion=$summary.mscVersion;
@@ -1988,6 +2086,169 @@ function Test-P1CoffShadowRejected([byte[]]$wire,[int]$role,[string]$reason){
     try{$null=Get-P1CoffPrelinkShadow $wire $role}
     catch{Require ($_.Exception.Message-ceq$reason) 'COFF_SHADOW_KAT';$refused=$true}
     Require $refused 'COFF_SHADOW_KAT'
+}
+# Invented profile words and own-shaped COFF fixtures only. The actual
+# order of the three known libraries was not observed; this fixture and
+# its complete permutation deliberately use different allowed orders.
+function New-P1MeasuredDirectiveWords([bool]$bare=$false){
+    [string[]]$words=@(
+        '/FAILIFMISMATCH:"_MSC_VER=1900"'
+        '/FAILIFMISMATCH:"_ITERATOR_DEBUG_LEVEL=0"'
+        '/FAILIFMISMATCH:"RuntimeLibrary=MD_DynamicRelease"'
+        '/DEFAULTLIB:"msvcprt"'
+        '/FAILIFMISMATCH:"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0"'
+        '/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue'
+        '/FAILIFMISMATCH:"annotate_string=0"'
+        '/FAILIFMISMATCH:"annotate_vector=0"'
+        '/FAILIFMISMATCH:"annotate_optional=0"'
+        '/DEFAULTLIB:"msvcrt"'
+        '/DEFAULTLIB:"oldnames"')
+    if($bare){for($i=0;$i-lt$words.Length;$i++){$words[$i]=$words[$i].Replace('"','')}}
+    return ,$words
+}
+function New-P1MeasuredDirectiveWire([string[]]$words,[int]$extent=413,[bool]$withBom=$true){
+    Require ($null-ne$words -and $words.Length-ge1 -and $words.Length-le12 -and $extent-ge1 -and $extent-le1024) 'MEASURED_DIRECTIVE_KAT'
+    $body=[Text.Encoding]::ASCII.GetBytes(($words-join' '))
+    [int]$start=0;if($withBom){$start=3}
+    Require ($body.Length-le($extent-$start)) 'MEASURED_DIRECTIVE_KAT'
+    [byte[]]$wire=[byte[]]::new($extent)
+    for($i=0;$i-lt$wire.Length;$i++){$wire[$i]=32}
+    if($withBom){$wire[0]=239;$wire[1]=187;$wire[2]=191}
+    [Array]::Copy($body,0,$wire,$start,$body.Length)
+    return ,$wire
+}
+function Test-P1MeasuredOwnDirectiveRejected([byte[]]$directive,[int]$sectionCount,[int]$role,[bool]$join,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1MeasuredOwnDirectiveSummary $directive $sectionCount $role $join}
+    catch{Require ($_.Exception.Message-ceq$reason) 'MEASURED_DIRECTIVE_KAT';$refused=$true}
+    Require $refused 'MEASURED_DIRECTIVE_KAT'
+}
+function New-P1MeasuredOwnCoffFixture([byte[]]$directive,[int]$role){
+    Require ($role-in@(0,1) -and $null-ne$directive -and $directive.Length-eq413) 'MEASURED_DIRECTIVE_KAT'
+    if($role-eq0){$wire=New-P1MeasuredCliInfoFixture;$sectionCount=1890}
+    else{$wire=New-P1MeasuredCoreInfoFixture;$sectionCount=1151}
+    [int]$tableEnd=20+40*$sectionCount;[int]$last=20+40*($sectionCount-1)
+    Set-P1ExactFixtureBytes $wire 36 ([BitConverter]::GetBytes([uint32]$directive.Length))
+    Set-P1ExactFixtureBytes $wire $tableEnd $directive
+    Set-P1ExactFixtureBytes $wire ($last+20) ([BitConverter]::GetBytes([uint32]($tableEnd+512)))
+    return ,$wire
+}
+function Test-P1MeasuredOwnCoffRejected([byte[]]$wire,[int]$role,[bool]$cli,[bool]$core,[bool]$measured,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1CoffDirectiveSummary $wire $role $cli $false $core $measured}
+    catch{Require ($_.Exception.Message-ceq$reason) 'MEASURED_DIRECTIVE_KAT';$refused=$true}
+    Require $refused 'MEASURED_DIRECTIVE_KAT'
+}
+function Copy-P1MeasuredPairFixture($summary){
+    return [pscustomobject]@{role=$summary.role;sections=$summary.sections;directiveBytes=$summary.directiveBytes;tokens=$summary.tokens;
+        libraries=[int[]]$summary.libraries.Clone();mismatches=[int[]]$summary.mismatches.Clone();mscVersion=$summary.mscVersion;
+        alternates=$summary.alternates;measuredOwnDirective=$summary.measuredOwnDirective;
+        measuredCliInfo=$summary.measuredCliInfo;measuredCoreInfo=$summary.measuredCoreInfo}
+}
+function Test-P1MeasuredPairRejected($cli,$core){
+    $refused=$false
+    try{$null=Join-P1MeasuredOwnDirectiveSummaries $cli $core}
+    catch{Require ($_.Exception.Message-ceq'MEASURED_DIRECTIVE_PAIR') 'MEASURED_DIRECTIVE_KAT';$refused=$true}
+    Require $refused 'MEASURED_DIRECTIVE_KAT'
+}
+function Test-P1MeasuredOwnDirectiveKat{
+    $words=New-P1MeasuredDirectiveWords
+    $directive=New-P1MeasuredDirectiveWire $words
+    $different=[string[]]$words.Clone()
+    $different[3]='/DEFAULTLIB:"oldnames"';$different[9]='/DEFAULTLIB:"msvcprt"';$different[10]='/DEFAULTLIB:"msvcrt"'
+    $directive2=New-P1MeasuredDirectiveWire $different
+    $direct0=Get-P1MeasuredOwnDirectiveSummary $directive 1890 0 $true
+    $direct1=Get-P1MeasuredOwnDirectiveSummary $directive2 1151 1 $true
+    Require ($direct0.role-eq0 -and $direct1.role-eq1 -and $direct0.tokens-eq11 -and $direct1.tokens-eq11 -and
+             ($direct0.mismatches-join',')-ceq'1,1,1,1,1,1,1' -and ($direct1.mismatches-join',')-ceq'1,1,1,1,1,1,1' -and
+             ($direct0.libraries-join',')-ceq'0,0,1,1,1,0,0' -and ($direct1.libraries-join',')-ceq'0,0,1,1,1,0,0' -and
+             $direct0.alternates-eq1 -and $direct1.alternates-eq1) 'MEASURED_DIRECTIVE_KAT'
+    $wire0=New-P1MeasuredOwnCoffFixture $directive 0
+    $wire1=New-P1MeasuredOwnCoffFixture $directive2 1
+    $summary0=Get-P1CoffDirectiveSummary $wire0 0 $true $false $false $true
+    $summary1=Get-P1CoffDirectiveSummary $wire1 1 $false $false $true $true
+    $pair=Join-P1MeasuredOwnDirectiveSummaries $summary0 $summary1
+    Require ($summary0.measuredCliInfo-eq1 -and $summary0.measuredCoreInfo-eq0 -and
+             $summary1.measuredCliInfo-eq0 -and $summary1.measuredCoreInfo-eq1 -and $pair.measuredOwnDirective-eq1 -and
+             ($pair.libraries-join',')-ceq'0,0,2,2,2,0,0' -and ($pair.mismatches-join',')-ceq'2,2,2,2,2,2,2' -and
+             $pair.mscVersion-eq1900 -and $pair.alternates-eq2) 'MEASURED_DIRECTIVE_KAT'
+    [int]$refused=0
+    Test-P1MeasuredOwnDirectiveRejected $directive 1151 0 $true 'MEASURED_DIRECTIVE_JOIN';$refused+=1
+    Test-P1MeasuredOwnDirectiveRejected $directive 1890 0 $false 'MEASURED_DIRECTIVE_JOIN';$refused+=1
+    Test-P1MeasuredOwnDirectiveRejected $directive 1890 2 $true 'MEASURED_DIRECTIVE_JOIN';$refused+=1
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $words 412) 1890 0 $true 'MEASURED_DIRECTIVE_EXTENT';$refused+=1
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $words 414) 1890 0 $true 'MEASURED_DIRECTIVE_EXTENT';$refused+=1
+    $bad=[byte[]]$directive.Clone();$bad[3]=255
+    Test-P1MeasuredOwnDirectiveRejected $bad 1890 0 $true 'MEASURED_DIRECTIVE_TEXT';$refused+=1
+    $bad=[byte[]]$directive.Clone();$bad[3]=0
+    Test-P1MeasuredOwnDirectiveRejected $bad 1890 0 $true 'MEASURED_DIRECTIVE_TEXT';$refused+=1
+    [string[]]$longWords=@(('/'+('a'*256)))
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $longWords) 1890 0 $true 'MEASURED_DIRECTIVE_TOKEN_EXTENT';$refused+=1
+    $bare=New-P1MeasuredDirectiveWords $true
+    $wrong=[string[]]$bare.Clone();$wrong[0]='notdirective'
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_GRAMMAR';$refused+=1
+    $keyRows=@(
+        [pscustomobject]@{at=0;badValue='/FAILIFMISMATCH:_MSC_VER=1901';badKey='/FAILIFMISMATCH:_msc_ver=1900'}
+        [pscustomobject]@{at=1;badValue='/FAILIFMISMATCH:_ITERATOR_DEBUG_LEVEL=1';badKey='/FAILIFMISMATCH:_iterator_debug_level=0'}
+        [pscustomobject]@{at=2;badValue='/FAILIFMISMATCH:RuntimeLibrary=MDd_DynamicDebug';badKey='/FAILIFMISMATCH:runtimelibrary=MD_DynamicRelease'}
+        [pscustomobject]@{at=4;badValue='/FAILIFMISMATCH:_CRT_STDIO_ISO_WIDE_SPECIFIERS=1';badKey='/FAILIFMISMATCH:_crt_stdio_iso_wide_specifiers=0'}
+        [pscustomobject]@{at=6;badValue='/FAILIFMISMATCH:annotate_string=1';badKey='/FAILIFMISMATCH:ANNOTATE_STRING=0'}
+        [pscustomobject]@{at=7;badValue='/FAILIFMISMATCH:annotate_vector=1';badKey='/FAILIFMISMATCH:ANNOTATE_VECTOR=0'}
+        [pscustomobject]@{at=8;badValue='/FAILIFMISMATCH:annotate_optional=1';badKey='/FAILIFMISMATCH:ANNOTATE_OPTIONAL=0'})
+    foreach($row in $keyRows){
+        $wrong=[string[]]$bare.Clone();$wrong[$row.at]=$row.badValue
+        Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_MISMATCH';$refused+=1
+        $wrong=[string[]]$bare.Clone();$wrong[$row.at]=$row.badKey
+        Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1151 1 $true 'MEASURED_DIRECTIVE_MISMATCH';$refused+=1
+    }
+    $wrong=[string[]]$bare.Clone();$wrong[0]=$bare[1];$wrong[1]=$bare[0]
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_MISMATCH';$refused+=1
+    $wrong=[string[]]$bare.Clone();$wrong[4]=$bare[0]
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_MISMATCH';$refused+=1
+    $wrong=[string[]]$bare.Clone();$wrong[6]='/DEFAULTLIB:msvcrt'
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_MISMATCH';$refused+=1
+    [string[]]$wrongAlternates=@(
+        '/ALTERNATENAME:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue'
+        '-alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue'
+        '/alternatename:"_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue"'
+        '/alternatename:__Avx2WmemEnabled=__Avx2WmemEnabledWeakValue'
+        '/alternatename:_avx2WmemEnabled=_Avx2WmemEnabledWeakValue'
+        '/alternatename:x=y')
+    foreach($option in $wrongAlternates){
+        $wrong=[string[]]$bare.Clone();$wrong[5]=$option
+        Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_ALTERNATE';$refused+=1
+    }
+    $wrong=[string[]]$bare.Clone();$wrong[5]=$bare[9];$wrong[9]=$bare[5]
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true 'MEASURED_DIRECTIVE_ALTERNATE';$refused+=1
+    $libRows=@(
+        [pscustomobject]@{word='/DEFAULTLIB:msvcprt';reason='MEASURED_DIRECTIVE_LIBRARY'}
+        [pscustomobject]@{word='/DEFAULTLIB:"C:\x.lib"';reason='MEASURED_DIRECTIVE_LIBRARY'}
+        [pscustomobject]@{word='/DEFAULTLIB:libcmt';reason='STATIC_RUNTIME'}
+        [pscustomobject]@{word='/DEFAULTLIB:unknown';reason='MEASURED_DIRECTIVE_LIBRARY'}
+        [pscustomobject]@{word='/INCLUDE:x';reason='MEASURED_DIRECTIVE_LIBRARY'})
+    foreach($row in $libRows){
+        $wrong=[string[]]$bare.Clone();$wrong[9]=$row.word
+        Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $wrong) 1890 0 $true $row.reason;$refused+=1
+    }
+    [string[]]$extra=@($bare)+@('/INCLUDE:x')
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire $extra) 1890 0 $true 'MEASURED_DIRECTIVE_TOKEN_COUNT';$refused+=1
+    Test-P1MeasuredOwnDirectiveRejected (New-P1MeasuredDirectiveWire ($bare[0..9])) 1890 0 $true 'MEASURED_DIRECTIVE_CONSERVATION';$refused+=1
+    Require ($refused-eq40) 'MEASURED_DIRECTIVE_KAT'
+    Test-P1CoffRejected $directive 'MISMATCH_ROLE' $true
+    Test-P1MeasuredOwnCoffRejected $wire0 0 $false $false $true 'COFF_OTHER_INFO'
+    $withoutInfo=[byte[]]$wire0.Clone();[Array]::Clear($withoutInfo,20+40*1889,40)
+    Test-P1MeasuredOwnCoffRejected $withoutInfo 0 $true $false $true 'MEASURED_DIRECTIVE_JOIN'
+    Test-P1MeasuredOwnCoffRejected $wire0 1 $false $true $true 'COFF_OTHER_INFO'
+    Test-P1MeasuredOwnCoffRejected $wire0 0 $true $false $false 'MISMATCH_ROLE'
+    Test-P1MeasuredPairRejected $summary1 $summary0
+    Test-P1MeasuredPairRejected $summary0 $summary0
+    $generic=Get-P1CoffDirectiveSummary (New-P1CoffFixture ([Text.Encoding]::ASCII.GetBytes('/DEFAULTLIB:msvcrt')))
+    Test-P1MeasuredPairRejected $summary0 $generic
+    $badPair=Copy-P1MeasuredPairFixture $summary1;$badPair.mismatches[6]=0
+    Test-P1MeasuredPairRejected $summary0 $badPair
+    $badPair=Copy-P1MeasuredPairFixture $summary1;$badPair.measuredCoreInfo=0
+    Test-P1MeasuredPairRejected $summary0 $badPair
+    Write-Host 'FLITZ_P1_COFF_MEASURED_OWN_DIRECTIVE_SYNTHETIC direct_positive=2 coff_positive=2 pair_positive=1 direct_refused=40 coff_refused=4 pair_refused=5 prior_strict_refused=1 actual_object=NO file_io=NO process=NO raw=NO'
 }
 function Test-P1CoffShadowCandidatesKat{
     $keyRows=@(
@@ -2709,6 +2970,7 @@ try{
     Test-P1MeasuredCoreInfoKat
     Test-P1CoffPrelinkShadowKat
     Test-P1CoffShadowCandidatesKat
+    Test-P1MeasuredOwnDirectiveKat
     Test-FixedLinkVectorKat
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
@@ -2916,7 +3178,7 @@ try{
             $prelinkBytes+=$script:prelinkRaw[$i].Length
         }
         # Pure diagnostics only. A malformed/incomplete shadow is recorded,
-        # then the unchanged strict parser below is still called in role order.
+        # then exact measured-own admission below is still called in role order.
         $shadowComplete=$true
         for($i=0;$i-lt2;$i++){
             try{
@@ -2932,19 +3194,20 @@ try{
                 try{Write-Host ('FLITZ_P1_COFF_SHADOW_HOLD object='+$i+' reason='+$shadowReason+' acceptance=NO raw=NO')}catch{}
             }
         }
-        # Exact strict directive parser/admission is unchanged. The only
-        # INFO additions are the separately measured own CLI/core roles.
-        # Diagnostic candidate classifications cannot admit a mismatch/option.
+        # Exact measured-own admission is separate from the generic prior
+        # directive parser. Both fresh own geometry/INFO roles are required;
+        # failure-only shadow classifications are never used as authority.
         for($i=0;$i-lt2;$i++){
             $obj=$objectOwners[$i];$raw=$script:prelinkRaw[$i]
             Require ($raw.Length-eq$obj.mark.bytes) 'LINK_PRE_OBJECTS'
             $freshCliJoin=($i-eq0 -and $obj.mark.bytes-eq642158L -and $results[$i].sections-eq1890)
             $freshCoreJoin=($i-eq1 -and $obj.mark.bytes-eq309023L -and $results[$i].sections-eq1151)
-            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true $freshCoreJoin
-            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.measuredCliInfo-is[int] -and $coffSummary.measuredCoreInfo-is[int] -and
-                     $coffSummary.measuredCliInfo-in@(0,1) -and $coffSummary.measuredCoreInfo-in@(0,1) -and
-                     ($coffSummary.measuredCliInfo-eq0 -or $freshCliJoin) -and ($coffSummary.measuredCoreInfo-eq0 -or $freshCoreJoin) -and
-                     ($coffSummary.measuredCliInfo+$coffSummary.measuredCoreInfo)-le1) 'LINK_PRE_OBJECTS'
+            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true $freshCoreJoin $true
+            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.role-is[int] -and $coffSummary.role-eq$i -and
+                     $coffSummary.measuredOwnDirective-is[int] -and $coffSummary.measuredOwnDirective-eq1 -and
+                     $coffSummary.measuredCliInfo-is[int] -and $coffSummary.measuredCoreInfo-is[int] -and
+                     $coffSummary.measuredCliInfo-eq(1-$i) -and $coffSummary.measuredCoreInfo-eq$i -and
+                     (($i-eq0 -and $freshCliJoin) -or ($i-eq1 -and $freshCoreJoin))) 'LINK_PRE_OBJECTS'
             if($coffSummary.measuredCliInfo-eq1){
                 Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO state=PASS object=0 section=1889 sections=1890 flags=00000A00 raw_size=15120 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
             }
@@ -2953,7 +3216,7 @@ try{
             }
             $summaries.Add($coffSummary);$raw=$null
         }
-        $prelink=Join-P1CoffDirectiveSummaries $summaries[0] $summaries[1]
+        $prelink=Join-P1MeasuredOwnDirectiveSummaries $summaries[0] $summaries[1]
         # Even a strict success cannot proceed if the independent diagnostic
         # observation itself was incomplete. A strict refusal still precedes this.
         Require $shadowComplete 'COFF_SHADOW_INCOMPLETE'
@@ -2979,7 +3242,7 @@ try{
     $linkVector=New-FixedLinkVector $script:linkObjects $script:linkLibraries $script:linkRoots $script:linkImage
     $script:vectors+=,$linkVector
     Require ($script:vectors.Count-eq3) 'DIRECT_ARGC'
-    Write-Host ('FLITZ_P1_LINK_PRELINK_OBJECTS state=PASS objects=2 cli_sections='+$summaries[0].sections+' core_sections='+$summaries[1].sections+' cli_directive_bytes='+$summaries[0].directiveBytes+' core_directive_bytes='+$summaries[1].directiveBytes+' default_role_counts='+($prelink.libraries-join',')+' mismatch_counts='+($prelink.mismatches-join',')+' raw=NO')
+    Write-Host ('FLITZ_P1_LINK_PRELINK_OBJECTS state=PASS objects=2 cli_sections='+$summaries[0].sections+' core_sections='+$summaries[1].sections+' cli_directive_bytes='+$summaries[0].directiveBytes+' core_directive_bytes='+$summaries[1].directiveBytes+' default_role_counts='+($prelink.libraries-join',')+' mismatch_counts='+($prelink.mismatches-join',')+' alternate_count='+$prelink.alternates+' profile=MEASURED_OWN_EXACT raw=NO')
     Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
     Check-OutputRoster $out 1;Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
     $script:phase='LINK';$script:ordinal=2
