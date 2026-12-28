@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == '1ac3edc5a9b6135f0d2319da597408847f107dd1' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_PARENT: "1ac3edc5a9b6135f0d2319da597408847f107dd1"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
