@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '309c56c3b5bf11970d26a932ea3e3ce144e14cd4' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "309c56c3b5bf11970d26a932ea3e3ce144e14cd4"
+      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -407,6 +407,42 @@ jobs:
                 $dll=([BitConverter]::ToUInt16($p,22)-band 0x2000)-ne 0
                 Require (($kind -ceq 'ANY') -or ($kind -ceq 'DLL' -and $dll) -or ($kind -ceq 'EXE' -and -not $dll)) 'PE_KIND'
             }
+            function Test-FixedCompileVector($vector,[string[]]$includes,[string]$objectPath,[string]$dependencyPath,[string]$sourcePath){
+                if($null-eq$vector -or $vector.GetType()-ne[string[]] -or $vector.Count-ne25 -or
+                   $null-eq$includes -or $includes.Count-ne5 -or
+                   [string]::IsNullOrEmpty($objectPath) -or [string]::IsNullOrEmpty($dependencyPath) -or [string]::IsNullOrEmpty($sourcePath)){return $false}
+                $flags=@('/nologo','/c','/TP','/std:c++20','/EHsc','/permissive-','/W4','/WX','/utf-8','/MD','/X','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00','/DNTDDI_VERSION=NTDDI_WIN11_GE')
+                for($i=0;$i-lt16;$i++){if($vector[$i]-cne$flags[$i]){return $false}}
+                for($i=0;$i-lt5;$i++){
+                    if([string]::IsNullOrEmpty($includes[$i]) -or $vector[16+$i]-cne('/I'+$includes[$i])){return $false}
+                }
+                return ($vector[21]-ceq('/Fo'+$objectPath) -and $vector[22]-ceq'/sourceDependencies' -and
+                        $vector[23]-ceq$dependencyPath -and $vector[24]-ceq$sourcePath)
+            }
+            function Test-CompileVectorKat{
+                # Authored inert strings only; no path access, compiler, process or candidate.
+                $inc=[string[]]@('C:\Invented SDK\vc','C:\Invented SDK\ucrt','C:\Invented SDK\shared','C:\Invented SDK\um','D:\Fixture\src')
+                $obj='D:\Fixture\out\cli.obj';$dep='D:\Fixture\out\cli.json';$src='D:\Fixture\clean_product\windows_file_cli.cpp'
+                $valid=[string[]]@('/nologo','/c','/TP','/std:c++20','/EHsc','/permissive-','/W4','/WX','/utf-8','/MD','/X','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00','/DNTDDI_VERSION=NTDDI_WIN11_GE',
+                    '/IC:\Invented SDK\vc','/IC:\Invented SDK\ucrt','/IC:\Invented SDK\shared','/IC:\Invented SDK\um','/ID:\Fixture\src',
+                    '/FoD:\Fixture\out\cli.obj','/sourceDependencies','D:\Fixture\out\cli.json','D:\Fixture\clean_product\windows_file_cli.cpp')
+                Require (Test-FixedCompileVector $valid $inc $obj $dep $src) 'DIRECT_VECTOR_KAT'
+                $bad=[Collections.Generic.List[object]]::new()
+                $bad.Add([string[]]($valid[0..20]+@(($valid[21..24]-join' '))))
+                $bad.Add([string[]]($valid[0..23]))
+                $wrong=$valid.Clone();$wrong[24]='D:\Fixture\wrong.cpp';$bad.Add($wrong)
+                $wrong=$valid.Clone();$wrong[22]='/link';$bad.Add($wrong)
+                $wrong=$valid.Clone();$wrong[21]='/FoD:\Fixture\out\wrong.obj';$bad.Add($wrong)
+                $wrong=$valid.Clone();$wrong[16]='/IC:\Wrong';$bad.Add($wrong)
+                $wrong=$valid.Clone();$wrong[6]='/W3';$bad.Add($wrong)
+                $bad.Add([string[]]($valid+@('/link')))
+                $wrong=$valid.Clone();$wrong[23]=$src;$wrong[24]=$dep;$bad.Add($wrong)
+                $wrong=$valid.Clone();$wrong[23]=$src;$bad.Add($wrong)
+                $untyped=[object[]]::new(25);[Array]::Copy($valid,$untyped,25);$bad.Add($untyped)
+                Require ($bad.Count-eq11) 'DIRECT_VECTOR_KAT'
+                foreach($row in $bad){Require (-not (Test-FixedCompileVector $row $inc $obj $dep $src)) 'DIRECT_VECTOR_KAT'}
+                Write-Host 'FLITZ_P1_ARGV_SYNTHETIC positives=1 refused=11 intended_argc=25 collapsed_argc=22 paths=PRIVATE compiler=NO process=NO'
+            }
             function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
                 # Fixed compile-only route. The two exact caller vectors are joined below.
                 $roleOrder=@('CL','CL')
@@ -415,7 +451,9 @@ jobs:
                          $script:buildWatch.ElapsedMilliseconds-lt300000) 'DIRECT_SCOPE'
                 $expectedRole=$roleOrder[$script:directCount]
                 $expectedMs=120000
-                Require ($arguments.Count-eq$script:vectors[$script:directCount].Count) 'DIRECT_ARGC'
+                Require ($arguments.Count-eq25 -and $script:vectors[$script:directCount].Count-eq25) 'DIRECT_ARGC'
+                $vectorOrdinal=$script:directCount
+                Require (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal])) 'DIRECT_FIXED_VECTOR_SHAPE'
                 for($i=0;$i-lt$arguments.Count;$i++){Require ($arguments[$i]-ceq$script:vectors[$script:directCount][$i]) 'DIRECT_FIXED_VECTOR'}
                 $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})
                 Require ($milliseconds-eq$expectedMs -and $r.Count-eq1 -and $null-ne$r[0].stream -and
@@ -428,6 +466,9 @@ jobs:
                 $start.Environment.Clear()
                 foreach($k in $variables.Keys){$start.Environment[$k]=[string]$variables[$k]}
                 foreach($arg in $arguments){$start.ArgumentList.Add($arg)}
+                Require ($start.ArgumentList.Count-eq25) 'DIRECT_LIST_SHAPE'
+                for($i=0;$i-lt25;$i++){Require ($start.ArgumentList[$i]-ceq$arguments[$i]) 'DIRECT_LIST_SHAPE'}
+                Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')
                 $p=[Diagnostics.Process]::new();$p.StartInfo=$start
                 $script:unknownDirect=$true;$script:directCount++
                 $watch=[Diagnostics.Stopwatch]::StartNew()
@@ -679,6 +720,7 @@ jobs:
             }
             try{
                 Require-Source-Event
+                Test-CompileVectorKat
                 $script:phase='SOURCE';$workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\'
                 $sourceSpecs=@(
@@ -735,10 +777,25 @@ jobs:
                 Check-OutputRoster $out -1
                 $variables=@{SystemRoot='C:\Windows';WINDIR='C:\Windows';SystemDrive='C:';PATH=($bin+';'+$sdkbin+';C:\Windows\System32;C:\Windows');TEMP=$scratch;TMP=$scratch;VSLANG='1033'}
                 $prefix=@('/nologo','/c','/TP','/std:c++20','/EHsc','/permissive-','/W4','/WX','/utf-8','/MD','/X','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/DWINVER=0x0A00','/DNTDDI_VERSION=NTDDI_WIN11_GE')
-                foreach($p in ($stockRoots+@((Join-Path $workspace 'src')))){$prefix+=('/I'+$p)}
-                $tu=@($sources['clean_product\windows_file_cli.cpp'].path,$sources['src\clean_file_core.cpp'].path)
+                $script:compileIncludes=[string[]]($stockRoots+@((Join-Path $workspace 'src')))
+                $tu=[string[]]@($sources['clean_product\windows_file_cli.cpp'].path,$sources['src\clean_file_core.cpp'].path)
+                $script:compileTuPaths=$tu
                 $labels=@('cli','core');$script:vectors=@()
-                foreach($i in 0,1){$script:vectors+=,@($prefix+@('/Fo'+(Join-Path $out ($labels[$i]+'.obj')),'/sourceDependencies',(Join-Path $out ($labels[$i]+'.json')),$tu[$i]))}
+                $script:compileObjects=[string[]]@((Join-Path $out 'cli.obj'),(Join-Path $out 'core.obj'))
+                $script:compileDependencies=[string[]]@((Join-Path $out 'cli.json'),(Join-Path $out 'core.json'))
+                foreach($i in 0,1){
+                    $argv=[Collections.Generic.List[string]]::new(25)
+                    foreach($flag in $prefix){$argv.Add($flag)}
+                    foreach($include in $script:compileIncludes){$argv.Add(('/I'+$include))}
+                    $argv.Add(('/Fo'+$script:compileObjects[$i]))
+                    $argv.Add('/sourceDependencies')
+                    $argv.Add($script:compileDependencies[$i])
+                    $argv.Add($script:compileTuPaths[$i])
+                    $vector=$argv.ToArray()
+                    Require (Test-FixedCompileVector $vector $script:compileIncludes ($script:compileObjects[$i]) ($script:compileDependencies[$i]) ($script:compileTuPaths[$i])) 'DIRECT_FIXED_VECTOR_SHAPE'
+                    $script:vectors+=,$vector
+                }
+                Require ($script:vectors.Count-eq2) 'DIRECT_ARGC'
                 $results=[Collections.Generic.List[object]]::new()
                 foreach($i in 0,1){
                     $script:phase='COMPILE';$script:ordinal=$i
@@ -775,7 +832,7 @@ jobs:
             }catch{
                 if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
                 $reason=$_.Exception.Message
-                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
+                if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','HELD_GEOMETRY','HASH_CAP','HELD_EOF','AUXILIARY_RETIRE','HELD_REPEAT_MARK','ROLE_CAP','ROLE_PARENT','ROLE_EXTENT','ROLE_AGGREGATE','ROLE_PREOPEN_MARK','ROLE_PIN','ROLE_REPEAT','PE_EXTENT','PE_MZ','PE_OFFSET','PE_KIND','DIRECT_SCOPE','DIRECT_ARGC','DIRECT_FIXED_VECTOR','DIRECT_VECTOR_KAT','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_FIXED_ROLE','DIRECT_FIXED_MARK','DIRECT_START','DIRECT_READER_OWNERS','DIRECT_STREAM_BORROWS','DIRECT_BUFFER_GEOMETRY','DIRECT_READ','DIRECT_OUTPUT_CAP','DIRECT_POSITIVE_READ','DIRECT_DEADLINE','DIRECT_RETIRE','DIRECT_OWNER_RETIRE','DIRECT_AGGREGATE','HELD_CLOSE_RETRY','HELD_OWNER_MISSING','FINAL_NAMED_MARK','READ_ROLE_CAP','READ_ROLE_PIN','READ_REPEAT','DEPS_OBJECT','DEPS_KEYS','DEPS_STRING','LOCAL_NTFS','OUTPUT_ORDINAL','OUTPUT_ENUM_OWNER','OUTPUT_ENUM_CAP','OUTPUT_PARENT','OUTPUT_ROSTER','DEPS_VERSION','DEPS_SOURCE','DEPS_MODULE','DEPS_EXTERNAL_MODULE','DEPS_COUNT','DEPS_ALIAS','DEPS_PROJECT_DUP','DEPS_OUTSIDE','DEPS_PROJECT_ROSTER','COFF_EXTENT','COFF_HEADER','COFF_REPEAT','EVENT_ENV','HOST_PROFILE','SOURCE_ROSTER','SDK_LICENSE','SDK_NOTICES','DIRECTORY_FLAGS','SDK_DECLARATION','PRIVATE_EVENT_ID','PRIVATE_EXISTS','COMPILE_RESULT','COMPILE_DIAGNOSTIC','EXACT_HELD_SCHEDULE','HELD_RETIRE')){$reason='MANAGED_UNKNOWN'}
                 Write-Output ('FLITZ_P1_COMPILE_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
                 exit 78
             }
@@ -805,11 +862,11 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_P1_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 17963 'b327262ccc299093b597088627f6fe9bb66752c9fab16f980797fdb9da01d8b2' 18296 'b5e612874fc5c5797def874c00f25628c14e3419954e2ab50c3c34640496118b'
-              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 16355 '960077d6994ec7e5937835a7aa3c1af47fd382e4f33e949ff5c65fbf3014745e' 16548 '6f90e0f2be88f00789dc2d6be1fea570f4e261da95c7b491518d1d647a5a2b6b'
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 21558 '479e1091d6bccaab9c1acc36b7f934faf1bfb48d36ea8a83a935a4ea1b324f75' 21932 'db961a34fb369b1024498a088d046bb15721d5337af84cae02f0eb2e61ff386e'
+              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17244 '6dbe0454b4025c972ca3fe89aaff67088a0b5f205213997ffbcbbf3caffca7d9' 17453 '45ddac06e40d4d0be8adb8a7671f70229d0c339ccc335c4118353702c897741a'
               $source=$piece0+$piece1
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq34318 -and (Sha $raw)-ceq'0d3f8a29c407a71449f8d1c783bc15d4a9d8292e83c402178d4217964ab9d716') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq38802 -and (Sha $raw)-ceq'418108f429fff4561a30f22a11dfa8e2ec90ae85024effc344ae488ce493d6cd') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
