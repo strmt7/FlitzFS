@@ -6702,6 +6702,26 @@
       "MATERIAL"
     ],
     [
+      "research/fs_page_grouping/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "research/fs_page_grouping/README.md",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "research/fs_page_grouping/fixed16_grouping_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "research/fs_page_grouping/fixed16_grouping_r0_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "research/private_app_cpu/owned_clean_phrase/owned_phrase_primitives.hpp",
       "100644",
       "MATERIAL"
@@ -11258,13 +11278,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5",
-    "current_shape_sha256": "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded",
+    "before_shape_sha256": "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded",
+    "current_shape_sha256": "52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f",
     "added": [
-      "docs/STORE_WACK_READINESS.md",
-      "tools/ci/flitz_store_wack_metadata.ps1",
-      "tools/ci/flitz_store_wack_preflight.py",
-      "tools/ci/test_flitz_store_wack_preflight.py"
+      "research/fs_page_grouping/CMakeLists.txt",
+      "research/fs_page_grouping/README.md",
+      "research/fs_page_grouping/fixed16_grouping_r0.hpp",
+      "research/fs_page_grouping/fixed16_grouping_r0_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

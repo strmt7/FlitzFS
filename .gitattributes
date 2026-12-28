@@ -182,3 +182,9 @@ tools/ci/flitz_store_wack_preflight.py text eol=lf
 tools/ci/test_flitz_store_wack_preflight.py text eol=lf
 tools/ci/flitz_store_wack_metadata.ps1 text eol=lf
 docs/STORE_WACK_READINESS.md text eol=lf
+
+# Original isolated fixed16 page grouping research source (exact LF).
+research/fs_page_grouping/CMakeLists.txt text eol=lf
+research/fs_page_grouping/README.md text eol=lf
+research/fs_page_grouping/fixed16_grouping_r0.hpp text eol=lf
+research/fs_page_grouping/fixed16_grouping_r0_tests.cpp text eol=lf
