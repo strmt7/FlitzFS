@@ -159,6 +159,7 @@ def selected_bodies(material_gate, static_raw, root):
     clean_native_caller_token_metadata = static["configuration"].get("clean_native_caller_token_metadata_additions", [])
     clean_product_windows_cli = static["configuration"].get("clean_product_windows_cli_additions", [])
     clean_native_cancel_fixture = static["configuration"].get("clean_native_cancel_fixture_additions", [])
+    clean_product_p1_runtime_models = static["configuration"].get("clean_product_p1_runtime_models_additions", [])
     need(standalone in ([], material_gate.STANDALONE_ADDITIONS)
          and aead in ([], material_gate.AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], material_gate.H10_STAGE_A_ADDITIONS)
@@ -222,7 +223,9 @@ def selected_bodies(material_gate, static_raw, root):
          and (not clean_product_windows_cli or bool(clean_native_caller_token_metadata))
          and clean_native_cancel_fixture in ([], material_gate.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS)
          and (not clean_native_cancel_fixture or bool(clean_product_windows_cli))
-         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model) + len(clean_native_snapshot_combined) + len(clean_store_provider_owner) + len(clean_native_caller_token_metadata) + len(clean_product_windows_cli) + len(clean_native_cancel_fixture)
+         and clean_product_p1_runtime_models in ([], material_gate.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS)
+         and (not clean_product_p1_runtime_models or bool(clean_native_cancel_fixture))
+         and len(out) == 470 + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model) + len(clean_native_snapshot_combined) + len(clean_store_provider_owner) + len(clean_native_caller_token_metadata) + len(clean_product_windows_cli) + len(clean_native_cancel_fixture) + len(clean_product_p1_runtime_models)
          and len(out) == len(static["material"]))
     return out
 

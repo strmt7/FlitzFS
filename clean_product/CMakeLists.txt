@@ -67,3 +67,27 @@ if(FLITZ_FS_ENABLE_CLEAN_WIN32_CLI)
   target_compile_options(flitzfs_clean_windows_cli PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
   target_link_options(flitzfs_clean_windows_cli PRIVATE "/MANIFESTUAC:level='asInvoker' uiAccess='false'")
 endif()
+
+# Original deterministic runtime-controller and held-roster development models.
+# Neither target opens a native handle or executes the Windows clean-file CLI.
+option(FLITZ_FS_ENABLE_P1_RUNTIME_MODELS "Build the explicit portable P1 runtime model tests" OFF)
+if(FLITZ_FS_ENABLE_P1_RUNTIME_MODELS)
+  add_executable(flitzfs_p1_owner_model_tests "${clean_source}/p1_fixed18_owner_model_tests.cpp")
+  add_executable(flitzfs_p1_directory_roster_model_tests "${clean_source}/directory_roster_model_tests.cpp")
+  foreach(target IN ITEMS flitzfs_p1_owner_model_tests flitzfs_p1_directory_roster_model_tests)
+    target_compile_features("${target}" PRIVATE cxx_std_20)
+    set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
+    if(MSVC)
+      target_compile_options("${target}" PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+      target_compile_options("${target}" PRIVATE -Wall -Wextra -Wpedantic -Werror
+        -Wconversion -Wsign-conversion -Wshadow)
+    else()
+      message(FATAL_ERROR "Clean product runtime model compiler not admitted")
+    endif()
+  endforeach()
+  add_test(NAME clean_p1_owner_model COMMAND flitzfs_p1_owner_model_tests)
+  add_test(NAME clean_p1_directory_roster_model COMMAND flitzfs_p1_directory_roster_model_tests)
+  set_tests_properties(clean_p1_owner_model clean_p1_directory_roster_model
+    PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
+endif()

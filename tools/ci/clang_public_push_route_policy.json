@@ -417,6 +417,26 @@
       "MATERIAL"
     ],
     [
+      "clean_product/directory_roster_model.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/directory_roster_model_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_fixed18_owner_model.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_fixed18_owner_model_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/windows_file_cli.cpp",
       "100644",
       "MATERIAL"
@@ -11023,13 +11043,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "049b96dfaac9bbe9e9baa823951f4b43a1fcc0eeb2ac6f9bc442435042763fb4",
-    "current_shape_sha256": "2a8f494d53321bec7a6d9a9bcd10ad056dd6aa2400acb117f682d866c6dada8a",
+    "before_shape_sha256": "2a8f494d53321bec7a6d9a9bcd10ad056dd6aa2400acb117f682d866c6dada8a",
+    "current_shape_sha256": "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5",
     "added": [
-      "tools/ci/flitz_fs_heavy_trigger_shadow.py",
-      "tools/ci/flitz_fs_heavy_trigger_shadow_probe.py",
-      "tools/ci/test_flitz_fs_heavy_trigger_shadow.py",
-      "tools/ci/test_flitz_fs_heavy_trigger_shadow_probe.py"
+      "clean_product/directory_roster_model.hpp",
+      "clean_product/directory_roster_model_tests.cpp",
+      "clean_product/p1_fixed18_owner_model.hpp",
+      "clean_product/p1_fixed18_owner_model_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

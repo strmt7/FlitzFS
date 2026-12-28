@@ -115,6 +115,7 @@ class Owners {
         return i;
     }
     void close(std::size_t i) {
+        require(!unknown_, "CLEAN_WIN_OWNER_UNKNOWN");
         require(i < used_ && slots_[i].state == SlotState::live, "CLEAN_WIN_RETIRE_STATE");
         if (!retire_one(slots_[i])) {
             throw Hold{"CLEAN_WIN_CLOSE_UNKNOWN"};
@@ -127,13 +128,18 @@ class Owners {
         unknown_ = true;
     }
     [[nodiscard]] bool retire_all() noexcept {
+        // Any earlier unknown alias, acquisition, descriptor or close is a
+        // process-wide HOLD. Do not explicitly retire another native owner.
+        if (unknown_) {
+            return false;
+        }
         for (std::size_t i = used_; i != 0; --i) {
             auto& s = slots_[i - 1];
-            if (s.state == SlotState::live) {
-                (void)retire_one(s);
+            if (s.state == SlotState::live && !retire_one(s)) {
+                return false;
             }
         }
-        return !unknown_;
+        return true;
     }
 
   private:
