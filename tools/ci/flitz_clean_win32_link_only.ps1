@@ -1,4 +1,4 @@
-# Original protected Windows compile-and-link-only qualification; no candidate execution.
+# Corrected original CLI: fixed two-compile prelink diagnostics only; forced HOLD, no link or candidate execution.
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -81,7 +81,7 @@ function Repeat-Chains($chains){
 $script:held=[Collections.Generic.List[object]]::new()
 $script:owned=[Collections.Generic.List[object]]::new()
 $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-$script:modeProfile=[pscustomobject]@{finalHeld=34;hashes=304;firstCap=182063038L;weightedCap=1575652782L;arrayHashes=7;arrayCap=58720256L;roleDigestSumCap=1634373038L}
+$script:modeProfile=[pscustomobject]@{finalHeld=33;hashes=233;firstCap=109034473L;weightedCap=759151057L;arrayHashes=6;arrayCap=37800761L;roleDigestSumCap=796951818L}
 $script:arrayHashes=0;$script:arrayBytes=0L
 $script:archiveRows=0;$script:archiveHeaderBytes=0L
 $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:eventClose=$true
@@ -89,16 +89,77 @@ $script:closeAttempted=$false;$script:closed=$false;$script:namedMarksRepeated=$
 $script:hashes=0;$script:hashBytes=0L;$script:firstBytes=0L
 $script:ordinal=0;$script:directCount=0;$script:directBytes=0L;$script:unknownDirect=$false
 # Fixed direct custody slots and all capture state before any Start.
-$script:directSlots=[Collections.Generic.List[object]]::new(3)
-for($slotIndex=0;$slotIndex-lt3;$slotIndex++){
+$script:directSlots=[Collections.Generic.List[object]]::new(2)
+for($slotIndex=0;$slotIndex-lt2;$slotIndex++){
     $capture=@(
       [pscustomobject]@{stream=$null;buffer=[byte[]]::new(1048577);limit=1048576;used=0;eof=$false;task=$null}
       [pscustomobject]@{stream=$null;buffer=[byte[]]::new(65537);limit=65536;used=0;eof=$false;task=$null}
     )
     $script:directSlots.Add([pscustomobject]@{ordinal=$slotIndex;used=$false;start=$null;process=$null;watch=[Diagnostics.Stopwatch]::new();startAttempted=$false;stdoutReader=$null;stderrReader=$null;states=$capture;exitKnown=$false;stdoutCloseAttempted=$false;stdoutClosed=$false;stderrCloseAttempted=$false;stderrClosed=$false;processCloseAttempted=$false;processClosed=$false;knownClose=$false})
 }
+$script:auxOwner=[pscustomobject]@{kind='NONE';owner=$null;bytes=$null;acquireAttempted=$false;disposeAttempted=$false;ownerClosed=$false;clearAttempted=$false;arrayCleared=$false}
+$script:auxJsonKnown=0;$script:auxEnumKnown=0
 $script:buildWatch=[Diagnostics.Stopwatch]::StartNew()
 $script:phase='ENTRY'
+# Pure closed phase observation; only fixed internal JSON/enumerator owners use this slot.
+function Get-P1AuxState([string]$kind,[bool]$hasOwner,[bool]$hasBytes,[bool]$acquire,[bool]$disposeAttempted,[bool]$ownerClosed,[bool]$clearAttempted,[bool]$arrayCleared){
+    if($kind-ceq'NONE' -and -not$hasOwner -and -not$hasBytes -and -not$acquire -and
+       -not$disposeAttempted -and -not$ownerClosed -and -not$clearAttempted -and -not$arrayCleared){return 'IDLE'}
+    if($hasOwner -and $acquire -and -not$disposeAttempted -and -not$ownerClosed -and -not$clearAttempted -and -not$arrayCleared -and
+       (($kind-ceq'JSON' -and $hasBytes) -or ($kind-ceq'ENUM' -and -not$hasBytes))){return 'READY'}
+    return 'HOLD'
+}
+function Get-P1AuxSlotState{
+    $s=$script:auxOwner
+    return (Get-P1AuxState $s.kind ($null-ne$s.owner) ($null-ne$s.bytes) $s.acquireAttempted $s.disposeAttempted $s.ownerClosed $s.clearAttempted $s.arrayCleared)
+}
+function Reserve-P1AuxOwner([string]$kind,[object]$bytes){
+    Require ($script:auxClosed -and (Get-P1AuxSlotState)-ceq'IDLE' -and
+             (($kind-ceq'JSON' -and $bytes-is[byte[]] -and $bytes.Length-ge1 -and $bytes.Length-le2097152 -and $script:auxJsonKnown-lt42) -or
+              ($kind-ceq'ENUM' -and $null-eq$bytes -and $script:auxEnumKnown-lt4))) 'AUXILIARY_RETIRE'
+    # Sticky unknown is set before any new managed acquisition attempt. A failed
+    # acquisition retains its preallocated slot and borrowed JSON bytes.
+    $script:auxClosed=$false
+    $s=$script:auxOwner;$s.kind=$kind;$s.bytes=$bytes;$s.acquireAttempted=$true
+}
+function Complete-P1AuxOwner{
+    $s=$script:auxOwner
+    Require (-not$script:auxClosed -and (Get-P1AuxSlotState)-ceq'READY' -and $s.owner-is[IDisposable]) 'AUXILIARY_RETIRE'
+    # Exactly one attempted Dispose; an exception unwinds with the owner and
+    # JSON bytes still in the script slot. No clear, retry, or later close.
+    $s.disposeAttempted=$true
+    $s.owner.Dispose()
+    $s.ownerClosed=$true;$s.owner=$null
+    if($s.kind-ceq'JSON'){
+        $s.clearAttempted=$true
+        [Array]::Clear($s.bytes,0,$s.bytes.Length)
+        $s.arrayCleared=$true;$s.bytes=$null;$script:auxJsonKnown+=1
+    }else{$script:auxEnumKnown+=1}
+    # Reuse only after the prior owner and any borrowed bytes are known retired.
+    $s.kind='NONE';$s.acquireAttempted=$false;$s.disposeAttempted=$false;$s.ownerClosed=$false;$s.clearAttempted=$false;$s.arrayCleared=$false
+    Require ((Get-P1AuxSlotState)-ceq'IDLE') 'AUXILIARY_RETIRE'
+    $script:auxClosed=$true
+}
+function Test-P1AuxStateKat{
+    # Fixed inert states only. No owner acquisition, Dispose, I/O or processes.
+    $cases=@(
+      'NONE|0000000|IDLE','JSON|1110000|READY','ENUM|1010000|READY',
+      'JSON|0110000|HOLD','ENUM|0010000|HOLD','JSON|1111000|HOLD','ENUM|1011000|HOLD',
+      'JSON|0111100|HOLD','JSON|0111110|HOLD','JSON|0011111|HOLD','ENUM|0011100|HOLD',
+      'JSON|1010000|HOLD','ENUM|1110000|HOLD','JSON|1100000|HOLD','NONE|1000000|HOLD',
+      'NONE|0001000|HOLD','OTHER|0000000|HOLD','JSON|1110100|HOLD','JSON|1110001|HOLD'
+    )
+    [int]$idle=0;[int]$ready=0;[int]$hold=0
+    foreach($row in $cases){
+        $q=$row.Split('|');$bits=$q[1]
+        Require ($q.Count-eq3 -and $bits-cmatch'\A[01]{7}\z') 'AUX_OWNER_KAT'
+        $state=Get-P1AuxState $q[0] ($bits[0]-eq[char]49) ($bits[1]-eq[char]49) ($bits[2]-eq[char]49) ($bits[3]-eq[char]49) ($bits[4]-eq[char]49) ($bits[5]-eq[char]49) ($bits[6]-eq[char]49)
+        Require ($state-ceq$q[2]) 'AUX_OWNER_KAT'
+        if($state-ceq'IDLE'){$idle+=1}elseif($state-ceq'READY'){$ready+=1}else{$hold+=1}
+    }
+    Require ($cases.Count-eq19 -and $idle-eq1 -and $ready-eq2 -and $hold-eq16 -and (Get-P1AuxSlotState)-ceq'IDLE' -and $script:auxClosed) 'AUX_OWNER_KAT'
+    Write-Host 'FLITZ_P1_AUX_OWNER_STATE_SYNTHETIC idle=1 ready=2 refused=16 file_io=NO process=NO owner_acquire=NO'
+}
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
@@ -264,25 +325,20 @@ function Test-StockDependencyRepeatKat{
     Write-Host 'FLITZ_P1_DEPS_REPEAT_SYNTHETIC positives=8 refused=5 shape_refused=6 conservation_positive=3 conservation_refused=9 cap=2048 exact_stock_only=YES raw=NO file_io=NO'
 }
 function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
-    # Fixed same-job compile twice then link once; no candidate execution.
-    $roleOrder=@('CL','CL','LINK')
+    # Fixed same-job compile twice; no actual linker or candidate execution.
+    $roleOrder=@('CL','CL')
     Require (-not $script:unknownDirect -and $script:ordinal-eq$script:directCount -and
              $script:directCount-ge0 -and $script:directCount-lt$roleOrder.Count -and
              $script:buildWatch.ElapsedMilliseconds-lt420000) 'DIRECT_SCOPE'
     $expectedRole=$roleOrder[$script:directCount]
     $expectedMs=120000
     $vectorOrdinal=$script:directCount
-    Require ($script:directSlots.Count-eq3) 'DIRECT_SCOPE'
+    Require ($script:directSlots.Count-eq2) 'DIRECT_SCOPE'
     $directSlot=$script:directSlots[$vectorOrdinal]
     Require ($directSlot.ordinal-eq$vectorOrdinal -and -not$directSlot.used -and $null-eq$directSlot.process -and
              $null-eq$directSlot.stdoutReader -and $null-eq$directSlot.stderrReader -and $directSlot.states.Count-eq2) 'DIRECT_SCOPE'
     $expectedArgc=25
-    if($vectorOrdinal-lt2){
-        Require (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal])) 'DIRECT_FIXED_VECTOR_SHAPE'
-    }else{
-        $expectedArgc=23
-        Require ($vectorOrdinal-eq2 -and (Test-FixedLinkVector $arguments $script:linkObjects $script:linkLibraries $script:linkRoots $script:linkImage)) 'DIRECT_LINK_VECTOR_SHAPE'
-    }
+    Require ($vectorOrdinal-in@(0,1) -and (Test-FixedCompileVector $arguments $script:compileIncludes ($script:compileObjects[$vectorOrdinal]) ($script:compileDependencies[$vectorOrdinal]) ($script:compileTuPaths[$vectorOrdinal]))) 'DIRECT_FIXED_VECTOR_SHAPE'
     Require ($arguments.Count-eq$expectedArgc -and $script:vectors[$vectorOrdinal].Count-eq$expectedArgc) 'DIRECT_ARGC' 
     for($i=0;$i-lt$arguments.Count;$i++){Require ($arguments[$i]-ceq$script:vectors[$script:directCount][$i]) 'DIRECT_FIXED_VECTOR'}
     $r=@($script:held | Where-Object {$_.role-ceq$expectedRole})
@@ -299,8 +355,7 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
     foreach($arg in $arguments){$start.ArgumentList.Add($arg)}
     Require ($start.ArgumentList.Count-eq$expectedArgc) 'DIRECT_LIST_SHAPE'
     for($i=0;$i-lt$expectedArgc;$i++){Require ($start.ArgumentList[$i]-ceq$arguments[$i]) 'DIRECT_LIST_SHAPE'}
-    if($vectorOrdinal-lt2){Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')}
-    else{Write-Host 'FLITZ_P1_LINK_ARGV_ADMITTED ordinal=2 managed_list=23 flags=10 output=1 objects=2 libraries=7 roots=3 raw=NO os_argv=UNOBSERVED'}
+    Write-Host ('FLITZ_P1_ARGV_ADMITTED ordinal='+$vectorOrdinal+' managed_list=25 flags=16 includes=5 suffix=4 source_index=24 raw=NO os_argv=UNOBSERVED')
     # Capture buffers, states and retained direct slot already exist.
     $states=$directSlot.states;$out=$states[0].buffer;$err=$states[1].buffer
     Require ($states[0].buffer.Length-eq1048577 -and $states[1].buffer.Length-eq65537 -and
@@ -404,7 +459,7 @@ function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]
         outBytes=$states[0].used;errBytes=$states[1].used
         naturalKnown=$true;dualEof=$true;stdoutReaderClosed=$true;stderrReaderClosed=$true;processClosed=$true;knownClose=$true
     }
-    Require ($script:directBytes -le (67108864L-$result.outBytes-$result.errBytes)) 'DIRECT_AGGREGATE'
+    Require ($script:directBytes -le (2228224L-$result.outBytes-$result.errBytes)) 'DIRECT_AGGREGATE'
     $script:directBytes+=$result.outBytes+$result.errBytes
     return $result
 }
@@ -445,14 +500,120 @@ function Read-Role($r,[long]$cap){
     return ,$v
 }
 function Object-Keys($node,[string[]]$names){
-    Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'DEPS_OBJECT'
+    Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object -and ($names.Count-eq2 -or $names.Count-eq5)) 'DEPS_OBJECT'
+    $wanted=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach($name in $names){Require ($null-ne$name -and $wanted.Add($name)) 'DEPS_KEYS'}
     $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach($p in $node.EnumerateObject()){Require ($seen.Add($p.Name) -and $p.Name-cin$names) 'DEPS_KEYS'}
-    Require ($seen.Count-eq$names.Count) 'DEPS_KEYS'
+    [int]$count=0
+    foreach($p in $node.EnumerateObject()){
+        Require ($count-lt$names.Count -and $wanted.Contains($p.Name) -and $seen.Add($p.Name)) 'DEPS_KEYS'
+        $count+=1
+    }
+    Require ($count-eq$names.Count -and $seen.SetEquals($wanted)) 'DEPS_KEYS'
 }
 function String-Value($node){
     Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'DEPS_STRING'
     return $node.GetString()
+}
+function Test-OrdinalJsonLiteral($node,[string]$expected){
+    Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'DEPS_STRING'
+    $actual=$node.GetString()
+    return [string]::Equals($actual,$expected,[StringComparison]::Ordinal)
+}
+function Test-OrdinalDependencyLiterals{
+    # Fixed invented JSON only. Same production key/literal helpers, no files or process.
+    $rootNames=[string[]]@('Version','Data')
+    $dataNames=[string[]]@('Source','ProvidedModule','Includes','ImportedModules','ImportedHeaderUnits')
+    $keyCases=@(
+        [pscustomobject]@{raw='{"Version":0,"Data":0}';names=$rootNames;allow=$true}
+        [pscustomobject]@{raw='{"Data":0,"\u0056ersion":0}';names=$rootNames;allow=$true}
+        [pscustomobject]@{raw='{"ImportedHeaderUnits":0,"Source":0,"Includes":0,"ProvidedModule":0,"ImportedModules":0}';names=$dataNames;allow=$true}
+        [pscustomobject]@{raw='{"version":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Version\u0000":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Ver\u00adsion":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Ver\u200bsion":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Versi\u00f3n":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Versio\u0301n":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Version":0,"Version":0,"Data":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Version":0,"Data":0,"Extra":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Version":0}';names=$rootNames;allow=$false}
+        [pscustomobject]@{raw='{"Source":0,"ProvidedModule\u034f":0,"Includes":0,"ImportedModules":0,"ImportedHeaderUnits":0}';names=$dataNames;allow=$false}
+        [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"importedHeaderUnits":0}';names=$dataNames;allow=$false}
+        [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"ImportedHeaderUnits":0,"Extra":0}';names=$dataNames;allow=$false}
+        [pscustomobject]@{raw='{"Source":0,"ProvidedModule":0,"Includes":0,"ImportedModules":0,"\u0053ource":0}';names=$dataNames;allow=$false}
+    )
+    $versionCases=@(
+        [pscustomobject]@{raw='"1.2"';allow=$true}
+        [pscustomobject]@{raw='"1\u002e2"';allow=$true}
+        [pscustomobject]@{raw='"1.2\u0000"';allow=$false}
+        [pscustomobject]@{raw='"1.\u00ad2"';allow=$false}
+        [pscustomobject]@{raw='"1.\u200b2"';allow=$false}
+        [pscustomobject]@{raw='"1.2\u034f"';allow=$false}
+        [pscustomobject]@{raw='"1.2 "';allow=$false}
+        [pscustomobject]@{raw='"1.2\u00e9"';allow=$false}
+        [pscustomobject]@{raw='"1.2e\u0301"';allow=$false}
+    )
+    $moduleCases=@(
+        [pscustomobject]@{raw='""';allow=$true}
+        [pscustomobject]@{raw='"\u0000"';allow=$false}
+        [pscustomobject]@{raw='"\u00ad"';allow=$false}
+        [pscustomobject]@{raw='"\u200b"';allow=$false}
+        [pscustomobject]@{raw='"\u034f"';allow=$false}
+        [pscustomobject]@{raw='" "';allow=$false}
+        [pscustomobject]@{raw='"M"';allow=$false}
+        [pscustomobject]@{raw='"m"';allow=$false}
+        [pscustomobject]@{raw='"\u00e9"';allow=$false}
+        [pscustomobject]@{raw='"e\u0301"';allow=$false}
+    )
+    $opts=[System.Text.Json.JsonDocumentOptions]::new();$opts.MaxDepth=4
+    [int]$keyOk=0;[int]$keyRefused=0;[int]$versionOk=0;[int]$versionRefused=0;[int]$moduleOk=0;[int]$moduleRefused=0;[int]$typeRefused=0
+    foreach($c in $keyCases){
+        $bytes=$script:utf8.GetBytes([string]$c.raw);$doc=$null;Reserve-P1AuxOwner 'JSON' $bytes
+        try{
+            $script:auxOwner.owner=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts);$doc=$script:auxOwner.owner
+            Require ($null-ne$doc) 'AUXILIARY_RETIRE'
+            $allow=$true
+            try{Object-Keys ($doc.RootElement) $c.names}catch{
+                if(-not [string]::Equals($_.Exception.Message,'DEPS_KEYS',[StringComparison]::Ordinal)){throw}
+                $allow=$false
+            }
+            Require ($allow-eq$c.allow) 'DEPS_ORDINAL_KAT'
+            if($allow){$keyOk+=1}else{$keyRefused+=1}
+        }finally{if($null-ne$script:auxOwner.owner){Complete-P1AuxOwner;$doc=$null;$bytes=$null}}
+    }
+    foreach($kind in 0,1){
+        $cases=$versionCases;$expected='1.2'
+        if($kind-eq1){$cases=$moduleCases;$expected=''}
+        foreach($c in $cases){
+            $bytes=$script:utf8.GetBytes([string]$c.raw);$doc=$null;Reserve-P1AuxOwner 'JSON' $bytes
+            try{
+                $script:auxOwner.owner=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts);$doc=$script:auxOwner.owner
+            Require ($null-ne$doc) 'AUXILIARY_RETIRE'
+                $allow=Test-OrdinalJsonLiteral ($doc.RootElement) $expected
+                Require ($allow-eq$c.allow) 'DEPS_ORDINAL_KAT'
+                if($kind-eq0){if($allow){$versionOk+=1}else{$versionRefused+=1}}
+                else{if($allow){$moduleOk+=1}else{$moduleRefused+=1}}
+            }finally{if($null-ne$script:auxOwner.owner){Complete-P1AuxOwner;$doc=$null;$bytes=$null}}
+        }
+    }
+    foreach($raw in @('null','0','true','{}','[]')){
+        $bytes=$script:utf8.GetBytes([string]$raw);$doc=$null;Reserve-P1AuxOwner 'JSON' $bytes
+        try{
+            $script:auxOwner.owner=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts);$doc=$script:auxOwner.owner
+            Require ($null-ne$doc) 'AUXILIARY_RETIRE'
+            foreach($expected in @('1.2','')){
+                $refused=$false
+                try{$null=Test-OrdinalJsonLiteral ($doc.RootElement) $expected}catch{
+                    if(-not [string]::Equals($_.Exception.Message,'DEPS_STRING',[StringComparison]::Ordinal)){throw}
+                    $refused=$true
+                }
+                Require $refused 'DEPS_ORDINAL_KAT';$typeRefused+=1
+            }
+        }finally{if($null-ne$script:auxOwner.owner){Complete-P1AuxOwner;$doc=$null;$bytes=$null}}
+    }
+    Require ($keyOk-eq3 -and $keyRefused-eq13 -and $versionOk-eq2 -and $versionRefused-eq7 -and
+             $moduleOk-eq1 -and $moduleRefused-eq9 -and $typeRefused-eq10 -and $script:auxClosed) 'DEPS_ORDINAL_KAT'
+    Write-Host 'FLITZ_P1_DEPS_ORDINAL_SYNTHETIC key_positive=3 key_refused=13 version_positive=2 version_refused=7 module_positive=1 module_refused=9 type_refused=10 raw=NO file_io=NO'
 }
 function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
 function Require-FixedNtfs([string]$path){
@@ -463,15 +624,14 @@ function Require-FixedNtfs([string]$path){
 }
 function Check-OutputRoster([string]$path,[int]$ordinal){
     $parent=Fixed-LexicalPath $path
-    Require ($ordinal-in@(-1,0,1,2)) 'OUTPUT_ORDINAL'
+    Require ($ordinal-in@(-1,0,1)) 'OUTPUT_ORDINAL'
     [string[]]$expected=@()
     if($ordinal-eq0){$expected=@('cli.json','cli.obj')}
     elseif($ordinal-eq1){$expected=@('cli.json','cli.obj','core.json','core.obj')}
-    elseif($ordinal-eq2){$expected=@('cli.json','cli.obj','core.json','core.obj','flitz.exe')}
     $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $enumerator=$null;$script:auxClosed=$false
+    $enumerator=$null;Reserve-P1AuxOwner 'ENUM' $null
     try{
-        $enumerator=[IO.Directory]::EnumerateFileSystemEntries($parent).GetEnumerator()
+        $script:auxOwner.owner=[IO.Directory]::EnumerateFileSystemEntries($parent).GetEnumerator();$enumerator=$script:auxOwner.owner
         Require ($null-ne$enumerator -and $enumerator-is[IDisposable]) 'OUTPUT_ENUM_OWNER'
         $eof=$false
         for($i=0;$i-le$expected.Count;$i++){
@@ -485,7 +645,7 @@ function Check-OutputRoster([string]$path,[int]$ordinal){
         }
         Require ($eof -and $names.Count-eq$expected.Count) 'OUTPUT_ROSTER'
     }finally{
-        if($null-ne$enumerator){$enumerator.Dispose();$script:auxClosed=$true}
+        if($null-ne$script:auxOwner.owner){Complete-P1AuxOwner;$enumerator=$null}
     }
 }
 function Get-DependencyPathClass([string]$path,[string[]]$own,[string[]]$stockRoots){
@@ -599,15 +759,17 @@ function Test-DependencyAliasDiagnosticKat{
     Write-Host 'FLITZ_P1_DEPS_ALIAS_SYNTHETIC positives=7 refused=9 cap=2048 raw=NO file_io=NO acceptance_change=NO'
 }
 function Check-Dependencies($role,[string]$tu,[string[]]$own,[string[]]$stockRoots){
-    $bytes=Read-Role $role 2097152; $opts=[System.Text.Json.JsonDocumentOptions]::new();$opts.MaxDepth=32
-    $doc=$null;$script:auxClosed=$false
+    $bytes=Read-Role $role 2097152
+    $doc=$null;Reserve-P1AuxOwner 'JSON' $bytes
     try {
-        $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts)
+        $opts=[System.Text.Json.JsonDocumentOptions]::new();$opts.MaxDepth=32
+        $script:auxOwner.owner=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$opts);$doc=$script:auxOwner.owner
+        Require ($null-ne$doc) 'AUXILIARY_RETIRE'
         $root=$doc.RootElement;Object-Keys $root @('Version','Data')
-        Require ((String-Value ($root.GetProperty('Version')))-ceq'1.2') 'DEPS_VERSION'
+        Require (Test-OrdinalJsonLiteral ($root.GetProperty('Version')) '1.2') 'DEPS_VERSION'
         $data=$root.GetProperty('Data');Object-Keys $data @('Source','ProvidedModule','Includes','ImportedModules','ImportedHeaderUnits')
         Require (Path-Equal (Fixed-LexicalPath (String-Value ($data.GetProperty('Source')))) $tu) 'DEPS_SOURCE'
-        Require ((String-Value ($data.GetProperty('ProvidedModule')))-ceq'') 'DEPS_MODULE'
+        Require (Test-OrdinalJsonLiteral ($data.GetProperty('ProvidedModule')) '') 'DEPS_MODULE'
         foreach($k in @('ImportedModules','ImportedHeaderUnits')){
             $a=$data.GetProperty($k)
             Require ($a.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $a.GetArrayLength()-eq0) 'DEPS_EXTERNAL_MODULE'
@@ -657,7 +819,7 @@ function Check-Dependencies($role,[string]$tu,[string[]]$own,[string[]]$stockRoo
         Write-Host ('FLITZ_P1_DEPS_OCCURRENCES ordinal='+$script:ordinal+' raw='+$rawCount+' distinct='+$seen.Count+' project='+$project.Count+' unique_stock='+$stock+' stock_repeat='+$stockRepeat+' repeats_by_root='+($repeatByRoot -join ',')+' raw_paths=NO physical_identity=UNASSESSED')
         return [pscustomobject]@{project=$project.Count;stock=$stock;total=$seen.Count;raw=$rawCount;stockRepeat=$stockRepeat;repeatByRoot=$repeatByRoot}
     }finally{
-        if($null-ne$doc){$doc.Dispose();$doc=$null;[Array]::Clear($bytes,0,$bytes.Length);$bytes=$null;$script:auxClosed=$true}
+        if($null-ne$script:auxOwner.owner){Complete-P1AuxOwner;$doc=$null;$bytes=$null}
     }
 }
 function Check-Coff($r){
@@ -2954,6 +3116,8 @@ try{
     Test-CompileVectorKat
     Test-DependencyAliasDiagnosticKat
     Test-StockDependencyRepeatKat
+    Test-P1AuxStateKat
+    Test-OrdinalDependencyLiterals
     $archiveKatResult=@(Test-ArchiveLayoutKat)
     Require ($archiveKatResult.Count-eq1 -and $archiveKatResult[0]-is[string] -and
              $archiveKatResult[0]-ceq'FLITZ_P1_LINK_STOCK_ARCHIVE_SYNTHETIC positives=4 refused=16 layout_only=YES file_io=NO process=NO') 'ARCHIVE_KAT'
@@ -2975,7 +3139,7 @@ try{
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
     # Genuine exact same-image R6 metadata-only receipt; revalidate each
-    # actual fixed path on its retained owner before either compiler or linker.
+    # actual fixed path on its retained owner before either compiler; no linker invocation.
     $mdPins=@(
         [pscustomobject]@{role='MSVCRT';bytes=8163522L;sha='e61d5927b64d5448675b403b3cb43c33ae737237408cc18a8944da3d27b8acdb'}
         [pscustomobject]@{role='MSVCPRT';bytes=6280454L;sha='33036728ad5962dad8e28737d7c813790e760c17058765c9ac83bc9ed6a09793'}
@@ -2995,7 +3159,7 @@ try{
         @('src\clean_file_core.hpp',1398L,'2878eb8730e6ebc666c2ce5c8d722cf26597e0d119773ab64e1d2271c004849d'),
         @('src\clean_generation.hpp',19670L,'5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6'),
         @('src\clean_generation_recovery.hpp',8254L,'07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d'),
-        @('clean_product\windows_file_cli.cpp',42569L,'9d45085671043feb3942736e2043abd5370b6686ad545faa4ed16081579ebb10'),
+        @('clean_product\windows_file_cli.cpp',42843L,'d8fe86baa54758ef9700127e8396d1b9687769ce25a685dbe1d146d28915d434'),
         @('src\framed_prefix_block_research.hpp',10403L,'e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382')
     )
     $sources=@{}
@@ -3091,15 +3255,15 @@ try{
     foreach($p in (@($bin,$sdkbin,'C:\Windows\System32','C:\Windows',$vclib,$umlib,$ucrtlib)+$stockRoots)){$chains.Add((Dir-Chain $p))}
     foreach($chain in $chains){Repeat-Chains $chain}
     Repeat-Roles
-    Require ($script:hashes-eq62 -and $script:firstBytes-eq71285463L -and $script:hashBytes-eq142674976L -and
+    Require ($script:hashes-eq62 -and $script:firstBytes-eq71285737L -and $script:hashBytes-eq142675524L -and
              $script:archiveRows-eq7 -and $script:archiveHeaderBytes-eq417411L -and $ucrtMeasured -and
              $script:directCount-eq0 -and -not$script:unknownDirect) 'LINK_STOCK_ROSTER'
-    Write-Host ('FLITZ_P1_LINK_STOCK_ADMITTED state=PASS source_roles=6 stock_roles=23 held=29 hashes=62 first_bytes=71285463 weighted_bytes=142674976 archive_rows=7 archive_metadata_bytes='+$script:archiveHeaderBytes+' ucrt_measured_vector=1 stock_retire=PENDING physical_identity=UNASSESSED raw=NO')
+    Write-Host ('FLITZ_P1_LINK_STOCK_ADMITTED state=PASS source_roles=6 stock_roles=23 held=29 hashes=62 first_bytes=71285737 weighted_bytes=142675524 archive_rows=7 archive_metadata_bytes='+$script:archiveHeaderBytes+' ucrt_measured_vector=1 stock_retire=PENDING physical_identity=UNASSESSED raw=NO')
     $script:phase='PRIVATE';$temp=Fixed-LexicalPath $env:RUNNER_TEMP
     Require-FixedNtfs $temp
     $null=Dir-Chain $temp
     Require ($env:GITHUB_RUN_ID-cmatch'\A[0-9]{1,20}\z' -and $env:GITHUB_RUN_ATTEMPT-cmatch'\A[0-9]{1,4}\z') 'PRIVATE_EVENT_ID'
-    $root=Join-Path $temp ('flitz-p1-link-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+    $root=Join-Path $temp ('flitz-p1-prelink-diagnostic-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
     Require (-not ([IO.File]::Exists($root) -or [IO.Directory]::Exists($root))) 'PRIVATE_EXISTS'
     $null=New-Item -ItemType Directory -Path $root
     $out=Join-Path $root 'output';$scratch=Join-Path $root 'scratch'
@@ -3157,9 +3321,13 @@ try{
     Require ($objectOwners.Count-eq2 -and $script:directCount-eq2 -and $script:held.Count-eq33) 'LINK_PRE_OBJECTS'
     $script:phase='PRELINK'
     $summaries=[Collections.Generic.List[object]]::new(2)
+    # Reference sizes from the separately observed corrected compile-only job.
+    # Equality flags are diagnostics, never admission or historical digest pins.
+    [long[]]$referenceExtents=@(642214L,309027L)
+    [int[]]$referenceSections=@(1890,1151)
     # Reserve both fresh owned exact byte arrays before the first Read-Role.
-    # This is the same two array hashes and same held-digest calls as the
-    # already fixed successful path, only before the original strict order.
+    # Keep the same two array hashes and same held-digest calls as the prior
+    # actual shadow. Do not call either strict prelink admission or linker.
     $script:prelinkRaw=[object[]]::new(2);[long]$prelinkBytes=0;$raw=$null
     try{
         for($i=0;$i-lt2;$i++){
@@ -3177,14 +3345,19 @@ try{
                      $prelinkBytes-le(33554432L-$script:prelinkRaw[$i].Length)) 'LINK_PRE_OBJECTS'
             $prelinkBytes+=$script:prelinkRaw[$i].Length
         }
-        # Pure diagnostics only. A malformed/incomplete shadow is recorded,
-        # then exact measured-own admission below is still called in role order.
+        # Pure diagnostics only. A malformed/incomplete shadow is recorded;
+        # every result remains HOLD, including a complete two-object census.
         $shadowComplete=$true
         for($i=0;$i-lt2;$i++){
             try{
                 $shadow=Get-P1CoffPrelinkShadow $script:prelinkRaw[$i] $i
                 Require ($shadow.sections-eq$results[$i].sections) 'COFF_SHADOW_SHAPE'
                 Write-P1CoffPrelinkShadow $shadow $i
+                $summaries.Add([pscustomobject]@{objectOrdinal=$i;objectBytes=$objectOwners[$i].mark.bytes;sections=$shadow.sections;
+                    referenceExtentMatch=($objectOwners[$i].mark.bytes-eq$referenceExtents[$i]);referenceSectionMatch=($shadow.sections-eq$referenceSections[$i]);
+                    info=$shadow.infoRows.Count;directiveBytes=$shadow.directives.directiveBytes;tokens=$shadow.directives.tokens;
+                    mismatches=$shadow.directives.mismatchRows.Count;distinctMismatchKeys=$shadow.directives.distinctMismatchKeys;
+                    libraryClasses=$shadow.directives.libClasses;otherOptions=$shadow.directives.otherOptions})
             }catch{
                 $shadowComplete=$false;$shadowReason=$_.Exception.Message
                 if($shadowReason-cnotin@('COFF_SHADOW_SHAPE','COFF_SHADOW_INFO_CAP','COFF_HEADER','COFF_SECTION_COUNT','COFF_SECTION_TABLE',
@@ -3194,32 +3367,8 @@ try{
                 try{Write-Host ('FLITZ_P1_COFF_SHADOW_HOLD object='+$i+' reason='+$shadowReason+' acceptance=NO raw=NO')}catch{}
             }
         }
-        # Exact measured-own admission is separate from the generic prior
-        # directive parser. Both fresh own geometry/INFO roles are required;
-        # failure-only shadow classifications are never used as authority.
-        for($i=0;$i-lt2;$i++){
-            $obj=$objectOwners[$i];$raw=$script:prelinkRaw[$i]
-            Require ($raw.Length-eq$obj.mark.bytes) 'LINK_PRE_OBJECTS'
-            $freshCliJoin=($i-eq0 -and $obj.mark.bytes-eq642158L -and $results[$i].sections-eq1890)
-            $freshCoreJoin=($i-eq1 -and $obj.mark.bytes-eq309023L -and $results[$i].sections-eq1151)
-            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true $freshCoreJoin $true
-            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.role-is[int] -and $coffSummary.role-eq$i -and
-                     $coffSummary.measuredOwnDirective-is[int] -and $coffSummary.measuredOwnDirective-eq1 -and
-                     $coffSummary.measuredCliInfo-is[int] -and $coffSummary.measuredCoreInfo-is[int] -and
-                     $coffSummary.measuredCliInfo-eq(1-$i) -and $coffSummary.measuredCoreInfo-eq$i -and
-                     (($i-eq0 -and $freshCliJoin) -or ($i-eq1 -and $freshCoreJoin))) 'LINK_PRE_OBJECTS'
-            if($coffSummary.measuredCliInfo-eq1){
-                Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO state=PASS object=0 section=1889 sections=1890 flags=00000A00 raw_size=15120 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
-            }
-            if($coffSummary.measuredCoreInfo-eq1){
-                Write-Host 'FLITZ_P1_COFF_MEASURED_CORE_INFO state=PASS object=1 section=1150 sections=1151 flags=00000A00 raw_size=9208 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
-            }
-            $summaries.Add($coffSummary);$raw=$null
-        }
-        $prelink=Join-P1MeasuredOwnDirectiveSummaries $summaries[0] $summaries[1]
-        # Even a strict success cannot proceed if the independent diagnostic
-        # observation itself was incomplete. A strict refusal still precedes this.
-        Require $shadowComplete 'COFF_SHADOW_INCOMPLETE'
+        Require ($shadowComplete -and $summaries.Count-eq2 -and
+                 $summaries[0].objectOrdinal-eq0 -and $summaries[1].objectOrdinal-eq1) 'COFF_SHADOW_INCOMPLETE'
     }finally{
         $raw=$null
         if($script:auxClosed){
@@ -3234,64 +3383,29 @@ try{
             }
         }
     }
-    $script:linkObjects=[string[]]@($objectOwners[0].path,$objectOwners[1].path)
-    $script:linkLibraries=[string[]]@($stocks.KERNEL32_LIB.path,$stocks.ADVAPI32_LIB.path,$stocks.OLDNAMES.path,$stocks.MSVCRT.path,$stocks.MSVCPRT.path,$stocks.VCRUNTIME.path,$stocks.UCRT.path)
-    $script:linkRoots=[string[]]@($vclib,$umlib,$ucrtlib)
-    $script:linkImage=Join-Path $out 'flitz.exe'
-    Require (-not([IO.File]::Exists($script:linkImage) -or [IO.Directory]::Exists($script:linkImage))) 'LINK_IMAGE_EXISTS'
-    $linkVector=New-FixedLinkVector $script:linkObjects $script:linkLibraries $script:linkRoots $script:linkImage
-    $script:vectors+=,$linkVector
-    Require ($script:vectors.Count-eq3) 'DIRECT_ARGC'
-    Write-Host ('FLITZ_P1_LINK_PRELINK_OBJECTS state=PASS objects=2 cli_sections='+$summaries[0].sections+' core_sections='+$summaries[1].sections+' cli_directive_bytes='+$summaries[0].directiveBytes+' core_directive_bytes='+$summaries[1].directiveBytes+' default_role_counts='+($prelink.libraries-join',')+' mismatch_counts='+($prelink.mismatches-join',')+' alternate_count='+$prelink.alternates+' profile=MEASURED_OWN_EXACT raw=NO')
+    Require $script:auxClosed 'AUXILIARY_RETIRE'
+    # Final same-held repeat only. No linker start, no image owner or image output.
+    $script:phase='RETIRE';Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
+    Check-OutputRoster $out 1
     Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
-    Check-OutputRoster $out 1;Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
-    $script:phase='LINK';$script:ordinal=2
-    $linkResult=Invoke-Fixed $stocks.LINK.path $linkVector $root $variables 120000
-    if($linkResult.code-ne0 -or $linkResult.errBytes-ne0){
-        $diag=[regex]::Matches(($linkResult.stdout+[char]10+$linkResult.stderr),'(?im)\b(?:fatal error|error|warning)\s+(LNK[0-9]{4})(?::|\s)')
-        $typed=@($diag | Select-Object -First 8 | ForEach-Object {$_.Groups[1].Value})
-        Write-Host ('FLITZ_P1_LINK_DIAGNOSTIC matches='+$diag.Count+' codes='+($typed-join','))
-    }
-    Require ($linkResult.code-eq0 -and $linkResult.knownClose -and $linkResult.errBytes-eq0) 'LINK_RESULT'
-    Write-Host ('FLITZ_P1_LINK_DIRECT state=PASS ordinal=2 natural=1 rc=0 known_close=1 dual_eof=1 stdout_bytes='+$linkResult.outBytes+' stderr_bytes='+$linkResult.errBytes+' raw=NO candidate_run=NO')
-    $script:phase='LINK_OUTPUT'
-    $image=Open-Role 'IMAGE' $script:linkImage 16777216L
-    Check-OutputRoster $out 2
-    $imageRaw=Read-Role $image 16777216L
-    try{$peResult=Get-P1LinkedImageSummary $imageRaw}
-    finally{if($script:auxClosed){[Array]::Clear($imageRaw,0,$imageRaw.Length);$imageRaw=$null}}
-    Write-Host ('FLITZ_P1_LINK_PE_METADATA state=PASS image_bytes='+$image.mark.bytes+' image_sha256='+$image.sha+' sections='+$peResult.sections+' import_rows='+$peResult.imports.rows+' import_class_counts='+($peResult.imports.classCounts-join',')+' manifest_bytes='+$peResult.manifest.manifestBytes+' as_invoker=1 ui_access=0 loader=UNASSESSED raw=NO native=NO')
-    $script:phase='LINK_TRACE'
-    try{$trace=Get-P1LinkTrace $linkResult.stdout $script:linkObjects $script:linkLibraries}
-    catch{
-        $message=$_.Exception.Message
-        $typed=[regex]::Match($message,'\ALINK_TRACE_REFUSED:(LINK_TRACE_[A-Z_]{1,24}):(ENTRY|OTHER|START|FINISH|SEARCH|FOUND|REFERENCE|LOAD):([0-9]{1,4})\z')
-        if($typed.Success){Write-Host ('FLITZ_P1_LINK_TRACE_HOLD reason='+$typed.Groups[1].Value+' class='+$typed.Groups[2].Value+' line='+$typed.Groups[3].Value+' raw=NO')}
-        else{Write-Host 'FLITZ_P1_LINK_TRACE_HOLD reason=UNASSESSED class=ENTRY line=0 raw=NO'}
-        throw 'LINK_TRACE_GATE'
-    }
-    $linkResult.stdout=$null;$linkResult.stderr=$null
-    Repeat-Roles;foreach($chain in $chains){Repeat-Chains $chain}
-    Check-OutputRoster $out 2
-    $script:phase='RETIRE';Repeat-Roles
-    Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
-    Require ($script:held.Count-eq34 -and $script:owned.Count-eq34 -and $script:hashes-eq304 -and $script:arrayHashes-eq7 -and
+    Require ($script:held.Count-eq33 -and $script:owned.Count-eq33 -and $script:hashes-eq233 -and $script:arrayHashes-eq6 -and
              $script:firstBytes-le$script:modeProfile.firstCap -and $script:hashBytes-le$script:modeProfile.weightedCap -and
              $script:arrayBytes-le$script:modeProfile.arrayCap -and ($script:hashBytes+$script:arrayBytes)-le$script:modeProfile.roleDigestSumCap -and
              $script:buildWatch.ElapsedMilliseconds-lt420000) 'EXACT_HELD_SCHEDULE'
     Require (Close-FixedCfapiHeld) 'HELD_RETIRE'
-    Require ($results.Count-eq2 -and $script:directCount-eq3 -and $script:directSlots.Count-eq3 -and
-             $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and $script:directSlots[2].knownClose -and
+    Require ($results.Count-eq2 -and $summaries.Count-eq2 -and $script:directCount-eq2 -and $script:directSlots.Count-eq2 -and
+             $script:auxJsonKnown-eq42 -and $script:auxEnumKnown-eq4 -and $script:auxClosed -and (Get-P1AuxSlotState)-ceq'IDLE' -and
+             $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and
              $script:closed -and $script:namedMarksRepeated -and $script:archiveRows-eq7 -and
              $archiveLayouts.Count-eq7 -and $script:archiveHeaderBytes-eq417411L -and $ucrtMeasured) 'COMPLETE'
     $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha})
-    $receipt=[ordered]@{state='PASS';profile='P1_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;sdkDeclaration=$sdkObserved;heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;pe=$peResult;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
-    Write-Host ('FLITZ_P1_LINK_ONLY_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
-    return [int]0
+    $receipt=[ordered]@{state='OBSERVED_HOLD';profile='P1_CORRECTED_LINK_PRELINK_DIAGNOSTIC';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=4;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=33;heldDigestCalls=233;arrayHashes=6;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;acceptance=$false;link=$false;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
+    Write-Host ('FLITZ_P1_CORRECTED_LINK_PRELINK_DIAGNOSTIC_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
+    return [int]78
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message
-    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
+    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','AUX_OWNER_KAT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_ORDINAL_KAT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
     Write-Host ('FLITZ_P1_LINK_ONLY_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
     if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){return [int]78}
     return [int]79

@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '3e52ba91e3191357bdb50ee2787336f7bc96f3ba' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_LINK_PARENT: "3e52ba91e3191357bdb50ee2787336f7bc96f3ba"
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -395,7 +395,7 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=238615
+              $outerSize=245084
               Require ($outerMark.bytes-eq$outerSize -and $outerSize-le262144) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
@@ -405,7 +405,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize 'c9af5094d1c18f1e56e02011e3272a9cb41b12a390c5b4ac4af80afc8f9a6469' '0b699375cb676b9baf1e082b38a32f1941c796a5' '411481c57322bb1004cc2aeea5e5116bb2ab1893dabcf5f08e2ac326cf0f5938'
+              OuterActorPin $outerFirst $outerSize '1c585e2d2c8094a7f8415ca5e94c27fd1de1ba0487e65a67a53af9548b51bfb7' 'cca2ac2582be5cc0053546ea5354ca2f381a9d70' '21a321b3bf0106318f5ea67bd877dd75f3d0e1333514676ad9871e94a8f651b5'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null
@@ -418,7 +418,7 @@ jobs:
               $outerBlock=$outerAst.GetScriptBlock()
               $outerActorRetireKnown=$false
               $outerResults=@(& $outerBlock)
-              Require ($outerResults.Count-eq1 -and $outerResults[0]-is[int] -and $outerResults[0]-in@(0,78,79)) 'ACTOR_RETURN_SHAPE'
+              Require ($outerResults.Count-eq1 -and $outerResults[0]-is[int] -and $outerResults[0]-in@(78,79)) 'ACTOR_RETURN_SHAPE'
               $outerCode=[int]$outerResults[0]
               Require ($outerCode-ne79) 'ACTOR_RETIRE_UNKNOWN'
               $outerActorRetireKnown=$true
@@ -445,10 +445,6 @@ jobs:
                       if($null-ne$outerFirst){[Array]::Clear($outerFirst,0,$outerFirst.Length);$outerFirst=$null}
                   }catch{$outerCode=78;$outerReason='ACTOR_FINAL_NAMED'}
               }
-          }
-          if($outerCode-eq0 -and $outerActorRetireKnown -and $outerClosed -and $outerReason-ceq'NONE'){
-              Write-Host 'FLITZ_P1_LINK_WRAPPER_COMPLETE state=PASS actor_code=0 source_reads=3 known_source_close=1 final_named=1 raw=NO candidate_run=NO'
-              exit 0
           }
           Write-Host ('FLITZ_P1_LINK_WRAPPER_HOLD reason='+$outerReason+' actor_code='+$outerCode+' actor_retire_known='+[int]$outerActorRetireKnown+' source_close_known='+[int]$outerClosed+' raw=NO')
           if(-not$outerActorRetireKnown){exit 79}
