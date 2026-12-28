@@ -1482,6 +1482,26 @@ function Test-P1MeasuredCliChks64([byte[]]$coff,[int]$objectOrdinal,[int]$ordina
             [BitConverter]::ToUInt32($coff,$rowOffset+24)-eq0 -and [BitConverter]::ToUInt32($coff,$rowOffset+28)-eq0 -and
             [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0)
 }
+# Independent exact measured own core role1 only. The historical object
+# digest is provenance; fresh same-held digest/extent/role join is mandatory.
+function Test-P1MeasuredCoreChks64([byte[]]$coff,[int]$objectOrdinal,[int]$ordinal,[int]$sectionCount,[long]$symPointer,[bool]$freshCoreJoin){
+    if(-not$freshCoreJoin -or $objectOrdinal-ne1 -or $null-eq$coff -or $coff.Length-ne309023 -or
+       $sectionCount-ne1151 -or $ordinal-ne1150 -or $ordinal-ne($sectionCount-1)){return $false}
+    [long]$extent=$coff.Length;[long]$tableEnd=20L+40L*$sectionCount
+    [int]$rowOffset=20+40*$ordinal
+    if($rowOffset-lt20 -or ($rowOffset+40L)-ne$tableEnd -or $tableEnd-gt$extent){return $false}
+    if([Text.Encoding]::ASCII.GetString($coff,$rowOffset,8)-cne('.chks64'+[char]0)){return $false}
+    [long]$rawSize=[BitConverter]::ToUInt32($coff,$rowOffset+16)
+    [long]$rawPointer=[BitConverter]::ToUInt32($coff,$rowOffset+20)
+    [uint32]$flags=[BitConverter]::ToUInt32($coff,$rowOffset+36)
+    return ($flags-eq2560 -and $rawSize-eq9208L -and $rawSize-eq(8L*$sectionCount) -and
+            $rawPointer-ne0 -and $rawPointer-ge$tableEnd -and $rawPointer-le$extent -and
+            $rawSize-le($extent-$rawPointer) -and
+            ($symPointer-eq0 -or ($symPointer-ge$tableEnd -and $symPointer-le($extent-4L) -and
+                                  $rawPointer-le$symPointer -and $rawSize-le($symPointer-$rawPointer))) -and
+            [BitConverter]::ToUInt32($coff,$rowOffset+24)-eq0 -and [BitConverter]::ToUInt32($coff,$rowOffset+28)-eq0 -and
+            [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0)
+}
 # Complete bounded prelink diagnostic shadow only. Its class labels recognize
 # fixed public Microsoft STL/CRT mismatch names, never authorize any token.
 # The strict parser below remains the sole admission for both objects.
@@ -1499,8 +1519,8 @@ function Get-P1ShadowLengthClass([int]$n){
 }
 function Get-P1ShadowKeyClass([string]$key){
     Require ($null-ne$key -and $key.Length-le256) 'COFF_SHADOW_SHAPE'
-    [string[]]$knownKeys=@('_MSC_VER','_ITERATOR_DEBUG_LEVEL','RuntimeLibrary','annotate_string','annotate_vector','annotate_optional','_PPLTASKS_WITH_WINRT','_COROUTINE_ABI')
-    [string[]]$keyClasses=@('MSC_VER','ITERATOR_DEBUG','RUNTIME_LIBRARY','ANNOTATE_STRING','ANNOTATE_VECTOR','ANNOTATE_OPTIONAL','PPL_WINRT','COROUTINE_ABI')
+    [string[]]$knownKeys=@('_MSC_VER','_ITERATOR_DEBUG_LEVEL','RuntimeLibrary','annotate_string','annotate_vector','annotate_optional','_PPLTASKS_WITH_WINRT','_COROUTINE_ABI','_CRT_STDIO_ISO_WIDE_SPECIFIERS')
+    [string[]]$keyClasses=@('MSC_VER','ITERATOR_DEBUG','RUNTIME_LIBRARY','ANNOTATE_STRING','ANNOTATE_VECTOR','ANNOTATE_OPTIONAL','PPL_WINRT','COROUTINE_ABI','CRT_STDIO_ISO_WIDE')
     for($k=0;$k-lt$knownKeys.Length;$k++){if($key-ceq$knownKeys[$k]){return $keyClasses[$k]}}
     foreach($known in $knownKeys){if($key.Equals($known,[StringComparison]::OrdinalIgnoreCase)){return 'CASE_ALIAS'}}
     if($key.Length-eq0){return 'EMPTY'}
@@ -1522,6 +1542,21 @@ function Get-P1ShadowValueClass([string]$datum){
     if($datum-cmatch'\A[A-Za-z_][A-Za-z0-9_]*\z'){return 'IDENTIFIER'}
     return 'OTHER'
 }
+# Primary public Microsoft UCRT wchar.h candidate, diagnostic only.
+# No option/argument is admitted by this closed equality label.
+function Get-P1ShadowOtherOptionClass([string]$option,[string]$datum){
+    Require ($null-ne$option -and $null-ne$datum -and $option.Length-ge1 -and $option.Length-le256 -and
+             $datum.Length-ge1 -and $datum.Length-le256) 'COFF_SHADOW_SHAPE'
+    if($option-ceq'ALTERNATENAME'){
+        if($datum-ceq'_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue'){return 'ALTERNATENAME_AVX2_WMEM_X64'}
+        if($datum-ceq'__Avx2WmemEnabled=__Avx2WmemEnabledWeakValue'){return 'ALTERNATENAME_AVX2_WMEM_X86'}
+        if($datum.Equals('_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue',[StringComparison]::OrdinalIgnoreCase)){return 'ALTERNATENAME_AVX2_WMEM_CASE'}
+        if($datum-cmatch'\A[A-Za-z_][A-Za-z0-9_]*=[A-Za-z_][A-Za-z0-9_]*\z'){return 'ALTERNATENAME_OTHER_PAIR'}
+        return 'ALTERNATENAME_OTHER'
+    }
+    if($option-cin@('INCLUDE','MERGE','SECTION','EXPORT','MANIFESTDEPENDENCY','NODEFAULTLIB','DEF','GUARD')){return ('OTHER_'+$option)}
+    return 'OTHER_UNKNOWN'
+}
 function Get-P1DirectiveMismatchShadow([byte[]]$coff,[int]$lo,[int]$hi,[int]$objectOrdinal){
     Require ($null-ne$coff -and $objectOrdinal-in@(0,1) -and $lo-ge0 -and $hi-gt$lo -and
              $hi-le$coff.Length -and ($hi-$lo)-le65536) 'COFF_SHADOW_SHAPE'
@@ -1536,6 +1571,7 @@ function Get-P1DirectiveMismatchShadow([byte[]]$coff,[int]$lo,[int]$hi,[int]$obj
     [string[]]$staticNames=@('libcmt','libcpmt','libvcruntime','libucrt','libcmtd','libcpmtd','libvcruntimed','libucrtd')
     [int[]]$libClasses=[int[]]::new(10)
     $mismatchRows=[Collections.Generic.List[object]]::new(256)
+    $otherRows=[Collections.Generic.List[object]]::new(256)
     $firstByKey=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
     [int]$tokens=0;[int]$other=0;$cursor=$start
     while($cursor-lt$hi){
@@ -1572,13 +1608,25 @@ function Get-P1DirectiveMismatchShadow([byte[]]$coff,[int]$lo,[int]$hi,[int]$obj
             $mismatchRows.Add([pscustomobject]@{ordinal=$ordinal;keyClass=(Get-P1ShadowKeyClass $key);valueClass=(Get-P1ShadowValueClass $datum);
                 keyLengthClass=(Get-P1ShadowLengthClass $key.Length);valueLengthClass=(Get-P1ShadowLengthClass $datum.Length);
                 repeat=[int]$repeat;sameFirstValue=[int]$same})
-        }else{$other+=1}
+        }else{
+            Require ($otherRows.Count-lt256) 'COFF_SHADOW_SHAPE'
+            $literalOption=$parsed.Groups[1].Value
+            $optionCase='MIXED'
+            if($literalOption-ceq$literalOption.ToUpperInvariant()){$optionCase='UPPER'}
+            elseif($literalOption-ceq$literalOption.ToLowerInvariant()){$optionCase='LOWER'}
+            $prefix='DASH';if($word[0]-ceq[char]47){$prefix='SLASH'}
+            $otherRows.Add([pscustomobject]@{ordinal=$ordinal;optionClass=(Get-P1ShadowOtherOptionClass $option $value);
+                optionLengthClass=(Get-P1ShadowLengthClass $literalOption.Length);valueLengthClass=(Get-P1ShadowLengthClass $value.Length);
+                prefix=$prefix;optionCase=$optionCase;quoted=[int]($parsed.Groups[2].Success)})
+            $other+=1
+        }
     }
+    Require ($other-eq$otherRows.Count) 'COFF_SHADOW_SHAPE'
     $sum=$other+$mismatchRows.Count
     foreach($count in $libClasses){$sum+=$count}
     Require ($tokens-ge1 -and $tokens-eq$sum) 'COFF_SHADOW_SHAPE'
     return [pscustomobject]@{objectOrdinal=$objectOrdinal;tokens=$tokens;directiveBytes=$hi-$lo;libClasses=$libClasses;
-        mismatchRows=$mismatchRows.ToArray();otherOptions=$other;distinctMismatchKeys=$firstByKey.Count}
+        mismatchRows=$mismatchRows.ToArray();otherRows=$otherRows.ToArray();otherOptions=$other;distinctMismatchKeys=$firstByKey.Count}
 }
 function Get-P1CoffPrelinkShadow([byte[]]$coff,[int]$objectOrdinal){
     Require ($objectOrdinal-in@(0,1) -and $null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_SHADOW_SHAPE'
@@ -1633,6 +1681,7 @@ function Write-P1CoffPrelinkShadow($shadow,[int]$objectOrdinal){
     Require ($null-ne$shadow -and $shadow.objectOrdinal-eq$objectOrdinal -and $objectOrdinal-in@(0,1) -and
              $shadow.sections-ge1 -and $shadow.sections-le4096 -and $shadow.infoRows.Count-le16 -and
              $shadow.directives.objectOrdinal-eq$objectOrdinal -and $shadow.directives.mismatchRows.Count-le256 -and
+             $shadow.directives.otherRows.Count-le256 -and $shadow.directives.otherRows.Count-eq$shadow.directives.otherOptions -and
              $shadow.directives.tokens-ge1 -and $shadow.directives.tokens-le256) 'COFF_SHADOW_SHAPE'
     foreach($row in $shadow.infoRows){
         $f=$row.fact
@@ -1643,11 +1692,15 @@ function Write-P1CoffPrelinkShadow($shadow,[int]$objectOrdinal){
         Write-Host ("FLITZ_P1_COFF_SHADOW_MISMATCH object={0} token={1} key_class={2} value_class={3} key_length={4} value_length={5} repeat={6} same_first_value={7} acceptance=NO raw=NO" -f
             $objectOrdinal,$row.ordinal,$row.keyClass,$row.valueClass,$row.keyLengthClass,$row.valueLengthClass,$row.repeat,$row.sameFirstValue)
     }
+    foreach($row in $shadow.directives.otherRows){
+        Write-Host ("FLITZ_P1_COFF_SHADOW_OTHER object={0} token={1} option_class={2} option_length={3} value_length={4} prefix={5} option_case={6} quoted={7} acceptance=NO raw=NO" -f
+            $objectOrdinal,$row.ordinal,$row.optionClass,$row.optionLengthClass,$row.valueLengthClass,$row.prefix,$row.optionCase,$row.quoted)
+    }
     Write-Host ("FLITZ_P1_COFF_SHADOW_COMPLETE object={0} sections={1} info={2} directive_bytes={3} tokens={4} mismatch={5} distinct_mismatch_keys={6} lib_classes={7} other_options={8} acceptance=NO raw=NO" -f
         $objectOrdinal,$shadow.sections,$shadow.infoRows.Count,$shadow.directives.directiveBytes,$shadow.directives.tokens,$shadow.directives.mismatchRows.Count,
         $shadow.directives.distinctMismatchKeys,($shadow.directives.libClasses-join','),$shadow.directives.otherOptions)
 }
-function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false){
+function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false,[bool]$freshCoreJoin=$false){
     Require ($objectOrdinal-in@(-1,0,1)) 'COFF_INFO_DIAG_SHAPE'
     Require ($null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_EXTENT'
     Require ([BitConverter]::IsLittleEndian -and [BitConverter]::ToUInt16($coff,0)-eq34404 -and [BitConverter]::ToUInt16($coff,16)-eq0) 'COFF_HEADER'
@@ -1661,7 +1714,7 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$
         Require ($tableEnd-le$symPointer -and $symPointer-le($extent-4L) -and ($symCount*18L)-le($extent-$symPointer-4L)) 'COFF_SYMBOL_EXTENT'
     }else{Require ($symCount-eq0) 'COFF_SYMBOL_EXTENT'}
     $ranges=[Collections.Generic.List[object]]::new($sectionCount)
-    $chosen=$null;$measuredInfo=$null
+    $chosen=$null;$measuredInfo=$null;[int]$measuredRole=-1
     for($ordinal=0;$ordinal-lt$sectionCount;$ordinal++){
         $rowOffset=20+40*$ordinal
         $sectionName=[Text.Encoding]::ASCII.GetString($coff,$rowOffset,8)
@@ -1681,7 +1734,10 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$
         }else{
             if(($flags-band512)-ne0 -and (Test-P1MeasuredCliChks64 $coff $objectOrdinal $ordinal $sectionCount $symPointer $freshCliJoin)){
                 Require ($null-eq$measuredInfo) 'COFF_MEASURED_CLI_OVERLAP'
-                $measuredInfo=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal}
+                $measuredInfo=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal};$measuredRole=0
+            }elseif(($flags-band512)-ne0 -and (Test-P1MeasuredCoreChks64 $coff $objectOrdinal $ordinal $sectionCount $symPointer $freshCoreJoin)){
+                Require ($null-eq$measuredInfo) 'COFF_MEASURED_CORE_OVERLAP'
+                $measuredInfo=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal};$measuredRole=1
             }else{
                 if($actualDiagnostic -and $objectOrdinal-ge0 -and ($flags-band512)-ne0){
                     $fact=Get-P1CoffOtherInfoFact $coff $objectOrdinal $ordinal $sectionCount $symPointer $symCount
@@ -1698,7 +1754,8 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$
     foreach($span in $ranges){Require ($span.ordinal-eq$chosen.ordinal -or $chosen.hi-le$span.lo -or $span.hi-le$chosen.lo) 'COFF_DIRECTIVE_OVERLAP'}
     if($null-ne$measuredInfo){
         foreach($span in $ranges){
-            Require ($span.ordinal-eq$measuredInfo.ordinal -or $measuredInfo.hi-le$span.lo -or $span.hi-le$measuredInfo.lo) 'COFF_MEASURED_CLI_OVERLAP'
+            if($measuredRole-eq0){Require ($span.ordinal-eq$measuredInfo.ordinal -or $measuredInfo.hi-le$span.lo -or $span.hi-le$measuredInfo.lo) 'COFF_MEASURED_CLI_OVERLAP'}
+            else{Require ($span.ordinal-eq$measuredInfo.ordinal -or $measuredInfo.hi-le$span.lo -or $span.hi-le$measuredInfo.lo) 'COFF_MEASURED_CORE_OVERLAP'}
         }
     }
     $directive=[byte[]]::new([int]($chosen.hi-$chosen.lo))
@@ -1706,7 +1763,7 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$
     $summary=Get-P1DirectiveSummary $directive $sectionCount
     return [pscustomobject]@{sections=$summary.sections;directiveBytes=$summary.directiveBytes;tokens=$summary.tokens;
         libraries=$summary.libraries;mismatches=$summary.mismatches;mscVersion=$summary.mscVersion;
-        measuredCliInfo=[int]($null-ne$measuredInfo)}
+        measuredCliInfo=[int]($null-ne$measuredInfo -and $measuredRole-eq0);measuredCoreInfo=[int]($null-ne$measuredInfo -and $measuredRole-eq1)}
 }
 function Join-P1CoffDirectiveSummaries($cliSummary,$coreSummary){
     # Both owners are internally constructed by the exact parser immediately
@@ -1856,11 +1913,129 @@ function Test-P1MeasuredCliInfoKat{
     Require ($refused-eq20) 'COFF_MEASURED_CLI_KAT'
     Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO_SYNTHETIC positives=1 refused=20 actual_object=NO raw=NO file_io=NO process=NO'
 }
+# Invented core role1 geometry only; no actual object body or hash.
+function New-P1MeasuredCoreInfoFixture{
+    [byte[]]$wire=[byte[]]::new(309023)
+    $enc=[Text.Encoding]::ASCII
+    $directive=$enc.GetBytes('/DEFAULTLIB:msvcrt')
+    [Array]::Copy([BitConverter]::GetBytes([uint16]34404),0,$wire,0,2)
+    [Array]::Copy([BitConverter]::GetBytes([uint16]1151),0,$wire,2,2)
+    [Array]::Copy($enc.GetBytes('.drectve'),0,$wire,20,8)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]$directive.Length),0,$wire,36,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]46060),0,$wire,40,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]512),0,$wire,56,4)
+    [Array]::Copy($directive,0,$wire,46060,$directive.Length)
+    [int]$last=20+40*1150
+    [Array]::Copy($enc.GetBytes('.chks64'),0,$wire,$last,7)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]9208),0,$wire,$last+16,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]46188),0,$wire,$last+20,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]2560),0,$wire,$last+36,4)
+    return ,$wire
+}
+function Test-P1MeasuredCoreInfoRejected([byte[]]$wire,[int]$role,[bool]$join,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1CoffDirectiveSummary $wire $role $false $false $join}
+    catch{Require ($_.Exception.Message-ceq$reason) 'COFF_MEASURED_CORE_KAT';$refused=$true}
+    Require $refused 'COFF_MEASURED_CORE_KAT'
+}
+function Test-P1MeasuredCoreInfoKat{
+    $wire=New-P1MeasuredCoreInfoFixture
+    $summary=Get-P1CoffDirectiveSummary $wire 1 $false $false $true
+    Require ($summary.sections-eq1151 -and $summary.measuredCoreInfo-is[int] -and $summary.measuredCoreInfo-eq1 -and
+             $summary.measuredCliInfo-eq0 -and $summary.tokens-eq1 -and ($summary.libraries-join',')-ceq'0,0,0,1,0,0,0') 'COFF_MEASURED_CORE_KAT'
+    $refused=0
+    Test-P1MeasuredCoreInfoRejected $wire 1 $false 'COFF_OTHER_INFO';$refused+=1
+    Test-P1MeasuredCoreInfoRejected $wire 0 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$short=[byte[]]::new(309022);[Array]::Copy($wire,0,$short,0,$short.Length)
+    Test-P1MeasuredCoreInfoRejected $short 1 $true 'COFF_OTHER_INFO';$refused+=1
+    [int]$last=20+40*1150
+    $numeric=@(
+        [pscustomobject]@{offset=$last+36;width=4;value=512;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+36;width=4;value=2592;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+36;width=4;value=2561;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+16;width=4;value=9207;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+16;width=4;value=9216;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+20;width=4;value=0;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+20;width=4;value=46059;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+20;width=4;value=309022;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+24;width=4;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+28;width=4;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+32;width=2;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+34;width=2;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=8;width=4;value=46288;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=96;width=4;value=512;reason='COFF_OTHER_INFO'}
+    )
+    foreach($row in $numeric){
+        if($row.width-eq2){$patch=[BitConverter]::GetBytes([uint16]$row.value)}
+        else{$patch=[BitConverter]::GetBytes([uint32]$row.value)}
+        Test-P1MeasuredCoreInfoRejected (Copy-P1CoffFixturePatch $wire $row.offset $patch) 1 $true $row.reason
+        $refused+=1
+    }
+    $name=[Text.Encoding]::ASCII.GetBytes('.chks64x')
+    Test-P1MeasuredCoreInfoRejected (Copy-P1CoffFixturePatch $wire $last $name) 1 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$moved=$wire.Clone()
+    [Array]::Copy($moved,$last,$moved,$last-40,40);[Array]::Clear($moved,$last,40)
+    Test-P1MeasuredCoreInfoRejected $moved 1 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$overlap=$wire.Clone()
+    [Array]::Copy([BitConverter]::GetBytes([uint32]16),0,$overlap,76,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]46188),0,$overlap,80,4)
+    Test-P1MeasuredCoreInfoRejected $overlap 1 $true 'COFF_MEASURED_CORE_OVERLAP';$refused+=1
+    Require ($refused-eq20) 'COFF_MEASURED_CORE_KAT'
+    Write-Host 'FLITZ_P1_COFF_MEASURED_CORE_INFO_SYNTHETIC positives=1 refused=20 actual_object=NO raw=NO file_io=NO process=NO'
+}
 function Test-P1CoffShadowRejected([byte[]]$wire,[int]$role,[string]$reason){
     $refused=$false
     try{$null=Get-P1CoffPrelinkShadow $wire $role}
     catch{Require ($_.Exception.Message-ceq$reason) 'COFF_SHADOW_KAT';$refused=$true}
     Require $refused 'COFF_SHADOW_KAT'
+}
+function Test-P1CoffShadowCandidatesKat{
+    $keyRows=@(
+        [pscustomobject]@{v='_CRT_STDIO_ISO_WIDE_SPECIFIERS';c='CRT_STDIO_ISO_WIDE'}
+        [pscustomobject]@{v='_crt_stdio_iso_wide_specifiers';c='CASE_ALIAS'}
+        [pscustomobject]@{v='_CRT_STDIO_LEGACY_WIDE_SPECIFIERS';c='CRT_PREFIX'}
+        [pscustomobject]@{v='_CRT_STDIO_ISO_WIDE_SPECIFIERS_X';c='CRT_PREFIX'}
+    )
+    foreach($row in $keyRows){Require ((Get-P1ShadowKeyClass $row.v)-ceq$row.c) 'COFF_SHADOW_CANDIDATE_KAT'}
+    $optionRows=@(
+        [pscustomobject]@{o='ALTERNATENAME';v='_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue';c='ALTERNATENAME_AVX2_WMEM_X64'}
+        [pscustomobject]@{o='ALTERNATENAME';v='__Avx2WmemEnabled=__Avx2WmemEnabledWeakValue';c='ALTERNATENAME_AVX2_WMEM_X86'}
+        [pscustomobject]@{o='ALTERNATENAME';v='_avx2WmemEnabled=_Avx2WmemEnabledWeakValue';c='ALTERNATENAME_AVX2_WMEM_CASE'}
+        [pscustomobject]@{o='ALTERNATENAME';v='x=y';c='ALTERNATENAME_OTHER_PAIR'}
+        [pscustomobject]@{o='ALTERNATENAME';v='x=y=z';c='ALTERNATENAME_OTHER'}
+        [pscustomobject]@{o='INCLUDE';v='invented';c='OTHER_INCLUDE'}
+        [pscustomobject]@{o='MERGE';v='a=b';c='OTHER_MERGE'}
+        [pscustomobject]@{o='SECTION';v='a';c='OTHER_SECTION'}
+        [pscustomobject]@{o='EXPORT';v='a';c='OTHER_EXPORT'}
+        [pscustomobject]@{o='MANIFESTDEPENDENCY';v='a';c='OTHER_MANIFESTDEPENDENCY'}
+        [pscustomobject]@{o='NODEFAULTLIB';v='a';c='OTHER_NODEFAULTLIB'}
+        [pscustomobject]@{o='DEF';v='a';c='OTHER_DEF'}
+        [pscustomobject]@{o='GUARD';v='a';c='OTHER_GUARD'}
+        [pscustomobject]@{o='UNKNOWN';v='a=b';c='OTHER_UNKNOWN'}
+    )
+    foreach($row in $optionRows){Require ((Get-P1ShadowOtherOptionClass $row.o $row.v)-ceq$row.c) 'COFF_SHADOW_CANDIDATE_KAT'}
+    $enc=[Text.Encoding]::ASCII
+    $d=$enc.GetBytes('/DEFAULTLIB:msvcrt /FAILIFMISMATCH:"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0" /alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue')
+    $wire=New-P1CoffFixture $d
+    $shadow=(Get-P1CoffPrelinkShadow $wire 0).directives
+    Require ($shadow.tokens-eq3 -and $shadow.mismatchRows.Count-eq1 -and $shadow.distinctMismatchKeys-eq1 -and
+             $shadow.mismatchRows[0].ordinal-eq1 -and $shadow.mismatchRows[0].keyClass-ceq'CRT_STDIO_ISO_WIDE' -and
+             $shadow.mismatchRows[0].keyLengthClass-ceq'SEVENTEEN_TO_THIRTYTWO' -and $shadow.mismatchRows[0].valueClass-ceq'ZERO' -and
+             $shadow.otherRows.Count-eq1 -and $shadow.otherOptions-eq1 -and $shadow.otherRows[0].ordinal-eq2 -and
+             $shadow.otherRows[0].optionClass-ceq'ALTERNATENAME_AVX2_WMEM_X64' -and $shadow.otherRows[0].prefix-ceq'SLASH' -and
+             $shadow.otherRows[0].optionLengthClass-ceq'NINE_TO_SIXTEEN' -and $shadow.otherRows[0].valueLengthClass-ceq'THIRTYTHREE_TO_SIXTYFOUR' -and
+             $shadow.otherRows[0].optionCase-ceq'LOWER' -and $shadow.otherRows[0].quoted-eq0) 'COFF_SHADOW_CANDIDATE_KAT'
+    $d2=$enc.GetBytes('/DEFAULTLIB:msvcrt -AlTeRnAtEnAmE:"_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue" /INCLUDE:invented')
+    $shadow2=(Get-P1CoffPrelinkShadow (New-P1CoffFixture $d2) 1).directives
+    Require ($shadow2.tokens-eq3 -and $shadow2.otherRows.Count-eq2 -and $shadow2.otherRows[0].ordinal-eq1 -and
+             $shadow2.otherRows[0].optionClass-ceq'ALTERNATENAME_AVX2_WMEM_X64' -and $shadow2.otherRows[0].prefix-ceq'DASH' -and
+             $shadow2.otherRows[0].optionCase-ceq'MIXED' -and $shadow2.otherRows[0].quoted-eq1 -and
+             $shadow2.otherRows[1].ordinal-eq2 -and $shadow2.otherRows[1].optionClass-ceq'OTHER_INCLUDE') 'COFF_SHADOW_CANDIDATE_KAT'
+    # Strict directive admission remains exactly unchanged: neither
+    # primary candidate is accepted, even when shadow class is exact.
+    Test-P1CoffRejected $d 'MISMATCH_ROLE' $true
+    Test-P1CoffRejected $d2 'DIRECTIVE_ROLE' $true
+    Write-Host 'FLITZ_P1_COFF_SHADOW_CANDIDATE_SYNTHETIC key_classes=4 option_classes=14 complete=2 strict_refused=2 acceptance=NO file_io=NO process=NO raw=NO'
 }
 function Test-P1CoffPrelinkShadowKat{
     $keys=@(
@@ -2531,7 +2706,9 @@ try{
     Test-P1CoffDirectiveKat
     Test-P1CoffOtherInfoKat
     Test-P1MeasuredCliInfoKat
+    Test-P1MeasuredCoreInfoKat
     Test-P1CoffPrelinkShadowKat
+    Test-P1CoffShadowCandidatesKat
     Test-FixedLinkVectorKat
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
@@ -2755,17 +2932,24 @@ try{
                 try{Write-Host ('FLITZ_P1_COFF_SHADOW_HOLD object='+$i+' reason='+$shadowReason+' acceptance=NO raw=NO')}catch{}
             }
         }
-        # Original exact strict parser/admission is unchanged. Diagnostics
-        # can neither admit a core/unknown INFO section nor a mismatch key.
+        # Exact strict directive parser/admission is unchanged. The only
+        # INFO additions are the separately measured own CLI/core roles.
+        # Diagnostic candidate classifications cannot admit a mismatch/option.
         for($i=0;$i-lt2;$i++){
             $obj=$objectOwners[$i];$raw=$script:prelinkRaw[$i]
             Require ($raw.Length-eq$obj.mark.bytes) 'LINK_PRE_OBJECTS'
             $freshCliJoin=($i-eq0 -and $obj.mark.bytes-eq642158L -and $results[$i].sections-eq1890)
-            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true
-            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.measuredCliInfo-is[int] -and
-                     $coffSummary.measuredCliInfo-in@(0,1) -and ($coffSummary.measuredCliInfo-eq0 -or $freshCliJoin)) 'LINK_PRE_OBJECTS'
+            $freshCoreJoin=($i-eq1 -and $obj.mark.bytes-eq309023L -and $results[$i].sections-eq1151)
+            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true $freshCoreJoin
+            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.measuredCliInfo-is[int] -and $coffSummary.measuredCoreInfo-is[int] -and
+                     $coffSummary.measuredCliInfo-in@(0,1) -and $coffSummary.measuredCoreInfo-in@(0,1) -and
+                     ($coffSummary.measuredCliInfo-eq0 -or $freshCliJoin) -and ($coffSummary.measuredCoreInfo-eq0 -or $freshCoreJoin) -and
+                     ($coffSummary.measuredCliInfo+$coffSummary.measuredCoreInfo)-le1) 'LINK_PRE_OBJECTS'
             if($coffSummary.measuredCliInfo-eq1){
                 Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO state=PASS object=0 section=1889 sections=1890 flags=00000A00 raw_size=15120 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
+            }
+            if($coffSummary.measuredCoreInfo-eq1){
+                Write-Host 'FLITZ_P1_COFF_MEASURED_CORE_INFO state=PASS object=1 section=1150 sections=1151 flags=00000A00 raw_size=9208 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
             }
             $summaries.Add($coffSummary);$raw=$null
         }
