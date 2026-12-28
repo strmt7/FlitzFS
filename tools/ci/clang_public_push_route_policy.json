@@ -1132,6 +1132,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/STORE_WACK_READINESS.md",
+      "100644",
+      "DOC_ONLY"
+    ],
+    [
       "docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md",
       "100644",
       "DOC_ONLY"
@@ -10022,6 +10027,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_store_wack_metadata.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_store_wack_preflight.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_unreaped_direct_child.py",
       "100644",
       "GATE_INPUT"
@@ -10488,6 +10503,11 @@
     ],
     [
       "tools/ci/test_flitz_store_ui_selector.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_store_wack_preflight.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11238,48 +11258,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "bf98ca465469c39bd5433aad5ace32b826fef0acfc54a80d289ac01ddffd15c5",
-    "current_shape_sha256": "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5",
+    "before_shape_sha256": "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5",
+    "current_shape_sha256": "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded",
     "added": [
-      "research/common_cpu_block/CMakeLists.txt",
-      "research/common_cpu_block/README.md",
-      "research/common_cpu_block/block_codec_v1.cpp",
-      "research/common_cpu_block/block_codec_v1.hpp",
-      "research/common_cpu_block/block_codec_v1_fast_nomatch.hpp",
-      "research/common_cpu_block/block_codec_v1_fast_nomatch_tests.cpp",
-      "research/common_cpu_block/block_codec_v1_public_consumer.cpp",
-      "research/common_cpu_block/block_codec_v1_test_fixtures.hpp",
-      "research/common_cpu_block/block_codec_v1_tests.cpp",
-      "research/common_cpu_block/block_codec_v1_wire.hpp",
-      "research/decimal_lane/adaptive_context/adaptive_context_frame.hpp",
-      "research/decimal_lane/adaptive_context/adaptive_context_oracle.hpp",
-      "research/decimal_lane/adaptive_context/adaptive_context_reference.hpp",
-      "research/decimal_lane/adaptive_context/phrase_dependency_profile.hpp",
-      "research/decimal_lane/context_rank/context_rank_frame.hpp",
-      "research/decimal_lane/context_rank/context_rank_frame_oracle.hpp",
-      "research/decimal_lane/context_rank/context_rank_oracle.hpp",
-      "research/decimal_lane/context_rank/context_rank_reference.hpp",
-      "research/decimal_lane/context_rank/cr_jl_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_jl_reference.hpp",
-      "research/decimal_lane/context_rank/cr_jl_types.hpp",
-      "research/decimal_lane/context_rank/cr_joint_literal_frame.hpp",
-      "research/decimal_lane/context_rank/cr_joint_literal_frame_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_joint_residual_frame.hpp",
-      "research/decimal_lane/context_rank/cr_joint_residual_frame_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_joint_residual_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_joint_residual_reference.hpp",
-      "research/decimal_lane/context_rank/cr_joint_schedule_frame.hpp",
-      "research/decimal_lane/context_rank/cr_joint_schedule_frame_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_joint_schedule_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_joint_schedule_reference.hpp",
-      "research/decimal_lane/context_rank/cr_joint_tail_frame.hpp",
-      "research/decimal_lane/context_rank/cr_joint_tail_frame_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_jt_oracle.hpp",
-      "research/decimal_lane/context_rank/cr_jt_reference.hpp",
-      "research/decimal_lane/context_rank/cr_jt_types.hpp",
-      "research/private_app_cpu/owned_clean_phrase/owned_phrase_primitives.hpp",
-      "research/private_app_cpu/owned_clean_phrase/owned_v2_sha256.hpp",
-      "research/private_app_cpu/owned_clean_phrase/owned_wire_primitives.hpp"
+      "docs/STORE_WACK_READINESS.md",
+      "tools/ci/flitz_store_wack_metadata.ps1",
+      "tools/ci/flitz_store_wack_preflight.py",
+      "tools/ci/test_flitz_store_wack_preflight.py"
     ],
     "removed": [],
     "mode_changes": []

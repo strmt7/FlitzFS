@@ -247,15 +247,15 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0", "e9db2bfce3e1dd66810ece7a92d372a31899e912"),
-              "tools/ci/test_clang_public_push_gate.py": (124943, "63a043aa02486b4ff28a723286f07bda33dc31c6cc0f5ec5cbb1cd804147d6c4", "55e9a736e3eaec3403d324996c6a626e5a7b3605"),
+              "tools/ci/test_clang_public_push_gate.py": (124943, "e9ab4894996db1fa08165d68a2f80050fef1c8a5c3c69890d1f0ee3742e6b25e", "52d2a265a2c0726ad77acbab28525b248ac859d2"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
-              "tools/ci/test_clang_public_push_route.py": (307530, "ebfa1f1c84dc549f816163b573ecad663ae74a858411123d8876d8254c2c5d9c", "983ae38a6154e8afde77766f8a0336888b84debd"),
-              "tools/ci/clang_public_push_route_policy.json": (237749, "01adc385bcad01605416af28d166f8bb699b5c42823c094b4a9bca75b95950d7", "9db98ed034065647c8fb77334d8792ac324dae83"),
+              "tools/ci/test_clang_public_push_route.py": (312453, "d949fd982ff816e2ab4ceb33d1bcd0240f3e436f6a7ae76de3280775f9fca976", "cb143bf88c0d7818f8077ab6da7e6a1b3e51b25c"),
+              "tools/ci/clang_public_push_route_policy.json": (235642, "0f7b0f4eaf0df5d0bc6ea081b606c345793e74848f5d8e3dbdd75d8153ac7a2d", "0139efc579e4fec36a19a695149001a6a9f84ad3"),
               "tools/ci/clang_fs_l0_material.py": (89767, "c71e3523a1da0394ccb4412c3fe1439400d81261f57edcebf92b23451bad2341", "bed907e0f4b57a007079e6298e8692840b5734b5"),
               "tools/ci/clang_fs_l0_material_enrollment.json": (107278, "32e8550cf88388893208f4b70c49176b24148ef6bdaeb19f9b19f89c473b5108", "58f3683083c5588dcbb89f016f17650e658be2be"),
               "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
               "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
-              "LICENSING.md": (125573, "3fc6e7139b58f884ff07f26d94587857594563e1eb401a808112e99d6c0c8fb5", "87a519224aa517326b7fb0c6faa33ea0dbc6b449"),
+              "LICENSING.md": (126690, "acc571cd7314e6f08ed34a381e95e90240c6129cbce3f8dbed5450df59ca27ab", "48263410fcd8cae0fa1133fef4456b9c92531929"),
               "tools/ci/clang_fs_l0_profile.py": (118947, "53c39d7bf78d5b5bbf81a461f637bb2b5a51449a1c340b90be0df21e065d4655", "43fd492e9ac5166c20fbd8e1f61c4c8bb7658b47"),
               "tools/ci/clang_fs_l0_material_current.py": (24523, "979a6a9d42c7a2346488b1eb4c728d1f622a075106bc3a4f999190bf7fa1b04f", "fcaffed65c12769c58ef6dc2dcb59c9af6858b1d"),
               "tools/ci/flitz_selected_sarif.py": (39938, "938b15d9884ea51fda2d39a93a87e053ed0e650089b086b03f5e875098c7d634", "913f8959a90c503c8e1d07572a141dd6559a09d8"),
@@ -486,8 +486,8 @@ jobs:
                   full8_row = result["result"]
                   assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
                   assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
-                  assert full8_row["before_shape_sha256"] == "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5"
-                  assert full8_row["current_shape_sha256"] == "82f4a9a1861b8f33d28eca251faed1bc480ff6a746f346294738af26f4e3b0b5"
+                  assert full8_row["before_shape_sha256"] == "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded"
+                  assert full8_row["current_shape_sha256"] == "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded"
                   assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
                   assert full8_row["changed"] == full8_row["selected"] == 4 and full8_row["docs"] == 0
                   full8_roster = (
@@ -1089,7 +1089,7 @@ jobs:
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063", "3e8b4be2bd72e431fefbd2da51e3cf7e38050118"),
               "tools/ci/clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0", "e9db2bfce3e1dd66810ece7a92d372a31899e912"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
-              "tools/ci/clang_public_push_route_policy.json": (237749, "01adc385bcad01605416af28d166f8bb699b5c42823c094b4a9bca75b95950d7", "9db98ed034065647c8fb77334d8792ac324dae83"),
+              "tools/ci/clang_public_push_route_policy.json": (235642, "0f7b0f4eaf0df5d0bc6ea081b606c345793e74848f5d8e3dbdd75d8153ac7a2d", "0139efc579e4fec36a19a695149001a6a9f84ad3"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09", "d412c049e20985a0a86aba4f030583d9f720151e"),
               "tools/ci/flitz_automatic_scoped_sarif.py": (16973, "73f69e2abc9deb01da184114fecf86ae874de2404ef0215e9ad56211e6df0241", "ae6d345d812e76073dd9b14b553134175a402d47"),
               "tools/ci/flitz_selected_sarif.py": (39938, "938b15d9884ea51fda2d39a93a87e053ed0e650089b086b03f5e875098c7d634", "913f8959a90c503c8e1d07572a141dd6559a09d8"),
