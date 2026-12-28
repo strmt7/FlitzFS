@@ -95,3 +95,6 @@ tools/ci/flitz_cfapi_caller_token_vault.ps1 text eol=lf
 
 # Original isolated Windows clean-file development executable (exact LF).
 clean_product/windows_file_cli.cpp text eol=lf
+
+# Original protected clean Windows CLI compile-only workflow (exact LF).
+.github/workflows/flitz-clean-win32-compile-only.yml text eol=lf

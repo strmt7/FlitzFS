@@ -87,6 +87,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-codeql-source.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10953,10 +10958,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "01bc0f84edb444590f59c719f93cfb634e6e3db309793f1f16c1e2eae983dfb8",
-    "current_shape_sha256": "aa3bb77885c012fb5f7081ee52c88cccd9ee6182b6d32cfa4a341bec744d59f5",
+    "before_shape_sha256": "aa3bb77885c012fb5f7081ee52c88cccd9ee6182b6d32cfa4a341bec744d59f5",
+    "current_shape_sha256": "d52f47d07d0d973da94695f6b8244292c4385c22e22ee362323f5c7204094b77",
     "added": [
-      "clean_product/windows_file_cli.cpp"
+      ".github/workflows/flitz-clean-win32-compile-only.yml"
     ],
     "removed": [],
     "mode_changes": []
