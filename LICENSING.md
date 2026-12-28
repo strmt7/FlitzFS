@@ -1244,3 +1244,16 @@ The newly authored original text in `docs/STORE_ENTITLEMENT_READINESS.md` is sub
 ### Shared Store engineering index and formatting preservation
 
 Only the newly authored copyrightable original link-section expression owned by Efstratios Mitridis in `docs/README.md` is subject to the applicable owner-original source terms, to the extent those rights are held. The formatting-only changes to the existing shared feature-admission controls preserve their earlier notices, provenance and independently applicable grants. No third-party terms, customer licence, product entitlement, commercial or binary rights, eligibility, purchase, distribution, submission or release authority is changed.
+
+The original maintained synthetic private committed-snapshot relay parser in
+`tools/ci/flitz_cfapi_native_snapshot_receipt.ps1` and its original dormant
+fixed hosted source-only qualification workflow
+`.github/workflows/p0-cfapi-snapshot-relay-pure.yml` are covered by the same Flitz
+original-code terms only to the extent authored and licensable by the Flitz
+copyright holder. The prior PERSIST parser and all applicable prior notices,
+grants and obligations remain unchanged. This does not relicense PowerShell,
+Windows APIs, stock engine/runtime files, compilers, SDKs, libraries, dependencies,
+independently held data or previously licensed content. The fixed synthetic
+receipt grammar is not a native filesystem operation, full runtime qualification,
+release, commercial permission, packaged product, physical-durability proof,
+Microsoft Store certification or vendor redistribution grant.

@@ -52,3 +52,7 @@ tests/commerce/README.md text eol=lf
 docs/STORE_ENTITLEMENT_READINESS.md text eol=lf
 docs/STORE_PRIVACY_READINESS.md text eol=lf
 docs/README.md text eol=lf
+
+# Original fixed private committed-snapshot relay grammar source (exact LF).
+tools/ci/flitz_cfapi_native_snapshot_receipt.ps1 text eol=lf
+.github/workflows/p0-cfapi-snapshot-relay-pure.yml text eol=lf

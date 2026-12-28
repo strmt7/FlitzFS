@@ -162,6 +162,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/p0-cfapi-snapshot-relay-pure.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/p0-cfapi-standalone-native-transport.yml",
       "100644",
       "OTHER_SELECTED"
@@ -9472,6 +9477,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_cfapi_native_snapshot_receipt.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cfapi_native_vault.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -10833,10 +10843,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "5e8d36f34dd4d00abfe98113495991c2695d78436d0f0a672f26f132adaac5ac",
-    "current_shape_sha256": "2abd2074773cc46fba0c0eeffc43ee42b307254346a5eeb4ee65787dbdaa4ca3",
+    "before_shape_sha256": "2abd2074773cc46fba0c0eeffc43ee42b307254346a5eeb4ee65787dbdaa4ca3",
+    "current_shape_sha256": "df60a283268b796c2382ef7a45124675f27ae437d0a63eba2180fccb42cb651c",
     "added": [
-      "docs/STORE_ENTITLEMENT_READINESS.md"
+      ".github/workflows/p0-cfapi-snapshot-relay-pure.yml",
+      "tools/ci/flitz_cfapi_native_snapshot_receipt.ps1"
     ],
     "removed": [],
     "mode_changes": []

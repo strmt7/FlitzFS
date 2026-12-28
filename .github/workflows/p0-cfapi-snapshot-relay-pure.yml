@@ -1,0 +1,1142 @@
+name: Flitz private native snapshot relay grammar qualification
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/p0-cfapi-snapshot-relay-pure.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flitz-private-snapshot-relay-pure-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  pure-relay:
+    name: Exact fixed original PowerShell relay grammar (no native)
+    if: >-
+      ${{ github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.event_name == 'push' &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.run_attempt == '1' &&
+          github.workflow_sha == github.sha &&
+          github.event.after == github.sha &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          toJSON(github.event.repository.private) == 'false' &&
+          toJSON(github.event.created) == 'false' &&
+          toJSON(github.event.deleted) == 'false' &&
+          toJSON(github.event.forced) == 'false' }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 5
+    steps:
+      - name: Prove exact source and run fixed synthetic private relay grammar
+        shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
+        env:
+          REPOSITORY_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+          PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+          PUSH_DELETED: ${{ toJSON(github.event.deleted) }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_CREATED: ${{ toJSON(github.event.created) }}
+          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_EXPECTED_WORKFLOW_BYTES: '081267'
+          FLITZ_EVENT_TOKEN: ${{ github.token }}
+        run: |
+          # Original fixed hosted synthetic private relay parent. No compiler, child, volume or owner files.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+              Require ($path.Length-ge3 -and $path.Length-le240 -and
+                       $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+              $p=[IO.Path]::GetFullPath($path)
+              Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+              return $p
+          }
+          function Dir-Chain([string]$path){
+              $p=Fixed-LexicalPath $path
+              $names=[Collections.Generic.List[string]]::new()
+              $rootFound=$false
+              # Discover only lexical parent names first. No filesystem observation
+              # precedes validation of the root and every ancestor in root-to-leaf order.
+              for($i=0;$i-lt32;$i++){
+                  $names.Add($p)
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                      $rootFound=$true;break
+                  }
+                  $p=Fixed-LexicalPath $parent.FullName
+              }
+              Require $rootFound 'DIRECTORY_CAP'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+              }
+              return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $p=Fixed-LexicalPath $path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-ne$parent){
+                  $null=Dir-Chain $parent.FullName
+              }else{
+                  Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }
+              # The leaf is observed only after the closed root-to-parent walk.
+              return Path-MarkRaw $p $directory
+          }
+          function Repeat-Chains($chains){
+              $previous=$null
+              foreach($r in $chains){
+                  $p=Fixed-LexicalPath $r.path
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                  }else{
+                      Require ($null-ne$previous -and
+                               [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+                  }
+                  Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+                  $previous=$p
+              }
+          }
+          # Exact owner singleton event, bounded REST diff and fully joined immutable current native tree.
+          # Missing event path arrays never establish the changed roster.
+          $script:eventClose=$true
+          $script:eventCap=2097152
+          function E-Oid([object]$value,[int]$width){
+              $value -is [string] -and $value -cmatch ('\A[a-f0-9]{'+$width+'}\z') -and $value -cne ('0'*$width)
+          }
+          function E-Scope($scope){
+              Require ($scope.repository-ceq'strmt7/FlitzFS' -and
+                       $scope.workflow-ceq'.github/workflows/p0-cfapi-snapshot-relay-pure.yml' -and
+                       (E-Oid $scope.before 40) -and (E-Oid $scope.head 40) -and $scope.before-cne$scope.head) 'EVENT_REST_SCOPE'
+              return 40
+          }
+          function E-Url($scope,[string]$kind){
+              [void](E-Scope $scope)
+              $base='https://api.github.com/repos/strmt7/FlitzFS'
+              if($kind-ceq'COMMIT'){return ($base+'/commits/'+$scope.head+'?per_page=64&page=1')}
+              Require ($kind-ceq'TREE' -and (E-Oid $scope.tree 40)) 'EVENT_REST_SCOPE'
+              return ($base+'/git/trees/'+$scope.tree+'?recursive=1')
+          }
+          function E-Get([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              Require ($node.TryGetProperty($name,[ref]$value)) 'EVENT_JSON_FIELD'
+              return $value
+          }
+          function E-Has([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              return $node.TryGetProperty($name,[ref]$value)
+          }
+          function E-String([System.Text.Json.JsonElement]$node,[string]$name){
+              $value=E-Get $node $name
+              Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'EVENT_JSON_STRING'
+              return $value.GetString()
+          }
+          function E-Flag([System.Text.Json.JsonElement]$node,[string]$name,[bool]$expected){
+              $value=E-Get $node $name
+              $kind=if($expected){[System.Text.Json.JsonValueKind]::True}else{[System.Text.Json.JsonValueKind]::False}
+              return ($value.ValueKind-eq$kind)
+          }
+          function E-Number([System.Text.Json.JsonElement]$node,[string]$name){
+              $value=E-Get $node $name;$n=0
+              Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::Number -and $value.TryGetInt32([ref]$n)) 'REST_STATS'
+              return $n
+          }
+          function E-Only([System.Text.Json.JsonElement]$node,[string]$why){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $node.GetArrayLength()-eq1) $why
+              $only=[System.Text.Json.JsonElement]::new();$count=0
+              foreach($item in $node.EnumerateArray()){$only=$item;$count++}
+              Require ($count-eq1 -and $only.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) $why
+              return $only
+          }
+          function E-Shape([System.Text.Json.JsonElement]$root){
+              $stack=[Collections.Generic.Stack[object]]::new();$stack.Push(@($root,0));$count=0
+              while($stack.Count-gt0){
+                  $row=$stack.Pop();$node=[System.Text.Json.JsonElement]$row[0];$depth=[int]$row[1]
+                  $count++;Require ($count-le40000 -and $depth-le32) 'EVENT_JSON_BUDGET'
+                  if($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object){
+                      $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                      foreach($prop in $node.EnumerateObject()){
+                          Require ($prop.Name.Length-le512 -and $names.Add($prop.Name)) 'EVENT_JSON_DUPLICATE'
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($prop.Value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array){
+                      foreach($value in $node.EnumerateArray()){
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String){
+                      Require ($node.GetString().Length-le$script:eventCap) 'EVENT_JSON_STRING'
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Number){
+                      Require ([double]::IsFinite($node.GetDouble())) 'EVENT_JSON_NUMBER'
+                  }
+              }
+              Require ($root.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+          }
+          function E-CheckEvent([System.Text.Json.JsonElement]$row,$scope){
+              [void](E-Scope $scope)
+              $repo=E-Get $row 'repository';$owner=E-Get $repo 'owner';$sender=E-Get $row 'sender'
+              Require ((E-String $row 'before')-ceq$scope.before -and (E-String $row 'after')-ceq$scope.head -and
+                  (E-String $row 'ref')-ceq'refs/heads/main' -and (E-Flag $row 'created' $false) -and
+                  (E-Flag $row 'forced' $false) -and (E-Flag $row 'deleted' $false) -and
+                  (E-String $repo 'full_name')-ceq$scope.repository -and (E-Flag $repo 'private' $false) -and
+                  (E-String $owner 'login')-ceq'strmt7' -and (E-String $sender 'login')-ceq'strmt7') 'EVENT_EXACT'
+              $commit=E-Only (E-Get $row 'commits') 'EVENT_SINGLE_COMMIT';$head=E-Get $row 'head_commit'
+              Require ((E-String $commit 'id')-ceq$scope.head -and (E-String $head 'id')-ceq$scope.head -and
+                  (E-Flag $commit 'distinct' $true) -and (E-Flag $head 'distinct' $true)) 'EVENT_SINGLE_COMMIT'
+              foreach($item in @($commit,$head)){
+                  foreach($key in @('added','removed','modified')){
+                      Require (-not (E-Has $item $key)) 'EVENT_PATH_ARRAY_SHAPE'
+                  }
+              }
+              return 'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF'
+          }
+          function E-Path([string]$path){
+              Require ($path.Length-ge1 -and $path.Length-le256 -and
+                  $path-cmatch'\A[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\z' -and
+                  @($path.Split('/') | Where-Object {$_-ceq'.' -or $_-ceq'..'}).Count-eq0) 'REST_PATH'
+          }
+          function E-CheckCommit([System.Text.Json.JsonElement]$row,$scope){
+              $width=E-Scope $scope;$base='https://api.github.com/repos/'+$scope.repository
+              $commit=E-Get $row 'commit';$tree=E-Get $commit 'tree';$treeSha=E-String $tree 'sha'
+              Require ((E-String $row 'sha')-ceq$scope.head -and (E-String $row 'url')-ceq($base+'/commits/'+$scope.head) -and
+                  (E-String $commit 'url')-ceq($base+'/git/commits/'+$scope.head)) 'REST_COMMIT'
+              Require ((E-Oid $treeSha $width) -and (E-String $tree 'url')-ceq($base+'/git/trees/'+$treeSha)) 'REST_TREE'
+              $parent=E-Only (E-Get $row 'parents') 'REST_PARENT'
+              Require ((E-String $parent 'sha')-ceq$scope.before -and
+                  (E-String $parent 'url')-ceq($base+'/commits/'+$scope.before)) 'REST_PARENT'
+              $item=E-Only (E-Get $row 'files') 'REST_FILE_COUNT';$blob=E-String $item 'sha'
+              Require ((E-String $item 'filename')-ceq$scope.workflow -and (E-String $item 'status')-ceq'modified' -and
+                  -not (E-Has $item 'previous_filename') -and (E-Oid $blob $width)) 'REST_FILE'
+              $add=E-Number $item 'additions';$del=E-Number $item 'deletions';$changes=E-Number $item 'changes'
+              $stats=E-Get $row 'stats'
+              Require ($add-ge0 -and $add-le2000000 -and $del-ge0 -and $del-le2000000 -and
+                  $changes-gt0 -and $changes-le2000000 -and $changes-eq($add+$del) -and
+                  (E-Number $stats 'additions')-eq$add -and (E-Number $stats 'deletions')-eq$del -and
+                  (E-Number $stats 'total')-eq$changes) 'REST_STATS'
+              return [pscustomobject]@{tree=$treeSha;blob=$blob;additions=$add;deletions=$del;changes=$changes}
+          }
+          function E-NativeTree($children){
+              Require ($children-is[Collections.Generic.List[object]] -and $children.Count-le8192) 'REST_NATIVE_TREE'
+              $bySort=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+              foreach($child in $children){
+                  Require ($child-is[pscustomobject] -and $child.name-cmatch'\A[A-Za-z0-9_.-]+\z' -and
+                      $child.name-cnotin@('.','..') -and (E-Oid $child.sha 40) -and
+                      (($child.mode-cin@('100644','100755') -and $child.type-ceq'blob') -or
+                       ($child.mode-ceq'040000' -and $child.type-ceq'tree'))) 'REST_NATIVE_TREE'
+                  $key=if($child.type-ceq'tree'){$child.name+'/'}else{$child.name}
+                  Require (-not $bySort.ContainsKey($key)) 'REST_NATIVE_TREE'
+                  $bySort.Add($key,$child)
+              }
+              [string[]]$keys=@($bySort.Keys)
+              [Array]::Sort($keys,[StringComparer]::Ordinal)
+              $body=[Collections.Generic.List[byte]]::new()
+              foreach($key in $keys){
+                  $child=$bySort[$key]
+                  $mode=if($child.type-ceq'tree'){'40000'}else{$child.mode}
+                  $body.AddRange([Text.Encoding]::ASCII.GetBytes($mode+' '+$child.name+[char]0))
+                  $body.AddRange([Convert]::FromHexString($child.sha))
+                  Require ($body.Count-le2097152) 'REST_NATIVE_TREE'
+              }
+              $joined=[Collections.Generic.List[byte]]::new()
+              $joined.AddRange([Text.Encoding]::ASCII.GetBytes(('tree '+$body.Count.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0)))
+              $joined.AddRange($body)
+              return [Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($joined.ToArray())).ToLowerInvariant()
+          }
+          function E-CheckTree([System.Text.Json.JsonElement]$row,$scope){
+              [void](E-Scope $scope)
+              $base='https://api.github.com/repos/strmt7/FlitzFS/git'
+              Require ((E-String $row 'sha')-ceq$scope.tree -and
+                  (E-String $row 'url')-ceq($base+'/trees/'+$scope.tree) -and (E-Flag $row 'truncated' $false)) 'REST_TREE'
+              $items=E-Get $row 'tree'
+              Require ($items.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and
+                  $items.GetArrayLength()-ge1 -and $items.GetArrayLength()-le8192) 'REST_TREE_COUNT'
+              $rows=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+              $dirs=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+              $dirs.Add('',[Collections.Generic.List[object]]::new())
+              foreach($item in $items.EnumerateArray()){
+                  $path=E-String $item 'path';E-Path $path
+                  $mode=E-String $item 'mode';$type=E-String $item 'type';$sha=E-String $item 'sha'
+                  Require ((E-Oid $sha 40) -and -not $rows.ContainsKey($path)) 'REST_TREE_ROLE'
+                  $split=$path.LastIndexOf('/')
+                  $parent=if($split-lt0){''}else{$path.Substring(0,$split)}
+                  $name=if($split-lt0){$path}else{$path.Substring($split+1)}
+                  $size=0
+                  if($type-ceq'blob'){
+                      Require ($mode-cin@('100644','100755') -and (E-String $item 'url')-ceq($base+'/blobs/'+$sha)) 'REST_TREE_ROLE'
+                      $size=E-Number $item 'size';Require ($size-ge0 -and $size-le134217728) 'REST_TREE_ROLE'
+                  }elseif($type-ceq'tree'){
+                      Require ($mode-ceq'040000' -and -not(E-Has $item 'size') -and
+                          (E-String $item 'url')-ceq($base+'/trees/'+$sha)) 'REST_TREE_ROLE'
+                      $dirs.Add($path,[Collections.Generic.List[object]]::new())
+                  }else{throw 'REST_TREE_ROLE'}
+                  $rows.Add($path,[pscustomobject]@{name=$name;parent=$parent;mode=$mode;type=$type;sha=$sha;bytes=$size})
+              }
+              foreach($entry in $rows.GetEnumerator()){
+                  $child=$entry.Value
+                  Require ($dirs.ContainsKey($child.parent)) 'REST_TREE_ANCESTRY'
+                  $dirs[$child.parent].Add($child)
+              }
+              foreach($entry in $dirs.GetEnumerator()){
+                  $expected=if($entry.Key-ceq''){$scope.tree}else{$rows[$entry.Key].sha}
+                  Require ((E-NativeTree $entry.Value)-ceq$expected) 'REST_NATIVE_TREE'
+              }
+              return [pscustomobject]@{tree=$scope.tree;rows=$rows;directories=$dirs.Count}
+          }
+          function E-CurrentRole($proof,[string]$path,[int]$bytes,[string]$git){
+              E-Path $path
+              Require ($proof-is[pscustomobject] -and $proof.rows-is[Collections.Generic.Dictionary[string,object]] -and
+                  $proof.rows.ContainsKey($path) -and $bytes-gt0 -and (E-Oid $git 40)) 'REST_CURRENT_ROLE'
+              $row=$proof.rows[$path]
+              Require ($row.mode-ceq'100644' -and $row.type-ceq'blob' -and $row.sha-ceq$git -and
+                  $row.bytes-eq$bytes) 'REST_CURRENT_ROLE'
+          }
+          function E-Validate([byte[]]$bytes,[int]$count,[string]$kind,$scope){
+              Require ($count-gt0 -and $count-le$bytes.Length -and $count-le$script:eventCap) 'EVENT_JSON_EXTENT'
+              Require (-not ($count-ge3 -and $bytes[0]-eq239 -and $bytes[1]-eq187 -and $bytes[2]-eq191)) 'EVENT_JSON_BOM'
+              $options=[System.Text.Json.JsonDocumentOptions]::new();$options.MaxDepth=32
+              $options.AllowTrailingCommas=$false;$options.CommentHandling=[System.Text.Json.JsonCommentHandling]::Disallow
+              $doc=$null
+              try{
+                  $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$count),$options)
+                  E-Shape $doc.RootElement
+                  if($kind-ceq'EVENT'){$answer=E-CheckEvent $doc.RootElement $scope}
+                  elseif($kind-ceq'COMMIT'){$answer=E-CheckCommit $doc.RootElement $scope}
+                  elseif($kind-ceq'TREE'){$answer=E-CheckTree $doc.RootElement $scope}
+                  else{throw 'EVENT_JSON_KIND'}
+              }finally{
+                  if($null-ne$doc){try{$doc.Dispose()}catch{$script:eventClose=$false}}
+              }
+              Require $script:eventClose 'EVENT_MANAGED_RETIRE'
+              return $answer
+          }
+          function E-ReadEvent([string]$path,$scope){
+              $mark=Path-Mark $path $false
+              Require ($mark.bytes-gt0 -and $mark.bytes-le1048576) 'EVENT_EXTENT'
+              $bytes=[byte[]]::new([int]$mark.bytes);$stream=$null
+              try{
+                  $stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                  Require ($stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  $stream.ReadExactly($bytes,0,$bytes.Length)
+                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  $answer=E-Validate $bytes $bytes.Length 'EVENT' $scope
+              }finally{
+                  try{[Array]::Clear($bytes,0,$bytes.Length)}catch{$script:eventClose=$false}
+                  if($null-eq$stream){$script:eventClose=$false}else{try{$stream.Dispose()}catch{$script:eventClose=$false}}
+              }
+              Require ($script:eventClose -and $answer-ceq'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF') 'EVENT_MANAGED_RETIRE'
+          }
+          function E-Header($headers,[string]$name,[bool]$required=$false){
+              [Collections.Generic.IEnumerable[string]]$values=$null
+              $present=$headers.TryGetValues($name,[ref]$values)
+              if(-not $present){Require (-not $required) 'EVENT_REST_HEADER';return $null}
+              $list=[Collections.Generic.List[string]]::new()
+              foreach($value in $values){
+                  Require ($value -is [string] -and $list.Count-eq0) 'EVENT_REST_HEADER'
+                  $list.Add($value)
+              }
+              Require ($list.Count-eq1) 'EVENT_REST_HEADER'
+              return $list[0]
+          }
+          function E-Metadata($scope,[string]$kind,[int]$status,[string]$url,[string]$contentType,[object]$encoding,[bool]$link){
+              Require ($status-eq200 -and $url-ceq(E-Url $scope $kind) -and $contentType.Trim().ToLowerInvariant() -cin @(
+                  'application/json','application/json;charset=utf-8','application/json; charset=utf-8','application/vnd.github+json',
+                  'application/vnd.github+json;charset=utf-8','application/vnd.github+json; charset=utf-8') -and
+                  ($null-eq$encoding -or $encoding-ceq'identity') -and -not $link) 'REST_METADATA'
+          }
+          function E-ProveRest($scope,[string]$kind,[string]$token){
+              Require $script:eventClose 'EVENT_MANAGED_RETIRE'
+              $url=E-Url $scope $kind
+              Require ($token.Length-ge1 -and $token.Length-le1024 -and $token -cmatch '\A[!-~]+\z') 'EVENT_REST_TOKEN'
+              $cap=$script:eventCap;$bytes=[byte[]]::new($cap+1)
+              $handler=$null;$client=$null;$request=$null;$response=$null;$cancel=$null
+              try{
+                  $cancel=[Threading.CancellationTokenSource]::new();$cancel.CancelAfter([TimeSpan]::FromSeconds(30))
+                  $handler=[Net.Http.HttpClientHandler]::new()
+                  $handler.AllowAutoRedirect=$false;$handler.UseProxy=$false;$handler.UseCookies=$false
+                  $handler.UseDefaultCredentials=$false;$handler.AutomaticDecompression=[Net.DecompressionMethods]::None
+                  $handler.MaxResponseHeadersLength=64;$handler.MaxConnectionsPerServer=1
+                  $client=[Net.Http.HttpClient]::new($handler,$false);$client.Timeout=[TimeSpan]::FromSeconds(30)
+                  $request=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get,[Uri]::new($url,[UriKind]::Absolute))
+                  $request.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
+                  foreach($pair in @(@('Accept','application/vnd.github+json'),@('Accept-Encoding','identity'),
+                      @('User-Agent','Flitz-private-push-path-proof'),@('X-GitHub-Api-Version','2022-11-28'))){
+                      Require ($request.Headers.TryAddWithoutValidation($pair[0],$pair[1])) 'EVENT_REST_HEADER'
+                  }
+                  $response=$client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
+                  Require ($null-ne$response -and $null-ne$response.RequestMessage -and $null-ne$response.Content) 'EVENT_REST_RESPONSE'
+                  $contentType=E-Header $response.Content.Headers 'Content-Type' $true
+                  $encoding=E-Header $response.Content.Headers 'Content-Encoding'
+                  E-Metadata $scope $kind ([int]$response.StatusCode) $response.RequestMessage.RequestUri.AbsoluteUri $contentType $encoding ($response.Headers.Contains('Link'))
+                  $declared=E-Header $response.Content.Headers 'Content-Length'
+                  Require ($null-eq$declared -or ($declared-cmatch'\A[0-9]{1,10}\z' -and [long]$declared-gt0 -and [long]$declared-le$cap)) 'EVENT_REST_LENGTH'
+                  # HttpResponseMessage owns HttpContent and its cached read stream. Dispose
+                  # that single owner below, not the stream separately or twice.
+                  $stream=$response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
+                  $count=0;$eof=$false
+                  while($count-lt$bytes.Length){
+                      Require (-not $cancel.IsCancellationRequested) 'EVENT_REST_DEADLINE'
+                      $take=[int][Math]::Min(65536,$bytes.Length-$count)
+                      $got=$stream.ReadAsync($bytes,$count,$take,$cancel.Token).GetAwaiter().GetResult()
+                      Require ($got-ge0 -and $got-le$take) 'EVENT_REST_READ'
+                      if($got-eq0){$eof=$true;break}
+                      $count+=$got
+                  }
+                  Require ($eof -and $count-gt0 -and $count-le$cap -and -not $cancel.IsCancellationRequested -and
+                      ($null-eq$declared -or $count-eq[long]$declared)) 'EVENT_REST_EXTENT'
+                  $answer=E-Validate $bytes $count $kind $scope
+              }finally{
+                  try{[Array]::Clear($bytes,0,$bytes.Length)}catch{$script:eventClose=$false}
+                  if($null-eq$cancel -or $null-eq$handler -or $null-eq$client -or $null-eq$request -or $null-eq$response){$script:eventClose=$false}
+                  foreach($resource in @($response,$request,$client,$handler,$cancel)){
+                      if($null-ne$resource){try{$resource.Dispose()}catch{$script:eventClose=$false}}
+                  }
+              }
+              Require $script:eventClose 'EVENT_MANAGED_RETIRE'
+              return $answer
+          }
+          function B-TokenAbsent{
+              ($null-eq[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')) -and
+                  -not(Test-Path -LiteralPath 'Env:FLITZ_EVENT_TOKEN')
+          }
+          function B-RemoveToken{
+              # Process-only provider assignment removes the entry. On PowerShell 7.5+
+              # a .NET string parameter receiving ordinary $null can instead retain
+              # an empty entry; empty is not accepted as absence here.
+              $env:FLITZ_EVENT_TOKEN=$null
+              Require (B-TokenAbsent) 'EVENT_TOKEN_ENV_RETIRE'
+          }
+          function E-KatBytes($value){
+              return ,($script:utf8.GetBytes((ConvertTo-Json -InputObject $value -Depth 16 -Compress)))
+          }
+          function E-KatRefuse([string]$reason,[byte[]]$body,[string]$kind,$scope){
+              $refused=$false
+              try{[void](E-Validate $body $body.Length $kind $scope)}catch{
+                  Require ($_.Exception.Message-ceq$reason) 'EVENT_KAT_REASON'
+                  $refused=$true
+              }
+              Require ($refused -and $script:eventClose) 'EVENT_KAT_REFUSAL'
+          }
+          function SJC-EventKat{
+              $scope=@{repository='strmt7/FlitzFS';workflow='.github/workflows/p0-cfapi-snapshot-relay-pure.yml'
+                  before=('1'*40);head=('2'*40);tree='6580b146b9316b40ef76cb39f26de13f4873d9d5'}
+              $base='https://api.github.com/repos/strmt7/FlitzFS'
+              $leaf='2fa07edae7a5761474edb34b075cc97726824a42';$pva='3fa07edae7a5761474edb34b075cc97726824a42';$relay='4fa07edae7a5761474edb34b075cc97726824a42'
+              $event=@{before=$scope.before;after=$scope.head;ref='refs/heads/main';created=$false;forced=$false;deleted=$false
+                  repository=@{full_name=$scope.repository;private=$false;owner=@{login='strmt7'}};sender=@{login='strmt7'}
+                  commits=@(@{id=$scope.head;distinct=$true});head_commit=@{id=$scope.head;distinct=$true}}
+              $rest=@{sha=$scope.head;url=($base+'/commits/'+$scope.head)
+                  commit=@{url=($base+'/git/commits/'+$scope.head);tree=@{sha=$scope.tree;url=($base+'/git/trees/'+$scope.tree)}}
+                  parents=@(@{sha=$scope.before;url=($base+'/commits/'+$scope.before)})
+                  files=@(@{sha=$leaf;filename=$scope.workflow;status='modified';additions=7;deletions=2;changes=9})
+                  stats=@{additions=7;deletions=2;total=9}}
+              $fixtureTree=@{sha=$scope.tree;url=($base+'/git/trees/'+$scope.tree);truncated=$false
+                  tree=@(
+                      @{path='.github/workflows/p0-cfapi-snapshot-relay-pure.yml';mode='100644';type='blob';sha='2fa07edae7a5761474edb34b075cc97726824a42';size=18;url=($base+'/git/blobs/2fa07edae7a5761474edb34b075cc97726824a42')},
+                      @{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';mode='100644';type='blob';sha='3fa07edae7a5761474edb34b075cc97726824a42';size=19;url=($base+'/git/blobs/3fa07edae7a5761474edb34b075cc97726824a42')},
+                      @{path='tools/ci/flitz_cfapi_native_snapshot_receipt.ps1';mode='100644';type='blob';sha='4fa07edae7a5761474edb34b075cc97726824a42';size=20;url=($base+'/git/blobs/4fa07edae7a5761474edb34b075cc97726824a42')},
+                      @{path='.github/workflows';mode='040000';type='tree';sha='c73e9908a14da776baf4fb8ecb11eb88ea06a137';url=($base+'/git/trees/c73e9908a14da776baf4fb8ecb11eb88ea06a137')},
+                      @{path='tools/ci';mode='040000';type='tree';sha='d5a993999b4194f511eb83d855655b6b8efe25bb';url=($base+'/git/trees/d5a993999b4194f511eb83d855655b6b8efe25bb')},
+                      @{path='.github';mode='040000';type='tree';sha='239d2e459d4d59efec0cdd4a28a3cc1ca1548a1d';url=($base+'/git/trees/239d2e459d4d59efec0cdd4a28a3cc1ca1548a1d')},
+                      @{path='tools';mode='040000';type='tree';sha='f995bdb5b0b245e436d3d87b062195d4ac5ce50f';url=($base+'/git/trees/f995bdb5b0b245e436d3d87b062195d4ac5ce50f')}
+                  )}
+              $e=E-KatBytes $event;$r=E-KatBytes $rest;$t=E-KatBytes $fixtureTree
+              Require ((E-Validate $e $e.Length 'EVENT' $scope)-ceq'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF') 'SJC_EVENT_KAT'
+              $proof=E-Validate $r $r.Length 'COMMIT' $scope
+              Require ($proof.tree-ceq$scope.tree -and $proof.blob-ceq$leaf -and $proof.changes-eq9) 'SJC_EVENT_KAT'
+              $treeProof=E-Validate $t $t.Length 'TREE' $scope
+              Require ($treeProof.tree-ceq$scope.tree -and $treeProof.rows.Count-eq7 -and $treeProof.directories-eq5) 'SJC_EVENT_KAT'
+              E-CurrentRole $treeProof $scope.workflow 18 $leaf
+              E-CurrentRole $treeProof 'tools/ci/flitz_cfapi_native_persistent_receipt.ps1' 19 $pva
+              E-CurrentRole $treeProof 'tools/ci/flitz_cfapi_native_snapshot_receipt.ps1' 20 $relay
+              foreach($kind in @('COMMIT','TREE')){E-Metadata $scope $kind 200 (E-Url $scope $kind) 'application/json' $null $false}
+              $refused=0
+              $event.commits[0].added=@()
+              try{$bad=E-KatBytes $event;E-KatRefuse 'EVENT_PATH_ARRAY_SHAPE' $bad 'EVENT' $scope;$refused++}
+              finally{$event.commits[0].Remove('added')}
+              $event.forced=$true
+              try{$bad=E-KatBytes $event;E-KatRefuse 'EVENT_EXACT' $bad 'EVENT' $scope;$refused++}
+              finally{$event.forced=$false}
+              $rest.files[0].filename='NEWS.md'
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_FILE' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.files[0].filename=$scope.workflow}
+              $rest.files[0].status='added'
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_FILE' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.files[0].status='modified'}
+              $oldFiles=$rest.files;$rest.files=@($oldFiles[0],$oldFiles[0])
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_FILE_COUNT' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.files=$oldFiles}
+              $rest.stats.total=8
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_STATS' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.stats.total=9}
+              $rest.parents[0].sha='5'*40
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_PARENT' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.parents[0].sha=$scope.before}
+              $rest.files[0].previous_filename='NEWS.md'
+              try{$bad=E-KatBytes $rest;E-KatRefuse 'REST_FILE' $bad 'COMMIT' $scope;$refused++}
+              finally{$rest.files[0].Remove('previous_filename')}
+              $fixtureTree.truncated=$true
+              try{$bad=E-KatBytes $fixtureTree;E-KatRefuse 'REST_TREE' $bad 'TREE' $scope;$refused++}
+              finally{$fixtureTree.truncated=$false}
+              $fixtureTree.tree[0].sha='5'*40;$fixtureTree.tree[0].url=$base+'/git/blobs/'+$fixtureTree.tree[0].sha
+              try{$bad=E-KatBytes $fixtureTree;E-KatRefuse 'REST_NATIVE_TREE' $bad 'TREE' $scope;$refused++}
+              finally{$fixtureTree.tree[0].sha=$leaf;$fixtureTree.tree[0].url=$base+'/git/blobs/'+$leaf}
+              $oldRows=$fixtureTree.tree
+              $fixtureTree.tree=@($oldRows[0],$oldRows[1],$oldRows[2],$oldRows[4],$oldRows[5],$oldRows[6])
+              try{$bad=E-KatBytes $fixtureTree;E-KatRefuse 'REST_TREE_ANCESTRY' $bad 'TREE' $scope;$refused++}
+              finally{$fixtureTree.tree=$oldRows}
+              $fixtureTree.tree=@($oldRows[0],$oldRows[1],$oldRows[2],$oldRows[3],$oldRows[4],$oldRows[5],$oldRows[6],$oldRows[0])
+              try{$bad=E-KatBytes $fixtureTree;E-KatRefuse 'REST_TREE_ROLE' $bad 'TREE' $scope;$refused++}
+              finally{$fixtureTree.tree=$oldRows}
+              $bad=$script:utf8.GetBytes('{"a":1,"a":2}')
+              E-KatRefuse 'EVENT_JSON_DUPLICATE' $bad 'TREE' $scope;$refused++
+              $no=$false
+              try{E-CurrentRole $treeProof $scope.workflow 19 $leaf}catch{
+                  Require ($_.Exception.Message-ceq'REST_CURRENT_ROLE') 'SJC_EVENT_KAT_REASON';$no=$true
+              }
+              Require $no 'SJC_EVENT_KAT_REFUSAL';$refused++
+              $no=$false
+              try{E-CurrentRole $treeProof 'tools/ci/flitz_cfapi_native_snapshot_receipt.ps1' 21 $relay}catch{
+                  Require ($_.Exception.Message-ceq'REST_CURRENT_ROLE') 'SJC_EVENT_KAT_REASON';$no=$true
+              }
+              Require $no 'SJC_EVENT_KAT_REFUSAL';$refused++
+              foreach($kind in @('COMMIT','TREE')){
+                  $no=$false
+                  try{E-Metadata $scope $kind 200 (E-Url $scope $kind) 'application/json' $null $true}catch{
+                      Require ($_.Exception.Message-ceq'REST_METADATA') 'SJC_EVENT_KAT_REASON';$no=$true
+                  }
+                  Require $no 'SJC_EVENT_KAT_REFUSAL';$refused++
+              }
+              Require ($refused-eq17 -and $script:eventClose) 'SJC_EVENT_KAT_COUNT'
+              return [int]$refused
+          }
+          function B-ActorExtent([int]$index,$role){
+              $paths=@('tools/ci/flitz_cfapi_native_persistent_receipt.ps1','tools/ci/flitz_cfapi_native_snapshot_receipt.ps1')
+              $extents=@(28065,23110)
+              Require ($index-ge0 -and $index-lt2 -and $role-is[pscustomobject] -and
+                  $role.path-ceq$paths[$index] -and $role.bytes-eq$extents[$index]) 'B_ACTOR_ROLE_EXTENT'
+          }
+          function B-CheckActorBody([int]$index,$role,[byte[]]$body){
+              B-ActorExtent $index $role
+              Require ($body.Length-eq$role.bytes -and $role.bytes-gt0 -and
+                  (Sha $body)-ceq$role.sha) 'B_SOURCE_SHA'
+              # Same exact native SHA-1/SHA-256 object-prefix geometry as proved R10.
+              $prefix=$null;$joined=$null;$script:bootstrapAuxKnown=$false
+              try{
+                  $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$body.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
+                  $joined=[byte[]]::new($prefix.Length+$body.Length)
+                  [Array]::Copy($prefix,0,$joined,0,$prefix.Length)
+                  [Array]::Copy($body,0,$joined,$prefix.Length,$body.Length)
+                  Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($joined)).ToLowerInvariant()-ceq$role.git -and
+                      (Sha $joined)-ceq$role.git256) 'B_SOURCE_NATIVE'
+              }finally{
+                  $prefixKnown=$false;$joinedKnown=$false
+                  if($null-ne$prefix){try{[Array]::Clear($prefix,0,$prefix.Length);$prefixKnown=$true}catch{}}
+                  if($null-ne$joined){try{[Array]::Clear($joined,0,$joined.Length);$joinedKnown=$true}catch{}}
+                  $script:bootstrapAuxKnown=($prefixKnown -and $joinedKnown)
+              }
+              Require $script:bootstrapAuxKnown 'B_AUX_RETIRE'
+          }
+          function SJC-GetPinnedSource([int]$index,[string]$token,[Diagnostics.Stopwatch]$watch){
+              Require ($script:bootstrapEventProved -and -not $script:bootstrapBlocked -and
+                       $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+                       $index-ge0 -and $index-lt2 -and $index-eq$script:bootstrapRequests -and
+                       $null-ne$watch -and $watch.IsRunning -and $watch.ElapsedMilliseconds-lt60000 -and
+                       $token.Length-ge16 -and $token.Length-le1024 -and $token-cmatch'\A[A-Za-z0-9_.-]+\z') 'B_HTTP_SCOPE'
+              $role=$script:bootstrapActorRoles[$index]
+              B-ActorExtent $index $role
+              Require ($script:bootstrapBytes-le($script:bootstrapActorBytes-$role.bytes)) 'B_HTTP_AGGREGATE'
+              $remaining=[int][Math]::Min(15000L,60000L-$watch.ElapsedMilliseconds)
+              Require ($remaining-gt0) 'B_HTTP_DEADLINE'
+              $url='https://api.github.com/repos/strmt7/FlitzFS/git/blobs/'+$role.git
+              $cancel=$null;$handler=$null;$client=$null;$request=$null;$response=$null
+              $body=$null;$eof=$null;$ready=$false
+              $script:bootstrapHttpKnown=$false;$script:bootstrapBlocked=$true;$script:bootstrapRequests++
+              $local=[Diagnostics.Stopwatch]::StartNew()
+              try{
+                  $cancel=[Threading.CancellationTokenSource]::new($remaining)
+                  $handler=[Net.Http.HttpClientHandler]::new()
+                  $handler.AllowAutoRedirect=$false;$handler.UseProxy=$false;$handler.UseCookies=$false
+                  $handler.UseDefaultCredentials=$false;$handler.AutomaticDecompression=[Net.DecompressionMethods]::None
+                  $handler.MaxResponseHeadersLength=64;$handler.MaxConnectionsPerServer=1
+                  $client=[Net.Http.HttpClient]::new($handler,$false)
+                  $client.Timeout=[Threading.Timeout]::InfiniteTimeSpan
+                  $request=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get,[Uri]::new($url,[UriKind]::Absolute))
+                  $request.Headers.Accept.ParseAdd('application/vnd.github.raw+json')
+                  $request.Headers.AcceptEncoding.ParseAdd('identity')
+                  $request.Headers.UserAgent.ParseAdd('FlitzFS-Fixed-Actor-Custody/1')
+                  $request.Headers.Add('X-GitHub-Api-Version','2026-03-10')
+                  $request.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$token)
+                  $response=$client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
+                  Require ($null-ne$response -and $null-ne$response.RequestMessage -and $null-ne$response.Content -and
+                      [int]$response.StatusCode-eq200 -and $response.RequestMessage.RequestUri.AbsoluteUri-ceq$url -and
+                      -not $response.Headers.Contains('Link')) 'B_HTTP_METADATA'
+                  $enc=@($response.Content.Headers.ContentEncoding)
+                  Require ($enc.Count-eq0 -or ($enc.Count-eq1 -and $enc[0]-ceq'identity')) 'B_HTTP_ENCODING'
+                  $extent=$response.Content.Headers.ContentLength
+                  Require ($null-eq$extent -or $extent-eq$role.bytes) 'B_HTTP_LENGTH'
+                  # HttpResponseMessage owns HttpContent and its borrowed cached stream.
+                  $stream=$response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
+                  $body=[byte[]]::new($role.bytes);$offset=0
+                  while($offset-lt$body.Length){
+                      Require (-not $cancel.IsCancellationRequested -and $local.ElapsedMilliseconds-lt$remaining -and
+                          $watch.ElapsedMilliseconds-lt60000) 'B_HTTP_DEADLINE'
+                      $got=$stream.ReadAsync($body,$offset,$body.Length-$offset,$cancel.Token).GetAwaiter().GetResult()
+                      Require ($got-gt0 -and $got-le$body.Length-$offset) 'B_HTTP_TRUNCATED'
+                      $offset+=$got
+                  }
+                  $eof=[byte[]]::new(1)
+                  Require ($stream.ReadAsync($eof,0,1,$cancel.Token).GetAwaiter().GetResult()-eq0) 'B_HTTP_EOF'
+                  B-CheckActorBody $index $role $body
+                  Require (-not $cancel.IsCancellationRequested -and $local.ElapsedMilliseconds-lt$remaining -and
+                      $watch.ElapsedMilliseconds-lt60000) 'B_HTTP_DEADLINE'
+                  $ready=$true
+              }finally{
+                  $known=($null-ne$cancel -and $null-ne$handler -and $null-ne$client -and $null-ne$request -and $null-ne$response)
+                  foreach($owned in @($response,$request,$client,$handler,$cancel)){
+                      if($null-ne$owned){try{$owned.Dispose()}catch{$known=$false}}
+                  }
+                  if($null-ne$eof){try{[Array]::Clear($eof,0,$eof.Length)}catch{$known=$false}}
+                  if($local.ElapsedMilliseconds-ge$remaining -or $watch.ElapsedMilliseconds-ge60000){$ready=$false}
+                  if(-not $ready -or -not $known){
+                      if($null-ne$body){try{[Array]::Clear($body,0,$body.Length)}catch{$known=$false}}
+                  }
+                  $script:bootstrapHttpKnown=$known
+              }
+              Require ($ready -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown) 'B_HTTP_RETIRE'
+              $script:bootstrapBytes+=$body.Length
+
+              # Transfer exactly one caller-owned byte array only after the HTTP/result
+              # owners and native-prefix auxiliaries have known retirement.
+              $handoffReady=($body-is[byte[]] -and $body.Length-eq$role.bytes -and
+                       $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+                       $watch.ElapsedMilliseconds-lt60000)
+              if(-not $handoffReady){
+                  if($null-ne$body){try{[Array]::Clear($body,0,$body.Length)}catch{$script:bootstrapAuxKnown=$false}}
+                  throw 'SJC_SOURCE_RETIRE'
+              }
+              $script:bootstrapBlocked=$false
+              return ,$body
+          }
+          function SJC-StockDigest($r){
+              Repeat-Chains $r.parents
+              Require ($r.acquired -and $null-ne$r.stream -and $r.stream.Length-eq$r.extent -and
+                       (Same-Mark $r.mark (Path-Mark $r.path $false))) 'SJC_HELD_GEOMETRY'
+              $r.stream.Position=0;$buf=$null;$hash=$null
+              $r.auxKnown=$false
+              try{
+                  $buf=[byte[]]::new(65536)
+                  $hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+                  $left=$r.extent
+                  while($left-gt0){
+                      $take=[int][Math]::Min($left,$buf.Length)
+                      $r.stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+                  }
+                  Require ($r.stream.ReadByte()-eq-1 -and $r.stream.Length-eq$r.extent) 'SJC_HELD_EOF'
+                  $sha=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+              }finally{
+                  $clear=$false;$retired=$false
+                  if($null-ne$buf){try{[Array]::Clear($buf,0,$buf.Length);$clear=$true}catch{}}
+                  if($null-ne$hash){try{$hash.Dispose();$retired=$true}catch{}}
+                  $r.auxKnown=($clear -and $retired)
+              }
+              Require ($r.auxKnown -and $sha-ceq$r.sha) 'SJC_HELD_PIN'
+              Repeat-Chains $r.parents
+              Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_HELD_REPEAT'
+              $r.hashes++
+          }
+          # Original fixed pure relay capsule actor, no workflow or native runner.
+          # Caller owns exact acquired source arrays and publishes marker only after clearing them.
+          function SJC-RunPureRelay([byte[]]$priorSource,[byte[]]$relaySource){
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $PSModuleAutoLoadingPreference='None'
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+              Require ($path.Length-ge3 -and $path.Length-le240 -and
+                       $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+              $p=[IO.Path]::GetFullPath($path)
+              Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+              return $p
+          }
+          function Dir-Chain([string]$path){
+              $p=Fixed-LexicalPath $path
+              $names=[Collections.Generic.List[string]]::new()
+              $rootFound=$false
+              # Discover only lexical parent names first. No filesystem observation
+              # precedes validation of the root and every ancestor in root-to-leaf order.
+              for($i=0;$i-lt32;$i++){
+                  $names.Add($p)
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                      $rootFound=$true;break
+                  }
+                  $p=Fixed-LexicalPath $parent.FullName
+              }
+              Require $rootFound 'DIRECTORY_CAP'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+              }
+              return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $p=Fixed-LexicalPath $path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-ne$parent){
+                  $null=Dir-Chain $parent.FullName
+              }else{
+                  Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }
+              # The leaf is observed only after the closed root-to-parent walk.
+              return Path-MarkRaw $p $directory
+          }
+          function Repeat-Chains($chains){
+              $previous=$null
+              foreach($r in $chains){
+                  $p=Fixed-LexicalPath $r.path
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                  }else{
+                      Require ($null-ne$previous -and
+                               [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+                  }
+                  Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+                  $previous=$p
+              }
+          }
+
+          function SJC-Body([byte[]]$body,[int]$extent,[string]$sha,[string]$git,[string]$git256){
+              Require ($sourceState.auxKnown -and $null-ne$body -and $body.Length-eq$extent -and (Sha $body)-ceq$sha) 'SJC_BODY'
+              $prefix=$null;$joined=$null;$sourceState.auxKnown=$false
+              try{
+                  $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$extent.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
+                  $joined=[byte[]]::new($prefix.Length+$body.Length)
+                  [Array]::Copy($prefix,0,$joined,0,$prefix.Length)
+                  [Array]::Copy($body,0,$joined,$prefix.Length,$body.Length)
+                  Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($joined)).ToLowerInvariant()-ceq$git -and
+                           (Sha $joined)-ceq$git256) 'SJC_NATIVE'
+              }finally{
+                  $prefixKnown=$false;$joinedKnown=$false
+                  if($null-ne$prefix){try{[Array]::Clear($prefix,0,$prefix.Length);$prefixKnown=$true}catch{}}
+                  if($null-ne$joined){try{[Array]::Clear($joined,0,$joined.Length);$joinedKnown=$true}catch{}}
+                  $sourceState.auxKnown=($prefixKnown -and $joinedKnown)
+              }
+              Require $sourceState.auxKnown 'SJC_BODY_AUX_RETIRE'
+              $sourceState.checks++
+          }
+          function SJC-Parse([byte[]]$body,[string[]]$names){
+              $utf8=[Text.UTF8Encoding]::new($false,$true)
+              $source=$utf8.GetString($body)
+              Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
+                       $source.EndsWith([string][char]10,[StringComparison]::Ordinal)) 'SJC_SOURCE_TEXT'
+              [Management.Automation.Language.Token[]]$tokens=$null
+              [Management.Automation.Language.ParseError[]]$errors=$null
+              $ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+              Require ($null-ne$ast -and $null-ne$tokens -and $null-ne$errors -and $errors.Length-eq0) 'SJC_AST_PARSE'
+              Require ($null-eq$ast.Parent -and $null-eq$ast.ScriptRequirements -and
+                       $ast.UsingStatements.Count-eq0 -and $ast.Attributes.Count-eq0 -and
+                       $null-eq$ast.ParamBlock -and $null-eq$ast.BeginBlock -and $null-eq$ast.ProcessBlock -and
+                       $null-eq$ast.CleanBlock -and $null-eq$ast.DynamicParamBlock -and
+                       $null-ne$ast.EndBlock -and $ast.EndBlock.Unnamed -and
+                       ($null-eq$ast.EndBlock.Traps -or $ast.EndBlock.Traps.Count-eq0)) 'SJC_AST_ROOT'
+              $statements=$ast.EndBlock.Statements
+              Require ($statements.Count-eq$names.Length) 'SJC_AST_ROSTER'
+              for($i=0;$i-lt$names.Length;$i++){
+                  $statement=$statements[$i]
+                  Require ($statement.GetType()-eq[Management.Automation.Language.FunctionDefinitionAst] -and
+                           -not $statement.IsFilter -and -not $statement.IsWorkflow -and $statement.Name-ceq$names[$i]) 'SJC_AST_DECLARATION'
+              }
+              $functions=$ast.FindAll({param($node) $node-is[Management.Automation.Language.FunctionDefinitionAst]},$true)
+              Require ($functions.Count-eq$names.Length) 'SJC_AST_NESTED'
+              return $ast.GetScriptBlock()
+          }
+          function SJC-StockDigest($r){
+              Repeat-Chains $r.parents
+              Require ($r.acquired -and $null-ne$r.stream -and $r.stream.Length-eq$r.extent -and
+                       (Same-Mark $r.mark (Path-Mark $r.path $false))) 'SJC_HELD_GEOMETRY'
+              $r.stream.Position=0;$buf=$null;$hash=$null
+              $r.auxKnown=$false
+              try{
+                  $buf=[byte[]]::new(65536)
+                  $hash=[Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+                  $left=$r.extent
+                  while($left-gt0){
+                      $take=[int][Math]::Min($left,$buf.Length)
+                      $r.stream.ReadExactly($buf,0,$take);$hash.AppendData($buf,0,$take);$left-=$take
+                  }
+                  Require ($r.stream.ReadByte()-eq-1 -and $r.stream.Length-eq$r.extent) 'SJC_HELD_EOF'
+                  $sha=[Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+              }finally{
+                  $clear=$false;$retired=$false
+                  if($null-ne$buf){try{[Array]::Clear($buf,0,$buf.Length);$clear=$true}catch{}}
+                  if($null-ne$hash){try{$hash.Dispose();$retired=$true}catch{}}
+                  $r.auxKnown=($clear -and $retired)
+              }
+              Require ($r.auxKnown -and $sha-ceq$r.sha) 'SJC_HELD_PIN'
+              Repeat-Chains $r.parents
+              Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_HELD_REPEAT'
+              $r.hashes++
+          }
+          $pw='C:\Program Files\PowerShell\7'
+          $slots=@(
+              [pscustomobject]@{path=[IO.Path]::Combine($pw,'pwsh.exe');extent=301344L;cap=1048576L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734';mark=$null;parents=$null;stream=$null;attempted=$false;acquired=$false;auxKnown=$true;closed=$false;hashes=0},
+              [pscustomobject]@{path=[IO.Path]::Combine($pw,'System.Management.Automation.dll');extent=19674936L;cap=33554432L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf';mark=$null;parents=$null;stream=$null;attempted=$false;acquired=$false;auxKnown=$true;closed=$false;hashes=0}
+          )
+          $phase='ENGINE';$ready=$false;$retired=$true;$namedKnown=$false;$failed=$false;$marker=''
+          $capsule=$null;$need=$null;$authority=$null;$capsuleStarted=$false;$capsuleKnown=$true
+          $sourceState=[pscustomobject]@{auxKnown=$true;checks=0}
+          try{
+              Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and
+                       [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+                       [Environment]::OSVersion.Version.Build-eq26100) 'SJC_IMAGE'
+              Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Environment]::ProcessPath,$slots[0].path,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Management.Automation.PSObject].Assembly.Location,$slots[1].path,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Management.Automation.Language.Parser].Assembly.Location,$slots[1].path,[StringComparison]::OrdinalIgnoreCase)) 'SJC_ENGINE'
+              $phase='STOCK'
+              foreach($r in $slots){
+                  $r.parents=Dir-Chain $pw;$r.mark=Path-Mark $r.path $false
+                  Require ($r.extent-gt0 -and $r.extent-le$r.cap -and $r.mark.bytes-eq$r.extent) 'SJC_STOCK_EXTENT'
+                  Repeat-Chains $r.parents
+                  Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_STOCK_MARK'
+                  $r.attempted=$true
+                  $r.stream=[IO.File]::Open($r.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                  $r.acquired=$true
+                  SJC-StockDigest $r
+              }
+              $phase='SOURCE'
+              SJC-Body $priorSource 28065 'eae519ee26933124eae1760a5e02477e12bdff977290812b71dd70ad5db61509' 'ddbdff250fa4a0cd18c177edc6da3e745f70de2a' '0ac0ca574932e728c09b7aa4ba91f1563b8c5b2ec6835ca572212563a0fcac3d'
+              SJC-Body $relaySource 23110 '5f43269683c1432c1059d115cad6e422cade6f73de85a0dcdcd38cab78186cd2' '68b41245cc4b0f3e9f5b6a68a0e2751e52d71bf7' 'a4290a0c563ec1d65c4e2eaaca2f98005eefb9ae2438912b241bfce52f148973'
+              $capsuleStarted=$true;$capsuleKnown=$false
+              $need=[byte[]]::new(84);$authority=[byte[]]::new(959);$capsule=[byte[]]::new(1043)
+              [Array]::Copy($priorSource,306,$need,0,84);[Array]::Copy($priorSource,2134,$authority,0,959)
+              SJC-Body $need 84 '52cc1bb2dab860b2116d6d1974cd2acff433378de0843fed3769b125a7d34900' '574c6224cf35bae3fb5e2ddeeac112398414d96a' 'b90681ab8ae85f05ecbaff3ddca9383f747ff5bc8736cec55d480cd837bafdeb'
+              SJC-Body $authority 959 '4259533f61e8b13073e9bdd1e0ad5e7260915d4bd7d0bd81d9b6c02362327dbb' '1b7842a4638f5452d0b99c176f40ca8b256d416e' '28c9b33a6f8c0e2063f88d73cfcfbba9d272483dadb8073f1bb3f6f99fcdc134'
+              [Array]::Copy($need,0,$capsule,0,84);[Array]::Copy($authority,0,$capsule,84,959)
+              SJC-Body $capsule 1043 'ff875e695bab10e21feb38c6691c2508787beee669a36e478836e4f651dda65b' '6239240c27b1c372d18943224ec965ec1b5fd39f' '933195aa01e0ff139c0db1bb7629f5764693c031e9a72eeff2402e00e592d19a'
+              $phase='AST'
+              $priorNames=[string[]]@('PVA-Need','PVA-Authority')
+              $relayNames=[string[]]@('SJR-Need','SJR-DirectResult','SJR-Authority','SJR-ExpectedReceipt','SJR-ReadProducer','SJR-ReadConsumer','SJR-HoldTag','SJR-ReadFiniteHold','SJR-WrongExpectedArguments','SJR-ReadExpectedLastHold','SJR-KatResult','SJR-KatRefuse','SJR-KatToken','SJR-ReceiptKat')
+              $priorBlock=SJC-Parse $capsule $priorNames;$relayBlock=SJC-Parse $relaySource $relayNames
+              $phase='KAT'
+              $answer=@(& {
+                  foreach($name in ($priorNames+$relayNames)){
+                      $kind=[Management.Automation.CommandTypes]::Alias -bor [Management.Automation.CommandTypes]::Function
+                      Require ($null-eq$ExecutionContext.InvokeCommand.GetCommand($name,$kind)) 'SJC_COMMAND_SHADOW'
+                  }
+                  $declarations=@(. $priorBlock;. $relayBlock)
+                  Require ($declarations.Count-eq0) 'SJC_DECLARATION_OUTPUT'
+                  $fixture=SJR-KatResult 0 ('x'+[string][char]10) ''
+                  Require ($fixture.GetType()-eq[Management.Automation.PSCustomObject]) 'SJC_FIXTURE_OBJECT'
+                  $names=@('code','stdout','stderr','outBytes','errBytes','naturalKnown','dualEof','stdoutReaderClosed','stderrReaderClosed','processClosed','knownClose')
+                  $properties=@($fixture.PSObject.Properties)
+                  Require ($properties.Count-eq$names.Count) 'SJC_FIXTURE_ROSTER'
+                  for($i=0;$i-lt$names.Count;$i++){
+                      $property=$properties[$i]
+                      Require ($property.Name-ceq$names[$i] -and $property.GetType()-eq[Management.Automation.PSNoteProperty] -and $property.IsInstance) 'SJC_FIXTURE_PROPERTY'
+                  }
+                  Require ($fixture.code-is[int] -and $fixture.code-eq0 -and $fixture.outBytes-is[int] -and $fixture.outBytes-eq2 -and
+                           $fixture.errBytes-is[int] -and $fixture.errBytes-eq0 -and $fixture.stdout-is[string] -and $fixture.stdout-ceq('x'+[string][char]10) -and
+                           $fixture.stderr-is[string] -and $fixture.stderr-ceq'') 'SJC_FIXTURE_VALUE'
+                  foreach($name in $names[5..10]){Require ($fixture.PSObject.Properties[$name].Value-is[bool] -and $fixture.PSObject.Properties[$name].Value) 'SJC_FIXTURE_FLAG'}
+                  SJR-ReceiptKat
+              })
+              Require ($answer.Count-eq1 -and $answer[0]-is[string] -and $answer[0]-ceq'FLITZ_PRIVATE_NATIVE_SNAPSHOT_RELAY_PURE state=PASS positive=13 refused=64 private_token_bytes=631 producer_relay_bytes=1099 process=NO native=NO raw_relay=NO') 'SJC_KAT_RESULT'
+              $marker=$answer[0]
+              $phase='REPEAT'
+              SJC-Body $priorSource 28065 'eae519ee26933124eae1760a5e02477e12bdff977290812b71dd70ad5db61509' 'ddbdff250fa4a0cd18c177edc6da3e745f70de2a' '0ac0ca574932e728c09b7aa4ba91f1563b8c5b2ec6835ca572212563a0fcac3d'
+              SJC-Body $relaySource 23110 '5f43269683c1432c1059d115cad6e422cade6f73de85a0dcdcd38cab78186cd2' '68b41245cc4b0f3e9f5b6a68a0e2751e52d71bf7' 'a4290a0c563ec1d65c4e2eaaca2f98005eefb9ae2438912b241bfce52f148973'
+              foreach($r in $slots){SJC-StockDigest $r}
+              $ready=$true
+          }catch{
+              # No exception message, type, raw string or private data leaves the actor.
+              $failed=$true
+          }finally{
+              if($capsuleStarted){
+                  $cleared=0
+                  # Three explicit owner slots, no array enumeration or double close.
+                  if($null-ne$need){try{[Array]::Clear($need,0,$need.Length);$cleared++}catch{}}
+                  if($null-ne$authority){try{[Array]::Clear($authority,0,$authority.Length);$cleared++}catch{}}
+                  if($null-ne$capsule){try{[Array]::Clear($capsule,0,$capsule.Length);$cleared++}catch{}}
+                  $capsuleKnown=($cleared-eq3)
+              }
+              if(-not $capsuleKnown -or -not $sourceState.auxKnown){$retired=$false}
+              for($i=$slots.Count-1;$i-ge0;$i--){
+                  $r=$slots[$i]
+                  if($r.attempted -and -not $r.acquired){$retired=$false}
+                  if(-not $r.auxKnown){$retired=$false}
+                  if($r.acquired){try{$r.stream.Dispose();$r.closed=$true}catch{$retired=$false}}
+              }
+              if(-not $retired -and -not $failed){$phase='RETIRE';$failed=$true}
+          }
+          if($ready -and -not $failed -and $retired -and $slots[0].closed -and $slots[1].closed){
+              $phase='FINAL_NAME'
+              try{
+                  foreach($r in $slots){
+                      Repeat-Chains $r.parents
+                      Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_FINAL_NAME'
+                  }
+                  $namedKnown=$true
+              }catch{$failed=$true}
+          }
+          $attempted=0;$acquired=0;$closed=0;$hashes=0
+          foreach($r in $slots){
+              $attempted+=[int]$r.attempted;$acquired+=[int]$r.acquired;$closed+=[int]$r.closed;$hashes+=$r.hashes
+          }
+          $pass=($ready -and -not $failed -and $retired -and $namedKnown -and
+                 $attempted-eq2 -and $acquired-eq2 -and $closed-eq2 -and $hashes-eq4 -and $sourceState.checks-eq7)
+          if(-not $pass){$marker=''}
+          # Owned exact result: still private to the fixed caller, which must clear its
+          # two source arrays, join HTTP/event owner flags and independently validate the
+          # closed property roster before emitting the sole scalar PASS or fixed HOLD.
+          return [pscustomobject]@{code=[int]$(if($pass){0}else{78});phase=[string]$phase;
+              marker=[string]$marker;stockAttempted=[int]$attempted;stockAcquired=[int]$acquired;stockClosed=[int]$closed;
+              stockHashes=[int]$hashes;sourceChecks=[int]$sourceState.checks;knownManaged=[bool]$retired;
+              namedRepeated=[bool]$namedKnown;sourceBorrowed=[bool]$true}
+          }
+
+          function SJC-ResultShape($result){
+              $names=@('code','phase','marker','stockAttempted','stockAcquired','stockClosed','stockHashes','sourceChecks','knownManaged','namedRepeated','sourceBorrowed')
+              Require ($null-ne$result -and $result.GetType()-eq[Management.Automation.PSCustomObject]) 'SJC_ACTOR_RESULT'
+              $properties=@($result.PSObject.Properties)
+              Require ($properties.Count-eq$names.Count) 'SJC_ACTOR_ROSTER'
+              for($i=0;$i-lt$names.Count;$i++){
+                  $p=$properties[$i]
+                  Require ($p.Name-ceq$names[$i] -and $p.GetType()-eq[Management.Automation.PSNoteProperty] -and $p.IsInstance) 'SJC_ACTOR_PROPERTY'
+              }
+              foreach($n in @('code','stockAttempted','stockAcquired','stockClosed','stockHashes','sourceChecks')){
+                  Require ($result.PSObject.Properties[$n].Value-is[int]) 'SJC_ACTOR_SCALAR'
+              }
+              foreach($n in @('knownManaged','namedRepeated','sourceBorrowed')){
+                  Require ($result.PSObject.Properties[$n].Value-is[bool]) 'SJC_ACTOR_SCALAR'
+              }
+              Require ($result.sourceBorrowed -and $result.phase-is[string] -and
+                       $result.phase-cin@('ENGINE','STOCK','SOURCE','AST','KAT','REPEAT','RETIRE','FINAL_NAME') -and
+                       $result.marker-is[string] -and $result.code-in@(0,78) -and
+                       $result.stockAttempted-ge0 -and $result.stockAttempted-le2 -and
+                       $result.stockAcquired-ge0 -and $result.stockAcquired-le$result.stockAttempted -and
+                       $result.stockClosed-ge0 -and $result.stockClosed-le$result.stockAcquired -and
+                       $result.stockHashes-ge0 -and $result.stockHashes-le4 -and
+                       $result.sourceChecks-ge0 -and $result.sourceChecks-le7) 'SJC_ACTOR_VALUE'
+              if($result.code-eq0){
+                  Require ($result.phase-ceq'FINAL_NAME' -and $result.knownManaged -and $result.namedRepeated -and
+                           $result.stockAttempted-eq2 -and $result.stockAcquired-eq2 -and $result.stockClosed-eq2 -and
+                           $result.stockHashes-eq4 -and $result.sourceChecks-eq7 -and
+                           $result.marker-ceq'FLITZ_PRIVATE_NATIVE_SNAPSHOT_RELAY_PURE state=PASS positive=13 refused=64 private_token_bytes=631 producer_relay_bytes=1099 process=NO native=NO raw_relay=NO') 'SJC_ACTOR_PASS'
+              }else{
+                  Require ($result.marker-ceq'') 'SJC_ACTOR_HOLD'
+              }
+          }
+          $script:bootstrapEventProved=$false;$script:bootstrapBlocked=$false
+          $script:bootstrapHttpKnown=$true;$script:bootstrapAuxKnown=$true
+          $script:bootstrapRequests=0;$script:bootstrapBytes=0L
+          $script:bootstrapActorRoles=@(
+              [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=28065;sha='eae519ee26933124eae1760a5e02477e12bdff977290812b71dd70ad5db61509';git='ddbdff250fa4a0cd18c177edc6da3e745f70de2a';git256='0ac0ca574932e728c09b7aa4ba91f1563b8c5b2ec6835ca572212563a0fcac3d'},
+              [pscustomobject]@{path='tools/ci/flitz_cfapi_native_snapshot_receipt.ps1';bytes=23110;sha='5f43269683c1432c1059d115cad6e422cade6f73de85a0dcdcd38cab78186cd2';git='68b41245cc4b0f3e9f5b6a68a0e2751e52d71bf7';git256='a4290a0c563ec1d65c4e2eaaca2f98005eefb9ae2438912b241bfce52f148973'}
+          )
+          $script:bootstrapActorBytes=51175
+          $pw='C:\Program Files\PowerShell\7'
+          $slots=@(
+              [pscustomobject]@{path=[IO.Path]::Combine($pw,'pwsh.exe');extent=301344L;cap=1048576L;sha='d654a4b483453f5dde56c8529100387e3996023dce1c4b414156fdc0cc44b734';mark=$null;parents=$null;stream=$null;attempted=$false;acquired=$false;auxKnown=$true;closed=$false;hashes=0},
+              [pscustomobject]@{path=[IO.Path]::Combine($pw,'System.Management.Automation.dll');extent=19674936L;cap=33554432L;sha='f650c1e47a91991bb2abea37f1cbd3bc73c17d28c096d91f25896f37e0c34fcf';mark=$null;parents=$null;stream=$null;attempted=$false;acquired=$false;auxKnown=$true;closed=$false;hashes=0}
+          )
+
+          $watch=[Diagnostics.Stopwatch]::StartNew()
+          $phase='EVENT_GATE';$failed=$false;$outerReady=$false;$outerKnown=$true;$outerNamed=$false
+          $actorKnown=$false;$actorPhase='UNOBSERVED';$innerKnown=$false;$innerNamed=$false
+          $sourcePrior=$null;$sourceRelay=$null;$sourceCleared=0;$sourceAcquired=0;$sourceOwnerKnown=$true
+          $eventKat=0;$token=$null;$actorResult=$null;$actorCode=78;$marker=''
+          try{
+              Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
+                  $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
+                  $env:GITHUB_ACTOR -ceq 'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR -ceq 'strmt7' -and
+                  $env:GITHUB_RUN_ATTEMPT -ceq '1' -and $env:RUNNER_ENVIRONMENT -ceq 'github-hosted' -and
+                  $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and
+                  $env:REPOSITORY_PRIVATE -ceq 'false' -and $env:PUSH_FORCED -ceq 'false' -and
+                  $env:PUSH_DELETED -ceq 'false' -and $env:PUSH_CREATED -ceq 'false' -and
+                  $env:PUSH_BEFORE -ceq $env:FLITZ_EXPECTED_BEFORE -and $env:PUSH_BEFORE -cmatch '\A[a-f0-9]{40}\z' -and $env:PUSH_BEFORE -cnotmatch '\A0{40}\z' -and
+                  $env:PUSH_AFTER -ceq $env:GITHUB_SHA -and $env:GITHUB_SHA -cmatch '\A[a-f0-9]{40}\z' -and
+                  $env:GITHUB_WORKFLOW_SHA -ceq $env:GITHUB_SHA -and
+                  $env:GITHUB_WORKFLOW_REF -ceq 'strmt7/FlitzFS/.github/workflows/p0-cfapi-snapshot-relay-pure.yml@refs/heads/main') 'SJC_EVENT_GATE'
+              $phase='ENGINE'
+              Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and
+                       [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+                       [Environment]::OSVersion.Version.Build-eq26100) 'SJC_IMAGE'
+              Require ([string]::Equals($PSHOME,$pw,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Environment]::ProcessPath,$slots[0].path,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Management.Automation.PSObject].Assembly.Location,$slots[1].path,[StringComparison]::OrdinalIgnoreCase) -and
+                       [string]::Equals([Management.Automation.Language.Parser].Assembly.Location,$slots[1].path,[StringComparison]::OrdinalIgnoreCase)) 'SJC_ENGINE'
+              $phase='OUTER_STOCK'
+              foreach($r in $slots){
+                  $r.parents=Dir-Chain $pw;$r.mark=Path-Mark $r.path $false
+                  Require ($r.extent-gt0 -and $r.extent-le$r.cap -and $r.mark.bytes-eq$r.extent) 'SJC_STOCK_EXTENT'
+                  Repeat-Chains $r.parents
+                  Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_STOCK_MARK'
+                  $r.attempted=$true
+                  $r.stream=[IO.File]::Open($r.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+                  $r.acquired=$true
+                  SJC-StockDigest $r
+              }
+              Require ($slots[0].hashes-eq1 -and $slots[1].hashes-eq1) 'SJC_OUTER_STOCK'
+              $eventAssemblies=[Collections.Generic.List[object]]::new()
+              foreach($pair in @(@([System.Text.Json.JsonDocument].Assembly.Location,'System.Text.Json.dll'),
+                  @([Net.Http.HttpClient].Assembly.Location,'System.Net.Http.dll'))){
+                  $expectedAssembly=[IO.Path]::Combine($pw,$pair[1])
+                  Require ([string]::Equals($pair[0],$expectedAssembly,[StringComparison]::OrdinalIgnoreCase)) 'SJC_EVENT_ASSEMBLY_PATH'
+                  $eventAssemblies.Add([pscustomobject]@{path=$expectedAssembly;mark=(Path-Mark $expectedAssembly $false)})
+              }
+              $eventChains=Dir-Chain $pw
+              $phase='EVENT_KAT'
+              $eventKat=SJC-EventKat
+              Require ($eventKat-is[int] -and $eventKat-eq17 -and $script:eventClose) 'SJC_EVENT_KAT'
+              $phase='EVENT'
+              $scope=@{repository='strmt7/FlitzFS';workflow='.github/workflows/p0-cfapi-snapshot-relay-pure.yml'
+                  before=$env:PUSH_BEFORE;head=$env:GITHUB_SHA}
+              $eventPath=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
+              E-ReadEvent $eventPath $scope
+              Require ($null-eq[Environment]::GetEnvironmentVariable('GH_TOKEN') -and
+                       $null-eq[Environment]::GetEnvironmentVariable('GITHUB_TOKEN')) 'SJC_CREDENTIAL_ENV'
+              $token=[Environment]::GetEnvironmentVariable('FLITZ_EVENT_TOKEN')
+              B-RemoveToken
+              Require ($token-is[string] -and $token.Length-ge16 -and $token.Length-le1024 -and
+                       $token-cmatch'\A[A-Za-z0-9_.-]+\z') 'SJC_TOKEN'
+              $eventProof=E-ProveRest $scope 'COMMIT' $token
+              $scope['tree']=$eventProof.tree
+              $treeProof=E-ProveRest $scope 'TREE' $token
+              Require ($script:eventClose -and $treeProof.tree-ceq$eventProof.tree -and
+                       $env:FLITZ_EXPECTED_WORKFLOW_BYTES-cmatch'\A[0-9]{6}\z' -and
+                       [int]$env:FLITZ_EXPECTED_WORKFLOW_BYTES-gt0) 'SJC_CURRENT_TREE'
+              E-CurrentRole $treeProof $scope.workflow ([int]$env:FLITZ_EXPECTED_WORKFLOW_BYTES) $eventProof.blob
+              E-CurrentRole $treeProof $script:bootstrapActorRoles[0].path 28065 $script:bootstrapActorRoles[0].git
+              E-CurrentRole $treeProof $script:bootstrapActorRoles[1].path 23110 $script:bootstrapActorRoles[1].git
+              $script:bootstrapEventProved=$true
+              $phase='SOURCE'
+              $sourceWatch=[Diagnostics.Stopwatch]::StartNew()
+              $sourceOwnerKnown=$false
+              $sourcePrior=SJC-GetPinnedSource 0 $token $sourceWatch
+              Require ($sourcePrior-is[byte[]] -and $sourcePrior.Length-eq28065) 'SJC_SOURCE_ROLE'
+              $sourceAcquired=1;$sourceOwnerKnown=$true
+              $sourceOwnerKnown=$false
+              $sourceRelay=SJC-GetPinnedSource 1 $token $sourceWatch
+              Require ($sourceRelay-is[byte[]] -and $sourceRelay.Length-eq23110) 'SJC_SOURCE_ROLE'
+              $sourceAcquired=2;$sourceOwnerKnown=$true
+              $token=$null
+              Require ($script:bootstrapRequests-eq2 -and $script:bootstrapBytes-eq51175 -and
+                       -not $script:bootstrapBlocked -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and
+                       $script:eventClose -and (B-TokenAbsent)) 'SJC_SOURCE_ROSTER'
+              $phase='OUTER_REPEAT'
+              foreach($r in $slots){SJC-StockDigest $r}
+              foreach($r in $eventAssemblies){
+                  Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_EVENT_ASSEMBLY_REPEAT'
+              }
+              Repeat-Chains $eventChains
+              Require ($slots[0].hashes-eq2 -and $slots[1].hashes-eq2 -and $eventAssemblies.Count-eq2 -and
+                       $watch.ElapsedMilliseconds-lt180000) 'SJC_OUTER_REPEAT'
+              $outerReady=$true
+          }catch{
+              $failed=$true
+          }finally{
+              $token=$null
+              try{B-RemoveToken}catch{$outerKnown=$false}
+              if(-not $sourceOwnerKnown -or -not $script:eventClose -or -not $script:bootstrapHttpKnown -or
+                 -not $script:bootstrapAuxKnown){$outerKnown=$false}
+              for($i=$slots.Count-1;$i-ge0;$i--){
+                  $r=$slots[$i]
+                  if($r.attempted -and -not $r.acquired){$outerKnown=$false}
+                  if(-not $r.auxKnown){$outerKnown=$false}
+                  if($r.acquired){try{$r.stream.Dispose();$r.closed=$true}catch{$outerKnown=$false}}
+              }
+              if(-not $outerKnown -and -not $failed){$phase='OUTER_RETIRE';$failed=$true}
+          }
+          if($outerReady -and -not $failed -and $outerKnown -and $slots[0].closed -and $slots[1].closed){
+              $phase='OUTER_FINAL'
+              try{
+                  foreach($r in $slots){
+                      Repeat-Chains $r.parents
+                      Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_OUTER_FINAL'
+                  }
+                  foreach($r in $eventAssemblies){
+                      Require (Same-Mark $r.mark (Path-Mark $r.path $false)) 'SJC_EVENT_ASSEMBLY_REPEAT'
+                  }
+                  Repeat-Chains $eventChains
+                  $outerNamed=$true
+              }catch{$failed=$true}
+          }
+          try{
+              if($outerReady -and -not $failed -and $outerKnown -and $outerNamed -and
+                 $sourceAcquired-eq2 -and $sourceOwnerKnown -and (B-TokenAbsent) -and $watch.ElapsedMilliseconds-lt180000){
+                  $phase='ACTOR'
+                  $candidate=@(SJC-RunPureRelay $sourcePrior $sourceRelay)
+                  Require ($candidate.Count-eq1) 'SJC_ACTOR_OUTPUT'
+                  $actorResult=$candidate[0]
+                  SJC-ResultShape $actorResult
+                  $actorKnown=$true;$actorCode=$actorResult.code;$actorPhase=$actorResult.phase
+                  $innerKnown=$actorResult.knownManaged;$innerNamed=$actorResult.namedRepeated
+                  if($actorCode-eq0){$marker=$actorResult.marker}else{$failed=$true}
+              }else{$failed=$true}
+          }catch{
+              $failed=$true
+          }finally{
+              # Exactly two caller-owned array slots. Never clear a borrowed stream, nor
+              # count the inner actor's private capsule arrays as caller-owned.
+              if($null-ne$sourceRelay -and $sourceRelay-is[byte[]]){
+                  try{[Array]::Clear($sourceRelay,0,$sourceRelay.Length);$sourceCleared++}catch{$sourceOwnerKnown=$false}
+              }elseif($sourceAcquired-eq2){$sourceOwnerKnown=$false}
+              if($null-ne$sourcePrior -and $sourcePrior-is[byte[]]){
+                  try{[Array]::Clear($sourcePrior,0,$sourcePrior.Length);$sourceCleared++}catch{$sourceOwnerKnown=$false}
+              }elseif($sourceAcquired-ge1){$sourceOwnerKnown=$false}
+              $sourcePrior=$null;$sourceRelay=$null;$actorResult=$null;$candidate=$null
+              if(-not $sourceOwnerKnown -and -not $failed){$phase='SOURCE_RETIRE';$failed=$true}
+          }
+          $outerHashes=$slots[0].hashes+$slots[1].hashes
+          $outerClosed=[int]$slots[0].closed+[int]$slots[1].closed
+          if(-not $failed -and $outerReady -and $outerKnown -and $outerNamed -and $outerHashes-eq4 -and $outerClosed-eq2 -and
+             $actorKnown -and $actorCode-eq0 -and $innerKnown -and $innerNamed -and $eventKat-eq17 -and
+             $sourceOwnerKnown -and $sourceAcquired-eq2 -and $sourceCleared-eq2 -and (B-TokenAbsent) -and
+             $script:eventClose -and $script:bootstrapHttpKnown -and $script:bootstrapAuxKnown -and $watch.ElapsedMilliseconds-lt180000){
+              Write-Host $marker
+              Write-Host 'FLITZ_PRIVATE_NATIVE_SNAPSHOT_RELAY_HOSTED state=PASS event_kat_positive=8 event_kat_refused=17 source_roles=2 source_bytes=51175 known_http_retire=1 caller_arrays_cleared=2 stock_sets=2 stock_roles_each=2 stock_hashes=8 stock_hash_bytes=79905120 known_managed_retire=1 final_named=1 runtime_closure=UNASSESSED filesystem=UNASSESSED child=NO native=NO raw_relay=NO successor=NO'
+              exit 0
+          }
+          Write-Host ("FLITZ_PRIVATE_NATIVE_SNAPSHOT_RELAY_HOSTED state=HOLD phase={0} actor_phase={1} actor_result_known={2} inner_managed_known={3} outer_managed_known={4} source_acquired={5} source_cleared={6} source_owner_known={7} outer_stock_closed={8} outer_stock_hashes={9} raw_relay=NO successor=NO" -f
+              $phase,$actorPhase,[int]$actorKnown,[int]$innerKnown,[int]$outerKnown,$sourceAcquired,$sourceCleared,[int]$sourceOwnerKnown,$outerClosed,$outerHashes)
+          exit 78
