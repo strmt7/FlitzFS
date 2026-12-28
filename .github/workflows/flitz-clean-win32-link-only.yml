@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '906fa5794536ad2934bed2407799fcf65ca38078' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_LINK_PARENT: "906fa5794536ad2934bed2407799fcf65ca38078"
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -343,7 +343,7 @@ jobs:
           }
           function OuterActorRead($slot,[int]$expectedSize){
               Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
-                       $expectedSize-ge1 -and $expectedSize-le262144) 'ACTOR_EXTENT'
+                       $expectedSize-ge1 -and $expectedSize-le270336) 'ACTOR_EXTENT'
               Repeat-Chains $slot.parents
               Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
               $raw=[byte[]]::new($expectedSize)
@@ -354,7 +354,7 @@ jobs:
               return ,$raw
           }
           function OuterActorSame([byte[]]$a,[byte[]]$b){
-              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt262144){return $false}
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt270336){return $false}
               for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
               return $true
           }
@@ -395,8 +395,8 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=245084
-              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le262144) 'ACTOR_EXTENT'
+              $outerSize=266839
+              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le270336) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
               Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
@@ -405,7 +405,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize '1c585e2d2c8094a7f8415ca5e94c27fd1de1ba0487e65a67a53af9548b51bfb7' 'cca2ac2582be5cc0053546ea5354ca2f381a9d70' '21a321b3bf0106318f5ea67bd877dd75f3d0e1333514676ad9871e94a8f651b5'
+              OuterActorPin $outerFirst $outerSize '5988d05577f24f2714560394c5ff12d803c55105da24a433e11e4dae1cf93f99' '0ab1f647793420b102de1bfa9406a0779cbcf0a5' 'c8e480f17773bb2e60dcba0da391ffb436d67eca6063a4b6514178dcce80a695'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null

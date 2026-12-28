@@ -83,6 +83,7 @@ $script:owned=[Collections.Generic.List[object]]::new()
 $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $script:modeProfile=[pscustomobject]@{finalHeld=33;hashes=233;firstCap=109034473L;weightedCap=759151057L;arrayHashes=6;arrayCap=37800761L;roleDigestSumCap=796951818L}
 $script:arrayHashes=0;$script:arrayBytes=0L
+$script:correctedDirectiveBytes=$null
 $script:archiveRows=0;$script:archiveHeaderBytes=0L
 $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:eventClose=$true
 $script:closeAttempted=$false;$script:closed=$false;$script:namedMarksRepeated=$false
@@ -2313,6 +2314,274 @@ function Test-P1MeasuredPairRejected($cli,$core){
     catch{Require ($_.Exception.Message-ceq'MEASURED_DIRECTIVE_PAIR') 'MEASURED_DIRECTIVE_KAT';$refused=$true}
     Require $refused 'MEASURED_DIRECTIVE_KAT'
 }
+# Corrected own-role geometry only. Current exact compiler sources are not
+# byte-reproducible across hosted events. Historical strict fixture parsers
+# above are unchanged; this gate is separate, and never invokes LINK in R1.
+function Add-P1CorrectedObjectRange($rangeKeys,[long]$lo,[long]$length,[long]$tableEnd,[long]$symbolPointer){
+    Require ($length-gt0 -and $lo-ge$tableEnd -and $lo-le$symbolPointer -and
+             $length-le($symbolPointer-$lo) -and $symbolPointer-lt1048576L -and $rangeKeys.Count-lt5670) 'CORRECTED_COFF_RANGE'
+    [long]$hi=$lo+$length
+    $rangeKeys.Add(($lo-shl20)-bor$hi)
+}
+function Test-P1CorrectedLongName([byte[]]$coff,[long]$stringStart,[long]$stringBytes,[long]$offset){
+    # The complete bounded terminal string table ends in NUL (checked once).
+    # All admitted offsets have a bounded terminator without exposing content.
+    return ($null-ne$coff -and $stringBytes-ge4L -and $offset-ge4L -and $offset-lt$stringBytes -and
+            $stringStart-ge0L -and $stringStart-le$coff.Length -and $stringBytes-eq($coff.Length-$stringStart))
+}
+function Get-P1CorrectedOwnCoffGate([byte[]]$coff,[int]$role,[bool]$freshOwnJoin){
+    Require ($freshOwnJoin -and $role-in@(0,1) -and $null-ne$coff -and [BitConverter]::IsLittleEndian) 'CORRECTED_COFF_JOIN'
+    [int]$expectedSections=1890;[long]$min=638976L;[long]$end=643072L
+    if($role-eq1){$expectedSections=1151;$min=307200L;$end=311296L}
+    [long]$extent=$coff.Length
+    Require ($extent-ge$min -and $extent-lt$end) 'CORRECTED_COFF_EXTENT'
+    Require ([BitConverter]::ToUInt16($coff,0)-eq34404 -and [BitConverter]::ToUInt16($coff,16)-eq0 -and
+             ([BitConverter]::ToUInt16($coff,18)-band8194)-eq0) 'COFF_HEADER'
+    [int]$sections=[BitConverter]::ToUInt16($coff,2)
+    Require ($sections-eq$expectedSections) 'COFF_SECTION_COUNT'
+    [long]$tableEnd=20L+40L*$sections
+    [long]$symbolPointer=[BitConverter]::ToUInt32($coff,8)
+    [long]$symbolCount=[BitConverter]::ToUInt32($coff,12)
+    Require ($tableEnd-le$symbolPointer -and $symbolPointer-le($extent-4L) -and
+             $symbolCount-gt0L -and $symbolCount-le(($extent-$symbolPointer-4L)/18L)) 'CORRECTED_COFF_SYMBOL'
+    [long]$symbolBytes=18L*$symbolCount;[long]$stringStart=$symbolPointer+$symbolBytes
+    Require ($symbolBytes-le($extent-$symbolPointer-4L) -and $stringStart-le($extent-4L)) 'CORRECTED_COFF_SYMBOL'
+    [long]$stringBytes=[BitConverter]::ToUInt32($coff,[int]$stringStart)
+    Require ($stringBytes-ge4L -and $stringBytes-eq($extent-$stringStart) -and
+             ($stringBytes-eq4L -or $coff[$extent-1L]-eq0)) 'CORRECTED_COFF_STRING'
+    [long]$symbolOrdinal=0;[long]$primary=0;[long]$auxiliary=0;[long]$longSymbols=0
+    while($symbolOrdinal-lt$symbolCount){
+        [int]$at=$symbolPointer+18L*$symbolOrdinal
+        [int]$aux=$coff[$at+17]
+        [int]$section=[BitConverter]::ToInt16($coff,$at+12)
+        Require ($aux-le($symbolCount-$symbolOrdinal-1L) -and $section-ge-2 -and $section-le$sections) 'CORRECTED_COFF_SYMBOL'
+        if([BitConverter]::ToUInt32($coff,$at)-eq0){
+            Require (Test-P1CorrectedLongName $coff $stringStart $stringBytes ([BitConverter]::ToUInt32($coff,$at+4))) 'CORRECTED_COFF_STRING'
+            $longSymbols+=1
+        }
+        $primary+=1;$auxiliary+=$aux;$symbolOrdinal+=1L+$aux
+    }
+    Require ($symbolOrdinal-eq$symbolCount -and $primary+$auxiliary-eq$symbolCount) 'CORRECTED_COFF_SYMBOL'
+    $ranges=[Collections.Generic.List[long]]::new(3*$sections)
+    [long]$rawBytes=0;[long]$relocationBytes=0;[long]$lineBytes=0
+    [int]$rawRanges=0;[int]$relocationRanges=0;[int]$lineRanges=0;[int]$longSections=0
+    [int]$infoCount=0;[int]$directiveCount=0;[int]$directiveStart=-1
+    for($i=0;$i-lt$sections;$i++){
+        [int]$row=20+40*$i
+        $name=[Text.Encoding]::ASCII.GetString($coff,$row,8)
+        if($coff[$row]-eq47){
+            # Documented long section names are slash + decimal string-table
+            # offset. No alternate base/undocumented syntax in this profile.
+            [long]$offset=0;[int]$digits=0;$padding=$false
+            for($k=1;$k-lt8;$k++){
+                [int]$ch=$coff[$row+$k]
+                if($ch-eq0){$padding=$true;continue}
+                Require (-not$padding -and $ch-ge48 -and $ch-le57) 'CORRECTED_COFF_STRING'
+                $offset=10L*$offset+($ch-48);$digits+=1
+            }
+            Require ($digits-gt0 -and (Test-P1CorrectedLongName $coff $stringStart $stringBytes $offset)) 'CORRECTED_COFF_STRING'
+            $longSections+=1
+        }
+        [long]$rawSize=[BitConverter]::ToUInt32($coff,$row+16)
+        [long]$rawPointer=[BitConverter]::ToUInt32($coff,$row+20)
+        [long]$relocPointer=[BitConverter]::ToUInt32($coff,$row+24)
+        [long]$linePointer=[BitConverter]::ToUInt32($coff,$row+28)
+        [int]$relocCount=[BitConverter]::ToUInt16($coff,$row+32)
+        [int]$lineCount=[BitConverter]::ToUInt16($coff,$row+34)
+        [uint32]$flags=[BitConverter]::ToUInt32($coff,$row+36)
+        if($rawPointer-ne0L){
+            Require ($rawPointer-ge$tableEnd -and $rawPointer-le$symbolPointer -and $rawSize-le($symbolPointer-$rawPointer)) 'COFF_RAW_EXTENT'
+            if($rawSize-gt0L){Add-P1CorrectedObjectRange $ranges $rawPointer $rawSize $tableEnd $symbolPointer;$rawBytes+=$rawSize;$rawRanges+=1}
+        }else{Require ($rawSize-eq0L -or ($flags-band128)-ne0) 'COFF_RAW_EXTENT'}
+        # A 65535-entry relocation table cannot fit either selected bounded
+        # extent after its exact section table, so this profile refuses overflow.
+        Require (($flags-band16777216)-eq0 -and $relocCount-lt65535) 'CORRECTED_COFF_RELOCATION'
+        if($relocCount-eq0){Require ($relocPointer-eq0L) 'CORRECTED_COFF_RELOCATION'}
+        else{
+            [long]$n=10L*$relocCount
+            Add-P1CorrectedObjectRange $ranges $relocPointer $n $tableEnd $symbolPointer
+            $relocationBytes+=$n;$relocationRanges+=1
+        }
+        if($lineCount-eq0){Require ($linePointer-eq0L) 'CORRECTED_COFF_LINE'}
+        else{
+            [long]$n=6L*$lineCount
+            Add-P1CorrectedObjectRange $ranges $linePointer $n $tableEnd $symbolPointer
+            $lineBytes+=$n;$lineRanges+=1
+        }
+        if([string]::Equals($name,'.drectve',[StringComparison]::Ordinal)){
+            Require ($directiveCount-eq0 -and ($flags-band512)-ne0 -and $rawPointer-ne0L -and
+                     $rawSize-eq413L -and $relocPointer-eq0L -and $linePointer-eq0L -and
+                     $relocCount-eq0 -and $lineCount-eq0) 'COFF_DIRECTIVE_SHAPE'
+            $directiveCount+=1;$directiveStart=[int]$rawPointer
+        }elseif(($flags-band512)-ne0){
+            Require ($infoCount-eq0 -and $i-eq($sections-1) -and
+                     [string]::Equals($name,('.chks64'+[char]0),[StringComparison]::Ordinal) -and
+                     $flags-eq2560 -and $rawSize-eq(8L*$sections) -and $rawPointer-ne0L -and
+                     $relocPointer-eq0L -and $linePointer-eq0L -and
+                     $relocCount-eq0 -and $lineCount-eq0) 'COFF_OTHER_INFO'
+            $infoCount+=1
+        }
+    }
+    Require ($directiveCount-eq1 -and $directiveStart-ge$tableEnd -and $infoCount-eq1 -and
+             $ranges.Count-eq($rawRanges+$relocationRanges+$lineRanges)) 'CORRECTED_COFF_INFO'
+    $ranges.Sort()
+    [long]$previous=$tableEnd;[long]$gapBytes=0
+    foreach($packed in $ranges){
+        [long]$lo=$packed-shr20;[long]$hi=$packed-band1048575L
+        Require ($lo-ge$previous -and $hi-gt$lo -and $hi-le$symbolPointer) 'CORRECTED_COFF_OVERLAP'
+        $gapBytes+=$lo-$previous;$previous=$hi
+    }
+    $gapBytes+=$symbolPointer-$previous
+    Require ($rawBytes+$relocationBytes+$lineBytes+$gapBytes-eq($symbolPointer-$tableEnd) -and
+             $tableEnd+$rawBytes+$relocationBytes+$lineBytes+$gapBytes+$symbolBytes+$stringBytes-eq$extent) 'CORRECTED_COFF_CONSERVATION'
+    # Existing exact measured seven mismatch/one alternate/three library
+    # grammar is reused unchanged. The actual held bytes never enter logs.
+    Require ($script:auxClosed -and $null-eq$script:correctedDirectiveBytes) 'AUXILIARY_RETIRE'
+    $directiveKnown=$false;$script:auxClosed=$false
+    try{
+        $script:correctedDirectiveBytes=[byte[]]::new(413)
+        Require ($script:correctedDirectiveBytes-is[byte[]] -and $script:correctedDirectiveBytes.Length-eq413) 'CORRECTED_COFF_JOIN'
+        $directiveKnown=$true
+        [Array]::Copy($coff,$directiveStart,$script:correctedDirectiveBytes,0,413)
+        $d=Get-P1MeasuredOwnDirectiveSummary $script:correctedDirectiveBytes $sections $role $freshOwnJoin
+    }finally{
+        # Unknown acquisition or clear leaves this retained slot and sticky
+        # whole graph fence. No retry, later object clear or held close.
+        if($directiveKnown){
+            [Array]::Clear($script:correctedDirectiveBytes,0,413);$script:correctedDirectiveBytes=$null
+            $script:auxClosed=$true
+        }
+    }
+    return [pscustomobject]@{role=$role;sections=$sections;directiveBytes=$d.directiveBytes;tokens=$d.tokens;
+        libraries=$d.libraries;mismatches=$d.mismatches;mscVersion=$d.mscVersion;alternates=$d.alternates;
+        measuredOwnDirective=$d.measuredOwnDirective;measuredCliInfo=[int]($role-eq0);measuredCoreInfo=[int]($role-eq1);
+        extent=$extent;tableEnd=$tableEnd;symbolPointer=$symbolPointer;symbolCount=$symbolCount;primarySymbols=$primary;
+        auxiliarySymbols=$auxiliary;symbolBytes=$symbolBytes;stringBytes=$stringBytes;longSymbols=$longSymbols;
+        longSections=$longSections;rawRanges=$rawRanges;rawBytes=$rawBytes;relocationRanges=$relocationRanges;
+        relocationBytes=$relocationBytes;lineRanges=$lineRanges;lineBytes=$lineBytes;gapBytes=$gapBytes;infoCount=$infoCount}
+}
+
+# Entirely invented fixed profiles: no compiler output, raw supplier body,
+# source-file access, native execution or LINK.
+function New-P1CorrectedGeometryFixture([int]$role,[int]$extent){
+    Require ($role-in@(0,1) -and $extent-ge307199 -and $extent-le643072) 'CORRECTED_COFF_KAT'
+    [int]$sections=1890;if($role-eq1){$sections=1151}
+    [int]$tableEnd=20+40*$sections;[int]$last=20+40*($sections-1)
+    [int]$sym=$extent-62
+    $directive=New-P1MeasuredDirectiveWire (New-P1MeasuredDirectiveWords)
+    [byte[]]$wire=[byte[]]::new($extent)
+    $enc=[Text.Encoding]::ASCII
+    Set-P1ExactFixtureBytes $wire 0 ([BitConverter]::GetBytes([uint16]34404))
+    Set-P1ExactFixtureBytes $wire 2 ([BitConverter]::GetBytes([uint16]$sections))
+    Set-P1ExactFixtureBytes $wire 8 ([BitConverter]::GetBytes([uint32]$sym))
+    Set-P1ExactFixtureBytes $wire 12 ([BitConverter]::GetBytes([uint32]3))
+    Set-P1ExactFixtureBytes $wire 20 ($enc.GetBytes('.drectve'))
+    Set-P1ExactFixtureBytes $wire 36 ([BitConverter]::GetBytes([uint32]413))
+    Set-P1ExactFixtureBytes $wire 40 ([BitConverter]::GetBytes([uint32]$tableEnd))
+    Set-P1ExactFixtureBytes $wire 56 ([BitConverter]::GetBytes([uint32]512))
+    Set-P1ExactFixtureBytes $wire $tableEnd $directive
+    # Ordinary section with disjoint raw, relocation and line extents.
+    Set-P1ExactFixtureBytes $wire 60 ($enc.GetBytes('.text'))
+    Set-P1ExactFixtureBytes $wire 76 ([BitConverter]::GetBytes([uint32]16))
+    Set-P1ExactFixtureBytes $wire 80 ([BitConverter]::GetBytes([uint32]($tableEnd+416)))
+    Set-P1ExactFixtureBytes $wire 84 ([BitConverter]::GetBytes([uint32]($tableEnd+432)))
+    Set-P1ExactFixtureBytes $wire 88 ([BitConverter]::GetBytes([uint32]($tableEnd+442)))
+    Set-P1ExactFixtureBytes $wire 92 ([BitConverter]::GetBytes([uint16]1))
+    Set-P1ExactFixtureBytes $wire 94 ([BitConverter]::GetBytes([uint16]1))
+    Set-P1ExactFixtureBytes $wire 96 ([BitConverter]::GetBytes([uint32]1610612768))
+    # One documented long section-name offset and one long primary symbol.
+    Set-P1ExactFixtureBytes $wire 100 ($enc.GetBytes('/4'))
+    Set-P1ExactFixtureBytes $wire $last ($enc.GetBytes('.chks64'))
+    Set-P1ExactFixtureBytes $wire ($last+16) ([BitConverter]::GetBytes([uint32](8*$sections)))
+    Set-P1ExactFixtureBytes $wire ($last+20) ([BitConverter]::GetBytes([uint32]($tableEnd+512)))
+    Set-P1ExactFixtureBytes $wire ($last+36) ([BitConverter]::GetBytes([uint32]2560))
+    Set-P1ExactFixtureBytes $wire $sym ($enc.GetBytes('f'))
+    Set-P1ExactFixtureBytes $wire ($sym+12) ([BitConverter]::GetBytes([uint16]2))
+    $wire[$sym+17]=1
+    Set-P1ExactFixtureBytes $wire ($sym+36+4) ([BitConverter]::GetBytes([uint32]4))
+    Set-P1ExactFixtureBytes $wire ($sym+36+12) ([BitConverter]::GetBytes([uint16]2))
+    Set-P1ExactFixtureBytes $wire ($sym+54) ([BitConverter]::GetBytes([uint32]8))
+    Set-P1ExactFixtureBytes $wire ($sym+58) ($enc.GetBytes('abc'))
+    return ,$wire
+}
+function Test-P1CorrectedGeometryRefused([byte[]]$wire,[int]$role,[bool]$join,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1CorrectedOwnCoffGate $wire $role $join}
+    catch{Require ([string]::Equals($_.Exception.Message,$reason,[StringComparison]::Ordinal)) 'CORRECTED_COFF_KAT';$refused=$true}
+    Require $refused 'CORRECTED_COFF_KAT'
+}
+function Test-P1CorrectedGeometryKat{
+    [int]$positives=0;[int]$refused=0
+    $summaries=[object[]]::new(2)
+    for($role=0;$role-lt2;$role++){
+        [int]$low=638976;[int]$measured=642222;[int]$upper=643072;[int]$sections=1890
+        if($role-eq1){$low=307200;$measured=309039;$upper=311296;$sections=1151}
+        foreach($size in @($low,$measured,($upper-1))){
+            $wire=New-P1CorrectedGeometryFixture $role $size
+            $g=Get-P1CorrectedOwnCoffGate $wire $role $true
+            Require ($g.role-eq$role -and $g.extent-eq$size -and $g.sections-eq$sections -and $g.symbolCount-eq3 -and
+                     $g.primarySymbols-eq2 -and $g.auxiliarySymbols-eq1 -and $g.symbolBytes-eq54L -and
+                     $g.stringBytes-eq8L -and $g.rawRanges-eq3 -and $g.rawBytes-eq(429L+8L*$sections) -and
+                     $g.relocationRanges-eq1 -and $g.relocationBytes-eq10L -and $g.lineRanges-eq1 -and $g.lineBytes-eq6L -and
+                     $g.longSections-eq1 -and $g.longSymbols-eq1 -and $g.infoCount-eq1 -and
+                     $g.tableEnd+$g.rawBytes+$g.relocationBytes+$g.lineBytes+$g.gapBytes+$g.symbolBytes+$g.stringBytes-eq$size) 'CORRECTED_COFF_KAT'
+            $positives+=1
+            if($size-eq$measured){$summaries[$role]=$g}
+        }
+        foreach($badSize in @(($low-1),$upper)){
+            Test-P1CorrectedGeometryRefused (New-P1CorrectedGeometryFixture $role $badSize) $role $true 'CORRECTED_COFF_EXTENT'
+            $refused+=1
+        }
+        $wire=New-P1CorrectedGeometryFixture $role $measured
+        Test-P1CorrectedGeometryRefused $wire $role $false 'CORRECTED_COFF_JOIN';$refused+=1
+        Test-P1CorrectedGeometryRefused $wire (1-$role) $true 'CORRECTED_COFF_EXTENT';$refused+=1
+        [int]$table=20+40*$sections;[int]$last=20+40*($sections-1);[int]$sym=$measured-62
+        $patches=@(
+            [pscustomobject]@{at=0;width=2;value=332;reason='COFF_HEADER'}
+            [pscustomobject]@{at=16;width=2;value=1;reason='COFF_HEADER'}
+            [pscustomobject]@{at=18;width=2;value=2;reason='COFF_HEADER'}
+            [pscustomobject]@{at=2;width=2;value=($sections-1);reason='COFF_SECTION_COUNT'}
+            [pscustomobject]@{at=8;width=4;value=($table-1);reason='CORRECTED_COFF_SYMBOL'}
+            [pscustomobject]@{at=12;width=4;value=0;reason='CORRECTED_COFF_SYMBOL'}
+            [pscustomobject]@{at=12;width=4;value=4294967295L;reason='CORRECTED_COFF_SYMBOL'}
+            [pscustomobject]@{at=($sym+54);width=4;value=3;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=($sym+54);width=4;value=9;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=($sym+54);width=4;value=7;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=($sym+17);width=1;value=255;reason='CORRECTED_COFF_SYMBOL'}
+            [pscustomobject]@{at=($sym+12);width=2;value=($sections+1);reason='CORRECTED_COFF_SYMBOL'}
+            [pscustomobject]@{at=($sym+40);width=4;value=8;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=($measured-1);width=1;value=65;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=101;width=1;value=57;reason='CORRECTED_COFF_STRING'}
+            [pscustomobject]@{at=80;width=4;value=($table-1);reason='COFF_RAW_EXTENT'}
+            [pscustomobject]@{at=80;width=4;value=($sym-8);reason='COFF_RAW_EXTENT'}
+            [pscustomobject]@{at=80;width=4;value=$table;reason='CORRECTED_COFF_OVERLAP'}
+            [pscustomobject]@{at=84;width=4;value=0;reason='CORRECTED_COFF_RANGE'}
+            [pscustomobject]@{at=84;width=4;value=($sym-5);reason='CORRECTED_COFF_RANGE'}
+            [pscustomobject]@{at=84;width=4;value=($table+417);reason='CORRECTED_COFF_OVERLAP'}
+            [pscustomobject]@{at=92;width=2;value=0;reason='CORRECTED_COFF_RELOCATION'}
+            [pscustomobject]@{at=96;width=4;value=16777216;reason='CORRECTED_COFF_RELOCATION'}
+            [pscustomobject]@{at=94;width=2;value=0;reason='CORRECTED_COFF_LINE'}
+            [pscustomobject]@{at=88;width=4;value=($sym-2);reason='CORRECTED_COFF_RANGE'}
+            [pscustomobject]@{at=($last+16);width=4;value=(8*$sections-1);reason='COFF_OTHER_INFO'}
+            [pscustomobject]@{at=($last+36);width=4;value=512;reason='COFF_OTHER_INFO'}
+            [pscustomobject]@{at=($last+36);width=4;value=0;reason='CORRECTED_COFF_INFO'}
+            [pscustomobject]@{at=$last;width=1;value=65;reason='COFF_OTHER_INFO'}
+            [pscustomobject]@{at=96;width=4;value=512;reason='COFF_OTHER_INFO'}
+            [pscustomobject]@{at=36;width=4;value=412;reason='COFF_DIRECTIVE_SHAPE'}
+            [pscustomobject]@{at=($table+3);width=1;value=0;reason='MEASURED_DIRECTIVE_TEXT'}
+        )
+        foreach($row in $patches){
+            [byte[]]$patch=switch($row.width){1{[byte]$row.value} 2{[BitConverter]::GetBytes([uint16]$row.value)} 4{[BitConverter]::GetBytes([uint32]$row.value)} default{throw 'CORRECTED_COFF_KAT'}}
+            Test-P1CorrectedGeometryRefused (Copy-P1CoffFixturePatch $wire $row.at $patch) $role $true $row.reason
+            $refused+=1
+        }
+    }
+    $pair=Join-P1MeasuredOwnDirectiveSummaries $summaries[0] $summaries[1]
+    Require ($positives-eq6 -and $refused-eq72 -and $pair.measuredOwnDirective-eq1 -and
+             ($pair.libraries-join',')-ceq'0,0,2,2,2,0,0' -and ($pair.mismatches-join',')-ceq'2,2,2,2,2,2,2') 'CORRECTED_COFF_KAT'
+    Write-Host 'FLITZ_P1_CORRECTED_COFF_GATE_SYNTHETIC positives=6 refused=72 pair=1 terminal_extent=YES actual_object=NO raw=NO file_io=NO process=NO link=NO'
+}
+
 function Test-P1MeasuredOwnDirectiveKat{
     $words=New-P1MeasuredDirectiveWords
     $directive=New-P1MeasuredDirectiveWire $words
@@ -3135,6 +3404,7 @@ try{
     Test-P1CoffPrelinkShadowKat
     Test-P1CoffShadowCandidatesKat
     Test-P1MeasuredOwnDirectiveKat
+    Test-P1CorrectedGeometryKat
     Test-FixedLinkVectorKat
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
@@ -3321,6 +3591,7 @@ try{
     Require ($objectOwners.Count-eq2 -and $script:directCount-eq2 -and $script:held.Count-eq33) 'LINK_PRE_OBJECTS'
     $script:phase='PRELINK'
     $summaries=[Collections.Generic.List[object]]::new(2)
+    $corrected=[Collections.Generic.List[object]]::new(2);$correctedPair=$null
     # Reference sizes from the separately observed corrected compile-only job.
     # Equality flags are diagnostics, never admission or historical digest pins.
     [long[]]$referenceExtents=@(642214L,309027L)
@@ -3369,6 +3640,35 @@ try{
         }
         Require ($shadowComplete -and $summaries.Count-eq2 -and
                  $summaries[0].objectOrdinal-eq0 -and $summaries[1].objectOrdinal-eq1) 'COFF_SHADOW_INCOMPLETE'
+        # Exact same held arrays already joined by length and repeated SHA.
+        # This additional gate is not a linker authority: R1 always returns
+        # forced HOLD even when both corrected own-role profiles qualify.
+        for($i=0;$i-lt2;$i++){
+            $script:ordinal=$i
+            try{
+                $g=Get-P1CorrectedOwnCoffGate $script:prelinkRaw[$i] $i $true
+                Require ($g.role-eq$i -and $g.extent-eq$objectOwners[$i].mark.bytes -and
+                         $g.sections-eq$results[$i].sections -and $g.infoCount-eq1) 'CORRECTED_COFF_JOIN'
+                $corrected.Add($g)
+                Write-Host ('FLITZ_P1_CORRECTED_COFF_OWN_GATE object='+$i+' '+($g|ConvertTo-Json -Depth 5 -Compress)+' acceptance=NO raw=NO')
+            }catch{
+                $r=$_.Exception.Message
+                if($r-cnotin@('CORRECTED_COFF_JOIN','CORRECTED_COFF_EXTENT','COFF_HEADER','COFF_SECTION_COUNT',
+                    'CORRECTED_COFF_SYMBOL','CORRECTED_COFF_STRING','CORRECTED_COFF_RANGE','COFF_RAW_EXTENT',
+                    'CORRECTED_COFF_RELOCATION','CORRECTED_COFF_LINE','COFF_DIRECTIVE_SHAPE','COFF_OTHER_INFO',
+                    'CORRECTED_COFF_INFO','CORRECTED_COFF_OVERLAP','CORRECTED_COFF_CONSERVATION','MEASURED_DIRECTIVE_JOIN',
+                    'MEASURED_DIRECTIVE_EXTENT','MEASURED_DIRECTIVE_TEXT','MEASURED_DIRECTIVE_TOKEN_EXTENT',
+                    'MEASURED_DIRECTIVE_TOKEN_COUNT','MEASURED_DIRECTIVE_GRAMMAR','MEASURED_DIRECTIVE_MISMATCH',
+                    'MEASURED_DIRECTIVE_ALTERNATE','MEASURED_DIRECTIVE_LIBRARY','MEASURED_DIRECTIVE_CONSERVATION',
+                    'STATIC_RUNTIME')){$r='MANAGED_UNKNOWN'}
+                Write-Host ('FLITZ_P1_CORRECTED_COFF_OWN_GATE_HOLD object='+$i+' reason='+$r+' acceptance=NO raw=NO')
+                throw $r
+            }
+        }
+        Require ($corrected.Count-eq2) 'CORRECTED_COFF_JOIN'
+        $correctedPair=Join-P1MeasuredOwnDirectiveSummaries $corrected[0] $corrected[1]
+        Require ($correctedPair.measuredOwnDirective-eq1 -and ($correctedPair.libraries-join',')-ceq'0,0,2,2,2,0,0' -and
+                 ($correctedPair.mismatches-join',')-ceq'2,2,2,2,2,2,2') 'CORRECTED_COFF_JOIN'
     }finally{
         $raw=$null
         if($script:auxClosed){
@@ -3393,19 +3693,19 @@ try{
              $script:arrayBytes-le$script:modeProfile.arrayCap -and ($script:hashBytes+$script:arrayBytes)-le$script:modeProfile.roleDigestSumCap -and
              $script:buildWatch.ElapsedMilliseconds-lt420000) 'EXACT_HELD_SCHEDULE'
     Require (Close-FixedCfapiHeld) 'HELD_RETIRE'
-    Require ($results.Count-eq2 -and $summaries.Count-eq2 -and $script:directCount-eq2 -and $script:directSlots.Count-eq2 -and
-             $script:auxJsonKnown-eq42 -and $script:auxEnumKnown-eq4 -and $script:auxClosed -and (Get-P1AuxSlotState)-ceq'IDLE' -and
+    Require ($results.Count-eq2 -and $summaries.Count-eq2 -and $corrected.Count-eq2 -and $null-ne$correctedPair -and $script:directCount-eq2 -and $script:directSlots.Count-eq2 -and
+             $script:auxJsonKnown-eq42 -and $script:auxEnumKnown-eq4 -and $script:auxClosed -and $null-eq$script:correctedDirectiveBytes -and (Get-P1AuxSlotState)-ceq'IDLE' -and
              $script:directSlots[0].knownClose -and $script:directSlots[1].knownClose -and
              $script:closed -and $script:namedMarksRepeated -and $script:archiveRows-eq7 -and
              $archiveLayouts.Count-eq7 -and $script:archiveHeaderBytes-eq417411L -and $ucrtMeasured) 'COMPLETE'
     $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha})
-    $receipt=[ordered]@{state='OBSERVED_HOLD';profile='P1_CORRECTED_LINK_PRELINK_DIAGNOSTIC';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=4;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=33;heldDigestCalls=233;arrayHashes=6;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;acceptance=$false;link=$false;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
-    Write-Host ('FLITZ_P1_CORRECTED_LINK_PRELINK_DIAGNOSTIC_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
+    $receipt=[ordered]@{state='GEOMETRY_OBSERVED_HOLD';profile='P1_CORRECTED_LINK_OWN_GATE_DIAGNOSTIC';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=4;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=33;heldDigestCalls=233;arrayHashes=6;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$false;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
+    Write-Host ('FLITZ_P1_CORRECTED_LINK_OWN_GATE_DIAGNOSTIC_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
     return [int]78
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message
-    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','AUX_OWNER_KAT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_ORDINAL_KAT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
+    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','AUX_OWNER_KAT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','CORRECTED_COFF_JOIN','CORRECTED_COFF_EXTENT','CORRECTED_COFF_SYMBOL','CORRECTED_COFF_STRING','CORRECTED_COFF_RANGE','CORRECTED_COFF_RELOCATION','CORRECTED_COFF_LINE','CORRECTED_COFF_INFO','CORRECTED_COFF_OVERLAP','CORRECTED_COFF_CONSERVATION','CORRECTED_COFF_KAT','MEASURED_DIRECTIVE_JOIN','MEASURED_DIRECTIVE_EXTENT','MEASURED_DIRECTIVE_TEXT','MEASURED_DIRECTIVE_TOKEN_EXTENT','MEASURED_DIRECTIVE_TOKEN_COUNT','MEASURED_DIRECTIVE_GRAMMAR','MEASURED_DIRECTIVE_MISMATCH','MEASURED_DIRECTIVE_ALTERNATE','MEASURED_DIRECTIVE_LIBRARY','MEASURED_DIRECTIVE_CONSERVATION','MEASURED_DIRECTIVE_PAIR','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_ORDINAL_KAT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
     Write-Host ('FLITZ_P1_LINK_ONLY_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
     if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){return [int]78}
     return [int]79
