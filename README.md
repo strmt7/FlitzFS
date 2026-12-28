@@ -474,3 +474,23 @@ acquired. Actual standalone CMake configuration, compilation, CTest execution,
 stock-tool identity and whole-descendant process containment remain unassessed.
 This source-only observation does not select a released product, enable legacy
 FlitzFS, mount a drive, certify a Store package or confer commercial rights.
+
+### Original committed-vault read-only snapshot facade
+
+The isolated original C++20 interface in
+`src/clean_committed_readonly_snapshot.hpp` joins an independently expected
+bounded writeback-journal prefix to the exact retained persistent-vault
+authority chain before exposing a move-only immutable snapshot. The caller
+must retain its own expectations. Retained-current, explicitly reviewed prior,
+and explicitly reviewed tail selections have distinct provenance; all remain
+DIRTY and read-only, needing fresh revalidation. The interface does not expose
+a bare Reader or provide write, mark, reclaim, delete, repair or fallback.
+
+The separately qualified selected portable fixture
+`tests/test_clean_committed_readonly_snapshot.cpp` passed direct strict and
+ASan/UBSan tests after exact formatting, exercising nine cuts, 40 holds, 49
+verified ranges, four foreign-chain join refusals and six range refusals.
+These are bounded source/portable checks, not native filesystem, physical
+durability, authentication, user-data readiness, or Store certification.
+The standalone clean-generation test target is explicitly opt-in; no deployed
+product default, legacy linkage or on-disk format change is introduced.

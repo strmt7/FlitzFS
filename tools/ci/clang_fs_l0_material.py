@@ -181,6 +181,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v30", "clean_dirty_writeback_journal_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v31", "clean_product_seed_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v32", "clean_bounded_compression_research_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v33", "clean_committed_readonly_snapshot_additions"),
 )
 
 
@@ -310,6 +311,8 @@ def validate_static(doc: dict) -> dict:
     need(not clean_product_seed or clean_dirty_writeback_journal, "static clean product seed predecessor")
     clean_bounded_compression_research = "clean_bounded_compression_research_additions" in authority
     need(not clean_bounded_compression_research or clean_product_seed, "static clean bounded compression research predecessor")
+    clean_committed_readonly_snapshot = "clean_committed_readonly_snapshot_additions" in authority
+    need(not clean_committed_readonly_snapshot or clean_bounded_compression_research, "static clean committed read-only snapshot predecessor")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -651,6 +654,15 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS), "static clean bounded compression research addition")
+    if clean_committed_readonly_snapshot:
+        need(cfg["clean_committed_readonly_snapshot_additions"] == CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644")
+                     for path, kind in CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS),
+             "static clean committed read-only snapshot addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS), "static clean committed read-only snapshot addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -1050,6 +1062,12 @@ CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS = [
     ["tests/test_clean_shift_edit_research.cpp", "potential-TU"],
 ]
 
+# Exact original portable committed read-only snapshot facade and standalone fixture.
+CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS = [
+    ["src/clean_committed_readonly_snapshot.hpp", "header"],
+    ["tests/test_clean_committed_readonly_snapshot.cpp", "potential-TU"],
+]
+
 
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
@@ -1155,9 +1173,10 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_dirty_writeback_journal = static["configuration"].get("clean_dirty_writeback_journal_additions", [])
     clean_product_seed = static["configuration"].get("clean_product_seed_additions", [])
     clean_bounded_compression_research = static["configuration"].get("clean_bounded_compression_research_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research if k == "cmake"}
+    clean_committed_readonly_snapshot = static["configuration"].get("clean_committed_readonly_snapshot_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot if k == "header"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -1205,12 +1224,14 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and (not clean_product_seed or bool(clean_dirty_writeback_journal))
          and clean_bounded_compression_research in ([], CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS)
          and (not clean_bounded_compression_research or bool(clean_product_seed))
+         and clean_committed_readonly_snapshot in ([], CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS)
+         and (not clean_committed_readonly_snapshot or bool(clean_bounded_compression_research))
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

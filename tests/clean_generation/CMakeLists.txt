@@ -36,6 +36,8 @@ add_executable(flitzfs_clean_shift_edit_research_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_shift_edit_research.cpp")
 add_executable(flitzfs_clean_shift_edit_envelope_tests
   "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_shift_edit_envelope.cpp")
+add_executable(flitzfs_clean_committed_readonly_snapshot_tests
+  "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_committed_readonly_snapshot.cpp")
 set(THREADS_PREFER_PTHREAD_FLAG TRUE)
 find_package(Threads REQUIRED)
 target_link_libraries(flitzfs_clean_cfapi_emit_claim_bridge_tests PRIVATE Threads::Threads)
@@ -47,7 +49,7 @@ foreach(target IN ITEMS flitzfs_framed_prefix_block_research_tests flitzfs_clean
     flitzfs_clean_persistent_vault_authority_tests flitzfs_clean_cfapi_emit_claim_bridge_tests
     flitzfs_clean_local_capacity_tests flitzfs_clean_dirty_writeback_journal_tests
     flitzfs_clean_pair_residual_research_tests flitzfs_clean_shift_edit_research_tests
-    flitzfs_clean_shift_edit_envelope_tests)
+    flitzfs_clean_shift_edit_envelope_tests flitzfs_clean_committed_readonly_snapshot_tests)
   target_include_directories("${target}" PRIVATE "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
   target_compile_features("${target}" PRIVATE cxx_std_20)
   set_target_properties("${target}" PROPERTIES CXX_EXTENSIONS OFF)
@@ -76,6 +78,7 @@ add_test(NAME bounded_clean_dirty_writeback_journal_research COMMAND flitzfs_cle
 add_test(NAME bounded_clean_pair_residual_research COMMAND flitzfs_clean_pair_residual_research_tests)
 add_test(NAME bounded_clean_shift_edit_research COMMAND flitzfs_clean_shift_edit_research_tests)
 add_test(NAME bounded_clean_shift_edit_envelope_research COMMAND flitzfs_clean_shift_edit_envelope_tests)
+add_test(NAME bounded_clean_committed_readonly_snapshot_research COMMAND flitzfs_clean_committed_readonly_snapshot_tests)
 set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generation_research
   bounded_clean_generation_recovery_research bounded_clean_cfapi_range_research
   bounded_clean_cold_reopen_research bounded_clean_cold_ticket_research
@@ -83,7 +86,7 @@ set_tests_properties(bounded_framed_prefix_block_research bounded_clean_generati
   bounded_clean_persistent_vault_authority_research bounded_clean_cfapi_emit_claim_bridge_research
   bounded_clean_local_capacity_research bounded_clean_dirty_writeback_journal_research
   bounded_clean_pair_residual_research bounded_clean_shift_edit_research
-  bounded_clean_shift_edit_envelope_research PROPERTIES
+  bounded_clean_shift_edit_envelope_research bounded_clean_committed_readonly_snapshot_research PROPERTIES
   TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
 
 # The native fixture executables are opt-in and not CTest cases: the fixed

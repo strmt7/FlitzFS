@@ -1220,3 +1220,15 @@ operating-system or other third-party code or binary is relicensed, acquired or
 distributed by these inert checks, and no release, native operation,
 installation, signing, commercial permission or Microsoft Store eligibility is
 established.
+
+The original isolated committed-vault read-only snapshot facade in
+`src/clean_committed_readonly_snapshot.hpp` and its original bounded portable
+fixture `tests/test_clean_committed_readonly_snapshot.cpp`, together with the
+corresponding original standalone test target and material-enrollment source
+additions, are covered by the same Flitz original-code terms only to the
+extent authored and licensable by the Flitz copyright holder. This does not
+relicense Windows APIs, stock compilers or SDKs, libraries, dependencies,
+independently held data or previously licensed content. All applicable prior
+notices, grants and obligations remain unchanged. The portable engineering
+fixture is not a release, commercial permission, packaged product, physical
+durability proof, Microsoft Store certification or vendor redistribution grant.
