@@ -21,7 +21,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '9d9dd9c4826fc08758496a09c0385c53945e8d7b' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.workflow_sha == github.sha &&
       github.actor == 'strmt7' &&
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_LINK_PARENT: "9d9dd9c4826fc08758496a09c0385c53945e8d7b"
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -395,7 +395,7 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=174554
+              $outerSize=182804
               Require ($outerMark.bytes-eq$outerSize -and $outerSize-le262144) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
@@ -405,7 +405,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize '07e141e1c5026f007a5fe29fee9237cf7c666e32e02b66fc450eb347bad132bb' '3ca57cb1ae1cf290f1ee083ecc9e04fabb0a79b9' 'bcc286643857392a4dedb0ba1b160c537cae71e0c038bc5058d48e7cd55bada9'
+              OuterActorPin $outerFirst $outerSize '84147a397000c7fe2c0de5ed5437e76f823ab1d37f50cdde9ee9e87f6ec7d5ff' '9209345524611b3494443d45fdebce7e97739e04' '45736cec10917897c6f36dd281bd673b251277b59b4a5c10ca70a4c0847756a2'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null

@@ -1460,7 +1460,29 @@ function Test-P1CoffOtherInfoKat{
              $fact.relocations-eq0 -and $fact.lines-eq0) 'COFF_INFO_DIAG_KAT'
     Write-Host 'FLITZ_P1_COFF_OTHER_INFO_SYNTHETIC name_classes=30 fact=1 raw=NO file_io=NO process=NO acceptance_change=NO'
 }
-function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1){
+# Measured compatibility is only the fresh own CLI object role zero and
+# exact last non-directive informational/removable section geometry observed
+# in R1a. The historical object digest is provenance, never a cross-run
+# identity pin. No .chks64 content interpretation or authenticity claim.
+function Test-P1MeasuredCliChks64([byte[]]$coff,[int]$objectOrdinal,[int]$ordinal,[int]$sectionCount,[long]$symPointer,[bool]$freshCliJoin){
+    if(-not$freshCliJoin -or $objectOrdinal-ne0 -or $null-eq$coff -or $coff.Length-ne642158 -or
+       $sectionCount-ne1890 -or $ordinal-ne1889 -or $ordinal-ne($sectionCount-1)){return $false}
+    [long]$extent=$coff.Length;[long]$tableEnd=20L+40L*$sectionCount
+    [int]$rowOffset=20+40*$ordinal
+    if($rowOffset-lt20 -or ($rowOffset+40L)-ne$tableEnd -or $tableEnd-gt$extent){return $false}
+    if([Text.Encoding]::ASCII.GetString($coff,$rowOffset,8)-cne('.chks64'+[char]0)){return $false}
+    [long]$rawSize=[BitConverter]::ToUInt32($coff,$rowOffset+16)
+    [long]$rawPointer=[BitConverter]::ToUInt32($coff,$rowOffset+20)
+    [uint32]$flags=[BitConverter]::ToUInt32($coff,$rowOffset+36)
+    return ($flags-eq2560 -and $rawSize-eq15120L -and $rawSize-eq(8L*$sectionCount) -and
+            $rawPointer-ne0 -and $rawPointer-ge$tableEnd -and $rawPointer-le$extent -and
+            $rawSize-le($extent-$rawPointer) -and
+            ($symPointer-eq0 -or ($symPointer-ge$tableEnd -and $symPointer-le($extent-4L) -and
+                                  $rawPointer-le$symPointer -and $rawSize-le($symPointer-$rawPointer))) -and
+            [BitConverter]::ToUInt32($coff,$rowOffset+24)-eq0 -and [BitConverter]::ToUInt32($coff,$rowOffset+28)-eq0 -and
+            [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0)
+}
+function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1,[bool]$freshCliJoin=$false,[bool]$actualDiagnostic=$false){
     Require ($objectOrdinal-in@(-1,0,1)) 'COFF_INFO_DIAG_SHAPE'
     Require ($null-ne$coff -and $coff.Length-ge60 -and $coff.Length-le16777216) 'COFF_EXTENT'
     Require ([BitConverter]::IsLittleEndian -and [BitConverter]::ToUInt16($coff,0)-eq34404 -and [BitConverter]::ToUInt16($coff,16)-eq0) 'COFF_HEADER'
@@ -1474,7 +1496,7 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1){
         Require ($tableEnd-le$symPointer -and $symPointer-le($extent-4L) -and ($symCount*18L)-le($extent-$symPointer-4L)) 'COFF_SYMBOL_EXTENT'
     }else{Require ($symCount-eq0) 'COFF_SYMBOL_EXTENT'}
     $ranges=[Collections.Generic.List[object]]::new($sectionCount)
-    $chosen=$null
+    $chosen=$null;$measuredInfo=$null
     for($ordinal=0;$ordinal-lt$sectionCount;$ordinal++){
         $rowOffset=20+40*$ordinal
         $sectionName=[Text.Encoding]::ASCII.GetString($coff,$rowOffset,8)
@@ -1492,21 +1514,34 @@ function Get-P1CoffDirectiveSummary([byte[]]$coff,[int]$objectOrdinal=-1){
                      [BitConverter]::ToUInt16($coff,$rowOffset+32)-eq0 -and [BitConverter]::ToUInt16($coff,$rowOffset+34)-eq0) 'COFF_DIRECTIVE_RELOC'
             $chosen=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal}
         }else{
-            if($objectOrdinal-ge0 -and ($flags-band512)-ne0){
-                $fact=Get-P1CoffOtherInfoFact $coff $objectOrdinal $ordinal $sectionCount $symPointer $symCount
-                Write-Host ("FLITZ_P1_COFF_OTHER_INFO_DIAG object={0} section={1} sections={2} name_class={3} flags={4} raw_size={5} raw_pointer={6} relocation_pointer={7} line_pointer={8} relocations={9} lines={10} raw=NO" -f
-                    $fact.objectOrdinal,$fact.sectionOrdinal,$fact.sections,$fact.nameClass,$fact.flagsHex,$fact.rawSize,
-                    $fact.rawPointer,$fact.relocationPointer,$fact.linePointer,$fact.relocations,$fact.lines)
+            if(($flags-band512)-ne0 -and (Test-P1MeasuredCliChks64 $coff $objectOrdinal $ordinal $sectionCount $symPointer $freshCliJoin)){
+                Require ($null-eq$measuredInfo) 'COFF_MEASURED_CLI_OVERLAP'
+                $measuredInfo=[pscustomobject]@{lo=$rawPointer;hi=$rawPointer+$rawSize;ordinal=$ordinal}
+            }else{
+                if($actualDiagnostic -and $objectOrdinal-ge0 -and ($flags-band512)-ne0){
+                    $fact=Get-P1CoffOtherInfoFact $coff $objectOrdinal $ordinal $sectionCount $symPointer $symCount
+                    Write-Host ("FLITZ_P1_COFF_OTHER_INFO_DIAG object={0} section={1} sections={2} name_class={3} flags={4} raw_size={5} raw_pointer={6} relocation_pointer={7} line_pointer={8} relocations={9} lines={10} raw=NO" -f
+                        $fact.objectOrdinal,$fact.sectionOrdinal,$fact.sections,$fact.nameClass,$fact.flagsHex,$fact.rawSize,
+                        $fact.rawPointer,$fact.relocationPointer,$fact.linePointer,$fact.relocations,$fact.lines)
+                }
+                Require (($flags-band512)-eq0) 'COFF_OTHER_INFO'
             }
-            Require (($flags-band512)-eq0) 'COFF_OTHER_INFO'
         }
     }
     Require ($null-ne$chosen) 'COFF_DIRECTIVE_MISSING'
     Require ($symPointer-eq0 -or $chosen.hi-le$symPointer) 'COFF_DIRECTIVE_SYMBOL_JOIN'
     foreach($span in $ranges){Require ($span.ordinal-eq$chosen.ordinal -or $chosen.hi-le$span.lo -or $span.hi-le$chosen.lo) 'COFF_DIRECTIVE_OVERLAP'}
+    if($null-ne$measuredInfo){
+        foreach($span in $ranges){
+            Require ($span.ordinal-eq$measuredInfo.ordinal -or $measuredInfo.hi-le$span.lo -or $span.hi-le$measuredInfo.lo) 'COFF_MEASURED_CLI_OVERLAP'
+        }
+    }
     $directive=[byte[]]::new([int]($chosen.hi-$chosen.lo))
     [Array]::Copy($coff,[int]$chosen.lo,$directive,0,$directive.Length)
-    return (Get-P1DirectiveSummary $directive $sectionCount)
+    $summary=Get-P1DirectiveSummary $directive $sectionCount
+    return [pscustomobject]@{sections=$summary.sections;directiveBytes=$summary.directiveBytes;tokens=$summary.tokens;
+        libraries=$summary.libraries;mismatches=$summary.mismatches;mscVersion=$summary.mscVersion;
+        measuredCliInfo=[int]($null-ne$measuredInfo)}
 }
 function Join-P1CoffDirectiveSummaries($cliSummary,$coreSummary){
     # Both owners are internally constructed by the exact parser immediately
@@ -1584,6 +1619,77 @@ function Test-P1CoffRejected([byte[]]$raw,[string]$reason,[bool]$onlyDirective=$
         $rejected=$true
     }
     Require $rejected 'COFF_KAT_ADMITTED'
+}
+# Invented full-size wire only; no actual object body or historical SHA pin.
+function New-P1MeasuredCliInfoFixture{
+    [byte[]]$wire=[byte[]]::new(642158)
+    $enc=[Text.Encoding]::ASCII
+    $directive=$enc.GetBytes('/DEFAULTLIB:msvcrt')
+    [Array]::Copy([BitConverter]::GetBytes([uint16]34404),0,$wire,0,2)
+    [Array]::Copy([BitConverter]::GetBytes([uint16]1890),0,$wire,2,2)
+    [Array]::Copy($enc.GetBytes('.drectve'),0,$wire,20,8)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]$directive.Length),0,$wire,36,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]75620),0,$wire,40,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]512),0,$wire,56,4)
+    [Array]::Copy($directive,0,$wire,75620,$directive.Length)
+    [int]$last=20+40*1889
+    [Array]::Copy($enc.GetBytes('.chks64'),0,$wire,$last,7)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]15120),0,$wire,$last+16,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]75748),0,$wire,$last+20,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]2560),0,$wire,$last+36,4)
+    return ,$wire
+}
+function Test-P1MeasuredCliInfoRejected([byte[]]$wire,[int]$role,[bool]$join,[string]$reason){
+    $refused=$false
+    try{$null=Get-P1CoffDirectiveSummary $wire $role $join $false}
+    catch{Require ($_.Exception.Message-ceq$reason) 'COFF_MEASURED_CLI_KAT';$refused=$true}
+    Require $refused 'COFF_MEASURED_CLI_KAT'
+}
+function Test-P1MeasuredCliInfoKat{
+    $wire=New-P1MeasuredCliInfoFixture
+    $summary=Get-P1CoffDirectiveSummary $wire 0 $true $false
+    Require ($summary.sections-eq1890 -and $summary.measuredCliInfo-is[int] -and $summary.measuredCliInfo-eq1 -and
+             $summary.tokens-eq1 -and ($summary.libraries-join',')-ceq'0,0,0,1,0,0,0') 'COFF_MEASURED_CLI_KAT'
+    $refused=0
+    Test-P1MeasuredCliInfoRejected $wire 0 $false 'COFF_OTHER_INFO';$refused+=1
+    Test-P1MeasuredCliInfoRejected $wire 1 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$short=[byte[]]::new(642157);[Array]::Copy($wire,0,$short,0,$short.Length)
+    Test-P1MeasuredCliInfoRejected $short 0 $true 'COFF_OTHER_INFO';$refused+=1
+    [int]$last=20+40*1889
+    $numeric=@(
+        [pscustomobject]@{offset=$last+36;width=4;value=512;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+36;width=4;value=2592;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+36;width=4;value=2561;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+16;width=4;value=15119;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+16;width=4;value=15128;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+20;width=4;value=0;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+20;width=4;value=75619;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+20;width=4;value=642157;reason='COFF_RAW_EXTENT'}
+        [pscustomobject]@{offset=$last+24;width=4;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+28;width=4;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+32;width=2;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=$last+34;width=2;value=1;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=8;width=4;value=75848;reason='COFF_OTHER_INFO'}
+        [pscustomobject]@{offset=96;width=4;value=512;reason='COFF_OTHER_INFO'}
+
+    )
+    foreach($row in $numeric){
+        if($row.width-eq2){$patch=[BitConverter]::GetBytes([uint16]$row.value)}
+        else{$patch=[BitConverter]::GetBytes([uint32]$row.value)}
+        Test-P1MeasuredCliInfoRejected (Copy-P1CoffFixturePatch $wire $row.offset $patch) 0 $true $row.reason
+        $refused+=1
+    }
+    $name=[Text.Encoding]::ASCII.GetBytes('.chks64x')
+    Test-P1MeasuredCliInfoRejected (Copy-P1CoffFixturePatch $wire $last $name) 0 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$moved=$wire.Clone()
+    [Array]::Copy($moved,$last,$moved,$last-40,40);[Array]::Clear($moved,$last,40)
+    Test-P1MeasuredCliInfoRejected $moved 0 $true 'COFF_OTHER_INFO';$refused+=1
+    [byte[]]$overlap=$wire.Clone()
+    [Array]::Copy([BitConverter]::GetBytes([uint32]16),0,$overlap,76,4)
+    [Array]::Copy([BitConverter]::GetBytes([uint32]75748),0,$overlap,80,4)
+    Test-P1MeasuredCliInfoRejected $overlap 0 $true 'COFF_MEASURED_CLI_OVERLAP';$refused+=1
+    Require ($refused-eq20) 'COFF_MEASURED_CLI_KAT'
+    Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO_SYNTHETIC positives=1 refused=20 actual_object=NO raw=NO file_io=NO process=NO'
 }
 function Test-P1CoffDirectiveKat{
     $enc=[Text.Encoding]::ASCII
@@ -2166,6 +2272,7 @@ try{
     Test-MeasuredArchiveJoinKat
     Test-P1CoffDirectiveKat
     Test-P1CoffOtherInfoKat
+    Test-P1MeasuredCliInfoKat
     Test-FixedLinkVectorKat
     Test-P1LinkTraceKat
     Test-P1LinkedImageKat
@@ -2354,11 +2461,19 @@ try{
     $summaries=[Collections.Generic.List[object]]::new(2)
     for($i=0;$i-lt2;$i++){
         $obj=$objectOwners[$i]
-        Require ($obj.role-ceq('OBJ'+$i) -and $null-ne$obj.stream -and $obj.path-ceq$script:compileObjects[$i]) 'LINK_PRE_OBJECTS'
+        Require ($obj.role-ceq('OBJ'+$i) -and $null-ne$obj.stream -and $obj.path-ceq$script:compileObjects[$i] -and
+                 $results[$i].ordinal-eq$i -and $results[$i].natural -and $results[$i].rc-eq0 -and $results[$i].directKnown -and
+                 $results[$i].objectBytes-eq$obj.mark.bytes -and $results[$i].objectSHA256-ceq$obj.sha) 'LINK_PRE_OBJECTS'
         $raw=Read-Role $obj 16777216L
         try{
-            $coffSummary=Get-P1CoffDirectiveSummary $raw $i
-            Require ($coffSummary.sections-eq$results[$i].sections) 'LINK_PRE_OBJECTS'
+            Require ($raw.Length-eq$obj.mark.bytes) 'LINK_PRE_OBJECTS'
+            $freshCliJoin=($i-eq0 -and $obj.mark.bytes-eq642158L -and $results[$i].sections-eq1890)
+            $coffSummary=Get-P1CoffDirectiveSummary $raw $i $freshCliJoin $true
+            Require ($coffSummary.sections-eq$results[$i].sections -and $coffSummary.measuredCliInfo-is[int] -and
+                     $coffSummary.measuredCliInfo-in@(0,1) -and ($coffSummary.measuredCliInfo-eq0 -or $freshCliJoin)) 'LINK_PRE_OBJECTS'
+            if($coffSummary.measuredCliInfo-eq1){
+                Write-Host 'FLITZ_P1_COFF_MEASURED_CLI_INFO state=PASS object=0 section=1889 sections=1890 flags=00000A00 raw_size=15120 name_class=SHORT_CHKS64 range=DISJOINT fresh_held_digest=REPEATED historical_digest_pin=NO content=UNASSESSED raw=NO'
+            }
             $summaries.Add($coffSummary)
         }finally{if($script:auxClosed){[Array]::Clear($raw,0,$raw.Length);$raw=$null}}
     }
@@ -2420,7 +2535,7 @@ try{
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message
-    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
+    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SYMBOL_EXTENT','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
     Write-Host ('FLITZ_P1_LINK_ONLY_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
     if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){return [int]78}
     return [int]79
