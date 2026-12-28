@@ -1087,6 +1087,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md",
+      "100644",
+      "DOC_ONLY"
+    ],
+    [
       "docs/SYSTEM_RUNTIME_METADATA.md",
       "100644",
       "DOC_ONLY"
@@ -6242,6 +6247,11 @@
       "MATERIAL"
     ],
     [
+      "include/flitz/commerce/store_provider_owner_model.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "include/flitz/research/aead_envelope_preflight.hpp",
       "100644",
       "MATERIAL"
@@ -8373,6 +8383,11 @@
     ],
     [
       "tests/store_feature_policy_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/store_provider_owner_model_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10898,16 +10913,12 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "115b0d3524b4df37309de70ee4f907b78b5e4de970311af8d2e7260b1ad97612",
-    "current_shape_sha256": "7fba2d97be84245bdf52b2a13c942b34fe452309cf54fdcba5eb251c1a6aee85",
+    "before_shape_sha256": "7fba2d97be84245bdf52b2a13c942b34fe452309cf54fdcba5eb251c1a6aee85",
+    "current_shape_sha256": "f0acf6cb1aa716ca76f66b8a4897bd30534426ddcebd8e2955943b0ddf3e822a",
     "added": [
-      ".github/workflows/p0-cfapi-snapshot-combined-native.yml",
-      "tests/test_clean_native_committed_snapshot.cpp",
-      "tests/test_clean_native_snapshot_journal_producer.cpp",
-      "tools/ci/flitz_cfapi_native_snapshot_combined_bootstrap.ps1",
-      "tools/ci/flitz_cfapi_native_snapshot_combined_driver.ps1",
-      "tools/ci/flitz_cfapi_native_snapshot_combined_host.ps1",
-      "tools/ci/flitz_cfapi_native_snapshot_combined_vault.ps1"
+      "docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md",
+      "include/flitz/commerce/store_provider_owner_model.hpp",
+      "tests/store_provider_owner_model_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

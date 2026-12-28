@@ -17,24 +17,24 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37369,"4b88b473428746561986d3b37778fc2c1cd55745d50bda0e42b00cf1426b5c5c"),
-    "clang_known_calibration.py":(42448,"fdf2c7cba050b1f951e7d16c2f5d1e955657e0d80e7e58935f61bd672dc4c7e4"),
+    "clang_fs_l0_configure.py":(37369,"39e19c2ce9cee2b1d4eba4fb47bc1b41048dc13d89c1478918fe6725a967f521"),
+    "clang_known_calibration.py":(42448,"6dbed6093d34bdcb46143c421010e3d8ad3fa864ff93a84f96de63488f01cb7a"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(101450,"2b9428e6238758d0e983424bab6c8c859fd70f0bf1fd38c3df744a19b5a169f7"),
-    "clang_fs_l0_material.py":(76842,"77844d86869cfeea876078a914bc4ab1916954e5201eb579ef851dfebb22e8d7"),
-    "clang_fs_l0_material_current.py":(22526,"c1eb1587291153fb8da7a2e4d3ec80134975458893867a3b0883b932a541e173"),
-    "clang_fs_l0_material_enrollment.json":(94381,"85f5c02ba436594928cb2bb5d61046b1a2446c9e918de8209a48e922eb88654a"),
+    "clang_fs_l0_profile.py":(103785,"42c85121c9bef6196f084650a3a45523aa1ea3cef748be736bb59a60e74620df"),
+    "clang_fs_l0_material.py":(78448,"66521c7a400351f21440786a3993ddf643acee704f84d281b519d3723abdc2d8"),
+    "clang_fs_l0_material_current.py":(22851,"5b34b80990aa5c5ac8bae848de177d65bb8397aaae229d7fed8e90666f51491b"),
+    "clang_fs_l0_material_enrollment.json":(94889,"16bbc2015e79908e9db8dce2f1045ef2d49322214dfe0f406097242c93f3e120"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(16743,"66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4"),
     "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
-    "clang_public_push_route_policy.json":(227988,"3e91132f744392913caff47f4e804d7086e399de0306df2559fc75c503415991"),
+    "clang_public_push_route_policy.json":(228004,"f6108d02e32ae4489045babbe6b8d120a1868661c55a6241212af28132e9106c"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
     "flitz_full_configured_sarif.py":(33932,"03a6253a21b65d02bc1a25a05a078d74fa4d59fb427265596acd59386f3be688"),
-    "flitz_selected_sarif.py":(39937,"15afdaabac283904523565880765a734c86598be82d8e542e3ce2999fc3cc817"),
+    "flitz_selected_sarif.py":(39937,"319427c37514e7a607ba40a163325a692582a85ab6e9f75116f772777b3b93e4"),
 }
 PILOT=(
     ("flitzfs_blake3","third_party/blake3/c/blake3.c"),

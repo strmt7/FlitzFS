@@ -78,3 +78,8 @@ tools/ci/flitz_cfapi_native_snapshot_combined_bootstrap.ps1 text eol=lf
 tools/ci/flitz_cfapi_native_snapshot_combined_driver.ps1 text eol=lf
 tools/ci/flitz_cfapi_native_snapshot_combined_host.ps1 text eol=lf
 tools/ci/flitz_cfapi_native_snapshot_combined_vault.ps1 text eol=lf
+
+include/flitz/commerce/store_provider_owner_model.hpp text eol=lf
+tests/store_provider_owner_model_tests.cpp text eol=lf
+
+docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md text eol=lf

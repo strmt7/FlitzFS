@@ -1288,3 +1288,21 @@ redistribution authority.
 
 The original dedicated synthetic committed-snapshot continuation source paths
 `.github/workflows/p0-cfapi-snapshot-combined-native.yml`, `tests/test_clean_native_committed_snapshot.cpp`, `tests/test_clean_native_snapshot_journal_producer.cpp`, `tools/ci/flitz_cfapi_native_snapshot_combined_bootstrap.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_driver.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_host.ps1`, `tools/ci/flitz_cfapi_native_snapshot_combined_vault.ps1` are subject to the same Flitz original-code terms only to the extent authored and licensable by the Flitz copyright holder. This does not relicense any existing Windows API, stock compiler, SDK, library, external action, runtime, third-party material, independently held data or previously licensed content. Preserve every applicable prior notice, grant and obligation. Dormant synthetic source enrollment and a portable inert receipt are not native, independent-volume, Store certification, vendor redistribution or commercial-title authority.
+
+### Shared typed Store license observation provenance controls
+
+Only the newly authored copyrightable original expression owned by Efstratios Mitridis in the exact typed observation and directed synthetic control changes to `include/flitz/commerce/store_entitlement_gate.hpp`, `tests/store_entitlement_gate_tests.cpp` and `tests/store_feature_policy_tests.cpp` is subject to the applicable owner-original source terms, to the extent those rights are held. Previously authored expression, notices, provenance and independently applicable grants remain unchanged. The typed controls distinguish observation origin, freshness and stale callbacks from purchase-completion signals and preserve ordinary and safe-retirement operations. No actual Store provider, customer licence, catalogue, offline retail policy, independent freshness evidence, eligibility, commercial or binary rights, purchase, distribution, submission or release authority is established or changed.
+
+### Shared provider-owner lifecycle and standalone correctness controls
+
+Only newly authored copyrightable original expression owned by Efstratios Mitridis in the exact portable provider-owner model and synthetic tests `include/flitz/commerce/store_provider_owner_model.hpp` and `tests/store_provider_owner_model_tests.cpp`, the additional independent third correctness target and accompanying original documentation in `tests/commerce/CMakeLists.txt`, `tests/commerce/README.md` and `docs/STORE_ENTITLEMENT_READINESS.md`, including the typed observation and historical stock-evidence clarification, is subject to the applicable owner-original source terms, to the extent those rights are held. Previously authored expression, citations, notices, provenance and independently applicable grants remain unchanged. The CMake thread target is a test-only build dependency; no ownership of CMake, compiler or platform components is asserted. Synthetic callback and policy controls do not establish an actual Store provider, user licence, purchase, independent freshness evidence, offline retail terms, commercial binary rights, eligibility, distribution, submission or release authority.
+
+## Original measured driver-evidence development documentation
+
+`docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md` is newly authored evidence and
+planning documentation shared by FlitzFS and FlitzRAM. The
+applicable owner-original designation covers only original expression
+controlled by its copyright holder. Publisher names, identifiers,
+measurements and primary-reference links do not change the terms of any
+third-party component or earlier grant. No external driver software is
+included, adopted or approved for distribution by this documentation.
