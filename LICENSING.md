@@ -1257,3 +1257,19 @@ independently held data or previously licensed content. The fixed synthetic
 receipt grammar is not a native filesystem operation, full runtime qualification,
 release, commercial permission, packaged product, physical-durability proof,
 Microsoft Store certification or vendor redistribution grant.
+
+The newly authored original native committed-snapshot observation interface
+in `src/clean_native_committed_snapshot.hpp`, original private journal-token
+grammar in `src/clean_snapshot_journal_token.hpp`, and corresponding original
+changes in `src/clean_native_persistent_vault.cpp`,
+`tools/ci/flitz_cfapi_native_vault.ps1`,
+`tools/ci/flitz_cfapi_native_persistent_receipt.ps1`,
+`tools/ci/flitz_cfapi_native_ordinary_bootstrap.ps1` and
+`.github/workflows/flitz-clean-native-continuations.yml` are covered by the same
+Flitz original-code terms only to the extent authored and licensable by the
+Flitz copyright holder. All earlier rights and notices remain unchanged; no
+Windows API, SDK, stock tool, library, dependency, supplier binary,
+independently held data or previously licensed content is relicensed. This
+fixed old-path synthetic engineering regression is not product or native
+snapshot qualification, commercial permission, Store certification or vendor
+redistribution authority.

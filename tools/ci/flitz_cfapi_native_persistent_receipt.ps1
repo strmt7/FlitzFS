@@ -242,7 +242,7 @@ function PVA-ReceiptKat{
 function PVA-TraceKat{
     V-Need ($script:sourceCustodyMode-ceq'PERSIST' -and $script:hostMode-ceq'PERSIST') 'PVA_TRACE_MODE'
     $roles=V-ExactTable
-    V-Need ($roles.Length-eq11 -and (V-Profile).total-eq139517L) 'PVA_TRACE_TABLE'
+    V-Need ($roles.Length-eq15 -and (V-Profile).total-eq178830L) 'PVA_TRACE_TABLE'
     $fake=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach($r in $roles){$fake.Add($r.path,[pscustomobject]@{path=('X:\stage\'+$r.path.Replace('/','\'))})}
     $roots=@('X:\stock\vc','X:\stock\ucrt','X:\stock\shared','X:\stock\um')
@@ -253,7 +253,7 @@ function PVA-TraceKat{
     $t=@('cfapi_standalone_transport.cpp',
         'Note: including file: X:\stage\src\cfapi_standalone_transport.hpp',
         'Note: including file:  X:\stock\um\windows.h') -join $nl
-    $p=@('clean_native_persistent_vault.cpp',
+    $pLegacy=@('clean_native_persistent_vault.cpp',
         'Note: including file: X:\stage\src\clean_native_persistent_vault.hpp',
         'Note: including file:  X:\stage\src\cfapi_standalone_transport.hpp',
         'Note: including file:   X:\stock\um\windows.h',
@@ -264,11 +264,26 @@ function PVA-TraceKat{
         'Note: including file:      X:\stage\src\framed_prefix_block_research.hpp',
         'Note: including file:       X:\stock\vc\array',
         'Note: including file:    X:\stage\src\clean_logical_digest.hpp') -join $nl
-    $testText=$p.Replace('clean_native_persistent_vault.cpp','test_clean_native_persistent_vault.cpp').Replace('X:\stage\src\','X:\stage\src/').Replace('X:\stock\vc\array','X:\stock\vc/array')
+    $testText=$pLegacy.Replace('clean_native_persistent_vault.cpp','test_clean_native_persistent_vault.cpp').Replace('X:\stage\src\','X:\stage\src/').Replace('X:\stock\vc\array','X:\stock\vc/array')
+    $p=@('clean_native_persistent_vault.cpp',
+        'Note: including file: X:\stage\src\clean_native_committed_snapshot.hpp',
+        'Note: including file:  X:\stage\src\clean_native_persistent_vault.hpp',
+        'Note: including file:   X:\stage\src\cfapi_standalone_transport.hpp',
+        'Note: including file:    X:\stock\um\windows.h',
+        'Note: including file:   X:\stage\src\clean_persistent_vault_authority.hpp',
+        'Note: including file:    X:\stage\src\clean_cold_reopen.hpp',
+        'Note: including file:     X:\stage\src\clean_generation_recovery.hpp',
+        'Note: including file:      X:\stage\src\clean_generation.hpp',
+        'Note: including file:       X:\stage\src\framed_prefix_block_research.hpp',
+        'Note: including file:        X:\stock\vc\array',
+        'Note: including file:     X:\stage\src\clean_logical_digest.hpp',
+        'Note: including file:  X:\stage\src\clean_committed_readonly_snapshot.hpp',
+        'Note: including file:   X:\stage\src\clean_dirty_writeback_journal.hpp',
+        'Note: including file:  X:\stage\src\clean_snapshot_journal_token.hpp') -join $nl
     $a=V-Trace $t $transport $fake $roots
     $b=V-Trace $p $persist $fake $roots
     $c=V-Trace $testText $test $fake $roots
-    V-Need ($a.project-eq1 -and $a.stock-eq1 -and $b.project-eq8 -and $b.stock-eq2 -and
+    V-Need ($a.project-eq1 -and $a.stock-eq1 -and $b.project-eq12 -and $b.stock-eq2 -and
         $c.project-eq8 -and $c.stock-eq2) 'PVA_TRACE_POSITIVE'
     $bad=@(
       [pscustomobject]@{text=$t.Replace('X:\stage\src\','X:\foreign\src\');tu=$transport;roots=$roots;reason='V_TRACE_OUTSIDE'},
@@ -284,7 +299,10 @@ function PVA-TraceKat{
       [pscustomobject]@{text=($t+$nl+'cfapi_standalone_transport.cpp');tu=$transport;roots=$roots;reason='V_TRACE_COUNTS'},
       [pscustomobject]@{text=$t.Replace('cfapi_standalone_transport.hpp','cfapi_standalone_transport.cpp');tu=$transport;roots=$roots;reason='V_TRACE_PROJECT_KIND'},
       [pscustomobject]@{text=$p;tu='src/clean_native_cold_process.cpp';roots=$roots;reason='V_TRACE_SCOPE'},
-      [pscustomobject]@{text=($t+$nl+'warning C4244: unknown');tu=$transport;roots=$roots;reason='V_TRACE_GRAMMAR'}
+      [pscustomobject]@{text=($t+$nl+'warning C4244: unknown');tu=$transport;roots=$roots;reason='V_TRACE_GRAMMAR'},
+      [pscustomobject]@{text=(($p -split '\n' | Where-Object {$_ -cnotmatch 'clean_snapshot_journal_token\.hpp$'}) -join $nl);tu=$persist;roots=$roots;reason='V_TRACE_COUNTS'},
+      [pscustomobject]@{text=$p.Replace('clean_dirty_writeback_journal.hpp','clean_persistent_vault_authority.hpp');tu=$persist;roots=$roots;reason='V_TRACE_EDGE'},
+      [pscustomobject]@{text=($p+$nl+'Note: including file:  X:\stage\src\clean_snapshot_journal_token.hpp');tu=$persist;roots=$roots;reason='V_TRACE_EDGE'}
     )
     $refused=0
     foreach($case in $bad){
@@ -296,8 +314,24 @@ function PVA-TraceKat{
         V-Need $okay 'PVA_TRACE_REFUSED'
         $refused++
     }
-    V-Need ($refused-eq14) 'PVA_TRACE_TOTAL'
-    Write-Host 'FLITZ_PERSIST_TRACE_KAT positive=3 refused=14 project_edges=17 stock_lexical=5 raw=0'
+    V-Need ($refused-eq17) 'PVA_TRACE_TOTAL'
+    $text=(V-Profile).text
+    $tableCases=@(
+        [pscustomobject]@{text=$text.TrimEnd([char]10);reason='V_TABLE_LINES'},
+        [pscustomobject]@{text=$text.Replace('src/clean_snapshot_journal_token.hpp','src/foreign.hpp');reason='V_TABLE_ROLE'},
+        [pscustomobject]@{text=$text.Replace('|CXX|1','|CXX|2');reason='V_TABLE_ROLE'},
+        [pscustomobject]@{text=$text.Replace('|CXX|0','|HEADER|-');reason='V_TABLE_ROLE'}
+    )
+    $tableRefused=0
+    foreach($case in $tableCases){
+        $okay=$false
+        try{$null=V-ParseTable $case.text}catch{
+            if($_.Exception.Message-cne$case.reason){throw};$okay=$true
+        }
+        V-Need $okay 'PVA_TABLE_KAT_REFUSED';$tableRefused++
+    }
+    V-Need ($tableRefused-eq4) 'PVA_TABLE_KAT_TOTAL'
+    Write-Host 'FLITZ_PERSIST_SNAPSHOT_REGRESSION_TRACE_KAT positive=3 refused=17 table_refused=4 project_edges=21 stock_lexical=5 raw=0'
 }
 
 function PVA-ReadActual($run,[int]$ordinal){
@@ -320,7 +354,7 @@ function PVA-ReadActual($run,[int]$ordinal){
 }
 function PVA-RunPersistent($image,[string]$out,[string]$scratch,[hashtable]$native,$stageChains,$chains){
     PVA-Need ($script:sourceCustodyMode-ceq'PERSIST' -and $script:hostMode-ceq'PERSIST' -and
-        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq46 -and
+        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq50 -and
         -not$script:unknownDirect -and $image-is[pscustomobject] -and $null-ne$image.stream) 'PVA_ACTUAL_SCOPE'
     $prior=$null;$private=$null;$again=$null;$argv=$null;$run=$null
     $producer=$null;$receipt=$null;$arraysKnown=$true;$phaseComplete=$false
@@ -343,7 +377,7 @@ function PVA-RunPersistent($image,[string]$out,[string]$scratch,[hashtable]$nati
         for($j=0;$j-lt3;$j++){
             PVA-Need ($arraysKnown -and $null-eq$argv -and $null-eq$run -and $null-eq$receipt -and
                 $script:ordinal-eq(4+$j) -and $script:directCount-eq(5+$j) -and
-                $script:held.Count-eq46 -and -not$script:unknownDirect) 'PVA_ACTUAL_PHASE_ORDER'
+                $script:held.Count-eq50 -and -not$script:unknownDirect) 'PVA_ACTUAL_PHASE_ORDER'
             for($i=0;$i-lt6;$i++){PVA-Need ($private[$i]-ceq$again[$i]) 'PVA_ACTUAL_AUTHORITY'}
             $script:phase='PERSIST_'+$modes[$j];$script:ordinal++
             $argv=[string[]]::new(7);$argv[0]=$switches[$j]
@@ -380,7 +414,7 @@ function PVA-RunPersistent($image,[string]$out,[string]$scratch,[hashtable]$nati
         $argv=$null;$private=$null;$again=$null;$producer=$null;$prior=$null;$run=$null;$receipt=$null
     }
     PVA-Need ($arraysKnown -and $phaseComplete) 'PVA_ACTUAL_ARRAY_RETIRE'
-    PVA-Need ($script:directCount-eq8 -and $script:ordinal-eq7 -and $script:held.Count-eq46 -and
+    PVA-Need ($script:directCount-eq8 -and $script:ordinal-eq7 -and $script:held.Count-eq50 -and
         -not$script:unknownDirect) 'PVA_ACTUAL_COMPLETE'
     Write-Host 'FLITZ_PERSIST_PHASES_COMPLETE producer=1 current=1 explicit_prior_readonly=1 deliberate_anchor_hold=1 private_relay=3 raw_authority=0 no_retry=1 no_owner_data=1'
 }

@@ -102,11 +102,13 @@ $script:ordinaryTriggers=@(
     'src/clean_logical_digest.hpp',
     'src/clean_native_cold_process.cpp',
     'src/clean_native_cold_process.hpp',
+    'src/clean_native_committed_snapshot.hpp',
     'src/clean_native_persistent_vault.cpp',
     'src/clean_native_persistent_vault.hpp',
     'src/clean_ordinary_ingest.cpp',
     'src/clean_ordinary_ingest.hpp',
     'src/clean_persistent_vault_authority.hpp',
+    'src/clean_snapshot_journal_token.hpp',
     'src/framed_prefix_block_research.hpp',
     'tests/clean_generation/CMakeLists.txt',
     'tests/test_cfapi_clean_ordinary_ingest.cpp',
@@ -543,11 +545,11 @@ $script:bootstrapRequests=0;$script:bootstrapBytes=0L
 # Fixed literal role table inserted only after exact current publication.
 $script:bootstrapActorRoles=@(
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=27692;sha='ed8a72642abed44fda61053fbfed617432c68fbc759fad3174f38cfc936a4f0e';git='0ff0a072aa5cb2cc3c9099afc5296eb9d557ba7f';git256='6cb545df2357a685298a3da4829177f76219bcefb5fc10daef2facf734ff1f01'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=55323;sha='5c23f4aa9d6b4ea90149924d6850f6a503a94ee56894620d4274b816500194eb';git='12450bfc9cd774abe1419bd1406646dc56a22123';git256='1c7609abfdd77e89016eba5087478c03f3317a26be110770b8243988503451dc'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=57564;sha='b9dd2d9d6927f8b03835b331d678eaf06d717e49ff3011347605a44c5d632806';git='ec7d78e0ff3431e812160530f6ceaa16adb2e579';git256='1be6b602d83e88549236f3b116717a9e13c2c1d1f8145718b60ecb6fff5be46d'},
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=106581;sha='e227d0e2d8ad6f923915a26d9389db71e1cf1a013ff398555ce72c89c5fb6881';git='914f2e1e3291b5a798125bd72e091acfe8e5fe81';git256='cfd093d51c1813dc301d3068b6d044c56e7cd2d20b7a1ae82e369eafc0c45c6f'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=28065;sha='eae519ee26933124eae1760a5e02477e12bdff977290812b71dd70ad5db61509';git='ddbdff250fa4a0cd18c177edc6da3e745f70de2a';git256='0ac0ca574932e728c09b7aa4ba91f1563b8c5b2ec6835ca572212563a0fcac3d'}
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=30507;sha='e357000b4ccb8d17ac41bcdeefdb927d98cc7afdd0695740477e6c839507c2cb';git='c1103e06cd1c31e98aeab220c1251113676993a6';git256='1e4933c147f04ded12e5cd17957b6a672c7962413642109c575ef6f9ee6fb906'}
 )
-$script:bootstrapActorBytes=217661
+$script:bootstrapActorBytes=222344
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
@@ -605,7 +607,7 @@ function Repeat-Roles{
 }
 function B-ActorExtent([int]$index,$role){
     $paths=@('tools/ci/flitz_cfapi_native_host.ps1','tools/ci/flitz_cfapi_native_vault.ps1','tools/ci/flitz_cfapi_native_cold_ingest.ps1','tools/ci/flitz_cfapi_native_persistent_receipt.ps1')
-    $extents=@(27692,55323,106581,28065)
+    $extents=@(27692,57564,106581,30507)
     Require ($index-ge0 -and $index-lt4 -and $role-is[pscustomobject] -and
         $role.path-ceq$paths[$index] -and $role.bytes-eq$extents[$index]) 'B_ACTOR_ROLE_EXTENT'
 }
@@ -724,7 +726,7 @@ try{
     }elseif($script:hostMode-ceq'INGEST'){
         [pscustomobject]@{source=9;held=40;finalHeld=44;hashes=635;direct=9;compile=3;native=5;stage='flitz-cfapi-clean-ingest-host-r1';fixture='flitz-clean-ordinary-ingest-r1';freshReader=0;handoffs=4}
     }elseif($script:hostMode-ceq'PERSIST'){
-        [pscustomobject]@{source=11;held=42;finalHeld=46;hashes=617;direct=8;compile=3;native=4;stage='flitz-cfapi-clean-persistent-native-host-r1';fixture='flitz-clean-persistent-native-r1';freshReader=0;handoffs=3}
+        [pscustomobject]@{source=15;held=46;finalHeld=50;hashes=669;direct=8;compile=3;native=4;stage='flitz-cfapi-clean-persistent-native-host-r1';fixture='flitz-clean-persistent-native-r1';freshReader=0;handoffs=3}
     }else{
         [pscustomobject]@{source=3;held=34;finalHeld=37;hashes=358;direct=4;compile=2;native=1;stage='flitz-cfapi-clean-writeback-metadata-host-r1';fixture='flitz-cfapi-writeback-lease-b-metadata';freshReader=0;handoffs=0}
     }
@@ -831,10 +833,32 @@ try{
     $stock=Open-FixedCfapiStock $roles $pw
     $chains=$stock.chains;$roles=$stock.roles
     $script:phase=$script:hostMode+'_STAGE'
-    $temp=Fixed-LexicalPath $env:RUNNER_TEMP
-    $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($temp))
-    Require ($drive.DriveType-eq[IO.DriveType]::Fixed -and $drive.DriveFormat-ceq'NTFS' -and
-             $temp-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z' -and $temp.Length-le160) 'TEMP_NTFS'
+    if($script:hostMode-ceq'PERSIST'){
+        $temp=Fixed-LexicalPath $env:RUNNER_TEMP
+        $root=[IO.Path]::GetPathRoot($temp)
+        Require ($root-cmatch'\A[A-Za-z]:\\\z' -and
+                 $temp-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z' -and $temp.Length-le160) 'TEMP_ROOT_LEXICAL'
+        $rootClass=if([string]::Equals($root,'C:\',[StringComparison]::OrdinalIgnoreCase)){'C'}
+            elseif([string]::Equals($root,'D:\',[StringComparison]::OrdinalIgnoreCase)){'D'}else{'OTHER'}
+        $fixed=$false;$fsClass='UNOBSERVED';$driveKnown=$false
+        try{
+            $drive=[IO.DriveInfo]::new($root)
+            $fixed=($drive.DriveType-eq[IO.DriveType]::Fixed)
+            if($fixed){
+                $fs=$drive.DriveFormat
+                $fsClass=if($fs-ceq'NTFS'){'NTFS'}elseif($fs-ceq'ReFS'){'REFS'}else{'OTHER'}
+            }
+            $driveKnown=$true
+        }catch{}
+        Write-Host ("FLITZ_NATIVE_FIXTURE_ROOT_R1 scope=RUNNER_TEMP root_class={0} drive_known={1} drive_fixed={2} filesystem={3} fallback=NO mount=NO format=NO" -f
+            $rootClass,[int]$driveKnown,[int]$fixed,$fsClass)
+        Require ($driveKnown -and $fixed -and $fsClass-ceq'NTFS') 'TEMP_NTFS'
+    }else{
+        $temp=Fixed-LexicalPath $env:RUNNER_TEMP
+        $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($temp))
+        Require ($drive.DriveType-eq[IO.DriveType]::Fixed -and $drive.DriveFormat-ceq'NTFS' -and
+                 $temp-cmatch'\A[A-Za-z]:\\[A-Za-z0-9_.\\ -]+\z' -and $temp.Length-le160) 'TEMP_NTFS'
+    }
     $tempChain=Dir-Chain $temp
     foreach($m in $tempChain){$chains.Add($m)}
     $stage=[IO.Path]::Combine($temp,$script:modeProfile.stage)

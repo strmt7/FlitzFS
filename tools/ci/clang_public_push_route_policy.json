@@ -6642,6 +6642,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_native_committed_snapshot.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_native_persistent_vault.cpp",
       "100644",
       "MATERIAL"
@@ -6688,6 +6693,11 @@
     ],
     [
       "src/clean_shift_edit_research.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "src/clean_snapshot_journal_token.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -10843,11 +10853,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "2abd2074773cc46fba0c0eeffc43ee42b307254346a5eeb4ee65787dbdaa4ca3",
-    "current_shape_sha256": "df60a283268b796c2382ef7a45124675f27ae437d0a63eba2180fccb42cb651c",
+    "before_shape_sha256": "df60a283268b796c2382ef7a45124675f27ae437d0a63eba2180fccb42cb651c",
+    "current_shape_sha256": "8f5ab07db7f0c83770e7acce31f75e3ca46a49f605dd67a4b511b2c4f1ba280f",
     "added": [
-      ".github/workflows/p0-cfapi-snapshot-relay-pure.yml",
-      "tools/ci/flitz_cfapi_native_snapshot_receipt.ps1"
+      "src/clean_native_committed_snapshot.hpp",
+      "src/clean_snapshot_journal_token.hpp"
     ],
     "removed": [],
     "mode_changes": []

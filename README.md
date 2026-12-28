@@ -494,3 +494,18 @@ These are bounded source/portable checks, not native filesystem, physical
 durability, authentication, user-data readiness, or Store certification.
 The standalone clean-generation test target is explicitly opt-in; no deployed
 product default, legacy linkage or on-disk format change is introduced.
+
+### Native persistent-vault compatibility regression enrollment
+
+The existing opt-in native PERSIST qualification now has a prospective fixed
+source closure that includes the original read-only committed snapshot adapter
+and portable private journal-token grammar. This source enrollment preserves the
+old four-phase PERSIST fixture and its exact authority, range, explicit prior
+selection, refusal and known-closure checks. The fixed host profile retains the
+2 GiB cumulative hash budget and rejects a non-fixed, non-NTFS or unobserved
+runner root without an alternate drive or fallback. Two new headers and the
+existing native implementation derivative are enrolled; no new target or
+production default is introduced. This is a compatibility regression gate for
+the old synthetic path. It does not qualify the new native snapshot observer or
+journal producer, an independent mounted filesystem, hostile-replacement
+atomicity, physical durability, owner data or Microsoft Store eligibility.

@@ -1,7 +1,7 @@
 // Original native private persistent external-vault engineering fixture.
 // CLOSED synthetic two-generation scope under the hosted runner temp only.
 // No owner data, provider registration, delete, overwrite, repair or retry.
-#include "clean_native_persistent_vault.hpp"
+#include "clean_native_committed_snapshot.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -101,7 +101,8 @@ void unnamed_stream(HANDLE h,DWORD n){
 struct Proof {ct::Mark mark{};std::size_t extent{};cg::Digest sha{};};
 class Scope final {
 public:
-    Scope():principal(ct::token()),parents(ct::hold_chain(ct::env(L"RUNNER_TEMP"))){
+    explicit Scope(bool enable_journal=false):principal(ct::token()),parents(ct::hold_chain(ct::env(L"RUNNER_TEMP"))),
+        journal_enabled(enable_journal){
         check(!parents.empty()&&parents.size()+2<=16,"PVA_DEPTH");
         outer.name=child(parents.back(),L"flitz-clean-persistent-native-r1");
     }
@@ -117,7 +118,7 @@ public:
     }
     void admit(const FILE_ID_INFO& info){
         const auto value=identity(info);
-        check(value.volume==identity(parents.front().key).volume&&ids_used<ids.size(),"PVA_ID_SCOPE");
+        check(value.volume==identity(parents.front().key).volume&&ids_used<(journal_enabled?ids.size():11U),"PVA_ID_SCOPE");
         for(const auto& a:parents)check(!ct::same(a.key,info),"PVA_ID_ANCESTOR");
         for(std::size_t i=0;i<ids_used;++i)check(ids[i]!=value,"PVA_ID_ALIAS");
         ids[ids_used++]=value;
@@ -150,7 +151,8 @@ public:
     ct::Token principal;
     std::vector<ct::Dir> parents;
     ct::Dir outer{INVALID_HANDLE_VALUE,{},{}},vault{INVALID_HANDLE_VALUE,{},{}},index{INVALID_HANDLE_VALUE,{},{}};
-    std::array<pv::Identity,11> ids{};std::size_t ids_used{},data_count{},index_count{};
+    std::array<pv::Identity,15> ids{};std::size_t ids_used{},data_count{},index_count{};
+    bool journal_enabled{};
 };
 void repeat_file(HANDLE h,ct::Token& principal,const ct::Mark& mark,std::size_t n){
     check(h!=INVALID_HANDLE_VALUE&&h!=nullptr&&GetFileType(h)==FILE_TYPE_DISK,"PVA_FILE_TYPE");
@@ -219,6 +221,102 @@ template<class Make>
     ct::close(cold);++counts.cold_closes;
     const Proof p{mark,body.size(),sha};named_repeat(s,role,p,counts);return p;
 }
+constexpr std::array<const wchar_t*,3> journal_names{
+    L"j0000000000000001.wbj",L"j0000000000000002.wbj",L"j0000000000000003.wbj"};
+// This owner is present only for the fixed sibling snapshot fixture. It
+// shares the original held ancestor chain and all-identity admission, but
+// has an independently supplied directory/row roster and full row digests.
+class JournalCapture final {
+public:
+    JournalCapture(const sj::JournalExpected& expected,SnapshotCounts& totals):
+        expected_(expected),totals_(totals){held_.fill(INVALID_HANDLE_VALUE);}
+    JournalCapture(const JournalCapture&)=delete;
+    JournalCapture& operator=(const JournalCapture&)=delete;
+    void open_root(Scope& s){
+        s.ancestors();
+        root_=ct::hold_dir(child(s.parents.back(),L"flitz-clean-committed-snapshot-journal-r0"));
+        s.admit(root_.key);check(identity(root_.key)==expected_.root,"SNAP_JOURNAL_ROOT_ID");
+        roots_repeat(s);
+    }
+    void roots_repeat(Scope& s){
+        s.ancestors();ct::repeat_owned_dir(root_,s.principal);
+        roster(root_,journal_names,journal_names.size(),false);
+        s.ancestors();ct::repeat_owned_dir(root_,s.principal);
+    }
+    void open_rows(Scope& s){
+        for(std::size_t i=0;i<held_.size();++i){
+            s.roots_repeat();roots_repeat(s);
+            held_[i]=ct::opened(child(root_,journal_names[i]),GENERIC_READ|READ_CONTROL,
+                FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+            const auto mark=ct::ordinary(held_[i],false,extent(dj::record_bytes));
+            repeat_file(held_[i],s.principal,mark,dj::record_bytes);s.admit(mark.key);
+            check(identity(mark.key)==expected_.rows[i],"SNAP_JOURNAL_ROW_ID");
+            proof_[i]={mark,dj::record_bytes,{}};++totals_.journal_opens;
+        }
+    }
+    void read_rows(Scope& s){
+        for(std::size_t i=0;i<held_.size();++i){
+            s.roots_repeat();roots_repeat(s);
+            bodies_[i].resize(dj::record_bytes);
+            proof_[i].sha=read_twice(held_[i],s.principal,proof_[i].mark,bodies_[i]);
+            check(proof_[i].sha==expected_.row_sha[i],"SNAP_JOURNAL_EXTERNAL_BODY");
+            totals_.journal_reads+=2;
+        }
+    }
+    void repeat_rows(Scope& s){
+        s.roots_repeat();roots_repeat(s);
+        for(std::size_t i=0;i<held_.size();++i)
+            repeat_file(held_[i],s.principal,proof_[i].mark,proof_[i].extent);
+        s.roots_repeat();roots_repeat(s);
+    }
+    void close_rows_known(){
+        for(std::size_t i=held_.size();i>0;--i){ct::close(held_[i-1]);++totals_.journal_closes;}
+    }
+    void final_named(Scope& s){
+        for(std::size_t i=0;i<held_.size();++i){
+            s.roots_repeat();roots_repeat(s);
+            HANDLE named=ct::opened(child(root_,journal_names[i]),GENERIC_READ|READ_CONTROL,
+                FILE_SHARE_READ,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
+            repeat_file(named,s.principal,proof_[i].mark,proof_[i].extent);
+            ct::close(named);++totals_.journal_named;
+            roots_repeat(s);s.roots_repeat();
+        }
+    }
+    void close_root_known(Scope& s){
+        roots_repeat(s);ct::close(root_.h);
+    }
+    // Called only after all native owners are known closed. The views borrow
+    // this nonmovable local owner through the single portable facade call.
+    [[nodiscard]] std::array<dj::Witness,3> witnesses()const{
+        constexpr std::array<dj::Stage,3> stages{dj::Stage::dirty_capture,
+            dj::Stage::immutable_prepared,dj::Stage::externally_retained};
+        std::array<dj::Witness,3> rows{};
+        for(std::size_t i=0;i<rows.size();++i){
+            rows[i]={cg::View(bodies_[i]),expected_.row_sha[i]};
+            const auto decoded=dj::decode_record(rows[i].wire,rows[i].expected_whole);
+            check(decoded.has_value()&&decoded->fields.stage==stages[i]&&
+                decoded->fields.prior_generation==1,"SNAP_FIXED_JOURNAL_STAGE");
+        }
+        return rows;
+    }
+private:
+    const sj::JournalExpected& expected_;SnapshotCounts& totals_;
+    ct::Dir root_{INVALID_HANDLE_VALUE,{},{}};
+    std::array<HANDLE,3> held_{};
+    std::array<Proof,3> proof_{};
+    std::array<cg::Bytes,3> bodies_{};
+};
+// The capture is never moved: observed spans point into these private bytes
+// and remain valid only through the portable selector call. The original
+// PERSIST caller and the new snapshot caller use the same observation path.
+struct CapturedVault final {
+    CapturedVault()=default;
+    CapturedVault(const CapturedVault&)=delete;
+    CapturedVault& operator=(const CapturedVault&)=delete;
+    std::array<cg::Bytes,8> bodies{};
+    std::array<pv::ObservedGeneration,2> history{};
+    pv::Scope facts{};
+};
 using Proofs=std::array<Proof,8>;
 class Guards final {
 public:
@@ -333,18 +431,18 @@ External produce(const std::array<cg::Generation,2>& generation,
     const External external{identity(s.outer.key),identity(s.vault.key),identity(s.index.key),p[3].sha,p[7].sha};
     s.close_all();return external;
 }
-pv::Selection observe(const External& external,
-    const std::array<cc::Anchor,2>& anchors,std::size_t selected,bool negative,Counts& counts){
-    check(counts==Counts{},"PVA_FRESH_COUNTS");validate_anchors(anchors);external_shape(external);
-    check(selected>=1&&selected<=2&&(!negative||selected==2),"PVA_SELECTION");
-    pv::External e{selected==2?pv::Mode::retained_current:pv::Mode::explicit_read_only,
-        selected==2?pv::Provenance::independently_retained:pv::Provenance::explicitly_reviewed,
-        external.vault,external.index,correlation,static_cast<std::uint64_t>(selected),2,
-        selected==2?external.tail:external.first,external.tail};
-    Scope s;s.existing(external.outer,e);s.next_absence();
+namespace {
+// All native observations and owner retirement precede either portable
+// selection. The old entry passes null and retains its exact fixed path.
+void capture_vault(Scope& s,const External& external,
+    const std::array<cc::Anchor,2>& anchors,std::size_t selected,
+    const pv::External& e,Counts& counts,CapturedVault& captured,JournalCapture* journal){
+    s.existing(external.outer,e);s.next_absence();
+    if(journal)journal->open_root(s);
+    auto roots_repeat=[&]{s.roots_repeat();if(journal)journal->roots_repeat(s);};
+    auto next_absence=[&]{s.next_absence();if(journal)journal->roots_repeat(s);};
     std::array<HANDLE,8> held{};held.fill(INVALID_HANDLE_VALUE);
-    Proofs proof{};std::array<cg::Bytes,8> bodies{};
-    std::array<pv::ObservedGeneration,2> history{};
+    Proofs proof{};auto& bodies=captured.bodies;auto& history=captured.history;
     // Every ordinary file is opened before any file body is read. Each
     // unselected data file holds a read-sharing data handle to exclude
     // conflicting ordinary data opens but no ReadFile/body hash is issued.
@@ -352,18 +450,19 @@ pv::Selection observe(const External& external,
         const auto& a=anchors[i/4];const auto role=i%4;
         const auto n=role==0?a.payload_extent:role==1?a.manifest_extent:
             role==2?rc::commit_bytes:pv::record_bytes;
-        s.roots_repeat();
+        roots_repeat();
         held[i]=ct::opened(role_path(s,i),GENERIC_READ|READ_CONTROL,FILE_SHARE_READ,
                             OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT);
         const auto mark=ct::ordinary(held[i],false,extent(n));
         repeat_file(held[i],s.principal,mark,n);s.admit(mark.key);
         proof[i]={mark,n,{}};
     }
-    check(s.ids_used==11,"PVA_CONSUMER_IDS");s.next_absence();
+    if(journal)journal->open_rows(s);
+    check(s.ids_used==(journal?15U:11U),"PVA_CONSUMER_IDS");next_absence();
     for(std::size_t i=0;i<8;++i){
         const auto role=i%4;const auto& a=anchors[i/4];
         const bool full=role==3||i/4+1==selected;
-        s.roots_repeat();repeat_file(held[i],s.principal,proof[i].mark,proof[i].extent);
+        roots_repeat();repeat_file(held[i],s.principal,proof[i].mark,proof[i].extent);
         if(full){
             bodies[i].resize(proof[i].extent);
             proof[i].sha=read_twice(held[i],s.principal,proof[i].mark,bodies[i]);
@@ -372,14 +471,15 @@ pv::Selection observe(const External& external,
             check(proof[i].sha==expected,"PVA_EXTERNAL_BODY");counts.body_reads+=2;
         }else ++counts.metadata_only;
     }
+    if(journal)journal->read_rows(s);
     // Join all current identities, authored expected extents, exact selected
-    // body bytes and observed authority chain while every file guard is held.
+    // body bytes and observed authority wire bytes while every file guard is held.
     // The portable selector is not allowed to publish a Reader until all
     // known closes and independent final named repeats have subsequently run.
-    s.next_absence();
+    next_absence();
     for(std::size_t i=0;i<8;++i){
         const auto role=i%4;const auto gen=i/4;const bool full=role==3||gen+1==selected;
-        s.roots_repeat();repeat_file(held[i],s.principal,proof[i].mark,proof[i].extent);
+        roots_repeat();repeat_file(held[i],s.principal,proof[i].mark,proof[i].extent);
         pv::File observed{};
         observed.name=role==3?index_ascii[gen]:data_ascii[gen*3+role];
         observed.identity=identity(proof[i].mark.key);observed.extent=proof[i].extent;
@@ -388,13 +488,16 @@ pv::Selection observe(const External& external,
         if(full){observed.repeated_body=true;observed.body=cg::View(bodies[i]);}
         if(role==3)history[gen].authority=observed;else history[gen].data[role]=observed;
     }
+    if(journal){journal->repeat_rows(s);journal->close_rows_known();}
     for(std::size_t i=8;i>0;--i){ct::close(held[i-1]);++counts.guard_closes;}
     for(std::size_t i=0;i<8;++i){
+        if(journal)journal->roots_repeat(s);
         named_repeat(s,i,proof[i],counts);
         auto& f=i%4==3?history[i/4].authority:history[i/4].data[i%4];
         f.known_close=f.final_named_repeat=true;
     }
-    s.next_absence();pv::Scope facts{};
+    if(journal)journal->final_named(s);
+    next_absence();auto& facts=captured.facts;
     facts.vault=identity(s.vault.key);facts.index=identity(s.index.key);
     facts.index_roles=s.index_count;facts.data_roles=s.data_count;
     facts.vault_depth=facts.index_depth=s.parents.size()+2;
@@ -405,9 +508,45 @@ pv::Selection observe(const External& external,
     facts.outside_projection_and_package=facts.roots_user_selected=facts.own_acl=true;
     facts.exact_rosters=facts.repeated_rosters=facts.all_guards_held_through_join=true;
     facts.next_authority_absent=facts.next_commit_absent=facts.next_payload_absent=facts.next_manifest_absent=true;
+    if(journal)journal->close_root_known(s);
     s.close_all();facts.all_known_close=facts.final_named_repeat=true;
+}
+} // namespace
+pv::Selection observe(const External& external,
+    const std::array<cc::Anchor,2>& anchors,std::size_t selected,bool negative,Counts& counts){
+    check(counts==Counts{},"PVA_FRESH_COUNTS");validate_anchors(anchors);external_shape(external);
+    check(selected>=1&&selected<=2&&(!negative||selected==2),"PVA_SELECTION");
+    pv::External e{selected==2?pv::Mode::retained_current:pv::Mode::explicit_read_only,
+        selected==2?pv::Provenance::independently_retained:pv::Provenance::explicitly_reviewed,
+        external.vault,external.index,correlation,static_cast<std::uint64_t>(selected),2,
+        selected==2?external.tail:external.first,external.tail};
+    Scope s;CapturedVault captured;
+    capture_vault(s,external,anchors,selected,e,counts,captured,nullptr);
     if(negative)e.selected_authority_sha[0]=static_cast<cg::Byte>(e.selected_authority_sha[0]^1U);
-    return pv::reopen(e,facts,history,{});
+    return pv::reopen(e,captured.facts,captured.history,{});
+}
+cs::Snapshot observe_snapshot(const External& external,std::string_view journal_token,
+    const std::array<cc::Anchor,2>& anchors,SnapshotMode mode,SnapshotCounts& counts){
+    check(counts==SnapshotCounts{},"SNAP_FRESH_COUNTS");validate_anchors(anchors);external_shape(external);
+    check(mode==SnapshotMode::retained_current||mode==SnapshotMode::reviewed_prior||
+          mode==SnapshotMode::reviewed_tail,"SNAP_MODE");
+    const auto parsed=sj::parse(journal_token,{external.outer,external.vault,external.index,external.first,external.tail});
+    check(parsed.reason==sj::Reason::none&&parsed.expected.has_value(),"SNAP_JOURNAL_TOKEN");
+    const std::size_t selected=mode==SnapshotMode::reviewed_prior?1U:2U;
+    const bool retained=mode==SnapshotMode::retained_current;
+    const pv::External e{retained?pv::Mode::retained_current:pv::Mode::explicit_read_only,
+        retained?pv::Provenance::independently_retained:pv::Provenance::explicitly_reviewed,
+        external.vault,external.index,correlation,static_cast<std::uint64_t>(selected),2,
+        selected==2?external.tail:external.first,external.tail};
+    Scope s(true);CapturedVault captured;JournalCapture journal(*parsed.expected,counts);
+    capture_vault(s,external,anchors,selected,e,counts.vault,captured,&journal);
+    check(s.ids_used==15&&counts.vault.body_reads==10&&counts.vault.metadata_only==3&&
+        counts.vault.guard_closes==8&&counts.vault.final_named==8&&counts.journal_opens==3&&
+        counts.journal_reads==6&&counts.journal_closes==3&&counts.journal_named==3,
+        "SNAP_CAPTURE_COUNTS");
+    counts.joined_identities=s.ids_used;
+    const auto rows=journal.witnesses();
+    return cs::reopen_read_only({e,parsed.expected->anchor},captured.facts,captured.history,{},rows);
 }
 namespace {
 void external_shape(const External& e){

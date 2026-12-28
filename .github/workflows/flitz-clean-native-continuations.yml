@@ -14,11 +14,13 @@ name: Flitz clean native continuation checks
       - 'src/clean_logical_digest.hpp'
       - 'src/clean_native_cold_process.cpp'
       - 'src/clean_native_cold_process.hpp'
+      - 'src/clean_native_committed_snapshot.hpp'
       - 'src/clean_native_persistent_vault.cpp'
       - 'src/clean_native_persistent_vault.hpp'
       - 'src/clean_ordinary_ingest.cpp'
       - 'src/clean_ordinary_ingest.hpp'
       - 'src/clean_persistent_vault_authority.hpp'
+      - 'src/clean_snapshot_journal_token.hpp'
       - 'src/framed_prefix_block_research.hpp'
       - 'tests/clean_generation/CMakeLists.txt'
       - 'tests/test_cfapi_clean_ordinary_ingest.cpp'
@@ -86,8 +88,8 @@ jobs:
           PUSH_CREATED: ${{ toJSON(github.event.created) }}
           FLITZ_EXPECTED_BEFORE: ${{ github.event.before }}
           FLITZ_NATIVE_FIXTURE_MODE: ${{ matrix.mode }}
-          FLITZ_BOOTSTRAP_BYTES: '58320'
-          FLITZ_BOOTSTRAP_GIT1: 'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e'
+          FLITZ_BOOTSTRAP_BYTES: '59646'
+          FLITZ_BOOTSTRAP_GIT1: '62890eadeb4a8471a7fa282e0360387e854bb09b'
           FLITZ_EVENT_TOKEN: ${{ github.token }}
         run: |
           # Exact held current tracked bootstrap before any REST token is taken.
@@ -152,8 +154,8 @@ jobs:
               $chain=Chain $path;Repeat-Chains $chain
               $mark=Mark $path $false
               $extent=(Get-Item -LiteralPath $path -Force).Length
-              Require ($extent-in@(58320,59244) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'58320' -and
-                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e') 'BOOTSTRAP_EXTENT'
+              Require ($extent-in@(59646,60594) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'59646' -and
+                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'62890eadeb4a8471a7fa282e0360387e854bb09b') 'BOOTSTRAP_EXTENT'
               $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
               try{
                   $first=[byte[]]::new([int]$extent);$second=[byte[]]::new([int]$extent)
@@ -167,20 +169,20 @@ jobs:
                   Repeat-Chains $chain
                   Require ((Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
                   $digest=Sha $first
-                  Require (($extent-eq58320 -and $digest-ceq'be666bccf881569033c8c162eb49d656bfd500f31fc13d6705de76f0d055c835') -or
-                           ($extent-eq59244 -and $digest-ceq'3e24cf02548350336ff392767b83880bfdd8c46cbe97c228812b5dcaeb0632fc')) 'BOOTSTRAP_PIN'
+                  Require (($extent-eq59646 -and $digest-ceq'69a1650a0ce2b8e4e7c3cd778a899d1149fd65c09d4961efc88577cb3362359d') -or
+                           ($extent-eq60594 -and $digest-ceq'b446b8b0d6565e8e796b0db4f0b8bb9c8beaa5f776a506957f458d8d261271f4')) 'BOOTSTRAP_PIN'
                   $source=$utf8.GetString($first).Replace(([string][char]13+[string][char]10),[string][char]10)
                   Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
                            $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'BOOTSTRAP_TEXT'
                   $canonical=$utf8.GetBytes($source)
-                  Require ($canonical.Length-eq58320 -and (Sha $canonical)-ceq'be666bccf881569033c8c162eb49d656bfd500f31fc13d6705de76f0d055c835') 'BOOTSTRAP_LF'
+                  Require ($canonical.Length-eq59646 -and (Sha $canonical)-ceq'69a1650a0ce2b8e4e7c3cd778a899d1149fd65c09d4961efc88577cb3362359d') 'BOOTSTRAP_LF'
                   $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$canonical.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
                   $native=[byte[]]::new($prefix.Length+$canonical.Length)
                   try{
                       [Array]::Copy($prefix,0,$native,0,$prefix.Length)
                       [Array]::Copy($canonical,0,$native,$prefix.Length,$canonical.Length)
-                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'fd5a5cbbb9c74796ffaf573b1fa3728558fb032e' -and
-                               (Sha $native)-ceq'da8b0c71dc7bf556c0e2a123c140e1fd79089b78ebb8aa2e983caa1e4c6825e8') 'BOOTSTRAP_NATIVE'
+                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'62890eadeb4a8471a7fa282e0360387e854bb09b' -and
+                               (Sha $native)-ceq'1c029def04393dc5a34f547dd1f8b0d3f24a3c5156754543aa154a89c64d4c1b') 'BOOTSTRAP_NATIVE'
                   }finally{
                       [Array]::Clear($prefix,0,$prefix.Length);[Array]::Clear($native,0,$native.Length)
                       [Array]::Clear($canonical,0,$canonical.Length)

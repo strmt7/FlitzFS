@@ -385,6 +385,23 @@ _SCHEMA_EXPECTATIONS = (
         "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions",
     )),
+    ("flitz-fs-clang-l0-material-enrollment-v34", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+        "h10_stage_c4e_b1_additions", "cfapi_p1_additions",
+        "clean_generation_additions", "clean_recovery_additions", "clean_cfapi_range_additions",
+        "clean_cold_reopen_additions", "clean_cold_ticket_additions",
+        "clean_native_transport_additions", "clean_native_vault_additions",
+        "clean_cfapi_request_ledger_additions", "store_feature_policy_additions",
+        "clean_cfapi_emit_additions", "clean_persistent_vault_authority_additions",
+        "clean_native_cold_ingest_additions", "clean_cfapi_emit_claim_bridge_additions",
+        "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
+        "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions",
+    )),
 )
 _SCHEMA_PIN_NAMES = frozenset(("reference_sha256", "options_sha256", "selection_sha256"))
 _SCHEMA_AUTHORITY_ERRORS = {
@@ -426,6 +443,7 @@ _SCHEMA_AUTHORITY_ERRORS = {
     "clean_product_seed_additions": "static clean product seed addition",
     "clean_bounded_compression_research_additions": "static clean bounded compression research addition",
     "clean_committed_readonly_snapshot_additions": "static clean committed read-only snapshot addition",
+    "clean_native_snapshot_regression_additions": "static clean native snapshot regression addition",
 }
 
 
@@ -486,7 +504,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v34", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v35", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -531,7 +549,10 @@ def closed_schema_refusals(latest, fixtures):
                        "flitz-fs-clang-l0-material-enrollment-v033",
                        "flitz-fs-clang-l0-material-enrollment-v33.0", "FLITZ-fs-clang-l0-material-enrollment-v33",
                        " flitz-fs-clang-l0-material-enrollment-v33", "flitz-fs-clang-l0-material-enrollment-v33 ",
-                       "", None, True, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, [], {})
+                       "flitz-fs-clang-l0-material-enrollment-v034",
+                       "flitz-fs-clang-l0-material-enrollment-v34.0", "FLITZ-fs-clang-l0-material-enrollment-v34",
+                       " flitz-fs-clang-l0-material-enrollment-v34", "flitz-fs-clang-l0-material-enrollment-v34 ",
+                       "", None, True, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, [], {})
     for i, bad in enumerate(invalid_schemas):
         invalid = copy.deepcopy(latest)
         invalid["schema"] = bad
@@ -569,8 +590,17 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def historical_v32(self):
+    def historical_v33(self):
         prior = json.loads(REAL_STATIC)
+        paths = {path for path, _ in M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS}
+        prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v33"
+        del prior["configuration"]["clean_native_snapshot_regression_additions"]
+        for role in ("material", "conventional"):
+            prior[role] = [row for row in prior[role] if row[0] not in paths]
+        return prior
+
+    def historical_v32(self):
+        prior = self.historical_v33()
         paths = {path for path, _ in M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS}
         prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v32"
         del prior["configuration"]["clean_committed_readonly_snapshot_additions"]
@@ -848,15 +878,15 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 590)
-        self.assertEqual(doc["counts"]["sourceRoles"], 557)
+        self.assertEqual(doc["counts"]["material"], 592)
+        self.assertEqual(doc["counts"]["sourceRoles"], 559)
         self.assertEqual(doc["counts"]["potentialTU"], 292)
-        self.assertEqual(doc["counts"]["headers"], 265)
+        self.assertEqual(doc["counts"]["headers"], 267)
         self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
         self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
         self.assertEqual(doc["counts"]["notConfiguredTU"], 134)
-        self.assertEqual(doc["counts"]["stagedConventional"], 556)
+        self.assertEqual(doc["counts"]["stagedConventional"], 558)
         self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
         self.assertEqual(doc["counts"]["stagedCmake"], 19)
         self.assertEqual(doc["c1Commit"], args[0]["c1Commit"])
@@ -879,7 +909,7 @@ class MaterialTests(unittest.TestCase):
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS):
             if kind == "potential-TU":
                 self.assertNotIn(path, {row[1] for row in doc["configured"]})
         for path, kind in (M.STANDALONE_ADDITIONS + M.AEAD_STRUCTURAL_ADDITIONS
@@ -894,9 +924,18 @@ class MaterialTests(unittest.TestCase):
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS):
             roster = doc["cmakeCensus"] if kind == "cmake" else doc["sourceCensus"]
             self.assertEqual(sum(row[0] == path for row in roster), 1)
+
+    def test_historical_v33_graph_and_material_counts_are_unchanged(self):
+        args = self.compose_fixture(self.historical_v33())
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual([doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                         "headers", "configuredRows", "configuredTargets", "configuredDistinctTU",
+                         "notConfiguredTU", "cmakeRoles", "stagedCmake", "stagedConventional")],
+                         [590, 557, 292, 265, 166, 107, 158, 134, 21, 19, 556])
 
     def test_historical_v32_graph_and_material_counts_are_unchanged(self):
         args = self.compose_fixture(self.historical_v32())
@@ -1188,7 +1227,8 @@ class MaterialTests(unittest.TestCase):
                      *(p for p, _ in M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS),
                      *(p for p, _ in M.CLEAN_PRODUCT_SEED_ADDITIONS),
                      *(p for p, _ in M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS),
-                     *(p for p, _ in M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS)):
+                     *(p for p, _ in M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS),
+                     *(p for p, _ in M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS)):
             bodies = dict(args[-1])
             bodies.pop(path)
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "body closure"):
@@ -1196,10 +1236,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 590)
-        self.assertEqual(len(p["conventional"]), 557)
+        self.assertEqual(len(p["material"]), 592)
+        self.assertEqual(len(p["conventional"]), 559)
         self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 292)
-        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 265)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 267)
         self.assertEqual(len(p["cmake"]), 21)
         self.assertEqual(len(p["fixed"]), 18)
         self.assertEqual(set(p["excluded"]), {
@@ -1288,11 +1328,12 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(p["configuration"]["clean_product_seed_additions"], M.CLEAN_PRODUCT_SEED_ADDITIONS)
         self.assertEqual(p["configuration"]["clean_bounded_compression_research_additions"], M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS)
         self.assertEqual(p["configuration"]["clean_committed_readonly_snapshot_additions"], M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS)
+        self.assertEqual(p["configuration"]["clean_native_snapshot_regression_additions"], M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS)
         for path, kind in (M.CLEAN_NATIVE_TRANSPORT_ADDITIONS + M.CLEAN_NATIVE_VAULT_ADDITIONS
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS):
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
             if kind == "cmake":
                 self.assertEqual(p["cmake"][path], "100644")
@@ -2298,6 +2339,67 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(refused, 12)
 
 
+    def test_clean_v34_native_snapshot_regression_explicit_standalone_authority(self):
+        static = json.loads(REAL_STATIC)
+        key = "clean_native_snapshot_regression_additions"
+        label = "static clean native snapshot regression addition"
+        roles = M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS
+        self.assertEqual(roles, [
+            ["src/clean_native_committed_snapshot.hpp", "header"],
+            ["src/clean_snapshot_journal_token.hpp", "header"],
+        ])
+        paths = {path for path, _ in roles}
+        refused = 0
+        for path, role in roles:
+            for change in ("missing-role", "wrong-mode", "wrong-kind"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", "conventional"):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                elif change == "wrong-mode":
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad["conventional"] if row[0] == path)[-1] = "100755"
+                else:
+                    other_kind = "potential-TU" if role == "header" else "header"
+                    next(row for row in bad["material"] if row[0] == path)[1] = other_kind
+                    next(row for row in bad["conventional"] if row[0] == path)[1] = other_kind
+                with self.subTest(path=path, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+                refused += 1
+        for change in ("empty", "extra", "wrong"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"][key]
+            if change == "empty":
+                cfg.clear()
+            elif change == "extra":
+                cfg.append(["src/foreign.cpp", "potential-TU"])
+            else:
+                cfg[0][1] = "potential-TU"
+            with self.subTest(key=key, change=change), self.assertRaisesRegex(ValueError, label):
+                M.decode_static(json.dumps(bad).encode())
+            refused += 1
+        historical_excess = self.historical_v33()
+        for roster in ("material", "conventional"):
+            historical_excess[roster] += [copy.deepcopy(row) for row in static[roster] if row[0] in paths]
+            historical_excess[roster].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, label):
+            M.decode_static(json.dumps(historical_excess).encode())
+        refused += 1
+        unstated = copy.deepcopy(static)
+        del unstated["configuration"][key]
+        for roster in ("material", "conventional"):
+            unstated[roster] = [row for row in unstated[roster] if row[0] not in paths]
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(unstated).encode())
+        refused += 1
+        historical_claim = copy.deepcopy(historical_excess)
+        historical_claim["configuration"][key] = copy.deepcopy(static["configuration"][key])
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(historical_claim).encode())
+        refused += 1
+        self.assertEqual(refused, 12)
+
+
     def test_paired_native_cold_ingest_and_claim_bridge_standalone_authority(self):
         static = json.loads(REAL_STATIC)
         for key, roles, label in (
@@ -2656,10 +2758,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_closed_schema_all_reviewed_authorities(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
-        self.assertEqual(len(fixtures), 32)
-        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 32)
-        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 555)
-        self.assertEqual(sum(38 - len(keys) for _schema, keys, _prior in fixtures), 661)
+        self.assertEqual(len(fixtures), 33)
+        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 33)
+        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 594)
+        self.assertEqual(sum(39 - len(keys) for _schema, keys, _prior in fixtures), 693)
         for schema, keys, prior in fixtures:
             with self.subTest(schema=schema):
                 decoded = M.decode_static(json.dumps(prior, sort_keys=True).encode())
@@ -2684,7 +2786,7 @@ class MaterialTests(unittest.TestCase):
                          "store_feature_policy_additions", "clean_cfapi_emit_additions", "clean_persistent_vault_authority_additions",
                          "clean_native_cold_ingest_additions", "clean_cfapi_emit_claim_bridge_additions",
                          "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
-                         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions"} <= set(latest["configuration"]))
+                         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions"} <= set(latest["configuration"]))
 
     def test_closed_schema_exact_positive_and_refusal_matrix(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
@@ -2695,10 +2797,10 @@ class MaterialTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as failure:
                     M.decode_static(json.dumps(malformed, sort_keys=True).encode())
                 self.assertEqual(str(failure.exception), expected)
-        self.assertEqual(observed, {"missing-active": 555, "wrong-type": 555,
-                                    "empty": 555, "duplicate": 555, "inactive-extra": 661,
-                                    "missing-pin": 96, "unknown-extra": 32,
-                                    "relabel-current": 31, "schema-value": 98})
+        self.assertEqual(observed, {"missing-active": 594, "wrong-type": 594,
+                                    "empty": 594, "duplicate": 594, "inactive-extra": 693,
+                                    "missing-pin": 99, "unknown-extra": 33,
+                                    "relabel-current": 32, "schema-value": 104})
 
     def test_material_extent_limits(self):
         self.bodies["src/a.cpp"] = b""
