@@ -135,6 +135,32 @@ def inline_join(raw):
             print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
                   " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
         write_route("continue")
+    elif os.environ.get("GITHUB_JOB") in tuple("automatic-current-full8-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-current-full8-merge":
+        job = os.environ.get("GITHUB_JOB")
+        shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+        full8_jobs = tuple("automatic-current-full8-"+str(i) for i in range(8))
+        full8_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+        assert (job=="automatic-current-full8-merge" and shard=="") or (job in full8_jobs and shard==str(full8_jobs.index(job)))
+        full8_row = result["result"]
+        assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
+        assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
+        assert full8_row["before_shape_sha256"] == "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+        assert full8_row["current_shape_sha256"] == "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+        assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
+        assert full8_row["changed"] == full8_row["selected"] == 4 and full8_row["docs"] == 0
+        full8_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+        )
+        assert full8_row["roster"] == [list(pair) for pair in full8_roster]
+        if job=="automatic-current-full8-merge":
+            print("CLANG_FS_CURRENT_FULL8_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+        else:
+            print("CLANG_FS_CURRENT_FULL8_SHARD_PULSE state=ADMITTED shard="+shard+
+                  " indices="+full8_windows[int(shard)]+" supplier=PENDING upload=NO")
+        write_route("continue")
     elif os.environ.get("GITHUB_JOB") in tuple("automatic-v29-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-v29-dashboard-merge":
         job = os.environ.get("GITHUB_JOB")
         shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
@@ -1263,7 +1289,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19192 and hashlib.sha256(selected).hexdigest()=="927545bc1a313b7836d69035fd7231030fc05231ed55311308697e8caa1c17fe")
+    need(len(selected)==19192 and hashlib.sha256(selected).hexdigest()=="efc7bc96d65cabd49038e5c0cb2ab0f6c63eaa57f6964a34cbe006480edc3b83")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
@@ -1273,7 +1299,7 @@ def automatic_projection_join(raw):
     manual="  manual-configuration:\n"
     next_job="  automatic-extended-receipts-portable:\n"
     manual_upload="  manual-selected-upload:\n"
-    full="  automatic-v29-dashboard-0:\n"
+    full="  automatic-current-full8-0:\n"
     need(all(text.count(marker)==1 for marker in (calibration,steps,manual,next_job,manual_upload,full)))
     a=text.index(calibration);b=text.index(steps);c=text.index(manual);d=text.index(next_job);e=text.index(manual_upload);f=text.index(full)
     need(a<b<left<mid<right<c<d<e<f and text[f-1:f]=="\n")
@@ -1315,6 +1341,24 @@ def v29_dashboard_join(raw):
     actor=ast.parse(textwrap.dedent(body.split(p,1)[1].split(q,1)[0]))
     need(any(isinstance(n,ast.Try) for n in actor.body))
     need("uses:" not in body)
+
+
+def current_full8_dashboard_join(raw):
+    """Private-only current full8 route; historical upload authority unchanged."""
+    text=raw.decode("utf-8","strict")
+    first="  automatic-current-full8-0:\n"
+    old="  automatic-v29-dashboard-0:\n"
+    need(text.count(first)==text.count(old)==1)
+    jobs=text[text.index(first):text.index(old)].encode("utf-8")
+    need(len(jobs)==10131 and hashlib.sha256(jobs).hexdigest()=="fe034ed1df3d741abafe5a1f6648c5f0180cb88d978dd633a99b35bbf5bb4543")
+    need(jobs.count(b"    steps: *calibration_steps\n")==9
+         and jobs.count(b"      FLITZ_FULL8_SCOPE: 'current-full8-v1'\n")==9
+         and jobs.count(b"github.event.before == '"+b"0"*40+b"'")==9
+         and jobs.count(b"      security-events: write")==0
+         and b"uses:" not in jobs)
+    need(text.count("      security-events: write")==3
+         and text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3
+         and "github.job == 'automatic-current-full8-merge'" not in text)
 
 
 def main():
@@ -1869,6 +1913,46 @@ def main():
             need(False)
     need((v29_inline,v29_jobs_refused,v29_upload_refused)==(5,8,9))
     print("CLANG_FS_V29_FULL_CONFIGURED_ROUTE_SYNTHETIC positives=1 inline_refused=5 jobs_refused=8 upload_refused=9 shards=8 chains=2 merge=1 scanner=NO upload_execution=NO")
+
+    current_full8_dashboard_join(raw)
+    full8_refused=0
+    start=raw.index(b"  automatic-current-full8-0:\n")
+    end=raw.index(b"  automatic-v29-dashboard-0:\n")
+    block=raw[start:end]
+    for old,new in (
+        (b"    needs: [automatic-current-full8-0]\n",b"    needs: []\n"),
+        (b"    needs: [automatic-current-full8-1]\n",b"    needs: [automatic-current-full8-0]\n"),
+        (b"      FLITZ_DASHBOARD_SELECTION: '7'\n",b"      FLITZ_DASHBOARD_SELECTION: '6'\n"),
+        (b"      FLITZ_FULL8_SCOPE: 'current-full8-v1'\n",b"      FLITZ_FULL8_SCOPE: 'baseline'\n"),
+        (b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-current-full8-7.outputs.shard_payload }}",
+         b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-current-full8-6.outputs.shard_payload }}"),
+        (b"automatic-current-full8-6, automatic-current-full8-7]",b"automatic-current-full8-6]"),
+        (b"      attestations: read\n",b"      attestations: read\n      security-events: write\n"),
+        (b"github.event.before == '"+b"0"*40+b"'",b"github.event.before == '"+b"1"*40+b"'"),
+    ):
+        need(block.count(old)>=1)
+        try:
+            current_full8_dashboard_join(raw[:start]+block.replace(old,new,1)+raw[end:])
+        except AssertionError:
+            full8_refused+=1
+        else:
+            need(False)
+    full8_inline_refused=0
+    for old,new in (
+        (b'full8_row["before_shape_sha256"] == "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"',b'full8_row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'full8_row["changed"] == full8_row["selected"] == 4',b'full8_row["changed"] == full8_row["selected"] == 6'),
+        (b'full8_row["roster"] == [list(pair) for pair in full8_roster]',b'full8_row["roster"] != [list(pair) for pair in full8_roster]'),
+        (b'shard==str(full8_jobs.index(job))',b'shard in full8_windows'),
+    ):
+        need(raw.count(old)==1)
+        try:
+            inline_join(raw.replace(old,new,1))
+        except AssertionError:
+            full8_inline_refused+=1
+        else:
+            need(False)
+    need((full8_refused,full8_inline_refused)==(8,4))
+    print("CLANG_FS_CURRENT_FULL8_PRIVATE_ROUTE_SYNTHETIC positives=1 job_refused=8 inline_refused=4 shards=8 merge=1 scanner=NO upload=NO")
 
     # Later ordinary pushes use both actual native commits and the complete
     # native diff, not nonexistent GitHub Actions commit path arrays.

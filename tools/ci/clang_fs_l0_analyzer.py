@@ -33,7 +33,7 @@ PINS={
     "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
     "clang_public_push_route_policy.json":(229609,"df7a57b4030bac423531a9d2dc5e35be56b99a961faf0916d79f10e310b1456f"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
-    "flitz_full_configured_sarif.py":(33932,"03a6253a21b65d02bc1a25a05a078d74fa4d59fb427265596acd59386f3be688"),
+    "flitz_full_configured_sarif.py":(35302,"78824a862c5f48b2884cf0d5873f013da218e0f0482e8c9bbb5d8b0e574cc6d6"),
     "flitz_selected_sarif.py":(39937,"4ec7843f7736e49846c59ad4f53327d6a534125814b3158699dc83df6c29e664"),
 }
 PILOT=(
@@ -112,6 +112,19 @@ AUTO_V29_DASHBOARD_SHAPE="2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb48
 AUTO_V29_DASHBOARD_JOBS=tuple("automatic-v29-dashboard-"+str(i) for i in range(8))
 AUTO_V29_DASHBOARD_MERGE_JOB="automatic-v29-dashboard-merge"
 AUTO_V29_DASHBOARD_ROSTER=AUTO_DASHBOARD_ROSTER
+# A separate dormant, private-only current full8 route. The source enrollment
+# itself is not a pulse; only an independently admitted future exact four-path
+# normal owner commit may rebind the zero parent.
+AUTO_FULL8_BEFORE="0000000000000000000000000000000000000000"
+AUTO_FULL8_SHAPE="a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+AUTO_FULL8_JOBS=tuple("automatic-current-full8-"+str(i) for i in range(8))
+AUTO_FULL8_MERGE_JOB="automatic-current-full8-merge"
+AUTO_FULL8_ROSTER=(
+    (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+    ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+    ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+)
 AUTO_EXTENDED_DASHBOARD_BEFORE="d4564a8f5c00d312de0bfc2fadd919c204e63c78"
 AUTO_EXTENDED_DASHBOARD_SHAPE="f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
 AUTO_EXTENDED_DASHBOARD_JOBS=tuple("automatic-extended-dashboard-"+str(i) for i in range(9))
@@ -182,7 +195,16 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
     extended_job=job in AUTO_EXTENDED_DASHBOARD_JOBS or job==AUTO_EXTENDED_DASHBOARD_MERGE_JOB
     receipt_job=job in AUTO_RECEIPT_DASHBOARD_JOBS or job==AUTO_RECEIPT_DASHBOARD_MERGE_JOB
     v29_job=job in AUTO_V29_DASHBOARD_JOBS or job==AUTO_V29_DASHBOARD_MERGE_JOB
-    if v29_job:
+    full8_job=job in AUTO_FULL8_JOBS or job==AUTO_FULL8_MERGE_JOB
+    if full8_job:
+        if job==AUTO_FULL8_MERGE_JOB:
+            need(selection=="off" and matrix_shard in (None,""))
+        else:
+            need(type(selection) is str and selection==str(AUTO_FULL8_JOBS.index(job))
+                 and type(matrix_shard) is str and matrix_shard==selection)
+        expected_before=AUTO_FULL8_BEFORE
+        expected_roster=AUTO_FULL8_ROSTER
+    elif v29_job:
         if job==AUTO_V29_DASHBOARD_MERGE_JOB:
             need(selection=="off" and matrix_shard in (None,""))
         else:
@@ -235,6 +257,10 @@ def push_selection(selection,job,push_admission,matrix_shard=None):
          and result.get("before")==expected_before and result.get("shape_changed") is False
          and result.get("changed")==result.get("selected")==len(expected_roster)
          and result.get("docs")==0 and result.get("roster")==[list(x) for x in expected_roster])
+    if full8_job:
+        need(type(result.get("changed")) is int and type(result.get("selected")) is int
+             and type(result.get("docs")) is int
+             and result.get("before_shape_sha256")==result.get("current_shape_sha256")==AUTO_FULL8_SHAPE)
     if v29_job:
         need(type(result.get("changed")) is int and type(result.get("selected")) is int
              and type(result.get("docs")) is int
@@ -785,8 +811,10 @@ def main():
     receipt_dashboard=push and (job in AUTO_RECEIPT_DASHBOARD_JOBS or job==AUTO_RECEIPT_DASHBOARD_MERGE_JOB)
     current_v29=push and (job in AUTO_V29_DASHBOARD_JOBS or job==AUTO_V29_DASHBOARD_MERGE_JOB)
     need(os.environ.get("FLITZ_V29_SCOPE") == ("current-v29" if current_v29 else None))
-    dashboard_shard=push and (job in AUTO_DASHBOARD_JOBS or job in AUTO_EXTENDED_DASHBOARD_JOBS or job in AUTO_RECEIPT_DASHBOARD_JOBS or job in AUTO_V29_DASHBOARD_JOBS)
-    dashboard_merge=push and job in (AUTO_DASHBOARD_MERGE_JOB,AUTO_EXTENDED_DASHBOARD_MERGE_JOB,AUTO_RECEIPT_DASHBOARD_MERGE_JOB,AUTO_V29_DASHBOARD_MERGE_JOB)
+    current_full8=push and (job in AUTO_FULL8_JOBS or job==AUTO_FULL8_MERGE_JOB)
+    need(os.environ.get("FLITZ_FULL8_SCOPE") == ("current-full8-v1" if current_full8 else None))
+    dashboard_shard=push and (job in AUTO_DASHBOARD_JOBS or job in AUTO_EXTENDED_DASHBOARD_JOBS or job in AUTO_RECEIPT_DASHBOARD_JOBS or job in AUTO_V29_DASHBOARD_JOBS or job in AUTO_FULL8_JOBS)
+    dashboard_merge=push and job in (AUTO_DASHBOARD_MERGE_JOB,AUTO_EXTENDED_DASHBOARD_MERGE_JOB,AUTO_RECEIPT_DASHBOARD_MERGE_JOB,AUTO_V29_DASHBOARD_MERGE_JOB,AUTO_FULL8_MERGE_JOB)
     need(head==field("EXPECTED_HEAD")==field("GITHUB_WORKFLOW_SHA") and re.fullmatch(r"[0-9a-f]{40}",head)
          and re.fullmatch(r"[0-9]{1,32}",run)
          and (selection in SELECTIONS or ((extended_dashboard or receipt_dashboard) and selection=="8")
@@ -933,6 +961,10 @@ def main():
             need((composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
                   composition["not_configured_tu"],composition["headers_dependency_coverage_unassessed"])
                  ==(166,107,158,126,258))
+        if current_full8:
+            need((composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
+                  composition["not_configured_tu"],composition["headers_dependency_coverage_unassessed"])
+                 ==(166,107,158,142,271))
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
     select_profile=select_receipt_dashboard if receipt_dashboard else select_extended if extended_dashboard else select
@@ -1066,10 +1098,10 @@ def main():
             observed,body=cfg.exact(source/name,selected.CAP,True)
             need(observed==project_pins[name] and body==material[name])
             return body
-        doc=full.merge_shards(outputs,expected,policy["sourceCensus"],project_pins,read_verified,selected,extended=extended_dashboard,receipt_dashboard=receipt_dashboard,current_v29=current_v29)
+        doc=full.merge_shards(outputs,expected,policy["sourceCensus"],project_pins,read_verified,selected,extended=extended_dashboard,receipt_dashboard=receipt_dashboard,current_v29=current_v29, current_full8=current_full8)
         dashboard_checkpoint("merge-custody")
         raw=full.canonical(doc)
-        out=work/"complete-configured-first-party.sarif"
+        out=work/("complete-configured-current-scoped-locations.sarif" if current_full8 else "complete-configured-first-party.sarif")
         cfg.save(out,raw)
         need(cfg.exact(out,MIB,True)[1]==raw
              and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
@@ -1086,7 +1118,8 @@ def main():
                  and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
                  and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
                  and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin)
-        marker=("FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=126 headers_unassessed=258" if current_v29
+        marker=("FLITZ_FS_CURRENT_FULL8_CONFIGURED_PRIVATE_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=142 headers_unassessed=271 source_rights=UNASSESSED containment=UNASSESSED" if current_full8
+                else "FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=126 headers_unassessed=258" if current_v29
                 else "FLITZ_FS_RECEIPT_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=172"
                 +f" distinct_tu=164 unconfigured={composition['not_configured_tu']} "
                 f"headers_unassessed={composition['headers_dependency_coverage_unassessed']}" if receipt_dashboard
@@ -1100,9 +1133,10 @@ def main():
               +" withheld="+str(props["outsideSelectedFirstPartyScope"])
               +" manifest_sha256="+expected["manifest"]+" sarif_sha256="+hashlib.sha256(raw).hexdigest()
               +" upload=NO repository_coverage=UNASSESSED",flush=True)
-        if current_v29:
+        if current_v29 or current_full8:
             counts=props["scopeExclusions"]
-            print("FLITZ_FS_V29_COMPLETE_SCOPE_EXCLUSIONS vendor_or_external="+str(counts["vendor_or_external"])
+            print(("FLITZ_FS_CURRENT_FULL8_SCOPE_EXCLUSIONS " if current_full8 else "FLITZ_FS_V29_COMPLETE_SCOPE_EXCLUSIONS ")
+                  +"vendor_or_external="+str(counts["vendor_or_external"])
                   +" other_project="+str(counts["other_project"])+" compiler_or_system="+str(counts["compiler_or_system"])
                   +" raw=NO repository_coverage=UNASSESSED",flush=True)
         return
@@ -1118,7 +1152,7 @@ def main():
                 candidates,aliases=primary_candidates(geo,base,body,r["dependencies"],r)
                 need(aliases)
                 route=public_finding_routes(candidates,r["dependencies"],str(source),project_pins,
-                                            policy["sourceCensus"],r["producer_findings"],current_v29=current_v29)
+                                            policy["sourceCensus"],r["producer_findings"],current_v29=current_v29 or current_full8)
             except (OSError,ValueError,TypeError,KeyError,UnicodeError,IndexError):
                 route=route_hold("HOLD_TYPED_ROUTE",r["producer_findings"])
         route_records.append({"unit":r["index"],**route})
@@ -1173,14 +1207,15 @@ def main():
         result_pin,result_body=cfg.exact(work/"private-receipt.json",selected.CAP,True)
         locked_excluded=material_gate.decode_static(static_raw)["excluded"]
         encoded=full.from_verified_receipt(result_body,expected,current_identity,policy,str(source),str(build),
-                                           int(selection),locked_excluded,selected,dashboard_checkpoint,extended=extended_dashboard,receipt_dashboard=receipt_dashboard,current_v29=current_v29)
+                                           int(selection),locked_excluded,selected,dashboard_checkpoint,extended=extended_dashboard,receipt_dashboard=receipt_dashboard,current_v29=current_v29, current_full8=current_full8)
         dashboard_checkpoint("receipt-repeat")
         need(cfg.exact(work/"private-receipt.json",selected.CAP)==result_pin
              and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
              and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
              and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin)
         dashboard_output(temp,encoded,full.OUTPUT_LIMIT)
-        marker=("FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_SHARD" if current_v29
+        marker=("FLITZ_FS_CURRENT_FULL8_CONFIGURED_PRIVATE_SHARD" if current_full8
+                else "FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_SHARD" if current_v29
                 else "FLITZ_FS_RECEIPT_COMPLETE_CONFIGURED_SARIF_SHARD" if receipt_dashboard
                 else "FLITZ_FS_EXTENDED_COMPLETE_CONFIGURED_SARIF_SHARD" if extended_dashboard
                 else "FLITZ_FS_COMPLETE_CONFIGURED_SARIF_SHARD")

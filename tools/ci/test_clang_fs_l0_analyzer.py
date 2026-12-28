@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(72370,"4aa9d285fe5e96b0bdba433e977d3ddecbe231f7ca15018361dc28169e7b9df3")
+ACTOR_PIN=(74924,"2d21a2da832a61e07fa70b76870e0d90eebbc22bba0f4d4fe2a71efc2ab17a06")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -574,6 +574,45 @@ def main():
     need(empty["scope_exclusions"]==dict.fromkeys(("vendor_or_external","other_project","compiler_or_system"),0))
     need(refuse(lambda:m.public_finding_routes([],dep,source,pins,census,0,current_v29=1))==1)
     print("CLANG_FS_V29_COMPLETE_SELECTION_SYNTHETIC positive=9 refused=26 exclusion_positive=2 refused_scope=1 raw=NO compiler=NO analysis=NO upload=NO")
+    # Separate dormant current full8 route; exact future activation cohort only.
+    full8=copy.deepcopy(v29)
+    full8["result"].update(before=m.AUTO_FULL8_BEFORE,
+        before_shape_sha256=m.AUTO_FULL8_SHAPE,current_shape_sha256=m.AUTO_FULL8_SHAPE,
+        changed=4,selected=4,roster=[list(x) for x in m.AUTO_FULL8_ROSTER])
+    need(m.AUTO_FULL8_JOBS==tuple("automatic-current-full8-"+str(i) for i in range(8))
+         and m.AUTO_FULL8_MERGE_JOB=="automatic-current-full8-merge"
+         and m.AUTO_FULL8_ROSTER==(
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+         ))
+    for i,job in enumerate(m.AUTO_FULL8_JOBS):
+        m.push_selection(str(i),job,full8,str(i))
+    m.push_selection("off",m.AUTO_FULL8_MERGE_JOB,full8)
+    refused_full8=0
+    for selection,job,receipt,shard in (
+        ("pilot",m.AUTO_FULL8_JOBS[0],full8,"0"),
+        ("0",m.AUTO_FULL8_JOBS[1],full8,"0"),
+        ("0",m.AUTO_FULL8_JOBS[0],full8,"1"),
+        ("0",m.AUTO_FULL8_JOBS[0],v29,"0"),
+        ("off",m.AUTO_FULL8_MERGE_JOB,full8,"0"),
+        ("0",m.AUTO_FULL8_MERGE_JOB,full8,None),
+        ("0",m.AUTO_V29_DASHBOARD_JOBS[0],full8,"0"),
+        ("off",m.AUTO_V29_DASHBOARD_MERGE_JOB,full8,None),
+    ):
+        refused_full8+=refuse(lambda selection=selection,job=job,receipt=receipt,shard=shard:
+                              m.push_selection(selection,job,receipt,shard))
+    for key,value in (("subject","FOREIGN"),("before","f"*40),("changed",True),("selected",6),
+                      ("docs",True),("shape_changed",True),
+                      ("before_shape_sha256",m.AUTO_V29_DASHBOARD_SHAPE),
+                      ("current_shape_sha256",m.AUTO_V29_DASHBOARD_SHAPE),
+                      ("roster",list(reversed(full8["result"]["roster"])))):
+        altered=copy.deepcopy(full8);altered["result"][key]=value
+        refused_full8+=refuse(lambda altered=altered:m.push_selection("0",m.AUTO_FULL8_JOBS[0],altered,"0"))
+        refused_full8+=refuse(lambda altered=altered:m.push_selection("off",m.AUTO_FULL8_MERGE_JOB,altered))
+    need(refused_full8==26)
+    print("CLANG_FS_CURRENT_FULL8_SELECTION_SYNTHETIC positive=9 refused=26 scanner=NO upload=NO")
     print("CLANG_FS_PUBLIC_FINDING_ROUTE_SYNTHETIC_R9 assertions=19 raw_report=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R6 assertions=11 raw_output=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")

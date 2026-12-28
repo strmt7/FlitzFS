@@ -205,7 +205,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (16743, "66f7589d2748d52ff996011fa73bea93bb5cb58ee1f788d71ef8cf7b3808ada4", "6c68bbf5222105433741ab2b6bf3aff2a3b33c87"),
-              "tools/ci/test_clang_public_push_gate.py": (105350, "e152f1480862ca123011ac80317fec9c0aeacc47916fdff01717b234aa4e720f", "1cd04c6e83e7e462f6ea9d7b29af8b4bd1c8a0b9"),
+              "tools/ci/test_clang_public_push_gate.py": (110719, "829aea19b35e534fc5d583b2f68369e200aa8ac3874ac93092ed2ca9a4cd37da", "311d5a85e7cc3c5d3eb921e8953d307abfce176a"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
               "tools/ci/test_clang_public_push_route.py": (282248, "f0a80d19771e2b3adaa2b9132b03419961486ebd6cb35e44a1cf40abce7247e8", "e9c1b66a66db5748d3081ffc9a11cfec9e0d7920"),
               "tools/ci/clang_public_push_route_policy.json": (229609, "df7a57b4030bac423531a9d2dc5e35be56b99a961faf0916d79f10e310b1456f", "2d330c82a81ad93aacb14c648aeea5189dc3c755"),
@@ -213,7 +213,7 @@ jobs:
               "tools/ci/clang_fs_l0_material_enrollment.json": (96364, "d9420910232775fccfc4ddbcbea8467333e82259a7a0a4d7dfe4339d93fe82bc", "79b32fde3cd5ed01bb7f6abcb0675a0ea151f0d7"),
               "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
               "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
-              "LICENSING.md": (116313, "43a5f8646d8fc2f9eacfb62881e131c992b400699b303cc8f7fdec76e0a6a2ff", "a390a9de2420156fd16bce029c93fdd0ea833cd3"),
+              "LICENSING.md": (117648, "e78279fb340fee6df898f859660dca56fa7d576eef1bee30f881802029e0d1fd", "325b0faeba570929bf555f2a0b1471b6c9441d46"),
               "tools/ci/clang_fs_l0_profile.py": (111026, "7f9aabf3664d83f6f36b2d011644e0aa68c863bc8bbe23fbd331b972359ea994", "b1cd17915d4217a8f35b39e68c7ed52b1121af38"),
               "tools/ci/clang_fs_l0_material_current.py": (23869, "d574e06c72cd1f5132376ec26574e541ccfa27c827a76dd7f54f1393a557db92", "fcb68f0b7b29d877e02745f81db7741453612a0c"),
               "tools/ci/flitz_selected_sarif.py": (39937, "4ec7843f7736e49846c59ad4f53327d6a534125814b3158699dc83df6c29e664", "7e2e7d2cf64d908a1ea63c4ff912a2e615ef6bd1"),
@@ -433,6 +433,32 @@ jobs:
                   else:
                       print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
                             " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
+                  write_route("continue")
+              elif os.environ.get("GITHUB_JOB") in tuple("automatic-current-full8-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-current-full8-merge":
+                  job = os.environ.get("GITHUB_JOB")
+                  shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+                  full8_jobs = tuple("automatic-current-full8-"+str(i) for i in range(8))
+                  full8_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+                  assert (job=="automatic-current-full8-merge" and shard=="") or (job in full8_jobs and shard==str(full8_jobs.index(job)))
+                  full8_row = result["result"]
+                  assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
+                  assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
+                  assert full8_row["before_shape_sha256"] == "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+                  assert full8_row["current_shape_sha256"] == "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+                  assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
+                  assert full8_row["changed"] == full8_row["selected"] == 4 and full8_row["docs"] == 0
+                  full8_roster = (
+                      (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+                      ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+                      ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+                  )
+                  assert full8_row["roster"] == [list(pair) for pair in full8_roster]
+                  if job=="automatic-current-full8-merge":
+                      print("CLANG_FS_CURRENT_FULL8_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+                  else:
+                      print("CLANG_FS_CURRENT_FULL8_SHARD_PULSE state=ADMITTED shard="+shard+
+                            " indices="+full8_windows[int(shard)]+" supplier=PENDING upload=NO")
                   write_route("continue")
               elif os.environ.get("GITHUB_JOB") in tuple("automatic-v29-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-v29-dashboard-merge":
                   job = os.environ.get("GITHUB_JOB")
@@ -715,12 +741,12 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (72370, "4aa9d285fe5e96b0bdba433e977d3ddecbe231f7ca15018361dc28169e7b9df3"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (39752, "0f603d68aee16e89d185bc060651d7e991a7e219e699dfff982a2b09fc6efab0"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74924, "2d21a2da832a61e07fa70b76870e0d90eebbc22bba0f4d4fe2a71efc2ab17a06"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (42147, "c0af61f3e9477f58dc78d84429fdbde1f060183a22c8621ea3ef2b5b8e4d1cea"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
-              "tools/ci/flitz_full_configured_sarif.py": (33932, "03a6253a21b65d02bc1a25a05a078d74fa4d59fb427265596acd59386f3be688"),
-              "tools/ci/test_flitz_full_configured_sarif.py": (46115, "7116a076bb58bd180f92e025ca9ecda7c017d14368c9d2ced503825b36e835c5"),
+              "tools/ci/flitz_full_configured_sarif.py": (35302, "78824a862c5f48b2884cf0d5873f013da218e0f0482e8c9bbb5d8b0e574cc6d6"),
+              "tools/ci/test_flitz_full_configured_sarif.py": (50666, "09daab1cb2403ffb7c20ac82ceed13fc20c44ef50584aadf5ad366367867bb8a"),
               "tools/ci/flitz_selected_sarif.py": (39937, "4ec7843f7736e49846c59ad4f53327d6a534125814b3158699dc83df6c29e664"),
           }
           for name, (size, digest) in files.items():
@@ -750,11 +776,12 @@ jobs:
           dashboard_fixture.M = dashboard_module("exact_complete_configured_sarif", "tools/ci/flitz_full_configured_sarif.py")
           dashboard_fixture.SELECTED = dashboard_module("exact_selected_sarif_donor", "tools/ci/flitz_selected_sarif.py")
           tests = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(dashboard_fixture))
-          assert tests.testsRun == 23 and tests.wasSuccessful() and not tests.skipped
+          assert tests.testsRun == 27 and tests.wasSuccessful() and not tests.skipped
           print("FLITZ_FS_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS tests=11 fixture_contexts=166 shard_count=8 source_roles=3 upload=NO git=NO compiler=NO scanner=NO")
           print("FLITZ_FS_EXTENDED_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS added_tests=4 all_tests=15 fixture_contexts=170 shard_count=9 upload=NO git=NO compiler=NO scanner=NO")
           print("FLITZ_FS_RECEIPT_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS added_tests=4 all_tests=19 fixture_contexts=172 shard_count=9 upload=NO git=NO compiler=NO scanner=NO")
           print("FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_DRY_RUN_PURE state=PASS added_tests=4 all_tests=23 fixture_contexts=166 shard_count=8 unconfigured=126 headers_unassessed=258 upload=NO git=NO compiler=NO scanner=NO")
+          print("FLITZ_FS_CURRENT_FULL8_CONFIGURED_PRIVATE_PURE state=PASS added_tests=4 all_tests=27 fixture_contexts=166 shard_count=8 unconfigured=142 headers_unassessed=271 source_rights=UNASSESSED containment=UNASSESSED upload=NO git=NO compiler=NO scanner=NO")
           PY
       - name: Verify publisher attestation and run six exact known cases including nested headers
         if: steps.route.outputs.selection == 'continue'
@@ -815,7 +842,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 72370 and hashlib.sha256(raw).hexdigest() == "4aa9d285fe5e96b0bdba433e977d3ddecbe231f7ca15018361dc28169e7b9df3"
+          assert len(raw) == 74924 and hashlib.sha256(raw).hexdigest() == "2d21a2da832a61e07fa70b76870e0d90eebbc22bba0f4d4fe2a71efc2ab17a06"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -1000,7 +1027,7 @@ jobs:
               raise SystemExit(78) from None
           roles = {
               "tools/ci/clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb", "10e082bd755db89074fbd677b1b3474d1a236fe7"),
-              "tools/ci/clang_fs_l0_analyzer.py": (72370, "4aa9d285fe5e96b0bdba433e977d3ddecbe231f7ca15018361dc28169e7b9df3", "9050c891d5ad31a3e2d1fdb060802a7dc1265cec"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74924, "2d21a2da832a61e07fa70b76870e0d90eebbc22bba0f4d4fe2a71efc2ab17a06", "8f8ad88e16bda221df5e5179e573b5d41b52bb7b"),
               "tools/ci/clang_fs_l0_configure.py": (37369, "23dbb19c3b286792bfec2e3b75acf0f71a10857e97afd1f628f0f8e8a19c7d26", "aa42a0cfeb5cd1fd9a95b4e65ae74d4acbfc4852"),
               "tools/ci/clang_fs_l0_material.py": (83421, "f00c99508455e6070d268b1bdd16c71f4a1bcdc037d76e305af75f835055e749", "e8192c9d7bef30a34ca816a9c9e935df6181fddb"),
               "tools/ci/clang_fs_l0_material_current.py": (23869, "d574e06c72cd1f5132376ec26574e541ccfa27c827a76dd7f54f1393a557db92", "fcb68f0b7b29d877e02745f81db7741453612a0c"),
@@ -1262,7 +1289,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (39937, "4ec7843f7736e49846c59ad4f53327d6a534125814b3158699dc83df6c29e664", "7e2e7d2cf64d908a1ea63c4ff912a2e615ef6bd1"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (72370, "4aa9d285fe5e96b0bdba433e977d3ddecbe231f7ca15018361dc28169e7b9df3", "9050c891d5ad31a3e2d1fdb060802a7dc1265cec"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74924, "2d21a2da832a61e07fa70b76870e0d90eebbc22bba0f4d4fe2a71efc2ab17a06", "8f8ad88e16bda221df5e5179e573b5d41b52bb7b"),
               "tools/ci/clang_fs_l0_profile.py": (111026, "7f9aabf3664d83f6f36b2d011644e0aa68c863bc8bbe23fbd331b972359ea994", "b1cd17915d4217a8f35b39e68c7ed52b1121af38"),
               "tools/ci/clang_fs_l0_material.py": (83421, "f00c99508455e6070d268b1bdd16c71f4a1bcdc037d76e305af75f835055e749", "e8192c9d7bef30a34ca816a9c9e935df6181fddb"),
               "tools/ci/clang_fs_l0_material_current.py": (23869, "d574e06c72cd1f5132376ec26574e541ccfa27c827a76dd7f54f1393a557db92", "fcb68f0b7b29d877e02745f81db7741453612a0c"),
@@ -2292,6 +2319,244 @@ jobs:
       contents: read
       attestations: read
       security-events: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-0:
+    name: Clang current full8 configured private dry-run shard 0 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '0'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-1:
+    name: Clang current full8 configured private dry-run shard 1 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '1'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-2:
+    name: Clang current full8 configured private dry-run shard 2 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-0]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '2'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-3:
+    name: Clang current full8 configured private dry-run shard 3 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-1]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '3'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-4:
+    name: Clang current full8 configured private dry-run shard 4 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-2]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '4'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-5:
+    name: Clang current full8 configured private dry-run shard 5 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-3]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '5'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-6:
+    name: Clang current full8 configured private dry-run shard 6 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-4]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '6'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-7:
+    name: Clang current full8 configured private dry-run shard 7 (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-5]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: '7'
+    outputs:
+      shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps: *calibration_steps
+
+  automatic-current-full8-merge:
+    name: Clang current full8 configured private location merge (Linux x64; no upload)
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.after == github.sha &&
+          github.workflow_sha == github.sha &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' }}
+    permissions:
+      contents: read
+      attestations: read
+    needs: [automatic-current-full8-0, automatic-current-full8-1, automatic-current-full8-2, automatic-current-full8-3, automatic-current-full8-4, automatic-current-full8-5, automatic-current-full8-6, automatic-current-full8-7]
+    env:
+      FLITZ_FULL8_SCOPE: 'current-full8-v1'
+      FLITZ_DASHBOARD_SELECTION: 'off'
+      FLITZ_DASHBOARD_PAYLOAD_0: ${{ needs.automatic-current-full8-0.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_1: ${{ needs.automatic-current-full8-1.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_2: ${{ needs.automatic-current-full8-2.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_3: ${{ needs.automatic-current-full8-3.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_4: ${{ needs.automatic-current-full8-4.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_5: ${{ needs.automatic-current-full8-5.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_6: ${{ needs.automatic-current-full8-6.outputs.shard_payload }}
+      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-current-full8-7.outputs.shard_payload }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps: *calibration_steps

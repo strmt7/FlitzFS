@@ -26,7 +26,7 @@ RECEIPT_ROSTER = (172, 164, 93, 239)
 RECEIPT_SCHEMA = "flitz-fs-configured-clang-shard/3"
 RECEIPT_CATEGORY = "flitz-clang-fs-linux-cpu-receipt-configured-first-party-v1"
 RECEIPT_MAX_RESULTS = 9 * MAX_SHARD_RESULTS
-# Four explicit reviewed profiles only. No caller-supplied geometry or
+# Five explicit reviewed profiles only. No caller-supplied geometry or
 # automatic promotion from any historical complete dashboard.
 Scope = namedtuple(
     "Scope", "roster shards targets census_rows material_rows tu_count max_results schema receipt_schema category"
@@ -51,6 +51,14 @@ V29_SCOPE = Scope(
     V29_ROSTER, 8, 107, 542, 574, 284, MAX_RESULTS, V29_SCHEMA,
     "flitz-clang-fs-l0-analyzer-private/2", V29_CATEGORY,
 )
+FULL8_ROSTER = (166, 158, 142, 271)
+FULL8_SCHEMA = "flitz-fs-configured-clang-shard/5"
+FULL8_ROUTE_SHAPE = "a9c1e54600252d0b6c06fd0a2400d3d969ef96b91f5d7aa7f602844c6973121e"
+FULL8_CATEGORY = "flitz-clang-fs-linux-cpu-full8-current-scoped-location-v1"
+FULL8_SCOPE = Scope(
+    FULL8_ROSTER, 8, 107, 571, 604, 300, MAX_RESULTS, FULL8_SCHEMA,
+    "flitz-clang-fs-l0-analyzer-private/2", FULL8_CATEGORY,
+)
 CENSUS_METADATA_ONLY = ("tools/dev/packed_inode_compatibility.cpp", 18331, "d67bf6fa354b40c8900b238fc0c7e5213f1a0077")
 STATIC_METADATA_ONLY = {
     "tools/dev/compatibility/CMakeLists.txt": ("cmake", "100644", "1953c223ef5a5502da98a8a40ea3998e5fa98bbc"),
@@ -65,9 +73,11 @@ def need(ok):
         raise ValueError("fixed complete configured FS SARIF admission")
 
 
-def scope(extended=False, receipt_dashboard=False, current_v29=False):
-    need(all(type(v) is bool for v in (extended, receipt_dashboard, current_v29)))
-    need(sum((extended, receipt_dashboard, current_v29)) <= 1)
+def scope(extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
+    need(all(type(v) is bool for v in (extended, receipt_dashboard, current_v29, current_full8)))
+    need(sum((extended, receipt_dashboard, current_v29, current_full8)) <= 1)
+    if current_full8:
+        return FULL8_SCOPE
     if current_v29:
         return V29_SCOPE
     return RECEIPT_SCOPE if receipt_dashboard else EXTENDED_SCOPE if extended else BASE_SCOPE
@@ -109,23 +119,23 @@ def binding(value):
     return value
 
 
-def shard_indices(shard, *, extended=False, receipt_dashboard=False, current_v29=False):
-    profile = scope(extended, receipt_dashboard, current_v29)
+def shard_indices(shard, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
+    profile = scope(extended, receipt_dashboard, current_v29, current_full8)
     need(exact_int(shard, 0, profile.shards - 1))
     return list(range(shard * 21, min(shard * 21 + 21, profile.roster[0])))
 
 
-def shard_record(value, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False):
-    profile = scope(extended, receipt_dashboard, current_v29)
+def shard_record(value, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
+    profile = scope(extended, receipt_dashboard, current_v29, current_full8)
     need(type(value) is dict)
     need(set(value) == {"schema", "binding", "shard", "roster", "receipt", "aggregate", "routes"})
     need(value["schema"] == profile.schema and binding(value["binding"]) == binding(expected))
-    if current_v29:
-        need(expected["route_shape"] == V29_ROUTE_SHAPE)
+    if current_v29 or current_full8:
+        need(expected["route_shape"] == (V29_ROUTE_SHAPE if current_v29 else FULL8_ROUTE_SHAPE))
     need(type(value["roster"]) is list and value["roster"] == list(profile.roster))
     need(all(type(v) is int for v in value["roster"]))
     need(hex_string(value["receipt"], 64))
-    indices = shard_indices(value["shard"], extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29)
+    indices = shard_indices(value["shard"], extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8)
     count = len(indices)
     aggregate = value["aggregate"]
     need(type(aggregate) is dict)
@@ -149,14 +159,14 @@ def shard_record(value, expected, census, selected, *, extended=False, receipt_d
     routed = producer = outside = 0
     for index, row in zip(indices, value["routes"], strict=True):
         keys = {"unit", "state", "producer_findings", "withheld_by_policy", "routes"}
-        if current_v29:
+        if current_v29 or current_full8:
             keys.add("scope_exclusions")
         need(type(row) is dict and set(row) == keys)
         need(type(row["unit"]) is int and row["unit"] == index and row["state"] == "OBSERVED_TYPED_ROUTE")
         n, withheld = row["producer_findings"], row["withheld_by_policy"]
         need(exact_int(n, 0, 64) and exact_int(withheld, 0, n))
         need(type(row["routes"]) is list and len(row["routes"]) + withheld == n)
-        if current_v29:
+        if current_v29 or current_full8:
             counts = row["scope_exclusions"]
             need(type(counts) is dict and set(counts) == {"vendor_or_external", "other_project", "compiler_or_system"})
             need(all(exact_int(v, 0, withheld) for v in counts.values()) and sum(counts.values()) == withheld)
@@ -169,16 +179,16 @@ def shard_record(value, expected, census, selected, *, extended=False, receipt_d
     return value
 
 
-def encode_shard(value, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False):
-    row = shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29)
+def encode_shard(value, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
+    row = shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8)
     raw = canonical(row)
     text = base64.b64encode(raw).decode("ascii")
     need(0 < len(text) <= OUTPUT_LIMIT)
     return text
 
 
-def decode_shard(text, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False):
-    scope(extended, receipt_dashboard, current_v29)
+def decode_shard(text, expected, census, selected, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
+    scope(extended, receipt_dashboard, current_v29, current_full8)
     need(type(text) is str and 0 < len(text) <= OUTPUT_LIMIT and text.isascii())
     need(re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", text) is not None)
     try:
@@ -189,11 +199,11 @@ def decode_shard(text, expected, census, selected, *, extended=False, receipt_da
     except (ValueError, UnicodeError, RecursionError):
         raise ValueError("fixed configured SARIF transport") from None
     need(canonical(value) == raw and base64.b64encode(raw).decode("ascii") == text)
-    return shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29)
+    return shard_record(value, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8)
 
 
 def from_verified_receipt(
-    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None, *, extended=False, receipt_dashboard=False, current_v29=False
+    raw, expected, current, policy, source, build, shard, locked_excluded, selected, checkpoint=None, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False
 ):
     """Produce only from an already complete, independently held same-job receipt.
 
@@ -207,9 +217,9 @@ def from_verified_receipt(
             checkpoint(label, unit)
 
     stage("receipt-binding")
-    profile = scope(extended, receipt_dashboard, current_v29)
+    profile = scope(extended, receipt_dashboard, current_v29, current_full8)
     binding(expected)
-    indices = shard_indices(shard, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29)
+    indices = shard_indices(shard, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8)
     need(type(raw) is bytes and 0 < len(raw) <= selected.CAP)
     receipt = selected.json_body(raw)
     need(type(receipt) is dict and type(current) is dict)
@@ -342,7 +352,7 @@ def from_verified_receipt(
             command = unit.get(key)
             need(type(command) is dict and command.get("reason") == "natural" and command.get("retired") is True)
             need(type(command.get("rc")) is int and command["rc"] == 0)
-            if current_v29:
+            if current_v29 or current_full8:
                 selected.known_direct(command)
         stage("unit-producer", index)
         report = unit.get("report")
@@ -381,12 +391,12 @@ def from_verified_receipt(
         "routes": routes,
     }
     stage("encode")
-    return encode_shard(row, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29)
+    return encode_shard(row, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8)
 
 
-def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, *, extended=False, receipt_dashboard=False, current_v29=False):
+def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, *, extended=False, receipt_dashboard=False, current_v29=False, current_full8=False):
     """Pure bounded merge; source bytes from independent exact current checkout."""
-    profile = scope(extended, receipt_dashboard, current_v29)
+    profile = scope(extended, receipt_dashboard, current_v29, current_full8)
     binding(expected)
     census = selected.source_census(census_rows, 40)
     need(hashlib.sha256(canonical(census_rows)).hexdigest() == expected["census"])
@@ -396,7 +406,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
     need(sum(row[1] == "potential-TU" for row in census_rows) == profile.tu_count)
     need(type(outputs) is list and len(outputs) == profile.shards and type(pins) is dict)
     need(callable(read_verified))
-    rows = [decode_shard(output, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29) for output in outputs]
+    rows = [decode_shard(output, expected, census, selected, extended=extended, receipt_dashboard=receipt_dashboard, current_v29=current_v29, current_full8=current_full8) for output in outputs]
     need([row["shard"] for row in rows] == list(range(profile.shards)))
     need(len({row["receipt"] for row in rows}) == profile.shards)
     indices = [record["unit"] for shard in rows for record in shard["routes"]]
@@ -409,7 +419,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
         producer += shard["aggregate"]["reported_findings"]
         for record in shard["routes"]:
             outside += record["withheld_by_policy"]
-            if current_v29:
+            if current_v29 or current_full8:
                 for name in exclusions:
                     exclusions[name] += record["scope_exclusions"][name]
             for loc in record["routes"]:
@@ -446,7 +456,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
                 "ruleId": rule,
                 "ruleIndex": rule_indices[rule],
                 "message": {
-                    "text": "Clang Static Analyzer reported " + rule + " in this configured first-party scope."
+                    "text": "Clang Static Analyzer reported " + rule + (" in this path-qualified configured scope." if current_full8 else " in this configured first-party scope.")
                 },
                 "locations": [
                     {
@@ -502,7 +512,7 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
             }
         ],
     }
-    if current_v29:
+    if current_v29 or current_full8:
         need(sum(exclusions.values()) == outside)
         # The current producer's exact UTF-8 scalar column and newline geometry.
         run = doc["runs"][0]
@@ -512,8 +522,12 @@ def merge_shards(outputs, expected, census_rows, pins, read_verified, selected, 
                                  compilerInventorySHA256=expected["compiler"],
                                  sourceCensusSHA256=expected["census"],
                                  routeShapeSHA256=expected["route_shape"],
-                                 configuredScope="FS_V29_CONFIGURED_LINUX_CPU_ONLY",
+                                 configuredScope=("FS_FULL8_CURRENT_LINUX_CPU_ONLY" if current_full8
+                                                  else "FS_V29_CONFIGURED_LINUX_CPU_ONLY"),
                                  scopeExclusions=exclusions)
+        if current_full8:
+            run["properties"].update(sourceRights="UNASSESSED", containment="UNASSESSED",
+                                     uploadAdmission="NO")
     # The supported GitHub uploader may add its documented source fingerprints.
     # No custom hashes are substituted for stable primaryLocationLineHash.
     need(len(canonical(doc)) <= 1024 * 1024)

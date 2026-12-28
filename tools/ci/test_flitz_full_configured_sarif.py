@@ -13,7 +13,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
     def setUp(self):
         self.fixture(False)
 
-    def fixture(self, extended, *, receipt_dashboard=False, current_v29=False):
+    def fixture(self, extended, *, receipt_dashboard=False, current_v29=False, current_full8=False):
         self.module = M
         self.selected = SELECTED
         self.assertIsNotNone(self.module)
@@ -21,7 +21,8 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         self.extended = extended
         self.receipt_dashboard = receipt_dashboard
         self.current_v29 = current_v29
-        self.profile = self.module.scope(extended, receipt_dashboard, current_v29)
+        self.current_full8 = current_full8
+        self.profile = self.module.scope(extended, receipt_dashboard, current_v29, current_full8)
         self.bodies = {"src/a.cpp": b"first\nsecond\n", "include/flitzfs/a.hpp": b"header\r\n"}
         self.census = []
         for name, kind in (
@@ -43,14 +44,14 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "manifest": "3" * 64,
             "graph": "4" * 64,
             "compiler": "5" * 64,
-            "route_shape": self.module.V29_ROUTE_SHAPE if current_v29 else "6" * 64,
+            "route_shape": (self.module.FULL8_ROUTE_SHAPE if current_full8 else self.module.V29_ROUTE_SHAPE if current_v29 else "6" * 64),
             "census": hashlib.sha256(self.module.canonical(self.census)).hexdigest(),
             "run": "123456",
             "attempt": 1,
         }
         self.rows = []
         for shard in range(self.profile.shards):
-            indices = self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29)
+            indices = self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29, current_full8=self.current_full8)
             records = [
                 {
                     "unit": i,
@@ -92,7 +93,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         self.rows[0]["routes"][2]["producer_findings"] = 1
         self.rows[0]["routes"][2]["withheld_by_policy"] = 1
         self.rows[0]["aggregate"]["reported_findings"] += 1
-        if current_v29:
+        if current_v29 or current_full8:
             for shard in self.rows:
                 for record in shard["routes"]:
                     record["scope_exclusions"] = {"vendor_or_external": record["withheld_by_policy"],
@@ -110,7 +111,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
     def outputs(self, rows=None):
         census = self.selected.source_census(self.census, 40)
         return [
-            self.module.encode_shard(row, self.binding, census, self.selected, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29)
+            self.module.encode_shard(row, self.binding, census, self.selected, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29, current_full8=self.current_full8)
             for row in (rows or self.rows)
         ]
 
@@ -125,6 +126,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "extended": self.extended,
             "receipt_dashboard": self.receipt_dashboard,
             "current_v29": self.current_v29,
+            "current_full8": self.current_full8,
         }
         return self.module.merge_shards(**(args | changes))
 
@@ -347,7 +349,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
                     "dependencies": {"roles": deps},
                 }
             )
-        if self.current_v29:
+        if self.current_v29 or self.current_full8:
             for unit in units:
                 for key in ("dependency_command", "analyzer_command"):
                     unit[key].update(pidfdObservation=True, knownDirectClose=True, descendants="UNASSESSED")
@@ -363,7 +365,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
             "selection": str(shard),
             "product_build": False,
             "repository_coverage": "UNASSESSED",
-            "indices": self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29),
+            "indices": self.module.shard_indices(shard, extended=self.extended, receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29, current_full8=self.current_full8),
             "units": units,
             "public_finding_routes": route["routes"],
             "aggregate": {**aggregate, "textminimal_warning_headers": aggregate["reported_findings"]},
@@ -374,7 +376,7 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         receipt, *tail = args
         return self.module.from_verified_receipt(
             self.module.canonical(receipt), *tail, self.selected, checkpoint, extended=self.extended,
-            receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29,
+            receipt_dashboard=self.receipt_dashboard, current_v29=self.current_v29, current_full8=self.current_full8,
         )
 
     def test_exact_complete_producer_receipt_join_and_dry_merge(self):
@@ -896,3 +898,74 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.module.verify_v29_merge(base64.b64encode(self.module.canonical(wrong)).decode(), raw,
                                          expected["head"], expected["run"])
+
+    def test_full8_current_complete_producer_join_scope_and_no_upload(self):
+        self.fixture(False, current_full8=True)
+        args = [self.producer_fixture(shard) for shard in range(8)]
+        outputs = [self.producer_output(row) for row in args]
+        doc = self.merge(outputs, expected=args[0][1])
+        run = doc["runs"][0]
+        self.assertEqual(self.profile.roster, (166, 158, 142, 271))
+        self.assertEqual((self.profile.targets, self.profile.census_rows, self.profile.material_rows,
+                          self.profile.tu_count, self.profile.shards), (107, 571, 604, 300, 8))
+        self.assertEqual(run["automationDetails"]["id"], self.module.FULL8_CATEGORY + "/")
+        self.assertNotEqual(run["automationDetails"]["id"], self.module.V29_CATEGORY + "/")
+        props = run["properties"]
+        self.assertEqual((props["configuredUnitCount"], props["distinctTranslationUnits"],
+                          props["unconfiguredPotentialTUs"], props["headersUnassessed"],
+                          props["producerFindings"], props["routedOccurrences"],
+                          props["outsideSelectedFirstPartyScope"]), (166, 158, 142, 271, 5, 4, 1))
+        self.assertEqual(props["configuredScope"], "FS_FULL8_CURRENT_LINUX_CPU_ONLY")
+        self.assertEqual([props[name] for name in ("sourceRights", "containment", "repositoryCoverage")],
+                         ["UNASSESSED"] * 3)
+        self.assertEqual(props["uploadAdmission"], "NO")
+        self.assertEqual(props["scopeExclusions"], {"vendor_or_external": 1, "other_project": 0,
+                                                    "compiler_or_system": 0})
+        self.assertEqual([len(self.module.shard_indices(i, current_full8=True)) for i in range(8)], [21] * 7 + [19])
+        with self.assertRaises(ValueError):
+            self.module.encode_v29_merge(self.module.canonical(doc), args[0][1])
+
+    def test_full8_current_refuses_mixed_profiles_stale_shape_and_missing_shard(self):
+        self.fixture(False, current_full8=True)
+        outputs = self.outputs()
+        for flags in ({"current_v29": True}, {"extended": True}, {"receipt_dashboard": True},
+                      {"current_full8": 1}):
+            with self.assertRaises(ValueError):
+                self.merge(outputs, **flags)
+        with self.assertRaises(ValueError):
+            self.merge(outputs, current_full8=False)
+        stale = dict(self.binding, route_shape=self.module.V29_ROUTE_SHAPE)
+        with self.assertRaises(ValueError):
+            self.merge(outputs, expected=stale)
+        for incomplete in (outputs[:-1], [outputs[0]] + outputs[:-1], outputs[::-1]):
+            with self.assertRaises(ValueError):
+                self.merge(incomplete)
+
+    def test_full8_current_requires_known_direct_and_exact_graph_material_counts(self):
+        self.fixture(False, current_full8=True)
+        args = self.producer_fixture(0)
+        self.assertIsInstance(self.producer_output(args), str)
+        for mutate in (
+            lambda row: row[0]["units"][0]["dependency_command"].update(knownDirectClose=False),
+            lambda row: row[0]["units"][0]["analyzer_command"].update(descendants="NONE"),
+            lambda row: row[0]["public_finding_routes"][2]["scope_exclusions"].update(vendor_or_external=0),
+            lambda row: row[3]["counts"].update(notConfiguredTU=126),
+            lambda row: row[3]["counts"].update(headers=258),
+            lambda row: row[3]["material"].pop(),
+        ):
+            changed = copy.deepcopy(args)
+            mutate(changed)
+            with self.assertRaises(ValueError):
+                self.producer_output(changed)
+
+    def test_full8_current_transport_primitive_profile_and_closed_scope(self):
+        self.fixture(False, current_full8=True)
+        for bad in (None, 0, "yes", []):
+            with self.assertRaises(ValueError):
+                self.module.scope(current_full8=bad)
+        with self.assertRaises(ValueError):
+            self.module.shard_indices(8, current_full8=True)
+        rows = copy.deepcopy(self.rows)
+        rows[0]["routes"][0].pop("scope_exclusions")
+        with self.assertRaises(ValueError):
+            self.outputs(rows)
