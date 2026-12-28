@@ -10,11 +10,7 @@ namespace flitz::commerce {
 // Proposed shared product admission policy. This is not a feature
 // implementation, a commercial-use license, a Store catalog, or a claim that
 // any named product feature is available or qualified.
-enum class Product : std::uint8_t {
-    zip = 1,
-    fs = 2,
-    ram = 3
-};
+enum class Product : std::uint8_t { zip = 1, fs = 2, ram = 3 };
 
 enum class Operation : std::uint8_t {
     // All supported products: existing data and safe retirement.
@@ -59,15 +55,9 @@ enum class Operation : std::uint8_t {
     ram_system_wide = 162
 };
 
-enum class FeatureDecision : std::uint8_t {
-    ordinary_allowed,
-    premium_entitled,
-    premium_locked,
-    unsupported
-};
+enum class FeatureDecision : std::uint8_t { ordinary_allowed, premium_entitled, premium_locked, unsupported };
 
-[[nodiscard]] constexpr std::optional<AccessClass> classify_feature(
-    Product product, Operation operation) noexcept {
+[[nodiscard]] constexpr std::optional<AccessClass> classify_feature(Product product, Operation operation) noexcept {
     switch (product) {
     case Product::zip:
     case Product::fs:
@@ -146,8 +136,8 @@ enum class FeatureDecision : std::uint8_t {
 // cancellation and safe retirement do not consult the entitlement. The
 // operation owner still enforces product-specific authorization, resource
 // limits, safety, and retirement; a paid decision cannot override any of them.
-[[nodiscard]] inline FeatureDecision decide_feature(
-    const StoreEntitlementGate& gate, Product product, Operation operation) noexcept {
+[[nodiscard]] inline FeatureDecision decide_feature(const StoreEntitlementGate& gate, Product product,
+                                                    Operation operation) noexcept {
     const auto access = classify_feature(product, operation);
     if (!access) {
         return FeatureDecision::unsupported;
@@ -155,16 +145,14 @@ enum class FeatureDecision : std::uint8_t {
     if (*access == AccessClass::ordinary) {
         return FeatureDecision::ordinary_allowed;
     }
-    return gate.may_begin(AccessClass::premium_new_work)
-        ? FeatureDecision::premium_entitled
-        : FeatureDecision::premium_locked;
+    return gate.may_begin(AccessClass::premium_new_work) ? FeatureDecision::premium_entitled
+                                                         : FeatureDecision::premium_locked;
 }
 
-[[nodiscard]] inline bool may_begin_feature(
-    const StoreEntitlementGate& gate, Product product, Operation operation) noexcept {
+[[nodiscard]] inline bool may_begin_feature(const StoreEntitlementGate& gate, Product product,
+                                            Operation operation) noexcept {
     const auto decision = decide_feature(gate, product, operation);
-    return decision == FeatureDecision::ordinary_allowed ||
-           decision == FeatureDecision::premium_entitled;
+    return decision == FeatureDecision::ordinary_allowed || decision == FeatureDecision::premium_entitled;
 }
 
-} // namespace flitz::commerce
+}  // namespace flitz::commerce

@@ -9,15 +9,15 @@
 #include <string_view>
 
 using flitz::commerce::AccessClass;
+using flitz::commerce::classify_feature;
+using flitz::commerce::decide_feature;
 using flitz::commerce::EntitlementState;
 using flitz::commerce::FeatureDecision;
+using flitz::commerce::may_begin_feature;
 using flitz::commerce::Operation;
 using flitz::commerce::Product;
 using flitz::commerce::StoreEntitlementGate;
 using flitz::commerce::StoreLicenseObservation;
-using flitz::commerce::classify_feature;
-using flitz::commerce::decide_feature;
-using flitz::commerce::may_begin_feature;
 
 namespace {
 
@@ -137,9 +137,9 @@ void lifecycle(Counts& counts) {
     sweep(counts, gate, false);  // 4: stale and foreign callbacks never unlock.
     require(gate.complete_query(*current, exact_observation()));
     require(gate.state() == EntitlementState::entitled);
-    sweep(counts, gate, true);   // 5: exact current observation.
+    sweep(counts, gate, true);  // 5: exact current observation.
     require(!gate.complete_query(*current, {}));
-    sweep(counts, gate, true);   // 6: duplicate completion cannot alter it.
+    sweep(counts, gate, true);  // 6: duplicate completion cannot alter it.
 
     gate.invalidate();
     require(gate.state() == EntitlementState::locked);
@@ -160,14 +160,14 @@ void lifecycle(Counts& counts) {
     ticket = gate.begin_query();
     require(ticket.has_value());
     require(gate.complete_query(*ticket, exact_observation()));
-    sweep(counts, gate, true);   // 11: exact requery.
+    sweep(counts, gate, true);  // 11: exact requery.
     require(!gate.configure(app, {}));
     sweep(counts, gate, false);  // 12: invalid rebind after entitlement.
     require(gate.configure(app, add_on));
     ticket = gate.begin_query();
     require(ticket.has_value());
     require(gate.complete_query(*ticket, exact_observation()));
-    sweep(counts, gate, true);   // 13: newly confirmed current binding.
+    sweep(counts, gate, true);  // 13: newly confirmed current binding.
     gate.invalidate();
     sweep(counts, gate, false);  // 14: ordinary safe retirement still free.
 }
@@ -177,14 +177,14 @@ static_assert(!classify_feature(Product::zip, Operation::fs_install_driver));
 static_assert(!classify_feature(Product::fs, Operation::fs_access_unqualified_volume));
 static_assert(!classify_feature(Product::ram, Operation::ram_system_wide));
 
-} // namespace
+}  // namespace
 
 int main() {
     try {
         Counts counts;
         lifecycle(counts);
-        require(counts.states == 14 && counts.cases == 917504 && counts.ordinary == 518 &&
-                counts.premium == 126 && counts.unsupported == 916860);
+        require(counts.states == 14 && counts.cases == 917504 && counts.ordinary == 518 && counts.premium == 126 &&
+                counts.unsupported == 916860);
         std::cout << "FLITZ_STORE_FEATURE_POLICY_PURE_R1 products=3 states=14 enum_pairs=917504 "
                      "ordinary=518 premium=126 unsupported=916860 safety_unlocked=1 "
                      "system_wide=UNASSESSED store=NO purchase=NO rights=UNASSESSED\n";

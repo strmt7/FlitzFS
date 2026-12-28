@@ -1057,6 +1057,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/STORE_ENTITLEMENT_READINESS.md",
+      "100644",
+      "DOC_ONLY"
+    ],
+    [
       "docs/STORE_MANIFEST_ELIGIBILITY.md",
       "100644",
       "DOC_ONLY"
@@ -10828,11 +10833,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "676748a220e090edee47ca8c9ea191df788c6aa99f4a674fc4132c65325cd3c8",
-    "current_shape_sha256": "5e8d36f34dd4d00abfe98113495991c2695d78436d0f0a672f26f132adaac5ac",
+    "before_shape_sha256": "5e8d36f34dd4d00abfe98113495991c2695d78436d0f0a672f26f132adaac5ac",
+    "current_shape_sha256": "2abd2074773cc46fba0c0eeffc43ee42b307254346a5eeb4ee65787dbdaa4ca3",
     "added": [
-      "src/clean_committed_readonly_snapshot.hpp",
-      "tests/test_clean_committed_readonly_snapshot.cpp"
+      "docs/STORE_ENTITLEMENT_READINESS.md"
     ],
     "removed": [],
     "mode_changes": []

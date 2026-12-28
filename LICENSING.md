@@ -1232,3 +1232,15 @@ independently held data or previously licensed content. All applicable prior
 notices, grants and obligations remain unchanged. The portable engineering
 fixture is not a release, commercial permission, packaged product, physical
 durability proof, Microsoft Store certification or vendor redistribution grant.
+
+### Shared Store entitlement readiness provenance
+
+The existing FlitzRAM engineering document from commit `473c34c10278e45281c9fa51f8690c49267f099fa87b8eabe720dc70fded2947` is shared without changing its prior grants or citations.
+
+### Shared Store entitlement readiness plan
+
+The newly authored original text in `docs/STORE_ENTITLEMENT_READINESS.md` is subject to the applicable owner-original source terms only to the extent those rights are held. The cited Microsoft platform documentation and API identifiers are references, not imported implementation or a redistributed licence grant. This scope notice does not change any earlier grant or third-party terms and does not create a retail customer licence, Store catalogue, submission, sale, entitlement, or authorization to perform any of those actions.
+
+### Shared Store engineering index and formatting preservation
+
+Only the newly authored copyrightable original link-section expression owned by Efstratios Mitridis in `docs/README.md` is subject to the applicable owner-original source terms, to the extent those rights are held. The formatting-only changes to the existing shared feature-admission controls preserve their earlier notices, provenance and independently applicable grants. No third-party terms, customer licence, product entitlement, commercial or binary rights, eligibility, purchase, distribution, submission or release authority is changed.
