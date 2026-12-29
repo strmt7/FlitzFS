@@ -302,13 +302,13 @@ jobs:
     name: "Original bounded Cloud Files neutral link-input metadata, pure only"
     needs: [source-contract]
     if: &neutralDormantGuard >-
-      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-input-neutral-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      github.event.before == '919a89861ccb7aa26fa8820d5936d8a235956820' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-input-neutral-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 5
     permissions:
       contents: read
     env:
-      FLITZ_P1_NEUTRAL_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_NEUTRAL_PARENT: "919a89861ccb7aa26fa8820d5936d8a235956820"
     steps:
       - name: Admit exact owner singleton public push
         if: *neutralDormantGuard
@@ -540,6 +540,12 @@ jobs:
               Read-TrustedEvent $path $parent $head
               Write-Output 'FLITZ_FS_CFAPI_LINK_NEUTRAL_EVENT_ADMITTED one_commit=1 path_arrays=ABSENT trigger=INCLUSION_ONLY sole_path=UNASSESSED_IN_ACTOR tree=UNASSESSED known_close=1'
           }catch{
+              $g=$script:eventOwner
+              if($g.unknown -or $g.bufferState -notin @(0,4) -or $g.streamState -notin @(0,4) -or
+                 $g.docState -notin @(0,4) -or $null -ne $g.buffer -or $null -ne $g.stream -or $null -ne $g.doc){
+                  Write-Output 'FLITZ_FS_CFAPI_LINK_NEUTRAL_EVENT_HOLD reason=EVENT_MANAGED_RETIRE owner=UNKNOWN known_close=0 execution=NO raw=NO'
+                  exit 79
+              }
               $reason=$_.Exception.Message
               if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','EVENT_JSON_OBJECT','EVENT_JSON_FIELD','EVENT_JSON_STRING','EVENT_JSON_BUDGET','EVENT_JSON_DUPLICATE','EVENT_JSON_NUMBER','LOCAL_NTFS','EVENT_EXACT','EVENT_SINGLE_COMMIT','EVENT_PATH_ARRAY_SHAPE','EVENT_EXTENT','EVENT_REPEAT','EVENT_JSON_BOM','EVENT_MANAGED_RETIRE','EVENT_ENTRY','TOKEN_ENV','EVENT_FIXED_PATH')){$reason='MANAGED_UNKNOWN'}
               Write-Output ('FLITZ_FS_CFAPI_LINK_NEUTRAL_EVENT_HOLD reason='+$reason)
