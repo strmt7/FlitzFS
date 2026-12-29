@@ -17,12 +17,12 @@ concurrency:
 jobs:
   compile-only:
     name: "Original native-shaped clean-generation Cloud Files R0a Windows SDK compile-only"
-    needs: source-contract
+    needs: [source-contract, checkout-lf-contract]
     if: >-
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == 'dcb2c9c1903c02962b505810edee58c670b5e73f' &&
+      github.event.before == '443cdb1422a2916922c1affe4c1328e41360e8f8' &&
       github.event.after == github.sha &&
       github.event.before != github.event.after &&
       github.workflow_sha == github.sha &&
@@ -40,7 +40,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "dcb2c9c1903c02962b505810edee58c670b5e73f"
+      FLITZ_P1_PARENT: "443cdb1422a2916922c1affe4c1328e41360e8f8"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -1629,5 +1629,364 @@ jobs:
               $reason=$_.Exception.Message
               if($reason-cnotin@('ENTRY','ENTRY_HEAD','TOKEN_ENV','ACTOR_SCALAR_PIN','ACTOR_SCALAR_CANONICAL','ACTOR_WHOLE','ACTOR_PARSE_SHAPE','ACTOR_AST')){$reason='MANAGED_UNKNOWN'}
               Write-Output ('FLITZ_P1_CFAPI_R0_SOURCE_CONTRACT HOLD phase='+$reason+' execution=NO')
+              exit 78
+          }
+
+  checkout-lf-contract:
+    name: "Qualify exact Cloud Files R0a LF checkout source roles only"
+    needs: source-contract
+    if: >-
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.after == github.sha &&
+      github.event.before != github.event.after &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact event source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /clean_product/p1_cfapi_local_projection_r0_callback.hpp
+            /clean_product/p1_cfapi_local_projection_r0_compile_only.cpp
+            /clean_product/p1_cfapi_local_projection_r0_fixture.hpp
+            /clean_product/p1_cfapi_local_projection_r0_owners.hpp
+            /src/clean_cfapi_emit.hpp
+            /src/clean_cfapi_emit_claim_bridge.hpp
+            /src/clean_cfapi_range_plan.hpp
+            /src/clean_cfapi_request_ledger.hpp
+            /src/clean_generation.hpp
+            /src/clean_generation_recovery.hpp
+            /src/framed_prefix_block_research.hpp
+      - name: Confirm exact anchored LF declarations and held source bytes without compiling
+        shell: pwsh
+        run: |
+          # Original source-only Windows checkout LF contract. The compile actor is separate.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:lfUtf8=[Text.UTF8Encoding]::new($false,$true)
+          $script:lfNames=[string[]]@(
+              'clean_product/p1_cfapi_local_projection_r0_callback.hpp',
+              'clean_product/p1_cfapi_local_projection_r0_compile_only.cpp',
+              'clean_product/p1_cfapi_local_projection_r0_fixture.hpp',
+              'clean_product/p1_cfapi_local_projection_r0_owners.hpp',
+              'src/clean_cfapi_emit.hpp',
+              'src/clean_cfapi_emit_claim_bridge.hpp',
+              'src/clean_cfapi_range_plan.hpp',
+              'src/clean_cfapi_request_ledger.hpp',
+              'src/clean_generation.hpp',
+              'src/clean_generation_recovery.hpp',
+              'src/framed_prefix_block_research.hpp'
+          )
+          $script:lfSpecs=@(
+              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_callback.hpp';bytes=25570L;sha='63916eeac7ad1a5a18666792088d262a43cb886c9546c9a14d386c6b9e0dfc9c'},
+              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_compile_only.cpp';bytes=510L;sha='d4897163bb4c4d97a766ec2483656e2f7dc7d521b6bc88aa5fa43fb9867de566'},
+              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_fixture.hpp';bytes=31497L;sha='fe9f817b4fff7e01bc0b09f2ab4f964824e886034067bc467244cd902e58c383'},
+              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_owners.hpp';bytes=34048L;sha='dbe56dd1c14493c499f3715c1f1a722796a4663d49ec8c6c09b772b3a3f6833b'},
+              [pscustomobject]@{path='src/clean_cfapi_emit.hpp';bytes=8281L;sha='781b42f4233cebd313606c994c9221cc195ae52d2aa6106a72da570b5c962606'},
+              [pscustomobject]@{path='src/clean_cfapi_emit_claim_bridge.hpp';bytes=21678L;sha='9832f09123dc53355d26533158ca80151da8088e7de03c9a37f4f0463dad110d'},
+              [pscustomobject]@{path='src/clean_cfapi_range_plan.hpp';bytes=5978L;sha='b63f7a502518eb4c29b4fddbe69a9f858021489b2d93abf65bbaaa252422c733'},
+              [pscustomobject]@{path='src/clean_cfapi_request_ledger.hpp';bytes=22859L;sha='7b9b18ade31a812ad14702c4fcfcf639dcfa9bf8d78413fb1a8d5e464e19b985'},
+              [pscustomobject]@{path='src/clean_generation.hpp';bytes=19670L;sha='5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6'},
+              [pscustomobject]@{path='src/clean_generation_recovery.hpp';bytes=8254L;sha='07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d'},
+              [pscustomobject]@{path='src/framed_prefix_block_research.hpp';bytes=10403L;sha='e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382'}
+          )
+          $script:lfAttrs=[pscustomobject]@{path='.gitattributes';bytes=15200L;sha='7d45f700b32082ee443972100156d3986efa52aa2cfcd9480d1b2308a0734fc6';crlfBytes=15479L;crlfSha='7c88ef3dc1431b4c302c9f046b83db42391052779dc0ad5752ef12b7d27719db'}
+          $script:lfOwners=[Collections.Generic.List[object]]::new()
+          $script:lfUnknown=$false
+          $script:lfRetireAttempted=$false
+          $script:lfClosed=$false
+          $script:lfOrdinal=-1
+          $script:lfExpected=0L
+          $script:lfObserved=0L
+          function Need([bool]$ok,[string]$reason){if(-not $ok){throw $reason}}
+          function Sha([byte[]]$b){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()}
+          function Test-LfRoster([string[]]$names){
+              if($null-eq$names -or $names.Count-ne11){return $false}
+              $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+              for($i=0;$i-lt11;$i++){
+                  if($names[$i]-cne$script:lfNames[$i] -or -not $seen.Add($names[$i])){return $false}
+              }
+              return $true
+          }
+          function Test-LfAttributeDeclaration([byte[]]$raw,[string[]]$names){
+              if($null-eq$raw -or $raw.Length-lt1 -or $raw.Length-gt65536 -or -not (Test-LfRoster $names)){return $false}
+              try{$s=$script:lfUtf8.GetString($raw)}catch{return $false}
+              if($s-cmatch'[^\x0A\x0D\x20-\x7E]' -or -not $s.EndsWith("`n")){return $false}
+              if($s.Contains("`r")){
+                  $norm=$s.Replace("`r`n","`n")
+                  if($norm.Contains("`r") -or $norm.Replace("`n","`r`n")-cne$s){return $false}
+                  $s=$norm
+              }
+              $targets=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+              $folded=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+              foreach($name in $names){if(-not $targets.Add($name) -or -not $folded.Add($name)){return $false}}
+              $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+              $direct=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+              foreach($line in $s.Split("`n")){
+                  if($line-ceq'' -or $line.StartsWith('#',[StringComparison]::Ordinal)){continue}
+                  if($line-ceq'third_party/codec-component-notices/*.txt -text'){
+                      if(-not $seen.Add('third_party/codec-component-notices/*.txt')){return $false}
+                      continue
+                  }
+                  if(-not($line-cmatch'\A(/?[A-Za-z0-9._+()/-]+) (text eol=lf|-text)\z')){return $false}
+                  $pattern=$Matches[1];$attrs=$Matches[2]
+                  if($pattern.StartsWith('//',[StringComparison]::Ordinal)){return $false}
+                  $path=$pattern.TrimStart([char]'/')
+                  if((-not $pattern.StartsWith('/') -and -not $path.Contains('/')) -or $path.Length-lt1){return $false}
+                  foreach($part in $path.Split('/')){
+                      if($part-ceq'' -or $part-ceq'.' -or $part-ceq'..' -or $part.EndsWith('.')){return $false}
+                  }
+                  if(-not $seen.Add($path)){return $false}
+                  if($attrs-ceq'-text'){
+                      if($line-cne'third_party/winfsp-license.txt -text'){return $false}
+                  }
+                  if($folded.Contains($path)){
+                      if(-not $targets.Contains($path) -or $attrs-cne'text eol=lf' -or -not $direct.Add($path)){return $false}
+                  }
+              }
+              return ($direct.Count-eq11 -and $direct.SetEquals($targets))
+          }
+          function Test-ExactRaw([byte[]]$raw,[long]$bytes,[string]$digest){
+              return ($null-ne$raw -and $raw.LongLength-eq$bytes -and $digest-cmatch'\A[0-9a-f]{64}\z' -and (Sha $raw)-ceq$digest)
+          }
+          function Test-ExactAttr([byte[]]$raw,$spec){
+              return ((Test-ExactRaw $raw $spec.bytes $spec.sha) -or (Test-ExactRaw $raw $spec.crlfBytes $spec.crlfSha))
+          }
+          function Same-LfBytes([byte[]]$a,[byte[]]$b){
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-gt1048576){return $false}
+              for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
+              return $true
+          }
+          function Test-LfRetireAdmission([bool]$unknown,[int]$state,[int]$ordinal,[int]$want,[bool]$sameMark){
+              return (-not $unknown -and $state-eq2 -and $ordinal-eq$want -and $sameMark)
+          }
+          function Test-LfContractKat{
+              $names=$script:lfNames
+              $lines=[Collections.Generic.List[string]]::new()
+              foreach($name in $names){$lines.Add('/'+$name+' text eol=lf')}
+              $base=($lines.ToArray() -join "`n")+"`nthird_party/winfsp-license.txt -text`nthird_party/codec-component-notices/*.txt -text`n"
+              $enc=$script:lfUtf8
+              $first='/'+$names[0]+' text eol=lf'
+              $fifth='/'+$names[4]+' text eol=lf'
+              $old=$base
+              foreach($name in $names[4..7]){$old=$old.Replace('/'+$name+' text eol=lf'+"`n",'')}
+              $positive=0;$refused=0
+              foreach($s in @($base,$base.Replace("`n","`r`n"),$base.Replace($first,$first.Substring(1)))){
+                  Need (Test-LfAttributeDeclaration ($enc.GetBytes($s)) $names) 'KAT_POS';$positive++
+              }
+              $bad=@(
+                  ($old),
+                  ($base.Replace($fifth+"`n",'')),
+                  ($base.Replace('/'+$names[10]+' text eol=lf'+"`n",'')),
+                  ($base+$first+"`n"),
+                  ($base+$first.Substring(1)+"`n"),
+                  ($base+($first.Replace('eol=lf','eol=crlf'))+"`n"),
+                  ($base.Replace($first,$first.Replace('text eol=lf','-text'))),
+                  ($base.Replace($first,$first.Replace('eol=lf','eol=crlf'))),
+                  ($base.Replace($first,$first+' filter=other')),
+                  ($base.Replace($first,$first.Replace('/clean_product/','/Clean_product/'))),
+                  ($base.Replace($first,$names[0].Split('/')[-1]+' text eol=lf')),
+                  ($base+"/clean_product/* text eol=lf`n"),
+                  ($base+"[attr]other text eol=lf`n"),
+                  ($base.Replace($first,$first.Replace('/clean_product/','/clean_product\'))),
+                  ($base.Replace($first,$first.Replace('/clean_product/','/clean_product/../'))),
+                  ($base.Replace($first+"`n",$first+"`r`n"))
+              )
+              foreach($s in $bad){
+                  Need (-not(Test-LfAttributeDeclaration ($enc.GetBytes($s)) $names)) 'KAT_NEG';$refused++
+              }
+              # Same traversal/repeated-separator refusal family, two additional variants.
+              Need (-not(Test-LfAttributeDeclaration ($enc.GetBytes($base.Replace($first,'/'+$first))) $names) -and
+                    -not(Test-LfAttributeDeclaration ($enc.GetBytes($base.Replace($first,$first.Replace('/clean_product/','/clean_product//')))) $names)) 'KAT_NEG'
+              $bytes=$enc.GetBytes($base)
+              Need (-not(Test-LfAttributeDeclaration ([byte[]](@(239,187,191)+$bytes)) $names) -and
+                    -not(Test-LfAttributeDeclaration ([byte[]](@(0)+$bytes)) $names) -and
+                    -not(Test-LfAttributeDeclaration ([byte[]](@(255)+$bytes)) $names)) 'KAT_ENCODING';$refused++
+              Need (-not(Test-LfAttributeDeclaration ($enc.GetBytes($base.Substring(0,$base.Length-1))) $names)) 'KAT_TERMINATOR';$refused++
+              Need (Test-ExactRaw $bytes 678L '7abf0c1b3a44b5dcd54d196aa601083602e47beeb22739fa7a73f818785a1d94') 'KAT_FIXTURE'
+              Need (-not(Test-ExactRaw $bytes 678L ('0'*64))) 'KAT_ATTR_PIN';$refused++
+              $x=$enc.GetBytes("x`n");$y=$enc.GetBytes("y`n")
+              Need (Test-ExactRaw $x 2L '73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac') 'KAT_RAW_FIXTURE'
+              Need (-not(Test-ExactRaw $y 2L '73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac')) 'KAT_RAW_PIN';$refused++
+              Need (-not(Test-ExactRaw ($enc.GetBytes("x`r`n")) 2L '73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac')) 'KAT_RAW_EXTENT';$refused++
+              $duplicate=[string[]]$names.Clone();$duplicate[4]=$duplicate[0]
+              Need (-not(Test-LfRoster $duplicate) -and -not(Test-LfRoster ([string[]]$names[0..9]))) 'KAT_ROSTER';$refused++
+              Need (Test-LfRetireAdmission $false 2 4 4 $true) 'KAT_RETIRE_FIXTURE'
+              Need (-not(Test-LfRetireAdmission $false 2 4 3 $true) -and
+                    -not(Test-LfRetireAdmission $false 2 4 4 $false) -and
+                    -not(Test-LfRetireAdmission $true 2 4 4 $true) -and
+                    -not(Test-LfRetireAdmission $false 3 4 4 $true)) 'KAT_RETIRE';$refused++
+              Need ($positive-eq3 -and $refused-eq23) 'KAT_TALLY'
+              Write-Output 'FLITZ_P1_CFAPI_R0_LF_CONTRACT_SYNTHETIC positives=3 refused=23 source_reads=0 stock=NO compile=NO execute=NO cfapi=NO'
+          }
+          function Path-Lf([string]$path){
+              Need ($path.Length-ge3 -and $path.Length-le240 -and
+                    $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_CLASS'
+              foreach($p in $path.Substring(3).Split('\')){
+                  if($p-ceq''){Need ($path.Length-eq3) 'PATH_CLASS';continue}
+                  Need ($p-cne'.' -and $p-cne'..' -and -not $p.EndsWith('.') -and -not $p.EndsWith(' ')) 'PATH_CLASS'
+                  Need ($p.Split('.')[0].TrimEnd(' ')-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_CLASS'
+              }
+              $canonical=[IO.Path]::GetFullPath($path)
+              Need ([string]::Equals($canonical,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_CLASS'
+              return $canonical
+          }
+          function Mark-Lf([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Need ($f.PSIsContainer-eq$directory -and ([long]$f.Attributes -band 0x455640L) -eq 0 -and
+                    [string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_CLASS'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              return [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-LfMark($a,$b){
+              return ($a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs)
+          }
+          function Parent-Lf([string]$path){
+              $out=[Collections.Generic.List[object]]::new()
+              $parent=[IO.Directory]::GetParent($path)
+              Need ($null-ne$parent) 'PATH_CLASS'
+              while($null-ne$parent){
+                  Need ($out.Count-lt16) 'PATH_CLASS'
+                  $p=Path-Lf $parent.FullName
+                  $out.Add([pscustomobject]@{path=$p;mark=(Mark-Lf $p $true)})
+                  $parent=$parent.Parent
+              }
+              return ,($out.ToArray())
+          }
+          function Repeat-LfMark($owner){
+              foreach($p in $owner.parents){Need (Same-LfMark $p.mark (Mark-Lf $p.path $true)) 'OWNER_UNKNOWN'}
+              Need (Same-LfMark $owner.mark (Mark-Lf $owner.path $false)) 'OWNER_UNKNOWN'
+          }
+          function Read-LfOwner($owner){
+              Need (-not $script:lfUnknown -and -not $script:lfRetireAttempted -and $owner.state-eq2) 'OWNER_UNKNOWN'
+              $script:lfUnknown=$true
+              Repeat-LfMark $owner
+              Need ($owner.stream.Length-eq$owner.mark.bytes -and $owner.mark.bytes-gt0 -and $owner.mark.bytes-le1048576L) 'OWNER_UNKNOWN'
+              $owner.stream.Position=0
+              $body=[byte[]]::new([int]$owner.mark.bytes)
+              $owner.stream.ReadExactly($body,0,$body.Length)
+              Need ($owner.stream.ReadByte()-eq-1 -and $owner.stream.Length-eq$owner.mark.bytes) 'OWNER_UNKNOWN'
+              Repeat-LfMark $owner
+              $script:lfUnknown=$false
+              return ,$body
+          }
+          function Open-LfOwner([string]$workspace,$spec,[int]$ordinal,[bool]$attr){
+              Need (-not $script:lfUnknown -and -not $script:lfRetireAttempted -and
+                    $ordinal-eq$script:lfOwners.Count -and $ordinal-ge0 -and $ordinal-lt12) 'OWNER_UNKNOWN'
+              $script:lfOrdinal=$ordinal;$script:lfExpected=$spec.bytes;$script:lfObserved=0L
+              $path=Path-Lf ([IO.Path]::Combine($workspace,$spec.path.Replace('/','\')))
+              $parents=Parent-Lf $path
+              $m=Mark-Lf $path $false
+              $script:lfObserved=$m.bytes
+              if($attr){Need ($m.bytes-eq$spec.bytes -or $m.bytes-eq$spec.crlfBytes) 'ATTRS_PIN'}
+              else{Need ($m.bytes-eq$spec.bytes) 'SOURCE_EXTENT'}
+              Need ($m.bytes-gt0 -and $m.bytes-le1048576L) 'SOURCE_EXTENT'
+              $owner=[pscustomobject]@{ordinal=$ordinal;path=$path;mark=$m;parents=$parents;state=1;stream=$null;first=$null;digest=''}
+              $script:lfOwners.Add($owner)
+              $script:lfUnknown=$true
+              Repeat-LfMark $owner
+              $owner.stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              Need ($null-ne$owner.stream) 'OWNER_UNKNOWN'
+              $owner.state=2;$script:lfUnknown=$false
+              $owner.first=Read-LfOwner $owner
+              $owner.digest=Sha $owner.first
+              if($attr){
+                  Need (Test-ExactAttr $owner.first $spec) 'ATTRS_PIN'
+                  Need (Test-LfAttributeDeclaration $owner.first $script:lfNames) 'ATTRS_ROLE'
+              }else{
+                  Need (Test-ExactRaw $owner.first $spec.bytes $spec.sha) 'SOURCE_PIN'
+              }
+          }
+          function Close-LfOwners{
+              Need (-not $script:lfUnknown -and -not $script:lfRetireAttempted) 'OWNER_UNKNOWN'
+              $script:lfRetireAttempted=$true
+              for($i=$script:lfOwners.Count-1;$i-ge0;$i--){
+                  $owner=$script:lfOwners[$i]
+                  if(-not(Test-LfRetireAdmission $script:lfUnknown $owner.state $owner.ordinal $i $true)){
+                      $script:lfUnknown=$true;throw 'OWNER_UNKNOWN'
+                  }
+                  $script:lfUnknown=$true
+                  Repeat-LfMark $owner
+                  $owner.state=3
+                  $owner.stream.Dispose()
+                  $owner.state=4;$owner.stream=$null
+                  $script:lfUnknown=$false
+              }
+              $script:lfClosed=$true
+          }
+          try{
+              Need ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
+                    $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
+                    $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME-ceq'push' -and
+                    $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+                    $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+                    $env:GITHUB_WORKFLOW_SHA-ceq$env:GITHUB_SHA -and
+                    $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' -and
+                    $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40) -and
+                    [string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'ENTRY'
+              Test-LfContractKat
+              $paths=[Collections.Generic.List[string]]::new()
+              foreach($spec in $script:lfSpecs){$paths.Add($spec.path)}
+              Need (Test-LfRoster ([string[]]$paths.ToArray())) 'ROSTER'
+              $total=0L
+              foreach($spec in $script:lfSpecs){
+                  Need ($spec.bytes-gt0 -and $spec.bytes-le1048576L -and $spec.sha-cmatch'\A[0-9a-f]{64}\z') 'ROSTER'
+                  $total+=$spec.bytes
+              }
+              Need ($total-eq188748L -and $total+$script:lfAttrs.crlfBytes-eq204227L) 'ROSTER'
+              $workspace=Path-Lf $env:GITHUB_WORKSPACE
+              Open-LfOwner $workspace $script:lfAttrs 0 $true
+              for($i=0;$i-lt11;$i++){Open-LfOwner $workspace $script:lfSpecs[$i] ($i+1) $false}
+              Need ($script:lfOwners.Count-eq12) 'ROSTER'
+              $repeated=0
+              foreach($owner in $script:lfOwners){
+                  $script:lfOrdinal=$owner.ordinal;$script:lfExpected=$owner.mark.bytes;$script:lfObserved=$owner.mark.bytes
+                  $repeat=Read-LfOwner $owner
+                  Need ((Sha $repeat)-ceq$owner.digest -and (Same-LfBytes $repeat $owner.first)) 'SOURCE_REPEAT'
+                  $repeated++
+              }
+              Need ($repeated-eq12) 'ROSTER'
+              Close-LfOwners
+              Need ($script:lfClosed -and -not $script:lfUnknown) 'OWNER_UNKNOWN'
+              foreach($owner in $script:lfOwners){Need ($owner.state-eq4 -and $null-eq$owner.stream) 'OWNER_UNKNOWN'}
+              Write-Output 'FLITZ_P1_CFAPI_R0_LF_CONTRACT PASS roles=11 declarations=11 exact_raw=11 attrs_pin=1 held=12 repeated=12 owner_unknown=0 known_close=1 stock=NO compile=NO execute=NO cfapi=NO candidate=NO'
+              exit 0
+          }catch{
+              $reason=$_.Exception.Message
+              if($reason-cnotin@('ENTRY','PATH_CLASS','ROSTER','ATTRS_PIN','ATTRS_ROLE','SOURCE_EXTENT','SOURCE_PIN','SOURCE_REPEAT','OWNER_UNKNOWN',
+                  'KAT_POS','KAT_NEG','KAT_ENCODING','KAT_TERMINATOR','KAT_FIXTURE','KAT_ATTR_PIN','KAT_RAW_FIXTURE','KAT_RAW_PIN','KAT_RAW_EXTENT','KAT_ROSTER','KAT_RETIRE_FIXTURE','KAT_RETIRE','KAT_TALLY')){$reason='MANAGED_UNKNOWN'}
+              if(-not $script:lfUnknown -and -not $script:lfRetireAttempted){
+                  try{Close-LfOwners}catch{$script:lfUnknown=$true;$reason='OWNER_UNKNOWN'}
+              }
+              if($script:lfUnknown){$reason='OWNER_UNKNOWN'}
+              Write-Output ('FLITZ_P1_CFAPI_R0_LF_CONTRACT HOLD reason='+$reason+' ordinal='+$script:lfOrdinal+
+                  ' expected_extent='+$script:lfExpected+' observed_extent='+$script:lfObserved+
+                  ' held='+$script:lfOwners.Count+' owner_unknown='+[int]$script:lfUnknown+' close_known='+[int]$script:lfClosed+
+                  ' stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
               exit 78
           }
