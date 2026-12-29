@@ -47,6 +47,10 @@ jobs:
           $ErrorActionPreference='Stop'
           $ProgressPreference='SilentlyContinue'
           $script:eventCap=1048576
+          # One retained event graph. States: 0 absent, 1 acquire attempted,
+          # 2 known held, 3 retire attempted, 4 known retired.
+          $script:eventOwner=[pscustomobject]@{used=$false;retireAttempted=$false;unknown=$false;
+              bufferState=0;streamState=0;docState=0;buffer=$null;stream=$null;doc=$null}
           function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
           function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
           function Path-MarkRaw([string]$path,[bool]$directory){
@@ -188,32 +192,63 @@ jobs:
                   }
               }
           }
+          function Retire-TrustedEvent($g){
+              if($g.retireAttempted){$g.unknown=$true;return}
+              $g.retireAttempted=$true
+              if($g.unknown -or $g.bufferState-eq1 -or $g.streamState-eq1 -or $g.docState-eq1){
+                  $g.unknown=$true;return
+              }
+              # The document may retain ReadOnlyMemory into the byte array.
+              # Clear or close no successor after an unknown retirement.
+              if($g.docState-eq2){
+                  $g.docState=3
+                  try{$g.doc.Dispose();$g.doc=$null;$g.docState=4}catch{$g.unknown=$true}
+              }
+              if($g.unknown){return}
+              if($g.bufferState-eq2){
+                  $g.bufferState=3
+                  try{[Array]::Clear($g.buffer,0,$g.buffer.Length);$g.buffer=$null;$g.bufferState=4}catch{$g.unknown=$true}
+              }
+              if($g.unknown){return}
+              if($g.streamState-eq2){
+                  $g.streamState=3
+                  try{$g.stream.Dispose();$g.stream=$null;$g.streamState=4}catch{$g.unknown=$true}
+              }
+          }
           function Read-TrustedEvent([string]$path,[string]$parent,[string]$head){
+              $g=$script:eventOwner
+              Require (-not $g.used -and -not $g.retireAttempted -and -not $g.unknown -and
+                  $g.bufferState-eq0 -and $g.streamState-eq0 -and $g.docState-eq0 -and
+                  $null-eq$g.buffer -and $null-eq$g.stream -and $null-eq$g.doc) 'EVENT_MANAGED_RETIRE'
+              $g.used=$true
               $mark=Path-Mark $path $false
               Require ($mark.bytes-gt0 -and $mark.bytes-le$script:eventCap) 'EVENT_EXTENT'
-              $bytes=[byte[]]::new([int]$mark.bytes);$stream=$null;$doc=$null
-              $streamKnown=$false;$docKnown=$false;$bufferKnown=$false
               try{
-                  $stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
-                  Require ($stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
-                  $stream.ReadExactly($bytes,0,$bytes.Length)
-                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes) 'EVENT_REPEAT'
-                  $digest=Sha $bytes
-                  $stream.Position=0;$stream.ReadExactly($bytes,0,$bytes.Length)
-                  Require ($stream.ReadByte()-eq-1 -and $stream.Length-eq$mark.bytes -and (Sha $bytes)-ceq$digest -and
+                  $g.bufferState=1
+                  $g.buffer=[byte[]]::new([int]$mark.bytes);$g.bufferState=2
+                  $g.streamState=1
+                  $g.stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read);$g.streamState=2
+                  Require ($g.stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  $g.stream.ReadExactly($g.buffer,0,$g.buffer.Length)
+                  Require ($g.stream.ReadByte()-eq-1 -and $g.stream.Length-eq$mark.bytes) 'EVENT_REPEAT'
+                  $digest=Sha $g.buffer
+                  $g.stream.Position=0;$g.stream.ReadExactly($g.buffer,0,$g.buffer.Length)
+                  Require ($g.stream.ReadByte()-eq-1 -and $g.stream.Length-eq$mark.bytes -and (Sha $g.buffer)-ceq$digest -and
                            (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
-                  Require (-not ($bytes.Length-ge3 -and $bytes[0]-eq239 -and $bytes[1]-eq187 -and $bytes[2]-eq191)) 'EVENT_JSON_BOM'
+                  Require (-not ($g.buffer.Length-ge3 -and $g.buffer[0]-eq239 -and $g.buffer[1]-eq187 -and $g.buffer[2]-eq191)) 'EVENT_JSON_BOM'
                   $options=[System.Text.Json.JsonDocumentOptions]::new();$options.MaxDepth=32
                   $options.AllowTrailingCommas=$false;$options.CommentHandling=[System.Text.Json.JsonCommentHandling]::Disallow
-                  $doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($bytes,0,$bytes.Length),$options)
-                  E-Shape $doc.RootElement
-                  Check-Event $doc.RootElement $parent $head
+                  $g.docState=1
+                  $g.doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($g.buffer,0,$g.buffer.Length),$options);$g.docState=2
+                  E-Shape $g.doc.RootElement
+                  Check-Event $g.doc.RootElement $parent $head
               }finally{
-                  try{if($null-ne$doc){$doc.Dispose();$docKnown=$true}}catch{}
-                  try{[Array]::Clear($bytes,0,$bytes.Length);$bufferKnown=$true}catch{}
-                  try{if($null-ne$stream){$stream.Dispose();$streamKnown=$true}}catch{}
+                  Retire-TrustedEvent $g
+                  if($g.unknown){throw 'EVENT_MANAGED_RETIRE'}
               }
-              Require ($streamKnown -and $docKnown -and $bufferKnown -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_MANAGED_RETIRE'
+              Require ($g.retireAttempted -and -not $g.unknown -and $g.docState-eq4 -and
+                  $g.bufferState-eq4 -and $g.streamState-eq4 -and $null-eq$g.doc -and
+                  $null-eq$g.buffer -and $null-eq$g.stream -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_MANAGED_RETIRE'
           }
           try{
               $parent=$env:FLITZ_P1_PARENT;$head=$env:GITHUB_SHA
