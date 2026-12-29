@@ -1792,3 +1792,53 @@ does not authorize stock execution, linking, loading a candidate, provider
 registration, a mount, native product functionality, independent-volume
 semantics, Store approval, signing, release, commercial distribution or
 fee-free deployment. No product/default build path is changed.
+
+### Original pure Cloud Files full link-input neutral controls
+
+Only newly authored copyrightable original expression owned by Efstratios
+Mitridis in the exact new
+`tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1`,
+`tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1`,
+`tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json`,
+`tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json`,
+and `.github/workflows/flitz-cfapi-link-input-neutral-r0.yml` paths, and
+corresponding new original source-only qualification enrollment, is designated
+under `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he
+holds those rights. Existing source lineage, attribution, independently
+applicable grants and third-party terms are unchanged. Where AGPL applies to
+a covered modified or combined work, the work as a whole, including these
+changes, remains available under its applicable AGPL terms; this designation
+imposes no fee or restriction on exercise of those rights and establishes
+no separate proprietary shipping entitlement.
+
+These source-only controls use invented bytes and abstract dependency
+records, not SDK, compiler, Windows system library or driver bodies. The
+parser performs no candidate execution; a separately guarded pure managed
+qualification cannot grant link admission even for complete neutral metadata.
+No stock acquisition or execution, compiler, linker, loader, provider,
+mount, product runtime, customer data, independent-volume capability,
+installation, packaging, signing, Store approval, commercial distribution,
+legal title or fee-free deployment is established. No product/default build
+path or independently applicable stock, system-interface, tool or service
+rights are changed.
+
+### Original caller-token trace refusal diagnostic clarification
+
+Only newly authored copyrightable original expression owned by Efstratios
+Mitridis in the narrow trace-refusal diagnostic changes to
+`tools/ci/flitz_cfapi_caller_token_vault.ps1`,
+`tools/ci/flitz_cfapi_caller_token_bootstrap.ps1`, and the corresponding
+original source pin in `.github/workflows/p0-cfapi-caller-token-metadata.yml`
+is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the
+extent he holds those rights. Prior source lineage, attribution and grants
+are unchanged. Where AGPL applies to a covered modified or combined work,
+the work as a whole remains available under those terms; no fee or restriction
+is imposed on exercise of applicable AGPL rights and no separate proprietary
+shipping entitlement is established.
+
+The change records a closed refusal diagnostic only. It does not relax trace
+admission, rearm the expired caller-token guard, grant native execution,
+authorize linking or loading, collect customer or token contents, establish
+alias or independent-volume support, install a driver, or establish legal
+title, commercial distribution, Store approval or fee-free deployment.
+Independently applicable stock and system-interface rights remain unaffected.

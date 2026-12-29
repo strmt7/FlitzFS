@@ -512,11 +512,11 @@ $script:bootstrapRequests=0;$script:bootstrapBytes=0L
 $script:bootstrapActorRoles=@(
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=27692;sha='ed8a72642abed44fda61053fbfed617432c68fbc759fad3174f38cfc936a4f0e';git='0ff0a072aa5cb2cc3c9099afc5296eb9d557ba7f';git256='6cb545df2357a685298a3da4829177f76219bcefb5fc10daef2facf734ff1f01'},
     [pscustomobject]@{path='tools/ci/flitz_cfapi_caller_token_host.ps1';bytes=10651;sha='f2a6e8b9be363dcc30566ccbcd5fddd2cb4035d8032977c1f65ade0423169c07';git='ef61a21ef5b2cbe2d43728b45ac67b39a99d22a5';git256='e8623fb2fd930405045599d2b7cc08f959194b5ebd8527a65d00142b7a829b21'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_caller_token_vault.ps1';bytes=26412;sha='482ebaa9a620e48b5ac1272c6501fe4c3cbf50c90965defff0db218056329a3e';git='8532540b06d385e2c1d620b89ea30c223e2fe5ae';git256='9de417da464ffdaa607978cf87074621e0a8c76bacdb5767843c5508d6bba738'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_caller_token_vault.ps1';bytes=33604;sha='5ececd857ca548adea634165b94a3936cc4dc214e7edf1ac8a9f832063b69c80';git='f6d5314f94321d9cff528c8f520e485397053c9e';git256='b2e8f5f78bbdb75b1a1264475a9e2d0433ad687e7ced2a0015a3cd5e57b37db5'},
     [pscustomobject]@{path='tools/ci/flitz_cfapi_caller_token_receipt.ps1';bytes=16574;sha='e102f9fc2c88540f89e18ba85b6593292b64363d193487a592b75bff5435f776';git='3bd4be5c901999eb93a34a787caac3557ed79961';git256='7fcb65869ae9e211caa60702be25ec753c96b69e5e8e9f50205f74cc17a1bb5b'},
     [pscustomobject]@{path='tools/ci/flitz_cfapi_caller_token_driver.ps1';bytes=13914;sha='16828ade2389cfa0f97096efbf267a45b924118aa838b7aa5935a5bb768a1f81';git='1ee00eb0b88bfcfa9c8e3130394b53e0139574b0';git256='33ef54f8007bc43baae100c7cbb352f61e9a62bb098609e4facf2e0c25166061'}
 )
-$script:bootstrapActorBytes=95243
+$script:bootstrapActorBytes=102435
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
@@ -574,7 +574,7 @@ function Repeat-Roles{
 }
 function B-ActorExtent([int]$index,$role){
     $paths=@('tools/ci/flitz_cfapi_native_host.ps1','tools/ci/flitz_cfapi_caller_token_host.ps1','tools/ci/flitz_cfapi_caller_token_vault.ps1','tools/ci/flitz_cfapi_caller_token_receipt.ps1','tools/ci/flitz_cfapi_caller_token_driver.ps1')
-    $extents=@(27692,10651,26412,16574,13914)
+    $extents=@(27692,10651,33604,16574,13914)
     Require ($index-ge0 -and $index-lt5 -and $role-is[pscustomobject] -and
         $role.path-ceq$paths[$index] -and $role.bytes-eq$extents[$index]) 'B_ACTOR_ROLE_EXTENT'
 }
@@ -797,6 +797,10 @@ try{
     Require ($traceKat.Count-eq1 -and $traceKat[0]-is[string] -and
         $traceKat[0]-ceq'FLITZ_CALLER_TOKEN_TRACE_KAT positive=2 refused=15 table_refused=8 project_edges=2 stock_lexical=2 raw=0') 'CTM_TRACE_KAT_RESULT'
     Write-Host $traceKat[0];$traceKat=$null
+    $outsideKat=@(V-TraceOutsideKat)
+    Require ($outsideKat.Count-eq1 -and $outsideKat[0]-is[string] -and
+        $outsideKat[0]-ceq'FLITZ_CALLER_TOKEN_TRACE_OUTSIDE_KAT projected=13 old_outside=11 old_project=1 old_stock=1 raw=0 acceptance=UNCHANGED') 'CTM_TRACE_OUTSIDE_KAT_RESULT'
+    Write-Host $outsideKat[0];$outsideKat=$null
     $currentTable=V-ExactTable
     Require ($currentTable.Count-eq$script:modeProfile.source) 'REST_CURRENT_SOURCE_COUNT'
     foreach($role in $currentTable){E-CurrentRole $treeProof $role.path $role.bytes $role.git}

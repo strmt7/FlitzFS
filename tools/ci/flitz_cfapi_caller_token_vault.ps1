@@ -363,7 +363,80 @@ function V-ClassifyIncludePath([string]$raw,$sources,[string[]]$stockRoots,$role
     V-Need ($match-ge0) 'V_TRACE_OUTSIDE'
     return [pscustomobject]@{kind='S';role=[string]$match}
 }
-function V-Trace([string]$stdout,[string]$tu,$sources,[string[]]$stockRoots){
+# Refusal-only bounded lexical projection for the first known V_TRACE_OUTSIDE.
+# No path resolution, file API, raw path output or acceptance change.
+function V-TraceOutsideProjection([string]$raw,[string]$tu,$sources){
+    V-Need ($raw.Length-gt3 -and $raw.Length-le240 -and
+        $raw-cmatch '\A[A-Za-z]:[\\/][A-Za-z0-9._+() \\/-]+\z' -and
+        $tu-cin @('src/cfapi_standalone_transport.cpp','tests/test_cfapi_caller_token_metadata.cpp')) 'V_TRACE_DIAG_SCOPE'
+    $path=$raw.Replace('/','\')
+    $observer=$sources['tests/test_cfapi_caller_token_metadata.cpp'].path
+    $header=$sources['src/cfapi_standalone_transport.hpp'].path
+    $os='\tests\test_cfapi_caller_token_metadata.cpp'
+    $hs='\src\cfapi_standalone_transport.hpp'
+    V-Need ($observer-is[string] -and $header-is[string] -and
+        $observer.Length-gt$os.Length -and $header.Length-gt$hs.Length -and
+        $observer.EndsWith($os,[StringComparison]::OrdinalIgnoreCase) -and
+        $header.EndsWith($hs,[StringComparison]::OrdinalIgnoreCase)) 'V_TRACE_DIAG_SCOPE'
+    $root=$observer.Substring(0,$observer.Length-$os.Length)
+    V-Need ($root.Length-gt3 -and $root.Length-le220 -and
+        $root-cmatch '\A[A-Za-z]:\\[A-Za-z0-9._+() \\-]+\z' -and
+        [string]::Equals($root,$header.Substring(0,$header.Length-$hs.Length),[StringComparison]::OrdinalIgnoreCase)) 'V_TRACE_DIAG_SCOPE'
+    $exact=$root+'\tests\..\src\cfapi_standalone_transport.hpp'
+    $scope=if([string]::Equals($path,$exact,[StringComparison]::OrdinalIgnoreCase)){
+        if($tu-ceq'tests/test_cfapi_caller_token_metadata.cpp'){'EXACT_OBSERVER_PARENT_HEADER'}
+        else{'EXACT_PARENT_HEADER_OTHER_TU'}
+    }elseif($path.StartsWith($root+'\tests\',[StringComparison]::OrdinalIgnoreCase)){'STAGE_TESTS'}
+    elseif($path.StartsWith($root+'\src\',[StringComparison]::OrdinalIgnoreCase)){'STAGE_SRC'}
+    elseif($path.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){'STAGE_OTHER'}
+    elseif([string]::Equals($path.Substring(0,2),$root.Substring(0,2),[StringComparison]::OrdinalIgnoreCase)){'SOURCE_DRIVE_OTHER'}
+    else{'OTHER_DRIVE'}
+    $parts=$path.Split([char]92)
+    return [pscustomobject]@{scope=$scope;header=[int]([string]::Equals($parts[$parts.Length-1],'cfapi_standalone_transport.hpp',[StringComparison]::OrdinalIgnoreCase));
+        dot=[int]($parts-ccontains'.');dotdot=[int]($parts-ccontains'..');forward=[int]($raw.Contains('/'))}
+}
+function V-TraceOutsideKat{
+    $sources=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    $sources.Add('src/cfapi_standalone_transport.cpp',[pscustomobject]@{path='X:\stage\src\cfapi_standalone_transport.cpp'})
+    $sources.Add('src/cfapi_standalone_transport.hpp',[pscustomobject]@{path='X:\stage\src\cfapi_standalone_transport.hpp'})
+    $sources.Add('tests/test_cfapi_caller_token_metadata.cpp',[pscustomobject]@{path='X:\stage\tests\test_cfapi_caller_token_metadata.cpp'})
+    $roots=[string[]]@('Y:\stock\vc','Y:\stock\ucrt','Y:\stock\shared','Y:\stock\um')
+    $roles=V-ExactTable
+    $cases=@(
+        @('X:\stage\tests\..\src\cfapi_standalone_transport.hpp','OBSERVE','EXACT_OBSERVER_PARENT_HEADER',1,0,1,0,'V_TRACE_OUTSIDE'),
+        @('x:/stage/tests/../src/CFAPI_STANDALONE_TRANSPORT.HPP','OBSERVE','EXACT_OBSERVER_PARENT_HEADER',1,0,1,1,'V_TRACE_OUTSIDE'),
+        @('X:\stage\tests\..\src\cfapi_standalone_transport.hpp','TRANSPORT','EXACT_PARENT_HEADER_OTHER_TU',1,0,1,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\tests\..\src\.\cfapi_standalone_transport.hpp','OBSERVE','STAGE_TESTS',1,1,1,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\tests\..\..\src\cfapi_standalone_transport.hpp','OBSERVE','STAGE_TESTS',1,0,1,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\tests\..\src\foreign.hpp','OBSERVE','STAGE_TESTS',0,0,1,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\src\foreign.hpp','OBSERVE','STAGE_SRC',0,0,0,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\other\cfapi_standalone_transport.hpp','OBSERVE','STAGE_OTHER',1,0,0,0,'V_TRACE_OUTSIDE'),
+        @('X:\stageX\tests\..\src\cfapi_standalone_transport.hpp','OBSERVE','SOURCE_DRIVE_OTHER',1,0,1,0,'V_TRACE_OUTSIDE'),
+        @('X:\else\foreign.hpp','OBSERVE','SOURCE_DRIVE_OTHER',0,0,0,0,'V_TRACE_OUTSIDE'),
+        @('Y:\else\cfapi_standalone_transport.hpp','OBSERVE','OTHER_DRIVE',1,0,0,0,'V_TRACE_OUTSIDE'),
+        @('X:\stage\src\cfapi_standalone_transport.hpp','OBSERVE','STAGE_SRC',1,0,0,0,'PROJECT_HEADER'),
+        @('Y:\stock\um\Windows.h','OBSERVE','OTHER_DRIVE',0,0,0,0,'STOCK_ROOT_3')
+    )
+    $outside=0;$project=0;$stock=0;$count=0
+    foreach($row in $cases){
+        $tu=if($row[1]-ceq'OBSERVE'){'tests/test_cfapi_caller_token_metadata.cpp'}else{'src/cfapi_standalone_transport.cpp'}
+        $p=V-TraceOutsideProjection $row[0] $tu $sources
+        V-Need ($p.scope-ceq$row[2] -and $p.header-eq$row[3] -and $p.dot-eq$row[4] -and $p.dotdot-eq$row[5] -and $p.forward-eq$row[6]) 'V_TRACE_DIAG_KAT'
+        $reason='OK';$r=$null
+        try{$r=V-ClassifyIncludePath $row[0] $sources $roots $roles}catch{$reason=$_.Exception.Message}
+        if($row[7]-ceq'V_TRACE_OUTSIDE'){
+            V-Need ($reason-ceq'V_TRACE_OUTSIDE' -and $null-eq$r) 'V_TRACE_DIAG_KAT';$outside++
+        }elseif($row[7]-ceq'PROJECT_HEADER'){
+            V-Need ($reason-ceq'OK' -and $r.kind-ceq'P' -and $r.role-ceq'src/cfapi_standalone_transport.hpp') 'V_TRACE_DIAG_KAT';$project++
+        }else{
+            V-Need ($row[7]-ceq'STOCK_ROOT_3' -and $reason-ceq'OK' -and $r.kind-ceq'S' -and $r.role-ceq'3') 'V_TRACE_DIAG_KAT';$stock++
+        }
+        $count++
+    }
+    V-Need ($count-eq13 -and $outside-eq11 -and $project-eq1 -and $stock-eq1) 'V_TRACE_DIAG_KAT'
+    return 'FLITZ_CALLER_TOKEN_TRACE_OUTSIDE_KAT projected=13 old_outside=11 old_project=1 old_stock=1 raw=0 acceptance=UNCHANGED'
+}
+function V-Trace([string]$stdout,[string]$tu,$sources,[string[]]$stockRoots,[bool]$ReportOutside=$false){
     V-Need ($stdout.Length-gt0 -and $stdout.Length-le1048576 -and $sources.Count-eq(V-Profile).count -and
         $sources.ContainsKey($tu) -and $stockRoots.Count-eq4) 'V_TRACE_SCOPE'
     $roles=V-ExactTable
@@ -399,7 +472,21 @@ function V-Trace([string]$stdout,[string]$tu,$sources,[string[]]$stockRoots){
         V-Need ($next-ge1 -and $next-le64 -and $next-le($depth+1) -and
             $null-ne$stack[$next-1] -and $stack[$next-1].Length-gt2) 'V_TRACE_DEPTH'
         $parent=$stack[$next-1]
-        $c=V-ClassifyIncludePath $m.Groups[2].Value $sources $stockRoots $roles
+        if($ReportOutside){
+            try{$c=V-ClassifyIncludePath $m.Groups[2].Value $sources $stockRoots $roles}
+            catch{
+                $failure=$_
+                if($failure.Exception.Message-ceq'V_TRACE_OUTSIDE'){
+                    try{$diag=V-TraceOutsideProjection $m.Groups[2].Value $tu $sources}
+                    catch{$diag=[pscustomobject]@{scope='UNAVAILABLE';header=-1;dot=-1;dotdot=-1;forward=-1}}
+                    Write-Host ("FLITZ_CALLER_TOKEN_TRACE_OUTSIDE ordinal={0} line={1} depth={2} scope={3} header_leaf={4} dot={5} dotdot={6} forward_separator={7} raw=0 acceptance=UNCHANGED" -f
+                        $script:ordinal,$count,$next,$diag.scope,$diag.header,$diag.dot,$diag.dotdot,$diag.forward)
+                }
+                throw $failure
+            }
+        }else{
+            $c=V-ClassifyIncludePath $m.Groups[2].Value $sources $stockRoots $roles
+        }
         if($c.kind-ceq'P'){
             $edge=$parent.Substring(2)+'|'+$c.role
             V-Need ($parent.StartsWith('P|',[StringComparison]::Ordinal) -and
@@ -418,7 +505,12 @@ function V-Trace([string]$stdout,[string]$tu,$sources,[string[]]$stockRoots){
 }
 function V-CheckIncludes($run,[string]$tu,$sources,[string[]]$stockRoots,$stageChains){
     V-Need ($run.code-eq0 -and $run.errBytes-eq0) 'V_COMPILE_RESULT'
-    $trace=V-Trace $run.stdout $tu $sources $stockRoots
+    $report=($run.naturalKnown-is[bool] -and $run.naturalKnown -and $run.dualEof-is[bool] -and $run.dualEof -and
+        $run.stdoutReaderClosed-is[bool] -and $run.stdoutReaderClosed -and $run.stderrReaderClosed-is[bool] -and $run.stderrReaderClosed -and
+        $run.processClosed-is[bool] -and $run.processClosed -and $run.knownClose-is[bool] -and $run.knownClose -and
+        (($script:ordinal-eq0 -and $tu-ceq'src/cfapi_standalone_transport.cpp') -or
+         ($script:ordinal-eq1 -and $tu-ceq'tests/test_cfapi_caller_token_metadata.cpp')))
+    $trace=V-Trace $run.stdout $tu $sources $stockRoots $report
     foreach($path in $trace.headers){
         $held=$sources[$path]
         Repeat-Chains $stageChains

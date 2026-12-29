@@ -295,3 +295,10 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 
 # Original private CFAPI same-held object/archive actor (LF).
 /tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1 text eol=lf
+
+# Original pure CFAPI link-input neutral source and invented fixtures (LF).
+/tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1 text eol=lf
+/tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1 text eol=lf
+/tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json text eol=lf
+/tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json text eol=lf
+/.github/workflows/flitz-cfapi-link-input-neutral-r0.yml text eol=lf

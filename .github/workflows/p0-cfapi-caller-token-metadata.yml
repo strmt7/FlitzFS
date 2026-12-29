@@ -55,8 +55,8 @@ jobs:
           FLITZ_EXPECTED_BEFORE: '68ea21a928fa4eebc1184ec6548d4039b14902bb'
           FLITZ_EXPECTED_WORKFLOW_BYTES: '13115'
           FLITZ_NATIVE_FIXTURE_MODE: 'CALLER_TOKEN_METADATA'
-          FLITZ_BOOTSTRAP_BYTES: '61505'
-          FLITZ_BOOTSTRAP_GIT1: '2c02fb11d56d73b93db8c7026cdb3c86844959cd'
+          FLITZ_BOOTSTRAP_BYTES: '61840'
+          FLITZ_BOOTSTRAP_GIT1: '66e4dcd431565e4e3e2a1fd3e102ca211c8eb374'
           FLITZ_EVENT_TOKEN: ${{ github.token }}
         run: |
           # Exact held current tracked bootstrap before any REST token is taken.
@@ -128,8 +128,8 @@ jobs:
               $chain=Chain $path;Repeat-Chains $chain
               $mark=Mark $path $false
               $extent=(Get-Item -LiteralPath $path -Force).Length
-              Require ($extent-in@(61505,62447) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'61505' -and
-                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'2c02fb11d56d73b93db8c7026cdb3c86844959cd') 'BOOTSTRAP_EXTENT'
+              Require ($extent-in@(61840,62786) -and $env:FLITZ_BOOTSTRAP_BYTES-ceq'61840' -and
+                       $env:FLITZ_BOOTSTRAP_GIT1-ceq'66e4dcd431565e4e3e2a1fd3e102ca211c8eb374') 'BOOTSTRAP_EXTENT'
               $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
               try{
                   $first=[byte[]]::new([int]$extent);$second=[byte[]]::new([int]$extent)
@@ -143,20 +143,20 @@ jobs:
                   Repeat-Chains $chain
                   Require ((Mark $path $false)-ceq$mark) 'BOOTSTRAP_REPEAT'
                   $digest=Sha $first
-                  Require (($extent-eq61505 -and $digest-ceq'23a74373a7d9c1f7f14de1d3dfb1e65b99c548bafa8aa697347134388b494a7c') -or
-                           ($extent-eq62447 -and $digest-ceq'4087f900688cb7bf6301514735bfb5e5accaf01f64546ea67a5389715e89bd8d')) 'BOOTSTRAP_PIN'
+                  Require (($extent-eq61840 -and $digest-ceq'65009eeea621eda544e4a975dff499a74ba4a95f1430e085704890152f086e30') -or
+                           ($extent-eq62786 -and $digest-ceq'36b654968e7b61450d548662a6e30027a39e40aaceb171a8c8c516eed9a38a08')) 'BOOTSTRAP_PIN'
                   $source=$utf8.GetString($first).Replace(([string][char]13+[string][char]10),[string][char]10)
                   Require ($source.Length-gt0 -and $source[0]-ne[char]0xfeff -and $source-cnotmatch'[\x00\x0d]' -and
                            $source.EndsWith(([string][char]10),[StringComparison]::Ordinal)) 'BOOTSTRAP_TEXT'
                   $canonical=$utf8.GetBytes($source)
-                  Require ($canonical.Length-eq61505 -and (Sha $canonical)-ceq'23a74373a7d9c1f7f14de1d3dfb1e65b99c548bafa8aa697347134388b494a7c') 'BOOTSTRAP_LF'
+                  Require ($canonical.Length-eq61840 -and (Sha $canonical)-ceq'65009eeea621eda544e4a975dff499a74ba4a95f1430e085704890152f086e30') 'BOOTSTRAP_LF'
                   $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+$canonical.Length.ToString([Globalization.CultureInfo]::InvariantCulture)+[char]0))
                   $native=[byte[]]::new($prefix.Length+$canonical.Length)
                   try{
                       [Array]::Copy($prefix,0,$native,0,$prefix.Length)
                       [Array]::Copy($canonical,0,$native,$prefix.Length,$canonical.Length)
-                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'2c02fb11d56d73b93db8c7026cdb3c86844959cd' -and
-                               (Sha $native)-ceq'd5cc025896e3802033f2154278be5fa93bef500fc388d4da6cf9686c009a3130') 'BOOTSTRAP_NATIVE'
+                      Require ([Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($native)).ToLowerInvariant()-ceq'66e4dcd431565e4e3e2a1fd3e102ca211c8eb374' -and
+                               (Sha $native)-ceq'd3da61bf8a865e368109a4cf916d6fc314326046e1ed023cbce9f3519d396d37') 'BOOTSTRAP_NATIVE'
                   }finally{
                       [Array]::Clear($prefix,0,$prefix.Length);[Array]::Clear($native,0,$native.Length)
                       [Array]::Clear($canonical,0,$canonical.Length)

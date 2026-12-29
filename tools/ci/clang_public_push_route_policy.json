@@ -97,6 +97,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10162,6 +10167,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -11002,6 +11017,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/testdata/zstd-1.6.0-LICENSE.txt",
       "100644",
       "OTHER_SELECTED"
@@ -11623,10 +11648,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "08a50595e16f4723f4f4d0f5c0ed5b7ec6cd5d4745e462802045ed0de336115a",
-    "current_shape_sha256": "ef20e5980b0a3d23775f45d3ec51eb7468740c5f74e6ffd24fe60cccdf5c13df",
+    "before_shape_sha256": "ef20e5980b0a3d23775f45d3ec51eb7468740c5f74e6ffd24fe60cccdf5c13df",
+    "current_shape_sha256": "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582",
     "added": [
-      "tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1"
+      ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
+      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
+      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1",
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json",
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json"
     ],
     "removed": [],
     "mode_changes": []
