@@ -22,6 +22,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/requirements/requirements-cmake-lint-linux.txt",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/requirements/requirements-zizmor-linux.txt",
       "100644",
       "OTHER_SELECTED"
@@ -108,6 +113,11 @@
     ],
     [
       ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".github/workflows/flitz-cmake-lint.yml",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -9917,6 +9927,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_cmake_lint_route.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_completed_producer_projection.py",
       "100644",
       "OTHER_SELECTED"
@@ -10423,6 +10438,11 @@
     ],
     [
       "tools/ci/test_flitz_clean_product_cmake_observation.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_cmake_lint_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11323,14 +11343,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c",
-    "current_shape_sha256": "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd",
+    "before_shape_sha256": "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd",
+    "current_shape_sha256": "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396",
     "added": [
-      ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
-      "clean_product/p1_ready_go_fixture_paths.hpp",
-      "clean_product/p1_ready_go_fixture_paths_tests.cpp",
-      "clean_product/p1_ready_go_native_token.hpp",
-      "clean_product/windows_file_cli_ready_go_test.cpp"
+      ".github/requirements/requirements-cmake-lint-linux.txt",
+      ".github/workflows/flitz-cmake-lint.yml",
+      "tools/ci/flitz_cmake_lint_route.py",
+      "tools/ci/test_flitz_cmake_lint_route.py"
     ],
     "removed": [],
     "mode_changes": []

@@ -201,3 +201,9 @@ research/fs_page_grouping/fixed16_grouping_r0_tests.cpp text eol=lf
 /clean_product/p1_ready_go_native_token.hpp text eol=lf
 /clean_product/windows_file_cli_ready_go_test.cpp text eol=lf
 /.github/workflows/flitz-clean-win32-ready-go-compile-only.yml text eol=lf
+
+# Original common CMake lint source route and hash-only tool metadata (LF).
+.github/workflows/flitz-cmake-lint.yml text eol=lf
+.github/requirements/requirements-cmake-lint-linux.txt text eol=lf
+tools/ci/flitz_cmake_lint_route.py text eol=lf
+tools/ci/test_flitz_cmake_lint_route.py text eol=lf

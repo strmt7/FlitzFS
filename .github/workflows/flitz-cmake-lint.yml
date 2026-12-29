@@ -1,0 +1,262 @@
+name: "Flitz tracked CMake lint"
+
+"on":
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  cmake-lint:
+    name: "CMake-lint 0.6.13: exact tracked source roles"
+    # Dormant source-only admission. A separate reviewed event may enable
+    # supplier acquisition/execution; the existing workflow lint is unchanged.
+    if: ${{ toJSON(github.event.repository.private) == 'false' && false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require authorized public repository and exact main
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) ;;
+            *) exit 78 ;;
+          esac
+          case "$GITHUB_EVENT_NAME" in
+            push|workflow_dispatch|schedule) ;;
+            *) exit 78 ;;
+          esac
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+
+      - name: Check out the exact selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 2
+          lfs: false
+          submodules: false
+
+      - name: Verify the exact route and select immutable CMake roles
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C
+          export GIT_NO_REPLACE_OBJECTS=1
+          export GIT_NO_LAZY_FETCH=1
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS) width=40; object=sha1 ;;
+            strmt7/FlitzRAM) width=64; object=sha256 ;;
+            *) exit 78 ;;
+          esac
+          test "$(git rev-parse --show-object-format)" = "$object"
+          oid_re="^[0-9a-f]{$width}$"
+          [[ "$GITHUB_SHA" =~ $oid_re ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]{1,10}$ ]]
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          scratch="$RUNNER_TEMP/flitz-cmake-lint.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 -- "$scratch"
+          actor="$GITHUB_WORKSPACE/tools/ci/flitz_cmake_lint_route.py"
+          tests="$GITHUB_WORKSPACE/tools/ci/test_flitz_cmake_lint_route.py"
+          printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" | sha256sum --check --strict --status
+          printf '%s  %s\n' '1330a6cb669409f00b7ae85d27e99687261f4ae92ee7143ec167be43d9a756f1' "$tests" | sha256sum --check --strict --status
+          test "$(realpath -e -- "$actor")" = "$actor"
+          test "$(realpath -e -- "$tests")" = "$tests"
+          test "$(git hash-object --no-filters "$actor")" = \
+            "$(git rev-parse 'HEAD:tools/ci/flitz_cmake_lint_route.py')"
+          test "$(git hash-object --no-filters "$tests")" = \
+            "$(git rev-parse 'HEAD:tools/ci/test_flitz_cmake_lint_route.py')"
+          py=/usr/bin/python3.12
+          test -x "$py"
+          "$py" -I -S -B - "$actor" "$tests" <<'PY'
+          import importlib.util
+          import sys
+          import unittest
+
+          if sys.version_info[:2] != (3, 12):
+              raise SystemExit(78)
+          loaded = []
+          for name, path in zip(("flitz_cmake_lint_route", "test_flitz_cmake_lint_route"), sys.argv[1:]):
+              spec = importlib.util.spec_from_file_location(name, path)
+              if spec is None or spec.loader is None:
+                  raise SystemExit(78)
+              module = importlib.util.module_from_spec(spec)
+              sys.modules[name] = module
+              spec.loader.exec_module(module)
+              loaded.append(module)
+          suite = unittest.defaultTestLoader.loadTestsFromModule(loaded[1])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.testsRun != 14 or not result.wasSuccessful() or result.skipped:
+              raise SystemExit(78)
+          PY
+          mode=$("$py" -I -S -B "$actor" event "$GITHUB_EVENT_PATH" \
+            "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_WORKFLOW_SHA")
+          git ls-tree -r -l -z --full-tree "$GITHUB_SHA" > "$scratch/tree"
+          : > "$scratch/changes"
+          case "$mode" in
+            FULL_MANUAL|FULL_SCHEDULE|FULL_FORCED|FULL_NEW) ;;
+            *)
+              [[ "$mode" =~ $oid_re ]] || exit 78
+              before="$mode"
+              if ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+                mode=FULL_BASE_UNAVAILABLE
+              else
+                ancestry=0
+                git merge-base --is-ancestor "$before" "$GITHUB_SHA" || ancestry=$?
+                case "$ancestry" in
+                  0)
+                    if git diff --no-ext-diff --no-textconv --name-only --no-renames -z \
+                      "$before" "$GITHUB_SHA" -- > "$scratch/changes"; then
+                      mode=CHANGED
+                    else
+                      : > "$scratch/changes"
+                      mode=FULL_DIFF_UNAVAILABLE
+                    fi ;;
+                  1) mode=FULL_NONANCESTOR ;;
+                  *) mode=FULL_BASE_UNAVAILABLE ;;
+                esac
+              fi ;;
+          esac
+          "$py" -I -S -B "$actor" plan "$scratch" "$width" "$mode"
+          selected=()
+          mapfile -d '' -t selected < "$scratch/selection"
+          test "$((${#selected[@]} % 3))" -eq 0
+          if test "${#selected[@]}" -eq 0; then
+            printf '%s\n' 'run=no' >> "$GITHUB_OUTPUT"
+            printf '%s\n' 'cmake_lint=NOT_RUN_NO_SELECTED_CMAKE_FILES; no current full-lint claim'
+            exit 0
+          fi
+          mkdir -m 700 -- "$scratch/inputs"
+          for ((i = 0; i < ${#selected[@]}; i += 3)); do
+            p="${selected[i]}"
+            oid="${selected[i + 1]}"
+            size="${selected[i + 2]}"
+            [[ "$p" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ && "$oid" =~ $oid_re ]]
+            [[ "$size" =~ ^[1-9][0-9]{0,8}$ ]]
+            case "/$p/" in
+              */../*|*/./*|*/-*) exit 78 ;;
+            esac
+            dest="$scratch/inputs/$p"
+            if [[ "$p" == */* ]]; then
+              mkdir -p -- "${dest%/*}"
+            fi
+            (
+              set -o noclobber
+              git cat-file blob "$oid" > "$dest"
+            )
+            chmod 400 -- "$dest"
+            test "$(wc -c < "$dest")" -eq "$size"
+            test "$(git hash-object --no-filters "$dest")" = "$oid"
+          done
+          "$py" -I -S -B "$actor" pre "$scratch" "$width"
+          printf '%s\n' '{}' > "$scratch/default.json"
+          chmod 400 -- "$scratch/default.json"
+          selection_pin=$(sha256sum -- "$scratch/selection")
+          receipt_pin=$(sha256sum -- "$scratch/source-receipt.json")
+          printf 'selection_sha256=%s\nreceipt_sha256=%s\nrun=yes\n' "${selection_pin%% *}" \
+            "${receipt_pin%% *}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the exact Python runtime for the selected tool
+        if: steps.plan.outputs.run == 'yes'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14.8"
+
+      - name: Verify exact wheels and install only into private hosted scratch
+        if: steps.plan.outputs.run == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$RUNNER_TEMP/flitz-cmake-lint.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+          lock="$GITHUB_WORKSPACE/.github/requirements/requirements-cmake-lint-linux.txt"
+          printf '%s  %s\n' '49c226c957fc20072dff07c14d77ee1ff67a5579b69e4b2d9c6dec4cd43f8313' "$lock" | sha256sum --check --strict --status
+          mkdir -m 700 -- "$scratch/wheels" "$scratch/vendor"
+          cmake_wheel="$scratch/wheels/cmakelang-0.6.13-py3-none-any.whl"
+          six_wheel="$scratch/wheels/six-1.17.0-py2.py3-none-any.whl"
+          cmake_url='https://files.pythonhosted.org/packages/86/a8/c4676cac062d133c6b909d7def80a3194162597968953a3291b309878721/cmakelang-0.6.13-py3-none-any.whl'
+          six_url='https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl'
+          curl --disable --proto '=https' --fail --silent --show-error --retry 0 \
+            --connect-timeout 15 --max-time 120 --max-filesize 159803 --output "$cmake_wheel" "$cmake_url"
+          curl --disable --proto '=https' --fail --silent --show-error --retry 0 \
+            --connect-timeout 15 --max-time 120 --max-filesize 11050 --output "$six_wheel" "$six_url"
+          test "$(wc -c < "$cmake_wheel")" -eq 159803
+          test "$(wc -c < "$six_wheel")" -eq 11050
+          printf '%s  %s\n' '764b9467195c7c36453d60a829f30229720d26c7dffd41cb516b99bd9c7daf4e' "$cmake_wheel" \
+            '4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274' "$six_wheel" \
+            | sha256sum --check --strict --status
+          chmod 400 -- "$cmake_wheel" "$six_wheel"
+          python -I -B -m pip --isolated --disable-pip-version-check install \
+            --no-index --no-deps --require-hashes --only-binary=:all: --no-cache-dir --no-compile \
+            --find-links "$scratch/wheels" --target "$scratch/vendor" -r "$lock"
+
+      - name: Lint exact immutable copies and corroborate every diagnostic
+        if: steps.plan.outputs.run == 'yes'
+        shell: bash
+        env:
+          EXPECTED_SELECTION_SHA: "${{ steps.plan.outputs.selection_sha256 }}"
+          EXPECTED_RECEIPT_SHA: "${{ steps.plan.outputs.receipt_sha256 }}"
+        run: |
+          set -euo pipefail
+          umask 077
+          export GIT_NO_REPLACE_OBJECTS=1
+          export GIT_NO_LAZY_FETCH=1
+          scratch="$RUNNER_TEMP/flitz-cmake-lint.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+          actor="$GITHUB_WORKSPACE/tools/ci/flitz_cmake_lint_route.py"
+          printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" | sha256sum --check --strict --status
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS) width=40 ;;
+            strmt7/FlitzRAM) width=64 ;;
+            *) exit 78 ;;
+          esac
+          python_path=$(command -v python)
+          [[ "$python_path" == /* ]]
+          [[ "$EXPECTED_SELECTION_SHA" =~ ^[0-9a-f]{64}$ && "$EXPECTED_RECEIPT_SHA" =~ ^[0-9a-f]{64}$ ]]
+          verify_plan() {
+            printf '%s  %s\n' "$EXPECTED_SELECTION_SHA" "$scratch/selection" \
+              "$EXPECTED_RECEIPT_SHA" "$scratch/source-receipt.json" | sha256sum --check --strict --status
+            printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" \
+              | sha256sum --check --strict --status
+          }
+          verify_plan
+          "$python_path" -I -S -B "$actor" post "$scratch" "$width"
+          rc=0
+          (
+            cd -- "$scratch/inputs"
+            ulimit -f 2048
+            env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 HOME="$scratch" TMPDIR="$scratch" \
+              "$python_path" -I -S -B "$actor" invoke "$scratch" "$width"
+          ) > "$scratch/stdout" 2> "$scratch/stderr" || rc=$?
+          case "$rc" in
+            0|1|2) ;;
+            *) printf '%s\n' 'HOLD: lint process did not return a closed natural exit.' >&2; exit 78 ;;
+          esac
+          verify_plan
+          selected=()
+          mapfile -d '' -t selected < "$scratch/selection"
+          test "$((${#selected[@]} % 3))" -eq 0
+          for ((i = 0; i < ${#selected[@]}; i += 3)); do
+            p="${selected[i]}"
+            oid="${selected[i + 1]}"
+            [[ "$p" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]]
+            case "/$p/" in
+              */../*|*/./*|*/-*) exit 78 ;;
+            esac
+            test "$(git hash-object --no-filters "$scratch/inputs/$p")" = "$oid"
+          done
+          "$python_path" -I -S -B "$actor" post "$scratch" "$width"
+          # No supplier messages or source bodies are printed. Closed file/line/code
+          # findings and exact total count remain visible; operational failures HOLD.
+          "$python_path" -I -S -B "$actor" report "$scratch" "$width" "$rc"

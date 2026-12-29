@@ -146,8 +146,8 @@ def inline_join(raw):
         full8_row = result["result"]
         assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
         assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
-        assert full8_row["before_shape_sha256"] == "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd"
-        assert full8_row["current_shape_sha256"] == "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd"
+        assert full8_row["before_shape_sha256"] == "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396"
+        assert full8_row["current_shape_sha256"] == "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396"
         assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
         assert full8_row["changed"] == full8_row["selected"] == 4 and full8_row["docs"] == 0
         full8_roster = (
@@ -1291,7 +1291,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19193 and hashlib.sha256(selected).hexdigest()=="f0fa1deabfa9073cff5785a18f488ca2f51e4873e928f1c5362dd9b77d66962e")
+    need(len(selected)==19193 and hashlib.sha256(selected).hexdigest()=="85fb46314d4e110a8bb3a70633c68a5345d17aab657e08c8c2d02967647b34de")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
@@ -2202,7 +2202,7 @@ def main():
             need(False)
     full8_inline_refused=0
     for old,new in (
-        (b'full8_row["before_shape_sha256"] == "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd"',b'full8_row["before_shape_sha256"] == "'+b'0'*64+b'"'),
+        (b'full8_row["before_shape_sha256"] == "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396"',b'full8_row["before_shape_sha256"] == "'+b'0'*64+b'"'),
         (b'full8_row["changed"] == full8_row["selected"] == 4',b'full8_row["changed"] == full8_row["selected"] == 6'),
         (b'full8_row["roster"] == [list(pair) for pair in full8_roster]',b'full8_row["roster"] != [list(pair) for pair in full8_roster]'),
         (b'shard==str(full8_jobs.index(job))',b'shard in full8_windows'),
