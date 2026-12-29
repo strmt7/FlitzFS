@@ -1675,3 +1675,23 @@ Dependabot alerts, execute scanners, alter analysis scope, suppress, dismiss
 or write alerts, publish raw alert detail or credentials, establish repository
 security coverage, prove third-party title, or grant commercial distribution,
 native or Store qualification, signing, release or fee-free deployment rights.
+
+### Original clean-generation local Cloud Files R0 test-only source
+
+Only newly authored copyrightable original expression owned by Efstratios Mitridis
+in the separately introduced
+`clean_product/p1_cfapi_local_projection_r0_callback.hpp`,
+`clean_product/p1_cfapi_local_projection_r0_compile_only.cpp`,
+`clean_product/p1_cfapi_local_projection_r0_fixture.hpp`,
+`clean_product/p1_cfapi_local_projection_r0_owners.hpp`, and
+`.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml` is designated under
+the existing `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that the
+project owner holds the applicable rights. All earlier rights, independently
+applicable grants, system interfaces, third-party notices and tools remain
+unaffected. This exact unconfigured native-shaped source and ordinary parser
+contract do not establish native compilation, provider registration, callback
+execution, recovery, local allocation savings, independent-volume semantics,
+driver signing, Store approval, commercial distribution, release, or fee-free
+deployment. The separate hosted one-role compile-only event is dormant until
+explicitly authorized; no default CMake, product build, driver or mount path
+is changed.

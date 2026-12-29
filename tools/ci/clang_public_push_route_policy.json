@@ -97,6 +97,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-clean-native-continuations.yml",
       "100644",
       "OTHER_SELECTED"
@@ -478,6 +483,26 @@
     ],
     [
       "clean_product/directory_roster_model_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_cfapi_local_projection_r0_callback.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_cfapi_local_projection_r0_compile_only.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_cfapi_local_projection_r0_fixture.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_cfapi_local_projection_r0_owners.hpp",
       "100644",
       "MATERIAL"
     ],
@@ -11548,12 +11573,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "771c20242784af6396b820b2712083a91c255ca06be57417f345c66e44a39610",
-    "current_shape_sha256": "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115",
+    "before_shape_sha256": "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115",
+    "current_shape_sha256": "3af04f04060d0e48d98d0ac944a9723a6eced6c2c5076cb37912e87be6405abe",
     "added": [
-      ".github/workflows/flitz-code-alert-counts.yml",
-      "tools/ci/flitz_code_alert_counts.py",
-      "tools/ci/test_flitz_code_alert_counts.py"
+      ".github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml",
+      "clean_product/p1_cfapi_local_projection_r0_callback.hpp",
+      "clean_product/p1_cfapi_local_projection_r0_compile_only.cpp",
+      "clean_product/p1_cfapi_local_projection_r0_fixture.hpp",
+      "clean_product/p1_cfapi_local_projection_r0_owners.hpp"
     ],
     "removed": [],
     "mode_changes": []

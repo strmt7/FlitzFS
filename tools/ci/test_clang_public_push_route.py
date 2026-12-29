@@ -219,9 +219,30 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_fake_publication_v52(self):
+    def historical_code_alert_counts_v53(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS}
+        self.assertEqual(material, {
+            "clean_product/p1_cfapi_local_projection_r0_callback.hpp",
+            "clean_product/p1_cfapi_local_projection_r0_compile_only.cpp",
+            "clean_product/p1_cfapi_local_projection_r0_fixture.hpp",
+            "clean_product/p1_cfapi_local_projection_r0_owners.hpp",
+        })
+        workflow = ".github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml"
+        for path in material:
+            self.assertIn([path,"100644","MATERIAL"],doc["rows"])
+        self.assertIn([workflow,"100644","OTHER_SELECTED"],doc["rows"])
+        for key in ("material", "conventional"):
+            static[key] = [row for row in static[key] if row[0] not in material]
+        del static["configuration"]["clean_product_p1_cfapi_local_projection_r0_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v51"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in material | {workflow}]
+        doc["transition"] = {'before_shape_sha256': '771c20242784af6396b820b2712083a91c255ca06be57417f345c66e44a39610', 'current_shape_sha256': '3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115', 'added': ['.github/workflows/flitz-code-alert-counts.yml', 'tools/ci/flitz_code_alert_counts.py', 'tools/ci/test_flitz_code_alert_counts.py'], 'removed': [], 'mode_changes': []}
+        return doc, static
+
+    def historical_fake_publication_v52(self):
+        doc, static = self.historical_code_alert_counts_v53()
         paths = {
             ".github/workflows/flitz-code-alert-counts.yml",
             "tools/ci/flitz_code_alert_counts.py",
@@ -1987,12 +2008,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2309)
-        self.assertEqual(len(static["material"]), 684)
+        self.assertEqual(len(rows), 2314)
+        self.assertEqual(len(static["material"]), 688)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1390)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1391)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -5458,8 +5479,86 @@ class RouteTests(unittest.TestCase):
 
 
 
-    def test_exact_code_alert_counts_strict_dormant_enrollment_transition(self):
+    def test_exact_clean_product_p1_cfapi_local_projection_r0_enrollment_transition(self):
         doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
+        prior_doc, prior_static = self.historical_code_alert_counts_v53()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS}
+        self.assertEqual(material, {
+            "clean_product/p1_cfapi_local_projection_r0_callback.hpp",
+            "clean_product/p1_cfapi_local_projection_r0_compile_only.cpp",
+            "clean_product/p1_cfapi_local_projection_r0_fixture.hpp",
+            "clean_product/p1_cfapi_local_projection_r0_owners.hpp",
+        })
+        workflow = ".github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml"
+        paths = sorted(material | {workflow})
+        self.assertEqual(doc["transition"]["added"],paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],"3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],"3af04f04060d0e48d98d0ac944a9723a6eced6c2c5076cb37912e87be6405abe")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))),doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))),doc["transition"]["current_shape_sha256"])
+        changed_paths = (
+            ".gitattributes",
+            ".github/workflows/clang-fs-l0-configuration.yml",
+            ".github/workflows/clang-known-calibration.yml",
+            "LICENSING.md",
+            "tools/ci/clang_fs_l0_analyzer.py",
+            "tools/ci/clang_fs_l0_configure.py",
+            "tools/ci/clang_fs_l0_material.py",
+            "tools/ci/clang_fs_l0_material_current.py",
+            "tools/ci/clang_fs_l0_material_enrollment.json",
+            "tools/ci/clang_fs_l0_profile.py",
+            "tools/ci/clang_known_calibration.py",
+            "tools/ci/clang_public_push_route_policy.json",
+            "tools/ci/flitz_full_configured_sarif.py",
+            "tools/ci/flitz_selected_sarif.py",
+            "tools/ci/test_clang_fs_l0_analyzer.py",
+            "tools/ci/test_clang_fs_l0_material.py",
+            "tools/ci/test_clang_fs_l0_profile.py",
+            "tools/ci/test_clang_known_calibration.py",
+            "tools/ci/test_clang_public_push_gate.py",
+            "tools/ci/test_clang_public_push_route.py",
+            "tools/ci/test_flitz_full_configured_sarif.py",
+        )
+        current = content_change(*changed_paths)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
+        self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
+                         ("PILOT",26,0,26,True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
+        for path in paths:
+            role = "MATERIAL" if path in material else "OTHER_SELECTED"
+            self.assertIn([path,"100644",role],doc["rows"])
+            result = self.classify(content_change(path),base,doc,static_raw=encode(static))
+            self.assertEqual(result["roster"],[[path,role]])
+            for bad_role in ("DOC_ONLY","MATERIAL","GATE_INPUT","OTHER_SELECTED"):
+                if bad_role==role:
+                    continue
+                wrong_role=copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
+            missing=dict(current);del missing[path]
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
+            wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
+        extra=dict(current);extra["clean_product/unapproved_cfapi_local_projection.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
+        missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
+
+
+    def test_exact_code_alert_counts_strict_dormant_enrollment_transition(self):
+        doc, static = self.historical_code_alert_counts_v53()
         base = leaves_for(doc, static)
         def content_change(*paths):
             current = dict(base)
