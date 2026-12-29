@@ -457,6 +457,16 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_clean_file_ui_presenter.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_clean_file_ui_presenter_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_fixed18_owner_model.hpp",
       "100644",
       "MATERIAL"
@@ -11398,20 +11408,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396",
-    "current_shape_sha256": "7905cba508497663192ce8fa3e466da8d2ae99134da41590b33d8b780cc95b7e",
+    "before_shape_sha256": "7905cba508497663192ce8fa3e466da8d2ae99134da41590b33d8b780cc95b7e",
+    "current_shape_sha256": "8dea4443a128aab0b4c49468233c0d0e2d44c56c2c007f7f22524da135d804d1",
     "added": [
-      ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml",
-      "clean_product/p1_ready_go_capture_lifecycle.hpp",
-      "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
-      "clean_product/p1_ready_go_capture_pipe_shape.hpp",
-      "clean_product/p1_ready_go_capture_pipe_shape_tests.cpp",
-      "clean_product/p1_ready_go_parent_contract.hpp",
-      "clean_product/p1_ready_go_parent_contract_tests.cpp",
-      "clean_product/p1_ready_go_parent_native_capture.hpp",
-      "clean_product/p1_ready_go_parent_native_capture_compile_only.cpp",
-      "clean_product/p1_ready_go_parent_native_launch.hpp",
-      "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp"
+      "clean_product/p1_clean_file_ui_presenter.hpp",
+      "clean_product/p1_clean_file_ui_presenter_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

@@ -220,3 +220,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /clean_product/p1_ready_go_parent_native_launch.hpp text eol=lf
 /clean_product/p1_ready_go_parent_native_launch_compile_only.cpp text eol=lf
 /.github/workflows/flitz-clean-win32-parent-capture-compile-only.yml text eol=lf
+
+# Original portable clean-file UI integrated core fixture; exact source LF.
+/clean_product/p1_clean_file_ui_presenter.hpp text eol=lf
+/clean_product/p1_clean_file_ui_presenter_tests.cpp text eol=lf

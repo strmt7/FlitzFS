@@ -91,3 +91,45 @@ if(FLITZ_FS_ENABLE_P1_RUNTIME_MODELS)
   set_tests_properties(clean_p1_owner_model clean_p1_directory_roster_model
     PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
 endif()
+
+# Original clean-file UI integration fixture, no OS or native UI invocation.
+option(
+  FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_FIXTURE
+  "Build the explicit portable P1 clean-file UI integration fixture"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_FIXTURE)
+  add_executable(
+    flitzfs_p1_clean_file_ui_fixture
+    "${clean_source}/p1_clean_file_ui_presenter_tests.cpp"
+  )
+  target_link_libraries(
+    flitzfs_p1_clean_file_ui_fixture
+    PRIVATE flitzfs_clean_core
+  )
+  target_compile_features(flitzfs_p1_clean_file_ui_fixture PRIVATE cxx_std_20)
+  set_target_properties(
+    flitzfs_p1_clean_file_ui_fixture
+    PROPERTIES CXX_EXTENSIONS OFF
+  )
+  if(MSVC)
+    target_compile_options(
+      flitzfs_p1_clean_file_ui_fixture
+      PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(
+      flitzfs_p1_clean_file_ui_fixture
+      PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+              -Wshadow
+    )
+  else()
+    message(FATAL_ERROR "Clean file UI fixture compiler not admitted")
+  endif()
+  add_test(
+    NAME clean_p1_file_ui_fixture
+    COMMAND flitzfs_p1_clean_file_ui_fixture
+  )
+  set_tests_properties(clean_p1_file_ui_fixture PROPERTIES
+    TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
+endif()

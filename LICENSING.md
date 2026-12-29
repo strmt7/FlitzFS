@@ -1512,3 +1512,20 @@ portable fixtures do not prove any Windows token, native pipe, process creation,
 link, mount, driver, product execution, package, Store or zero-fee route.
 No vendor SDK/tool/runtime bytes, third-party work or redistribution/signing
 rights are conveyed or relicensed; all existing third-party terms remain.
+
+### Original clean-file UI integration qualification
+
+The original presenter and integrated core fixture sources
+
+- `clean_product/p1_clean_file_ui_presenter.hpp`;
+- `clean_product/p1_clean_file_ui_presenter_tests.cpp`.
+
+and the exact default-disabled standalone clean CMake test target are
+first-party qualification material under the existing Flitz owner-authorization
+terms. The fixture verifies original clean core bundle creation, explicit
+expected-commit verification and no-replace memory restoration, including
+refusals and unknown retirement. It neither launches a native GUI nor reads or
+writes a host file, and does not qualify a mounted volume, driver, runtime token,
+physical durability, MSIX, Store package, signer or zero-fee distribution route.
+No third-party stock/tool/runtime bytes or rights are acquired or relicensed.
+Existing legacy application history and third-party terms remain unchanged.
