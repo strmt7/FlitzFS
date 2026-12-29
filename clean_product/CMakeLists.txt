@@ -220,3 +220,45 @@ if(FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS)
       TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
   endforeach()
 endif()
+
+# Original portable independent file-confirmation fixture; no native I/O.
+option(
+  FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION
+  "Build the explicit portable P1 independent file-confirmation fixture"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION)
+  add_executable(
+    flitzfs_p1_file_confirmation
+    "${clean_source}/p1_clean_file_ui_independent_confirmation_tests.cpp"
+  )
+  target_link_libraries(
+    flitzfs_p1_file_confirmation PRIVATE flitzfs_clean_core
+  )
+  target_compile_features(
+    flitzfs_p1_file_confirmation PRIVATE cxx_std_20
+  )
+  set_target_properties(
+    flitzfs_p1_file_confirmation PROPERTIES CXX_EXTENSIONS OFF
+  )
+  if(MSVC)
+    target_compile_options(
+      flitzfs_p1_file_confirmation
+      PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(
+      flitzfs_p1_file_confirmation
+      PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+              -Wshadow
+    )
+  else()
+    message(FATAL_ERROR "Independent file-confirmation fixture compiler not admitted")
+  endif()
+  add_test(
+    NAME clean_p1_file_confirmation
+    COMMAND flitzfs_p1_file_confirmation
+  )
+  set_tests_properties(clean_p1_file_confirmation PROPERTIES
+    TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
+endif()

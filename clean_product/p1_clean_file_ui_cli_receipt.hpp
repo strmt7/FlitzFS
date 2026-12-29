@@ -338,6 +338,13 @@ public:
     Bridge& operator=(const Bridge&) = delete;
 
     [[nodiscard]] const Display& view() const noexcept { return display_; }
+    // Exact read-only retained ticket identity. A match is not live or
+    // retirement authority and does not authorize resetting this one-shot bridge.
+    [[nodiscard]] bool matches_ticket(const Ticket& t) const noexcept {
+        return ticket_ && exact_ticket(t) && ticket_->id==t.id && ticket_->action==t.action &&
+            ticket_->external_expected==t.external_expected &&
+            ticket_->independently_expected_logical==t.independently_expected_logical;
+    }
     [[nodiscard]] bool begin(const Ticket& t) noexcept {
         if (ticket_ || display_.state != State::idle || !exact_ticket(t)) {
             return false;

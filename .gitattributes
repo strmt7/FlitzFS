@@ -244,3 +244,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /clean_product/p1_ready_go_no_child_retirement.hpp text eol=lf
 /clean_product/p1_ready_go_no_child_retirement_tests.cpp text eol=lf
 /.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml text eol=lf
+
+# Original direct UI independent file-confirmation portable roles.
+/clean_product/p1_clean_file_ui_independent_confirmation.hpp text eol=lf
+/clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp text eol=lf

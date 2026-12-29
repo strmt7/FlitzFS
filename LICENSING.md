@@ -1592,3 +1592,26 @@ native execution, child creation, GO, token or account changes, live pipe or
 file access, product dispatch, Windows mount, driver, installation, signing,
 distribution, commercial binary title or Microsoft Store acceptance. No
 external code, data, tool, SDK or supplier rights are acquired or relicensed.
+
+### Original clean-file UI independent confirmation source
+
+The original bounded independent file-confirmation model and its portable
+fixture below are first-party FlitzFS development expression, subject to the
+project's existing commercial-use terms to the extent the project owner holds
+the applicable rights. The small additive exact retained-ticket observer in
+the already governed CLI receipt bridge is also original new expression;
+nothing in this addition replaces any earlier grant, attribution, or
+third-party notice. Existing core, recovery, classifier and rights boundaries
+remain unchanged.
+
+- `clean_product/p1_clean_file_ui_independent_confirmation.hpp`
+- `clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp`
+- Additive retained-ticket observer in `clean_product/p1_clean_file_ui_cli_receipt.hpp`
+- Explicit default-OFF standalone fixture enrollment and exact development
+  source-custody policy/test receipts for the above.
+
+The source is a model of independent before/after ownership, exact ticket
+and data confirmation using an existing clean-file core. It neither claims
+native file publication or durability, nor authorizes process launch, cleanup,
+retry, overwriting existing files, mounted volumes, kernel drivers, a Store
+package, payment, or Store certification.
