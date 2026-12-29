@@ -2210,7 +2210,7 @@ jobs:
       - name: Parse pinned CldApi metadata actor without invoking it
         shell: pwsh
         env: &cldapi_metadata_actor_scalars
-          FLITZ_CLDAPI_PARENT: "0000000000000000000000000000000000000000"
+          FLITZ_CLDAPI_PARENT: "575f1bce887f20c2a8864ab7b7791c6aef4f6375"
           FLITZ_CLDAPI_EVENT_BEFORE: ${{ github.event.before }}
           FLITZ_CLDAPI_EVENT_AFTER: ${{ github.event.after }}
           FLITZ_CLDAPI_METADATA_ACTOR: |2
@@ -2504,8 +2504,7 @@ jobs:
     name: "Original bounded CldApi library metadata observation only"
     needs: cldapi-source-contract
     if: >-
-      false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == '575f1bce887f20c2a8864ab7b7791c6aef4f6375' &&
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -2527,8 +2526,7 @@ jobs:
     steps:
       - name: Observe one fixed SDK import archive metadata
         if: >-
-          false &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '575f1bce887f20c2a8864ab7b7791c6aef4f6375' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
