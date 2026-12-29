@@ -1909,7 +1909,7 @@ jobs:
               [pscustomobject]@{path='src/clean_generation_recovery.hpp';bytes=8254L;sha='07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d'},
               [pscustomobject]@{path='src/framed_prefix_block_research.hpp';bytes=10403L;sha='e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382'}
           )
-          $script:lfAttrs=[pscustomobject]@{path='.gitattributes';bytes=15791L;sha='9364bb67fcd7811cf9ddaf87efba80730045a6e3e746ba149f6f75770dfa2043';crlfBytes=16081L;crlfSha='1d65d6718327281712dfd9f2520041ac7762488a0b4f0727c0d227ee3ae1560a'}
+          $script:lfAttrs=[pscustomobject]@{path='.gitattributes';bytes=15986L;sha='be68f7a84f92240fc09aa47907b4bc3457b5dcdcdae957c383dfa74113cd794d';crlfBytes=16280L;crlfSha='2fc0c8e27a0d0cafa3ca524705dc2fe2473212fc8b9e1bc42147e4511adda4ed'}
           $script:lfOwners=[Collections.Generic.List[object]]::new()
           $script:lfUnknown=$false
           $script:lfRetireAttempted=$false
@@ -2152,7 +2152,7 @@ jobs:
                   Need ($spec.bytes-gt0 -and $spec.bytes-le1048576L -and $spec.sha-cmatch'\A[0-9a-f]{64}\z') 'ROSTER'
                   $total+=$spec.bytes
               }
-              Need ($total-eq188770L -and $total+$script:lfAttrs.crlfBytes-eq204851L) 'ROSTER'
+              Need ($total-eq188770L -and $total+$script:lfAttrs.crlfBytes-eq205050L) 'ROSTER'
               $workspace=Path-Lf $env:GITHUB_WORKSPACE
               Open-LfOwner $workspace $script:lfAttrs 0 $true
               for($i=0;$i-lt11;$i++){Open-LfOwner $workspace $script:lfSpecs[$i] ($i+1) $false}
@@ -5076,3 +5076,256 @@ jobs:
               Write-Output ('FLITZ_P1_CFAPI_EMITTED_COMPILE_WRAPPER HOLD phase='+$reason+' execution=NO')
               exit 78
           }
+
+  cldapi-obj11-relation-source-contract:
+    name: "Parse exact original CldApi relation synthetic carrier without invocation"
+    if: >-
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.after == github.sha &&
+      github.event.before != github.event.after &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: "Parse pinned exact carrier and original wrapper only"
+        shell: pwsh
+        env:
+          FLITZ_RELATION_BEFORE: ${{ github.event.before }}
+          FLITZ_RELATION_AFTER: ${{ github.event.after }}
+          FLITZ_RELATION_VISIBILITY: ${{ github.event.repository.visibility }}
+          FLITZ_RELATION_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+          FLITZ_RELATION_CREATED: ${{ toJSON(github.event.created) }}
+          FLITZ_RELATION_DELETED: ${{ toJSON(github.event.deleted) }}
+          FLITZ_RELATION_FORCED: ${{ toJSON(github.event.forced) }}
+          FLITZ_RELATION_LIVE_SOURCE: &cldapi_obj11_relation_r0a_live |
+            $ErrorActionPreference='Stop'
+            function Assert-CldRelationCarrierEntry([bool]$live){
+             Set-StrictMode -Version Latest
+             function EntryEq([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+             if(-not((EntryEq $env:GITHUB_ACTIONS 'true') -and (EntryEq $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+              (EntryEq $env:RUNNER_OS 'Windows') -and (EntryEq $env:RUNNER_ARCH 'X64') -and
+              (EntryEq $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and (EntryEq $env:GITHUB_REPOSITORY_OWNER 'strmt7') -and
+              (EntryEq $env:GITHUB_EVENT_NAME 'push') -and (EntryEq $env:GITHUB_REF 'refs/heads/main') -and
+              (EntryEq $env:GITHUB_RUN_ATTEMPT '1') -and (EntryEq $env:GITHUB_ACTOR 'strmt7') -and
+              (EntryEq $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and (EntryEq $env:GITHUB_WORKFLOW_SHA $env:GITHUB_SHA) -and
+              (EntryEq $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') -and
+              (EntryEq $env:FLITZ_RELATION_VISIBILITY 'public') -and (EntryEq $env:FLITZ_RELATION_PRIVATE 'false') -and
+              (EntryEq $env:FLITZ_RELATION_CREATED 'false') -and (EntryEq $env:FLITZ_RELATION_DELETED 'false') -and
+              (EntryEq $env:FLITZ_RELATION_FORCED 'false') -and [string]::IsNullOrEmpty($env:GH_TOKEN) -and
+              [string]::IsNullOrEmpty($env:GITHUB_TOKEN))){throw 'ENTRY'}
+             if($env:GITHUB_SHA-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:GITHUB_SHA ('0'*40)) -or
+              $env:FLITZ_RELATION_BEFORE-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:FLITZ_RELATION_BEFORE ('0'*40)) -or
+              (EntryEq $env:FLITZ_RELATION_BEFORE $env:GITHUB_SHA) -or -not(EntryEq $env:FLITZ_RELATION_AFTER $env:GITHUB_SHA)){throw 'ENTRY'}
+             if($live){
+              if($env:FLITZ_RELATION_PARENT-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:FLITZ_RELATION_PARENT ('0'*40)) -or
+               -not(EntryEq $env:FLITZ_RELATION_PARENT $env:FLITZ_RELATION_BEFORE)){throw 'ENTRY_PARENT'}
+             }
+            }
+            try{Assert-CldRelationCarrierEntry $true}catch{
+             Write-Output 'FLITZ_FS_CFAPI_CLDAPI_OBJ11_RELATION_R0A_CARRIER HOLD reason=ENTRY pure=NO owner=NONE stock=NO compile=NO link=NO raw=NO'
+             exit 78
+            }
+            $ErrorActionPreference='Stop'
+            $entered=$false
+            $script:CldSourceOwner=$null
+            try{
+             $encoded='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'
+             [byte[]]$packed=[Convert]::FromBase64String($encoded)
+             if($packed.Length-ne10277 -or -not [string]::Equals([Convert]::ToBase64String($packed),$encoded,[StringComparison]::Ordinal) -or
+              -not [string]::Equals([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($packed)).ToLowerInvariant(),
+               '57a22b2d69de1e7d20ae541d19508ed998c737737e8df971834440df2e368c0d',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+             [byte[]]$raw=[byte[]]::new(26394)
+             $script:CldSourceOwner=[pscustomobject]@{phase='PARENT_RESERVED';parent=$null;child=$null;unknown=$false}
+             $o=$script:CldSourceOwner
+             $o.parent=[IO.MemoryStream]::new($packed,$false)
+             if($null-eq$o.parent -or $o.parent.GetType()-ne[IO.MemoryStream]){throw 'SOURCE_OWNER'}
+             $o.phase='PARENT_HELD'
+             $o.phase='CHILD_RESERVED'
+             $o.child=[IO.Compression.GZipStream]::new($o.parent,[IO.Compression.CompressionMode]::Decompress,$true)
+             if($null-eq$o.child -or $o.child.GetType()-ne[IO.Compression.GZipStream]){throw 'SOURCE_OWNER'}
+             $o.phase='BOTH_HELD'
+             $o.child.ReadExactly($raw,0,$raw.Length)
+             if($o.child.ReadByte()-ne-1){throw 'SOURCE_OWNER'}
+             $o.phase='READ_KNOWN'
+             $o.phase='CHILD_CLOSE_PENDING'
+             $o.child.Dispose()
+             $o.phase='PARENT_ONLY';$o.child=$null
+             $o.phase='PARENT_CLOSE_PENDING'
+             $o.parent.Dispose()
+             $o.phase='RETIRED';$o.parent=$null
+             if($o.unknown -or $null-ne$o.parent -or $null-ne$o.child -or
+              -not [string]::Equals($o.phase,'RETIRED',[StringComparison]::Ordinal)){throw 'SOURCE_OWNER'}
+             $sha=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($raw)).ToLowerInvariant()
+             if(-not [string]::Equals($sha,'ecbd56d25fcf7e90a66b4835bc4b08c9802fec72a0f3e8e53aaa9baba0f69e16',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+             $text=[Text.UTF8Encoding]::new($false,$true).GetString($raw)
+             if($text.Length-ne26394 -or $text-cmatch'[^\x09\x0a\x20-\x7e]'){throw 'SOURCE_PIN'}
+             $tokens=$null;$errors=$null
+             $ast=[Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors)
+             if($errors.Count-ne0){throw 'PARSE'}
+             $fn=@('Need-CldRelation','Cld-RelationEqual','Cld-RelationNumber','Cld-RelationU','Cld-RelationName','Cld-RelationLayout','Cld-RelationFirst','Cld-RelationSecond','Cld-RelationShort','Cld-RelationTargets','Cld-RelationCounts','Read-CldArchiveRelation','Assert-CldToyOwner','New-CldMemoryOwner','Cld-MemoryStep','Test-CldMemoryOwners','Cld-TestHash','Cld-TestFixtures','Cld-TestExactBody','Test-CldArchiveRelation')
+             $commands=@('Need-CldRelation','Cld-RelationEqual','Cld-RelationNumber','Cld-RelationU','Cld-RelationName','Cld-RelationLayout','Cld-RelationFirst','Cld-RelationSecond','Cld-RelationShort','Cld-RelationTargets','Cld-RelationCounts','Read-CldArchiveRelation','Assert-CldToyOwner','New-CldMemoryOwner','Cld-MemoryStep','Test-CldMemoryOwners','Cld-TestHash','Cld-TestFixtures','Cld-TestExactBody','Test-CldArchiveRelation','ConvertFrom-Json','Write-Output','Set-StrictMode')
+             $found=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+             $defs=$ast.FindAll({param($n)$n-is[Management.Automation.Language.FunctionDefinitionAst]},$true)
+             foreach($d in $defs){
+              $exact=$false
+              foreach($allowed in $fn){if([string]::Equals($d.Name,$allowed,[StringComparison]::Ordinal)){$exact=$true;break}}
+              if(-not $exact -or -not $found.Add($d.Name)){throw 'AST'}
+             }
+             if($found.Count-ne20){throw 'AST'}
+             $strict=0
+             $calls=$ast.FindAll({param($n)$n-is[Management.Automation.Language.CommandAst]},$true)
+             foreach($c in $calls){
+              $name=$c.GetCommandName()
+              if($null-eq$name -or -not ($commands -ccontains $name) -or $c.Redirections.Count-ne0){throw 'AST'}
+              # Independent exact ordinal name check; -ccontains is not the final authority.
+              $exact=$false
+              foreach($allowed in $commands){if([string]::Equals($name,$allowed,[StringComparison]::Ordinal)){$exact=$true;break}}
+              if(-not $exact){throw 'AST'}
+              if([string]::Equals($name,'Set-StrictMode',[StringComparison]::Ordinal)){
+               if($c.CommandElements.Count-ne3 -or -not [string]::Equals($c.Extent.Text,'Set-StrictMode -Version Latest',[StringComparison]::Ordinal)){throw 'AST'}
+               $strict++
+              }
+             }
+             if($strict-ne1 -or -not [string]::Equals([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($raw)).ToLowerInvariant(),$sha,[StringComparison]::Ordinal)){throw 'AST'}
+             $block=$ast.GetScriptBlock()
+             $entered=$true
+             & $block
+             exit 0
+            }catch{
+             $why='UNKNOWN';$owner='NONE_OR_RETIRED'
+             if($null-ne$script:CldSourceOwner -and ($script:CldSourceOwner.unknown -or $null-ne$script:CldSourceOwner.parent -or
+              $null-ne$script:CldSourceOwner.child -or -not [string]::Equals($script:CldSourceOwner.phase,'RETIRED',[StringComparison]::Ordinal))){
+              $script:CldSourceOwner.unknown=$true;$owner='UNKNOWN'
+             }
+             foreach($n in @('SOURCE_PIN','SOURCE_OWNER','PARSE','AST','FIXTURE_PIN','FIXTURE_OWNER','FIXTURE_RESULT')){
+              if([string]::Equals($n,$_.Exception.Message,[StringComparison]::Ordinal)){$why=$n;break}
+             }
+             if($entered){Write-Output ('FLITZ_FS_CFAPI_CLDAPI_OBJ11_RELATION_R0A_WRAPPER HOLD reason='+$why+' pure=ATTEMPTED_UNKNOWN owner=UNKNOWN stock=NO link=NO raw=NO');exit 79}
+             Write-Output ('FLITZ_FS_CFAPI_CLDAPI_OBJ11_RELATION_R0A_WRAPPER HOLD reason='+$why+' pure=NO owner='+$owner+' stock=NO link=NO raw=NO');exit 78
+            }
+        run: |
+          $ErrorActionPreference='Stop'
+          function Assert-CldRelationCarrierEntry([bool]$live){
+           Set-StrictMode -Version Latest
+           function EntryEq([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+           if(-not((EntryEq $env:GITHUB_ACTIONS 'true') -and (EntryEq $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+            (EntryEq $env:RUNNER_OS 'Windows') -and (EntryEq $env:RUNNER_ARCH 'X64') -and
+            (EntryEq $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and (EntryEq $env:GITHUB_REPOSITORY_OWNER 'strmt7') -and
+            (EntryEq $env:GITHUB_EVENT_NAME 'push') -and (EntryEq $env:GITHUB_REF 'refs/heads/main') -and
+            (EntryEq $env:GITHUB_RUN_ATTEMPT '1') -and (EntryEq $env:GITHUB_ACTOR 'strmt7') -and
+            (EntryEq $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and (EntryEq $env:GITHUB_WORKFLOW_SHA $env:GITHUB_SHA) -and
+            (EntryEq $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') -and
+            (EntryEq $env:FLITZ_RELATION_VISIBILITY 'public') -and (EntryEq $env:FLITZ_RELATION_PRIVATE 'false') -and
+            (EntryEq $env:FLITZ_RELATION_CREATED 'false') -and (EntryEq $env:FLITZ_RELATION_DELETED 'false') -and
+            (EntryEq $env:FLITZ_RELATION_FORCED 'false') -and [string]::IsNullOrEmpty($env:GH_TOKEN) -and
+            [string]::IsNullOrEmpty($env:GITHUB_TOKEN))){throw 'ENTRY'}
+           if($env:GITHUB_SHA-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:GITHUB_SHA ('0'*40)) -or
+            $env:FLITZ_RELATION_BEFORE-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:FLITZ_RELATION_BEFORE ('0'*40)) -or
+            (EntryEq $env:FLITZ_RELATION_BEFORE $env:GITHUB_SHA) -or -not(EntryEq $env:FLITZ_RELATION_AFTER $env:GITHUB_SHA)){throw 'ENTRY'}
+           if($live){
+            if($env:FLITZ_RELATION_PARENT-cnotmatch'\A[0-9a-f]{40}\z' -or (EntryEq $env:FLITZ_RELATION_PARENT ('0'*40)) -or
+             -not(EntryEq $env:FLITZ_RELATION_PARENT $env:FLITZ_RELATION_BEFORE)){throw 'ENTRY_PARENT'}
+           }
+          }
+          function ParseOnly([string]$source){
+           $tokens=$null;$errors=$null
+           $tree=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+           if($null-eq$tree -or $tree.GetType()-ne[Management.Automation.Language.ScriptBlockAst] -or
+            $null-eq$errors -or $errors.GetType()-ne[Management.Automation.Language.ParseError[]] -or $errors.Count-ne0 -or
+            $null-eq$tokens -or $tokens.GetType()-ne[Management.Automation.Language.Token[]] -or $tokens.Count-le0 -or
+            $tokens.Count-gt($source.Length+1)){throw 'PARSE'}
+           return $tokens.Count
+          }
+          function SourceSha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          try{
+           Assert-CldRelationCarrierEntry $false
+           $utf8=[Text.UTF8Encoding]::new($false,$true)
+           $source=$env:FLITZ_RELATION_LIVE_SOURCE
+           if($source-isnot[string]){throw 'SOURCE_PIN'}
+           $raw=$utf8.GetBytes($source);$seen=SourceSha $raw
+           if($raw.Length-ne21065 -or -not [string]::Equals($seen,'d91c878db37a82ee5366dcb2953473653bf88822ffd3d6da712a63c184d2729a',[StringComparison]::Ordinal)){
+            if($raw.Length-ne21170 -or -not [string]::Equals($seen,'ca84d9a67491a707e8da101733d96a10bee0b30aae9e4956c0e6dc3e6583853c',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+            $source=$source.Replace("`r`n","`n");$raw=$utf8.GetBytes($source)
+           }
+           if($raw.Length-ne21065 -or $source.Length-ne21065 -or
+            $source-cmatch'[^\x09\x0a\x20-\x7e]' -or
+            -not [string]::Equals((SourceSha $raw),'d91c878db37a82ee5366dcb2953473653bf88822ffd3d6da712a63c184d2729a',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+           $prefix=$source.Substring(0,2066);$wrapper=$source.Substring(2066)
+           if(-not [string]::Equals((SourceSha ($utf8.GetBytes($prefix))),'2f80ffce5995211e896daded1d18495514136000a8a519def510b66766102618',[StringComparison]::Ordinal) -or
+            $wrapper.Length-ne18999 -or -not [string]::Equals((SourceSha ($utf8.GetBytes($wrapper))),'75b5360f339f0c856695c5003737ae21776f873b5b23d92bb57e9fa34a923a89',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+           $liveTokens=ParseOnly $source;$wrapperTokens=ParseOnly $wrapper
+           if(-not [string]::Equals((SourceSha $raw),'d91c878db37a82ee5366dcb2953473653bf88822ffd3d6da712a63c184d2729a',[StringComparison]::Ordinal)){throw 'SOURCE_PIN'}
+           Write-Output ('FLITZ_FS_CFAPI_CLDAPI_OBJ11_RELATION_R0A_SOURCE_CONTRACT PASS sourceBytes=21065 wrapperBytes=18999 liveTokens='+$liveTokens+' wrapperTokens='+$wrapperTokens+' parseErrors=0 execute=NO pure=NO stock=NO compile=NO link=NO raw=NO')
+           exit 0
+          }catch{
+           Write-Output 'FLITZ_FS_CFAPI_CLDAPI_OBJ11_RELATION_R0A_SOURCE_CONTRACT HOLD source=UNQUALIFIED execute=NO pure=NO stock=NO compile=NO link=NO raw=NO'
+           exit 78
+          }
+
+  cldapi-obj11-relation-pure:
+    name: "Original CldApi archive relation R0a invented bytes only"
+    needs: [cldapi-obj11-relation-source-contract]
+    if: >-
+      false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.after == github.sha &&
+      github.event.before != github.event.after &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: "Exact reserved original pure archive and memory-owner controls"
+        if: >-
+          false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.after == github.sha &&
+          github.event.before != github.event.after &&
+          github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+          github.actor == 'strmt7' &&
+          github.triggering_actor == 'strmt7' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' &&
+          github.event.deleted == false &&
+          github.event.forced == false &&
+          github.event.created == false
+        shell: pwsh
+        env:
+          FLITZ_RELATION_BEFORE: ${{ github.event.before }}
+          FLITZ_RELATION_AFTER: ${{ github.event.after }}
+          FLITZ_RELATION_VISIBILITY: ${{ github.event.repository.visibility }}
+          FLITZ_RELATION_PRIVATE: ${{ toJSON(github.event.repository.private) }}
+          FLITZ_RELATION_CREATED: ${{ toJSON(github.event.created) }}
+          FLITZ_RELATION_DELETED: ${{ toJSON(github.event.deleted) }}
+          FLITZ_RELATION_FORCED: ${{ toJSON(github.event.forced) }}
+          FLITZ_RELATION_PARENT: "0000000000000000000000000000000000000000"
+        run: *cldapi_obj11_relation_r0a_live
