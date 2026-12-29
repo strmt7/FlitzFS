@@ -22,7 +22,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '443cdb1422a2916922c1affe4c1328e41360e8f8' &&
+      github.event.before == '0224741c7e1d29df05aacd8945bb94ecebd29c25' &&
       github.event.after == github.sha &&
       github.event.before != github.event.after &&
       github.workflow_sha == github.sha &&
@@ -40,7 +40,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "443cdb1422a2916922c1affe4c1328e41360e8f8"
+      FLITZ_P1_PARENT: "0224741c7e1d29df05aacd8945bb94ecebd29c25"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -312,6 +312,110 @@ jobs:
             $script:utf8=[Text.UTF8Encoding]::new($false,$true)
             function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
             function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+            # Original pure first-error projection. No file, process, stock, or path authority.
+            # The caller separately owns the exact compiler stdout/stderr and the fixed role map.
+            # Each stream is ordered alone; there is no cross-stream chronology claim.
+            function New-P1CfapiFirstErrorReceipt([string]$state,[string]$code='NONE',
+                [string]$role='NONE',[int]$line=0,[int]$column=0,[string]$symbol='NONE'){
+                [pscustomobject]@{state=$state;code=$code;role=$role;line=$line;column=$column;symbol=$symbol}
+            }
+            function Get-P1CfapiFirstErrorProjection([object]$body,[object]$roleMap,[int]$cap){
+                $ordinal=[StringComparison]::Ordinal
+                $roles=@('CFAPI_HEADER','NTSTATUS_HEADER','WINDOWS_HEADER','ACLAPI_HEADER','FILEAPI_HEADER',
+                    'SDKDDKVER_HEADER','PROJECT_TU','PROJECT_CALLBACK','PROJECT_OWNERS','PROJECT_FIXTURE',
+                    'PROJECT_EMIT_BRIDGE','PROJECT_EMIT','PROJECT_RANGE','PROJECT_LEDGER','PROJECT_GENERATION',
+                    'PROJECT_RECOVERY','PROJECT_PREFIX')
+                if($body -isnot [string] -or $cap -notin @(1048576,65536) -or $body.Length -gt $cap -or
+                   $body.IndexOf([char]0) -ge 0){
+                    return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')
+                }
+                if($roleMap -isnot [array] -or $roleMap.Count -ne $roles.Count){
+                    return (New-P1CfapiFirstErrorReceipt 'ROLE_MAP_HOLD')
+                }
+                $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                $paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                foreach($row in $roleMap){
+                    if($null -eq $row -or $row -isnot [pscustomobject] -or
+                       @($row.PSObject.Properties).Count -ne 2 -or
+                       $row.PSObject.Properties['role'] -isnot [Management.Automation.PSNoteProperty] -or
+                       $row.PSObject.Properties['path'] -isnot [Management.Automation.PSNoteProperty] -or
+                       -not [string]::Equals($row.PSObject.Properties['role'].Name,'role',$ordinal) -or
+                       -not [string]::Equals($row.PSObject.Properties['path'].Name,'path',$ordinal) -or
+                       $row.role -isnot [string] -or $row.path -isnot [string]){
+                        return (New-P1CfapiFirstErrorReceipt 'ROLE_MAP_HOLD')
+                    }
+                    $known=$false
+                    foreach($role in $roles){if([string]::Equals($role,$row.role,$ordinal)){$known=$true;break}}
+                    if(-not $known -or -not $names.Add($row.role) -or
+                       $row.path.Length -lt 4 -or $row.path.Length -gt 240 -or
+                       $row.path -cnotmatch '\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]+\z' -or
+                       -not $paths.Add($row.path)){
+                        return (New-P1CfapiFirstErrorReceipt 'ROLE_MAP_HOLD')
+                    }
+                }
+                $timeout=[TimeSpan]::FromMilliseconds(100)
+                $recognize=[regex]::new('\b(?:fatal error|error)\s+([CD][0-9]{4})(?::|\s)',
+                    ([Text.RegularExpressions.RegexOptions]::CultureInvariant -bor
+                     [Text.RegularExpressions.RegexOptions]::IgnoreCase),$timeout)
+                $suffix=[regex]::new('\A\((?<line>[1-9][0-9]{0,5})(?:,(?<column>[1-9][0-9]{0,5}))?\): (?:fatal error|error) (?<code>[CD][0-9]{4}):(?: (?<detail>[^\r\n]*))?\z',
+                    [Text.RegularExpressions.RegexOptions]::CultureInvariant,$timeout)
+                $start=0;$lines=0
+                try{
+                    while($start -lt $body.Length){
+                        if($lines -ge 8192){return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')}
+                        $end=$body.IndexOf([char]10,$start)
+                        if($end -lt 0){$end=$body.Length}
+                        $size=$end-$start
+                        if($size -gt 4097){return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')}
+                        if($size -gt 0 -and $end -lt $body.Length -and $body[$end-1] -eq [char]13){$size--}
+                        if($size -gt 4096){return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')}
+                        $text=$body.Substring($start,$size)
+                        if($text.IndexOf([char]13) -ge 0){return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')}
+                        $lines++;$start=$end+1
+                        $match=$recognize.Match($text)
+                        if(-not $match.Success){continue}
+                        # Never skip the first recognized error to find a later favorable one.
+                        $observed=$match.Groups[1].Value
+                        $code='OTHER'
+                        foreach($known in @('C3646','C4430','C2039','C2065','C1083')){
+                            if([string]::Equals($observed,$known,$ordinal)){$code=$known;break}
+                        }
+                        foreach($row in $roleMap){
+                            $prefix=$row.path+'('
+                            if(-not $text.StartsWith($prefix,$ordinal)){continue}
+                            $parsed=$suffix.Match($text.Substring($row.path.Length))
+                            if(-not $parsed.Success -or -not [string]::Equals($parsed.Groups['code'].Value,$observed,$ordinal)){
+                                return (New-P1CfapiFirstErrorReceipt 'UNLOCATED' $code)
+                            }
+                            $line=[int]$parsed.Groups['line'].Value
+                            $column=0
+                            if($parsed.Groups['column'].Success){$column=[int]$parsed.Groups['column'].Value}
+                            $detail=$parsed.Groups['detail'].Value
+                            $symbol='OTHER'
+                            if($code -ceq 'C3646'){
+                                if([string]::Equals($detail,"'CompletionStatus': unknown override specifier",$ordinal)){
+                                    $symbol='COMPLETION_STATUS'
+                                }elseif([string]::Equals($detail,"'NTSTATUS': unknown override specifier",$ordinal)){
+                                    $symbol='NTSTATUS'
+                                }
+                            }elseif($code -ceq 'C4430' -and [string]::Equals($detail,
+                                'missing type specifier - int assumed. Note: C++ does not support default-int',$ordinal)){
+                                $symbol='MISSING_TYPE'
+                            }elseif($code -ceq 'C2039' -and $detail.StartsWith("'CompletionStatus': is not a member of ",$ordinal)){
+                                $symbol='COMPLETION_STATUS'
+                            }elseif($code -ceq 'C2065' -and [string]::Equals($detail,"'NTSTATUS': undeclared identifier",$ordinal)){
+                                $symbol='NTSTATUS'
+                            }
+                            return (New-P1CfapiFirstErrorReceipt 'LOCATED' $code $row.role $line $column $symbol)
+                        }
+                        return (New-P1CfapiFirstErrorReceipt 'UNLOCATED' $code)
+                    }
+                }catch{
+                    # Closed output only; no exception text, compiler message, raw path or body.
+                    return (New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD')
+                }
+                return (New-P1CfapiFirstErrorReceipt 'NONE')
+            }
             function Path-MarkRaw([string]$path,[bool]$directory){
                 $f=Get-Item -LiteralPath $path -ErrorAction Stop
                 Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
@@ -1460,6 +1564,42 @@ jobs:
                         $diag=[regex]::Matches(($result.stdout+"`n"+$result.stderr),'(?im)\b(?:fatal error|error|warning)\s+([CD][0-9]{4})(?::|\s)')
                         $typed=@($diag | Select-Object -First 8 | ForEach-Object {$_.Groups[1].Value})
                         Write-Output ('FLITZ_P1_COMPILE_DIAGNOSTIC ordinal='+$i+' matches='+$diag.Count+' codes='+($typed -join ','))
+                        # The direct child already returned known natural/dual-EOF/reader/process closure.
+                        # Only fixed first-error enum/role/line/column are observed; no raw messages or path.
+                        if($result.knownClose -and $result.naturalKnown -and $result.dualEof -and
+                           $result.stdoutReaderClosed -and $result.stderrReaderClosed -and $result.processClosed){
+                            try{
+                                $firstErrorRoles=@(
+                                    [pscustomobject]@{role='CFAPI_HEADER';path=$cfapi.path}
+                                    [pscustomobject]@{role='NTSTATUS_HEADER';path=$ntstatus.path}
+                                    [pscustomobject]@{role='WINDOWS_HEADER';path=$stocks.WINDOWS.path}
+                                    [pscustomobject]@{role='ACLAPI_HEADER';path=$stocks.ACLAPI.path}
+                                    [pscustomobject]@{role='FILEAPI_HEADER';path=$fileapi.path}
+                                    [pscustomobject]@{role='SDKDDKVER_HEADER';path=$ddkver.path}
+                                    [pscustomobject]@{role='PROJECT_TU';path=$sources['clean_product\p1_cfapi_local_projection_r0_compile_only.cpp'].path}
+                                    [pscustomobject]@{role='PROJECT_CALLBACK';path=$sources['clean_product\p1_cfapi_local_projection_r0_callback.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_OWNERS';path=$sources['clean_product\p1_cfapi_local_projection_r0_owners.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_FIXTURE';path=$sources['clean_product\p1_cfapi_local_projection_r0_fixture.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_EMIT_BRIDGE';path=$sources['src\clean_cfapi_emit_claim_bridge.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_EMIT';path=$sources['src\clean_cfapi_emit.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_RANGE';path=$sources['src\clean_cfapi_range_plan.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_LEDGER';path=$sources['src\clean_cfapi_request_ledger.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_GENERATION';path=$sources['src\clean_generation.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_RECOVERY';path=$sources['src\clean_generation_recovery.hpp'].path}
+                                    [pscustomobject]@{role='PROJECT_PREFIX';path=$sources['src\framed_prefix_block_research.hpp'].path}
+                                )
+                                try{$firstErrorStdout=Get-P1CfapiFirstErrorProjection $result.stdout $firstErrorRoles 1048576}
+                                catch{$firstErrorStdout=New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD'}
+                                try{$firstErrorStderr=Get-P1CfapiFirstErrorProjection $result.stderr $firstErrorRoles 65536}
+                                catch{$firstErrorStderr=New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD'}
+                            }catch{
+                                # Diagnostic uncertainty never changes the existing compile failure gate.
+                                $firstErrorStdout=New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD'
+                                $firstErrorStderr=New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD'
+                            }
+                            Write-Output ('FLITZ_P1_CFAPI_FIRST_ERROR stream=stdout '+($firstErrorStdout|ConvertTo-Json -Compress -Depth 2))
+                            Write-Output ('FLITZ_P1_CFAPI_FIRST_ERROR stream=stderr '+($firstErrorStderr|ConvertTo-Json -Compress -Depth 2))
+                        }
                     }
                     Require ($result.code-eq0 -and $result.knownClose -and $result.errBytes-eq0) 'COMPILE_RESULT'
                     Require ([string]::Equals($result.stdout.Trim(),[IO.Path]::GetFileName($tu[$i]),[StringComparison]::Ordinal)) 'COMPILE_DIAGNOSTIC'
@@ -1528,14 +1668,14 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_P1_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 17489 '0446efcbe76a890fcabd9645cbe1801a8fc56e0b1a9cee23b608f6dd3233a311' 17772 'aef0e17ee975e4203805b826f794894e9784a6c88ed94fe05003ea9854100376'
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23802 'e7a0fd3c53b0094040a26e7f643b255e750d1d02f6c6f1dcda05739b2b12f178' 24189 '11368b15d024a43094cdbd6d6d2771e8a390f78d603c9e7aa7065ee5cc26ab13'
               $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17644 'a9d51743817d1ad92d0194b562ca6ca729399e5cde5034e7227c1f02b8eb2950' 17872 'f5719ad9681746bbb8536bb7550718c2a5b295297d46e6a274bee1876a01b1a5'
               $piece2=Read-ExactPiece $env:FLITZ_P1_ACTOR_2 17530 '18806b99664ac28bbac7a60973fd7347a0f29689fb53c7d3d31ea537c4ad5d62' 17805 '9c7ad8801f09a4fff38e6635e989405a16df61cb0a3a6747b28ce0f24951f19d'
               $piece3=Read-ExactPiece $env:FLITZ_P1_ACTOR_3 17482 '82c0c392e2173c56b4ca1b3196933638abc137ec477b3ca32e4ac49a1308e560' 17709 '866880aef5d50006aeaa7498e78b9e291033b393c67c490e9c263efa32663328'
-              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 17693 'a64fe89af21c47b484711e8735aa75edd3e6bd1a773541621f1768831858fb9e' 17873 'eb92b58b8ff01e2e7c0fb5e60025e076d6c452cebce7dd3236a2e2950f646719'
+              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21077 'c858b9d24546f0dcca136b42f174e378511ffac310eab541b788dae880cbd3d6' 21293 '1ad1a899423df4c3c5d68831f5249ffcc1fc5066aa0f7be29929867c26ddbcbb'
               $source=$piece0+$piece1+$piece2+$piece3+$piece4
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq87838 -and (Sha $raw)-ceq'aceaab2bd04399240e59a19060fbb94187e2ef7050e5b3da7db91dcc659f08e4') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq97535 -and (Sha $raw)-ceq'a488bfccc03dcba319c41018496b0ed5d66543047943cc2c3cd7ce6db869a0b8') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
@@ -1606,14 +1746,14 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40)) 'ENTRY_HEAD'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 17489 '0446efcbe76a890fcabd9645cbe1801a8fc56e0b1a9cee23b608f6dd3233a311' 17772 'aef0e17ee975e4203805b826f794894e9784a6c88ed94fe05003ea9854100376'
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23802 'e7a0fd3c53b0094040a26e7f643b255e750d1d02f6c6f1dcda05739b2b12f178' 24189 '11368b15d024a43094cdbd6d6d2771e8a390f78d603c9e7aa7065ee5cc26ab13'
               $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17644 'a9d51743817d1ad92d0194b562ca6ca729399e5cde5034e7227c1f02b8eb2950' 17872 'f5719ad9681746bbb8536bb7550718c2a5b295297d46e6a274bee1876a01b1a5'
               $piece2=Read-ExactPiece $env:FLITZ_P1_ACTOR_2 17530 '18806b99664ac28bbac7a60973fd7347a0f29689fb53c7d3d31ea537c4ad5d62' 17805 '9c7ad8801f09a4fff38e6635e989405a16df61cb0a3a6747b28ce0f24951f19d'
               $piece3=Read-ExactPiece $env:FLITZ_P1_ACTOR_3 17482 '82c0c392e2173c56b4ca1b3196933638abc137ec477b3ca32e4ac49a1308e560' 17709 '866880aef5d50006aeaa7498e78b9e291033b393c67c490e9c263efa32663328'
-              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 17693 'a64fe89af21c47b484711e8735aa75edd3e6bd1a773541621f1768831858fb9e' 17873 'eb92b58b8ff01e2e7c0fb5e60025e076d6c452cebce7dd3236a2e2950f646719'
+              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21077 'c858b9d24546f0dcca136b42f174e378511ffac310eab541b788dae880cbd3d6' 21293 '1ad1a899423df4c3c5d68831f5249ffcc1fc5066aa0f7be29929867c26ddbcbb'
               $source=$piece0+$piece1+$piece2+$piece3+$piece4
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq87838 -and (Sha $raw)-ceq'aceaab2bd04399240e59a19060fbb94187e2ef7050e5b3da7db91dcc659f08e4') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq97535 -and (Sha $raw)-ceq'a488bfccc03dcba319c41018496b0ed5d66543047943cc2c3cd7ce6db869a0b8') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               Need ($null-ne$errors -and $errors.GetType()-eq[System.Management.Automation.Language.ParseError[]]) 'ACTOR_PARSE_SHAPE'
@@ -1623,7 +1763,7 @@ jobs:
               }
               Need ($null-ne$ast -and $ast.GetType()-eq[System.Management.Automation.Language.ScriptBlockAst] -and
                     $null-ne$tokens -and $tokens.GetType()-eq[System.Management.Automation.Language.Token[]] -and $tokens.Count-gt0) 'ACTOR_AST'
-              Write-Output ('FLITZ_P1_CFAPI_R0_SOURCE_CONTRACT PASS pieces=5 source_bytes=87838 parse_errors=0 token_count='+$tokens.Count+' checkout=NO stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
+              Write-Output ('FLITZ_P1_CFAPI_R0_SOURCE_CONTRACT PASS pieces=5 source_bytes=97535 parse_errors=0 token_count='+$tokens.Count+' checkout=NO stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
               exit 0
           }catch{
               $reason=$_.Exception.Message
