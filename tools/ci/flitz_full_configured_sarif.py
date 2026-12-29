@@ -53,7 +53,7 @@ V29_SCOPE = Scope(
 )
 FULL8_ROSTER = (166, 158, 164, 323)
 FULL8_SCHEMA = "flitz-fs-configured-clang-shard/5"
-FULL8_ROUTE_SHAPE = "ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8"
+FULL8_ROUTE_SHAPE = "8a6c27bbcb34273673b021af09bce193796e2a663f15969ec27720209b99bbc5"
 FULL8_CATEGORY = "flitz-clang-fs-linux-cpu-full8-current-scoped-location-v1"
 FULL8_SCOPE = Scope(
     FULL8_ROSTER, 8, 107, 645, 680, 322, MAX_RESULTS, FULL8_SCHEMA,

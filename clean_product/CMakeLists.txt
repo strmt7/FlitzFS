@@ -253,7 +253,9 @@ if(FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION)
               -Wshadow
     )
   else()
-    message(FATAL_ERROR "Independent file-confirmation fixture compiler not admitted")
+    message(FATAL_ERROR
+      "Independent file-confirmation fixture compiler not admitted"
+    )
   endif()
   add_test(
     NAME clean_p1_file_confirmation

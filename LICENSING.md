@@ -1615,3 +1615,26 @@ and data confirmation using an existing clean-file core. It neither claims
 native file publication or durability, nor authorizes process launch, cleanup,
 retry, overwriting existing files, mounted volumes, kernel drivers, a Store
 package, payment, or Store certification.
+
+### Original shared Python Ruff route and synthetic controls
+
+Only the newly authored copyrightable original expression owned by Efstratios Mitridis in the exact
+`tools/ci/flitz_ruff_route.py`, `tools/ci/test_flitz_ruff_route.py` and
+`.github/workflows/flitz-ruff.yml` paths is designated under the existing
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent he holds the applicable rights.
+The identical existing `.ruff.toml` policy retains its prior attribution, grants and
+applicable terms when used by the shared route. The hash-only
+`.github/requirements/requirements-ruff-linux.txt` records separately licensed Ruff 0.17.8
+publisher artifact metadata, not a relicensing, incorporation or redistribution of Ruff.
+Ruff's upstream MIT license and retained contributor and other applicable notices remain independent:
+<https://github.com/astral-sh/ruff/tree/9c57bfb5156c57d704518ceee4fbbc39545a5ace> and
+<https://pypi.org/project/ruff/0.17.8/>. All earlier source attribution, independent grants,
+third-party rights, tool and service terms remain unaffected.
+
+The source route uses an exact tracked Python roster, a verified push ancestor or conservative full
+scope, a fixed baseline for synthetic qualification, and the same explicit policy on all three suites.
+No existing development tool is removed and no new finding suppression is authorized. Dormant source
+enrollment does not establish supplier acquisition, installation, binary or dependency rights, actual
+Ruff execution, source style or whole-repository security qualification, native build or product
+qualification, Store, commercial distribution, signing, submission, release or paid service authority.
+A later exact public hosted supplier and runtime qualification must be authorized separately.

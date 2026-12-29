@@ -1,0 +1,268 @@
+name: Flitz tracked Python quality
+
+"on":
+  push:
+    branches: [main]
+  schedule:
+    - cron: "43 4 * * 3"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Exact fixed baseline or all tracked first-party Python
+        type: choice
+        required: true
+        default: baseline
+        options: [baseline, all]
+
+permissions: {}
+
+concurrency:
+  group: flitz-ruff-source-plan-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  ruff-source-plan:
+    name: Ruff 0.17.8 exact tracked source plan
+    # Dormant until the source plan and stock transport are qualified.
+    # No Ruff acquisition, installation, or execution exists in this carrier.
+    if: >-
+      (github.repository == 'strmt7/FlitzZip' ||
+       github.repository == 'strmt7/FlitzFS' ||
+       github.repository == 'strmt7/FlitzRAM') &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_sha == github.sha &&
+      github.event.repository.private == false &&
+      false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      FLITZ_BEFORE: ${{ github.event.before }}
+      FLITZ_FORCED: ${{ toJSON(github.event.forced) }}
+      FLITZ_MANUAL: ${{ inputs.scope }}
+    steps:
+      - name: Checkout the exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+          lfs: false
+          submodules: false
+      - name: Verify the exact source and bounded plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C
+          export GIT_NO_REPLACE_OBJECTS=1
+          export GIT_NO_LAZY_FETCH=1
+          export GIT_OPTIONAL_LOCKS=0
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_GLOBAL=/dev/null
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$GITHUB_WORKFLOW_SHA"
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/flitz-ruff.yml@refs/heads/main"
+          case "$GITHUB_REPOSITORY" in
+            strmt7/FlitzZip|strmt7/FlitzFS) width=40; object=sha1 ;;
+            strmt7/FlitzRAM) width=64; object=sha256 ;;
+            *) exit 78 ;;
+          esac
+          test -x /usr/bin/git
+          test -x /usr/bin/python3.12
+          test "$(pwd -P)" = "$GITHUB_WORKSPACE"
+          oid_re="^[0-9a-f]{$width}$"
+          [[ "$GITHUB_SHA" =~ $oid_re ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]{0,31}$ ]]
+          [[ "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]{0,3}$ ]]
+          test "$(/usr/bin/git rev-parse --show-object-format)" = "$object"
+          test "$(/usr/bin/git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          tree=$(/usr/bin/git rev-parse --verify "$GITHUB_SHA^{tree}")
+          [[ "$tree" =~ $oid_re ]]
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          test "$(realpath -e -- "$RUNNER_TEMP")" = "$RUNNER_TEMP"
+          scratch="$RUNNER_TEMP/flitz-ruff-plan.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 -- "$scratch"
+          # No cleanup or successor on an abnormal source-plan path.
+          # The exact private pair is retired only after the terminal success.
+          (
+            ulimit -f 4096
+            /usr/bin/git ls-tree -r -l -z --full-tree "$GITHUB_SHA" > "$scratch/current.tree"
+          )
+          ancestry=UNAVAILABLE
+          prior_tree=""
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              test -z "$FLITZ_MANUAL"
+              case "$FLITZ_FORCED" in true|false) ;; *) exit 78 ;; esac
+              if test -n "$FLITZ_BEFORE"; then
+                [[ "$FLITZ_BEFORE" =~ $oid_re ]]
+              fi
+              if [[ "$FLITZ_FORCED" == false && -n "$FLITZ_BEFORE" && ! "$FLITZ_BEFORE" =~ ^0+$ ]]; then
+                if /usr/bin/git cat-file -e "$FLITZ_BEFORE^{commit}" 2>/dev/null; then
+                  if /usr/bin/git merge-base --is-ancestor "$FLITZ_BEFORE" "$GITHUB_SHA"; then
+                    ancestry=YES
+                    prior_tree=$(/usr/bin/git rev-parse --verify "$FLITZ_BEFORE^{tree}")
+                    [[ "$prior_tree" =~ $oid_re ]]
+                    (
+                      ulimit -f 4096
+                      /usr/bin/git ls-tree -r -l -z --full-tree "$FLITZ_BEFORE" > "$scratch/prior.tree"
+                    )
+                  else
+                    ancestry=NO
+                  fi
+                fi
+              fi
+              ;;
+            workflow_dispatch)
+              test -z "$FLITZ_BEFORE"
+              test "$FLITZ_FORCED" = null
+              case "$FLITZ_MANUAL" in baseline|all) ;; *) exit 78 ;; esac
+              ;;
+            schedule)
+              test -z "$FLITZ_MANUAL"
+              test -z "$FLITZ_BEFORE"
+              test "$FLITZ_FORCED" = null
+              ;;
+            *) exit 78 ;;
+          esac
+          /usr/bin/python3.12 -I -S -B - "$scratch" "$GITHUB_SHA" "$tree" "$ancestry" "$prior_tree" <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import types
+          import unittest
+
+          def need(ok):
+              if not ok:
+                  raise SystemExit(78)
+
+          need(sys.version_info[:2] == (3, 12) and sys.flags.isolated
+               and sys.flags.no_site and sys.flags.dont_write_bytecode
+               and os.geteuid() != 0 and sys.platform == "linux")
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          scratch = Path(sys.argv[1])
+          need(workspace.is_absolute() and workspace.resolve(strict=True) == workspace)
+          need(scratch.is_absolute() and scratch.resolve(strict=True) == scratch
+               and not scratch.is_relative_to(workspace) and not workspace.is_relative_to(scratch))
+          need(not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(os.environ))
+
+          def stamp(info):
+              return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+                      info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+          def held(path, maximum, expected_size=None, expected_hash=None):
+              need(path.is_absolute() and path.resolve(strict=True) == path)
+              before = path.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                   and before.st_uid == os.geteuid() and not before.st_mode & 0o022
+                   and 0 <= before.st_size <= maximum
+                   and (expected_size is None or before.st_size == expected_size))
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+              try:
+                  def exact():
+                      result = bytearray()
+                      while len(result) < before.st_size:
+                          block = os.read(fd, min(before.st_size - len(result), 65536))
+                          need(bool(block))
+                          result.extend(block)
+                      need(os.read(fd, 1) == b"")
+                      return bytes(result)
+                  need(stamp(os.fstat(fd)) == stamp(before))
+                  raw = exact()
+                  need(os.lseek(fd, 0, os.SEEK_SET) == 0 and raw == exact())
+                  need(stamp(os.fstat(fd)) == stamp(path.lstat()) == stamp(before))
+              finally:
+                  os.close(fd)
+              need(stamp(path.lstat()) == stamp(before))
+              need(expected_hash is None or hashlib.sha256(raw).hexdigest() == expected_hash)
+              return raw, stamp(before)
+
+          pins = {
+              "tools/ci/flitz_ruff_route.py": (17484, "4e0ef8bcd6ca516d4f575f657884c0396e22a85d5735b2509eb3fe19c6424057"),
+              "tools/ci/test_flitz_ruff_route.py": (15118, "0ab326ab88f7d56c727650a61e7def412fc79880aa75ed6f27c1242fef4b2491"),
+          }
+          admitted = {name: held(workspace / name, 1048576, *pin) for name, pin in pins.items()}
+          need(len({mark[:2] for _, mark in admitted.values()}) == 2)
+          audit_denied = 0
+
+          def audit(event, _args):
+              global audit_denied
+              if event.startswith("socket.") or event in {
+                  "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn",
+                  "os.spawn", "os.fork", "os.forkpty", "ctypes.dlopen", "ctypes.dlsym",
+              }:
+                  audit_denied += 1
+                  raise RuntimeError("execution outside fixed source-only plan")
+
+          sys.addaudithook(audit)
+          actor_name, fixture_name = tuple(pins)
+          actor = types.ModuleType("flitz_ruff_route")
+          actor.__file__ = actor_name
+          need(actor.__name__ not in sys.modules)
+          sys.modules[actor.__name__] = actor
+          exec(compile(admitted[actor_name][0], actor_name, "exec", dont_inherit=True, optimize=0), actor.__dict__)
+          fixture = types.ModuleType("test_flitz_ruff_route")
+          fixture.__file__ = fixture_name
+          fixture.M = actor
+          need(fixture.__name__ not in sys.modules)
+          sys.modules[fixture.__name__] = fixture
+          exec(compile(admitted[fixture_name][0], fixture_name, "exec", dont_inherit=True, optimize=0), fixture.__dict__)
+          suite = unittest.defaultTestLoader.loadTestsFromTestCase(fixture.RuffRouteTests)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          need(result.testsRun == 14 and result.wasSuccessful() and not result.skipped
+               and not result.expectedFailures and not result.unexpectedSuccesses)
+
+          head, tree, ancestry, prior_tree = sys.argv[2:]
+          current_raw, current_mark = held(scratch / "current.tree", actor.MAX_TREE_BYTES)
+          prior_raw = None
+          prior_mark = None
+          if ancestry == "YES":
+              prior_raw, prior_mark = held(scratch / "prior.tree", actor.MAX_TREE_BYTES)
+          event = os.environ["GITHUB_EVENT_NAME"]
+          forced_text = os.environ["FLITZ_FORCED"]
+          need(forced_text in ("true", "false") if event == "push" else forced_text == "null")
+          args = {
+              "manual": os.environ["FLITZ_MANUAL"],
+              "before": os.environ["FLITZ_BEFORE"],
+              "forced": forced_text == "true",
+              "ancestry": ancestry,
+              "prior_tree": prior_tree,
+              "prior_raw": prior_raw,
+          }
+          plan = actor.route(os.environ["GITHUB_REPOSITORY"], event, os.environ["GITHUB_REF"], head, tree, current_raw, **args)
+          need(plan == actor.route(os.environ["GITHUB_REPOSITORY"], event, os.environ["GITHUB_REF"],
+                                   head, tree, current_raw, **args))
+          roles = {row.path: row for row in plan.controls + plan.roles}
+          bodies = {name: held(workspace / name, actor.MAX_SOURCE_BYTES, row.size) for name, row in roles.items()}
+          need(len({mark[:2] for _, mark in bodies.values()}) == len(bodies))
+          need(all(bodies[name] == value for name, value in admitted.items()))
+          receipt = actor.prepare(plan, {name: value[0] for name, value in bodies.items()})
+          need(receipt["execution"] == "NOT_RUN" and receipt["supplier"] == "UNASSESSED")
+          need(all(held(workspace / name, actor.MAX_SOURCE_BYTES, roles[name].size) == value
+                   for name, value in bodies.items()))
+          need(held(scratch / "current.tree", actor.MAX_TREE_BYTES) == (current_raw, current_mark))
+          if prior_raw is not None:
+              need(held(scratch / "prior.tree", actor.MAX_TREE_BYTES) == (prior_raw, prior_mark))
+          need(audit_denied == 0)
+          counts = tuple(receipt["directives"].values())
+          print("FLITZ_RUFF_SOURCE_PLAN state=PASS selection=" + receipt["selection"]
+                + " reason=" + receipt["reason"] + " selected=" + str(len(plan.roles))
+                + " current_python=" + str(plan.current_python_roles)
+                + " selected_bytes=" + str(plan.selected_bytes)
+                + " source_sha256=" + receipt["source_sha256"]
+                + " directive_comments=" + str(sum(count for _, count in counts))
+                + " directive_tokenization_unassessed=" + str(sum(kind == "TOKENIZATION_UNASSESSED" for kind, _ in counts))
+                + " fixture_tests=14 source_repeat=YES supplier=UNASSESSED actual_ruff=NO"
+                + " repository_coverage=UNASSESSED auditDenied=0")
+          PY
+          rm -- "$scratch/current.tree"
+          if test "$ancestry" = YES; then rm -- "$scratch/prior.tree"; fi
+          rmdir -- "$scratch"

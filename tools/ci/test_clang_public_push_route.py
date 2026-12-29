@@ -219,9 +219,24 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_borrow_no_child(self):
+    def historical_file_confirmation_v50_before_ruff(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        paths = {
+            '.github/requirements/requirements-ruff-linux.txt',
+            '.github/workflows/flitz-ruff.yml',
+            '.ruff.toml',
+            'tools/ci/flitz_ruff_route.py',
+            'tools/ci/test_flitz_ruff_route.py',
+        }
+        for path in paths:
+            self.assertIn([path,"100644","OTHER_SELECTED"],doc["rows"])
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {'before_shape_sha256': '3fb7d5b1027821c9d25b2123475d42764d26e93bdfdb4629686964e71a2ac424', 'current_shape_sha256': 'ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8', 'added': ['clean_product/p1_clean_file_ui_independent_confirmation.hpp', 'clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp'], 'removed': [], 'mode_changes': []}
+        return doc, static
+
+    def historical_borrow_no_child(self):
+        doc, static = self.historical_file_confirmation_v50_before_ruff()
         material = {path for path, _ in M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS}
         self.assertEqual(material, {
             "clean_product/p1_clean_file_ui_independent_confirmation.hpp",
@@ -1940,12 +1955,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2297)
+        self.assertEqual(len(rows), 2302)
         self.assertEqual(len(static["material"]), 680)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1382)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1387)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -5286,7 +5301,7 @@ class RouteTests(unittest.TestCase):
 
 
     def test_exact_clean_product_p1_file_confirmation_enrollment_transition(self):
-        doc, static = self.doc, self.static
+        doc, static = self.historical_file_confirmation_v50_before_ruff()
         base = leaves_for(doc, static)
         def content_change(*paths):
             current = dict(base)
@@ -5339,6 +5354,70 @@ class RouteTests(unittest.TestCase):
         self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
         self.assertIn(["clean_product/p1_clean_file_ui_cli_receipt.hpp","100644","MATERIAL"],doc["rows"])
         self.assertEqual(self.classify(content_change("clean_product/p1_clean_file_ui_cli_receipt.hpp"),base,doc,static_raw=encode(static))["roster"],[["clean_product/p1_clean_file_ui_cli_receipt.hpp","MATERIAL"]])
+        for prior_path in prior_doc["transition"]["added"]:
+            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
+
+
+    def test_exact_common_ruff_dormant_source_enrollment_transition(self):
+        doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
+        prior_doc, prior_static = self.historical_file_confirmation_v50_before_ruff()
+        before = leaves_for(prior_doc, prior_static)
+        paths = [
+            '.github/requirements/requirements-ruff-linux.txt',
+            '.github/workflows/flitz-ruff.yml',
+            '.ruff.toml',
+            'tools/ci/flitz_ruff_route.py',
+            'tools/ci/test_flitz_ruff_route.py',
+        ]
+        self.assertEqual(doc["transition"]["added"],paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],"ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],"8a6c27bbcb34273673b021af09bce193796e2a663f15969ec27720209b99bbc5")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))),doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))),doc["transition"]["current_shape_sha256"])
+        changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
+                         ".github/workflows/clang-fs-l0-configuration.yml",
+                         "tools/ci/test_clang_public_push_route.py",
+                         "tools/ci/test_clang_public_push_gate.py",
+                         "clean_product/CMakeLists.txt",
+                         ".github/workflows/flitz-security-coverage-receipt.yml",
+                         "tools/ci/test_clang_fs_l0_profile.py")
+        current = content_change(*changed_paths)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
+        self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
+                         ("PILOT",14,0,14,True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
+        for role, expected in (
+                ("clean_product/CMakeLists.txt", "MATERIAL"),
+                (".github/workflows/flitz-security-coverage-receipt.yml", "OTHER_SELECTED"),
+                ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT")):
+            self.assertIn([role,"100644",expected],doc["rows"])
+            self.assertIn([role,expected],result["roster"])
+        for path in paths:
+            self.assertIn([path,"100644","OTHER_SELECTED"],doc["rows"])
+            result = self.classify(content_change(path),base,doc,static_raw=encode(static))
+            self.assertEqual(result["roster"],[[path,"OTHER_SELECTED"]])
+            self.assertEqual(result["decision"],"PILOT")
+            for bad_role in ("DOC_ONLY","MATERIAL","GATE_INPUT"):
+                wrong_role=copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
+            missing=dict(current);del missing[path]
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
+            wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
+        extra=dict(current);extra["tools/ci/flitz_ruff_unreviewed.py"]=("100644","blob",M.native("blob",b"unapproved"))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
+        missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
         for prior_path in prior_doc["transition"]["added"]:
             role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
             self.assertIn([prior_path,"100644",role],doc["rows"])

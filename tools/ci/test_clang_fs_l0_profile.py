@@ -15,8 +15,8 @@ GATE_SHA = "a8f553aaa3fe4b771330502640cf8beaabec2e29010070905f4fb2a6a3ba17b9"
 MATERIAL_PIN = (105673, "35703a0c936fd7663d3dffa8a5c4fbe99dc0beef7e0b1c4cf72614fc654b035b")
 OBSERVER_PIN = (27654, "e1880900fd2b52623a278e62f439c7b5736a69605b4cd37c3be12fcdeb67dc47")
 ENROLLMENT_PIN = (116129, "8d410fb52893f303c1f651aa0b111ded22f1fcaf53f65e1bdd481a5b0b0c319d")
-CALIBRATION_PIN = (42450, "b3c7598c2674b0fc00b79c40f56eeae230900833be0fd82eb9536f3465f814af")
-CONFIGURE_PIN = (37371, "f5c1d065784c2a8ec7684178aae4d09c23d0bb22af77dfcf82918fa5f3dd15be")
+CALIBRATION_PIN = (42450, "f3a5326720a151e9e9e2c61af31e4aceb0f05f11e74cc94ac93bd44bd4671441")
+CONFIGURE_PIN = (37371, "35db061c5f826a11c466d8c77560ba7a223794eafb3a3e770d469d1b08e0559e")
 
 
 def need(ok):
@@ -2753,9 +2753,9 @@ def project_file_confirmation_v49(gate, raw, static_raw, obs, material_gate):
         header = b"blob " + str(len(body)).encode("ascii") + b"\0"
         return (len(body), hashlib.sha256(body).hexdigest(),
                 material_gate.native("blob", body), hashlib.sha256(header + body).hexdigest())
-    need(product_pin(cmake) == (10899, 'f1374561fd6d9545e906e0b97b450a48e4c2421710533e0c3087d37615cd3fca', 'b69bb26e9b29256a38679e780a6345a1ea762d49', '96282e0d6ab0ae88b4843d349ad9e66463b20c4efcc088d7a9b87f5ed486d7c4'))
+    need(product_pin(cmake) == (10910, '5eab6cfcd7d94ff994e3ab28ba358675ec9e505a091aef7b06cddbd86e1b3e57', '41bb4bcb89151ce2d3d36a4c8c284794707eb4fc', '492ca6a178b2a2a5e0b1a8ae2c0fdcd5eceeed618936e1adea9947deb9be91d0'))
     suffix = cmake[9574:]
-    need(product_pin(suffix) == (1325, 'fdbef92ed198b61868cbb28da864023c49653212511ca07e2c9ead27d7e28a41', 'fb1e6e8a80ec03f2741933e3c932a3051b996cac', '97a938991f3f29dbca0c56a19bf3f84d1b074ce4d24460669a8391deabfcc318') and cmake.count(suffix) == 1)
+    need(product_pin(suffix) == (1336, '645e40004f59cc2560b588a54d38b1e92d3e7a7f5b8e3aa2477e952fc5a43ba0', 'ca6bb7d90c729752c4d7f9517b255c2eedad1df2', 'e697d1d502a76f0265fcf252956e487ba7f655bc4dfd252f64860ffdd903a5d3') and cmake.count(suffix) == 1)
     prior_cmake = cmake[:9574]
     need(product_pin(prior_cmake) == (9574, 'bbe687e6d26d383c3dd1f89ed42c2c2e5da61497f0a2dd0e1618811f8ac9dbd2', 'f0f8937e387add148836a2b7341635f45f0588d4', 'ec5d4bf463f7410a71a0dc057d98790cdf9022e6d5cda982cc989fa93fee9503'))
     need(rows[cmake_path] == ("100644", "blob", material_gate.native("blob", cmake)))

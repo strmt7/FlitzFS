@@ -248,3 +248,10 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 # Original direct UI independent file-confirmation portable roles.
 /clean_product/p1_clean_file_ui_independent_confirmation.hpp text eol=lf
 /clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp text eol=lf
+
+# Original shared Python Ruff source route and hash-only tool metadata (LF).
+/.ruff.toml text eol=lf
+/.github/requirements/requirements-ruff-linux.txt text eol=lf
+/.github/workflows/flitz-ruff.yml text eol=lf
+/tools/ci/flitz_ruff_route.py text eol=lf
+/tools/ci/test_flitz_ruff_route.py text eol=lf

@@ -27,6 +27,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/requirements/requirements-ruff-linux.txt",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/requirements/requirements-zizmor-linux.txt",
       "100644",
       "OTHER_SELECTED"
@@ -153,6 +158,11 @@
     ],
     [
       ".github/workflows/flitz-private-history-identity-proof.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".github/workflows/flitz-ruff.yml",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -398,6 +408,11 @@
     ],
     [
       ".gitignore",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".ruff.toml",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10147,6 +10162,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_ruff_route.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_security_coverage.py",
       "100644",
       "OTHER_SELECTED"
@@ -10658,6 +10678,11 @@
     ],
     [
       "tools/ci/test_flitz_retail_source_map.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_ruff_route.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11488,11 +11513,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "3fb7d5b1027821c9d25b2123475d42764d26e93bdfdb4629686964e71a2ac424",
-    "current_shape_sha256": "ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8",
+    "before_shape_sha256": "ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8",
+    "current_shape_sha256": "8a6c27bbcb34273673b021af09bce193796e2a663f15969ec27720209b99bbc5",
     "added": [
-      "clean_product/p1_clean_file_ui_independent_confirmation.hpp",
-      "clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp"
+      ".github/requirements/requirements-ruff-linux.txt",
+      ".github/workflows/flitz-ruff.yml",
+      ".ruff.toml",
+      "tools/ci/flitz_ruff_route.py",
+      "tools/ci/test_flitz_ruff_route.py"
     ],
     "removed": [],
     "mode_changes": []
