@@ -115,7 +115,7 @@ AUTO_V29_DASHBOARD_ROSTER=AUTO_DASHBOARD_ROSTER
 # A separate dormant, private-only current full8 route. The source enrollment
 # itself is not a pulse; only an independently admitted future exact four-path
 # normal owner commit may rebind the zero parent.
-AUTO_FULL8_BEFORE="0000000000000000000000000000000000000000"
+AUTO_FULL8_BEFORE="70f134741fb135081d0903b74afa00a08ef1a82a"
 AUTO_FULL8_SHAPE="3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115"
 AUTO_FULL8_JOBS=tuple("automatic-current-full8-"+str(i) for i in range(8))
 AUTO_FULL8_MERGE_JOB="automatic-current-full8-merge"

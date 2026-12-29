@@ -285,7 +285,7 @@ jobs:
 
           paths = {
               "tools/ci/clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0", "e9db2bfce3e1dd66810ece7a92d372a31899e912"),
-              "tools/ci/test_clang_public_push_gate.py": (124943, "e24973acdbfba26bf92d4cd809121995c92cd93ff053554b4eb870a1eb185ae1", "1aa79d75442fbc84eac02ae2e9759fbe558c2822"),
+              "tools/ci/test_clang_public_push_gate.py": (125333, "5d524ac53ceec94545a15f9d35edb0813e2760fb8c6d8acc77c918caeaac950d", "874347c5b3443a1fa26980d970b7545762e4529a"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
               "tools/ci/test_clang_public_push_route.py": (389039, "acd1aaec8ae7a0fb8275bc3f1b806c9a7b258ff10184dd46f13b630ba143fba3", "59bb8a0fedb90faf2a170ee1c7ae8efb7e4c221a"),
               "tools/ci/clang_public_push_route_policy.json": (241809, "f4af47ac55b0b2a513687025cd809a2e5a1503952472b412572e36254ca261e6", "4da340c952cbf1dc39ac352f4b607262b2563dbc"),
@@ -523,7 +523,7 @@ jobs:
                   assert (job=="automatic-current-full8-merge" and shard=="") or (job in full8_jobs and shard==str(full8_jobs.index(job)))
                   full8_row = result["result"]
                   assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
-                  assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
+                  assert full8_row["before"] == "70f134741fb135081d0903b74afa00a08ef1a82a" and full8_row["shape_changed"] is False
                   assert full8_row["before_shape_sha256"] == "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115"
                   assert full8_row["current_shape_sha256"] == "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115"
                   assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
@@ -830,8 +830,8 @@ jobs:
           import unittest
 
           files = {
-              "tools/ci/clang_fs_l0_analyzer.py": (74926, "01c91b5985e215bc42466cfd5438c6a939803c2454de8e09b1bd318d8d58acec"),
-              "tools/ci/test_clang_fs_l0_analyzer.py": (42147, "68644a202ef154db28d40000a0256aceb09b46519da539b9eedebff68d0c0d03"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74926, "d9c4e4f9a3be225abce38bee7d643623270df7f8821a788c2eeb7b4e80fc2ec4"),
+              "tools/ci/test_clang_fs_l0_analyzer.py": (42300, "39b74fb4514433a662c90dcb5f8a2b96aa7340fff09187c53268f912e69f6b94"),
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
               "tools/ci/test_clang_l0_dependency_report.py": (12643, "4ff13d41bcbba9a64ac74b0d168b5ec7f2c7a2634f6d4e2749e676ef5ab0d975"),
               "tools/ci/flitz_full_configured_sarif.py": (35302, "0f4cd3e35af350963ca57c1e8c0e5c02fc2082d2d374db41541801712a8bf690"),
@@ -931,7 +931,7 @@ jobs:
           p = Path("tools/ci/clang_fs_l0_analyzer.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 74926 and hashlib.sha256(raw).hexdigest() == "01c91b5985e215bc42466cfd5438c6a939803c2454de8e09b1bd318d8d58acec"
+          assert len(raw) == 74926 and hashlib.sha256(raw).hexdigest() == "d9c4e4f9a3be225abce38bee7d643623270df7f8821a788c2eeb7b4e80fc2ec4"
           exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
                {"__name__": "__main__", "__file__": str(p)})
           PY
@@ -1116,7 +1116,7 @@ jobs:
               raise SystemExit(78) from None
           roles = {
               "tools/ci/clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb", "10e082bd755db89074fbd677b1b3474d1a236fe7"),
-              "tools/ci/clang_fs_l0_analyzer.py": (74926, "01c91b5985e215bc42466cfd5438c6a939803c2454de8e09b1bd318d8d58acec", "e4692a1eac75012426084cdf5615624c2adb96e2"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74926, "d9c4e4f9a3be225abce38bee7d643623270df7f8821a788c2eeb7b4e80fc2ec4", "59c6411b3dd7444c4f6d06a986ff1de681e89f00"),
               "tools/ci/clang_fs_l0_configure.py": (37371, "338d992af4326e36cef43708a6ab50a902b31f4cf676dccb1e22c97501510cdf", "a8acf9a95c9bc4fa76b5f25b6e9d436166e99bab"),
               "tools/ci/clang_fs_l0_material.py": (107727, "64fc93d7a242ffbc5b7e404a0668ccf4b5f7b802d0225574eb873e7c719eac6b", "d69b82cf6068fdf2be6b3321522415cd4dde0b58"),
               "tools/ci/clang_fs_l0_material_current.py": (28067, "b95a8b5234a197da39d225f8dd785008e792e0e7fa7bd657cf49aab949949e05", "1e44f046c3196370112f72e4619b8c840a900dbc"),
@@ -1378,7 +1378,7 @@ jobs:
               "tools/ci/flitz_selected_sarif.py": (39939, "d7da120e5fe66239a03b71c9cf575bd99c6ced7954bc4da31c8a064f9e9142a7", "acba7e1b1be4706757b103aec63162640565c0a5"),
               "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
               "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (74926, "01c91b5985e215bc42466cfd5438c6a939803c2454de8e09b1bd318d8d58acec", "e4692a1eac75012426084cdf5615624c2adb96e2"),
+              "tools/ci/clang_fs_l0_analyzer.py": (74926, "d9c4e4f9a3be225abce38bee7d643623270df7f8821a788c2eeb7b4e80fc2ec4", "59c6411b3dd7444c4f6d06a986ff1de681e89f00"),
               "tools/ci/clang_fs_l0_profile.py": (143577, "163293e1531fe38d16316a447fe44325643b7324bbe891d2de441efcbe20866e", "7be0bedfaced891efe168170223403c1d77cfaa3"),
               "tools/ci/clang_fs_l0_material.py": (107727, "64fc93d7a242ffbc5b7e404a0668ccf4b5f7b802d0225574eb873e7c719eac6b", "d69b82cf6068fdf2be6b3321522415cd4dde0b58"),
               "tools/ci/clang_fs_l0_material_current.py": (28067, "b95a8b5234a197da39d225f8dd785008e792e0e7fa7bd657cf49aab949949e05", "1e44f046c3196370112f72e4619b8c840a900dbc"),
@@ -2416,9 +2416,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 0 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2441,9 +2444,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 1 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2466,9 +2472,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 2 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2492,9 +2501,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 3 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2518,9 +2530,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 4 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2544,9 +2559,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 5 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2570,9 +2588,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 6 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2596,9 +2617,12 @@ jobs:
     name: Clang current full8 configured private dry-run shard 7 (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
@@ -2622,9 +2646,12 @@ jobs:
     name: Clang current full8 configured private location merge (Linux x64; no upload)
     if: >-
       ${{ github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a' &&
           github.event.after == github.sha &&
+          github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main' &&
+          github.event.created == false && github.event.deleted == false && github.event.forced == false &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&

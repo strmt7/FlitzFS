@@ -145,7 +145,7 @@ def inline_join(raw):
         assert (job=="automatic-current-full8-merge" and shard=="") or (job in full8_jobs and shard==str(full8_jobs.index(job)))
         full8_row = result["result"]
         assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
-        assert full8_row["before"] == "0000000000000000000000000000000000000000" and full8_row["shape_changed"] is False
+        assert full8_row["before"] == "70f134741fb135081d0903b74afa00a08ef1a82a" and full8_row["shape_changed"] is False
         assert full8_row["before_shape_sha256"] == "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115"
         assert full8_row["current_shape_sha256"] == "3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115"
         assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
@@ -1291,7 +1291,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="c6685df4c2f02a0680128cbe4cfb798cf26af7badd90570a63180a92570b7d44")
+    need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="0cff8162f8c52b9db80c2dfb2bc35f02ba2d3b2903720848cef1aa952839e3bf")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
@@ -1352,10 +1352,13 @@ def current_full8_dashboard_join(raw):
     old="  automatic-v29-dashboard-0:\n"
     need(text.count(first)==text.count(old)==1)
     jobs=text[text.index(first):text.index(old)].encode("utf-8")
-    need(len(jobs)==10131 and hashlib.sha256(jobs).hexdigest()=="fe034ed1df3d741abafe5a1f6648c5f0180cb88d978dd633a99b35bbf5bb4543")
+    need(len(jobs)==12651 and hashlib.sha256(jobs).hexdigest()=="e31a2f988bcfb1d0c6af56dcce101a6f7acfb22fb408e957b9d96f280c9f2fc1")
     need(jobs.count(b"    steps: *calibration_steps\n")==9
          and jobs.count(b"      FLITZ_FULL8_SCOPE: 'current-full8-v1'\n")==9
-         and jobs.count(b"github.event.before == '"+b"0"*40+b"'")==9
+         and jobs.count(b"github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a'")==9
+         and jobs.count(b"github.event.before != github.event.after")==9
+         and jobs.count(b"github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main'")==9
+         and jobs.count(b"github.event.created == false && github.event.deleted == false && github.event.forced == false")==9
          and jobs.count(b"      security-events: write")==0
          and b"uses:" not in jobs)
     need(text.count("      security-events: write")==3
@@ -2191,7 +2194,7 @@ def main():
          b"      FLITZ_DASHBOARD_PAYLOAD_7: ${{ needs.automatic-current-full8-6.outputs.shard_payload }}"),
         (b"automatic-current-full8-6, automatic-current-full8-7]",b"automatic-current-full8-6]"),
         (b"      attestations: read\n",b"      attestations: read\n      security-events: write\n"),
-        (b"github.event.before == '"+b"0"*40+b"'",b"github.event.before == '"+b"1"*40+b"'"),
+        (b"github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a'",b"github.event.before == '"+b"0"*40+b"'"),
     ):
         need(block.count(old)>=1)
         try:

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(74926,"01c91b5985e215bc42466cfd5438c6a939803c2454de8e09b1bd318d8d58acec")
+ACTOR_PIN=(74926,"d9c4e4f9a3be225abce38bee7d643623270df7f8821a788c2eeb7b4e80fc2ec4")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -574,7 +574,8 @@ def main():
     need(empty["scope_exclusions"]==dict.fromkeys(("vendor_or_external","other_project","compiler_or_system"),0))
     need(refuse(lambda:m.public_finding_routes([],dep,source,pins,census,0,current_v29=1))==1)
     print("CLANG_FS_V29_COMPLETE_SELECTION_SYNTHETIC positive=9 refused=26 exclusion_positive=2 refused_scope=1 raw=NO compiler=NO analysis=NO upload=NO")
-    # Separate dormant current full8 route; exact future activation cohort only.
+    # Separate current full8 one-event route; exact reviewed parent.
+    need(m.AUTO_FULL8_BEFORE=="70f134741fb135081d0903b74afa00a08ef1a82a" and m.AUTO_FULL8_SHAPE=="3b4d7fd4af31abad96f547c796f84f7309cc442ed10c9e0903e507e55cdc4115")
     full8=copy.deepcopy(v29)
     full8["result"].update(before=m.AUTO_FULL8_BEFORE,
         before_shape_sha256=m.AUTO_FULL8_SHAPE,current_shape_sha256=m.AUTO_FULL8_SHAPE,
