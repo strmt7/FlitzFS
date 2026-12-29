@@ -30,6 +30,8 @@ jobs:
           check-latest: true
       - name: Verify owned-fixture tool provisioning guards
         run: python tools/ci/test_hosted_tools.py
+      - name: Verify fixed release transport without HTTP or an alert token
+        run: python tools/ci/dependency_audit.py --transport-self-test
       - name: Stage official checksum-pinned CMake
         run: python tools/ci/prepare_hosted_tools.py cmake
       - name: Stage current official LLVM CPU tools on Linux
@@ -44,6 +46,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
       - name: Capture exact release identities and installed tools
+        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/ci/dependency_audit.py --output "${RUNNER_TEMP}/flitzfs-dependency-audit"

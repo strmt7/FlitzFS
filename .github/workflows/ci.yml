@@ -2,6 +2,9 @@ name: Safe CPU and native callback checks
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/STORE_WACK_READINESS.md'
+      - 'docs/STORE_ZERO_FEE_DRIVER_EVIDENCE.md'
   workflow_dispatch:
     inputs:
       historical_winfsp_mounted_fixtures:
