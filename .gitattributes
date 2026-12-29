@@ -207,3 +207,16 @@ research/fs_page_grouping/fixed16_grouping_r0_tests.cpp text eol=lf
 .github/requirements/requirements-cmake-lint-linux.txt text eol=lf
 tools/ci/flitz_cmake_lint_route.py text eol=lf
 tools/ci/test_flitz_cmake_lint_route.py text eol=lf
+
+# Original private parent/capture compile-only and portable test sources; exact LF.
+/clean_product/p1_ready_go_capture_lifecycle.hpp text eol=lf
+/clean_product/p1_ready_go_capture_lifecycle_tests.cpp text eol=lf
+/clean_product/p1_ready_go_capture_pipe_shape.hpp text eol=lf
+/clean_product/p1_ready_go_capture_pipe_shape_tests.cpp text eol=lf
+/clean_product/p1_ready_go_parent_contract.hpp text eol=lf
+/clean_product/p1_ready_go_parent_contract_tests.cpp text eol=lf
+/clean_product/p1_ready_go_parent_native_capture.hpp text eol=lf
+/clean_product/p1_ready_go_parent_native_capture_compile_only.cpp text eol=lf
+/clean_product/p1_ready_go_parent_native_launch.hpp text eol=lf
+/clean_product/p1_ready_go_parent_native_launch_compile_only.cpp text eol=lf
+/.github/workflows/flitz-clean-win32-parent-capture-compile-only.yml text eol=lf

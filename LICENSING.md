@@ -1485,3 +1485,30 @@ separate. Existing third-party grants remain intact.
 ### Original common CMake lint developer verification route
 
 Only the newly authored copyrightable original expression owned by Efstratios Mitridis in the exact source `tools/ci/flitz_cmake_lint_route.py`, `tools/ci/test_flitz_cmake_lint_route.py`, and `.github/workflows/flitz-cmake-lint.yml` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent he holds the applicable rights. The hash-only `.github/requirements/requirements-cmake-lint-linux.txt` records the separately licensed cmakelang 0.6.13 GPLv3 development tool and six 1.17.0 MIT dependency, not a relicensing, incorporation, supplier redistribution or commercial product grant. Their original notices, all earlier source attribution, independent grants, tool and service terms, and third-party rights remain unchanged. The source route uses explicit default lint configuration and an immutable tracked source roster, with conservative full scope when a push base cannot be proved; no new finding suppression or removal of existing developer tooling is authorized. Dormant source enrollment is not actual linter installation or execution, source style qualification, whole-repository security or native build coverage, product or Store qualification, signing, release, commercial distribution, or paid service authority. A later exact standard public hosted qualification must be authorized separately.
+
+### Original private P1 parent/capture compile-only qualification
+
+The original test-only sources
+
+- `clean_product/p1_ready_go_capture_lifecycle.hpp`;
+- `clean_product/p1_ready_go_capture_lifecycle_tests.cpp`;
+- `clean_product/p1_ready_go_capture_pipe_shape.hpp`;
+- `clean_product/p1_ready_go_capture_pipe_shape_tests.cpp`;
+- `clean_product/p1_ready_go_parent_contract.hpp`;
+- `clean_product/p1_ready_go_parent_contract_tests.cpp`;
+- `clean_product/p1_ready_go_parent_native_capture.hpp`;
+- `clean_product/p1_ready_go_parent_native_capture_compile_only.cpp`;
+- `clean_product/p1_ready_go_parent_native_launch.hpp`;
+- `clean_product/p1_ready_go_parent_native_launch_compile_only.cpp`;
+
+and distinct dormant workflow
+`.github/workflows/flitz-clean-win32-parent-capture-compile-only.yml`
+are separately scoped first-party qualification material under the existing
+Flitz owner-authorization terms. Their exact potential-TU/header enrollment does
+not include any default product, root CMake graph, runtime launch or READY/GO
+approval. The hosted compile-only carrier can qualify only its exact first-party
+objects under the separately evidenced tool/source/custody gates. The three
+portable fixtures do not prove any Windows token, native pipe, process creation,
+link, mount, driver, product execution, package, Store or zero-fee route.
+No vendor SDK/tool/runtime bytes, third-party work or redistribution/signing
+rights are conveyed or relicensed; all existing third-party terms remain.

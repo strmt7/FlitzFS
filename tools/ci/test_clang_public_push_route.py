@@ -219,9 +219,46 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_ready_go(self):
+    def historical_common_cmake(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS}
+        self.assertEqual(material, {
+            "clean_product/p1_ready_go_capture_lifecycle.hpp",
+            "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
+            "clean_product/p1_ready_go_capture_pipe_shape.hpp",
+            "clean_product/p1_ready_go_capture_pipe_shape_tests.cpp",
+            "clean_product/p1_ready_go_parent_contract.hpp",
+            "clean_product/p1_ready_go_parent_contract_tests.cpp",
+            "clean_product/p1_ready_go_parent_native_capture.hpp",
+            "clean_product/p1_ready_go_parent_native_capture_compile_only.cpp",
+            "clean_product/p1_ready_go_parent_native_launch.hpp",
+            "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp",
+        })
+        workflow = ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml"
+        for path in material:
+            self.assertIn([path,"100644","MATERIAL"],doc["rows"])
+        self.assertIn([workflow,"100644","OTHER_SELECTED"],doc["rows"])
+        for key in ("material", "conventional"):
+            static[key] = [row for row in static[key] if row[0] not in material]
+        del static["configuration"]["clean_product_p1_parent_capture_compile_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v44"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in material | {workflow}]
+        doc["transition"] = {
+            "before_shape_sha256": "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd",
+            "current_shape_sha256": "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396",
+            "added": [
+                ".github/requirements/requirements-cmake-lint-linux.txt",
+                ".github/workflows/flitz-cmake-lint.yml",
+                "tools/ci/flitz_cmake_lint_route.py",
+                "tools/ci/test_flitz_cmake_lint_route.py",
+            ],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_ready_go(self):
+        doc, static = self.historical_common_cmake()
         paths = {
             ".github/requirements/requirements-cmake-lint-linux.txt",
             ".github/workflows/flitz-cmake-lint.yml",
@@ -1809,12 +1846,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2268)
-        self.assertEqual(len(static["material"]), 653)
+        self.assertEqual(len(rows), 2279)
+        self.assertEqual(len(static["material"]), 663)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1380)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1381)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -4793,7 +4830,7 @@ class RouteTests(unittest.TestCase):
 
 
     def test_exact_common_cmake_lint_source_enrollment_transition(self):
-        doc, static = self.doc, self.static
+        doc, static = self.historical_common_cmake()
         base = leaves_for(doc, static)
         def content_change(*paths):
             current = dict(base)
@@ -4836,6 +4873,72 @@ class RouteTests(unittest.TestCase):
             wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
             self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
         extra=dict(current);extra["tools/ci/flitz_cmake_lint_unreviewed.py"]=("100644","blob",M.native("blob",b"unapproved"))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
+        missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
+
+
+    def test_exact_clean_product_p1_parent_capture_compile_enrollment_transition(self):
+        doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
+        prior_doc, prior_static = self.historical_common_cmake()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS}
+        workflow = ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml"
+        paths = sorted(material | {workflow})
+        self.assertEqual(paths, [
+            ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml",
+            "clean_product/p1_ready_go_capture_lifecycle.hpp",
+            "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
+            "clean_product/p1_ready_go_capture_pipe_shape.hpp",
+            "clean_product/p1_ready_go_capture_pipe_shape_tests.cpp",
+            "clean_product/p1_ready_go_parent_contract.hpp",
+            "clean_product/p1_ready_go_parent_contract_tests.cpp",
+            "clean_product/p1_ready_go_parent_native_capture.hpp",
+            "clean_product/p1_ready_go_parent_native_capture_compile_only.cpp",
+            "clean_product/p1_ready_go_parent_native_launch.hpp",
+            "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp",
+        ])
+        self.assertEqual(doc["transition"]["added"],paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],"e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],"7905cba508497663192ce8fa3e466da8d2ae99134da41590b33d8b780cc95b7e")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))),doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))),doc["transition"]["current_shape_sha256"])
+        changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
+                         "tools/ci/clang_fs_l0_material_enrollment.json",
+                         ".github/workflows/clang-fs-l0-configuration.yml",
+                         "tools/ci/clang_fs_l0_material.py",
+                         "tools/ci/clang_fs_l0_material_current.py",
+                         "tools/ci/test_clang_fs_l0_material.py",
+                         "tools/ci/test_clang_public_push_route.py")
+        current = content_change(*changed_paths)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
+        self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
+                         ("PILOT",20,0,20,True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
+        for path in paths:
+            role = "OTHER_SELECTED" if path == workflow else "MATERIAL"
+            self.assertIn([path,"100644",role],doc["rows"])
+            self.assertEqual(self.classify(content_change(path),base,doc,static_raw=encode(static))["roster"],[[path,role]])
+            for bad_role in ("DOC_ONLY","MATERIAL" if path == workflow else "OTHER_SELECTED","GATE_INPUT"):
+                wrong_role=copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
+            missing=dict(current);del missing[path]
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
+            wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
+        extra=dict(current);extra["clean_product/unapproved_parent_capture.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
         self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
         missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
         self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))

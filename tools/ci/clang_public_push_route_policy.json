@@ -112,6 +112,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
       "100644",
       "OTHER_SELECTED"
@@ -462,6 +467,26 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_ready_go_capture_lifecycle.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_capture_pipe_shape.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_capture_pipe_shape_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_ready_go_fixture_paths.hpp",
       "100644",
       "MATERIAL"
@@ -473,6 +498,36 @@
     ],
     [
       "clean_product/p1_ready_go_native_token.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_contract.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_contract_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_native_capture.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_native_capture_compile_only.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_native_launch.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11343,13 +11398,20 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd",
-    "current_shape_sha256": "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396",
+    "before_shape_sha256": "e57b59542514ced5c10bfe97dd1269e0d891cecc20ffac31c0e18737d8125396",
+    "current_shape_sha256": "7905cba508497663192ce8fa3e466da8d2ae99134da41590b33d8b780cc95b7e",
     "added": [
-      ".github/requirements/requirements-cmake-lint-linux.txt",
-      ".github/workflows/flitz-cmake-lint.yml",
-      "tools/ci/flitz_cmake_lint_route.py",
-      "tools/ci/test_flitz_cmake_lint_route.py"
+      ".github/workflows/flitz-clean-win32-parent-capture-compile-only.yml",
+      "clean_product/p1_ready_go_capture_lifecycle.hpp",
+      "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
+      "clean_product/p1_ready_go_capture_pipe_shape.hpp",
+      "clean_product/p1_ready_go_capture_pipe_shape_tests.cpp",
+      "clean_product/p1_ready_go_parent_contract.hpp",
+      "clean_product/p1_ready_go_parent_contract_tests.cpp",
+      "clean_product/p1_ready_go_parent_native_capture.hpp",
+      "clean_product/p1_ready_go_parent_native_capture_compile_only.cpp",
+      "clean_product/p1_ready_go_parent_native_launch.hpp",
+      "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp"
     ],
     "removed": [],
     "mode_changes": []
