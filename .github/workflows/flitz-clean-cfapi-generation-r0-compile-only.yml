@@ -4643,8 +4643,7 @@ jobs:
     name: "Original private CFAPI emitted object relocation relation only"
     needs: [emitted-source-contract, checkout-lf-contract]
     if: >-
-      false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'a8b9f8b7173b02e0f2a7c407642c39c12177b65e' &&
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -4665,12 +4664,11 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_EMITTED_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_EMITTED_PARENT: "a8b9f8b7173b02e0f2a7c407642c39c12177b65e"
     steps:
       - name: Admit exact owner singleton public push for emitted compile-only
         if: >-
-          false &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == 'a8b9f8b7173b02e0f2a7c407642c39c12177b65e' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
@@ -4921,8 +4919,7 @@ jobs:
           }
       - name: Checkout exact event source
         if: >-
-          false &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == 'a8b9f8b7173b02e0f2a7c407642c39c12177b65e' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
@@ -4964,8 +4961,7 @@ jobs:
             /src/framed_prefix_block_research.hpp
       - name: Fixed original two-compile private emitted-object source owner
         if: >-
-          false &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == 'a8b9f8b7173b02e0f2a7c407642c39c12177b65e' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
