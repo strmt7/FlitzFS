@@ -254,6 +254,47 @@ class RouteTests(unittest.TestCase):
             str(m.closed_indent_shape([], 0, 2, 4, sources[1], "Bad indentation:", 0, 0)),
         )
 
+    def test_exact_late_closer_source_binding_conserves_diagnostic(self):
+        path = "CMakeLists.txt"
+        paths = (path,)
+        source = (b"function(f)\n  set_target_properties(x PROPERTIES RUNTIME_OUTPUT_DIRECTORY\n"
+                  b'    "${binary_dir}")\nendfunction()\n')
+        rows = (
+            (path, path + ":03,19: [C0307] Bad indentation:"),
+            (path, "    )"),
+            (path, "  ^----BodyNode: 1:0->StatementNode: 2:2->TreeNode: 3:19"),
+            (path, ""),
+            (path, path + ":04,00: [C0301] ordinary"),
+        )
+        raw = report(paths, rows, (("Convention", 2),))
+        got = m.parse_report(raw, b"", 1, paths, (source,))
+        self.assertEqual(tuple((r.path, r.line, r.column, r.code, r.late_closer) for r in got),
+                         ((path, 3, 19, "C0307", True), (path, 4, 0, "C0301", False)))
+        wrong = raw.replace(b"    )\n", b"    x\n", 1)
+        with self.assertRaises(m.Hold) as held:
+            m.parse_report(wrong, b"", 1, paths, (source,))
+        text = str(held.exception)
+        self.assertIn("lateRelation=SNIPPET_NOT_EXACT leadingChars=4 "
+                      "expectedSnippetChars=5 observedSnippetChars=5 sourceLineChars=20", text)
+        self.assertNotIn("binary_dir", text)
+        for body, src in (
+            (raw.replace(b":03,19:", b":03,18:", 1), source),
+            (raw.replace(b"    )\n", b"     )\n", 1), source),
+            (raw.replace(b"  ^----BodyNode: 1:0->StatementNode: 2:2->TreeNode: 3:19",
+                         b"      ^---->", 1), source),
+            (raw.replace(b"TreeNode: 3:19", b"FunctionNameNode: 3:19", 1), source),
+            (raw.replace(b"TreeNode: 3:19", b"TreeNode: 3:18", 1), source),
+            (raw.replace(b"  ^----BodyNode", b"    ^----BodyNode", 1), source),
+            (raw.replace(b"TreeNode: 3:19\n\n", b"TreeNode: 3:19\n", 1), source),
+            (raw.replace(b"  Convention: 2", b"  Convention: 1", 1), source),
+            (raw, source.replace(b'")\n', b'") \n', 1)),
+            (raw, source.replace(b'")\n', b'" x)\n', 1)),
+            (raw, source.replace(b'${binary_dir}', b'${bi"ary_dir}', 1)),
+            (raw, source.replace(b'${binary_dir}', b'${bi\\ary_dir}', 1)),
+        ):
+            with self.assertRaises(m.Hold):
+                m.parse_report(body, b"", 1, paths, (src,))
+
     def test_report_never_fake_green_or_hidden_operational(self):
         paths = ("CMakeLists.txt", "cmake/local.cmake")
         clean = report(paths)

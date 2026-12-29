@@ -905,16 +905,16 @@ class CompleteConfiguredSarifTests(unittest.TestCase):
         outputs = [self.producer_output(row) for row in args]
         doc = self.merge(outputs, expected=args[0][1])
         run = doc["runs"][0]
-        self.assertEqual(self.profile.roster, (166, 158, 158, 316))
+        self.assertEqual(self.profile.roster, (166, 158, 159, 317))
         self.assertEqual((self.profile.targets, self.profile.census_rows, self.profile.material_rows,
-                          self.profile.tu_count, self.profile.shards), (107, 632, 667, 316, 8))
+                          self.profile.tu_count, self.profile.shards), (107, 634, 669, 317, 8))
         self.assertEqual(run["automationDetails"]["id"], self.module.FULL8_CATEGORY + "/")
         self.assertNotEqual(run["automationDetails"]["id"], self.module.V29_CATEGORY + "/")
         props = run["properties"]
         self.assertEqual((props["configuredUnitCount"], props["distinctTranslationUnits"],
                           props["unconfiguredPotentialTUs"], props["headersUnassessed"],
                           props["producerFindings"], props["routedOccurrences"],
-                          props["outsideSelectedFirstPartyScope"]), (166, 158, 158, 316, 5, 4, 1))
+                          props["outsideSelectedFirstPartyScope"]), (166, 158, 159, 317, 5, 4, 1))
         self.assertEqual(props["configuredScope"], "FS_FULL8_CURRENT_LINUX_CPU_ONLY")
         self.assertEqual([props[name] for name in ("sourceRights", "containment", "repositoryCoverage")],
                          ["UNASSESSED"] * 3)

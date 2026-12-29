@@ -6832,6 +6832,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "research/fs_page_grouping/fixed16_cow_reuse_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "research/fs_page_grouping/fixed16_grouping_r0.hpp",
       "100644",
       "MATERIAL"
@@ -11418,11 +11428,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "8dea4443a128aab0b4c49468233c0d0e2d44c56c2c007f7f22524da135d804d1",
-    "current_shape_sha256": "184fe98e5a39556c1a07c002e28861d3bccfdc90053fc03de3832b97214418c0",
+    "before_shape_sha256": "184fe98e5a39556c1a07c002e28861d3bccfdc90053fc03de3832b97214418c0",
+    "current_shape_sha256": "565e5e4b36e532c86cb75927478e495592da059ccdb41e8838ba7264e530deeb",
     "added": [
-      "clean_product/p1_clean_file_ui_cli_receipt.hpp",
-      "clean_product/p1_clean_file_ui_cli_receipt_tests.cpp"
+      "research/fs_page_grouping/fixed16_cow_reuse_r0.hpp",
+      "research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

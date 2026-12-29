@@ -228,3 +228,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 # Original portable clean-file UI typed CLI receipt bridge; exact source LF.
 /clean_product/p1_clean_file_ui_cli_receipt.hpp text eol=lf
 /clean_product/p1_clean_file_ui_cli_receipt_tests.cpp text eol=lf
+
+# Original optional fixed16 COW exact reuse research; exact source LF.
+/research/fs_page_grouping/fixed16_cow_reuse_r0.hpp text eol=lf
+/research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp text eol=lf

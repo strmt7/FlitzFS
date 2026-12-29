@@ -282,14 +282,40 @@ class Finding:
     line: int
     column: int
     code: str
+    late_closer: bool = False
+
+
+def late_closer_indent(source_rows, line, column):
+    """Exact simple quoted argument followed immediately by final ')' only.
+
+    Upstream v0.6.13 can report a later token's position together with
+    a stored leading whitespace token. A closed source spelling, not a
+    shorter report row by itself, is required for this narrow grammar.
+    No extra token, escape, unquoted value, comment or line continuation.
+    """
+    if not (1 <= line <= len(source_rows) and 1 <= column <= ROW_CAP):
+        return None
+    row = source_rows[line - 1]
+    if len(row) > ROW_CAP or column != len(row) - 1 or row[column] != ")":
+        return None
+    leading = len(row) - len(row.lstrip(" "))
+    if not 1 <= leading <= 4096 or leading >= column:
+        return None
+    quote = row[leading:column]
+    if len(quote) < 3 or quote[0] != '"' or quote[-1] != '"':
+        return None
+    if any(not 32 <= ord(ch) <= 126 or ch in ('"', "\\") for ch in quote[1:-1]):
+        return None
+    return leading
 
 
 def consume_indent_record(rows, idx, line, column, source):
-    """Pinned C0307 single-line source token/caret/blank only.
+    """Source-bound C0307 one-line token or exact late closer.
 
-    Upstream v0.6.13 prints the source token, caret context and a final
-    newline after the C0307 header. A multiline token or any unrecognized
-    shape is a closed hold, not an ignored diagnostic continuation.
+    Upstream v0.6.13 prints the stored indentation and token spelling,
+    caret context and a final newline. The existing leading-token branch
+    is unchanged; only an exact quoted-argument final closer can enter
+    the narrow late-token branch. Multiline or unknown shapes remain holds.
     """
     need(type(source) is bytes and 0 < len(source) <= SOURCE_CAP,
          "LINT_INDENT_SOURCE")
@@ -297,21 +323,31 @@ def consume_indent_record(rows, idx, line, column, source):
          type(column) is int and 1 <= column <= ROW_CAP, "LINT_INDENT_LOCATION")
     need(idx + 2 < len(rows), "LINT_INDENT_SHAPE")
     snippet, caret, blank = rows[idx:idx + 3]
-    need(blank == "" and len(snippet) > column and snippet[:column] == " " * column and
-         snippet[column] != " ", "LINT_INDENT_SHAPE")
+    need(blank == "", "LINT_INDENT_SHAPE")
+    leading_shape = (len(snippet) > column and snippet[:column] == " " * column and
+                     snippet[column] != " ")
+    late = not leading_shape
     try:
         source_rows = source.decode("utf-8", errors="strict").split("\n")
     except UnicodeError:
-        raise Hold("LINT_INDENT_SOURCE") from None
-    need(line <= len(source_rows) and source_rows[line - 1].startswith(snippet),
-         "LINT_INDENT_SOURCE")
+        raise Hold("LINT_INDENT_SHAPE" if late else "LINT_INDENT_SOURCE") from None
+    if not late:
+        need(line <= len(source_rows) and source_rows[line - 1].startswith(snippet),
+             "LINT_INDENT_SOURCE")
+        actual_indent = column
+    else:
+        bound = late_closer_indent(source_rows, line, column)
+        need(bound is not None and snippet == " " * bound + ")", "LINT_INDENT_SHAPE")
+        actual_indent = bound
     match = INDENT_CARET.fullmatch(caret)
     need(match is not None, "LINT_INDENT_CARET")
     spaces, context = match.groups()
     desired = len(spaces)
-    need(desired % 2 == 0 and desired != column, "LINT_INDENT_CARET")
+    need(desired % 2 == 0 and desired != actual_indent, "LINT_INDENT_CARET")
     if context == ">":
-        need(desired > column, "LINT_INDENT_CARET")
+        # StatementNode's direct RPAREN TreeNode is outside ArgGroupNode.
+        need(not late, "LINT_INDENT_CONTEXT")
+        need(desired > actual_indent, "LINT_INDENT_CARET")
     else:
         stack = context.split("->")
         need(1 <= len(stack) <= 64, "LINT_INDENT_CONTEXT")
@@ -328,7 +364,11 @@ def consume_indent_record(rows, idx, line, column, source):
                 need(node_name == "BodyNode", "LINT_INDENT_CONTEXT")
             last = (row_number, col_number)
         need(last == (line, column), "LINT_INDENT_CONTEXT")
-    return idx + 3
+        if late:
+            # StatementNode creates a plain TreeNode(RPAREN), whose first
+            # child is the closing token at this exact source location.
+            need(node_name == "TreeNode", "LINT_INDENT_CONTEXT")
+    return idx + 3, late
 
 
 def closed_indent_shape(rows, idx, line, column, source, message, path_ordinal, diagnostic_ordinal):
@@ -384,10 +424,19 @@ def closed_indent_shape(rows, idx, line, column, source, message, path_ordinal, 
         else:
             kind = "OTHER"
         classes.append(kind)
+    extra = ""
+    if source_rows and idx < len(rows):
+        bound = late_closer_indent(source_rows, line, column)
+        if bound is not None:
+            relation = ("EXACT_CLOSER_SNIPPET" if rows[idx] == " " * bound + ")"
+                        else "SNIPPET_NOT_EXACT")
+            extra = (f" lateRelation={relation} leadingChars={bound} "
+                     f"expectedSnippetChars={bound + 1} observedSnippetChars={len(rows[idx])} "
+                     f"sourceLineChars={len(source_rows[line - 1])}")
     return Hold(
         f"LINT_INDENT_SHAPE pathOrdinal={path_ordinal} diagnosticOrdinal={diagnostic_ordinal} "
         f"reportRowOrdinal={idx} line={line} column={column} reason={reason} "
-        f"probe={','.join(classes)}"
+        f"probe={','.join(classes)}{extra}"
     )
 
 
@@ -433,11 +482,12 @@ def parse_report(raw, stderr, rc, paths, sources=None):
             need(match is not None, "LINT_DIAGNOSTIC")
             line, column, code, message = match.groups()
             line_number, column_number = int(line or 0), int(column or 0)
+            late = False
             if code == "C0307":
                 source = None if sources is None else sources[path_ordinal]
                 try:
                     need(message == "Bad indentation:" and source is not None, "LINT_INDENT_SHAPE")
-                    idx = consume_indent_record(rows, idx, line_number, column_number, source)
+                    idx, late = consume_indent_record(rows, idx, line_number, column_number, source)
                 except Hold as error:
                     if error.args != ("LINT_INDENT_SHAPE",):
                         raise
@@ -445,7 +495,7 @@ def parse_report(raw, stderr, rc, paths, sources=None):
                         rows, idx, line_number, column_number, source, message,
                         path_ordinal, len(findings)
                     ) from None
-            findings.append(Finding(path, line_number, column_number, code))
+            findings.append(Finding(path, line_number, column_number, code, late))
             counts[code[0]] += 1
             need(len(findings) <= DIAGNOSTIC_CAP, "LINT_COUNT")
         take("")
@@ -646,7 +696,8 @@ def main(argv):
         for item in findings:
             print(f"{item.path}:{item.line}:{item.column} [{item.code}]")
         print(f"cmake_lint_version=0.6.13 files={len(entries)} diagnostics={len(findings)} "
-              f"exit={argv[3]} scope=SELECTED_SOURCE_ONLY")
+              f"exit={argv[3]} late_closer_bound={sum(x.late_closer for x in findings)} "
+              "scope=SELECTED_SOURCE_ONLY")
         return int(argv[3])
     raise Hold("ARGV")
 

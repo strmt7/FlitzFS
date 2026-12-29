@@ -286,3 +286,53 @@ if(FLITZ_FS_FIXED16_GROUPING_SANITIZERS)
 endif()
 # No install, package, external dependency, product/default or device target.
 # CMake and Ninja execution remain separately unqualified.
+
+# Independent optional original immutable-frame reuse experiment only.
+option(FLITZ_ENABLE_FS_FIXED16_COW_REUSE_DEV
+  "Admit separate original fixed16 COW synthetic controls only" OFF
+)
+if(FLITZ_ENABLE_FS_FIXED16_COW_REUSE_DEV)
+  require_exact_role(
+    "research/fs_page_grouping/fixed16_cow_reuse_r0.hpp"
+    13120 "254c8c98c730a3d15d5f6072416369a414460737a5b3abd14fe8de8b23e5ce52"
+  )
+  require_exact_role(
+    "research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp"
+    23894 "d447965245a0ec5eabd95921cca2d39304cbc0add086e4e149e4c5e7e2053d8c"
+  )
+  add_executable(flitz_fs_fixed16_cow_controls
+    fixed16_cow_reuse_r0_tests.cpp
+    $<TARGET_OBJECTS:flitz_fs_fixed16_codec>
+  )
+  grouping_compile_profile(flitz_fs_fixed16_cow_controls)
+  target_compile_definitions(flitz_fs_fixed16_cow_controls PRIVATE
+    FLITZ_RAM_CLEAN_PHRASE_PROFILE=1
+  )
+  target_include_directories(flitz_fs_fixed16_cow_controls PRIVATE
+    "${REPO_ROOT}/research/common_cpu_block"
+    "${REPO_ROOT}/research/decimal_lane/context_rank"
+    "${REPO_ROOT}/research/decimal_lane/adaptive_context"
+    "${REPO_ROOT}/research/private_app_cpu/owned_clean_phrase"
+  )
+  target_link_options(flitz_fs_fixed16_cow_controls PRIVATE -fno-lto)
+  if(FLITZ_FS_FIXED16_GROUPING_SANITIZERS)
+    target_link_options(flitz_fs_fixed16_cow_controls PRIVATE
+      -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie
+    )
+  endif()
+  set_target_properties(flitz_fs_fixed16_cow_controls PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${BINARY_DIR}"
+  )
+  add_test(NAME flitz_fs_fixed16_cow_correctness
+    COMMAND "$<TARGET_FILE:flitz_fs_fixed16_cow_controls>"
+  )
+  set_tests_properties(flitz_fs_fixed16_cow_correctness PROPERTIES
+    WORKING_DIRECTORY "${BINARY_DIR}" TIMEOUT 900 LABELS correctness
+  )
+  if(FLITZ_FS_FIXED16_GROUPING_SANITIZERS)
+    set_tests_properties(flitz_fs_fixed16_cow_correctness PROPERTIES
+      ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0"
+    )
+  endif()
+endif()
+# No install, package, persistence, dispatch or device target.

@@ -1547,3 +1547,19 @@ residual output, durability, a native caller token, a mounted volume, driver,
 GUI toolkit, MSIX, Store package, signer or zero-fee distribution route. No
 third-party stock/tool/runtime bytes or rights are acquired or relicensed.
 Existing legacy application history and third-party terms remain unchanged.
+
+### Original fixed16 immutable frame reuse research source
+
+Only the original copyrightable expression owned by Efstratios Mitridis in
+the exact files `research/fs_page_grouping/fixed16_cow_reuse_r0.hpp` and
+`research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp`, plus the exact optional COW test
+addition to `research/fs_page_grouping/CMakeLists.txt`, is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable
+rights. Prior fixed16 and common block source terms, third-party notices,
+rights and grants remain unchanged. The synthetic fixture compares complete
+modeled retained-generation, write, cold-read and external index costs, and
+reassembles exact original bodies. No external corpus, supplier code or tool
+rights are acquired or relicensed. This default-disabled research target
+does not implement a storage format, publication, reclamation, persistence,
+physical allocation, native local drive, product dispatch, commercial binary
+title, packaging, distribution, driver, signing or Store authority.

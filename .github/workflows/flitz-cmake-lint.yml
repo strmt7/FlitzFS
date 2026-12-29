@@ -70,8 +70,8 @@ jobs:
           mkdir -m 700 -- "$scratch"
           actor="$GITHUB_WORKSPACE/tools/ci/flitz_cmake_lint_route.py"
           tests="$GITHUB_WORKSPACE/tools/ci/test_flitz_cmake_lint_route.py"
-          printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" | sha256sum --check --strict --status
-          printf '%s  %s\n' '1330a6cb669409f00b7ae85d27e99687261f4ae92ee7143ec167be43d9a756f1' "$tests" | sha256sum --check --strict --status
+          printf '%s  %s\n' 'd396423f488c4726c333f790c50443daedc0cf8f2bedabc95033d5223f730529' "$actor" | sha256sum --check --strict --status
+          printf '%s  %s\n' '52d6c5f84169cfb26e9d1c64659a9691f238b8f8baf65d0ebb3ad07d6e306b46' "$tests" | sha256sum --check --strict --status
           test "$(realpath -e -- "$actor")" = "$actor"
           test "$(realpath -e -- "$tests")" = "$tests"
           test "$(git hash-object --no-filters "$actor")" = \
@@ -98,7 +98,7 @@ jobs:
               loaded.append(module)
           suite = unittest.defaultTestLoader.loadTestsFromModule(loaded[1])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if result.testsRun != 14 or not result.wasSuccessful() or result.skipped:
+          if result.testsRun != 15 or not result.wasSuccessful() or result.skipped:
               raise SystemExit(78)
           PY
           mode=$("$py" -I -S -B "$actor" event "$GITHUB_EVENT_PATH" \
@@ -215,7 +215,7 @@ jobs:
           export GIT_NO_LAZY_FETCH=1
           scratch="$RUNNER_TEMP/flitz-cmake-lint.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
           actor="$GITHUB_WORKSPACE/tools/ci/flitz_cmake_lint_route.py"
-          printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" | sha256sum --check --strict --status
+          printf '%s  %s\n' 'd396423f488c4726c333f790c50443daedc0cf8f2bedabc95033d5223f730529' "$actor" | sha256sum --check --strict --status
           case "$GITHUB_REPOSITORY" in
             strmt7/FlitzZip|strmt7/FlitzFS) width=40 ;;
             strmt7/FlitzRAM) width=64 ;;
@@ -227,7 +227,7 @@ jobs:
           verify_plan() {
             printf '%s  %s\n' "$EXPECTED_SELECTION_SHA" "$scratch/selection" \
               "$EXPECTED_RECEIPT_SHA" "$scratch/source-receipt.json" | sha256sum --check --strict --status
-            printf '%s  %s\n' 'd0ba6db7843a43bf2c8d6fd5acc39ca101131f07d78a4b5dcea5ff980cd64376' "$actor" \
+            printf '%s  %s\n' 'd396423f488c4726c333f790c50443daedc0cf8f2bedabc95033d5223f730529' "$actor" \
               | sha256sum --check --strict --status
           }
           verify_plan
