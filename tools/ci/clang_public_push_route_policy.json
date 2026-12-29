@@ -6547,6 +6547,11 @@
       "MATERIAL"
     ],
     [
+      "include/flitz/commerce/store_product_operation_policy_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "include/flitz/commerce/store_provider_owner_model.hpp",
       "100644",
       "MATERIAL"
@@ -8938,6 +8943,11 @@
     ],
     [
       "tests/store_feature_policy_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/store_product_operation_policy_r0_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11608,16 +11618,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "3af04f04060d0e48d98d0ac944a9723a6eced6c2c5076cb37912e87be6405abe",
-    "current_shape_sha256": "bca26cd191de9d10e883a627f87520d802283adb56dea80719005cd794c6109e",
+    "before_shape_sha256": "bca26cd191de9d10e883a627f87520d802283adb56dea80719005cd794c6109e",
+    "current_shape_sha256": "08a50595e16f4723f4f4d0f5c0ed5b7ec6cd5d4745e462802045ed0de336115a",
     "added": [
-      "include/flitz/commerce/store_entitlement_adapter_r0.hpp",
-      "research/common_cpu_block/owned_paid_record_lane_v1.cpp",
-      "research/common_cpu_block/owned_paid_record_lane_v1.hpp",
-      "research/common_cpu_block/test_owned_paid_record_lane_v1.cpp",
-      "tests/store_entitlement_adapter_r0_tests.cpp",
-      "tools/ci/flitz_clean_shipping_closure.py",
-      "tools/ci/test_flitz_clean_shipping_closure.py"
+      "include/flitz/commerce/store_product_operation_policy_r0.hpp",
+      "tests/store_product_operation_policy_r0_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

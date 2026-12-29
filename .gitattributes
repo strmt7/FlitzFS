@@ -288,3 +288,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /tests/store_entitlement_adapter_r0_tests.cpp text eol=lf
 /tools/ci/flitz_clean_shipping_closure.py text eol=lf
 /tools/ci/test_flitz_clean_shipping_closure.py text eol=lf
+
+# Original optional product-operation admission controls
+/include/flitz/commerce/store_product_operation_policy_r0.hpp text eol=lf
+/tests/store_product_operation_policy_r0_tests.cpp text eol=lf

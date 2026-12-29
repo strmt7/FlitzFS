@@ -219,9 +219,41 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_cfapi_local_projection_v54(self):
+    def historical_combined_record_lane_and_store_entitlement_v55(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        material = {path for path, _ in M.CLEAN_STORE_PRODUCT_OPERATION_POLICY_R0_ADDITIONS}
+        self.assertEqual(material, {
+            "include/flitz/commerce/store_product_operation_policy_r0.hpp",
+            "tests/store_product_operation_policy_r0_tests.cpp",
+        })
+        for path in material:
+            self.assertIn([path, "100644", "MATERIAL"], doc["rows"])
+        for key in ("material", "conventional"):
+            self.assertEqual(sum(row[0] in material for row in static[key]), len(material))
+            static[key] = [row for row in static[key] if row[0] not in material]
+        del static["configuration"]["clean_store_product_operation_policy_r0_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v53"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in material]
+        doc["transition"] = {
+            "before_shape_sha256": "3af04f04060d0e48d98d0ac944a9723a6eced6c2c5076cb37912e87be6405abe",
+            "current_shape_sha256": "bca26cd191de9d10e883a627f87520d802283adb56dea80719005cd794c6109e",
+            "added": [
+                "include/flitz/commerce/store_entitlement_adapter_r0.hpp",
+                "research/common_cpu_block/owned_paid_record_lane_v1.cpp",
+                "research/common_cpu_block/owned_paid_record_lane_v1.hpp",
+                "research/common_cpu_block/test_owned_paid_record_lane_v1.cpp",
+                "tests/store_entitlement_adapter_r0_tests.cpp",
+                "tools/ci/flitz_clean_shipping_closure.py",
+                "tools/ci/test_flitz_clean_shipping_closure.py",
+            ],
+            "removed": [],
+            "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_cfapi_local_projection_v54(self):
+        doc, static = self.historical_combined_record_lane_and_store_entitlement_v55()
         record = {path for path, _ in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS}
         entitlement = {path for path, _ in M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS}
         self.assertEqual(record, {
@@ -2038,8 +2070,8 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2321)
-        self.assertEqual(len(static["material"]), 693)
+        self.assertEqual(len(rows), 2323)
+        self.assertEqual(len(static["material"]), 695)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
@@ -5509,8 +5541,118 @@ class RouteTests(unittest.TestCase):
 
 
 
-    def test_exact_combined_record_lane_and_store_entitlement_v55_enrollment_transition(self):
+    def test_exact_store_product_operation_policy_r0_v56_enrollment_transition(self):
         doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
+
+        prior_doc, prior_static = self.historical_combined_record_lane_and_store_entitlement_v55()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in M.CLEAN_STORE_PRODUCT_OPERATION_POLICY_R0_ADDITIONS}
+        self.assertEqual(material, {
+            "include/flitz/commerce/store_product_operation_policy_r0.hpp",
+            "tests/store_product_operation_policy_r0_tests.cpp",
+        })
+        paths = sorted(material)
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(
+            doc["transition"]["before_shape_sha256"],
+            "bca26cd191de9d10e883a627f87520d802283adb56dea80719005cd794c6109e",
+        )
+        self.assertEqual(
+            doc["transition"]["current_shape_sha256"],
+            "08a50595e16f4723f4f4d0f5c0ed5b7ec6cd5d4745e462802045ed0de336115a",
+        )
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        changed_paths = (
+            ".gitattributes",
+            ".github/workflows/clang-fs-l0-configuration.yml",
+            ".github/workflows/clang-known-calibration.yml",
+            ".github/workflows/flitz-store-preflight.yml",
+            "LICENSING.md",
+            "tests/commerce/CMakeLists.txt",
+            "tests/commerce/README.md",
+            "tools/ci/clang_fs_l0_analyzer.py",
+            "tools/ci/clang_fs_l0_configure.py",
+            "tools/ci/clang_fs_l0_material.py",
+            "tools/ci/clang_fs_l0_material_current.py",
+            "tools/ci/clang_fs_l0_material_enrollment.json",
+            "tools/ci/clang_fs_l0_profile.py",
+            "tools/ci/clang_known_calibration.py",
+            "tools/ci/clang_public_push_route_policy.json",
+            "tools/ci/flitz_full_configured_sarif.py",
+            "tools/ci/flitz_selected_sarif.py",
+            "tools/ci/flitz_store_preflight_hosted.py",
+            "tools/ci/test_clang_fs_l0_analyzer.py",
+            "tools/ci/test_clang_fs_l0_material.py",
+            "tools/ci/test_clang_fs_l0_profile.py",
+            "tools/ci/test_clang_known_calibration.py",
+            "tools/ci/test_clang_public_push_gate.py",
+            "tools/ci/test_clang_public_push_route.py",
+            "tools/ci/test_flitz_full_configured_sarif.py",
+        )
+        self.assertEqual(len(changed_paths), 25)
+        current = content_change(*changed_paths)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
+        self.assertEqual(
+            (result["decision"], result["changed"], result["docs"], result["selected"], result["shape_changed"]),
+            ("PILOT", 27, 0, 27, True),
+        )
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1] == "ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path, "100644", "MATERIAL"], doc["rows"])
+            result = self.classify(content_change(path), base, doc, static_raw=encode(static))
+            self.assertEqual(result["roster"], [[path, "MATERIAL"]])
+            for bad_role in ("DOC_ONLY", "GATE_INPUT", "OTHER_SELECTED"):
+                wrong_role = copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0] == path)[2] = bad_role
+                self.rejected(
+                    "route-policy",
+                    lambda wrong_role=wrong_role: self.classify(
+                        current, before, wrong_role, static_raw=encode(static), require_automatic=True
+                    ),
+                )
+            missing = dict(current)
+            del missing[path]
+            self.rejected(
+                "route-shape",
+                lambda missing=missing: self.classify(
+                    missing, before, doc, static_raw=encode(static), require_automatic=True
+                ),
+            )
+            wrong_mode = dict(current)
+            wrong_mode[path] = ("100755", current[path][1], current[path][2])
+            self.rejected(
+                "route-shape",
+                lambda wrong_mode=wrong_mode: self.classify(
+                    wrong_mode, before, doc, static_raw=encode(static), require_automatic=True
+                ),
+            )
+        extra = dict(current)
+        extra["include/flitz/commerce/unapproved_v56.hpp"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected(
+            "route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static), require_automatic=True)
+        )
+        missing_policy = dict(current)
+        missing_policy[self.policy_role] = before[self.policy_role]
+        self.rejected(
+            "route-transition",
+            lambda: self.classify(missing_policy, before, doc, static_raw=encode(static), require_automatic=True),
+        )
+        for prior_path in prior_doc["transition"]["added"]:
+            role = next(row[2] for row in prior_doc["rows"] if prior_path == row[0])
+            self.assertIn([prior_path, "100644", role], doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path, "100644", "GATE_INPUT"], doc["rows"])
+
+    def test_exact_combined_record_lane_and_store_entitlement_v55_enrollment_transition(self):
+        doc, static = self.historical_combined_record_lane_and_store_entitlement_v55()
         base = leaves_for(doc, static)
 
         def content_change(*paths):

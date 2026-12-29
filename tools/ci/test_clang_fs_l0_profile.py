@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 149610
-GATE_SHA = "8f535e8da17bb1e9f8ef8dbea6aa63eafad50551dc7827560cb21444a0bad1b3"
-MATERIAL_PIN = (113847, "b832021a59a37e2ed38316801bc1ed90948c71c9a601c7bda076b5e187ef2f08")
-OBSERVER_PIN = (29454, "88e6807985006eb0e2e7397f02b3b54deca06ded22424828b1155423287960b1")
-ENROLLMENT_PIN = (119615, "fbb45d6010b9585d087094ee85aee522fe484ab251a1fdeaacf028961b6c08cd")
-CALIBRATION_PIN = (42450, "be01826a2e894189310174551706b83f94bd185c3238cc2c6165b66f35c816f7")
-CONFIGURE_PIN = (37371, "876ea04d1d59ef7b5eaa70ae51e551b6140fc5b4c719fad68a318bb1b8c9eeaa")
+GATE_BYTES = 151800
+GATE_SHA = "faf90cf1bd606a18fde5f358ba2bca580d743f7729ba24add0af1802208f7a59"
+MATERIAL_PIN = (115810, "58f209e2cbb9d37b7e5b38f60ce76c54b8124e6afcf879690d1a447252725aec")
+OBSERVER_PIN = (29870, "1bc64e78887f11bedebb7fb9f27a99e5d960b6d19e7b5e8cb5311e25669ed8c4")
+ENROLLMENT_PIN = (120178, "7f0636da0e87038a94f6e3842277c12f34e655c226a4883ef484e26adb93fe80")
+CALIBRATION_PIN = (42450, "91b1fd34457083f37e8bb7b15bb0e6fe5995757823fb1986e84518c096edc3b6")
+CONFIGURE_PIN = (37371, "d72098a61fdc443faeeb5e0d31de8a3fbdd5221a101da1c387add1493fd46ea8")
 
 
 def need(ok):
@@ -2716,6 +2716,125 @@ def project_clean_file_ui_receipt_bridge_v46(gate, raw, static_raw, obs, materia
 
 
 
+def restore_operation_readme_v53(rows):
+    # The existing OTHER README is a native row, not an enrolled material input.
+    path = "tests/commerce/README.md"
+    need(rows.get(path) == ("100644", "blob", "62c51b88aa3d0dd5101a255ef801be47977b1a6e"))
+    rows[path] = ("100644", "blob", "f94f17009e655afbef2a2d2d40a2ae97b841d17f")
+
+
+def operation_readme_v53_projection_controls(rows):
+    path = "tests/commerce/README.md"
+    current = ("100644", "blob", "62c51b88aa3d0dd5101a255ef801be47977b1a6e")
+    previous = ("100644", "blob", "f94f17009e655afbef2a2d2d40a2ae97b841d17f")
+    need(rows.get(path) == current)
+    restored = dict(rows)
+    restore_operation_readme_v53(restored)
+    expected = dict(rows)
+    expected[path] = previous
+    need(restored == expected and rows.get(path) == current)
+    refusals = 0
+    for missing in (True, False):
+        altered = dict(rows)
+        if missing:
+            del altered[path]
+        else:
+            altered[path] = previous
+        before = dict(altered)
+        try:
+            restore_operation_readme_v53(altered)
+        except AssertionError:
+            refusals += 1
+        else:
+            raise AssertionError("incorrect preceding operation README admitted")
+        need(altered == before)
+    need(refusals == 2)
+
+
+def project_product_operation_policy_v53(gate, raw, static_raw, obs, material_gate):
+    """Exact preceding V53; remove just the two standalone roles and reverse existing commerce metadata."""
+    current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current["counts"]["material"] == 695)
+    roles = dict(material_gate.CLEAN_STORE_PRODUCT_OPERATION_POLICY_R0_ADDITIONS)
+    need(roles == {
+        "include/flitz/commerce/store_product_operation_policy_r0.hpp": "header",
+        "tests/store_product_operation_policy_r0_tests.cpp": "potential-TU",
+    })
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v54")
+    del prior["configuration"]["clean_store_product_operation_policy_r0_additions"]
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v53"
+    for role in ("material", "conventional"):
+        prior[role] = [row for row in prior[role] if row[0] not in roles]
+    prior_static = material_gate.canonical_json(prior)
+    static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
+    if static_pin == ENROLLMENT_PIN:
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (119615, "fbb45d6010b9585d087094ee85aee522fe484ab251a1fdeaacf028961b6c08cd"))
+    else:
+        need(static_pin in ((125554, "6087850624a9104613bb8f74ccb0036080aa2d70f1a165cb64a76a5ffccc73ce"),
+                            (120129, "91e02cca96a30b81aecd0ec5966ccc1baa0d6e46cd9f904fd906c12ca0dc159c")))
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (119566, "ad610b43422a9c350a64ce5904019dcef1f0ef67129f3bef9628fbb79658c559"))
+    material_gate.decode_static(prior_static)
+    bodies = dict(obs["bodies"])
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    for path in roles:
+        body = bodies.pop(path)
+        need(rows[path] == ("100644", "blob", material_gate.native("blob", body)))
+        del rows[path]
+    operation_readme_v53_projection_controls(rows)
+    restore_operation_readme_v53(rows)
+
+    def exact_blob(body, expected):
+        header = b"blob " + str(len(body)).encode("ascii") + b"\0"
+        need((len(body), hashlib.sha256(body).hexdigest(), material_gate.native("blob", body),
+              hashlib.sha256(header + body).hexdigest()) == expected)
+
+    path = "tests/commerce/CMakeLists.txt"
+    cmake = bodies[path]
+    exact_blob(cmake, (6776,
+             'a32078f211d0a72403293c4ed8ad46e9b4de086cf3fe02b7a7e4856fe18fe406',
+             'e6737d81e78aa1fcc6f3bb572519622107257831',
+             'de97291d5e604ab9adf3d9f9043f0bc936e0a98a05561e3e296cd49efcc5fbf1'))
+    need(rows[path] == ("100644", "blob", material_gate.native("blob", cmake)))
+    exact_blob(cmake[5184:], (1592,
+             '2d99176e940b7bca78b50bd57d3d6a4c9304ff35196deeb07ceea26bd6987c89',
+             '3818a48115d4280f13cd78b5f254d5c2e995ee25',
+             '6582ff21b9aa9669a727e15a9bb9cdeb106dc144f82b742f584eb21e6744db95'))
+    previous = cmake[:5184]
+    exact_blob(previous, (5184,
+             'a568fc49754165b5823806c73dead55bc35d1815f6014bce4ca83f5f7a1a00ce',
+             '65e268ca261f5bf79179ade7a4bb18b606fe89ae',
+             '7e759e1c9542b7effbc9e6c75d01c7d8f7455833080b9b4f9d9cbb18231893a4'))
+    bodies[path] = previous
+    rows[path] = ("100644", "blob", material_gate.native("blob", previous))
+    need(gate.root_observed(bodies, gate.PROJECTION_ROOT_PIN))
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, role, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding V53 material projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    return prior_static, prior_obs
+
+
 def restore_record_readme_v52(rows):
     """Restore only the exact existing OTHER README native row for the preceding cohort."""
     path = "research/common_cpu_block/README.md"
@@ -2780,7 +2899,7 @@ def project_combined_record_lane_and_store_entitlement_v52(gate, raw, static_raw
         prior[role] = [row for row in prior[role] if row[0] not in paths]
     prior_static = material_gate.canonical_json(prior)
     static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
-    if static_pin == ENROLLMENT_PIN:
+    if static_pin == (119615, "fbb45d6010b9585d087094ee85aee522fe484ab251a1fdeaacf028961b6c08cd"):
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (118244, '976fa66fe4f173a042ca199feb7084c804dd18330c3ae25004d1d43b91bb5ffd'))
     else:
@@ -2801,7 +2920,7 @@ def project_combined_record_lane_and_store_entitlement_v52(gate, raw, static_raw
         row = rows.get(path)
         need(type(row) is tuple and len(row) == 3 and row[:2] == ("100644", "blob")
              and material_gate.oid(row[2]))
-        if static_pin != ENROLLMENT_PIN:
+        if static_pin != (119615, "fbb45d6010b9585d087094ee85aee522fe484ab251a1fdeaacf028961b6c08cd"):
             need(row[2] == synthetic)
         del rows[path]
 
@@ -7770,6 +7889,113 @@ def cfapi_local_projection_r0_v52_current_controls(gate, raw, static_raw, obs, m
     return doc
 
 
+def product_operation_policy_v54_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Exact optional operation policy; configured graph unchanged and no entitlement or feature lock."""
+    refusal_count = 0
+
+    def refused(call):
+        nonlocal refusal_count
+        try:
+            call()
+        except ValueError:
+            refusal_count += 1
+            return
+        raise AssertionError("standalone product operation policy source admitted")
+
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    roles = dict(material_gate.CLEAN_STORE_PRODUCT_OPERATION_POLICY_R0_ADDITIONS)
+    need(roles == {
+        "include/flitz/commerce/store_product_operation_policy_r0.hpp": "header",
+        "tests/store_product_operation_policy_r0_tests.cpp": "potential-TU",
+    })
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (695, 660, 329, 331, 23, 166, 107, 158, 171))
+    need(doc["options"][gate.PROJECTION_OPTION] == "OFF")
+    for derive in (gate.extended_policy, gate.receipt_extended_policy):
+        for missing in (True, False):
+            bad = copy.deepcopy(doc)
+            if missing:
+                del bad["options"][gate.PROJECTION_OPTION]
+            else:
+                bad["options"][gate.PROJECTION_OPTION] = "ON"
+            refused(lambda bad=bad, derive=derive: derive(bad))
+        for geometry in ((694, 660, 329, 331, 23, 171),
+                         (693, 658, 328, 330, 23, 171),
+                         (695, 660, 329, 330, 23, 171)):
+            bad = copy.deepcopy(doc)
+            bad["counts"].update(zip(("material", "sourceRoles", "potentialTU", "headers",
+                                      "cmakeRoles", "notConfiguredTU"), geometry, strict=True))
+            refused(lambda bad=bad, derive=derive: derive(bad))
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 171)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 167)),
+            ("receipts", gate.derive_receipt_extended_current_policy, gate.verify_receipt_extended_current_configured,
+             (172, 113, 164, 165))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.PROJECTION_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 331
+             and result["source_material_roles"] == 695)
+        for path, kind in roles.items():
+            need(path not in {row[1] for row in selected["configured"]})
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.PROJECTION_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad, verify=verify, capture=capture:
+                    verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in (*roles, "tests/commerce/CMakeLists.txt"):
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    key = "clean_store_product_operation_policy_r0_additions"
+    for change in ("missing-key", "empty", "extra", "wrong", "duplicate"):
+        changed = json.loads(static_raw)
+        config = changed["configuration"]
+        if change == "missing-key":
+            del config[key]
+        elif change == "empty":
+            config[key].clear()
+        elif change == "extra":
+            config[key].append(["src/foreign.cpp", "potential-TU"])
+        elif change == "duplicate":
+            config[key].append(config[key][0])
+        else:
+            role = config[key][0][1]
+            need(role in ("header", "potential-TU"))
+            config[key][0][1] = "potential-TU" if role == "header" else "header"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+        # An absent exact role key is valid for earlier schemas in the helper alone;
+        # the material gate must refuse it in current v54.
+        if change != "missing-key":
+            refused(lambda changed=changed: gate.clean_v54_authority(changed))
+    for predecessor in ("clean_common_cpu_paid_record_lane_v1_additions",
+                        "clean_store_entitlement_adapter_r0_additions"):
+        changed = json.loads(static_raw)
+        del changed["configuration"][predecessor]
+        refused(lambda changed=changed: gate.derive_current_policy(
+            raw, material_gate.canonical_json(changed), obs, material_gate))
+    need(refusal_count == 33)
+    print("CLANG_FS_CLEAN_PRODUCT_OPERATION_POLICY_V54_CURRENT_PURE state=PASS material=695 conventional=660 "
+          "profiles=3 new_tu=1 unconfigured=171 new_headers=1 dependency_unassessed new_cmake=0 "
+          "source_only=YES independent_cmake=YES default=NO entitlement=NO compile=NO native=NO refused=33 "
+          "configure=NO analysis=NO")
+    return doc
+
+
 def combined_record_lane_and_store_entitlement_v53_current_controls(gate, raw, static_raw, obs, material_gate):
     """Exact two standalone cohorts; root configured graph and existing options remain unchanged."""
     refusal_count = 0
@@ -7921,7 +8147,8 @@ def main():
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     ready_go_projection_other_controls(material_gate)
     parent_capture_projection_other_controls(material_gate)
-    v52_static, v52_obs = project_combined_record_lane_and_store_entitlement_v52(gate, raw, static_raw, obs, material_gate)
+    v53_static, v53_obs = project_product_operation_policy_v53(gate, raw, static_raw, obs, material_gate)
+    v52_static, v52_obs = project_combined_record_lane_and_store_entitlement_v52(gate, raw, v53_static, v53_obs, material_gate)
     v51_static, v51_obs = project_cfapi_local_projection_r0_v51(gate, raw, v52_static, v52_obs, material_gate)
     v50_static, v50_obs = project_fake_publication_models_v50(gate, raw, v51_static, v51_obs, material_gate)
     v49_static, v49_obs = project_file_confirmation_v49(gate, raw, v50_static, v50_obs, material_gate)
@@ -7992,15 +8219,16 @@ def main():
     file_confirmation_v50_current_controls(gate, raw, v50_static, v50_obs, material_gate)
     fake_publication_models_v51_current_controls(gate, raw, v51_static, v51_obs, material_gate)
     cfapi_local_projection_r0_v52_current_controls(gate, raw, v52_static, v52_obs, material_gate)
-    doc = combined_record_lane_and_store_entitlement_v53_current_controls(gate, raw, static_raw, obs, material_gate)
+    combined_record_lane_and_store_entitlement_v53_current_controls(gate, raw, v53_static, v53_obs, material_gate)
+    doc = product_operation_policy_v54_current_controls(gate, raw, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=693 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=658 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=170 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51"
+          + " material=695 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=660 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=171 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
