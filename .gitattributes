@@ -273,3 +273,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /clean_product/p1_cfapi_local_projection_r0_fixture.hpp text eol=lf
 /clean_product/p1_cfapi_local_projection_r0_owners.hpp text eol=lf
 /.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml text eol=lf
+/src/clean_cfapi_emit.hpp text eol=lf
+/src/clean_cfapi_emit_claim_bridge.hpp text eol=lf
+/src/clean_cfapi_range_plan.hpp text eol=lf
+/src/clean_cfapi_request_ledger.hpp text eol=lf
