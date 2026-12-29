@@ -219,9 +219,40 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_fixed16_grouping(self):
+    def historical_zizmor(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS}
+        self.assertEqual(material, {
+            "clean_product/p1_ready_go_fixture_paths.hpp",
+            "clean_product/p1_ready_go_fixture_paths_tests.cpp",
+            "clean_product/p1_ready_go_native_token.hpp",
+            "clean_product/windows_file_cli_ready_go_test.cpp",
+        })
+        workflow = ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml"
+        for path in material:
+            self.assertIn([path,"100644","MATERIAL"],doc["rows"])
+        self.assertIn([workflow,"100644","OTHER_SELECTED"],doc["rows"])
+        for key in ("material", "conventional"):
+            static[key] = [row for row in static[key] if row[0] not in material]
+        del static["configuration"]["clean_product_p1_ready_go_test_additions"]
+        static["schema"] = "flitz-fs-clang-l0-material-enrollment-v43"
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in material | {workflow}]
+        doc["transition"] = {
+            "before_shape_sha256": "52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f",
+            "current_shape_sha256": "8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c",
+            "added": [
+                ".github/requirements/requirements-zizmor-linux.txt",
+                ".github/workflows/flitz-workflow-security.yml",
+                "tools/ci/flitz_zizmor_scope.py",
+                "tools/ci/test_flitz_zizmor_scope.py",
+            ],
+            "removed": [], "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_fixed16_grouping(self):
+        doc, static = self.historical_zizmor()
         paths = {
             ".github/requirements/requirements-zizmor-linux.txt",
             ".github/workflows/flitz-workflow-security.yml",
@@ -1753,12 +1784,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2259)
-        self.assertEqual(len(static["material"]), 649)
+        self.assertEqual(len(rows), 2264)
+        self.assertEqual(len(static["material"]), 653)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1375)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1376)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -4623,6 +4654,13 @@ class RouteTests(unittest.TestCase):
 
 
     def test_exact_common_zizmor_workflow_source_enrollment_transition(self):
+        doc, static = self.historical_zizmor()
+        base = leaves_for(doc, static)
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
         prior_doc, prior_static = self.historical_fixed16_grouping()
         before = leaves_for(prior_doc, prior_static)
         paths = [
@@ -4631,42 +4669,102 @@ class RouteTests(unittest.TestCase):
             "tools/ci/flitz_zizmor_scope.py",
             "tools/ci/test_flitz_zizmor_scope.py",
         ]
-        self.assertEqual(self.doc["transition"]["added"],paths)
-        self.assertEqual(self.doc["transition"]["before_shape_sha256"],"52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f")
-        self.assertEqual(self.doc["transition"]["current_shape_sha256"],"8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c")
-        self.assertEqual(R.digest(R.shape_bytes(shape(before))),self.doc["transition"]["before_shape_sha256"])
-        self.assertEqual(R.digest(R.shape_bytes(shape(self.base))),self.doc["transition"]["current_shape_sha256"])
+        self.assertEqual(doc["transition"]["added"],paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],"52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],"8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))),doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))),doc["transition"]["current_shape_sha256"])
         changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
                          ".github/workflows/clang-fs-l0-configuration.yml",
                          "tools/ci/test_clang_public_push_route.py",
                          "tools/ci/test_clang_public_push_gate.py")
-        current = self.content_change(*changed_paths)
-        result = self.classify(current,before,require_automatic=True)
+        current = content_change(*changed_paths)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
         self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
                          ("PILOT",10,0,10,True))
         self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
         for path in paths:
-            self.assertIn([path,"100644","OTHER_SELECTED"],self.doc["rows"])
-            result = self.classify(self.content_change(path))
+            self.assertIn([path,"100644","OTHER_SELECTED"],doc["rows"])
+            result = self.classify(content_change(path),base,doc,static_raw=encode(static))
             self.assertEqual(result["roster"],[[path,"OTHER_SELECTED"]])
             self.assertEqual(result["decision"],"PILOT")
             for bad_role in ("DOC_ONLY","MATERIAL","GATE_INPUT"):
-                wrong_role=copy.deepcopy(self.doc)
+                wrong_role=copy.deepcopy(doc)
                 next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
-                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,require_automatic=True))
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
             missing=dict(current);del missing[path]
-            self.rejected("route-shape",lambda:self.classify(missing,before,require_automatic=True))
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
             wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
-            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,require_automatic=True))
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
         extra=dict(current);extra["tools/ci/flitz_zizmor_unreviewed.py"]=("100644","blob",M.native("blob",b"unapproved"))
-        self.rejected("route-shape",lambda:self.classify(extra,before,require_automatic=True))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
         missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
-        self.rejected("route-transition",lambda:self.classify(missing_policy,before,require_automatic=True))
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
         for prior_path in prior_doc["transition"]["added"]:
             role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
-            self.assertIn([prior_path,"100644",role],self.doc["rows"])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
         for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
-            self.assertIn([gate_path,"100644","GATE_INPUT"],self.doc["rows"])
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
+
+
+    def test_exact_clean_product_p1_ready_go_test_enrollment_transition(self):
+        doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
+        prior_doc, prior_static = self.historical_zizmor()
+        before = leaves_for(prior_doc, prior_static)
+        material = {path for path, _ in M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS}
+        workflow = ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml"
+        paths = sorted(material | {workflow})
+        self.assertEqual(paths, [
+            ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
+            "clean_product/p1_ready_go_fixture_paths.hpp",
+            "clean_product/p1_ready_go_fixture_paths_tests.cpp",
+            "clean_product/p1_ready_go_native_token.hpp",
+            "clean_product/windows_file_cli_ready_go_test.cpp",
+        ])
+        self.assertEqual(doc["transition"]["added"],paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],"8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],"26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))),doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))),doc["transition"]["current_shape_sha256"])
+        changed_paths = (self.policy_role, "LICENSING.md", ".gitattributes",
+                         "tools/ci/clang_fs_l0_material_enrollment.json",
+                         ".github/workflows/clang-fs-l0-configuration.yml",
+                         "tools/ci/clang_fs_l0_material.py",
+                         "tools/ci/clang_fs_l0_material_current.py",
+                         "tools/ci/test_clang_fs_l0_material.py",
+                         "tools/ci/test_clang_public_push_route.py")
+        current = content_change(*changed_paths)
+        result = self.classify(current,before,doc,static_raw=encode(static),require_automatic=True)
+        self.assertEqual((result["decision"],result["changed"],result["docs"],result["selected"],result["shape_changed"]),
+                         ("PILOT",14,0,14,True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"),paths)
+        for path in paths:
+            role = "OTHER_SELECTED" if path == workflow else "MATERIAL"
+            self.assertIn([path,"100644",role],doc["rows"])
+            self.assertEqual(self.classify(content_change(path),base,doc,static_raw=encode(static))["roster"],[[path,role]])
+            for bad_role in ("DOC_ONLY","MATERIAL" if path == workflow else "OTHER_SELECTED","GATE_INPUT"):
+                wrong_role=copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2]=bad_role
+                self.rejected("route-policy",lambda:self.classify(current,before,wrong_role,static_raw=encode(static),require_automatic=True))
+            missing=dict(current);del missing[path]
+            self.rejected("route-shape",lambda:self.classify(missing,before,doc,static_raw=encode(static),require_automatic=True))
+            wrong_mode=dict(current);wrong_mode[path]=("100755",current[path][1],current[path][2])
+            self.rejected("route-shape",lambda:self.classify(wrong_mode,before,doc,static_raw=encode(static),require_automatic=True))
+        extra=dict(current);extra["clean_product/unapproved_ready_go.cpp"]=("100644","blob",M.native("blob",b"unapproved"))
+        self.rejected("route-shape",lambda:self.classify(extra,before,doc,static_raw=encode(static),require_automatic=True))
+        missing_policy=dict(current);missing_policy[self.policy_role]=before[self.policy_role]
+        self.rejected("route-transition",lambda:self.classify(missing_policy,before,doc,static_raw=encode(static),require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role=next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path,"100644",role],doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path,"100644","GATE_INPUT"],doc["rows"])
 
 
     def test_exact_historical_reference_held_source_and_license_prefix(self):

@@ -18,20 +18,20 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (42449, "b2507a749ac8315ac9e84f05e5e272b538d75a904ca90aaf35355171eb0873b5"),
+    "clang_known_calibration.py": (42449, "594ec66f022e92e79b3a4d3e038cd45f0a3f70434d387b71f4e163d0bab436ba"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py": (8231, "420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py": (7316, "07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py": (121525, "1a8eac4afe71feef66ae03a312331e16dc893dabc2ceb94c500b45430447c956"),
-    "clang_fs_l0_material.py": (91471, "db68febe44f162e35636920ae9a53e4402444e8470ff27905f0718f6ce536dee"),
-    "clang_fs_l0_material_current.py": (24834, "57fdf554b1216f6682a2039b206620d2c7fd99616ad70b452d03b37eeae60e87"),
-    "clang_fs_l0_material_enrollment.json": (108003, "538f1c7e6aeea6f70a32233686db3245c3ffc19443d4a74e3a2b0feec53744a7"),
+    "clang_fs_l0_profile.py": (124079, "50387c6268ab0db98917e18ac3bd7813ec4ef588e6583c64dfa9126c7c564591"),
+    "clang_fs_l0_material.py": (93278, "3c6b5a3bd4b7c13074ca21716e7a275d709d38e9cd88b289cce1a9a51b677ac4"),
+    "clang_fs_l0_material_current.py": (25178, "508775361b72f50218795bed6882ebb1571c35529d732f0efd5630cab846011c"),
+    "clang_fs_l0_material_enrollment.json": (108958, "234dff4b1aaf5691002f70b7e339dc114a33b3dccbf47a279884c53ef597049d"),
     "clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py": (28116, "f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0"),
     "clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
-    "clang_public_push_route_policy.json": (236472, "1fb307f9878173cdfca6bc848264d21a536fc027fc0497b5fff8e408ff5c5e18"),
+    "clang_public_push_route_policy.json": (237094, "eaeb52c92b430adc42eb997ab283c3f3e4d834cb84a78d90bed1413173ac3263"),
 }
 CMAKE = (
     "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",

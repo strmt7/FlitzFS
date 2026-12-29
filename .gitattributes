@@ -194,3 +194,10 @@ research/fs_page_grouping/fixed16_grouping_r0_tests.cpp text eol=lf
 /.github/requirements/requirements-zizmor-linux.txt text eol=lf
 /tools/ci/flitz_zizmor_scope.py text eol=lf
 /tools/ci/test_flitz_zizmor_scope.py text eol=lf
+
+# Original private P1 READY/GO test-only source; exact LF, no CMake/default product.
+/clean_product/p1_ready_go_fixture_paths.hpp text eol=lf
+/clean_product/p1_ready_go_fixture_paths_tests.cpp text eol=lf
+/clean_product/p1_ready_go_native_token.hpp text eol=lf
+/clean_product/windows_file_cli_ready_go_test.cpp text eol=lf
+/.github/workflows/flitz-clean-win32-ready-go-compile-only.yml text eol=lf

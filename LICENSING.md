@@ -1456,3 +1456,28 @@ only to publish the scanner's unchanged, admitted workflow-YAML SARIF.
 It does not run CodeQL, suppress or dismiss findings, or assert whole-product
 coverage. Hosted tool execution, publisher acceptance and actual scan coverage
 are independently evidenced; source enrollment alone is not that evidence.
+
+### Original private P1 READY/GO test-only qualification
+
+The original test-only sources
+
+- `clean_product/p1_ready_go_fixture_paths.hpp`,
+- `clean_product/p1_ready_go_fixture_paths_tests.cpp`,
+- `clean_product/p1_ready_go_native_token.hpp`, and
+- `clean_product/windows_file_cli_ready_go_test.cpp`,
+
+together with the distinct dormant workflow
+`.github/workflows/flitz-clean-win32-ready-go-compile-only.yml`,
+are subject to the same conditional first-party Flitz terms as the other
+original project files, to the extent that their contributors own the
+necessary rights. This enrollment does not incorporate or authorize
+redistribution of Microsoft SDK, compiler, runtime, or other supplier code.
+
+The private entry adapter is a separate test-only compile profile. Its
+original product source donor remains unchanged; the new roles are not a
+CMake/default product target. The prospective carrier admits only compilation
+of its two fixed translation units and owned object metadata; no link,
+candidate execution, token or account change, mounted drive, driver,
+installation, package, or Store certification is claimed or authorized by
+this source enrollment. Genuine standard-caller and loader authority remain
+separate. Existing third-party grants remain intact.

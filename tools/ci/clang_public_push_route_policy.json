@@ -107,6 +107,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-codeql-source.yml",
       "100644",
       "OTHER_SELECTED"
@@ -447,7 +452,27 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_ready_go_fixture_paths.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_fixture_paths_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_native_token.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/windows_file_cli.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/windows_file_cli_ready_go_test.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11298,13 +11323,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f",
-    "current_shape_sha256": "8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c",
+    "before_shape_sha256": "8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c",
+    "current_shape_sha256": "26867c391f41852d16dae795017c2513f3a72eb0616de70ac3b53ac4f784d5bd",
     "added": [
-      ".github/requirements/requirements-zizmor-linux.txt",
-      ".github/workflows/flitz-workflow-security.yml",
-      "tools/ci/flitz_zizmor_scope.py",
-      "tools/ci/test_flitz_zizmor_scope.py"
+      ".github/workflows/flitz-clean-win32-ready-go-compile-only.yml",
+      "clean_product/p1_ready_go_fixture_paths.hpp",
+      "clean_product/p1_ready_go_fixture_paths_tests.cpp",
+      "clean_product/p1_ready_go_native_token.hpp",
+      "clean_product/windows_file_cli_ready_go_test.cpp"
     ],
     "removed": [],
     "mode_changes": []
