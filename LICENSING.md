@@ -1656,3 +1656,22 @@ Their synthetic evidence models neither perform nor establish actual native publ
 Windows I/O, durability, cleanup, retry, mount or driver authority, commercial distribution,
 Store acceptance, signing, release or paid service rights. No previous default, production
 dispatch, source grant or supported-system promise is changed.
+
+### Original read-only code scanning count lane
+
+Only the newly authored copyrightable original expression owned by
+Efstratios Mitridis in the separately introduced
+`.github/workflows/flitz-code-alert-counts.yml`,
+`tools/ci/flitz_code_alert_counts.py` and
+`tools/ci/test_flitz_code_alert_counts.py` is designated under the existing
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that the
+project owner holds the applicable rights. All prior source, attribution,
+independently applicable grants, notices, technical standards and interfaces,
+third-party material, scanner and tool terms and external service terms
+remain unchanged. The separately dormant read-only count lane is limited to
+open main-branch code scanning alerts and requires matching repeated alert
+identity sets; the observation is not an atomic snapshot. It does not assess
+Dependabot alerts, execute scanners, alter analysis scope, suppress, dismiss
+or write alerts, publish raw alert detail or credentials, establish repository
+security coverage, prove third-party title, or grant commercial distribution,
+native or Store qualification, signing, release or fee-free deployment rights.
