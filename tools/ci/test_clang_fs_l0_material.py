@@ -708,6 +708,24 @@ _SCHEMA_EXPECTATIONS = (
         "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions", "clean_native_cancel_model_additions", "clean_native_snapshot_combined_additions", "clean_store_provider_owner_additions", "clean_native_caller_token_metadata_additions", "clean_product_windows_cli_additions", "clean_native_cancel_fixture_additions", "clean_product_p1_runtime_models_additions", "clean_common_cpu_block_additions", "clean_fs_fixed16_grouping_additions", "clean_product_p1_ready_go_test_additions", "clean_product_p1_parent_capture_compile_additions", "clean_product_p1_clean_file_ui_fixture_additions", "clean_product_p1_clean_file_ui_receipt_bridge_additions", "clean_fs_fixed16_cow_reuse_additions", "clean_product_p1_borrow_no_child_additions", "clean_product_p1_file_confirmation_additions", "clean_product_p1_fake_publication_models_additions", "clean_product_p1_cfapi_local_projection_r0_additions",
     )),
+    ("flitz-fs-clang-l0-material-enrollment-v53", (
+        "configured_additions", "header_additions", "standalone_additions",
+        "worker_transport_header_additions", "aead_structural_additions",
+        "bridge_header_additions", "h10_stage_a_additions", "h10_stage_b1_additions",
+        "h10_stage_b2_additions", "h10_stage_c1_additions", "h10_stage_c2_additions",
+        "h10_stage_c3_additions", "h10_stage_c4b_additions", "h10_stage_c4c_additions",
+        "h10_stage_c4d_additions", "h10_stage_c4e_a1_additions",
+        "h10_stage_c4e_b1_additions", "cfapi_p1_additions",
+        "clean_generation_additions", "clean_recovery_additions", "clean_cfapi_range_additions",
+        "clean_cold_reopen_additions", "clean_cold_ticket_additions",
+        "clean_native_transport_additions", "clean_native_vault_additions",
+        "clean_cfapi_request_ledger_additions", "store_feature_policy_additions",
+        "clean_cfapi_emit_additions", "clean_persistent_vault_authority_additions",
+        "clean_native_cold_ingest_additions", "clean_cfapi_emit_claim_bridge_additions",
+        "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
+        "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions", "clean_native_cancel_model_additions", "clean_native_snapshot_combined_additions", "clean_store_provider_owner_additions", "clean_native_caller_token_metadata_additions", "clean_product_windows_cli_additions", "clean_native_cancel_fixture_additions", "clean_product_p1_runtime_models_additions", "clean_common_cpu_block_additions", "clean_fs_fixed16_grouping_additions", "clean_product_p1_ready_go_test_additions", "clean_product_p1_parent_capture_compile_additions", "clean_product_p1_clean_file_ui_fixture_additions", "clean_product_p1_clean_file_ui_receipt_bridge_additions", "clean_fs_fixed16_cow_reuse_additions", "clean_product_p1_borrow_no_child_additions", "clean_product_p1_file_confirmation_additions", "clean_product_p1_fake_publication_models_additions", "clean_product_p1_cfapi_local_projection_r0_additions",
+        "clean_common_cpu_paid_record_lane_v1_additions", "clean_store_entitlement_adapter_r0_additions",
+    )),
 )
 _SCHEMA_PIN_NAMES = frozenset(("reference_sha256", "options_sha256", "selection_sha256"))
 _SCHEMA_AUTHORITY_ERRORS = {
@@ -768,6 +786,8 @@ _SCHEMA_AUTHORITY_ERRORS = {
     "clean_product_p1_file_confirmation_additions": "static clean product P1 independent file confirmation addition",
     "clean_product_p1_fake_publication_models_additions": "static clean product P1 fake publication models addition",
     "clean_product_p1_cfapi_local_projection_r0_additions": "static clean product P1 CFAPI local projection R0 addition",
+    "clean_common_cpu_paid_record_lane_v1_additions": "static clean common CPU paid record lane V1 addition",
+    "clean_store_entitlement_adapter_r0_additions": "static clean Store entitlement adapter R0 addition",
 }
 
 
@@ -828,7 +848,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v53", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v54", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -930,7 +950,10 @@ def closed_schema_refusals(latest, fixtures):
                        "flitz-fs-clang-l0-material-enrollment-v052",
                        "flitz-fs-clang-l0-material-enrollment-v52.0", "FLITZ-fs-clang-l0-material-enrollment-v52",
                        " flitz-fs-clang-l0-material-enrollment-v52", "flitz-fs-clang-l0-material-enrollment-v52 ",
-                       "", None, True, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, [], {})
+                       "flitz-fs-clang-l0-material-enrollment-v053",
+                       "flitz-fs-clang-l0-material-enrollment-v53.0", "FLITZ-fs-clang-l0-material-enrollment-v53",
+                       " flitz-fs-clang-l0-material-enrollment-v53", "flitz-fs-clang-l0-material-enrollment-v53 ",
+                       "", None, True, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, [], {})
     for i, bad in enumerate(invalid_schemas):
         invalid = copy.deepcopy(latest)
         invalid["schema"] = bad
@@ -968,8 +991,18 @@ class MaterialTests(unittest.TestCase):
         manifest = M.build_manifest(static_raw, commit, rows, head, tree, bodies)
         return reference, static_raw, manifest, commit, rows, head, tree, bodies
 
-    def historical_v51(self):
+    def historical_v52(self):
         prior = json.loads(REAL_STATIC)
+        paths = {path for path, _ in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS + M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS}
+        prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v52"
+        del prior["configuration"]["clean_common_cpu_paid_record_lane_v1_additions"]
+        del prior["configuration"]["clean_store_entitlement_adapter_r0_additions"]
+        for role in ("material", "conventional"):
+            prior[role] = [row for row in prior[role] if row[0] not in paths]
+        return prior
+
+    def historical_v51(self):
+        prior = self.historical_v52()
         paths = {path for path, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS}
         prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v51"
         del prior["configuration"]["clean_product_p1_cfapi_local_projection_r0_additions"]
@@ -1418,15 +1451,15 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(len(M.PROVISION_ADDITIONS), 1)
         self.assertEqual(doc["options"], args[0]["options"])
         self.assertEqual(doc["includes"], args[0]["includes"])
-        self.assertEqual(doc["counts"]["material"], 688)
-        self.assertEqual(doc["counts"]["sourceRoles"], 653)
-        self.assertEqual(doc["counts"]["potentialTU"], 325)
-        self.assertEqual(doc["counts"]["headers"], 328)
+        self.assertEqual(doc["counts"]["material"], 693)
+        self.assertEqual(doc["counts"]["sourceRoles"], 658)
+        self.assertEqual(doc["counts"]["potentialTU"], 328)
+        self.assertEqual(doc["counts"]["headers"], 330)
         self.assertEqual(doc["counts"]["configuredRows"], 166)
         self.assertEqual(doc["counts"]["configuredTargets"], 107)
         self.assertEqual(doc["counts"]["configuredDistinctTU"], 158)
-        self.assertEqual(doc["counts"]["notConfiguredTU"], 167)
-        self.assertEqual(doc["counts"]["stagedConventional"], 652)
+        self.assertEqual(doc["counts"]["notConfiguredTU"], 170)
+        self.assertEqual(doc["counts"]["stagedConventional"], 657)
         self.assertEqual(doc["counts"]["stagedConventionalMissing"], 1)
         self.assertEqual(doc["counts"]["stagedCmake"], 21)
         self.assertEqual(doc["c1Commit"], args[0]["c1Commit"])
@@ -1449,7 +1482,7 @@ class MaterialTests(unittest.TestCase):
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS + M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS + M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS):
             if kind == "potential-TU":
                 self.assertNotIn(path, {row[1] for row in doc["configured"]})
         for path, kind in (M.STANDALONE_ADDITIONS + M.AEAD_STRUCTURAL_ADDITIONS
@@ -1464,9 +1497,20 @@ class MaterialTests(unittest.TestCase):
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS + M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS + M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS):
             roster = doc["cmakeCensus"] if kind == "cmake" else doc["sourceCensus"]
             self.assertEqual(sum(row[0] == path for row in roster), 1)
+
+    def test_historical_v52_graph_and_material_counts_are_unchanged(self):
+        args = self.compose_fixture(self.historical_v52())
+        doc = M.compose_current_policy(*args)
+        self.assertEqual(doc["configured"], sorted(args[0]["configured"] + M.PROVISION_ADDITIONS))
+        self.assertEqual([doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                         "headers", "configuredRows", "configuredTargets", "configuredDistinctTU",
+                         "notConfiguredTU", "cmakeRoles", "stagedCmake", "stagedConventional")],
+                         [688, 653, 325, 328, 166, 107, 158, 167, 23, 21, 652])
+        self.assertTrue({path for path, _ in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS + M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS}.isdisjoint(
+            {row[0] for row in doc["material"]}))
 
     def test_historical_v51_graph_and_material_counts_are_unchanged(self):
         args = self.compose_fixture(self.historical_v51())
@@ -1961,7 +2005,9 @@ class MaterialTests(unittest.TestCase):
                      *(p for p, _ in M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS),
                      *(p for p, _ in M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS),
                      *(p for p, _ in M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS),
-                     *(p for p, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS)):
+                     *(p for p, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS),
+                     *(p for p, _ in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS),
+                     *(p for p, _ in M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS)):
             bodies = dict(args[-1])
             bodies.pop(path)
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "body closure"):
@@ -1969,10 +2015,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_exact_reviewed_static_enrollment(self):
         p = M.decode_static(REAL_STATIC)
-        self.assertEqual(len(p["material"]), 688)
-        self.assertEqual(len(p["conventional"]), 653)
-        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 325)
-        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 328)
+        self.assertEqual(len(p["material"]), 693)
+        self.assertEqual(len(p["conventional"]), 658)
+        self.assertEqual(sum(r[0] == "potential-TU" for r in p["conventional"].values()), 328)
+        self.assertEqual(sum(r[0] == "header" for r in p["conventional"].values()), 330)
         self.assertEqual(len(p["cmake"]), 23)
         self.assertEqual(len(p["fixed"]), 18)
         self.assertEqual(set(p["excluded"]), {
@@ -2080,11 +2126,13 @@ class MaterialTests(unittest.TestCase):
         self.assertEqual(p["configuration"]["clean_product_p1_file_confirmation_additions"], M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS)
         self.assertEqual(p["configuration"]["clean_product_p1_fake_publication_models_additions"], M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS)
         self.assertEqual(p["configuration"]["clean_product_p1_cfapi_local_projection_r0_additions"], M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS)
+        self.assertEqual(p["configuration"]["clean_common_cpu_paid_record_lane_v1_additions"], M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS)
+        self.assertEqual(p["configuration"]["clean_store_entitlement_adapter_r0_additions"], M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS)
         for path, kind in (M.CLEAN_NATIVE_TRANSPORT_ADDITIONS + M.CLEAN_NATIVE_VAULT_ADDITIONS
                            + M.CLEAN_CFAPI_REQUEST_LEDGER_ADDITIONS + M.STORE_FEATURE_POLICY_ADDITIONS + M.CLEAN_CFAPI_EMIT_ADDITIONS + M.CLEAN_PERSISTENT_VAULT_AUTHORITY_ADDITIONS
                            + M.CLEAN_NATIVE_COLD_INGEST_ADDITIONS + M.CLEAN_CFAPI_EMIT_CLAIM_BRIDGE_ADDITIONS
                            + M.CLEAN_LOCAL_CAPACITY_ADDITIONS + M.CLEAN_NATIVE_PERSISTENT_VAULT_ADDITIONS
-                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS):
+                           + M.CLEAN_NATIVE_WRITEBACK_METADATA_ADDITIONS + M.CLEAN_DIRTY_WRITEBACK_JOURNAL_ADDITIONS + M.CLEAN_PRODUCT_SEED_ADDITIONS + M.CLEAN_BOUNDED_COMPRESSION_RESEARCH_ADDITIONS + M.CLEAN_COMMITTED_READONLY_SNAPSHOT_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_REGRESSION_ADDITIONS + M.CLEAN_NATIVE_CANCEL_MODEL_ADDITIONS + M.CLEAN_NATIVE_SNAPSHOT_COMBINED_ADDITIONS + M.CLEAN_STORE_PROVIDER_OWNER_ADDITIONS + M.CLEAN_NATIVE_CALLER_TOKEN_METADATA_ADDITIONS + M.CLEAN_PRODUCT_WINDOWS_CLI_ADDITIONS + M.CLEAN_NATIVE_CANCEL_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_RUNTIME_MODELS_ADDITIONS + M.CLEAN_COMMON_CPU_BLOCK_ADDITIONS + M.CLEAN_FS_FIXED16_GROUPING_ADDITIONS + M.CLEAN_PRODUCT_P1_READY_GO_TEST_ADDITIONS + M.CLEAN_PRODUCT_P1_PARENT_CAPTURE_COMPILE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_FIXTURE_ADDITIONS + M.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS + M.CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS + M.CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS + M.CLEAN_PRODUCT_P1_FILE_CONFIRMATION_ADDITIONS + M.CLEAN_PRODUCT_P1_FAKE_PUBLICATION_MODELS_ADDITIONS + M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS + M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS + M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS):
             self.assertEqual(p["material"][path], (kind, "100644", "current-native-body"))
             if kind == "cmake":
                 self.assertEqual(p["cmake"][path], "100644")
@@ -4571,6 +4619,153 @@ class MaterialTests(unittest.TestCase):
         self.assertTrue({path for path, _ in M.CLEAN_PRODUCT_P1_CFAPI_LOCAL_PROJECTION_R0_ADDITIONS}.isdisjoint(
             {row[0] for row in prior["material"]}))
 
+    def test_clean_v53_record_lane_explicit_standalone_authority(self):
+        static = json.loads(REAL_STATIC)
+        key = "clean_common_cpu_paid_record_lane_v1_additions"
+        label = "static clean common CPU paid record lane V1 addition"
+        roles = M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS
+        self.assertEqual(roles, [
+            ["research/common_cpu_block/owned_paid_record_lane_v1.cpp", "potential-TU"],
+            ["research/common_cpu_block/owned_paid_record_lane_v1.hpp", "header"],
+            ["research/common_cpu_block/test_owned_paid_record_lane_v1.cpp", "potential-TU"],
+        ])
+        paths = {path for path, _ in roles}
+        refused = 0
+        for path, role in roles:
+            for change in ("missing-role", "wrong-mode", "wrong-kind"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", "conventional"):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                elif change == "wrong-mode":
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad["conventional"] if row[0] == path)[-1] = "100755"
+                else:
+                    other_kind = "potential-TU" if role == "header" else "header"
+                    next(row for row in bad["material"] if row[0] == path)[1] = other_kind
+                    next(row for row in bad["conventional"] if row[0] == path)[1] = other_kind
+                with self.subTest(path=path, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+                refused += 1
+        for change in ("empty", "extra", "wrong"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"][key]
+            if change == "empty":
+                cfg.clear()
+            elif change == "extra":
+                cfg.append(["src/foreign.cpp", "potential-TU"])
+            else:
+                cfg[0][1] = "potential-TU" if cfg[0][1] == "header" else "header"
+            with self.subTest(key=key, change=change), self.assertRaisesRegex(ValueError, label):
+                M.decode_static(json.dumps(bad).encode())
+            refused += 1
+        historical_excess = self.historical_v52()
+        for roster in ("material", "conventional"):
+            historical_excess[roster] += [copy.deepcopy(row) for row in static[roster] if row[0] in paths]
+            historical_excess[roster].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, label):
+            M.decode_static(json.dumps(historical_excess).encode())
+        refused += 1
+        unstated = copy.deepcopy(static)
+        del unstated["configuration"][key]
+        for roster in ("material", "conventional"):
+            unstated[roster] = [row for row in unstated[roster] if row[0] not in paths]
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(unstated).encode())
+        refused += 1
+        historical_claim = copy.deepcopy(historical_excess)
+        historical_claim["configuration"][key] = copy.deepcopy(static["configuration"][key])
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(historical_claim).encode())
+        refused += 1
+        self.assertEqual(refused, 15)
+
+    def test_clean_v53_record_lane_is_not_configured(self):
+        args = self.compose_fixture()
+        doc = M.compose_current_policy(*args)
+        paths = {path for path, role in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS if role == "potential-TU"}
+        self.assertEqual(paths, {"research/common_cpu_block/owned_paid_record_lane_v1.cpp", "research/common_cpu_block/test_owned_paid_record_lane_v1.cpp"})
+        self.assertTrue(paths.isdisjoint({row[1] for row in doc["configured"]}))
+        self.assertTrue(paths <= {row[0] for row in doc["sourceCensus"]})
+        prior = self.historical_v52()
+        self.assertEqual(prior["cmake"], json.loads(REAL_STATIC)["cmake"])
+        self.assertEqual(len(prior["cmake"]), 23)
+        self.assertTrue({path for path, _ in M.CLEAN_COMMON_CPU_PAID_RECORD_LANE_V1_ADDITIONS}.isdisjoint(
+            {row[0] for row in prior["material"]}))
+
+    def test_clean_v53_entitlement_adapter_explicit_standalone_authority(self):
+        static = json.loads(REAL_STATIC)
+        key = "clean_store_entitlement_adapter_r0_additions"
+        label = "static clean Store entitlement adapter R0 addition"
+        roles = M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS
+        self.assertEqual(roles, [
+            ["include/flitz/commerce/store_entitlement_adapter_r0.hpp", "header"],
+            ["tests/store_entitlement_adapter_r0_tests.cpp", "potential-TU"],
+        ])
+        paths = {path for path, _ in roles}
+        refused = 0
+        for path, role in roles:
+            for change in ("missing-role", "wrong-mode", "wrong-kind"):
+                bad = copy.deepcopy(static)
+                if change == "missing-role":
+                    for roster in ("material", "conventional"):
+                        bad[roster] = [row for row in bad[roster] if row[0] != path]
+                elif change == "wrong-mode":
+                    next(row for row in bad["material"] if row[0] == path)[2] = "100755"
+                    next(row for row in bad["conventional"] if row[0] == path)[-1] = "100755"
+                else:
+                    other_kind = "potential-TU" if role == "header" else "header"
+                    next(row for row in bad["material"] if row[0] == path)[1] = other_kind
+                    next(row for row in bad["conventional"] if row[0] == path)[1] = other_kind
+                with self.subTest(path=path, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+                refused += 1
+        for change in ("empty", "extra", "wrong"):
+            bad = copy.deepcopy(static)
+            cfg = bad["configuration"][key]
+            if change == "empty":
+                cfg.clear()
+            elif change == "extra":
+                cfg.append(["src/foreign.cpp", "potential-TU"])
+            else:
+                cfg[0][1] = "potential-TU" if cfg[0][1] == "header" else "header"
+            with self.subTest(key=key, change=change), self.assertRaisesRegex(ValueError, label):
+                M.decode_static(json.dumps(bad).encode())
+            refused += 1
+        historical_excess = self.historical_v52()
+        for roster in ("material", "conventional"):
+            historical_excess[roster] += [copy.deepcopy(row) for row in static[roster] if row[0] in paths]
+            historical_excess[roster].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, label):
+            M.decode_static(json.dumps(historical_excess).encode())
+        refused += 1
+        unstated = copy.deepcopy(static)
+        del unstated["configuration"][key]
+        for roster in ("material", "conventional"):
+            unstated[roster] = [row for row in unstated[roster] if row[0] not in paths]
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(unstated).encode())
+        refused += 1
+        historical_claim = copy.deepcopy(historical_excess)
+        historical_claim["configuration"][key] = copy.deepcopy(static["configuration"][key])
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(historical_claim).encode())
+        refused += 1
+        self.assertEqual(refused, 12)
+
+    def test_clean_v53_entitlement_adapter_is_not_configured(self):
+        args = self.compose_fixture()
+        doc = M.compose_current_policy(*args)
+        paths = {path for path, role in M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS if role == "potential-TU"}
+        self.assertEqual(paths, {"tests/store_entitlement_adapter_r0_tests.cpp"})
+        self.assertTrue(paths.isdisjoint({row[1] for row in doc["configured"]}))
+        self.assertTrue(paths <= {row[0] for row in doc["sourceCensus"]})
+        prior = self.historical_v52()
+        self.assertEqual(prior["cmake"], json.loads(REAL_STATIC)["cmake"])
+        self.assertEqual(len(prior["cmake"]), 23)
+        self.assertTrue({path for path, _ in M.CLEAN_STORE_ENTITLEMENT_ADAPTER_R0_ADDITIONS}.isdisjoint(
+            {row[0] for row in prior["material"]}))
+
     def test_paired_native_cold_ingest_and_claim_bridge_standalone_authority(self):
         static = json.loads(REAL_STATIC)
         for key, roles, label in (
@@ -4929,10 +5124,10 @@ class MaterialTests(unittest.TestCase):
 
     def test_closed_schema_all_reviewed_authorities(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
-        self.assertEqual(len(fixtures), 51)
-        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 51)
-        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 1467)
-        self.assertEqual(sum(57 - len(keys) for _schema, keys, _prior in fixtures), 1440)
+        self.assertEqual(len(fixtures), 52)
+        self.assertEqual(len({schema for schema, _keys, _prior in fixtures}), 52)
+        self.assertEqual(sum(len(keys) for _schema, keys, _prior in fixtures), 1526)
+        self.assertEqual(sum(59 - len(keys) for _schema, keys, _prior in fixtures), 1542)
         for schema, keys, prior in fixtures:
             with self.subTest(schema=schema):
                 decoded = M.decode_static(json.dumps(prior, sort_keys=True).encode())
@@ -4957,7 +5152,7 @@ class MaterialTests(unittest.TestCase):
                          "store_feature_policy_additions", "clean_cfapi_emit_additions", "clean_persistent_vault_authority_additions",
                          "clean_native_cold_ingest_additions", "clean_cfapi_emit_claim_bridge_additions",
                          "clean_local_capacity_additions", "clean_native_persistent_vault_additions",
-                         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions", "clean_native_cancel_model_additions", "clean_native_snapshot_combined_additions", "clean_store_provider_owner_additions", "clean_native_caller_token_metadata_additions", "clean_product_windows_cli_additions", "clean_native_cancel_fixture_additions", "clean_product_p1_runtime_models_additions", "clean_common_cpu_block_additions", "clean_fs_fixed16_grouping_additions", "clean_product_p1_ready_go_test_additions", "clean_product_p1_parent_capture_compile_additions", "clean_product_p1_clean_file_ui_fixture_additions", "clean_product_p1_clean_file_ui_receipt_bridge_additions", "clean_fs_fixed16_cow_reuse_additions", "clean_product_p1_borrow_no_child_additions", "clean_product_p1_file_confirmation_additions", "clean_product_p1_fake_publication_models_additions", "clean_product_p1_cfapi_local_projection_r0_additions"} <= set(latest["configuration"]))
+                         "clean_native_writeback_metadata_additions", "clean_dirty_writeback_journal_additions", "clean_product_seed_additions", "clean_bounded_compression_research_additions", "clean_committed_readonly_snapshot_additions", "clean_native_snapshot_regression_additions", "clean_native_cancel_model_additions", "clean_native_snapshot_combined_additions", "clean_store_provider_owner_additions", "clean_native_caller_token_metadata_additions", "clean_product_windows_cli_additions", "clean_native_cancel_fixture_additions", "clean_product_p1_runtime_models_additions", "clean_common_cpu_block_additions", "clean_fs_fixed16_grouping_additions", "clean_product_p1_ready_go_test_additions", "clean_product_p1_parent_capture_compile_additions", "clean_product_p1_clean_file_ui_fixture_additions", "clean_product_p1_clean_file_ui_receipt_bridge_additions", "clean_fs_fixed16_cow_reuse_additions", "clean_product_p1_borrow_no_child_additions", "clean_product_p1_file_confirmation_additions", "clean_product_p1_fake_publication_models_additions", "clean_product_p1_cfapi_local_projection_r0_additions", "clean_common_cpu_paid_record_lane_v1_additions", "clean_store_entitlement_adapter_r0_additions"} <= set(latest["configuration"]))
 
     def test_closed_schema_exact_positive_and_refusal_matrix(self):
         latest, fixtures = closed_schema_fixtures(REAL_STATIC)
@@ -4968,10 +5163,10 @@ class MaterialTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as failure:
                     M.decode_static(json.dumps(malformed, sort_keys=True).encode())
                 self.assertEqual(str(failure.exception), expected)
-        self.assertEqual(observed, {"missing-active": 1467, "wrong-type": 1467,
-                                    "empty": 1467, "duplicate": 1467, "inactive-extra": 1440,
-                                    "missing-pin": 153, "unknown-extra": 51,
-                                    "relabel-current": 50, "schema-value": 212})
+        self.assertEqual(observed, {"missing-active": 1526, "wrong-type": 1526,
+                                    "empty": 1526, "duplicate": 1526, "inactive-extra": 1542,
+                                    "missing-pin": 156, "unknown-extra": 52,
+                                    "relabel-current": 51, "schema-value": 218})
 
     def test_material_extent_limits(self):
         self.bodies["src/a.cpp"] = b""
