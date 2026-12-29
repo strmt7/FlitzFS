@@ -1768,3 +1768,27 @@ Microsoft Store APIs, acquire an entitlement, charge a customer or establish
 native runtime, signing, packaging, distribution, legal title or Store
 approval. Independently applicable standard-library, compiler, Windows SDK,
 Store service and third-party rights remain unaffected.
+
+### Original tracked same-held Cloud Files object/archive relation controls
+
+Only the newly authored copyrightable original expression owned by Efstratios
+Mitridis in the exact new
+`tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1` path and
+corresponding new original source-only carrier and route/profile fixture
+enrollment in the existing development workflow and source qualification tools
+is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the
+extent that he holds the applicable rights. Earlier source lineage, attribution,
+independently applicable grants and third-party terms are unchanged. Where
+AGPL applies to a covered modified or combined work, the work as a whole,
+including these changes, remains available under its applicable AGPL terms;
+this designation imposes no fee or restriction on exercise of those rights and
+establishes no separate proprietary shipping entitlement.
+
+The tracked actor and carrier are dormant source qualification controls for
+private same-run object and import-archive relation evidence. They incorporate
+no SDK, compiler, Windows system library or driver body; all applicable stock,
+system-interface, tool and service terms remain independent. Source enrollment
+does not authorize stock execution, linking, loading a candidate, provider
+registration, a mount, native product functionality, independent-volume
+semantics, Store approval, signing, release, commercial distribution or
+fee-free deployment. No product/default build path is changed.

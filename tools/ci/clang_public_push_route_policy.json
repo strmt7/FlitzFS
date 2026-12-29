@@ -10162,6 +10162,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_clean_product_cmake_observation.py",
       "100644",
       "OTHER_SELECTED"
@@ -11618,11 +11623,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "bca26cd191de9d10e883a627f87520d802283adb56dea80719005cd794c6109e",
-    "current_shape_sha256": "08a50595e16f4723f4f4d0f5c0ed5b7ec6cd5d4745e462802045ed0de336115a",
+    "before_shape_sha256": "08a50595e16f4723f4f4d0f5c0ed5b7ec6cd5d4745e462802045ed0de336115a",
+    "current_shape_sha256": "ef20e5980b0a3d23775f45d3ec51eb7468740c5f74e6ffd24fe60cccdf5c13df",
     "added": [
-      "include/flitz/commerce/store_product_operation_policy_r0.hpp",
-      "tests/store_product_operation_policy_r0_tests.cpp"
+      "tools/ci/flitz_clean_cfapi_same_held_archive_relation_r0.ps1"
     ],
     "removed": [],
     "mode_changes": []
