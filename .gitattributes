@@ -232,3 +232,15 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 # Original optional fixed16 COW exact reuse research; exact source LF.
 /research/fs_page_grouping/fixed16_cow_reuse_r0.hpp text eol=lf
 /research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp text eol=lf
+
+# Original P1 borrow-aware known-no-child portable and compile-only roles.
+/clean_product/p1_ready_go_borrow_aware_parent_owners.hpp text eol=lf
+/clean_product/p1_ready_go_borrow_aware_parent_owners_tests.cpp text eol=lf
+/clean_product/p1_ready_go_capture_owner_join.hpp text eol=lf
+/clean_product/p1_ready_go_capture_owner_join_tests.cpp text eol=lf
+/clean_product/p1_ready_go_native_borrow_no_child_controller.hpp text eol=lf
+/clean_product/p1_ready_go_native_borrow_no_child_controller_compile_only.cpp text eol=lf
+/clean_product/p1_ready_go_native_borrow_parent_preparation.hpp text eol=lf
+/clean_product/p1_ready_go_no_child_retirement.hpp text eol=lf
+/clean_product/p1_ready_go_no_child_retirement_tests.cpp text eol=lf
+/.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml text eol=lf

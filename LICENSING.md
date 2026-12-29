@@ -1563,3 +1563,32 @@ rights are acquired or relicensed. This default-disabled research target
 does not implement a storage format, publication, reclamation, persistence,
 physical allocation, native local drive, product dispatch, commercial binary
 title, packaging, distribution, driver, signing or Store authority.
+
+### Original P1 borrow-aware known-no-child source
+
+Only the original copyrightable expression of Stratos Mitridis in the exact
+new files listed below, the two conditional friend additions to
+`clean_product/p1_ready_go_parent_native_capture.hpp`, the standalone
+default-disabled portable test addition to `clean_product/CMakeLists.txt`,
+and the new exact compile-only workflow is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable
+rights. Prior owner-model and capture source terms, third-party notices,
+rights and grants remain unchanged.
+
+- `clean_product/p1_ready_go_borrow_aware_parent_owners.hpp`
+- `clean_product/p1_ready_go_borrow_aware_parent_owners_tests.cpp`
+- `clean_product/p1_ready_go_capture_owner_join.hpp`
+- `clean_product/p1_ready_go_capture_owner_join_tests.cpp`
+- `clean_product/p1_ready_go_native_borrow_no_child_controller.hpp`
+- `clean_product/p1_ready_go_native_borrow_no_child_controller_compile_only.cpp`
+- `clean_product/p1_ready_go_native_borrow_parent_preparation.hpp`
+- `clean_product/p1_ready_go_no_child_retirement.hpp`
+- `clean_product/p1_ready_go_no_child_retirement_tests.cpp`
+- `.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml`
+
+The three portable fixtures operate on original inert state models only. The
+separate native-shaped compilation source is test-only and does not authorize
+native execution, child creation, GO, token or account changes, live pipe or
+file access, product dispatch, Windows mount, driver, installation, signing,
+distribution, commercial binary title or Microsoft Store acceptance. No
+external code, data, tool, SDK or supplier rights are acquired or relicensed.

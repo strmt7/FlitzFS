@@ -1022,7 +1022,7 @@ jobs:
           ROLES = {
               "tools/ci/flitz_clean_product_cmake_observation.py": (50113, "1cba2ec49db4e08f75237f0b6d82bf13c68779f1fbaba66824a3c4916dec1829", "5c98dabccec00e0cc784c8bbca33f6b550589aff", "d6314ad0ea7272ff07ca4825d7cf4ea377df1edf89bcb05855c2dd4c13e76a55"),
               "tools/ci/test_flitz_clean_product_cmake_observation.py": (28660, "bc8c818a6183cb15de84aa9d5d0bbedd8e96fd4266f75ecf56397dfd8a8eb567", "b05e7fb45eb967226c219e0cc6eba891b71534df", "87cdca6f3e979a701118e6596fdb700f8f4cdd6f0ac7ed4998563a823f533001"),
-              "clean_product/CMakeLists.txt": (8114, "328befeadc361d642af45c01b918ab265617d7d96220d5821e4c3d2b1590e72b", "cfe8f4ee767aacc7e7065e4f724f41a2c5e6ee1f", "803a058b741c8f2ada76db13770d496b2d79fb23dbd0cf248413a820d6b07b7f"),
+              "clean_product/CMakeLists.txt": (9574, "bbe687e6d26d383c3dd1f89ed42c2c2e5da61497f0a2dd0e1618811f8ac9dbd2", "f0f8937e387add148836a2b7341635f45f0588d4", "ec5d4bf463f7410a71a0dc057d98790cdf9022e6d5cda982cc989fa93fee9503"),
               "src/clean_file_core.hpp": (1398, "2878eb8730e6ebc666c2ce5c8d722cf26597e0d119773ab64e1d2271c004849d", "1d4184f693e4d883a12ce6d77e4c995c3ee699ad", "2a7dbdcb9234b4d51d61c91460bbc9e94603a5de6e4c80a23ebab9a8dfb0ecfd"),
               "src/clean_file_core.cpp": (1057, "1e837785296378a35e92f86f35d24890ef6f3a033fe0f5f208ef041c009db96c", "a792d99f678715ec6ad78012d38d26b4f86a8bcd", "ee38d8d58869dfe616815a621911eb8560b66859b1c0996027b3e1f218a39882"),
               "src/clean_file_dev_linux.cpp": (16511, "a9c6db01b633b970788f5673ea5b126c2beeeba4f39a9ee3f29eb0abcfda2d16", "0a12de2df0b841d413d2d7367a292815c92c4bb6", "e33bf8047b247de2fea119830c77df40a8d916c5848f1c7b77fbeecd5136f523"),
@@ -1198,15 +1198,16 @@ jobs:
                        for row in held.values()))
               # The current full standalone CMake source is held above. Prove the
               # exact earlier Linux inert graph prefix, default-off Windows P1
-              # addition, default-off portable runtime models, clean-file UI fixture
-              # and independent typed receipt bridge separately, no generator.
+              # addition, default-off portable runtime models, clean-file UI fixture,
+              # independent typed receipt bridge and separate no-child portable tests.
               cmake = held["clean_product/CMakeLists.txt"][0]
               def cmake_pin(raw):
                   frame = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
                   return (len(raw), hashlib.sha256(raw).hexdigest(),
                           hashlib.sha1(frame, usedforsecurity=False).hexdigest(),
                           hashlib.sha256(frame).hexdigest())
-              need(cmake_pin(cmake[:6697]) == (6697, "d466de014584711cdf8c218167a6575cf0b352bb45f337d1a8df46bd64c4b1ec", "71acea684c6293482ad0a44d1c6e3b85323227dd", "cac9218022e3070979805c6cbaf3a059f2fe68ff9713aebc5fe682126be7687f")
+              need(cmake_pin(cmake[:8114]) == (8114, "328befeadc361d642af45c01b918ab265617d7d96220d5821e4c3d2b1590e72b", "cfe8f4ee767aacc7e7065e4f724f41a2c5e6ee1f", "803a058b741c8f2ada76db13770d496b2d79fb23dbd0cf248413a820d6b07b7f")
+                   and cmake_pin(cmake[:6697]) == (6697, "d466de014584711cdf8c218167a6575cf0b352bb45f337d1a8df46bd64c4b1ec", "71acea684c6293482ad0a44d1c6e3b85323227dd", "cac9218022e3070979805c6cbaf3a059f2fe68ff9713aebc5fe682126be7687f")
                    and cmake_pin(cmake[:5372]) == (5372, "bb929d4703acfff204e2eb7903928ae19f0794a33a1726d2a857a4205b5ef66e", "6e0192e3cc3b27b6f4da2f90417b9ab0663d7c46", "fee9980e1d98faa1cde17426ad596b23741237dc6dedb9c516c51619ebe5125e")
                    and cmake_pin(cmake[:3907]) == (3907, "6d1d7d5f64d0b7a1f2269ce789b1cd74ba7efe784ecaa2a0d859e47490c858aa", "fa8ca11ab0065c4e0af3b1f8b79f1465ddd05d37", "3ae4905337f2338fd323dc777f60ab897fb64efdc1a457e866e0b6df58c2a8b0")
                    and cmake_pin(cmake[:2869]) == (2869, "7637fdcd6a36af45d366003c5ec7ea92cc398725a92db5c54113934bda649d1b", "8bd434609aaed1bb47db95ede9f27e82bb0645b4", "3a28c8d73b2bf11789460c69adc017e4cfbce290b520c70516a5dda1fec438a1")
@@ -1222,10 +1223,16 @@ jobs:
                    and cmake.count(cmake[5372:6697]) == 1
                    and cmake[5372:6697].count(b'option(\n  FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_FIXTURE\n  "Build the explicit portable P1 clean-file UI integration fixture"\n  OFF\n)') == 1
                    and cmake[5372:6697].count(b'if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_FIXTURE)') == 1
-                   and cmake_pin(cmake[6697:]) == (1417, "463f66b319a1ed15a9f911191f5e42ca72fbde7c6bfacb3bacfd63642dc645e9", "cf9b005e6816e476d391d3fd2b55016deb09f280", "1f31e61d1676b46f2f11bd366e862290170d5663583641f706917014f9bc00d7")
-                   and cmake.count(cmake[6697:]) == 1
-                   and cmake[6697:].count(b'option(\n  FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE\n  "Build the explicit portable P1 clean-file UI receipt bridge"\n  OFF\n)') == 1
-                   and cmake[6697:].count(b'if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE)') == 1)
+                   and cmake_pin(cmake[6697:8114]) == (1417, "463f66b319a1ed15a9f911191f5e42ca72fbde7c6bfacb3bacfd63642dc645e9", "cf9b005e6816e476d391d3fd2b55016deb09f280", "1f31e61d1676b46f2f11bd366e862290170d5663583641f706917014f9bc00d7")
+                   and cmake.count(cmake[6697:8114]) == 1
+                   and cmake[6697:8114].count(b'option(\n  FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE\n  "Build the explicit portable P1 clean-file UI receipt bridge"\n  OFF\n)') == 1
+                   and cmake[6697:8114].count(b'if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE)') == 1
+                   and cmake_pin(cmake[8114:]) == (1460, "d17bcdef1c7cec0dc7ccfd06d7d73659936afa572b2c82bb8739b3b4780719b3", "40778972078d9872a058fe64ca020dd6f6bace75", "b270bdb2720c1e763d79944f33338340da2d6b8d5ce1b1ca47a2f5122663caa1")
+                   and cmake.count(cmake[8114:]) == 1
+                   and cmake[8114:].count(b'option(\n  FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS\n  "Build the explicit portable P1 borrow-aware no-child state-model tests"\n  OFF\n)') == 1
+                   and cmake[8114:].count(b'if(FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS)') == 1
+                   and cmake[8114:].count(b'    capture_owner_join\n    borrow_aware_parent_owners\n    no_child_retirement\n') == 1
+                   and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[8114:])
               module_role = "tools/ci/flitz_clean_product_cmake_observation.py"
               test_role = "tools/ci/test_flitz_clean_product_cmake_observation.py"
               trees = {module_role: source_tree(held[module_role][0], False),
@@ -1280,7 +1287,7 @@ jobs:
               print("FLITZ_CLEAN_PRODUCT_CMAKE_INERT_CURRENT_SOURCE_PURE state=PASS tests=7 "
                     "directed_refusals_source=125 exact_roles=9 native_sha1=YES native_sha256=YES "
                     "held_repeat=YES raw_owner_close=YES open_guard_positive=2 open_guard_refused=13 "
-                    "current_cmake_bytes=8114 prior_ui_prefix=6697 prior_runtime_prefix=5372 prior_windows_prefix=3907 prior_linux_prefix=2869 windows_optin_default=OFF_SOURCE runtime_models_default=OFF_SOURCE ui_fixture_default=OFF_SOURCE ui_receipt_bridge_default=OFF_SOURCE "
+                    "current_cmake_bytes=9574 prior_receipt_prefix=8114 prior_ui_prefix=6697 prior_runtime_prefix=5372 prior_windows_prefix=3907 prior_linux_prefix=2869 windows_optin_default=OFF_SOURCE runtime_models_default=OFF_SOURCE ui_fixture_default=OFF_SOURCE ui_receipt_bridge_default=OFF_SOURCE borrow_no_child_portable_default=OFF_SOURCE "
                     "audit_denials=0 synthetic_only=YES cmake=NO compile=NO ctest=NO scanner=NO "
                     "supplier_acquisition=NO upload=NO git_execution=NO product=UNASSESSED",
                     flush=True)

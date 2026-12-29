@@ -19,6 +19,12 @@
 #include <span>
 #include <string_view>
 
+#if defined(FLITZ_P1_BORROW_NO_CHILD_TEST_ONLY) && FLITZ_P1_BORROW_NO_CHILD_TEST_ONLY == 1
+namespace flitzfs::p1_parent_borrow_native {
+class NativeBorrowAwareController;
+}
+#endif
+
 namespace flitzfs::p1_parent_launch {
 class NativeFixtureOwnerController; // intentionally absent in this cohort
 namespace capture = flitzfs::p1_capture;
@@ -28,6 +34,9 @@ namespace token_shape = flitzfs::p1_native_fixture;
 class NativeLocalCapture {
   private:
     friend class NativeFixtureOwnerController;
+#if defined(FLITZ_P1_BORROW_NO_CHILD_TEST_ONLY) && FLITZ_P1_BORROW_NO_CHILD_TEST_ONLY == 1
+    friend class flitzfs::p1_parent_borrow_native::NativeBorrowAwareController;
+#endif
     NativeLocalCapture() = default;
     ~NativeLocalCapture() = default; // future controller retains this storage on unknown
     NativeLocalCapture(const NativeLocalCapture&) = delete;

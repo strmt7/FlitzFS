@@ -97,6 +97,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-clean-win32-compile-only.yml",
       "100644",
       "OTHER_SELECTED"
@@ -487,12 +492,32 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_ready_go_borrow_aware_parent_owners.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_borrow_aware_parent_owners_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_ready_go_capture_lifecycle.hpp",
       "100644",
       "MATERIAL"
     ],
     [
       "clean_product/p1_ready_go_capture_lifecycle_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_capture_owner_join.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_capture_owner_join_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -517,7 +542,32 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_ready_go_native_borrow_no_child_controller.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_native_borrow_no_child_controller_compile_only.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_native_borrow_parent_preparation.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_ready_go_native_token.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_no_child_retirement.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_no_child_retirement_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11428,11 +11478,19 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "184fe98e5a39556c1a07c002e28861d3bccfdc90053fc03de3832b97214418c0",
-    "current_shape_sha256": "565e5e4b36e532c86cb75927478e495592da059ccdb41e8838ba7264e530deeb",
+    "before_shape_sha256": "565e5e4b36e532c86cb75927478e495592da059ccdb41e8838ba7264e530deeb",
+    "current_shape_sha256": "3fb7d5b1027821c9d25b2123475d42764d26e93bdfdb4629686964e71a2ac424",
     "added": [
-      "research/fs_page_grouping/fixed16_cow_reuse_r0.hpp",
-      "research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp"
+      ".github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml",
+      "clean_product/p1_ready_go_borrow_aware_parent_owners.hpp",
+      "clean_product/p1_ready_go_borrow_aware_parent_owners_tests.cpp",
+      "clean_product/p1_ready_go_capture_owner_join.hpp",
+      "clean_product/p1_ready_go_capture_owner_join_tests.cpp",
+      "clean_product/p1_ready_go_native_borrow_no_child_controller.hpp",
+      "clean_product/p1_ready_go_native_borrow_no_child_controller_compile_only.cpp",
+      "clean_product/p1_ready_go_native_borrow_parent_preparation.hpp",
+      "clean_product/p1_ready_go_no_child_retirement.hpp",
+      "clean_product/p1_ready_go_no_child_retirement_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

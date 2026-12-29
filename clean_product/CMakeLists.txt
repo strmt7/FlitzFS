@@ -177,3 +177,46 @@ if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE)
   set_tests_properties(clean_p1_file_ui_receipt_bridge PROPERTIES
     TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
 endif()
+
+# Original portable P1 borrow-aware known-no-child state-model fixtures.
+option(
+  FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS
+  "Build the explicit portable P1 borrow-aware no-child state-model tests"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS)
+  foreach(portable_role IN ITEMS
+    capture_owner_join
+    borrow_aware_parent_owners
+    no_child_retirement
+  )
+    set(portable_target "flitzfs_p1_ready_go_${portable_role}_fixture")
+    add_executable(
+      "${portable_target}"
+      "${clean_source}/p1_ready_go_${portable_role}_tests.cpp"
+    )
+    target_compile_features("${portable_target}" PRIVATE cxx_std_20)
+    set_target_properties("${portable_target}" PROPERTIES CXX_EXTENSIONS OFF)
+    if(MSVC)
+      target_compile_options(
+        "${portable_target}" PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+      )
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+      target_compile_options(
+        "${portable_target}"
+        PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+                -Wshadow
+      )
+    else()
+      message(FATAL_ERROR
+        "Portable borrow/no-child fixture compiler not admitted"
+      )
+    endif()
+    add_test(
+      NAME "clean_p1_${portable_role}_fixture"
+      COMMAND "${portable_target}"
+    )
+    set_tests_properties("clean_p1_${portable_role}_fixture" PROPERTIES
+      TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
+  endforeach()
+endif()

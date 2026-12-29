@@ -197,6 +197,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v46", "clean_product_p1_clean_file_ui_fixture_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v47", "clean_product_p1_clean_file_ui_receipt_bridge_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v48", "clean_fs_fixed16_cow_reuse_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v49", "clean_product_p1_borrow_no_child_additions"),
 )
 
 
@@ -358,6 +359,8 @@ def validate_static(doc: dict) -> dict:
     need(not clean_product_p1_clean_file_ui_receipt_bridge or clean_product_p1_clean_file_ui_fixture, "static clean product P1 clean-file UI receipt bridge predecessor")
     clean_fs_fixed16_cow_reuse = "clean_fs_fixed16_cow_reuse_additions" in authority
     need(not clean_fs_fixed16_cow_reuse or (clean_product_p1_clean_file_ui_receipt_bridge and clean_fs_fixed16_grouping), "static clean FS fixed16 COW reuse predecessor")
+    clean_product_p1_borrow_no_child = "clean_product_p1_borrow_no_child_additions" in authority
+    need(not clean_product_p1_borrow_no_child or (clean_fs_fixed16_cow_reuse and clean_product_p1_parent_capture_compile), "static clean product P1 borrow-aware no-child predecessor")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -845,6 +848,15 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS), "static clean FS fixed16 COW reuse addition")
+    if clean_product_p1_borrow_no_child:
+        need(cfg["clean_product_p1_borrow_no_child_additions"] == CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS
+             and all(material.get(path) == (kind, "100644", "current-native-body")
+                     and conventional.get(path) == (kind, "100644") and path not in cmake
+                     for path, kind in CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS),
+             "static clean product P1 borrow-aware no-child addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS), "static clean product P1 borrow-aware no-child addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -1390,6 +1402,19 @@ CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS = [
     ["research/fs_page_grouping/fixed16_cow_reuse_r0_tests.cpp", "potential-TU"],
 ]
 
+# Original optional P1 borrow-aware no-child source; no configured root graph.
+CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS = [
+    ["clean_product/p1_ready_go_borrow_aware_parent_owners.hpp", "header"],
+    ["clean_product/p1_ready_go_borrow_aware_parent_owners_tests.cpp", "potential-TU"],
+    ["clean_product/p1_ready_go_capture_owner_join.hpp", "header"],
+    ["clean_product/p1_ready_go_capture_owner_join_tests.cpp", "potential-TU"],
+    ["clean_product/p1_ready_go_native_borrow_no_child_controller.hpp", "header"],
+    ["clean_product/p1_ready_go_native_borrow_no_child_controller_compile_only.cpp", "potential-TU"],
+    ["clean_product/p1_ready_go_native_borrow_parent_preparation.hpp", "header"],
+    ["clean_product/p1_ready_go_no_child_retirement.hpp", "header"],
+    ["clean_product/p1_ready_go_no_child_retirement_tests.cpp", "potential-TU"],
+]
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -1510,8 +1535,9 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_product_p1_clean_file_ui_fixture = static["configuration"].get("clean_product_p1_clean_file_ui_fixture_additions", [])
     clean_product_p1_clean_file_ui_receipt_bridge = static["configuration"].get("clean_product_p1_clean_file_ui_receipt_bridge_additions", [])
     clean_fs_fixed16_cow_reuse = static["configuration"].get("clean_fs_fixed16_cow_reuse_additions", [])
-    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse if k == "potential-TU"}
-    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse if k == "header"}
+    clean_product_p1_borrow_no_child = static["configuration"].get("clean_product_p1_borrow_no_child_additions", [])
+    standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse + clean_product_p1_borrow_no_child if k == "potential-TU"}
+    standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse + clean_product_p1_borrow_no_child if k == "header"}
     standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
@@ -1592,12 +1618,14 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and (not clean_product_p1_clean_file_ui_receipt_bridge or bool(clean_product_p1_clean_file_ui_fixture))
          and clean_fs_fixed16_cow_reuse in ([], CLEAN_FS_FIXED16_COW_REUSE_ADDITIONS)
          and (not clean_fs_fixed16_cow_reuse or (bool(clean_product_p1_clean_file_ui_receipt_bridge) and bool(clean_fs_fixed16_grouping)))
+         and clean_product_p1_borrow_no_child in ([], CLEAN_PRODUCT_P1_BORROW_NO_CHILD_ADDITIONS)
+         and (not clean_product_p1_borrow_no_child or (bool(clean_fs_fixed16_cow_reuse) and bool(clean_product_p1_parent_capture_compile)))
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
          and len(headers) == 205 + header_delta + len(standalone_headers)
          and len(potential - selected) == 88 + len(standalone_tu)
-         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model) + len(clean_native_snapshot_combined) + len(clean_store_provider_owner) + len(clean_native_caller_token_metadata) + len(clean_product_windows_cli) + len(clean_native_cancel_fixture) + len(clean_product_p1_runtime_models) + len(clean_common_cpu_block) + len(clean_fs_fixed16_grouping) + len(clean_product_p1_ready_go_test) + len(clean_product_p1_parent_capture_compile) + len(clean_product_p1_clean_file_ui_fixture) + len(clean_product_p1_clean_file_ui_receipt_bridge) + len(clean_fs_fixed16_cow_reuse)
+         and len(observed) == 469 + delta + header_delta + len(standalone) + len(aead) + len(h10) + len(h10b) + len(h10b2) + len(h10c1) + len(h10c2) + len(h10c3) + len(h10c4b) + len(h10c4c) + len(h10c4d) + len(h10c4e_a1) + len(h10c4e_b1) + len(cfapi_p1) + len(clean_generation) + len(clean_recovery) + len(clean_cfapi_range) + len(clean_cold_reopen) + len(clean_cold_ticket) + len(clean_native_transport) + len(clean_native_vault) + len(clean_cfapi_request_ledger) + len(store_feature_policy) + len(clean_cfapi_emit) + len(clean_persistent_vault_authority) + len(clean_native_cold_ingest) + len(clean_cfapi_emit_claim_bridge) + len(clean_local_capacity) + len(clean_native_persistent_vault) + len(clean_native_writeback_metadata) + len(clean_dirty_writeback_journal) + len(clean_product_seed) + len(clean_bounded_compression_research) + len(clean_committed_readonly_snapshot) + len(clean_native_snapshot_regression) + len(clean_native_cancel_model) + len(clean_native_snapshot_combined) + len(clean_store_provider_owner) + len(clean_native_caller_token_metadata) + len(clean_product_windows_cli) + len(clean_native_cancel_fixture) + len(clean_product_p1_runtime_models) + len(clean_common_cpu_block) + len(clean_fs_fixed16_grouping) + len(clean_product_p1_ready_go_test) + len(clean_product_p1_parent_capture_compile) + len(clean_product_p1_clean_file_ui_fixture) + len(clean_product_p1_clean_file_ui_receipt_bridge) + len(clean_fs_fixed16_cow_reuse) + len(clean_product_p1_borrow_no_child)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),
