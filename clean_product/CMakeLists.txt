@@ -133,3 +133,47 @@ if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_FIXTURE)
   set_tests_properties(clean_p1_file_ui_fixture PROPERTIES
     TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
 endif()
+
+# Original clean-file UI typed receipt bridge, no process or native invocation.
+option(
+  FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE
+  "Build the explicit portable P1 clean-file UI receipt bridge"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE)
+  add_executable(
+    flitzfs_p1_clean_file_ui_receipt_bridge
+    "${clean_source}/p1_clean_file_ui_cli_receipt_tests.cpp"
+  )
+  target_link_libraries(
+    flitzfs_p1_clean_file_ui_receipt_bridge
+    PRIVATE flitzfs_clean_core
+  )
+  target_compile_features(
+    flitzfs_p1_clean_file_ui_receipt_bridge PRIVATE cxx_std_20
+  )
+  set_target_properties(
+    flitzfs_p1_clean_file_ui_receipt_bridge
+    PROPERTIES CXX_EXTENSIONS OFF
+  )
+  if(MSVC)
+    target_compile_options(
+      flitzfs_p1_clean_file_ui_receipt_bridge
+      PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(
+      flitzfs_p1_clean_file_ui_receipt_bridge
+      PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+              -Wshadow
+    )
+  else()
+    message(FATAL_ERROR "Clean file UI receipt bridge compiler not admitted")
+  endif()
+  add_test(
+    NAME clean_p1_file_ui_receipt_bridge
+    COMMAND flitzfs_p1_clean_file_ui_receipt_bridge
+  )
+  set_tests_properties(clean_p1_file_ui_receipt_bridge PROPERTIES
+    TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
+endif()

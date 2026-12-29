@@ -224,3 +224,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 # Original portable clean-file UI integrated core fixture; exact source LF.
 /clean_product/p1_clean_file_ui_presenter.hpp text eol=lf
 /clean_product/p1_clean_file_ui_presenter_tests.cpp text eol=lf
+
+# Original portable clean-file UI typed CLI receipt bridge; exact source LF.
+/clean_product/p1_clean_file_ui_cli_receipt.hpp text eol=lf
+/clean_product/p1_clean_file_ui_cli_receipt_tests.cpp text eol=lf

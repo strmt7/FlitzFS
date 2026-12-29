@@ -10,13 +10,13 @@ import re
 import sys
 import types
 
-GATE_BYTES = 129834
-GATE_SHA = "0c76647bca9ea5d482e6bd0598020c9cce1eed852560c411d705029af9182a6e"
-MATERIAL_PIN = (97627, "e7996c3ee3e7098e452d2a9fea0d09f1f8706aed5cd6f997d8538fd572344904")
-OBSERVER_PIN = (25987, "8f8a6ec4054b2755e731606be3306077d006657a498b6ed4482536d410d74cff")
-ENROLLMENT_PIN = (112017, "d0984f18c86ab9f28324493a0d9586ffce508678b22e4b515b85e78ea1bba6f2")
-CALIBRATION_PIN = (42449, "bc5acdd24221b7b11147683ddaab5cd149fb59b28e26d12803f2c13f4a7f5c4c")
-CONFIGURE_PIN = (37370, "49f88dfea466272f2a86456f805442be474d2598bebcaab0e57e281fe63c0fc4")
+GATE_BYTES = 132515
+GATE_SHA = "5c467296c904bc867b4ca5bc7008f3d59d91176c4c1fde70cce9d1033b98e34e"
+MATERIAL_PIN = (99633, "209407581b158f5826598301968507f194fe9cc419ef6adede97a3bd43b21ee8")
+OBSERVER_PIN = (26434, "9bb62bb84b01fc1f9c0c872d79be48d7cbc00ba6cd7f483f564d776eccd96c54")
+ENROLLMENT_PIN = (112553, "43df6d6448873fb6773a77162b31f05df7d7ce3c63e44f42e6b35124659c7eb0")
+CALIBRATION_PIN = (42449, "9c51e8fb927094095c198411dec2de33cb403ca29d561a02807ec00268ce2464")
+CONFIGURE_PIN = (37370, "87a0059a8fa4ad56d68659edf986fbd74fdb2e1b762fcaa0af0efb2530be63fc")
 
 
 def need(ok):
@@ -2558,12 +2558,13 @@ def project_clean_file_ui_v45(gate, raw, static_raw, obs, material_gate):
         prior[role] = [row for row in prior[role] if row[0] not in paths]
     prior_static = material_gate.canonical_json(prior)
     static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
-    if static_pin == ENROLLMENT_PIN:
+    if static_pin == (112017, "d0984f18c86ab9f28324493a0d9586ffce508678b22e4b515b85e78ea1bba6f2"):
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (111500, "5451a3900427d8e7b59e4b54d54db461ae21ab0ed32513efeb325229c9bd62b8"))
     else:
         # Exact authored synthetic V46 fixture only; compare exact canonical V45 predecessor.
-        need(static_pin == (117114, "294b31a3c1cbad6bcae430d48cd3a54e5d57e9ea7754e788e37fd653417b276e"))
+        need(static_pin in ((117114, "294b31a3c1cbad6bcae430d48cd3a54e5d57e9ea7754e788e37fd653417b276e"),
+                            (111968, "636305d57ca277f46434d723399cf8e5871333f440c098ec95d3eb582c4eca46")))
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (111451, "45a014bad551a057d63eed6a23a00b844b6a52c9f04791d2fa3e52a775a9a9a3"))
     material_gate.decode_static(prior_static)
@@ -2619,6 +2620,93 @@ def project_clean_file_ui_v45(gate, raw, static_raw, obs, material_gate):
               b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
               b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
               b"Synthetic preceding V45 projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    return prior_static, prior_obs
+
+
+
+def project_clean_file_ui_receipt_bridge_v46(gate, raw, static_raw, obs, material_gate):
+    """Exact preceding V46 projection; remove UI receipt bridge material and restore exact standalone CMake prefix."""
+    current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current["counts"]["material"] == 667)
+    roles = dict(material_gate.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS)
+    need(roles == {
+        "clean_product/p1_clean_file_ui_cli_receipt.hpp": "header",
+        "clean_product/p1_clean_file_ui_cli_receipt_tests.cpp": "potential-TU",
+    })
+    paths = set(roles)
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v47")
+    del prior["configuration"]["clean_product_p1_clean_file_ui_receipt_bridge_additions"]
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v46"
+    for role in ("material", "conventional"):
+        prior[role] = [row for row in prior[role] if row[0] not in paths]
+    prior_static = material_gate.canonical_json(prior)
+    static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
+    if static_pin == ENROLLMENT_PIN:
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (112017, "d0984f18c86ab9f28324493a0d9586ffce508678b22e4b515b85e78ea1bba6f2"))
+    else:
+        # Exact authored synthetic V47 fixture only; compare exact canonical V46 predecessor.
+        need(static_pin == (117669, "4190f99b65fb01b880e05422e819669395e66ddb913d7e48aade0fa544894ae3"))
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
+             (111968, "636305d57ca277f46434d723399cf8e5871333f440c098ec95d3eb582c4eca46"))
+    material_gate.decode_static(prior_static)
+    bodies = dict(obs["bodies"])
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    for path in paths:
+        body = bodies.pop(path)
+        need(rows[path] == ("100644", "blob", material_gate.native("blob", body)))
+        del rows[path]
+    cmake_path = "clean_product/CMakeLists.txt"
+    cmake = bodies[cmake_path]
+    def product_pin(body):
+        header = b"blob " + str(len(body)).encode("ascii") + b"\0"
+        return (len(body), hashlib.sha256(body).hexdigest(),
+                material_gate.native("blob", body), hashlib.sha256(header + body).hexdigest())
+    need(product_pin(cmake) ==
+         (8114, "328befeadc361d642af45c01b918ab265617d7d96220d5821e4c3d2b1590e72b",
+          "cfe8f4ee767aacc7e7065e4f724f41a2c5e6ee1f", "803a058b741c8f2ada76db13770d496b2d79fb23dbd0cf248413a820d6b07b7f"))
+    suffix = cmake[6697:]
+    need(product_pin(suffix) ==
+         (1417, "463f66b319a1ed15a9f911191f5e42ca72fbde7c6bfacb3bacfd63642dc645e9",
+          "cf9b005e6816e476d391d3fd2b55016deb09f280", "1f31e61d1676b46f2f11bd366e862290170d5663583641f706917014f9bc00d7")
+         and cmake.count(suffix) == 1)
+    prior_cmake = cmake[:6697]
+    need(product_pin(prior_cmake) ==
+         (6697, "d466de014584711cdf8c218167a6575cf0b352bb45f337d1a8df46bd64c4b1ec",
+          "71acea684c6293482ad0a44d1c6e3b85323227dd", "cac9218022e3070979805c6cbaf3a059f2fe68ff9713aebc5fe682126be7687f"))
+    need(rows[cmake_path] == ("100644", "blob", material_gate.native("blob", cmake)))
+    bodies[cmake_path] = prior_cmake
+    rows[cmake_path] = ("100644", "blob", material_gate.native("blob", prior_cmake))
+    need(gate.root_observed(bodies, gate.PROJECTION_ROOT_PIN))
+    # The UI receipt bridge cohort creates no directories.
+    common_dirs = set()
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        if directory and not children:
+            need(directory in common_dirs)
+            del rows[directory]
+            continue
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    need(not common_dirs & rows.keys())
+    tree_raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, role, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding V46 projection only\n")
     head = material_gate.native("commit", commit)
     manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
     prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
@@ -6473,6 +6561,105 @@ def clean_file_ui_v46_current_controls(gate, raw, static_raw, obs, material_gate
 
 
 
+def clean_file_ui_receipt_bridge_v47_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Exact clean file UI receipt bridge source cohort; root configured graph remains unchanged."""
+    refusal_count = 0
+
+    def refused(call):
+        nonlocal refusal_count
+        try:
+            call()
+        except ValueError:
+            refusal_count += 1
+            return
+        raise AssertionError("independent P1 clean file UI receipt bridge source admitted")
+
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    paths = dict(material_gate.CLEAN_PRODUCT_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_ADDITIONS)
+    key = "clean_product_p1_clean_file_ui_receipt_bridge_additions"
+    need(paths == {
+        "clean_product/p1_clean_file_ui_cli_receipt.hpp": "header",
+        "clean_product/p1_clean_file_ui_cli_receipt_tests.cpp": "potential-TU",
+    })
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (667, 632, 316, 316, 23, 166, 107, 158, 158))
+    need(doc["options"][gate.PROJECTION_OPTION] == "OFF")
+    for derive in (gate.extended_policy, gate.receipt_extended_policy):
+        for missing in (True, False):
+            bad = copy.deepcopy(doc)
+            if missing:
+                del bad["options"][gate.PROJECTION_OPTION]
+            else:
+                bad["options"][gate.PROJECTION_OPTION] = "ON"
+            refused(lambda bad=bad, derive=derive: derive(bad))
+        for geometry in ((666, 632, 316, 316, 23, 158),
+                         (665, 630, 315, 315, 23, 158),
+                         (667, 632, 316, 315, 23, 158)):
+            bad = copy.deepcopy(doc)
+            bad["counts"].update(zip(("material", "sourceRoles", "potentialTU", "headers",
+                                      "cmakeRoles", "notConfiguredTU"), geometry))
+            refused(lambda bad=bad, derive=derive: derive(bad))
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 158)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 154)),
+            ("receipts", gate.derive_receipt_extended_current_policy, gate.verify_receipt_extended_current_configured,
+             (172, 113, 164, 152))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.PROJECTION_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 316
+             and result["source_material_roles"] == 667)
+        for path, kind in paths.items():
+            need(path not in {row[1] for row in selected["configured"]})
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.PROJECTION_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad: verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in paths:
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    for change in ("missing-key", "empty", "extra", "wrong"):
+        changed = json.loads(static_raw)
+        config = changed["configuration"]
+        if change == "missing-key":
+            del config[key]
+            need(gate.clean_v47_authority(changed) == ())
+        elif change == "empty":
+            config[key].clear()
+        elif change == "extra":
+            config[key].append(["src/foreign.cpp", "potential-TU"])
+        else:
+            need(config[key][0][1] == "header")
+            config[key][0][1] = "potential-TU"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+        if change != "missing-key":
+            refused(lambda changed=changed: gate.clean_v47_authority(changed))
+    changed = json.loads(static_raw)
+    del changed["configuration"]["clean_product_p1_clean_file_ui_fixture_additions"]
+    refused(lambda: gate.derive_current_policy(raw, material_gate.canonical_json(changed), obs, material_gate))
+    need(refusal_count == 28)
+    print("CLANG_FS_CLEAN_P1_CLEAN_FILE_UI_RECEIPT_BRIDGE_V47_CURRENT_PURE state=PASS material=667 conventional=632 "
+          "profiles=3 new_tu=1 unconfigured=158 new_headers=1 dependency_unassessed new_cmake=0 "
+          "test_only=YES standalone_cmake_body=CHANGED compile=NO native=NO refused=28 configure=NO analysis=NO")
+    return doc
+
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -6512,7 +6699,8 @@ def main():
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     ready_go_projection_other_controls(material_gate)
     parent_capture_projection_other_controls(material_gate)
-    v45_static, v45_obs = project_clean_file_ui_v45(gate, raw, static_raw, obs, material_gate)
+    v46_static, v46_obs = project_clean_file_ui_receipt_bridge_v46(gate, raw, static_raw, obs, material_gate)
+    v45_static, v45_obs = project_clean_file_ui_v45(gate, raw, v46_static, v46_obs, material_gate)
     v44_static, v44_obs = project_parent_capture_v44(gate, raw, v45_static, v45_obs, material_gate)
     v43_static, v43_obs = project_ready_go_test_v43(gate, raw, v44_static, v44_obs, material_gate)
     v42_static, v42_obs = project_fixed16_grouping_v42(gate, raw, v43_static, v43_obs, material_gate)
@@ -6569,15 +6757,16 @@ def main():
     fixed16_grouping_v43_current_controls(gate, raw, v43_static, v43_obs, material_gate)
     ready_go_test_v44_current_controls(gate, raw, v44_static, v44_obs, material_gate)
     parent_capture_v45_current_controls(gate, raw, v45_static, v45_obs, material_gate)
-    doc = clean_file_ui_v46_current_controls(gate, raw, static_raw, obs, material_gate)
+    clean_file_ui_v46_current_controls(gate, raw, v46_static, v46_obs, material_gate)
+    doc = clean_file_ui_receipt_bridge_v47_current_controls(gate, raw, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=665 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=630 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=157 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28"
+          + " material=667 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=632 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=158 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

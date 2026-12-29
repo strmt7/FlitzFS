@@ -51,12 +51,12 @@ V29_SCOPE = Scope(
     V29_ROSTER, 8, 107, 542, 574, 284, MAX_RESULTS, V29_SCHEMA,
     "flitz-clang-fs-l0-analyzer-private/2", V29_CATEGORY,
 )
-FULL8_ROSTER = (166, 158, 157, 315)
+FULL8_ROSTER = (166, 158, 158, 316)
 FULL8_SCHEMA = "flitz-fs-configured-clang-shard/5"
-FULL8_ROUTE_SHAPE = "8dea4443a128aab0b4c49468233c0d0e2d44c56c2c007f7f22524da135d804d1"
+FULL8_ROUTE_SHAPE = "184fe98e5a39556c1a07c002e28861d3bccfdc90053fc03de3832b97214418c0"
 FULL8_CATEGORY = "flitz-clang-fs-linux-cpu-full8-current-scoped-location-v1"
 FULL8_SCOPE = Scope(
-    FULL8_ROSTER, 8, 107, 630, 665, 315, MAX_RESULTS, FULL8_SCHEMA,
+    FULL8_ROSTER, 8, 107, 632, 667, 316, MAX_RESULTS, FULL8_SCHEMA,
     "flitz-clang-fs-l0-analyzer-private/2", FULL8_CATEGORY,
 )
 CENSUS_METADATA_ONLY = ("tools/dev/packed_inode_compatibility.cpp", 18331, "d67bf6fa354b40c8900b238fc0c7e5213f1a0077")

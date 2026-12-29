@@ -22,24 +22,24 @@ FS_PUBLIC_ROOTS = ("src/", "include/flitzfs/", "tests/")
 EXCLUDED = frozenset(("third_party", "vendor", "external", "vendored"))
 CURRENT_MODULES = {
     "clang_fs_l0_profile.py": (
-        129834,
-        "0c76647bca9ea5d482e6bd0598020c9cce1eed852560c411d705029af9182a6e",
-        "953bab0898bbbf4857d2cee5d12ce0eb7bbeaafd",
+        132515,
+        "5c467296c904bc867b4ca5bc7008f3d59d91176c4c1fde70cce9d1033b98e34e",
+        "b62c0eeff6511ea78fba1ed0aee17bf62dfb82a5",
     ),
     "clang_fs_l0_material.py": (
-        97627,
-        "e7996c3ee3e7098e452d2a9fea0d09f1f8706aed5cd6f997d8538fd572344904",
-        "7478acee046cda013be6947dd9f6e67875e17187",
+        99633,
+        "209407581b158f5826598301968507f194fe9cc419ef6adede97a3bd43b21ee8",
+        "a8c8a02d61205e6251a217d6544d300ca7dfd347",
     ),
     "clang_fs_l0_material_current.py": (
-        25987,
-        "8f8a6ec4054b2755e731606be3306077d006657a498b6ed4482536d410d74cff",
-        "f0ffa308a834881b6a1732d65dedb6de238665c0",
+        26434,
+        "9bb62bb84b01fc1f9c0c872d79be48d7cbc00ba6cd7f483f564d776eccd96c54",
+        "666e7615f0355460aa646ab27403c1100db417c2",
     ),
     "clang_fs_l0_material_enrollment.json": (
-        112017,
-        "d0984f18c86ab9f28324493a0d9586ffce508678b22e4b515b85e78ea1bba6f2",
-        "c1ff39e36108451974183e31a274bc434b5cf7b3",
+        112553,
+        "43df6d6448873fb6773a77162b31f05df7d7ce3c63e44f42e6b35124659c7eb0",
+        "ede5a5c8e8bf35c72d848c62a95227f2667e0d26",
     ),
 }
 AUTOMATIC_MODULES = {

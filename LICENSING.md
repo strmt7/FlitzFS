@@ -1529,3 +1529,21 @@ writes a host file, and does not qualify a mounted volume, driver, runtime token
 physical durability, MSIX, Store package, signer or zero-fee distribution route.
 No third-party stock/tool/runtime bytes or rights are acquired or relicensed.
 Existing legacy application history and third-party terms remain unchanged.
+
+### Original clean-file UI typed CLI receipt bridge
+
+The exact original paths:
+
+- `clean_product/p1_clean_file_ui_cli_receipt.hpp`;
+- `clean_product/p1_clean_file_ui_cli_receipt_tests.cpp`.
+
+and the explicit independent default-disabled standalone receipt-bridge test
+target are first-party qualification material under the existing Flitz owner-
+authorization terms. The fixture verifies bounded typed CLI stream grammar,
+external expected-commit comparison, stale ticket refusal and sticky unknown
+receipt fencing using invented stream bytes and supplied custody premises. It
+does not execute the CLI or any child process, verify physical publication,
+residual output, durability, a native caller token, a mounted volume, driver,
+GUI toolkit, MSIX, Store package, signer or zero-fee distribution route. No
+third-party stock/tool/runtime bytes or rights are acquired or relicensed.
+Existing legacy application history and third-party terms remain unchanged.

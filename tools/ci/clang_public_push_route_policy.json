@@ -457,6 +457,16 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_clean_file_ui_cli_receipt.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_clean_file_ui_cli_receipt_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_clean_file_ui_presenter.hpp",
       "100644",
       "MATERIAL"
@@ -11408,11 +11418,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "7905cba508497663192ce8fa3e466da8d2ae99134da41590b33d8b780cc95b7e",
-    "current_shape_sha256": "8dea4443a128aab0b4c49468233c0d0e2d44c56c2c007f7f22524da135d804d1",
+    "before_shape_sha256": "8dea4443a128aab0b4c49468233c0d0e2d44c56c2c007f7f22524da135d804d1",
+    "current_shape_sha256": "184fe98e5a39556c1a07c002e28861d3bccfdc90053fc03de3832b97214418c0",
     "added": [
-      "clean_product/p1_clean_file_ui_presenter.hpp",
-      "clean_product/p1_clean_file_ui_presenter_tests.cpp"
+      "clean_product/p1_clean_file_ui_cli_receipt.hpp",
+      "clean_product/p1_clean_file_ui_cli_receipt_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []
