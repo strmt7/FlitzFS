@@ -21,9 +21,11 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == '42e112a4923f55ccc73bbe03d6581506f8c5a2b1' &&
       github.event.after == github.sha &&
+      github.event.before != github.event.after &&
       github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml@refs/heads/main' &&
       github.actor == 'strmt7' &&
       github.triggering_actor == 'strmt7' &&
       github.run_attempt == '1' &&
@@ -37,7 +39,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_PARENT: "42e112a4923f55ccc73bbe03d6581506f8c5a2b1"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -171,16 +173,17 @@ jobs:
               Require ($root.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
           }
 
+          function Event-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
           function Check-Event([System.Text.Json.JsonElement]$row,[string]$parent,[string]$head){
               $repo=E-Get $row 'repository';$owner=E-Get $repo 'owner';$sender=E-Get $row 'sender'
-              Require ((E-String $row 'before')-ceq$parent -and (E-String $row 'after')-ceq$head -and
-                  (E-String $row 'ref')-ceq'refs/heads/main' -and (E-Flag $row 'created' $false) -and
+              Require ((Event-Equal (E-String $row 'before') $parent) -and (Event-Equal (E-String $row 'after') $head) -and
+                  (Event-Equal (E-String $row 'ref') 'refs/heads/main') -and (E-Flag $row 'created' $false) -and
                   (E-Flag $row 'forced' $false) -and (E-Flag $row 'deleted' $false) -and
-                  (E-String $repo 'full_name')-ceq'strmt7/FlitzFS' -and (E-Flag $repo 'private' $false) -and
-                  (E-String $repo 'visibility')-ceq'public' -and
-                  (E-String $owner 'login')-ceq'strmt7' -and (E-String $sender 'login')-ceq'strmt7') 'EVENT_EXACT'
+                  (Event-Equal (E-String $repo 'full_name') 'strmt7/FlitzFS') -and (E-Flag $repo 'private' $false) -and
+                  (Event-Equal (E-String $repo 'visibility') 'public') -and
+                  (Event-Equal (E-String $owner 'login') 'strmt7') -and (Event-Equal (E-String $sender 'login') 'strmt7')) 'EVENT_EXACT'
               $commit=E-Only (E-Get $row 'commits') 'EVENT_SINGLE_COMMIT';$tip=E-Get $row 'head_commit'
-              Require ((E-String $commit 'id')-ceq$head -and (E-String $tip 'id')-ceq$head -and
+              Require ((Event-Equal (E-String $commit 'id') $head) -and (Event-Equal (E-String $tip 'id') $head) -and
                   (E-Flag $commit 'distinct' $true) -and (E-Flag $tip 'distinct' $true)) 'EVENT_SINGLE_COMMIT'
               # GitHub Actions' documented push payload omits these file arrays.
               # Their absence is not a sole changed-path proof. The workflow path trigger
@@ -252,14 +255,14 @@ jobs:
           }
           try{
               $parent=$env:FLITZ_P1_PARENT;$head=$env:GITHUB_SHA
-              Require ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
-                  $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
-                  $env:GITHUB_EVENT_NAME-ceq'push' -and $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and
-                  $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
-                  $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
-                  $env:GITHUB_WORKFLOW_SHA-ceq$head -and $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml@refs/heads/main' -and
-                  $parent-cmatch'\A[0-9a-f]{40}\z' -and $parent-cne('0'*40) -and
-                  $head-cmatch'\A[0-9a-f]{40}\z' -and $head-cne('0'*40) -and $head-cne$parent) 'EVENT_ENTRY'
+              Require ((Event-Equal $env:GITHUB_ACTIONS 'true') -and (Event-Equal $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+                  (Event-Equal $env:RUNNER_OS 'Windows') -and (Event-Equal $env:RUNNER_ARCH 'X64') -and
+                  (Event-Equal $env:GITHUB_EVENT_NAME 'push') -and (Event-Equal $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and
+                  (Event-Equal $env:GITHUB_REF 'refs/heads/main') -and (Event-Equal $env:GITHUB_RUN_ATTEMPT '1') -and
+                  (Event-Equal $env:GITHUB_ACTOR 'strmt7') -and (Event-Equal $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and
+                  (Event-Equal $env:GITHUB_WORKFLOW_SHA $head) -and (Event-Equal $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-borrow-no-child-compile-only.yml@refs/heads/main') -and
+                  $parent-cmatch'\A[0-9a-f]{40}\z' -and -not (Event-Equal $parent ('0'*40)) -and
+                  $head-cmatch'\A[0-9a-f]{40}\z' -and -not (Event-Equal $head ('0'*40)) -and -not (Event-Equal $head $parent)) 'EVENT_ENTRY'
               Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
               $temp=Fixed-LexicalPath $env:RUNNER_TEMP;Require-FixedNtfs $temp
               $path=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
