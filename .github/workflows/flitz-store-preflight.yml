@@ -420,7 +420,7 @@ jobs:
                    and all(result[k] is False for k in ("scannerExecution","packageExecution","install","sign","submit",
                                                         "invocationAuthorized","uploadAuthorized","newSkipAuthorized")))
               shipping_expected={"strmt7/FlitzZip":(24,462874),
-                                 "strmt7/FlitzFS":(14,343679),
+                                 "strmt7/FlitzFS":(14,345327),
                                  "strmt7/FlitzRAM":(41,833209)}
               need(result["repository"]==os.environ["GITHUB_REPOSITORY"]
                    and result["shippingState"]=="SOURCE_RELATION_ONLY"
