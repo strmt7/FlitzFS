@@ -3115,7 +3115,11 @@ function Get-P1PeImports([byte[]]$raw,$image){
     }
     Require ($terminated -and $seen.Count-eq($rows-1) -and $seen.Count-ge1 -and $seen.Count-le64) 'IMAGE_IMPORT_ROSTER'
     Require ($counts[0]-eq1 -and $counts[1]-eq1) 'IMAGE_IMPORT_CORE'
-    return [pscustomobject]@{rows=$seen.Count;classCounts=$counts;apiSetObservedOnly=$true;symbolRoster='UNASSESSED';loader='UNASSESSED'}
+    $moduleNames=[Collections.Generic.List[string]]::new($seen.Count)
+    foreach($name in $seen){$moduleNames.Add($name)}
+    $moduleNames.Sort([StringComparer]::Ordinal)
+    Require ($moduleNames.Count-eq$seen.Count) 'IMAGE_IMPORT_ROSTER'
+    return [pscustomobject]@{rows=$seen.Count;classCounts=$counts;moduleNames=$moduleNames.ToArray();moduleNamesObservedOnly=$true;apiSetObservedOnly=$true;symbolRoster='UNASSESSED';loader='UNASSESSED'}
 }
 function Get-P1PeResourceDirectory([byte[]]$raw,[long]$base,[long]$extent,[long]$offset){
     Require ($offset-ge0 -and $offset-le($extent-16L)) 'IMAGE_RESOURCE_DIRECTORY'
@@ -3282,6 +3286,9 @@ function Test-P1LinkedImageKat{
     $result=Get-P1LinkedImageSummary $base
     Require ($result.sections-eq2 -and $result.subsystem-eq3 -and $result.dynamicBase -and $result.nxCompat -and
              $result.imports.rows-eq2 -and ($result.imports.classCounts-join',')-ceq'1,1,0,0,0,0,0' -and
+             $result.imports.moduleNames.Count-eq2 -and $result.imports.moduleNamesObservedOnly -and
+             [string]::Equals($result.imports.moduleNames[0],'advapi32.dll',[StringComparison]::Ordinal) -and
+             [string]::Equals($result.imports.moduleNames[1],'kernel32.dll',[StringComparison]::Ordinal) -and
              $result.manifest.manifestBytes-eq273 -and $result.manifest.language-eq1033 -and $result.manifest.asInvoker -and
              -not$result.manifest.uiAccess -and -not$result.nativeRun -and $script:auxClosed) 'IMAGE_KAT_RESULT'
     $rows=@(
@@ -3823,7 +3830,12 @@ try{
              $script:closed -and $script:namedMarksRepeated -and $script:archiveRows-eq7 -and
              $archiveLayouts.Count-eq7 -and $script:archiveHeaderBytes-eq417411L -and $ucrtMeasured) 'COMPLETE'
     $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha})
-    $receipt=[ordered]@{state='PASS';profile='P1_CORRECTED_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=6;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;imageArrayKnown=$true;digestOwnersKnown=304;manifestOwnersKnown=3;manifestOwnerIdle=$true;pe=$peResult;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
+    # Exact retained stock input identities only, not a component/redistribution grant or notice binding.
+    $sdkNoticeInputs=@(
+        [ordered]@{role='SDK_LICENSE';bytes=$stocks.SDK_LICENSE.mark.bytes;sha256=$stocks.SDK_LICENSE.sha;rights='UNASSESSED';binding='UNASSESSED'}
+        [ordered]@{role='SDK_NOTICES';bytes=$stocks.SDK_NOTICES.mark.bytes;sha256=$stocks.SDK_NOTICES.sha;rights='UNASSESSED';binding='UNASSESSED'}
+    )
+    $receipt=[ordered]@{state='PASS';profile='P1_CORRECTED_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=6;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;sdkNoticeInputs=$sdkNoticeInputs;productNoticeBinding='UNASSESSED';runtimeFramework='UNASSESSED';commercialRights='UNASSESSED';heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;imageArrayKnown=$true;digestOwnersKnown=304;manifestOwnersKnown=3;manifestOwnerIdle=$true;pe=$peResult;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
     Write-Host ('FLITZ_P1_CORRECTED_COMPILE_LINK_ONLY_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
     return [int]0
 }catch{

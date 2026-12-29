@@ -1909,7 +1909,7 @@ jobs:
               [pscustomobject]@{path='src/clean_generation_recovery.hpp';bytes=8254L;sha='07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d'},
               [pscustomobject]@{path='src/framed_prefix_block_research.hpp';bytes=10403L;sha='e42cc1798da4b57ba661be7eaf43aa805c3cfcccec2fac1759f11d73c6a9a382'}
           )
-          $script:lfAttrs=[pscustomobject]@{path='.gitattributes';bytes=15200L;sha='7d45f700b32082ee443972100156d3986efa52aa2cfcd9480d1b2308a0734fc6';crlfBytes=15479L;crlfSha='7c88ef3dc1431b4c302c9f046b83db42391052779dc0ad5752ef12b7d27719db'}
+          $script:lfAttrs=[pscustomobject]@{path='.gitattributes';bytes=15791L;sha='9364bb67fcd7811cf9ddaf87efba80730045a6e3e746ba149f6f75770dfa2043';crlfBytes=16081L;crlfSha='1d65d6718327281712dfd9f2520041ac7762488a0b4f0727c0d227ee3ae1560a'}
           $script:lfOwners=[Collections.Generic.List[object]]::new()
           $script:lfUnknown=$false
           $script:lfRetireAttempted=$false
@@ -2152,7 +2152,7 @@ jobs:
                   Need ($spec.bytes-gt0 -and $spec.bytes-le1048576L -and $spec.sha-cmatch'\A[0-9a-f]{64}\z') 'ROSTER'
                   $total+=$spec.bytes
               }
-              Need ($total-eq188770L -and $total+$script:lfAttrs.crlfBytes-eq204249L) 'ROSTER'
+              Need ($total-eq188770L -and $total+$script:lfAttrs.crlfBytes-eq204851L) 'ROSTER'
               $workspace=Path-Lf $env:GITHUB_WORKSPACE
               Open-LfOwner $workspace $script:lfAttrs 0 $true
               for($i=0;$i-lt11;$i++){Open-LfOwner $workspace $script:lfSpecs[$i] ($i+1) $false}
