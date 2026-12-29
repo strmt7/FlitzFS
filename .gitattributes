@@ -255,3 +255,9 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /.github/workflows/flitz-ruff.yml text eol=lf
 /tools/ci/flitz_ruff_route.py text eol=lf
 /tools/ci/test_flitz_ruff_route.py text eol=lf
+
+# Original portable fake publication model roles, exact source LF.
+/clean_product/p1_clean_file_ui_fake_native_confirmation.hpp text eol=lf
+/clean_product/p1_clean_file_ui_fake_native_confirmation_tests.cpp text eol=lf
+/clean_product/restore_publication_r0.hpp text eol=lf
+/clean_product/restore_publication_r0_tests.cpp text eol=lf

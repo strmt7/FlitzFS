@@ -487,6 +487,16 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_clean_file_ui_fake_native_confirmation.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_clean_file_ui_fake_native_confirmation_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_clean_file_ui_independent_confirmation.hpp",
       "100644",
       "MATERIAL"
@@ -623,6 +633,16 @@
     ],
     [
       "clean_product/p1_ready_go_parent_native_launch_compile_only.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/restore_publication_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/restore_publication_r0_tests.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11513,14 +11533,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "ed540e6c4e103027d5c2260d0c3d83e5f948fbb149ff4624bbe67313d6c8b4c8",
-    "current_shape_sha256": "8a6c27bbcb34273673b021af09bce193796e2a663f15969ec27720209b99bbc5",
+    "before_shape_sha256": "8a6c27bbcb34273673b021af09bce193796e2a663f15969ec27720209b99bbc5",
+    "current_shape_sha256": "771c20242784af6396b820b2712083a91c255ca06be57417f345c66e44a39610",
     "added": [
-      ".github/requirements/requirements-ruff-linux.txt",
-      ".github/workflows/flitz-ruff.yml",
-      ".ruff.toml",
-      "tools/ci/flitz_ruff_route.py",
-      "tools/ci/test_flitz_ruff_route.py"
+      "clean_product/p1_clean_file_ui_fake_native_confirmation.hpp",
+      "clean_product/p1_clean_file_ui_fake_native_confirmation_tests.cpp",
+      "clean_product/restore_publication_r0.hpp",
+      "clean_product/restore_publication_r0_tests.cpp"
     ],
     "removed": [],
     "mode_changes": []

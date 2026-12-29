@@ -1022,7 +1022,7 @@ jobs:
           ROLES = {
               "tools/ci/flitz_clean_product_cmake_observation.py": (50113, "1cba2ec49db4e08f75237f0b6d82bf13c68779f1fbaba66824a3c4916dec1829", "5c98dabccec00e0cc784c8bbca33f6b550589aff", "d6314ad0ea7272ff07ca4825d7cf4ea377df1edf89bcb05855c2dd4c13e76a55"),
               "tools/ci/test_flitz_clean_product_cmake_observation.py": (28660, "bc8c818a6183cb15de84aa9d5d0bbedd8e96fd4266f75ecf56397dfd8a8eb567", "b05e7fb45eb967226c219e0cc6eba891b71534df", "87cdca6f3e979a701118e6596fdb700f8f4cdd6f0ac7ed4998563a823f533001"),
-              "clean_product/CMakeLists.txt": (10910, "5eab6cfcd7d94ff994e3ab28ba358675ec9e505a091aef7b06cddbd86e1b3e57", "41bb4bcb89151ce2d3d36a4c8c284794707eb4fc", "492ca6a178b2a2a5e0b1a8ae2c0fdcd5eceeed618936e1adea9947deb9be91d0"),
+              "clean_product/CMakeLists.txt": (13628, "fbe2cbc82d4c2df6cf941c153d67b2f24ce01566e424137a539c7f86189e4cb1", "48c5503a9a2a4b8087622418e736bb4c6c6f71c7", "784bb4108d2767a799d836eff8f42de774e07d873d7727f0c1d140b85153e8c6"),
               "src/clean_file_core.hpp": (1398, "2878eb8730e6ebc666c2ce5c8d722cf26597e0d119773ab64e1d2271c004849d", "1d4184f693e4d883a12ce6d77e4c995c3ee699ad", "2a7dbdcb9234b4d51d61c91460bbc9e94603a5de6e4c80a23ebab9a8dfb0ecfd"),
               "src/clean_file_core.cpp": (1057, "1e837785296378a35e92f86f35d24890ef6f3a033fe0f5f208ef041c009db96c", "a792d99f678715ec6ad78012d38d26b4f86a8bcd", "ee38d8d58869dfe616815a621911eb8560b66859b1c0996027b3e1f218a39882"),
               "src/clean_file_dev_linux.cpp": (16511, "a9c6db01b633b970788f5673ea5b126c2beeeba4f39a9ee3f29eb0abcfda2d16", "0a12de2df0b841d413d2d7367a292815c92c4bb6", "e33bf8047b247de2fea119830c77df40a8d916c5848f1c7b77fbeecd5136f523"),
@@ -1234,12 +1234,26 @@ jobs:
                    and cmake[8114:9574].count(b'if(FLITZ_FS_ENABLE_P1_BORROW_NO_CHILD_PORTABLE_TESTS)') == 1
                    and cmake[8114:9574].count(b'    capture_owner_join\n    borrow_aware_parent_owners\n    no_child_retirement\n') == 1
                    and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[8114:9574]
-                   and cmake_pin(cmake[9574:]) == (1336, "645e40004f59cc2560b588a54d38b1e92d3e7a7f5b8e3aa2477e952fc5a43ba0", "ca6bb7d90c729752c4d7f9517b255c2eedad1df2", "e697d1d502a76f0265fcf252956e487ba7f655bc4dfd252f64860ffdd903a5d3")
-                   and cmake.count(cmake[9574:]) == 1
-                   and cmake[9574:].count(b'option(\n  FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION\n  "Build the explicit portable P1 independent file-confirmation fixture"\n  OFF\n)') == 1
-                   and cmake[9574:].count(b'if(FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION)') == 1
-                   and cmake[9574:].count(b'${clean_source}/p1_clean_file_ui_independent_confirmation_tests.cpp') == 1
-                   and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[9574:])
+                   and cmake_pin(cmake[9574:10910]) == (1336, "645e40004f59cc2560b588a54d38b1e92d3e7a7f5b8e3aa2477e952fc5a43ba0", "ca6bb7d90c729752c4d7f9517b255c2eedad1df2", "e697d1d502a76f0265fcf252956e487ba7f655bc4dfd252f64860ffdd903a5d3")
+                   and cmake.count(cmake[9574:10910]) == 1
+                   and cmake[9574:10910].count(b'option(\n  FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION\n  "Build the explicit portable P1 independent file-confirmation fixture"\n  OFF\n)') == 1
+                   and cmake[9574:10910].count(b'if(FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION)') == 1
+                   and cmake[9574:10910].count(b'${clean_source}/p1_clean_file_ui_independent_confirmation_tests.cpp') == 1
+                   and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[9574:10910]
+                   and cmake_pin(cmake[:10910]) == (10910, "5eab6cfcd7d94ff994e3ab28ba358675ec9e505a091aef7b06cddbd86e1b3e57", "41bb4bcb89151ce2d3d36a4c8c284794707eb4fc", "492ca6a178b2a2a5e0b1a8ae2c0fdcd5eceeed618936e1adea9947deb9be91d0")
+                   and cmake_pin(cmake[10910:12339]) == (1429, "0aec80c4adfede69b96e919f7710e3b9e7a426ba82427f8973c950952e3af84b", "3c6e9b072468abf08f97efbbeec45bd00060488a", "71b6b020356e9cde8c10d232856539c9ac8a831dd956874d2205201c694c9892")
+                   and cmake.count(cmake[10910:12339]) == 1
+                   and cmake[10910:12339].count(b'option(\n  FLITZ_FS_ENABLE_P1_UI_FAKE_NATIVE_CONFIRMATION\n  "Build the explicit portable fake native-evidence fixture"\n  OFF\n)') == 1
+                   and cmake[10910:12339].count(b'if(FLITZ_FS_ENABLE_P1_UI_FAKE_NATIVE_CONFIRMATION)') == 1
+                   and cmake[10910:12339].count(b'${clean_source}/p1_clean_file_ui_fake_native_confirmation_tests.cpp') == 1
+                   and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[10910:12339]
+                   and cmake_pin(cmake[12339:13628]) == (1289, "55b61eaeb0ca05dcbf672b7d8e61f9d61da28066c3bc2fd293ae6bbc8261d36f", "eb13b5b612941805fb3a796940907f3675f1553c", "066819565153f58039c31d9a01b68b82610d8a15207c907c757eeab5a3147326")
+                   and cmake.count(cmake[12339:13628]) == 1
+                   and cmake[12339:13628].count(b'option(\n  FLITZ_FS_ENABLE_P1_RESTORE_PUBLICATION_FAKE\n  "Build the explicit portable restore publication fake fixture"\n  OFF\n)') == 1
+                   and cmake[12339:13628].count(b'if(FLITZ_FS_ENABLE_P1_RESTORE_PUBLICATION_FAKE)') == 1
+                   and cmake[12339:13628].count(b'${clean_source}/restore_publication_r0_tests.cpp') == 1
+                   and b'flitzfs_clean_core' not in cmake[12339:13628]
+                   and b'native_borrow_no_child_controller_compile_only.cpp' not in cmake[12339:13628])
               module_role = "tools/ci/flitz_clean_product_cmake_observation.py"
               test_role = "tools/ci/test_flitz_clean_product_cmake_observation.py"
               trees = {module_role: source_tree(held[module_role][0], False),
@@ -1294,7 +1308,7 @@ jobs:
               print("FLITZ_CLEAN_PRODUCT_CMAKE_INERT_CURRENT_SOURCE_PURE state=PASS tests=7 "
                     "directed_refusals_source=125 exact_roles=9 native_sha1=YES native_sha256=YES "
                     "held_repeat=YES raw_owner_close=YES open_guard_positive=2 open_guard_refused=13 "
-                    "current_cmake_bytes=10910 prior_borrow_no_child_prefix=9574 prior_receipt_prefix=8114 prior_ui_prefix=6697 prior_runtime_prefix=5372 prior_windows_prefix=3907 prior_linux_prefix=2869 windows_optin_default=OFF_SOURCE runtime_models_default=OFF_SOURCE ui_fixture_default=OFF_SOURCE ui_receipt_bridge_default=OFF_SOURCE borrow_no_child_portable_default=OFF_SOURCE independent_confirmation_default=OFF_SOURCE "
+                    "current_cmake_bytes=13628 prior_file_confirmation_prefix=10910 prior_borrow_no_child_prefix=9574 prior_receipt_prefix=8114 prior_ui_prefix=6697 prior_runtime_prefix=5372 prior_windows_prefix=3907 prior_linux_prefix=2869 windows_optin_default=OFF_SOURCE runtime_models_default=OFF_SOURCE ui_fixture_default=OFF_SOURCE ui_receipt_bridge_default=OFF_SOURCE borrow_no_child_portable_default=OFF_SOURCE independent_confirmation_default=OFF_SOURCE fake_native_confirmation_default=OFF_SOURCE restore_publication_fake_default=OFF_SOURCE "
                     "audit_denials=0 synthetic_only=YES cmake=NO compile=NO ctest=NO scanner=NO "
                     "supplier_acquisition=NO upload=NO git_execution=NO product=UNASSESSED",
                     flush=True)

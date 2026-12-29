@@ -264,3 +264,92 @@ if(FLITZ_FS_ENABLE_P1_FILE_CONFIRMATION)
   set_tests_properties(clean_p1_file_confirmation PROPERTIES
     TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development)
 endif()
+
+# Original portable fake native-evidence fixture; no native I/O.
+option(
+  FLITZ_FS_ENABLE_P1_UI_FAKE_NATIVE_CONFIRMATION
+  "Build the explicit portable fake native-evidence fixture"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_UI_FAKE_NATIVE_CONFIRMATION)
+  add_executable(
+    flitzfs_p1_ui_fake_native_confirmation
+    "${clean_source}/p1_clean_file_ui_fake_native_confirmation_tests.cpp"
+  )
+  target_link_libraries(
+    flitzfs_p1_ui_fake_native_confirmation PRIVATE flitzfs_clean_core
+  )
+  target_compile_features(
+    flitzfs_p1_ui_fake_native_confirmation PRIVATE cxx_std_20
+  )
+  set_target_properties(
+    flitzfs_p1_ui_fake_native_confirmation PROPERTIES CXX_EXTENSIONS OFF
+  )
+  if(MSVC)
+    target_compile_options(
+      flitzfs_p1_ui_fake_native_confirmation
+      PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(
+      flitzfs_p1_ui_fake_native_confirmation
+      PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+              -Wshadow
+    )
+  else()
+    message(FATAL_ERROR
+      "Portable fake publication fixture compiler not admitted"
+    )
+  endif()
+  add_test(
+    NAME clean_p1_ui_fake_native_confirmation
+    COMMAND flitzfs_p1_ui_fake_native_confirmation
+  )
+  set_tests_properties(
+    clean_p1_ui_fake_native_confirmation PROPERTIES
+    TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development
+  )
+endif()
+
+# Original portable restore publication fake fixture; no native I/O.
+option(
+  FLITZ_FS_ENABLE_P1_RESTORE_PUBLICATION_FAKE
+  "Build the explicit portable restore publication fake fixture"
+  OFF
+)
+if(FLITZ_FS_ENABLE_P1_RESTORE_PUBLICATION_FAKE)
+  add_executable(
+    flitzfs_p1_restore_publication_fake
+    "${clean_source}/restore_publication_r0_tests.cpp"
+  )
+  target_compile_features(
+    flitzfs_p1_restore_publication_fake PRIVATE cxx_std_20
+  )
+  set_target_properties(
+    flitzfs_p1_restore_publication_fake PROPERTIES CXX_EXTENSIONS OFF
+  )
+  if(MSVC)
+    target_compile_options(
+      flitzfs_p1_restore_publication_fake
+      PRIVATE /W4 /WX /EHsc /permissive- /utf-8
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(
+      flitzfs_p1_restore_publication_fake
+      PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
+              -Wshadow
+    )
+  else()
+    message(FATAL_ERROR
+      "Portable fake publication fixture compiler not admitted"
+    )
+  endif()
+  add_test(
+    NAME clean_p1_restore_publication_fake
+    COMMAND flitzfs_p1_restore_publication_fake
+  )
+  set_tests_properties(
+    clean_p1_restore_publication_fake PROPERTIES
+    TIMEOUT 120 RUN_SERIAL TRUE LABELS clean-product-development
+  )
+endif()

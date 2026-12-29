@@ -106,3 +106,25 @@ verifiable WHCP and Windows trust evidence without incurring a fee,
 then independently qualify the relevant product behavior on isolated
 Windows x64 and ARM64 systems. Store package signing and app
 certification remain separate gates.
+
+## Windows 11 kernel driver policy (April 2026 onward)
+
+Microsoft began rolling out tighter kernel-driver trust with the April 2026
+Windows updates for Windows 11 24H2, 25H2 and 26H1, with enforcement in future
+versions. Evaluation can permit a load that enforcement would block; the
+current client transition criteria include 30 calendar days, 250 active hours,
+three restarts and no disqualifying load. A successful load during evaluation,
+an ordinary Authenticode signature or an attestation-signing claim alone is not
+evidence of enforced compatibility. Require the exact existing driver artifact
+and its Windows Hardware Compatibility Program (WHCP) certification/signature,
+or explicit Microsoft policy allow-list evidence for that specific legacy
+cross-signed artifact and supported OS. Store acceptance, commercial rights and
+zero-fee distribution remain separate gates. Do not rely on disabling Secure
+Boot, Smart App Control, memory integrity or driver policy, custom signer
+exceptions, paid or sponsored signing, or any driver installation to bypass
+the evidence requirement.
+
+Primary sources, checked 2026-12-29:
+
+- [Microsoft Support: The Windows Driver Policy](https://support.microsoft.com/en-us/windows/hardware/drivers/the-windows-driver-policy).
+- [Microsoft Windows IT Pro Blog: Removing trust for the cross-signed driver program](https://techcommunity.microsoft.com/blog/windows-itpro-blog/advancing-windows-driver-security-removing-trust-for-the-cross-signed-driver-pro/4504818).

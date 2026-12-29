@@ -1638,3 +1638,21 @@ enrollment does not establish supplier acquisition, installation, binary or depe
 Ruff execution, source style or whole-repository security qualification, native build or product
 qualification, Store, commercial distribution, signing, submission, release or paid service authority.
 A later exact public hosted supplier and runtime qualification must be authorized separately.
+
+### Original portable fake publication and independent native-evidence fixtures
+
+The newly authored original expression by Stratos Mitridis in the exact paths
+`clean_product/p1_clean_file_ui_fake_native_confirmation.hpp`,
+`clean_product/p1_clean_file_ui_fake_native_confirmation_tests.cpp`,
+`clean_product/restore_publication_r0.hpp` and
+`clean_product/restore_publication_r0_tests.cpp`, and the corresponding new optional
+fixture declarations in `clean_product/CMakeLists.txt`, is designated under the existing
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent he holds the applicable rights.
+All earlier source attribution, independent grants, third-party rights, tool and service terms
+remain unaffected.
+
+These two distinct standalone portable fixtures are explicit default-OFF source research.
+Their synthetic evidence models neither perform nor establish actual native publication,
+Windows I/O, durability, cleanup, retry, mount or driver authority, commercial distribution,
+Store acceptance, signing, release or paid service rights. No previous default, production
+dispatch, source grant or supported-system promise is changed.
