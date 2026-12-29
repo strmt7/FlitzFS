@@ -22,7 +22,7 @@ jobs:
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '0224741c7e1d29df05aacd8945bb94ecebd29c25' &&
+      github.event.before == '0249edd00ffb29b2b3a8d98e7ed7e94a2ea464a4' &&
       github.event.after == github.sha &&
       github.event.before != github.event.after &&
       github.workflow_sha == github.sha &&
@@ -40,7 +40,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "0224741c7e1d29df05aacd8945bb94ecebd29c25"
+      FLITZ_P1_PARENT: "0249edd00ffb29b2b3a8d98e7ed7e94a2ea464a4"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
@@ -189,7 +189,7 @@ jobs:
               # GitHub Actions' documented push payload omits these file arrays.
               # Their absence is not a sole changed-path proof. The workflow path trigger
               # establishes inclusion; the publishing controller has a separate exact
-              # one-path commit publication proof outside this actor.
+              # selected-path roster publication proof outside this actor.
               foreach($item in @($commit,$tip)){
                   foreach($key in @('added','removed','modified')){
                       Require (-not (E-Has $item $key)) 'EVENT_PATH_ARRAY_SHAPE'
@@ -324,7 +324,7 @@ jobs:
                 $roles=@('CFAPI_HEADER','NTSTATUS_HEADER','WINDOWS_HEADER','ACLAPI_HEADER','FILEAPI_HEADER',
                     'SDKDDKVER_HEADER','PROJECT_TU','PROJECT_CALLBACK','PROJECT_OWNERS','PROJECT_FIXTURE',
                     'PROJECT_EMIT_BRIDGE','PROJECT_EMIT','PROJECT_RANGE','PROJECT_LEDGER','PROJECT_GENERATION',
-                    'PROJECT_RECOVERY','PROJECT_PREFIX')
+                    'PROJECT_RECOVERY','PROJECT_PREFIX','WINTERNL_HEADER')
                 if($body -isnot [string] -or $cap -notin @(1048576,65536) -or $body.Length -gt $cap -or
                    $body.IndexOf([char]0) -ge 0){
                     return (New-P1CfapiFirstErrorReceipt 'BOUNDED_HOLD')
@@ -492,7 +492,7 @@ jobs:
             $script:held=[Collections.Generic.List[object]]::new()
             $script:owned=[Collections.Generic.List[object]]::new()
             $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            $script:modeProfile=[pscustomobject]@{finalHeld=27;hashes=138;firstCap=69698426L;weightedCap=331818964L}
+            $script:modeProfile=[pscustomobject]@{finalHeld=28;hashes=147;firstCap=69728808L;weightedCap=332103686L}
             $script:openKnown=$true;$script:auxClosed=$true;$script:localRetired=$true;$script:eventClose=$true
             $script:closeAttempted=$false;$script:closed=$false;$script:namedMarksRepeated=$false
             $script:hashes=0;$script:hashBytes=0L;$script:firstBytes=0L
@@ -877,11 +877,11 @@ jobs:
             }
             function Test-CfapiRequiredSdkRoster($seen,[string[]]$required,[string[]]$own,[string[]]$roots){
                 if($null-eq$seen -or $seen.GetType()-ne[Collections.Generic.HashSet[string]] -or
-                   $null-eq$required -or $required.Count-ne6 -or $null-eq$roots -or $roots.Count-ne4){return $false}
-                $expectedRoot=@(3,3,3,2,3,2)
-                $expectedLeaf=@('Windows.h','aclapi.h','fileapi.h','sdkddkver.h','cfapi.h','ntstatus.h')
+                   $null-eq$required -or $required.Count-ne7 -or $null-eq$roots -or $roots.Count-ne4){return $false}
+                $expectedRoot=@(3,3,3,2,3,2,3)
+                $expectedLeaf=@('Windows.h','aclapi.h','fileapi.h','sdkddkver.h','cfapi.h','ntstatus.h','winternl.h')
                 $unique=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-                for($i=0;$i-lt6;$i++){
+                for($i=0;$i-lt7;$i++){
                     $path=$required[$i]
                     $expected=$roots[$expectedRoot[$i]]+'\'+$expectedLeaf[$i]
                     if([string]::IsNullOrEmpty($path) -or
@@ -890,13 +890,13 @@ jobs:
                     $shape=Get-DependencyPathClass $path $own $roots
                     if($shape.region-cne'STOCK' -or $shape.ownRole-ne-1 -or $shape.stockRole-ne$expectedRoot[$i]){return $false}
                 }
-                return $unique.Count-eq6
+                return $unique.Count-eq7
             }
             function Test-CfapiRequiredSdkRosterKat{
                 $roots=[string[]]@('C:\Invented SDK\vc','C:\Invented SDK\ucrt','C:\Invented SDK\shared','C:\Invented SDK\um')
                 $own=[string[]]@(Get-CfapiR0OwnNames 0 | ForEach-Object {'D:\Fixture\'+$_})
                 $expected=[string[]]@(($roots[3]+'\Windows.h'),($roots[3]+'\aclapi.h'),($roots[3]+'\fileapi.h'),
-                                     ($roots[2]+'\sdkddkver.h'),($roots[3]+'\cfapi.h'),($roots[2]+'\ntstatus.h'))
+                                     ($roots[2]+'\sdkddkver.h'),($roots[3]+'\cfapi.h'),($roots[2]+'\ntstatus.h'),($roots[3]+'\winternl.h'))
                 $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 foreach($p in $expected){Require ($seen.Add($p)) 'DEPS_CFAPI_SDK_KAT'}
                 Require (Test-CfapiRequiredSdkRoster $seen $expected $own $roots) 'DEPS_CFAPI_SDK_KAT'
@@ -909,10 +909,56 @@ jobs:
                 Require (-not(Test-CfapiRequiredSdkRoster $seen $wrong $own $roots)) 'DEPS_CFAPI_SDK_KAT';$refused++
                 $wrong=$expected.Clone();$wrong[4]=$roots[2]+'\cfapi.h'
                 Require (-not(Test-CfapiRequiredSdkRoster $seen $wrong $own $roots)) 'DEPS_CFAPI_SDK_KAT';$refused++
+                $wrong=$expected.Clone();$wrong[6]=$roots[2]+'\winternl.h'
+                Require (-not(Test-CfapiRequiredSdkRoster $seen $wrong $own $roots)) 'DEPS_CFAPI_SDK_KAT';$refused++
                 $wrong=[string[]]($expected+@($roots[3]+'\extra.h'))
                 Require (-not(Test-CfapiRequiredSdkRoster $seen $wrong $own $roots)) 'DEPS_CFAPI_SDK_KAT';$refused++
-                Require ($refused-eq9) 'DEPS_CFAPI_SDK_KAT'
-                Write-Host 'FLITZ_P1_CFAPI_R0_REQUIRED_SDK_SYNTHETIC positive=1 refused=9 exact_roles=6 file_io=NO'
+                Require ($refused-eq11) 'DEPS_CFAPI_SDK_KAT'
+                Write-Host 'FLITZ_P1_CFAPI_R0_REQUIRED_SDK_SYNTHETIC positive=1 refused=11 exact_roles=7 file_io=NO'
+            }
+            # Lexical receipt from exact held SDK text only. It is not preprocessor or ABI proof.
+            function Test-CfapiNtstatusDeclaration([object]$typeText,[object]$cfapiText){
+                if($typeText -isnot [string] -or $cfapiText -isnot [string] -or
+                   $typeText.Length-gt2097152 -or $cfapiText.Length-gt2097152){return $false}
+                $opts=[Text.RegularExpressions.RegexOptions]::CultureInvariant -bor [Text.RegularExpressions.RegexOptions]::Multiline
+                $deadline=[TimeSpan]::FromMilliseconds(100)
+                $decl=[regex]::new('^[ \t]*typedef[ \t]+(?:_Return_type_success_\([ \t]*return[ \t]*>=[ \t]*0[ \t]*\)[ \t]+)?LONG[ \t]+NTSTATUS[ \t]*;[ \t]*\r?$',$opts,$deadline)
+                $member=[regex]::new('\A[ \t]*NTSTATUS[ \t]+CompletionStatus[ \t]*;[ \t]*\r?\z',[Text.RegularExpressions.RegexOptions]::CultureInvariant,$deadline)
+                $lines=$cfapiText.Split([char]10)
+                return ($decl.Matches($typeText).Count-eq1 -and $lines.Length-ge643 -and $member.IsMatch($lines[642]))
+            }
+            function Test-CfapiNtstatusDeclarationKat{
+                $plain='typedef LONG NTSTATUS;'
+                $sal='typedef _Return_type_success_(return >= 0) LONG NTSTATUS;'
+                $before=[string]([char]10)*642
+                $member='            NTSTATUS CompletionStatus;'
+                $shape=$before+$member
+                Require (Test-CfapiNtstatusDeclaration $plain $shape) 'SDK_DECLARATION'
+                Require (Test-CfapiNtstatusDeclaration ($sal+[char]13+[char]10) ($shape+[char]13+[char]10)) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration 'typedef LONG OTHER;' $shape)) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration ($plain+[char]10+$sal) $shape)) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration $plain ($before+'            LONG CompletionStatus;'))) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration $plain ([string][char]10+$shape))) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration $null $shape)) 'SDK_DECLARATION'
+                Require (-not(Test-CfapiNtstatusDeclaration $plain 'NTSTATUS CompletionStatus;')) 'SDK_DECLARATION'
+                Write-Host 'FLITZ_P1_CFAPI_NTSTATUS_DECLARATION_SYNTHETIC positive=2 refused=6 file_io=NO effective_preprocessor=UNASSESSED'
+            }
+            function Test-CfapiFirstErrorWinternlKat{
+                $names=@('CFAPI_HEADER','NTSTATUS_HEADER','WINDOWS_HEADER','ACLAPI_HEADER','FILEAPI_HEADER',
+                    'SDKDDKVER_HEADER','PROJECT_TU','PROJECT_CALLBACK','PROJECT_OWNERS','PROJECT_FIXTURE',
+                    'PROJECT_EMIT_BRIDGE','PROJECT_EMIT','PROJECT_RANGE','PROJECT_LEDGER','PROJECT_GENERATION',
+                    'PROJECT_RECOVERY','PROJECT_PREFIX','WINTERNL_HEADER')
+                $map=@($names | ForEach-Object {[pscustomobject]@{role=$_;path=('C:\Invented SDK\'+$_+'.h')}})
+                $line=$map[17].path+"(51): error C3646: 'NTSTATUS': unknown override specifier"
+                $observed=Get-P1CfapiFirstErrorProjection $line $map 65536
+                Require ($observed.state-ceq'LOCATED' -and $observed.role-ceq'WINTERNL_HEADER' -and
+                         $observed.line-eq51 -and $observed.column-eq0 -and $observed.code-ceq'C3646' -and
+                         $observed.symbol-ceq'NTSTATUS') 'DEPS_CFAPI_SDK_KAT'
+                $missing=Get-P1CfapiFirstErrorProjection $line @($map[0..16]) 65536
+                Require ($missing.state-ceq'ROLE_MAP_HOLD') 'DEPS_CFAPI_SDK_KAT'
+                $duplicate=@($map[0..16])+@($map[0])
+                Require ((Get-P1CfapiFirstErrorProjection $line $duplicate 65536).state-ceq'ROLE_MAP_HOLD') 'DEPS_CFAPI_SDK_KAT'
+                Write-Host 'FLITZ_P1_CFAPI_FIRST_ERROR_WINTERNL_SYNTHETIC positive=1 refused=2 file_io=NO'
             }
             function Invoke-Fixed([string]$exe,[string[]]$arguments,[string]$cwd,[hashtable]$variables,[int]$milliseconds){
                 # Fixed single compile-only route. The exact caller vector is joined below.
@@ -1453,7 +1499,7 @@ jobs:
                 $parent=$env:FLITZ_P1_PARENT
                 Require ($env:GITHUB_EVENT_NAME-ceq'push' -and $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40) -and $parent-cmatch'\A[0-9a-f]{40}\z' -and $parent-cne('0'*40) -and $env:GITHUB_SHA-cne$parent) 'EVENT_ENV'
                 # Parent and path-trigger inclusion are separately gated in the trusted workflow.
-                # The publishing controller separately verifies its exact one-path commit; this actor does not observe it.
+                # The publishing controller separately verifies its exact selected-path commit roster; this actor does not observe it.
                 # This actor proves exact selected bytes, not a separately observed native tree.
                 Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and [Environment]::OSVersion.Version.Build-eq26100 -and [Environment]::Is64BitProcess -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and $PSVersionTable.PSEdition-ceq'Core' -and $ExecutionContext.SessionState.LanguageMode-eq'FullLanguage' -and (Path-Equal $PSHOME 'C:\Program Files\PowerShell\7')) 'HOST_PROFILE'
             }
@@ -1464,13 +1510,15 @@ jobs:
                 Test-CfapiR0VectorKat
                 Test-CfapiR0ProjectRosterKat
                 Test-CfapiRequiredSdkRosterKat
+                Test-CfapiNtstatusDeclarationKat
+                Test-CfapiFirstErrorWinternlKat
                 Test-DependencyAliasDiagnosticKat
                 Test-StockDependencyRepeatKat
                 Test-OrdinalDependencyLiterals
                 $script:phase='SOURCE';$workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\'
                 $sourceSpecs=@(
-                    @('clean_product\p1_cfapi_local_projection_r0_callback.hpp',25570L,'63916eeac7ad1a5a18666792088d262a43cb886c9546c9a14d386c6b9e0dfc9c'),
+                    @('clean_product\p1_cfapi_local_projection_r0_callback.hpp',25592L,'8766711af0cfc3152c27ab7943ff7739dcebc8bd9ea0d7cb08d3980d675a96b8'),
                     @('clean_product\p1_cfapi_local_projection_r0_compile_only.cpp',510L,'d4897163bb4c4d97a766ec2483656e2f7dc7d521b6bc88aa5fa43fb9867de566'),
                     @('clean_product\p1_cfapi_local_projection_r0_fixture.hpp',31497L,'fe9f817b4fff7e01bc0b09f2ab4f964824e886034067bc467244cd902e58c383'),
                     @('clean_product\p1_cfapi_local_projection_r0_owners.hpp',34048L,'dbe56dd1c14493c499f3715c1f1a722796a4663d49ec8c6c09b772b3a3f6833b'),
@@ -1507,13 +1555,18 @@ jobs:
                 $ddkver=Open-Role 'SDKDDKVER' (Join-Path $inc 'shared\sdkddkver.h') 2097152L 11565L '2472140e0a4d56595743bb74002a51aee9b58667bd178fc43742e19debfeb774'
                 $cfapi=Open-Role 'CFAPI_HEADER' (Join-Path $inc 'um\cfapi.h') 2097152L 36046L 'c50fb112b31a38e91151b84c46fcfefeb395aa12faa60cdc270103cdce7c4ae7'
                 $ntstatus=Open-Role 'NTSTATUS_HEADER' (Join-Path $inc 'shared\ntstatus.h') 2097152L 708572L '966271a59c8af0ebf21c53c9dbd4588de16565bb4cf92799a7f7c9272e43d1b2'
-                $requiredSdk=[string[]]@($stocks.WINDOWS.path,$stocks.ACLAPI.path,$fileapi.path,$ddkver.path,$cfapi.path,$ntstatus.path)
+                $winternl=Open-Role 'WINTERNL_HEADER' (Join-Path $inc 'um\winternl.h') 2097152L 30360L 'a43424486349c38f697c009512dfe4eb8fca733d7665afab42f50752170b9785'
+                $requiredSdk=[string[]]@($stocks.WINDOWS.path,$stocks.ACLAPI.path,$fileapi.path,$ddkver.path,$cfapi.path,$ntstatus.path,$winternl.path)
                 Pe-X64 $stocks.CL 'EXE';foreach($key in @('C1XX','C2','C1_DLL')){Pe-X64 $stocks[$key] 'DLL'}
                 $filetext=$script:utf8.GetString((Read-Role $fileapi 2097152))
                 $ddktext=$script:utf8.GetString((Read-Role $ddkver 2097152))
                 $match=[regex]::Matches($filetext,'CreateDirectory2W\s*\(([\s\S]{1,2048}?)\)\s*;')
                 Require ($match.Count-eq1 -and [regex]::Matches($match[0].Groups[1].Value,',').Count-eq4 -and $match[0].Groups[1].Value-cmatch'DIRECTORY_FLAGS' -and $filetext-cmatch'NTDDI_WIN11_GE' -and $ddktext-cmatch'(?m)^\s*#\s*define\s+NTDDI_WIN11_GE\s+0x0A000010(?:\s|$)') 'SDK_DECLARATION'
                 $filetext=$null;$ddktext=$null
+                $wintext=$script:utf8.GetString((Read-Role $winternl 2097152))
+                $cftext=$script:utf8.GetString((Read-Role $cfapi 2097152))
+                Require (Test-CfapiNtstatusDeclaration $wintext $cftext) 'SDK_DECLARATION'
+                $wintext=$null;$cftext=$null
                 $chains=[Collections.Generic.List[object]]::new()
                 foreach($p in (@($bin,$sdkbin,'C:\Windows\System32','C:\Windows')+$stockRoots)){$chains.Add((Dir-Chain $p))}
                 foreach($chain in $chains){Repeat-Chains $chain}
@@ -1587,6 +1640,7 @@ jobs:
                                     [pscustomobject]@{role='PROJECT_GENERATION';path=$sources['src\clean_generation.hpp'].path}
                                     [pscustomobject]@{role='PROJECT_RECOVERY';path=$sources['src\clean_generation_recovery.hpp'].path}
                                     [pscustomobject]@{role='PROJECT_PREFIX';path=$sources['src\framed_prefix_block_research.hpp'].path}
+                                    [pscustomobject]@{role='WINTERNL_HEADER';path=$winternl.path}
                                 )
                                 try{$firstErrorStdout=Get-P1CfapiFirstErrorProjection $result.stdout $firstErrorRoles 1048576}
                                 catch{$firstErrorStdout=New-P1CfapiFirstErrorReceipt 'CLASSIFIER_HOLD'}
@@ -1624,14 +1678,14 @@ jobs:
                 }
                 $script:phase='RETIRE';Repeat-Roles;Check-OutputRoster $out 0
                 Require-FixedNtfs $workspace;Require-FixedNtfs 'C:\';Require-FixedNtfs $root
-                Require ($script:held.Count-eq27 -and $script:owned.Count-eq27 -and $script:hashes-eq138 -and $script:digestKnown-eq138 -and (Test-P1DigestSlotIdle) -and
+                Require ($script:held.Count-eq28 -and $script:owned.Count-eq28 -and $script:hashes-eq147 -and $script:digestKnown-eq147 -and (Test-P1DigestSlotIdle) -and
                          $script:auxJsonKnown-eq41 -and $script:auxEnumKnown-eq3 -and $script:auxClosed -and (Get-P1AuxSlotState)-ceq'IDLE' -and
                          $script:firstBytes-le$script:modeProfile.firstCap -and $script:hashBytes-le$script:modeProfile.weightedCap) 'EXACT_HELD_SCHEDULE'
                 Require (Close-FixedCfapiHeld) 'HELD_RETIRE'
                 Require ($results.Count-eq1 -and $script:directCount-eq1 -and $script:directSlots.Count-eq1 -and
                          $script:directSlots[0].knownClose -and $script:closed -and $script:namedMarksRepeated) 'COMPLETE'
-                $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha},[ordered]@{role='CFAPI_HEADER';bytes=$cfapi.mark.bytes;sha256=$cfapi.sha},[ordered]@{role='NTSTATUS_HEADER';bytes=$ntstatus.mark.bytes;sha256=$ntstatus.sha})
-                $receipt=[ordered]@{state='PASS';profile='P1_CFAPI_CLEAN_GENERATION_R0A_TEST_ONLY_COMPILE';sourceRoles=11;exactStock=10;exactSDK=4;sdkDeclaration=$sdkObserved;requiredSdkIncludes=6;heldRoles=27;hashes=138;digestOwnersKnown=138;auxJsonKnown=41;auxEnumKnown=3;auxOwnerIdle=$true;testOnly=$true;standardToken='UNASSESSED';cfapiRuntime='NOT_ATTEMPTED';registration='NOT_ATTEMPTED';callback='NOT_ATTEMPTED';dataIO='NOT_ATTEMPTED';dehydrate='NOT_ATTEMPTED';unregister='NOT_ATTEMPTED';driver='NOT_ATTEMPTED';prelinkAdmission=$false;firstBytes=$script:firstBytes;weightedBytes=$script:hashBytes;compile=1;results=$results;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';link=$false;candidateRun=$false;native=$false;store=$false;install=$false}
+                $sdkObserved=@([ordered]@{role='FILEAPI';bytes=$fileapi.mark.bytes;sha256=$fileapi.sha},[ordered]@{role='SDKDDKVER';bytes=$ddkver.mark.bytes;sha256=$ddkver.sha},[ordered]@{role='CFAPI_HEADER';bytes=$cfapi.mark.bytes;sha256=$cfapi.sha},[ordered]@{role='NTSTATUS_HEADER';bytes=$ntstatus.mark.bytes;sha256=$ntstatus.sha},[ordered]@{role='WINTERNL_HEADER';bytes=$winternl.mark.bytes;sha256=$winternl.sha})
+                $receipt=[ordered]@{state='PASS';profile='P1_CFAPI_CLEAN_GENERATION_R0A_TEST_ONLY_COMPILE';sourceRoles=11;exactStock=10;exactSDK=5;sdkDeclaration=$sdkObserved;ntstatusDeclaration='EXACT_TEXT_ONLY';requiredSdkIncludes=7;heldRoles=28;hashes=147;digestOwnersKnown=147;auxJsonKnown=41;auxEnumKnown=3;auxOwnerIdle=$true;testOnly=$true;standardToken='UNASSESSED';cfapiRuntime='NOT_ATTEMPTED';registration='NOT_ATTEMPTED';callback='NOT_ATTEMPTED';dataIO='NOT_ATTEMPTED';dehydrate='NOT_ATTEMPTED';unregister='NOT_ATTEMPTED';driver='NOT_ATTEMPTED';prelinkAdmission=$false;firstBytes=$script:firstBytes;weightedBytes=$script:hashBytes;compile=1;results=$results;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';link=$false;candidateRun=$false;native=$false;store=$false;install=$false}
                 Write-Output ('FLITZ_P1_CFAPI_R0_COMPILE_RECEIPT '+($receipt|ConvertTo-Json -Depth 6 -Compress))
                 exit 0
             }catch{
@@ -1668,14 +1722,14 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:FLITZ_P1_PARENT-cmatch'\A[0-9a-f]{40}\z' -and $env:FLITZ_P1_PARENT-cne('0'*40) -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne$env:FLITZ_P1_PARENT) 'ENTRY_PARENT'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23802 'e7a0fd3c53b0094040a26e7f643b255e750d1d02f6c6f1dcda05739b2b12f178' 24189 '11368b15d024a43094cdbd6d6d2771e8a390f78d603c9e7aa7065ee5cc26ab13'
-              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17644 'a9d51743817d1ad92d0194b562ca6ca729399e5cde5034e7227c1f02b8eb2950' 17872 'f5719ad9681746bbb8536bb7550718c2a5b295297d46e6a274bee1876a01b1a5'
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23820 '857683c94dc959dac2458763cfcc06a61abd3d5294cca21dea53169f7f016b2c' 24207 '1689c68e83d1126990b44469f692ea0a2a8b5fe84add1d560823bb7c259e4d20'
+              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 21280 '1fe5ed1c1c5754ed90d0165c4df4db301503c71551f3f1a1fd86662eac8a48fc' 21554 '4a3d48da571d7f2b59fc73e1ab9407a707fe9f00712e2e522e680d53d41b3076'
               $piece2=Read-ExactPiece $env:FLITZ_P1_ACTOR_2 17530 '18806b99664ac28bbac7a60973fd7347a0f29689fb53c7d3d31ea537c4ad5d62' 17805 '9c7ad8801f09a4fff38e6635e989405a16df61cb0a3a6747b28ce0f24951f19d'
               $piece3=Read-ExactPiece $env:FLITZ_P1_ACTOR_3 17482 '82c0c392e2173c56b4ca1b3196933638abc137ec477b3ca32e4ac49a1308e560' 17709 '866880aef5d50006aeaa7498e78b9e291033b393c67c490e9c263efa32663328'
-              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21077 'c858b9d24546f0dcca136b42f174e378511ffac310eab541b788dae880cbd3d6' 21293 '1ad1a899423df4c3c5d68831f5249ffcc1fc5066aa0f7be29929867c26ddbcbb'
+              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21784 '1ae846ebaff76b8a578d0c09b057f6333dbbed39f5f99ad79bccb5f820afe5da' 22008 'dd752ef59969e67a538ee74bde39299301dfa703e48e62df0fd05beb32190b40'
               $source=$piece0+$piece1+$piece2+$piece3+$piece4
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq97535 -and (Sha $raw)-ceq'a488bfccc03dcba319c41018496b0ed5d66543047943cc2c3cd7ce6db869a0b8') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq101896 -and (Sha $raw)-ceq'8c038fc670bc09938d6b154753b61401e7aaadd3a67ec1eee6838052128e7242') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               if($null-ne$errors -and $errors.Count-ne0){
@@ -1746,14 +1800,14 @@ jobs:
                   $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main') 'ENTRY'
               Need ($env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40)) 'ENTRY_HEAD'
               Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
-              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23802 'e7a0fd3c53b0094040a26e7f643b255e750d1d02f6c6f1dcda05739b2b12f178' 24189 '11368b15d024a43094cdbd6d6d2771e8a390f78d603c9e7aa7065ee5cc26ab13'
-              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 17644 'a9d51743817d1ad92d0194b562ca6ca729399e5cde5034e7227c1f02b8eb2950' 17872 'f5719ad9681746bbb8536bb7550718c2a5b295297d46e6a274bee1876a01b1a5'
+              $piece0=Read-ExactPiece $env:FLITZ_P1_ACTOR_0 23820 '857683c94dc959dac2458763cfcc06a61abd3d5294cca21dea53169f7f016b2c' 24207 '1689c68e83d1126990b44469f692ea0a2a8b5fe84add1d560823bb7c259e4d20'
+              $piece1=Read-ExactPiece $env:FLITZ_P1_ACTOR_1 21280 '1fe5ed1c1c5754ed90d0165c4df4db301503c71551f3f1a1fd86662eac8a48fc' 21554 '4a3d48da571d7f2b59fc73e1ab9407a707fe9f00712e2e522e680d53d41b3076'
               $piece2=Read-ExactPiece $env:FLITZ_P1_ACTOR_2 17530 '18806b99664ac28bbac7a60973fd7347a0f29689fb53c7d3d31ea537c4ad5d62' 17805 '9c7ad8801f09a4fff38e6635e989405a16df61cb0a3a6747b28ce0f24951f19d'
               $piece3=Read-ExactPiece $env:FLITZ_P1_ACTOR_3 17482 '82c0c392e2173c56b4ca1b3196933638abc137ec477b3ca32e4ac49a1308e560' 17709 '866880aef5d50006aeaa7498e78b9e291033b393c67c490e9c263efa32663328'
-              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21077 'c858b9d24546f0dcca136b42f174e378511ffac310eab541b788dae880cbd3d6' 21293 '1ad1a899423df4c3c5d68831f5249ffcc1fc5066aa0f7be29929867c26ddbcbb'
+              $piece4=Read-ExactPiece $env:FLITZ_P1_ACTOR_4 21784 '1ae846ebaff76b8a578d0c09b057f6333dbbed39f5f99ad79bccb5f820afe5da' 22008 'dd752ef59969e67a538ee74bde39299301dfa703e48e62df0fd05beb32190b40'
               $source=$piece0+$piece1+$piece2+$piece3+$piece4
               $raw=$utf8.GetBytes($source)
-              Need ($raw.Length-eq97535 -and (Sha $raw)-ceq'a488bfccc03dcba319c41018496b0ed5d66543047943cc2c3cd7ce6db869a0b8') 'ACTOR_WHOLE'
+              Need ($raw.Length-eq101896 -and (Sha $raw)-ceq'8c038fc670bc09938d6b154753b61401e7aaadd3a67ec1eee6838052128e7242') 'ACTOR_WHOLE'
               $tokens=$null;$errors=$null
               $ast=[System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
               Need ($null-ne$errors -and $errors.GetType()-eq[System.Management.Automation.Language.ParseError[]]) 'ACTOR_PARSE_SHAPE'
@@ -1763,7 +1817,7 @@ jobs:
               }
               Need ($null-ne$ast -and $ast.GetType()-eq[System.Management.Automation.Language.ScriptBlockAst] -and
                     $null-ne$tokens -and $tokens.GetType()-eq[System.Management.Automation.Language.Token[]] -and $tokens.Count-gt0) 'ACTOR_AST'
-              Write-Output ('FLITZ_P1_CFAPI_R0_SOURCE_CONTRACT PASS pieces=5 source_bytes=97535 parse_errors=0 token_count='+$tokens.Count+' checkout=NO stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
+              Write-Output ('FLITZ_P1_CFAPI_R0_SOURCE_CONTRACT PASS pieces=5 source_bytes=101896 parse_errors=0 token_count='+$tokens.Count+' checkout=NO stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
               exit 0
           }catch{
               $reason=$_.Exception.Message
@@ -1843,7 +1897,7 @@ jobs:
               'src/framed_prefix_block_research.hpp'
           )
           $script:lfSpecs=@(
-              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_callback.hpp';bytes=25570L;sha='63916eeac7ad1a5a18666792088d262a43cb886c9546c9a14d386c6b9e0dfc9c'},
+              [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_callback.hpp';bytes=25592L;sha='8766711af0cfc3152c27ab7943ff7739dcebc8bd9ea0d7cb08d3980d675a96b8'},
               [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_compile_only.cpp';bytes=510L;sha='d4897163bb4c4d97a766ec2483656e2f7dc7d521b6bc88aa5fa43fb9867de566'},
               [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_fixture.hpp';bytes=31497L;sha='fe9f817b4fff7e01bc0b09f2ab4f964824e886034067bc467244cd902e58c383'},
               [pscustomobject]@{path='clean_product/p1_cfapi_local_projection_r0_owners.hpp';bytes=34048L;sha='dbe56dd1c14493c499f3715c1f1a722796a4663d49ec8c6c09b772b3a3f6833b'},
@@ -2098,7 +2152,7 @@ jobs:
                   Need ($spec.bytes-gt0 -and $spec.bytes-le1048576L -and $spec.sha-cmatch'\A[0-9a-f]{64}\z') 'ROSTER'
                   $total+=$spec.bytes
               }
-              Need ($total-eq188748L -and $total+$script:lfAttrs.crlfBytes-eq204227L) 'ROSTER'
+              Need ($total-eq188770L -and $total+$script:lfAttrs.crlfBytes-eq204249L) 'ROSTER'
               $workspace=Path-Lf $env:GITHUB_WORKSPACE
               Open-LfOwner $workspace $script:lfAttrs 0 $true
               for($i=0;$i-lt11;$i++){Open-LfOwner $workspace $script:lfSpecs[$i] ($i+1) $false}

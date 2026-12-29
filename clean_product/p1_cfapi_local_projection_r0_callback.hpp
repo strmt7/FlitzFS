@@ -16,6 +16,7 @@
 #define WIN32_NO_STATUS
 #include <windows.h>
 #undef WIN32_NO_STATUS
+#include <winternl.h>
 #include <ntstatus.h>
 #include <cfapi.h>
 #include "clean_cfapi_emit_claim_bridge.hpp"
