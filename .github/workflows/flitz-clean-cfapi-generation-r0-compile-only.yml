@@ -5278,8 +5278,7 @@ jobs:
     name: "Original CldApi archive relation R0a invented bytes only"
     needs: [cldapi-obj11-relation-source-contract]
     if: >-
-      false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'abe79433f65ee6425c0bf129999961e8af2395af' &&
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -5301,8 +5300,7 @@ jobs:
     steps:
       - name: "Exact reserved original pure archive and memory-owner controls"
         if: >-
-          false &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == 'abe79433f65ee6425c0bf129999961e8af2395af' &&
           github.repository == 'strmt7/FlitzFS' &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
@@ -5327,5 +5325,5 @@ jobs:
           FLITZ_RELATION_CREATED: ${{ toJSON(github.event.created) }}
           FLITZ_RELATION_DELETED: ${{ toJSON(github.event.deleted) }}
           FLITZ_RELATION_FORCED: ${{ toJSON(github.event.forced) }}
-          FLITZ_RELATION_PARENT: "0000000000000000000000000000000000000000"
+          FLITZ_RELATION_PARENT: "abe79433f65ee6425c0bf129999961e8af2395af"
         run: *cldapi_obj11_relation_r0a_live
