@@ -2184,3 +2184,436 @@ jobs:
                   ' stock=NO compile=NO execute=NO cfapi=NO candidate=NO')
               exit 78
           }
+
+  cldapi-source-contract:
+    name: "Parse exact original CldApi metadata-only actor"
+    if: >-
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.after == github.sha &&
+      github.event.before != github.event.after &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Parse pinned CldApi metadata actor without invoking it
+        shell: pwsh
+        env: &cldapi_metadata_actor_scalars
+          FLITZ_CLDAPI_PARENT: "0000000000000000000000000000000000000000"
+          FLITZ_CLDAPI_EVENT_BEFORE: ${{ github.event.before }}
+          FLITZ_CLDAPI_EVENT_AFTER: ${{ github.event.after }}
+          FLITZ_CLDAPI_METADATA_ACTOR: |2
+            # Fixed CldApi archive metadata observation only. No member body/name/SDK
+            # text is emitted, no compiler/linker/loader/OS provider or child invocation.
+            Set-StrictMode -Version Latest
+            $ErrorActionPreference='Stop'
+            $ProgressPreference='SilentlyContinue'
+            function Need([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+            function Eq([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+            function Archive-Number([byte[]]$body,[int]$base,[int]$offset,[int]$width,[int]$radix,[bool]$blank,[bool]$date){
+             Need ($base-ge0 -and $base-le($body.Length-60) -and $offset-ge0 -and $width-ge1 -and
+                   $offset-le(60-$width) -and ($radix-eq8 -or $radix-eq10)) 'ARCHIVE_NUMBER'
+             [long]$value=0;[int]$digits=0;$padding=$false;$signed=$false;[long]$sign=1
+             for($i=0;$i-lt$width;$i++){
+              [int]$v=$body[$base+$offset+$i]
+              if($date -and $i-eq0 -and ($v-eq43 -or $v-eq45)){$signed=$true;if($v-eq45){$sign=-1};continue}
+              if($v-eq32){$padding=$true;continue}
+              Need (-not $padding -and $v-ge48 -and $v-lt(48+$radix)) 'ARCHIVE_NUMBER'
+              $value=$value*$radix+($v-48);$digits++
+             }
+             Need ($digits-gt0 -or ($blank -and -not $signed)) 'ARCHIVE_NUMBER'
+             return ($sign*$value)
+            }
+            function Archive-Layout([object]$body){
+             Need ($body-is[byte[]] -and $body.Length-ge8 -and $body.Length-le13084) 'ARCHIVE_EXTENT'
+             Need (Eq ([Text.Encoding]::ASCII.GetString($body,0,8)) ("!<arch>"+[char]10)) 'ARCHIVE_MAGIC'
+             [int]$pos=8;$members=0;$objects=0;$pads=0;$longReferences=0;[long]$longSize=-1
+             while($pos-lt$body.Length){
+              Need ($members-lt217 -and $pos%2-eq0 -and $pos-le($body.Length-60)) 'ARCHIVE_HEADER_EXTENT'
+              Need ($body[$pos+58]-eq96 -and $body[$pos+59]-eq10) 'ARCHIVE_HEADER_END'
+              for($i=0;$i-lt16;$i++){Need ($body[$pos+$i]-ge32 -and $body[$pos+$i]-le126) 'ARCHIVE_NAME'}
+              $name=[Text.Encoding]::ASCII.GetString($body,$pos,16).TrimEnd([char]32)
+              Need ($name.Length-ge1 -and $name[0]-ne[char]32) 'ARCHIVE_NAME'
+              $null=Archive-Number $body $pos 16 12 10 $true $true
+              $null=Archive-Number $body $pos 28 6 10 $true $false
+              $null=Archive-Number $body $pos 34 6 10 $true $false
+              $null=Archive-Number $body $pos 40 8 8 $true $false
+              [long]$size=Archive-Number $body $pos 48 10 10 $false $false
+              [int]$start=$pos+60
+              Need ($size-ge0 -and $size-le($body.Length-$start)) 'ARCHIVE_MEMBER_EXTENT'
+              if($members-lt2){Need ((Eq $name '/') -and $size-ge(4+4*$members)) 'ARCHIVE_LINKER_ORDER'}
+              elseif(Eq $name '//'){
+               Need ($members-eq2 -and $longSize-eq-1) 'ARCHIVE_LONG_ORDER';$longSize=$size
+              }else{
+               Need ($size-ge20) 'ARCHIVE_OBJECT_EXTENT'
+               if($name.StartsWith('/',[StringComparison]::Ordinal)){
+                Need ($name-cmatch'\A/[0-9]{1,15}\z' -and $longSize-gt0) 'ARCHIVE_LONG_REFERENCE'
+                [long]$reference=0
+                foreach($ch in $name.Substring(1).ToCharArray()){$reference=$reference*10+([int]$ch-48)}
+                Need ($reference-lt$longSize) 'ARCHIVE_LONG_REFERENCE';$longReferences++
+               }else{
+                Need ($name.Length-ge2 -and $name.EndsWith('/',[StringComparison]::Ordinal) -and
+                      $name.IndexOf('/')-eq($name.Length-1)) 'ARCHIVE_MEMBER_NAME'
+               }
+               $objects++
+              }
+              $members++;$pos=$start+[int]$size
+              if($pos%2-ne0 -and $pos-lt$body.Length){
+               Need ($body[$pos]-eq10) 'ARCHIVE_PAD';$pos++;$pads++
+              }
+             }
+             Need ($pos-eq$body.Length -and $members-ge3 -and $objects-gt0 -and
+                   $members-eq(2+$objects+[int]($longSize-ge0))) 'ARCHIVE_ROSTER'
+             return [pscustomobject]@{members=$members;objects=$objects;longnames=[int]($longSize-ge0);
+               longReferences=$longReferences;pads=$pads;metadataBytes=(8+60*$members+$pads)}
+            }
+            function Test-Archive{
+             $rows=@(
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='3daadef81f7628d494100daba2f4b4b64a14b5ca644492292ba259eeef0f323a';reason='OK';geometry=@(3,1,0,0,0,188)},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAAAvLyAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA3ICAgICAgICAgYAoAAAAAAAAACi8wICAgICAgICAgICAgICAwICAgICAgICAgICAgICAgICAgICAgICAwICAgICAgIDIwICAgICAgICBgCgAAAAAAAAAAAAAAAAAAAAAAAAAA';bytes=288;sha='e2ffd061c113e93656e06d908151ebbda7ab1ed2c9d8e7da8552e52d4d0e14f2';reason='OK';geometry=@(4,1,1,1,1,249)},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMSAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';bytes=221;sha='9a2cb44eb5e60c152013958e86be33ac8319755d0088563aa24077e4a434004c';reason='OK';geometry=@(3,1,0,0,0,188)},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMSAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAAAK';bytes=222;sha='b931670ce0a573c7cde4be8d0990cd805b851083836684cfaa3145edd24cf16a';reason='OK';geometry=@(3,1,0,0,1,189)},
+              [pscustomobject]@{body='PzxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='1f736f4cae1ee6054fa350a7e59038ca1d8d0aaae5ff218edccbafec89b67765';reason='ARCHIVE_MAGIC';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgPwoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='87542aada2ebee47622eefe7952123a03d5f8618d79c6add7607f7aecf14fbb3';reason='ARCHIVE_HEADER_END';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgp4ICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='70889f074716977ab395e965c4402e5712bf69895ba27f768c55eeb824617465';reason='ARCHIVE_LINKER_ORDER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAzICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='9901e7c7bc3777f84743d888b3fcdca8fd22c9d2f423420c9e761ef614791008';reason='ARCHIVE_LINKER_ORDER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICArICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='359b8bcb56b52a5aced82668cdfa02e0a6d4041ad3a4bf9220395a28551fd78f';reason='ARCHIVE_NUMBER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0IDAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='90cf8dc36add8ed8b30f86663dd3ccddf499256f147ace74b0c78a1d1211c70c';reason='ARCHIVE_NUMBER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgOCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='862eaf8fb85ad209c6267c0e2ef594a8dfbc3dfa20131155548951f2fbaedb56';reason='ARCHIVE_NUMBER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgqAICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='b29b195efe08751e6a241cd197f7ca2f7eee547fdac943524b8c048009f83f8c';reason='ARCHIVE_NAME';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAAAvMCAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='57e3a22384f5f36025a29f9105d7fa8dfe2d2d9f3f2920235630d708e8ce7398';reason='ARCHIVE_LONG_REFERENCE';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAAAvLyAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA3ICAgICAgICAgYAoAAAAAAAAACi85ICAgICAgICAgICAgICAwICAgICAgICAgICAgICAgICAgICAgICAwICAgICAgIDIwICAgICAgICBgCgAAAAAAAAAAAAAAAAAAAAAAAAAA';bytes=288;sha='1a7ff5fdf62ae74610c83aa13df5d764ed36c03cbf7589d8dd9e347af6b65008';reason='ARCHIVE_LONG_REFERENCE';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAAAvLyAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA3ICAgICAgICAgYAoAAAAAAAAACi8vICAgICAgICAgICAgICAwICAgICAgICAgICAgICAgICAgICAgICAwICAgICAgIDIwICAgICAgICBgCgAAAAAAAAAAAAAAAAAAAAAAAAAA';bytes=288;sha='2c84b9be111ec58536fa8d4a0c6d4d5922f36764bec5f26597ace9b046d93de0';reason='ARCHIVE_LONG_ORDER';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAAAvLyAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA3ICAgICAgICAgYAoAAAAAAAAAAC8wICAgICAgICAgICAgICAwICAgICAgICAgICAgICAgICAgICAgICAwICAgICAgIDIwICAgICAgICBgCgAAAAAAAAAAAAAAAAAAAAAAAAAA';bytes=288;sha='55828ea1cf83222b1380576db128e7e0df762cf939d5c241aded9417645644c0';reason='ARCHIVE_PAD';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAxOSAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAA==';bytes=220;sha='4886a53c5e403ad631dcc232c27748f70941441b45a17af817917185219c3ed0';reason='ARCHIVE_OBJECT_EXTENT';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAA';bytes=219;sha='93d8c433fbc3327d78d79ba96c1c6a2184272f59430963564dfe72a6f329c095';reason='ARCHIVE_MEMBER_EXTENT';geometry=@()},
+              [pscustomobject]@{body='ITxhcmNoPgovICAgICAgICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICA0ICAgICAgICAgYAoAAAAALyAgICAgICAgICAgICAgIDAgICAgICAgICAgICAgICAgICAgICAgIDAgICAgICAgOCAgICAgICAgIGAKAAAAAAAAAABhLm9iai8gICAgICAgICAgMCAgICAgICAgICAgICAgICAgICAgICAgMCAgICAgICAyMCAgICAgICAgYAoAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';bytes=221;sha='b08869f3fc647804f9e250a2fe8b95feb2be98d794e2f37958d9c9ea7e0bb6f9';reason='ARCHIVE_HEADER_EXTENT';geometry=@()}
+             )
+             $positive=0;$negative=0
+             foreach($row in $rows){
+              $bytes=[Convert]::FromBase64String($row.body)
+              Need ($bytes.Length-eq$row.bytes -and (Eq ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()) $row.sha)) 'PURE_SOURCE'
+              if(Eq $row.reason 'OK'){
+               $v=Archive-Layout $bytes
+               $got=@($v.members,$v.objects,$v.longnames,$v.longReferences,$v.pads,$v.metadataBytes)
+               Need ($got.Count-eq6 -and $row.geometry.Count-eq6) 'PURE_KAT'
+               for($i=0;$i-lt6;$i++){Need ($got[$i]-eq$row.geometry[$i]) 'PURE_KAT'}
+               $positive++
+              }else{
+               $held=$false
+               try{$null=Archive-Layout $bytes}catch{$held=Eq $_.Exception.Message $row.reason}
+               Need $held 'PURE_KAT';$negative++
+              }
+              [Array]::Clear($bytes,0,$bytes.Length)
+             }
+             Need ($positive-eq4 -and $negative-eq15) 'PURE_KAT'
+            }
+            $script:watch=[Diagnostics.Stopwatch]::StartNew()
+            $script:phase='ENTRY'
+            $script:extent=13084
+            $script:chainPaths=@('C:\','C:\Program Files (x86)','C:\Program Files (x86)\Windows Kits',
+             'C:\Program Files (x86)\Windows Kits\10','C:\Program Files (x86)\Windows Kits\10\Lib',
+             'C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0',
+             'C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um',
+             'C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64',
+             'C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64\CldApi.lib')
+            $script:slot=[pscustomobject]@{state='EMPTY';stream=$null;bytes=$null;digest='';closeAttempted=$false}
+            $script:chain=$null;$script:hashes=0;$script:weighted=0L
+            function Time-Gate{Need ($script:watch.ElapsedMilliseconds-lt60000L) 'DEADLINE'}
+            function Host-Gate{
+             $parent=$env:FLITZ_CLDAPI_PARENT
+             Need ((Eq $env:GITHUB_EVENT_NAME 'push') -and (Eq $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and
+                   (Eq $env:GITHUB_REF 'refs/heads/main') -and $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and
+                   -not(Eq $env:GITHUB_SHA ('0'*40)) -and $parent-cmatch'\A[0-9a-f]{40}\z' -and
+                   -not(Eq $parent ('0'*40)) -and -not(Eq $env:GITHUB_SHA $parent)) 'EVENT_ENV'
+             Need ((Eq $env:ImageOS 'win25-vs2026') -and (Eq $env:ImageVersion '20261213.340.1') -and
+                   [Environment]::OSVersion.Version.Build-eq26100 -and [Environment]::Is64BitProcess -and
+                   [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+                   (Eq $PSVersionTable.PSEdition 'Core') -and (Eq ([string]$ExecutionContext.SessionState.LanguageMode) 'FullLanguage') -and
+                   [string]::Equals($PSHOME,'C:\Program Files\PowerShell\7',[StringComparison]::OrdinalIgnoreCase)) 'HOST_PROFILE'
+             $d=[IO.DriveInfo]::new('C:\')
+             Need ([string]::Equals($d.Name,'C:\',[StringComparison]::OrdinalIgnoreCase) -and
+                   $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and (Eq $d.DriveFormat 'NTFS')) 'LOCAL_NTFS'
+             Time-Gate
+            }
+            function Read-Chain{
+             Time-Gate
+             $all=[Collections.Generic.List[object]]::new(9)
+             for($i=0;$i-lt9;$i++){
+              $path=$script:chainPaths[$i];$dir=$i-lt8
+              Need ([string]::Equals([IO.Path]::GetFullPath($path),$path,[StringComparison]::OrdinalIgnoreCase)) 'STOCK_MARK'
+              $item=Get-Item -LiteralPath $path -ErrorAction Stop
+              Need ($item.PSIsContainer-eq$dir -and [string]::Equals($item.FullName,$path,[StringComparison]::OrdinalIgnoreCase) -and
+                    ([long]$item.Attributes-band0x455640L)-eq0) 'STOCK_MARK'
+              [long]$bytes=0;[long]$write=0
+              if(-not $dir){$bytes=[long]$item.Length;$write=$item.LastWriteTimeUtc.Ticks;Need ($bytes-eq$script:extent) 'STOCK_EXTENT'}
+              $all.Add([pscustomobject]@{bytes=$bytes;created=$item.CreationTimeUtc.Ticks;write=$write;attrs=[long]$item.Attributes})
+             }
+             Time-Gate
+             return ,$all.ToArray()
+            }
+            function Repeat-Chain{
+             $now=Read-Chain
+             Need ($script:chain.Count-eq9 -and $now.Count-eq9) 'STOCK_MARK'
+             for($i=0;$i-lt9;$i++){
+              Need ($script:chain[$i].bytes-eq$now[$i].bytes -and $script:chain[$i].created-eq$now[$i].created -and
+                    $script:chain[$i].write-eq$now[$i].write -and $script:chain[$i].attrs-eq$now[$i].attrs) 'STOCK_MARK'
+             }
+            }
+            function Read-Held([int]$ordinal){
+             Need ((Eq $script:slot.state 'HELD') -and $null-ne$script:slot.stream -and $null-eq$script:slot.bytes -and
+                   $ordinal-eq$script:hashes -and $ordinal-ge0 -and $ordinal-lt2) 'STOCK_STATE'
+             Time-Gate;Repeat-Chain
+             $script:slot.state='READ_PENDING'
+             $script:slot.bytes=[byte[]]::new($script:extent)
+             $s=$script:slot.stream
+             Need ($s.Length-eq$script:extent) 'STOCK_EXTENT'
+             $s.Position=0;$s.ReadExactly($script:slot.bytes,0,$script:extent)
+             Need ($s.Position-eq$script:extent -and $s.ReadByte()-eq-1 -and $s.Length-eq$script:extent) 'STOCK_EOF'
+             $script:slot.digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:slot.bytes)).ToLowerInvariant()
+             Need ($script:slot.digest-cmatch'\A[0-9a-f]{64}\z') 'STOCK_DIGEST'
+             Repeat-Chain;Time-Gate
+             $script:hashes++;$script:weighted+=$script:extent;$script:slot.state='READ_KNOWN'
+            }
+            function Clear-Held{
+             Need ((Eq $script:slot.state 'READ_KNOWN') -and $script:slot.bytes-is[byte[]] -and
+                   $script:slot.bytes.Length-eq$script:extent) 'STOCK_STATE'
+             $script:slot.state='CLEAR_PENDING'
+             [Array]::Clear($script:slot.bytes,0,$script:slot.bytes.Length)
+             $script:slot.bytes=$null;$script:slot.state='HELD'
+            }
+            try{
+             Host-Gate
+             $script:phase='PURE';Test-Archive
+             $script:phase='MARK'
+             $script:chain=Read-Chain;Repeat-Chain
+             $script:phase='OPEN';$script:slot.state='OPEN_PENDING'
+             $script:slot.stream=[IO.File]::Open($script:chainPaths[8],[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+             Need ($null-ne$script:slot.stream -and $script:slot.stream.CanRead -and $script:slot.stream.CanSeek) 'STOCK_OPEN'
+             $script:slot.state='HELD'
+             $script:phase='FIRST';Read-Held 0
+             $digest=$script:slot.digest
+             $layout=Archive-Layout $script:slot.bytes
+             Clear-Held
+             $script:phase='SECOND';Read-Held 1
+             Need ((Eq $digest $script:slot.digest) -and $script:hashes-eq2 -and $script:weighted-eq26168L) 'STOCK_REPEAT'
+             Clear-Held;Repeat-Chain;Time-Gate
+             $script:phase='CLOSE'
+             Need ((Eq $script:slot.state 'HELD') -and -not $script:slot.closeAttempted -and $null-eq$script:slot.bytes) 'STOCK_STATE'
+             $script:slot.closeAttempted=$true;$script:slot.state='CLOSE_PENDING'
+             $script:slot.stream.Dispose();$script:slot.stream=$null;$script:slot.state='CLOSED'
+             Repeat-Chain;Time-Gate
+             Write-Output ('FLITZ_FS_CLDAPI_STOCK_METADATA_R0 PASS role=CLDAPI_LIB bytes='+$script:extent+' sha256='+$digest+
+              ' members='+$layout.members+' objects='+$layout.objects+' longnames='+$layout.longnames+' longrefs='+$layout.longReferences+
+              ' pads='+$layout.pads+' header_metadata='+$layout.metadataBytes+' hashes=2 hash_bytes=26168 same_held=YES known_close=YES named_repeat=YES'+
+              ' archive_symbol_relation=UNASSESSED old_full_pin=UNASSESSED sdk_rights=UNASSESSED native=NO link=NO raw=NO')
+             exit 0
+            }catch{
+             $known=@('EVENT_ENV','HOST_PROFILE','LOCAL_NTFS','DEADLINE','PURE_SOURCE','PURE_KAT','STOCK_MARK','STOCK_EXTENT',
+              'STOCK_STATE','STOCK_OPEN','STOCK_EOF','STOCK_DIGEST','STOCK_REPEAT','ARCHIVE_EXTENT','ARCHIVE_MAGIC','ARCHIVE_HEADER_EXTENT',
+              'ARCHIVE_HEADER_END','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_MEMBER_EXTENT','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER',
+              'ARCHIVE_OBJECT_EXTENT','ARCHIVE_LONG_REFERENCE','ARCHIVE_MEMBER_NAME','ARCHIVE_PAD','ARCHIVE_ROSTER')
+             $reason='MANAGED_UNKNOWN'
+             foreach($n in $known){if(Eq $n $_.Exception.Message){$reason=$n;break}}
+             # Any exception is terminal; no unknown acquisition/read/clear/close retry,
+             # no successor, no raw exception/path/member/body, no inferred retirement.
+             Write-Output ('FLITZ_FS_CLDAPI_STOCK_METADATA_R0 HOLD phase='+$script:phase+' owner='+$script:slot.state+
+              ' reason='+$reason+' hashes='+$script:hashes+' known_close='+[int](Eq $script:slot.state 'CLOSED')+
+              ' archive_symbol_relation=UNASSESSED old_full_pin=UNASSESSED sdk_rights=UNASSESSED native=NO link=NO raw=NO')
+             exit 78
+            }
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          function Need([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Eq([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+          function Sha([byte[]]$b){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()}
+          try{
+           Need ((Eq $env:GITHUB_ACTIONS 'true') -and (Eq $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+                 (Eq $env:RUNNER_OS 'Windows') -and (Eq $env:RUNNER_ARCH 'X64') -and
+                 (Eq $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and (Eq $env:GITHUB_EVENT_NAME 'push') -and
+                 (Eq $env:GITHUB_REF 'refs/heads/main') -and (Eq $env:GITHUB_RUN_ATTEMPT '1') -and
+                 (Eq $env:GITHUB_ACTOR 'strmt7') -and (Eq $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and
+                 (Eq $env:GITHUB_WORKFLOW_SHA $env:GITHUB_SHA) -and
+                 (Eq $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main')) 'ENTRY'
+           Need ($env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and -not(Eq $env:GITHUB_SHA ('0'*40))) 'ENTRY_HEAD'
+           Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+           $utf8=[Text.UTF8Encoding]::new($false,$true)
+           $source=$env:FLITZ_CLDAPI_METADATA_ACTOR
+           Need ($source-is[string]) 'ACTOR_SCALAR'
+           $raw=$utf8.GetBytes($source);$seen=Sha $raw
+           if(-not($raw.Length-eq20205 -and (Eq $seen 'fe60775af0d40d38660b4bf3c32a57106d838897e41976252addffc874f38f1c'))){
+            Need ($raw.Length-eq20424 -and (Eq $seen '33248df6e41442c55b54515c1b3feafbd9489e856664750161073282bcdd4f05')) 'ACTOR_SCALAR'
+            $source=$source.Replace("`r`n","`n");$raw=$utf8.GetBytes($source)
+           }
+           Need ($raw.Length-eq20205 -and (Eq (Sha $raw) 'fe60775af0d40d38660b4bf3c32a57106d838897e41976252addffc874f38f1c')) 'ACTOR_WHOLE'
+           $tokens=$null;$errors=$null
+           $ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+           Need ($null-ne$errors -and $errors.GetType()-eq[Management.Automation.Language.ParseError[]] -and
+                 $errors.Count-eq0 -and $ast-is[Management.Automation.Language.ScriptBlockAst] -and
+                 $null-ne$tokens -and $tokens.GetType()-eq[Management.Automation.Language.Token[]] -and
+                 $tokens.Count-gt0 -and $tokens.Count-le$source.Length+1) 'ACTOR_PARSE'
+           $functions=@($ast.FindAll({param($n) $n-is[Management.Automation.Language.FunctionDefinitionAst]},$true))
+           $allowedFunctions=@('Need','Eq','Archive-Number','Archive-Layout','Test-Archive','Time-Gate','Host-Gate','Read-Chain','Repeat-Chain','Read-Held','Clear-Held')
+           Need ($functions.Count-eq$allowedFunctions.Count) 'ACTOR_AST'
+           $found=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+           foreach($f in $functions){
+            $known=$false;foreach($n in $allowedFunctions){if(Eq $f.Name $n){$known=$true;break}}
+            Need ($known -and $found.Add($f.Name)) 'ACTOR_AST'
+           }
+           $allowed=@('Need','Eq','Archive-Number','Archive-Layout','Test-Archive','Time-Gate','Host-Gate','Read-Chain','Repeat-Chain','Read-Held','Clear-Held','Get-Item','Write-Output')
+           $strict=0
+           foreach($c in $ast.FindAll({param($n) $n-is[Management.Automation.Language.CommandAst]},$true)){
+            Need ($c.Redirections.Count-eq0) 'ACTOR_AST'
+            $name=$c.GetCommandName()
+            if(Eq $name 'Set-StrictMode'){
+             $x=@($c.CommandElements)
+             Need ($x.Count-eq3 -and $x[0]-is[Management.Automation.Language.StringConstantExpressionAst] -and
+                   (Eq $x[0].Value 'Set-StrictMode') -and $x[1]-is[Management.Automation.Language.CommandParameterAst] -and
+                   (Eq $x[1].ParameterName 'Version') -and $null-eq$x[1].Argument -and
+                   $x[2]-is[Management.Automation.Language.StringConstantExpressionAst] -and (Eq $x[2].Value 'Latest') -and
+                   (Eq $c.Extent.Text 'Set-StrictMode -Version Latest')) 'ACTOR_AST'
+             $strict++;continue
+            }
+            $known=$false;foreach($n in $allowed){if(Eq $name $n){$known=$true;break}}
+            Need $known 'ACTOR_AST'
+           }
+           Need ($strict-eq1) 'ACTOR_AST'
+           Write-Output ('FLITZ_FS_CLDAPI_SOURCE_CONTRACT PASS source_bytes=20205 parse_errors=0 tokens='+$tokens.Count+' checkout=NO stock=NO execute=NO native=NO raw=NO')
+           exit 0
+          }catch{
+           $reason='MANAGED_UNKNOWN'
+           foreach($n in @('ENTRY','ENTRY_HEAD','TOKEN_ENV','ACTOR_SCALAR','ACTOR_WHOLE','ACTOR_PARSE','ACTOR_AST','ACTOR_RETURN')){if(Eq $n $_.Exception.Message){$reason=$n;break}}
+           Write-Output ('FLITZ_FS_CLDAPI_SOURCE_CONTRACT HOLD reason='+$reason+' raw=NO')
+           exit 78
+          }
+
+  cldapi-library-metadata:
+    name: "Original bounded CldApi library metadata observation only"
+    needs: cldapi-source-contract
+    if: >-
+      false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.repository == 'strmt7/FlitzFS' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.after == github.sha &&
+      github.event.before != github.event.after &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+      github.actor == 'strmt7' &&
+      github.triggering_actor == 'strmt7' &&
+      github.run_attempt == '1' &&
+      github.event.repository.visibility == 'public' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Observe one fixed SDK import archive metadata
+        if: >-
+          false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.after == github.sha &&
+          github.event.before != github.event.after &&
+          github.workflow_sha == github.sha &&
+          github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main' &&
+          github.actor == 'strmt7' &&
+          github.triggering_actor == 'strmt7' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' &&
+          github.event.deleted == false &&
+          github.event.forced == false &&
+          github.event.created == false
+        shell: pwsh
+        env: *cldapi_metadata_actor_scalars
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          function Need([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Eq([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+          function Sha([byte[]]$b){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()}
+          try{
+           Need ((Eq $env:GITHUB_ACTIONS 'true') -and (Eq $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+                 (Eq $env:RUNNER_OS 'Windows') -and (Eq $env:RUNNER_ARCH 'X64') -and
+                 (Eq $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and (Eq $env:GITHUB_EVENT_NAME 'push') -and
+                 (Eq $env:GITHUB_REF 'refs/heads/main') -and (Eq $env:GITHUB_RUN_ATTEMPT '1') -and
+                 (Eq $env:GITHUB_ACTOR 'strmt7') -and (Eq $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and
+                 (Eq $env:GITHUB_WORKFLOW_SHA $env:GITHUB_SHA) -and
+                 (Eq $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-clean-cfapi-generation-r0-compile-only.yml@refs/heads/main')) 'ENTRY'
+           Need ($env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and -not(Eq $env:GITHUB_SHA ('0'*40))) 'ENTRY_HEAD'
+           Need ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+           $parent=$env:FLITZ_CLDAPI_PARENT
+           Need ($parent-cmatch'\A[0-9a-f]{40}\z' -and -not(Eq $parent ('0'*40)) -and
+                 (Eq $env:FLITZ_CLDAPI_EVENT_BEFORE $parent) -and (Eq $env:FLITZ_CLDAPI_EVENT_AFTER $env:GITHUB_SHA) -and
+                 -not(Eq $parent $env:GITHUB_SHA)) 'ENTRY_PARENT'
+           $utf8=[Text.UTF8Encoding]::new($false,$true)
+           $source=$env:FLITZ_CLDAPI_METADATA_ACTOR
+           Need ($source-is[string]) 'ACTOR_SCALAR'
+           $raw=$utf8.GetBytes($source);$seen=Sha $raw
+           if(-not($raw.Length-eq20205 -and (Eq $seen 'fe60775af0d40d38660b4bf3c32a57106d838897e41976252addffc874f38f1c'))){
+            Need ($raw.Length-eq20424 -and (Eq $seen '33248df6e41442c55b54515c1b3feafbd9489e856664750161073282bcdd4f05')) 'ACTOR_SCALAR'
+            $source=$source.Replace("`r`n","`n");$raw=$utf8.GetBytes($source)
+           }
+           Need ($raw.Length-eq20205 -and (Eq (Sha $raw) 'fe60775af0d40d38660b4bf3c32a57106d838897e41976252addffc874f38f1c')) 'ACTOR_WHOLE'
+           $tokens=$null;$errors=$null
+           $ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+           Need ($null-ne$errors -and $errors.GetType()-eq[Management.Automation.Language.ParseError[]] -and
+                 $errors.Count-eq0 -and $ast-is[Management.Automation.Language.ScriptBlockAst] -and
+                 $null-ne$tokens -and $tokens.GetType()-eq[Management.Automation.Language.Token[]] -and
+                 $tokens.Count-gt0 -and $tokens.Count-le$source.Length+1) 'ACTOR_PARSE'
+           $functions=@($ast.FindAll({param($n) $n-is[Management.Automation.Language.FunctionDefinitionAst]},$true))
+           $allowedFunctions=@('Need','Eq','Archive-Number','Archive-Layout','Test-Archive','Time-Gate','Host-Gate','Read-Chain','Repeat-Chain','Read-Held','Clear-Held')
+           Need ($functions.Count-eq$allowedFunctions.Count) 'ACTOR_AST'
+           $found=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+           foreach($f in $functions){
+            $known=$false;foreach($n in $allowedFunctions){if(Eq $f.Name $n){$known=$true;break}}
+            Need ($known -and $found.Add($f.Name)) 'ACTOR_AST'
+           }
+           $allowed=@('Need','Eq','Archive-Number','Archive-Layout','Test-Archive','Time-Gate','Host-Gate','Read-Chain','Repeat-Chain','Read-Held','Clear-Held','Get-Item','Write-Output')
+           $strict=0
+           foreach($c in $ast.FindAll({param($n) $n-is[Management.Automation.Language.CommandAst]},$true)){
+            Need ($c.Redirections.Count-eq0) 'ACTOR_AST'
+            $name=$c.GetCommandName()
+            if(Eq $name 'Set-StrictMode'){
+             $x=@($c.CommandElements)
+             Need ($x.Count-eq3 -and $x[0]-is[Management.Automation.Language.StringConstantExpressionAst] -and
+                   (Eq $x[0].Value 'Set-StrictMode') -and $x[1]-is[Management.Automation.Language.CommandParameterAst] -and
+                   (Eq $x[1].ParameterName 'Version') -and $null-eq$x[1].Argument -and
+                   $x[2]-is[Management.Automation.Language.StringConstantExpressionAst] -and (Eq $x[2].Value 'Latest') -and
+                   (Eq $c.Extent.Text 'Set-StrictMode -Version Latest')) 'ACTOR_AST'
+             $strict++;continue
+            }
+            $known=$false;foreach($n in $allowed){if(Eq $name $n){$known=$true;break}}
+            Need $known 'ACTOR_AST'
+           }
+           Need ($strict-eq1) 'ACTOR_AST'
+           $block=$ast.GetScriptBlock()
+           & $block
+           throw 'ACTOR_RETURN'
+          }catch{
+           $reason='MANAGED_UNKNOWN'
+           foreach($n in @('ENTRY','ENTRY_HEAD','TOKEN_ENV','ENTRY_PARENT','ACTOR_SCALAR','ACTOR_WHOLE','ACTOR_PARSE','ACTOR_AST','ACTOR_RETURN')){if(Eq $n $_.Exception.Message){$reason=$n;break}}
+           Write-Output ('FLITZ_FS_CLDAPI_METADATA_CARRIER HOLD reason='+$reason+' raw=NO')
+           exit 78
+          }
