@@ -20,7 +20,7 @@ jobs:
       ${{ github.repository == 'strmt7/FlitzFS' &&
           github.ref == 'refs/heads/main' &&
           github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.event.before == '68ea21a928fa4eebc1184ec6548d4039b14902bb' &&
           github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.run_attempt == '1' &&
           github.workflow_sha == github.sha &&
@@ -52,7 +52,7 @@ jobs:
           PUSH_AFTER: ${{ github.event.after }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_CREATED: ${{ toJSON(github.event.created) }}
-          FLITZ_EXPECTED_BEFORE: '0000000000000000000000000000000000000000'
+          FLITZ_EXPECTED_BEFORE: '68ea21a928fa4eebc1184ec6548d4039b14902bb'
           FLITZ_EXPECTED_WORKFLOW_BYTES: '13115'
           FLITZ_NATIVE_FIXTURE_MODE: 'CALLER_TOKEN_METADATA'
           FLITZ_BOOTSTRAP_BYTES: '61505'
