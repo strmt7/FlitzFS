@@ -1431,3 +1431,28 @@ Only the original copyrightable expression owned by Efstratios Mitridis in the e
 ### Original isolated fixed16 page grouping research source
 
 Only the original copyrightable expression owned by Efstratios Mitridis in the exact files `research/fs_page_grouping/fixed16_grouping_r0.hpp`, `research/fs_page_grouping/fixed16_grouping_r0_tests.cpp`, `research/fs_page_grouping/CMakeLists.txt` and `research/fs_page_grouping/README.md` is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, to the extent he holds the applicable rights. The prior source lineage, historical grants, notices and independently applicable terms remain intact. The linked original common CPU block V1 source roles remain unchanged under their established conditional terms; this designation does not extend to third-party works, standard libraries, compilers, SDKs, tools, runtimes, platform APIs, publications or external corpora. The isolated default-off graph is synthetic correctness research only, not a product format, default dispatch, physical allocation or durability, native mounted filesystem, commercial binary title, packaging, distribution, driver, signing or Store authority.
+
+### Shared workflow YAML security audit
+
+The original Flitz workflow `.github/workflows/flitz-workflow-security.yml` and its
+original admission and synthetic-test sources `tools/ci/flitz_zizmor_scope.py`
+and `tools/ci/test_flitz_zizmor_scope.py` are covered by the same conditional
+first-party Flitz terms as the other original project files, to the extent
+that the contributors own the necessary rights. This statement does not
+replace or expand any third-party grant or claim ownership of supplier code.
+
+The unchanged `.github/requirements/requirements-zizmor-linux.txt` is the
+shared pinned supplier requirement used by original Flitz CI. zizmor 1.33.1
+is developed independently and licensed under its upstream MIT license:
+<https://github.com/zizmorcore/zizmor/blob/v1.33.1/LICENSE>. The workflow
+admits only the pinned public Linux x86-64 wheel and retains its exact MIT
+notice in the wheel; the installed executable must match the admitted wheel
+member before the isolated hosted workflow audit. No zizmor source, executable,
+wheel, dependencies, or notices are incorporated into a Flitz product or
+redistributed by this enrollment. The exact upstream grants remain intact.
+
+The workflow uses the public-repository GitHub code-scanning upload action
+only to publish the scanner's unchanged, admitted workflow-YAML SARIF.
+It does not run CodeQL, suppress or dismiss findings, or assert whole-product
+coverage. Hosted tool execution, publisher acceptance and actual scan coverage
+are independently evidenced; source enrollment alone is not that evidence.

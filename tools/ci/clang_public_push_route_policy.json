@@ -22,6 +22,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/requirements/requirements-zizmor-linux.txt",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/basic-store-interruption.yml",
       "100644",
       "OTHER_SELECTED"
@@ -138,6 +143,11 @@
     ],
     [
       ".github/workflows/flitz-workflow-lint.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      ".github/workflows/flitz-workflow-security.yml",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -10062,6 +10072,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_zizmor_scope.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/hip_runtime_exports.py",
       "100644",
       "OTHER_SELECTED"
@@ -10535,6 +10550,11 @@
       "tools/ci/test_flitz_unreaped_direct_child.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_zizmor_scope.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_hip_runtime_exports.py",
@@ -11278,13 +11298,13 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "811152f32ea97a0f6bb411a509e0744bef650886047ad188235dccc513dbbded",
-    "current_shape_sha256": "52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f",
+    "before_shape_sha256": "52bcfb6679d9b4397237ddc0ee27f9e82f8900ecdceba2fbc6e531a19aaae16f",
+    "current_shape_sha256": "8c7ef3e615a9e9a1f5f3bf5aeb36994c2d9eb3591c0b7f4587c6dd79508ca25c",
     "added": [
-      "research/fs_page_grouping/CMakeLists.txt",
-      "research/fs_page_grouping/README.md",
-      "research/fs_page_grouping/fixed16_grouping_r0.hpp",
-      "research/fs_page_grouping/fixed16_grouping_r0_tests.cpp"
+      ".github/requirements/requirements-zizmor-linux.txt",
+      ".github/workflows/flitz-workflow-security.yml",
+      "tools/ci/flitz_zizmor_scope.py",
+      "tools/ci/test_flitz_zizmor_scope.py"
     ],
     "removed": [],
     "mode_changes": []

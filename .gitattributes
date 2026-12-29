@@ -188,3 +188,9 @@ research/fs_page_grouping/CMakeLists.txt text eol=lf
 research/fs_page_grouping/README.md text eol=lf
 research/fs_page_grouping/fixed16_grouping_r0.hpp text eol=lf
 research/fs_page_grouping/fixed16_grouping_r0_tests.cpp text eol=lf
+
+# Original Flitz shared workflow-YAML audit and pinned supplier requirement
+/.github/workflows/flitz-workflow-security.yml text eol=lf
+/.github/requirements/requirements-zizmor-linux.txt text eol=lf
+/tools/ci/flitz_zizmor_scope.py text eol=lf
+/tools/ci/test_flitz_zizmor_scope.py text eol=lf
