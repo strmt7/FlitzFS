@@ -3165,7 +3165,7 @@ ROOT_PAIR_METADATA_DORMANT_GUARD = b"false && github.event.before == '0000000000
 ROOT_PAIR_METADATA_DORMANT_ENV = b'FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"'
 
 
-def root_pair_metadata_workflow_history(role, workflow_raw, native_row):
+def root_pair_metadata_workflow_history_prior_v63(role, workflow_raw, native_row):
     """Only the exact historical workflow relation, never authorization or execution."""
     if type(role) is not str or role != ROOT_PAIR_METADATA_WORKFLOW_ROLE:
         raise ValueError("PATH")
@@ -3744,7 +3744,7 @@ def root_pair_metadata_workflow_history_controls(dormant_raw):
         body = raw if control["rawType"] == "bytes" else bytearray(raw)
         row = tuple(control["nativeRow"]) if control["nativeType"] == "tuple" else list(control["nativeRow"])
         try:
-            state, restored = root_pair_metadata_workflow_history(control["path"], body, row)
+            state, restored = root_pair_metadata_workflow_history_prior_v63(control["path"], body, row)
         except ValueError as error:
             need(str(error) == control["expect"] and control["id"].startswith("N"))
             negative += 1
@@ -3753,6 +3753,790 @@ def root_pair_metadata_workflow_history_controls(dormant_raw):
             positive += 1
     need((positive, negative) == (5, 30))
     print("CLANG_FS_V63_ROOT_PAIR_METADATA_HISTORICAL_INVERSE_PURE state=PASS positive=5 refused=30 event_admission=NO")
+
+
+ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN = (71762, '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b', '42857c48e39e175249432301195a89f71c005f1b', '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b')
+ROOT_PAIR_METADATA_CORRECTED_SLOTS = {"pure": (25449, 26340), "compile": (68823, 69715)}
+ROOT_PAIR_METADATA_COMMENT_SPAN_OFFSET = 44025
+ROOT_PAIR_METADATA_PRIOR_SPAN_PIN = (24657, '16938a288230096055294630ea5d16137a2f1ca405374ea91e650d923d374f1a', '50dae022821297e8f2a3518490a4712d886944ab', 'c73eaeb761949a29fca3b327306ed54cbee0721f8c867ca770f6f46984c5f2d7')
+ROOT_PAIR_METADATA_CORRECTED_SPAN_PIN = (24631, 'd836a82dc41a4edc8bacbfa30321768652fef8f6afb3bbdb70ce44406485a56c', '6a2f5adc94d52c404fec7cf78c78f5568154da8c', '29868314e0629a8e3e72783314a8e81e0c65f30b8e8e527aaca86cdefe6698c4')
+ROOT_PAIR_METADATA_PRIOR_COMMENTS = ((1, b'          # Original exact four-role source custody, no stock or native tool in parser.\n'),
+ (35, b'            # Discover only lexical parent names first. No filesystem observation\n'),
+ (36, b'            # precedes validation of the root and every ancestor in root-to-leaf order.\n'),
+ (62, b'            # The leaf is observed only after the closed root-to-parent walk.\n'),
+ (82, b'          # Exact tracked source owner helpers. No arbitrary path/code acquisition.\n'),
+ (90, b'          # Exact four tracked LF source owners, parser includes both frozen composed programs.\n'),
+ (249, b'          # One known retirement path only. No successor after an unknown operation.\n'),
+ (298,
+  b'              # The separately authorized compile guard is dormant. Its actor rechecks the exact same pure contr'
+  b'act before any stock body or direct CL.\n'))
+
+
+def root_pair_metadata_corrected_from_prior(prior_dormant):
+    """The one exact measured old-to-corrected run-comment relocation."""
+    if gateway_entry_workflow_pin(prior_dormant) != ROOT_PAIR_METADATA_DORMANT_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    i = ROOT_PAIR_METADATA_COMMENT_SPAN_OFFSET
+    span = prior_dormant[i:i + ROOT_PAIR_METADATA_PRIOR_SPAN_PIN[0]]
+    if gateway_entry_workflow_pin(span) != ROOT_PAIR_METADATA_PRIOR_SPAN_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    lines = span.splitlines(keepends=True)
+    comments = ROOT_PAIR_METADATA_PRIOR_COMMENTS
+    indices = {number for number, _ in comments}
+    if (len(lines) != 314 or lines[0] != b"        run: &rootPairLive |\n"
+            or any(lines[number] != comment for number, comment in comments)):
+        raise ValueError("DORMANT_RECONSTRUCT")
+    corrected_span = b"".join(b"        " + comment.lstrip(b" ") for _, comment in comments)
+    corrected_span += b"".join(line for number, line in enumerate(lines) if number not in indices)
+    if gateway_entry_workflow_pin(corrected_span) != ROOT_PAIR_METADATA_CORRECTED_SPAN_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    corrected = prior_dormant[:i] + corrected_span + prior_dormant[i + len(span):]
+    if gateway_entry_workflow_pin(corrected) != ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    return corrected
+
+
+def root_pair_metadata_prior_from_corrected(corrected_dormant):
+    """Return exact prior dormant bytes only to run the historical controls."""
+    if gateway_entry_workflow_pin(corrected_dormant) != ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    i = ROOT_PAIR_METADATA_COMMENT_SPAN_OFFSET
+    span = corrected_dormant[i:i + ROOT_PAIR_METADATA_CORRECTED_SPAN_PIN[0]]
+    if gateway_entry_workflow_pin(span) != ROOT_PAIR_METADATA_CORRECTED_SPAN_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    lines = span.splitlines(keepends=True)
+    comments = dict(ROOT_PAIR_METADATA_PRIOR_COMMENTS)
+    if (len(lines) != 314 or lines[8] != b"        run: &rootPairLive |\n"
+            or lines[:8] != [b"        " + text.lstrip(b" ") for text in comments.values()]):
+        raise ValueError("DORMANT_RECONSTRUCT")
+    cursor = iter(lines[8:])
+    restored_span = b"".join(comments[number] if number in comments else next(cursor) for number in range(314))
+    if (next(cursor, None) is not None
+            or gateway_entry_workflow_pin(restored_span) != ROOT_PAIR_METADATA_PRIOR_SPAN_PIN):
+        raise ValueError("DORMANT_RECONSTRUCT")
+    prior_dormant = corrected_dormant[:i] + restored_span + corrected_dormant[i + len(span):]
+    if (gateway_entry_workflow_pin(prior_dormant) != ROOT_PAIR_METADATA_DORMANT_PIN
+            or root_pair_metadata_corrected_from_prior(prior_dormant) != corrected_dormant):
+        raise ValueError("DORMANT_RECONSTRUCT")
+    return prior_dormant
+
+
+def root_pair_metadata_workflow_current_bytes(role, workflow_raw, native_row):
+    """Only the exact corrected current workflow bytes, never authorization or execution."""
+    if type(role) is not str or role != ROOT_PAIR_METADATA_WORKFLOW_ROLE:
+        raise ValueError("PATH")
+    if type(workflow_raw) is not bytes:
+        raise ValueError("TYPE")
+    if not 0 < len(workflow_raw) <= 73728:
+        raise ValueError("SIZE")
+    if not workflow_raw.isascii() or b"\r" in workflow_raw or b"\0" in workflow_raw:
+        raise ValueError("TEXT")
+    actual_pin = gateway_entry_workflow_pin(workflow_raw)
+    if type(native_row) is not tuple or native_row != ("100644", "blob", actual_pin[2]):
+        raise ValueError("NATIVE_ROW")
+    if len(workflow_raw) == ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN[0]:
+        if actual_pin != ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN:
+            raise ValueError("DORMANT_PIN")
+        return "DORMANT", workflow_raw
+    if len(workflow_raw) == 71744:
+        raise ValueError("GUARD_CARDINALITY")
+    if len(workflow_raw) != 71753:
+        raise ValueError("GUARD_SHAPE")
+    gp, ep = ROOT_PAIR_METADATA_GUARD_PREFIX, ROOT_PAIR_METADATA_ENV_PREFIX
+    dg, de = ROOT_PAIR_METADATA_DORMANT_GUARD, ROOT_PAIR_METADATA_DORMANT_ENV
+    # Pure is checked first because its nine-byte deletion aligns the other
+    # dormant compile guard embedded prefix with the old compile start slot.
+    pg, _ = ROOT_PAIR_METADATA_CORRECTED_SLOTS["pure"]
+    cg, _ = ROOT_PAIR_METADATA_CORRECTED_SLOTS["compile"]
+    if workflow_raw[pg:pg + len(gp)] == gp:
+        selected, other, shift = "pure", "compile", 9
+    elif workflow_raw[cg:cg + len(gp)] == gp:
+        selected, other, shift = "compile", "pure", 0
+    else:
+        raise ValueError("GUARD_SHAPE")
+    g, e = ROOT_PAIR_METADATA_CORRECTED_SLOTS[selected]
+    guard = workflow_raw[g:g + len(gp) + 41]
+    parent = guard[len(gp):-1]
+    if (not guard.startswith(gp) or guard[-1:] != b"'"
+            or re.fullmatch(rb"[0-9a-f]{40}", parent) is None or parent == b"0" * 40):
+        raise ValueError("GUARD_SHAPE")
+    env = ep + parent + b'"'
+    if workflow_raw[e:e + len(env)] != env:
+        raise ValueError("PARENT_JOIN")
+    og, oe = ROOT_PAIR_METADATA_CORRECTED_SLOTS[other]
+    og -= shift
+    oe += 9 - shift
+    if workflow_raw[og:og + len(dg)] != dg:
+        raise ValueError("OTHER_GUARD")
+    if workflow_raw[oe:oe + len(de)] != de:
+        raise ValueError("OTHER_PARENT")
+    restored = workflow_raw[:e] + de + workflow_raw[e + len(env):]
+    dormant = restored[:g] + dg + restored[g + len(guard):]
+    if gateway_entry_workflow_pin(dormant) != ROOT_PAIR_METADATA_CORRECTED_DORMANT_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    forward_guard = dormant[:g] + guard + dormant[g + len(dg):]
+    forward = forward_guard[:e] + env + forward_guard[e + len(de):]
+    if forward != workflow_raw:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    return "EXACT_" + selected.upper() + "_GUARD_INVERSE", dormant
+
+
+
+def root_pair_metadata_workflow_history(role, workflow_raw, native_row):
+    """Current admission is corrected only; return the old shape for history."""
+    state, corrected = root_pair_metadata_workflow_current_bytes(role, workflow_raw, native_row)
+    return state, root_pair_metadata_prior_from_corrected(corrected)
+
+
+def root_pair_metadata_workflow_corrected_controls(prior_dormant):
+    """The 43 new exact controls, kept separate from the historical 35."""
+    need(type(prior_dormant) is bytes and gateway_entry_workflow_pin(prior_dormant) == ROOT_PAIR_METADATA_DORMANT_PIN)
+    dormant = root_pair_metadata_corrected_from_prior(prior_dormant)
+    need(root_pair_metadata_prior_from_corrected(dormant) == prior_dormant)
+    gp, ep = ROOT_PAIR_METADATA_GUARD_PREFIX, ROOT_PAIR_METADATA_ENV_PREFIX
+    dg, de = ROOT_PAIR_METADATA_DORMANT_GUARD, ROOT_PAIR_METADATA_DORMANT_ENV
+    parents = {'a': '0123456789abcdef0123456789abcdef01234567', 'b': 'abcdef0123456789abcdef0123456789abcdef01'}
+    bases = {"dormant": dormant, "crlf": dormant.replace(b"\n", b"\r\n"),
+              "empty": b"", "oversize": b"X" * 73729, "prior-dormant": prior_dormant}
+    for tag, raw, slots in (("", dormant, ROOT_PAIR_METADATA_CORRECTED_SLOTS),
+                            ("prior-", prior_dormant, ROOT_PAIR_METADATA_SLOTS)):
+        for role, (g, e) in slots.items():
+            for name, parent in parents.items():
+                parent = parent.encode("ascii")
+                guard, env = gp + parent + b"'", ep + parent + b'"'
+                first = raw[:g] + guard + raw[g + len(dg):]
+                bases[tag + role + "-" + name] = first[:e] + env + first[e + len(de):]
+    cg, ce = ROOT_PAIR_METADATA_CORRECTED_SLOTS["compile"]
+    cg -= 9
+    ce -= 9
+    for name in ("a", "b"):
+        parent = parents[name].encode("ascii")
+        raw = bases["pure-a"]
+        first = raw[:cg] + gp + parent + b"'" + raw[cg + len(dg):]
+        bases["both-a" + name] = first[:ce] + ep + parent + b'"' + first[ce + len(de):]
+    bases["pure-appended"] = bases["pure-a"] + b"\n"
+    bases["compile-truncated"] = bases["compile-a"][:-1]
+    base_pins = {'both-aa': [71744,
+             'b804eda066d8534c9815ee8320703d9a68591c20980f2612d7a3bf3b9226241f',
+             '5c21f99da58f246c5a8af495b7ec534e20f57e19',
+             '1e3ae5434f86eb2242509f24677ace2e9f2c54b72a82ab48980e0f7db67f9a06'],
+ 'both-ab': [71744,
+             'b8bca49cd3560934debda52fb1e7ce16b5faf4ebf6594eb4ac1333b46b1ff8e2',
+             '83de88c3df2f6c4b8f53e49eb479271cfa5b4aa9',
+             '632920fa2bc994aefa6ee2121b358b9918c018561dc0c5c23d4568f6688f87f4'],
+ 'compile-a': [71753,
+               'a06a91e31b8804f82590f9aa262f7ffdcbf1cc18cafdc9777d7f542fa6c54edc',
+               'f8bce7f7c81792e3b76b5dc89924f9cf3625c307',
+               '15a7d7744555c173671a16223bdd21105ba955b8285a7d3504c5ad90ddb40369'],
+ 'compile-b': [71753,
+               'ee24266cda3434fd46eee1db3c7c1b903796a3bd76200089627514209b28dfcc',
+               '706a53589d09ed16d299634a0e9c9a918cc2bd8e',
+               '7068f8b500d83d541b89873649efffc23c20f276abddce4e593498b0e31d89e3'],
+ 'compile-truncated': [71752,
+                       '8689f1c1908331e3cd5d9d70b041676421a91f316c6e8f43845f146acc68de86',
+                       'e29fc1047932c79a60d376e9ef61b1d7acb07091',
+                       '34f8b6d1f4492710f74522cd7195288130d31c6e54c51f7f9bb6b9ab8ded9646'],
+ 'crlf': [72739,
+          '52bc917b207a64080c35b0dab1bbe5f41a479b0ab399f99de70a69baffce7295',
+          'b9b82e148ae3bd7feadca3561c6c50899a983a2f',
+          '2581688e4bb461ad9538bc0d4710a8b0f510ec3b952945e2a51aa0d53fd7a338'],
+ 'dormant': [71762,
+             '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+             '42857c48e39e175249432301195a89f71c005f1b',
+             '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+ 'empty': [0,
+           'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+           'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391',
+           '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813'],
+ 'oversize': [73729,
+              '44efbf4b3d40644b33c58b4422319d8c61508a3da929041dced788b7887318c0',
+              '36c2a37d7d314b419d3d63dd4ed7364bf17cb569',
+              'f1bf0d0cc997e52576e4bfa4365f2ca8f8fbd1079f2812f038c0c915318f7111'],
+ 'prior-compile-a': [71779,
+                     '99ff57a7d1f87bd5a872d3c3a617bc45974702a870382cd2365a4a2a9c655526',
+                     '01c26cadebb309ff85707bf6078121631422778c',
+                     'e0c55e9273125ab5b46119a740a94e238a0ab560334fb328695a62109a818891'],
+ 'prior-compile-b': [71779,
+                     '4ec9f15d51d4991a8aabb1ac65924d86200d92f44b42943ba05f711d6833d26b',
+                     'daba38c2597ce31e19a727079f0515a0383e7b6d',
+                     'df9f628b29e1a0ecd074528a8be5d2ebc1db15cc399fcaa322370110feb6338c'],
+ 'prior-dormant': [71788,
+                   'f4553405ea1aa18adc70605bd51f7accc579a6cd88d4a2e8874dc2c0afb52d1f',
+                   'bc8dac4892e0418d2e2863a79ed843c4f2c5288a',
+                   'ab8dffa412ae66c7bd54420b7e40d00ed1720c0f82a0b5ee98ae3bfbea8b2f35'],
+ 'prior-pure-a': [71779,
+                  'ed515bf4d1fe60b8539e7ddf9266031252731f701082d0362e66b5bc342d5272',
+                  'a98c7a33ad783f7102a780057e5f3e9418a5a230',
+                  'dfa1392696b8a15a19e46682452c52fcbf9973a23b7a807b0762844549ca0f99'],
+ 'prior-pure-b': [71779,
+                  'b3874c8662e19c89d1e660862d14f6949ea9ffaa5ac7de7eea73dce35e23832a',
+                  '2ed852afdf2b0012012f1183b2a02243a29e3750',
+                  'ad741c91a53a598c85190d10ebaaee2b977295f181e118756619ee8258ce51b8'],
+ 'pure-a': [71753,
+            '18139f8556d3295c22bce84a5df56db0a8283eccbceeb6c85410910bf0f05228',
+            '29206f51d4f657ce23049a19721eaef0710e7953',
+            'a240e01212ce6bb2c4f9a93b4e91d10efc7418662fa580d7e1bf5ea2fc808141'],
+ 'pure-appended': [71754,
+                   '7d8f5d163642d3fb6629616c54916a70a81d0514e82ec6bfcf1b364d3c0e06d6',
+                   '7b0c079d22ab24fed74dfed4f7a8f379515829a0',
+                   '8e5c285cfe31b5164532576edb29eddfecf3eb119c829475c108c97d1ee5be4a'],
+ 'pure-b': [71753,
+            '2753bc8a120307bca20c8e1d9831addf940907644bb5ed0da53d884daf42d5a5',
+            '592d034cbc2853cc0d0bda9449e1150e644b1980',
+            'd16a55172a948d3ad5559ed3bc38acbb829268dd6b78f5170dc54f424568d368']}
+    need(set(bases) == set(base_pins))
+    for name, body in bases.items():
+        need(list(gateway_entry_workflow_pin(body)) == base_pins[name])
+    controls = [{'base': 'dormant',
+  'expect': 'DORMANT',
+  'id': 'RP01',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'EXACT_PURE_GUARD_INVERSE',
+  'id': 'RP02',
+  'nativeRow': ['100644', 'blob', '29206f51d4f657ce23049a19721eaef0710e7953'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '18139f8556d3295c22bce84a5df56db0a8283eccbceeb6c85410910bf0f05228',
+          '29206f51d4f657ce23049a19721eaef0710e7953',
+          'a240e01212ce6bb2c4f9a93b4e91d10efc7418662fa580d7e1bf5ea2fc808141'],
+  'rawType': 'bytes'},
+ {'base': 'pure-b',
+  'expect': 'EXACT_PURE_GUARD_INVERSE',
+  'id': 'RP03',
+  'nativeRow': ['100644', 'blob', '592d034cbc2853cc0d0bda9449e1150e644b1980'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '2753bc8a120307bca20c8e1d9831addf940907644bb5ed0da53d884daf42d5a5',
+          '592d034cbc2853cc0d0bda9449e1150e644b1980',
+          'd16a55172a948d3ad5559ed3bc38acbb829268dd6b78f5170dc54f424568d368'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'EXACT_COMPILE_GUARD_INVERSE',
+  'id': 'RP04',
+  'nativeRow': ['100644', 'blob', 'f8bce7f7c81792e3b76b5dc89924f9cf3625c307'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'a06a91e31b8804f82590f9aa262f7ffdcbf1cc18cafdc9777d7f542fa6c54edc',
+          'f8bce7f7c81792e3b76b5dc89924f9cf3625c307',
+          '15a7d7744555c173671a16223bdd21105ba955b8285a7d3504c5ad90ddb40369'],
+  'rawType': 'bytes'},
+ {'base': 'compile-b',
+  'expect': 'EXACT_COMPILE_GUARD_INVERSE',
+  'id': 'RP05',
+  'nativeRow': ['100644', 'blob', '706a53589d09ed16d299634a0e9c9a918cc2bd8e'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'ee24266cda3434fd46eee1db3c7c1b903796a3bd76200089627514209b28dfcc',
+          '706a53589d09ed16d299634a0e9c9a918cc2bd8e',
+          '7068f8b500d83d541b89873649efffc23c20f276abddce4e593498b0e31d89e3'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'PATH',
+  'id': 'RN01',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/other.yml',
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'PATH',
+  'id': 'RN02',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': 17,
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'TYPE',
+  'id': 'RN03',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytearray'},
+ {'base': 'empty',
+  'expect': 'SIZE',
+  'id': 'RN04',
+  'nativeRow': ['100644', 'blob', 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [0,
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391',
+          '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813'],
+  'rawType': 'bytes'},
+ {'base': 'oversize',
+  'expect': 'SIZE',
+  'id': 'RN05',
+  'nativeRow': ['100644', 'blob', '36c2a37d7d314b419d3d63dd4ed7364bf17cb569'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [73729,
+          '44efbf4b3d40644b33c58b4422319d8c61508a3da929041dced788b7887318c0',
+          '36c2a37d7d314b419d3d63dd4ed7364bf17cb569',
+          'f1bf0d0cc997e52576e4bfa4365f2ca8f8fbd1079f2812f038c0c915318f7111'],
+  'rawType': 'bytes'},
+ {'base': 'crlf',
+  'expect': 'TEXT',
+  'id': 'RN06',
+  'nativeRow': ['100644', 'blob', 'b9b82e148ae3bd7feadca3561c6c50899a983a2f'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [72739,
+          '52bc917b207a64080c35b0dab1bbe5f41a479b0ab399f99de70a69baffce7295',
+          'b9b82e148ae3bd7feadca3561c6c50899a983a2f',
+          '2581688e4bb461ad9538bc0d4710a8b0f510ec3b952945e2a51aa0d53fd7a338'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'TEXT',
+  'id': 'RN07',
+  'nativeRow': ['100644', 'blob', '5064e0f7cd254c80a1376ebf053fa9ae98202ace'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 0, 'new': '00', 'old': '6e'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '6db5cbf6a0592b7cc0c45905c1d82ab5ffc9a00a5ac16c56007f4e768507dedf',
+          '5064e0f7cd254c80a1376ebf053fa9ae98202ace',
+          'b36e5d27f11af1b169cc89735dd9844b837de177e2fba1b674ff231307688277'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'TEXT',
+  'id': 'RN08',
+  'nativeRow': ['100644', 'blob', '7765ccdbffcb9aac0ca497a6f97795c0f9297b73'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 0, 'new': 'ff', 'old': '6e'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '579bde0d2a5bce4211576f48e055ebcb5a267d34a38daa4c096b2b09cb9e18e0',
+          '7765ccdbffcb9aac0ca497a6f97795c0f9297b73',
+          '2a41aba0fb310f2427732f45b8de795912b1e5363ae1ff66b8902d6354d55cad'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'NATIVE_ROW',
+  'id': 'RN09',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'list',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'NATIVE_ROW',
+  'id': 'RN10',
+  'nativeRow': ['100644', 'blob', '42857c48e39e175249432301195a89f71c005f1b'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '18139f8556d3295c22bce84a5df56db0a8283eccbceeb6c85410910bf0f05228',
+          '29206f51d4f657ce23049a19721eaef0710e7953',
+          'a240e01212ce6bb2c4f9a93b4e91d10efc7418662fa580d7e1bf5ea2fc808141'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'NATIVE_ROW',
+  'id': 'RN11',
+  'nativeRow': ['100755', 'blob', 'f8bce7f7c81792e3b76b5dc89924f9cf3625c307'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'a06a91e31b8804f82590f9aa262f7ffdcbf1cc18cafdc9777d7f542fa6c54edc',
+          'f8bce7f7c81792e3b76b5dc89924f9cf3625c307',
+          '15a7d7744555c173671a16223bdd21105ba955b8285a7d3504c5ad90ddb40369'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'NATIVE_ROW',
+  'id': 'RN12',
+  'nativeRow': ['100644', 'tree', 'bc8dac4892e0418d2e2863a79ed843c4f2c5288a'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '767a7b46b68acc555b473117852ad289202754f022ec6c2694ade209bc5e163b',
+          '42857c48e39e175249432301195a89f71c005f1b',
+          '9f11a9bfa9139f2d691977420998f3de9b4b85a4f8b1dc118fadab74a03bce9b'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'DORMANT_PIN',
+  'id': 'RN13',
+  'nativeRow': ['100644', 'blob', 'd133487a8ca0f4a1a3b06bbcf59b6da36aad7302'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 0, 'new': '4e', 'old': '6e'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          'e49751416e1ebfe891de48e02c82efcef7bc8603795ca65670d9fbbed875f601',
+          'd133487a8ca0f4a1a3b06bbcf59b6da36aad7302',
+          'cb046d3b9232544ec75d5f916083ce1346203374da6e7ccb1825396f4fd5d5a9'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN14',
+  'nativeRow': ['100644', 'blob', 'a5fd6a2cfc30991cd38a140fb50f91072c9da397'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 25473, 'new': '41', 'old': '30'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '0dab34fa9199f739dfc66298fd4abeb03d25ea415ec850a3092bd2d49bbb82c2',
+          'a5fd6a2cfc30991cd38a140fb50f91072c9da397',
+          'ddec6ddd8822afeb7134c7101dceb234544a27114257d65832162e9b3854fde1'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN15',
+  'nativeRow': ['100644', 'blob', 'ec43395f14a06f6c9c7e8b71c78865b6d52c1cf2'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 68847, 'new': '41', 'old': '30'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '30600e4ceb3eb8d352c0be549ced6a417136f1b6406b8f711760810e9eec07af',
+          'ec43395f14a06f6c9c7e8b71c78865b6d52c1cf2',
+          '8343b31f2b6fa5ad3b13d4f2c245ba666d0f0661da6e78d1bad2e7d76593fed3'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN16',
+  'nativeRow': ['100644', 'blob', '737422c5ebb58061476bc5c376c2b2e183b42ef0'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 25473,
+               'new': '30303030303030303030303030303030303030303030303030303030303030303030303030303030',
+               'old': '30313233343536373839616263646566303132333435363738396162636465663031323334353637'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'b88a2140b750d10ea9e33f5bf774d1cf1045d6d21f058c19a3e895a472b5049e',
+          '737422c5ebb58061476bc5c376c2b2e183b42ef0',
+          'bfd56141c3e67e146eecdfc96558e13a65d48804425e13fa5f836f62e5fa435e'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN17',
+  'nativeRow': ['100644', 'blob', '58cf5fe5e5172a614bb326ce9b05c12fda096bdd'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 68847,
+               'new': '30303030303030303030303030303030303030303030303030303030303030303030303030303030',
+               'old': '30313233343536373839616263646566303132333435363738396162636465663031323334353637'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'bad725f1ae058772e74e2f51feff1c17d4a75e1fc625d164d733476ba29137f0',
+          '58cf5fe5e5172a614bb326ce9b05c12fda096bdd',
+          'c8a18e656bc313b2ed616525d95996542651c2ade57099c719d3cb9678f7960d'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'PARENT_JOIN',
+  'id': 'RN18',
+  'nativeRow': ['100644', 'blob', 'edeca8b3e38c12ef753c33928c6349027de8f9e9'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 26358,
+               'new': '61626364656630313233343536373839616263646566303132333435363738396162636465663031',
+               'old': '30313233343536373839616263646566303132333435363738396162636465663031323334353637'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '57783266b485259fe86b67a123fa680878257b5ead77bb6ab200120319a36926',
+          'edeca8b3e38c12ef753c33928c6349027de8f9e9',
+          'c0fa13587c52f43d0736071dd069637fe82c1258418ae3d0fb731f187e95ceaa'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'PARENT_JOIN',
+  'id': 'RN19',
+  'nativeRow': ['100644', 'blob', 'c9cf5993ce154572550e7e3ec5d791a5d0b16380'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 69733,
+               'new': '61626364656630313233343536373839616263646566303132333435363738396162636465663031',
+               'old': '30313233343536373839616263646566303132333435363738396162636465663031323334353637'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '1d6ed7c7f448544f41c201cf643e803684429bef0fced07df7e35e8d3b2848e5',
+          'c9cf5993ce154572550e7e3ec5d791a5d0b16380',
+          '7fa9a97d8f1d6f9a494d1fa12590e9d40f992e2550c5bc4f1483dbc58eae7abf'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'OTHER_GUARD',
+  'id': 'RN20',
+  'nativeRow': ['100644', 'blob', '275bb28e6c72cc488e15c0c878180a8d4d6c52d2'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 68814, 'new': '46', 'old': '66'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '9a6e21a04689f5a75440880c79f07d487ffc6f87488e4ecd2e521c148e029a41',
+          '275bb28e6c72cc488e15c0c878180a8d4d6c52d2',
+          '39ebf9cc4d8acf120ddb51e02306b9ecbabfd04e4871ae5a7fe22d6dc595461e'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'OTHER_PARENT',
+  'id': 'RN21',
+  'nativeRow': ['100644', 'blob', 'd0cb080a57bcffccf2bca10ac63bcd796d882c91'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 26367, 'new': '31', 'old': '30'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '0d1acf1d695817f58707d9e2297963df7b15efb9778ff44b79c182917cc41c3e',
+          'd0cb080a57bcffccf2bca10ac63bcd796d882c91',
+          '8c2bf3e6054732b37f003a28b12f05b44fc2c30aeb56c89e0f9755cf1ec291fd'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'DORMANT_RECONSTRUCT',
+  'id': 'RN22',
+  'nativeRow': ['100644', 'blob', 'a25afd23c9d73ac41ed35952557e8bb00ad74e57'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 26431, 'new': '50555245', 'old': '70757265'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'a10437bd1a0d4afdb483d6d86db86125b0b5ef988b9dbb7dc6ba7bfb0230805e',
+          'a25afd23c9d73ac41ed35952557e8bb00ad74e57',
+          'fa534e690302229de184436bbf8618b239f5fdf1377601edb2d8d8954898ea4e'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'DORMANT_RECONSTRUCT',
+  'id': 'RN23',
+  'nativeRow': ['100644', 'blob', '4e4c29f0a51ff2b35d187d80d659532268f6d7cf'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 69910, 'new': '58', 'old': '64'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'b237b5cdf95c294532d28b53dce67bfb1bf64ddcb2e216fd86adf4697fdf5b71',
+          '4e4c29f0a51ff2b35d187d80d659532268f6d7cf',
+          '605c20b44a4c31587723d95289d872117d9a0eefe445220a3c4d6ee4c8991244'],
+  'rawType': 'bytes'},
+ {'base': 'both-aa',
+  'expect': 'GUARD_CARDINALITY',
+  'id': 'RN24',
+  'nativeRow': ['100644', 'blob', '5c21f99da58f246c5a8af495b7ec534e20f57e19'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71744,
+          'b804eda066d8534c9815ee8320703d9a68591c20980f2612d7a3bf3b9226241f',
+          '5c21f99da58f246c5a8af495b7ec534e20f57e19',
+          '1e3ae5434f86eb2242509f24677ace2e9f2c54b72a82ab48980e0f7db67f9a06'],
+  'rawType': 'bytes'},
+ {'base': 'both-ab',
+  'expect': 'GUARD_CARDINALITY',
+  'id': 'RN25',
+  'nativeRow': ['100644', 'blob', '83de88c3df2f6c4b8f53e49eb479271cfa5b4aa9'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71744,
+          'b8bca49cd3560934debda52fb1e7ce16b5faf4ebf6594eb4ac1333b46b1ff8e2',
+          '83de88c3df2f6c4b8f53e49eb479271cfa5b4aa9',
+          '632920fa2bc994aefa6ee2121b358b9918c018561dc0c5c23d4568f6688f87f4'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'PARENT_JOIN',
+  'id': 'RN26',
+  'nativeRow': ['100644', 'blob', '37244d7608dd7c46bac8d5b7fe0287e26120114b'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 26358,
+               'new': '30303030303030303030303030303030303030303030303030303030303030303030303030303030',
+               'old': '30313233343536373839616263646566303132333435363738396162636465663031323334353637'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '5268856694260b82203531eb543d8c01319502e6dc9c5b2f1dde2fabb4e5ba3f',
+          '37244d7608dd7c46bac8d5b7fe0287e26120114b',
+          'fefda32946a0ffe0540d7c4b604e9e6be97ca4c30eba4f9304c3a0a9b86b7d4d'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'DORMANT_PIN',
+  'id': 'RN27',
+  'nativeRow': ['100644', 'blob', '365681da02fab19391072448f4933fd6adc11e4d'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 69742,
+               'new': '30313233343536373839616263646566303132333435363738396162636465663031323334353637',
+               'old': '30303030303030303030303030303030303030303030303030303030303030303030303030303030'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '5cce31d86ff3b9ccd8614fea6b860f300af62c361f880d479c406e477546e3e5',
+          '365681da02fab19391072448f4933fd6adc11e4d',
+          '5331975070db88d08c666cbe43cfb11a2724fb4af7eb19be448f9dfde5674fc6'],
+  'rawType': 'bytes'},
+ {'base': 'pure-appended',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN28',
+  'nativeRow': ['100644', 'blob', '7b0c079d22ab24fed74dfed4f7a8f379515829a0'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71754,
+          '7d8f5d163642d3fb6629616c54916a70a81d0514e82ec6bfcf1b364d3c0e06d6',
+          '7b0c079d22ab24fed74dfed4f7a8f379515829a0',
+          '8e5c285cfe31b5164532576edb29eddfecf3eb119c829475c108c97d1ee5be4a'],
+  'rawType': 'bytes'},
+ {'base': 'compile-truncated',
+  'expect': 'GUARD_SHAPE',
+  'id': 'RN29',
+  'nativeRow': ['100644', 'blob', 'e29fc1047932c79a60d376e9ef61b1d7acb07091'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71752,
+          '8689f1c1908331e3cd5d9d70b041676421a91f316c6e8f43845f146acc68de86',
+          'e29fc1047932c79a60d376e9ef61b1d7acb07091',
+          '34f8b6d1f4492710f74522cd7195288130d31c6e54c51f7f9bb6b9ab8ded9646'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'DORMANT_RECONSTRUCT',
+  'id': 'RN30',
+  'nativeRow': ['100644', 'blob', '846b950ed9d0bef2cd697b5a6b371a76a4fb8fd5'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 0, 'new': '4e', 'old': '6e'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '7c34ac7fe4fece6a8c75c3ef58e1ce3ca54fa4240321dbc6be2d43fdc084205f',
+          '846b950ed9d0bef2cd697b5a6b371a76a4fb8fd5',
+          'b8478b0bbb7670a7136a9fa45ba1d23fda971886c45695094c7864359357636f'],
+  'rawType': 'bytes'},
+ {'base': 'prior-dormant',
+  'expect': 'GUARD_SHAPE',
+  'id': 'X01',
+  'nativeRow': ['100644', 'blob', 'bc8dac4892e0418d2e2863a79ed843c4f2c5288a'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71788,
+          'f4553405ea1aa18adc70605bd51f7accc579a6cd88d4a2e8874dc2c0afb52d1f',
+          'bc8dac4892e0418d2e2863a79ed843c4f2c5288a',
+          'ab8dffa412ae66c7bd54420b7e40d00ed1720c0f82a0b5ee98ae3bfbea8b2f35'],
+  'rawType': 'bytes'},
+ {'base': 'prior-pure-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'X02',
+  'nativeRow': ['100644', 'blob', 'a98c7a33ad783f7102a780057e5f3e9418a5a230'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71779,
+          'ed515bf4d1fe60b8539e7ddf9266031252731f701082d0362e66b5bc342d5272',
+          'a98c7a33ad783f7102a780057e5f3e9418a5a230',
+          'dfa1392696b8a15a19e46682452c52fcbf9973a23b7a807b0762844549ca0f99'],
+  'rawType': 'bytes'},
+ {'base': 'prior-pure-b',
+  'expect': 'GUARD_SHAPE',
+  'id': 'X03',
+  'nativeRow': ['100644', 'blob', '2ed852afdf2b0012012f1183b2a02243a29e3750'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71779,
+          'b3874c8662e19c89d1e660862d14f6949ea9ffaa5ac7de7eea73dce35e23832a',
+          '2ed852afdf2b0012012f1183b2a02243a29e3750',
+          'ad741c91a53a598c85190d10ebaaee2b977295f181e118756619ee8258ce51b8'],
+  'rawType': 'bytes'},
+ {'base': 'prior-compile-a',
+  'expect': 'GUARD_SHAPE',
+  'id': 'X04',
+  'nativeRow': ['100644', 'blob', '01c26cadebb309ff85707bf6078121631422778c'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71779,
+          '99ff57a7d1f87bd5a872d3c3a617bc45974702a870382cd2365a4a2a9c655526',
+          '01c26cadebb309ff85707bf6078121631422778c',
+          'e0c55e9273125ab5b46119a740a94e238a0ab560334fb328695a62109a818891'],
+  'rawType': 'bytes'},
+ {'base': 'prior-compile-b',
+  'expect': 'GUARD_SHAPE',
+  'id': 'X05',
+  'nativeRow': ['100644', 'blob', 'daba38c2597ce31e19a727079f0515a0383e7b6d'],
+  'nativeType': 'tuple',
+  'patches': [],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71779,
+          '4ec9f15d51d4991a8aabb1ac65924d86200d92f44b42943ba05f711d6833d26b',
+          'daba38c2597ce31e19a727079f0515a0383e7b6d',
+          'df9f628b29e1a0ecd074528a8be5d2ebc1db15cc399fcaa322370110feb6338c'],
+  'rawType': 'bytes'},
+ {'base': 'dormant',
+  'expect': 'DORMANT_PIN',
+  'id': 'X06',
+  'nativeRow': ['100644', 'blob', 'c8ae4f9fadeb25d7791bc48f3caca38f9bf3544f'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 44033, 'new': '21', 'old': '23'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71762,
+          '7225b0a9821cf50ae2039388aa5c0382be1faa9410bcbc4a01a11295d84be4f4',
+          'c8ae4f9fadeb25d7791bc48f3caca38f9bf3544f',
+          '8edf2d1b817a04e45d0a5107c67245637a653d99418e8b92990b42991083a555'],
+  'rawType': 'bytes'},
+ {'base': 'pure-a',
+  'expect': 'DORMANT_RECONSTRUCT',
+  'id': 'X07',
+  'nativeRow': ['100644', 'blob', '615603464821f3c9dbaba9d932b485135f2ea72a'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 44024, 'new': '21', 'old': '23'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          '62d68f12751f53a7dea855a2ab79da9164ea3daf6909c56431d969ea11cd80e1',
+          '615603464821f3c9dbaba9d932b485135f2ea72a',
+          '1f0455df4d659ccc7cfbef8520926f2cbbb3464d9085b046afe572a1487f8978'],
+  'rawType': 'bytes'},
+ {'base': 'compile-a',
+  'expect': 'DORMANT_RECONSTRUCT',
+  'id': 'X08',
+  'nativeRow': ['100644', 'blob', '2fff0d4d5089e28aa319ed77236e2acc5394483e'],
+  'nativeType': 'tuple',
+  'patches': [{'at': 44033, 'new': '21', 'old': '23'}],
+  'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+  'pin': [71753,
+          'e46033cd4420f75cc8bcf4120c30b7d3643e837eee9b82cde91900fae40ec613',
+          '2fff0d4d5089e28aa319ed77236e2acc5394483e',
+          '7d05206a71dde220e19c2a53724c80806090d75c53b25c98d0f46f71ed074b69'],
+  'rawType': 'bytes'}]
+    positive = negative = 0
+    for control in controls:
+        raw = bases[control["base"]]
+        for patch in control["patches"]:
+            at = patch["at"]
+            old = bytes.fromhex(patch["old"])
+            new = bytes.fromhex(patch["new"])
+            need(raw[at:at + len(old)] == old)
+            raw = raw[:at] + new + raw[at + len(old):]
+        need(list(gateway_entry_workflow_pin(raw)) == control["pin"])
+        body = raw if control["rawType"] == "bytes" else bytearray(raw)
+        row = tuple(control["nativeRow"]) if control["nativeType"] == "tuple" else list(control["nativeRow"])
+        try:
+            state, restored = root_pair_metadata_workflow_history(control["path"], body, row)
+        except ValueError as error:
+            need(str(error) == control["expect"] and control["id"].startswith(("RN", "X")))
+            negative += 1
+        else:
+            need(state == control["expect"] and restored == prior_dormant and control["id"].startswith("RP"))
+            positive += 1
+    need((positive, negative) == (5, 38))
+    print("CLANG_FS_V63_ROOT_PAIR_METADATA_CORRECTED_INVERSE_PURE state=PASS positive=5 refused=38 event_admission=NO")
 
 
 def project_root_pair_metadata_v57(gate, raw, static_raw, obs, material_gate, workflow_raw):
@@ -9747,6 +10531,7 @@ def main():
     current_rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
     _, metadata_dormant = root_pair_metadata_workflow_history(ROOT_PAIR_METADATA_WORKFLOW_ROLE, metadata_workflow_raw, current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     root_pair_metadata_workflow_history_controls(metadata_dormant)
+    root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     v57_static, v57_obs = project_root_pair_metadata_v57(gate, raw, static_raw, obs, material_gate, metadata_workflow_raw)
     workflow_raw = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
     _, dormant_raw = gateway_entry_workflow_history(GATEWAY_ENTRY_WORKFLOW_ROLE, workflow_raw, current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))

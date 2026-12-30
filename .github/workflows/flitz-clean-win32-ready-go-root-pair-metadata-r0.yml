@@ -609,8 +609,15 @@ jobs:
       - name: Hold exact source then one pure managed attempt
         if: *pureDormantGuard
         shell: pwsh
+        # Original exact four-role source custody, no stock or native tool in parser.
+        # Discover only lexical parent names first. No filesystem observation
+        # precedes validation of the root and every ancestor in root-to-leaf order.
+        # The leaf is observed only after the closed root-to-parent walk.
+        # Exact tracked source owner helpers. No arbitrary path/code acquisition.
+        # Exact four tracked LF source owners, parser includes both frozen composed programs.
+        # One known retirement path only. No successor after an unknown operation.
+        # The separately authorized compile guard is dormant. Its actor rechecks the exact same pure contract before any stock body or direct CL.
         run: &rootPairLive |
-          # Original exact four-role source custody, no stock or native tool in parser.
           Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
           $ProgressPreference='SilentlyContinue'
@@ -644,8 +651,6 @@ jobs:
             $p=Fixed-LexicalPath $path
             $names=[Collections.Generic.List[string]]::new()
             $rootFound=$false
-            # Discover only lexical parent names first. No filesystem observation
-            # precedes validation of the root and every ancestor in root-to-leaf order.
             for($i=0;$i-lt32;$i++){
               $names.Add($p)
               $parent=[IO.Directory]::GetParent($p)
@@ -671,7 +676,6 @@ jobs:
             }else{
               Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
             }
-            # The leaf is observed only after the closed root-to-parent walk.
             return Path-MarkRaw $p $directory
           }
           function Repeat-Chains($chains){
@@ -691,7 +695,6 @@ jobs:
           }
 
 
-          # Exact tracked source owner helpers. No arbitrary path/code acquisition.
           function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
           function Require-FixedNtfs([string]$path){
             $p=Fixed-LexicalPath $path
@@ -699,7 +702,6 @@ jobs:
             $d=[IO.DriveInfo]::new($volume)
             Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
           }
-          # Exact four tracked LF source owners, parser includes both frozen composed programs.
           $script:outerUnknown=$false
           $script:composeSlot=[pscustomobject]@{raw=$null;repeat=$null;frame=$null}
           function OuterClear($slot,[string]$field){
@@ -858,7 +860,6 @@ jobs:
               if($reason-ceq'SOURCE_OWNER_UNKNOWN'){$script:outerUnknown=$true}
               $ok=$false
           }
-          # One known retirement path only. No successor after an unknown operation.
           if(-not$script:outerUnknown){
               try{
                   if($null-ne$script:composeSlot.raw){OuterClear $script:composeSlot 'raw'}
@@ -907,7 +908,6 @@ jobs:
                   Write-Host ('FLITZ_P1_ROOT_PAIR_METADATA_PURE_RECEIPT roles=4 bytes=237434 reads=12 pins=4 retired=4 named=4 pure_composed_tokens='+$pureParsed.tokens+' pure=2/52/3/10/20 stock=NO compile=NO link=NO native=NO raw=NO')
                   exit 0
               }
-              # The separately authorized compile guard is dormant. Its actor rechecks the exact same pure contract before any stock body or direct CL.
               $block=$actorParsed.ast.GetScriptBlock()
               Require ($null-ne$block) 'SOURCE_AST'
               Write-Host ('FLITZ_P1_ROOT_PAIR_METADATA_WRAPPER_READY pinned_source=4 source_bytes=237434 tokens='+$actorParsed.tokens+' source_reads=12 known_source_close=4 final_named=4 raw=NO')
