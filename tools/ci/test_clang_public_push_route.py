@@ -219,9 +219,37 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_new17_gateway_v61(self):
+    def historical_root_pair_metadata_v62(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        paths = {
+            '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_metadata_actor_r0.ps1',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json',
+            'tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1',
+        }
+        for path in paths:
+            self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
+            self.assertNotIn(path, {row[0] for row in static["material"]})
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "e1396fd5dd4ab0b1cb0f15ef85e1e758bccdc0c8a692b1df24867744cf20708a",
+            "current_shape_sha256": "afc763c76fa8d76df04cd5348b11fbdcb9ed804aacaee15f7ac4e595f3ec6f8a",
+            "added": [
+                ".github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml",
+                "clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp",
+                "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1",
+                "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json",
+                "tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1"
+            ],
+            "removed": [],
+            "mode_changes": []
+        }
+        return doc, static
+
+    def historical_new17_gateway_v61(self):
+        doc, static = self.historical_root_pair_metadata_v62()
         material = {path for path, _ in M.CLEAN_PRODUCT_P1_READY_GO_GATEWAY_ENTRY_R0_ADDITIONS}
         self.assertEqual(material, {
             "clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp",
@@ -2236,12 +2264,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2346)
+        self.assertEqual(len(rows), 2351)
         self.assertEqual(len(static["material"]), 701)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1410)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1415)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -5707,8 +5735,85 @@ class RouteTests(unittest.TestCase):
 
 
 
-    def test_exact_new17_root_pair_coff_v62_enrollment_transition(self):
+    def test_exact_new17_root_pair_metadata_v63_enrollment_transition(self):
         doc, static = self.doc, self.static
+        base = leaves_for(doc, static)
+        prior_doc, prior_static = self.historical_root_pair_metadata_v62()
+        before = leaves_for(prior_doc, prior_static)
+        paths = [
+            '.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_metadata_actor_r0.ps1',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1',
+            'tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json',
+            'tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1',
+        ]
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"], 'afc763c76fa8d76df04cd5348b11fbdcb9ed804aacaee15f7ac4e595f3ec6f8a')
+        self.assertEqual(doc["transition"]["current_shape_sha256"], '1548819b8f24b84ee2a3e377837a803081e5ea774f2afa4b1dba923b622c0681')
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        self.assertEqual(static, prior_static)
+
+        def content_change(*roles):
+            current = dict(base)
+            for path in roles:
+                changed_path(current, path)
+            return current
+
+        changed_paths = (
+            '.gitattributes',
+            '.github/workflows/clang-fs-l0-configuration.yml',
+            '.github/workflows/clang-known-calibration.yml',
+            '.github/workflows/flitz-store-preflight.yml',
+            'LICENSING.md',
+            'tools/ci/clang_fs_l0_analyzer.py',
+            'tools/ci/clang_fs_l0_configure.py',
+            'tools/ci/clang_known_calibration.py',
+            'tools/ci/clang_public_push_route_policy.json',
+            'tools/ci/flitz_full_configured_sarif.py',
+            'tools/ci/flitz_store_preflight_hosted.py',
+            'tools/ci/test_clang_fs_l0_analyzer.py',
+            'tools/ci/test_clang_fs_l0_profile.py',
+            'tools/ci/test_clang_known_calibration.py',
+            'tools/ci/test_clang_public_push_gate.py',
+            'tools/ci/test_clang_public_push_route.py',
+        )
+        self.assertEqual(len(changed_paths), 16)
+        current = content_change(*changed_paths)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["docs"], result["selected"], result["shape_changed"]),
+                         ("PILOT", 21, 0, 21, True))
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1] == "ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
+            self.assertNotIn(path, {row[0] for row in static["material"]})
+            result = self.classify(content_change(path), base, doc, static_raw=encode(static))
+            self.assertEqual(result["roster"], [[path, "OTHER_SELECTED"]])
+            self.assertEqual(result["decision"], "PILOT")
+            for bad_role in ("DOC_ONLY", "GATE_INPUT", "MATERIAL"):
+                wrong_role = copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0] == path)[2] = bad_role
+                self.rejected("route-policy", lambda: self.classify(current, before, wrong_role, static_raw=encode(static), require_automatic=True))
+            missing = dict(current)
+            del missing[path]
+            self.rejected("route-shape", lambda: self.classify(missing, before, doc, static_raw=encode(static), require_automatic=True))
+            wrong_mode = dict(current)
+            wrong_mode[path] = ("100755", current[path][1], current[path][2])
+            self.rejected("route-shape", lambda: self.classify(wrong_mode, before, doc, static_raw=encode(static), require_automatic=True))
+        extra = dict(current)
+        extra["tools/ci/flitz_root_pair_metadata_unapproved.py"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, doc, static_raw=encode(static), require_automatic=True))
+        missing_policy = dict(current)
+        missing_policy[self.policy_role] = before[self.policy_role]
+        self.rejected("route-transition", lambda: self.classify(missing_policy, before, doc, static_raw=encode(static), require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role = next(row[2] for row in prior_doc["rows"] if prior_path == row[0])
+            self.assertIn([prior_path, "100644", role], doc["rows"])
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path, "100644", "GATE_INPUT"], doc["rows"])
+
+    def test_exact_new17_root_pair_coff_v62_enrollment_transition(self):
+        doc, static = self.historical_root_pair_metadata_v62()
         base = leaves_for(doc, static)
 
         def content_change(*paths):

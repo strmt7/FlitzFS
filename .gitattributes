@@ -327,3 +327,10 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1 text eol=lf
 /tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json text eol=lf
 /.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml text eol=lf
+
+# Original new17 two-root compiler-metadata source and neutral fixtures (LF).
+/.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_root_pair_metadata_actor_r0.ps1 text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1 text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json text eol=lf
+/tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1 text eol=lf

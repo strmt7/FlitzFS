@@ -1970,3 +1970,15 @@ The newly authored original expression in the following exact paths is part of t
 - .github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml
 
 This private engineering cohort adds only a distinct test-only no-child entry, bounded invented ordinary COFF metadata fixtures and neutral source/fixture checking. The entry is not a configured product target. The workflow source contract parses exact tracked source without invocation; its separate pure test is dormant. It neither ships nor executes stock compiler/linker binaries, loads a candidate, creates a filesystem volume or provider, nor authorizes token, child or GO operations. The earlier source-only and compile-only records retain their exact separate scopes. This designation applies only to original expression contributed here; it does not relicense or remove third-party copyrights, notices, Microsoft SDK/runtime terms, AGPL rights or obligations, or infer commercial title, signing, Store approval, or redistribution rights for external components.
+
+### Original bounded new17 two-root compiler-metadata source and neutral fixtures
+
+The newly authored original expression in the following exact paths is part of the first-party FlitzFS project, subject to the applicable project licensing terms and AGPL-3.0 covered-work rights stated above:
+
+- .github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml
+- tools/ci/flitz_clean_win32_ready_go_root_pair_metadata_actor_r0.ps1
+- tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1
+- tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json
+- tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1
+
+This private engineering cohort adds exact source custody, invented bounded ordinary AMD64 COFF/directive/owner fixtures, and a separate dormant metadata-only prerequisite for two fresh test-only compiler objects. Neither the existing no-child entry nor the current product target is changed or executed here. The ordinary source contract parses exact tracked source without invocation; both independent pure and compiler metadata guards are dormant. Any future qualified compiler attempt requires separate exact source, stock, owner and event authority, never reuse of prior emitted objects. Header-only archive observations and symbol/directive incidence do not establish link resolution, loading, token, child or GO admission, provider, a filesystem volume, or product/Store acceptance. No stock binaries, runtime libraries, SDK bodies or archive payloads are added. This designation covers only newly contributed original expression; it preserves all earlier source rights, third-party copyrights, notices, Microsoft SDK/runtime terms and applicable AGPL rights and obligations. It confers no external component title, commercial redistribution rights, signing or certification authority, and does not add a fee-bearing dependency.

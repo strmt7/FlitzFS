@@ -1,0 +1,1861 @@
+{
+  "directiveControls": [
+    {
+      "counts": {
+        "alternates": 0,
+        "libraryRows": [
+          0,
+          0,
+          0,
+          256,
+          0,
+          0,
+          0
+        ],
+        "mismatchRows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tokens": 256
+      },
+      "expect": "OBSERVED_DIRECTIVE_ONLY",
+      "hex": null,
+      "id": "D01",
+      "pin": [
+        4863,
+        "4a6394a9562be7dab0f476d6d11f8d5d0a925f2750060608b8476ca6cc8b04fb",
+        "389c7223b196ca174f6aa08104cc3ea3f4b68d84",
+        "9224711d58c23e31e33a83ec59b33f861d5a1760f6a3ad075d5c3b6b7b5f7001"
+      ],
+      "recipe": "256 repetitions of exact /DEFAULTLIB:msvcrt joined by one SPACE"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_TOKEN_COUNT",
+      "hex": null,
+      "id": "D02",
+      "pin": [
+        4882,
+        "bb74ec9ab9e6ab9b9b2b38705d60ebeba6044e80fab0a5691698efb351992ea1",
+        "b328774d78bc3e2e905b5787f3c8aedb0c16f815",
+        "569a25666f26a39b258c084cf4be8ac4efdcd817aec2736662dee28764f45b0d"
+      ],
+      "recipe": "257 repetitions of exact /DEFAULTLIB:msvcrt joined by one SPACE"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_CLASS_UNASSESSED",
+      "hex": "2f44454641554c544c49423a61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "id": "D03",
+      "pin": [
+        256,
+        "2bb2cbcda99b35648570f54de8bf2afe9271f550d74520a964068def9c28692a",
+        "1f4bf74bfbb6152499d4fb31fdb22d7e4bc17b67",
+        "24b99a5fcfef25227ffd0d9b6d3b4fd62a7cf71094871aafd075db65a08fde7d"
+      ],
+      "recipe": "exact one 256-byte directive token, known option /DEFAULTLIB with unknown role"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_TOKEN_EXTENT",
+      "hex": "2f44454641554c544c49423a6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "id": "D04",
+      "pin": [
+        257,
+        "f0e206f3f8b9b80c2246d4fb82620bae9835f5987e9ef49244e8d962527d5366",
+        "5daabd0a254d50ef15c6d3ad8b41fda56dc4b9ee",
+        "c5f6b06147ccdcaad42fd67b8dadd3605f8c278be9af0742aed8c1c3971c4405"
+      ],
+      "recipe": "exact one 257-byte directive token"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_TOKEN_COUNT",
+      "hex": null,
+      "id": "D05",
+      "pin": [
+        65536,
+        "0beca823b527427c6f6abccba22309ee6137100421b0037578e4521d5f2b7302",
+        "04dc2fe1c7faa79d983fd88ea1940d9962827e84",
+        "173745766a6d76db85310f8260fe64bd8238e0553e020d956b9e9484101bc2cd"
+      ],
+      "recipe": "65536 SPACE octets, no token"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_EXTENT",
+      "hex": null,
+      "id": "D06",
+      "pin": [
+        65537,
+        "76c002eec0c9da854ca2ee5dae9fb0069a622274b6638ab712fcb70384304899",
+        "171c7a5b204a9bb496bd06d4b0d27f606568b76f",
+        "13ed58678cb0b816cbbfa61f2193af8ce0e5ced650fbe28a0cbaf3b7b988e702"
+      ],
+      "recipe": "65537 SPACE octets, cap before scanning"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_TOKEN_COUNT",
+      "hex": "efbbbf2009",
+      "id": "D07",
+      "pin": [
+        5,
+        "263cde7d712fb745b359f08a6bf986f3480c922b06aad78dfae4005b6c61cb4e",
+        "1fef2dc2f10717de8004378074c7c75d7154bf4f",
+        "cf31d6e3c45b41c8b9c49a4b0ec06f128ff91b7b39c9345fc088b1570e91be86"
+      ],
+      "recipe": "exact optional UTF8 BOM followed by SPACE TAB, no token"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_TEXT",
+      "hex": "efbbbe2f44454641554c544c49423a6d7376637274",
+      "id": "D08",
+      "pin": [
+        21,
+        "454697f05e4fac7915df27de3464398e7f19bece3b68872a6a3a56d375178528",
+        "9f9f15b78f7db5f7317d304b5f6654ce3d1cd36b",
+        "71b3dccd35c0cf4fa9b37e66da889d75ea096b1d0190b407e332e62a8d759586"
+      ],
+      "recipe": "one non-exact BOM prefix followed by exact token"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_CLASS_UNASSESSED",
+      "hex": "2f44454641554c544c49423a22433a5c782e6c696222",
+      "id": "D09",
+      "pin": [
+        22,
+        "0bf0c19e17b14bd759874e8bfc0308507e265e72805dba8372515f52a6ccb8da",
+        "2775bc3857a9c97164efe0e7b51bf50c2b1913ef",
+        "627d44870c6722aa13cf0d4ffb9e1ed528817cbae82b5b37d0a0ed8a7ea1fef7"
+      ],
+      "recipe": "exact literal drive path, no normalization or role admission"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_CLASS_UNASSESSED",
+      "hex": "2f44454641554c544c49423a6c6962636d74",
+      "id": "D10",
+      "pin": [
+        18,
+        "555be62dd2c1abc5ed6c2abd4d37a9188feeca18e0e0737c6264f3d164c9c136",
+        "5a5b5b1dbe09b6141c87bb994c0dcc891cb66a00",
+        "aff7ee850313e9f1eb7179b1d0ae1c49b87d30aa37659246a3d95b97b8573afc"
+      ],
+      "recipe": "non-shipping static runtime role, no class admission"
+    },
+    {
+      "counts": {
+        "alternates": 0,
+        "libraryRows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mismatchRows": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tokens": 1
+      },
+      "expect": "OBSERVED_DIRECTIVE_ONLY",
+      "hex": "2f4641494c49464d49534d415443483a225f4d53435f5645523d3139303022",
+      "id": "D11",
+      "pin": [
+        31,
+        "6d374984ed7dc08ab4cd6a7fdbd8ce7127373d269c4233c3320f4416e2295293",
+        "4add71863c2f02109948765a487695c7970b2ad9",
+        "d90db1f4d1866648ab59243f540121553105a1addafa772d3b615f646c9d5ef8"
+      ],
+      "recipe": "exact one known mismatch row"
+    },
+    {
+      "counts": {
+        "alternates": 1,
+        "libraryRows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mismatchRows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tokens": 1
+      },
+      "expect": "OBSERVED_DIRECTIVE_ONLY",
+      "hex": "2f616c7465726e6174656e616d653a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565",
+      "id": "D12",
+      "pin": [
+        57,
+        "56bf7e80f3ee9ce3c326b6ce748b303f8a579e336241c662e98ed14b5bfcda37",
+        "d553e018525d5024fc7dff81a51cf5e6796bab48",
+        "13a5ffea200a21d4760eddd39db6c22f18199d056551c264db3d62c8c57d6bdd"
+      ],
+      "recipe": "exact former measured CLI alternate literal, observation category not link"
+    },
+    {
+      "counts": null,
+      "expect": "DIRECTIVE_CLASS_UNASSESSED",
+      "hex": "2f414c5445524e4154454e414d453a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565",
+      "id": "D13",
+      "pin": [
+        57,
+        "dbb1464b9acd4c11458b1ec5f03278a96aad9a614147d1df2af501c6f9bc9e86",
+        "344d36b622cee0023ffbc679a376011e04bd2793",
+        "bbe695a281da3de95e79d75bd1844ad3fba4a4381b0da2e757be8de0f0a6bebf"
+      ],
+      "recipe": "exact option case differs for raw whole alternate literal; no flexible equivalence"
+    }
+  ],
+  "negative": [
+    {
+      "explain": "Wrong AMD64 machine",
+      "id": "M01",
+      "patches": [
+        {
+          "at": 0,
+          "new": "4c01",
+          "old": "6486"
+        }
+      ],
+      "pin": [
+        1156,
+        "5db293e7aedf73c26a5f7314c4317c227bef1357d9792ceaf28d976d50db9387",
+        "e28b29518201d009ecea34c547cb15309e048b58",
+        "72614b697c0e7bd4d51625f4d4494989f0dc8e413e0d7ea083df9bd7a92a9013"
+      ],
+      "reason": "HEADER",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Nonzero ordinary object optional header",
+      "id": "M02",
+      "patches": [
+        {
+          "at": 16,
+          "new": "0100",
+          "old": "0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "cc65edcb6d32e0919fd3cb60628c8211b78c8f531783e487e31409a9a9038c09",
+        "e97117c86c5e06d04a34f57d518646724c5b05bc",
+        "87427899eeef37d837503947b106cdc617fb45a82152ebe9aa50a1c7a5ec4832"
+      ],
+      "reason": "HEADER",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Nonzero COFF characteristics",
+      "id": "M03",
+      "patches": [
+        {
+          "at": 18,
+          "new": "0100",
+          "old": "0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "a1d9e48fc467214795a133c7023da8835b2a521d3c4705b1c284301a8ba0b438",
+        "a1e42680e9ef237ce9eb3365d80f45692f3ff9c9",
+        "2334e4d2261bab6ffab71c0729e406b7aea2cfb111a8b130cda0a09b686b157f"
+      ],
+      "reason": "HEADER",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Zero section table",
+      "id": "M04",
+      "patches": [
+        {
+          "at": 2,
+          "new": "0000",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "0f31ab38ce4bac9d6a088a27291099ccf6bce0a2bb498403cb94ea43fa60da25",
+        "d8fb0c8b5616a32c6bab60002ccde0e24a7a7404",
+        "78800727398b19fe149527dca96969a5ddf3ee21d8be36ca765d1f2f7ed6c60c"
+      ],
+      "reason": "SECTION_TABLE",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Symbol table before end of section table",
+      "id": "M05",
+      "patches": [
+        {
+          "at": 8,
+          "new": "8b000000",
+          "old": "a6030000"
+        }
+      ],
+      "pin": [
+        1156,
+        "e5ff1a0d5a40c5a2244807d81e384c065ba152813b4fce725fcb04445797c84b",
+        "c446a91688de26ff9ddd97e127f8d516716ba323",
+        "4df50d07a23121ff14e3e63d3f0366401facf00630a8976ffa5e887156e69934"
+      ],
+      "reason": "SYMBOL_EXTENT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "String extent one beyond actual terminal",
+      "id": "M06",
+      "patches": [
+        {
+          "at": 1096,
+          "new": "3d000000",
+          "old": "3c000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "6039fbce2d340f0d42bd8ec57ed1f076786de80b0786a16150e8df90897b2ed7",
+        "febf8803b7e550c5831741268df6fa71856bcbc6",
+        "0d726276c5bf0670e9a758f7edffec34c641e26f18783f4deb242f2db7b9b7fc"
+      ],
+      "reason": "STRING_TERMINAL",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Inline section nonprintable",
+      "id": "M07",
+      "patches": [
+        {
+          "at": 20,
+          "new": "7f",
+          "old": "2e"
+        }
+      ],
+      "pin": [
+        1156,
+        "4fbf511b834c7cf743184d8a1b192e9832419293ba1168862a33236ddae1d189",
+        "9153efdb5b7cd2266fd510b1900ae4ba354e1204",
+        "62460d33f17656c4813d260ef3baa05b08bf86af63474d30854a83cae0bb4c48"
+      ],
+      "reason": "SECTION_NAME",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Long section offset zero below 4",
+      "id": "M08",
+      "patches": [
+        {
+          "at": 60,
+          "new": "2f30000000000000",
+          "old": "2f34000000000000"
+        }
+      ],
+      "pin": [
+        1234,
+        "b154c35d3a111c78c17c7e113fcd03d72e7f8a4c2e82b4bf3f24199a39f6fec9",
+        "64e400318b658dd7457633be6b74b44a45bed553",
+        "270bf16cc9fb81329ecfa6906e50386feb5833703c42c16882dc03c1abd34737"
+      ],
+      "reason": "SECTION_NAME",
+      "rootRole": 1,
+      "variant": 1
+    },
+    {
+      "explain": "Long section slash nondecimal",
+      "id": "M09",
+      "patches": [
+        {
+          "at": 60,
+          "new": "2f41000000000000",
+          "old": "2f34000000000000"
+        }
+      ],
+      "pin": [
+        1234,
+        "7e7eebf70b0a8e19675af68471aed12969f5d9ff261d70c26c89bd660b3276dd",
+        "d7713f2d6c1c7725da41de418ea844ed3119cc28",
+        "d1517e2df0c77487ad7b641d4fb93ea6af609695a286de073d31d08dea5a8915"
+      ],
+      "reason": "SECTION_NAME",
+      "rootRole": 1,
+      "variant": 1
+    },
+    {
+      "explain": "Text raw data starts before table",
+      "id": "M10",
+      "patches": [
+        {
+          "at": 40,
+          "new": "8b000000",
+          "old": "8c000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "845138eeb61f0a8405b5ad36425ae63a3f5c7a3655ab96093d7e98406b670af1",
+        "eca075ff9c96dd428a69b20da3d9e20544cb8ab7",
+        "90612bb1653f016a95b46a8a9ca175b6ee2f2831015ab4554a4da48b8f04880d"
+      ],
+      "reason": "RAW_EXTENT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Rdata starts overlapping text",
+      "id": "M11",
+      "patches": [
+        {
+          "at": 80,
+          "new": "94000000",
+          "old": "0c010000"
+        }
+      ],
+      "pin": [
+        1156,
+        "b38a623638d2e754c4e7477fdc9ee90c96d09312834dfbfbb846df19bbaeb476",
+        "84788e1336021ce01c63a37b3425b9903b20619d",
+        "07d0bedb9d196d4c85b3d3501aa91e0a39d5c0f447509033eaacfc947cc555a0"
+      ],
+      "reason": "RAW_OVERLAP",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Nonzero line count even with raw line offset zero",
+      "id": "M12",
+      "patches": [
+        {
+          "at": 54,
+          "new": "0100",
+          "old": "0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "89ce4da1f66d75857eb5b3a7abe86366b9585eefec92011389a696343bda182e",
+        "672b340a7d08352122a9297608c8bb512b54aa38",
+        "d1eaa26af2c610aa78a9d165c8f89e3f2623622e59c2386d00fde82acfbe7325"
+      ],
+      "reason": "LINE_UNSUPPORTED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Extended relocation count flag",
+      "id": "M13",
+      "patches": [
+        {
+          "at": 56,
+          "new": "20005061",
+          "old": "20005060"
+        }
+      ],
+      "pin": [
+        1156,
+        "8573d48e4038f1268941477693198fa1b918146d3eec990c1210b2cefa3af65f",
+        "3453ec639d690356f61f81ba3a55acf36f6b589c",
+        "e70edd2757c472bb09c5af40cd494814681959bf1a015ef2e0aa0b2c40ca1347"
+      ],
+      "reason": "RELOC_SPECIAL",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Relocation pointer at terminal string table",
+      "id": "M14",
+      "patches": [
+        {
+          "at": 44,
+          "new": "48040000",
+          "old": "10030000"
+        }
+      ],
+      "pin": [
+        1156,
+        "8441760c5047341d9e5d6482c43049491600cbed97ae2cb4a4a053c2e2c8412d",
+        "8496440b073f2ef69dce5e10aac711f172270184",
+        "9b275af85e65a8e1e76014d148b6703bbe34badf2312d1c1b7da0c9b160f449b"
+      ],
+      "reason": "RELOC_EXTENT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "First primary aux count crosses slot table",
+      "id": "M15",
+      "patches": [
+        {
+          "at": 951,
+          "new": "ff",
+          "old": "01"
+        }
+      ],
+      "pin": [
+        1156,
+        "2e6dd26ecb1b32641045e47b1f0e11fc82610f735052e4d957ce9e00be9cef74",
+        "23303b37dc0fda44bc8d5e71a341af2b43225601",
+        "1142be0cf7c3bdfc797febb7f44a38ffcf944bf02f49af4a8eb612ebbb4c575c"
+      ],
+      "reason": "SYMBOL_AUX",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Invalid section number beyond three",
+      "id": "M16",
+      "patches": [
+        {
+          "at": 1036,
+          "new": "0400",
+          "old": "0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "1eeb1971569d59d568dbe878f13269ef8ae3443aefb53a7ed5b9c849274325c0",
+        "2258077a496f664b61aa4d92f1d645bd24d6ea36",
+        "cbf11d3085cefece6b434fbbb49400e42ea12c04315418817fc0202ebde7f96c"
+      ],
+      "reason": "SYMBOL_SECTION",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Long symbol prefix nonprintable",
+      "id": "M17",
+      "patches": [
+        {
+          "at": 1100,
+          "new": "80",
+          "old": "3f"
+        }
+      ],
+      "pin": [
+        1156,
+        "5bc0a7b96e4a52c99923b5d954f9daa50b9daf28716f855398ab957beb29b147",
+        "c5a25d8273f7b45c15f66d7676297a7329de08fb",
+        "fc41d6c83cfc3a60fca4fd1042fce40db0e6d87d6099e5c488b449c514a9475c"
+      ],
+      "reason": "SYMBOL_NAME",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Type3 record non-existent target slot",
+      "id": "M18",
+      "patches": [
+        {
+          "at": 818,
+          "new": "09000000",
+          "old": "05000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "4cd1dce310eb1d420a95f2b980fc28fdf35bd3f49eeab840dcd8d036edd18f61",
+        "d9f05306de7a2e53fcbb523ecbb403204c789ac6",
+        "4fc0a88fa4abe88b64dcea951c05ae7ce1a91603cd36cc1caff9c024265141ca"
+      ],
+      "reason": "RELOC_INDEX",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Type3 record targets auxiliary slot 1",
+      "id": "M19",
+      "patches": [
+        {
+          "at": 818,
+          "new": "01000000",
+          "old": "05000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "45728a64ba269e3f6b7270e64b9dbb2d6b38dac9ea5732b0f04d31b803817063",
+        "2d146ba9ff26f344402711fc2810c400cdf9223c",
+        "6c7ff586b3b3c85ece0133af6f1a6ef19e58240eac21b67c2180808bf0e88db6"
+      ],
+      "reason": "RELOC_AUX",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "ADDR64 field 8 exceeds 128-byte text",
+      "id": "M20",
+      "patches": [
+        {
+          "at": 794,
+          "new": "79000000",
+          "old": "08000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "b0bbe529db88e84f90a0fe403e6c0db3258ddbdf9999f1a9d34d52e17dfb4313",
+        "2e8317be9d9518a9d61790256057d5e6ad5f15d8",
+        "0f0d6e751255a443f0bb7120d80a6cf6a693d0690b2622981f508cfbb030413f"
+      ],
+      "reason": "RELOC_SPAN",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "SECTION field 2 at last byte",
+      "id": "M21",
+      "patches": [
+        {
+          "at": 884,
+          "new": "7f000000",
+          "old": "50000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "614cabf860ead8a28ddd00f944cfd8c08be903956a4cf58ebb62fe2ac5fb0872",
+        "c9876bd6e152013c0a082be58915d7a2017e6424",
+        "dcc49001304c4efdb879ca60b284a0de127420cdfe05ad9dd2e1796191bf810a"
+      ],
+      "reason": "RELOC_SPAN",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "SECREL7 field 1 exactly outside",
+      "id": "M22",
+      "patches": [
+        {
+          "at": 904,
+          "new": "80000000",
+          "old": "60000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "65cff05e14885917f2ca5b3845bc298aa101827c1e1800e6ecbec9819fc3d159",
+        "cfb2b5d1adb8ab7a187e1f8b2f71f80234c96f77",
+        "c0f77ff1b1630c72043f6297ff03b47fc5d0ea8dd224c8c09c439e52af3a81e6"
+      ],
+      "reason": "RELOC_SPAN",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "CLR TOKEN type not ordinary",
+      "id": "M23",
+      "patches": [
+        {
+          "at": 822,
+          "new": "0d00",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "6d5722b11187378424e1be3730eb812080e901470fcd9fd28871380b19af84d4",
+        "a7b2e42df837409b7f526767a9d128c4ee1876b9",
+        "4ab6df9a2b5adbdf832713eb2423ca296d45924f60d0e821c10fe417b9fc854b"
+      ],
+      "reason": "RELOC_UNSUPPORTED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "SREL32 paired span-dependent hold",
+      "id": "M24",
+      "patches": [
+        {
+          "at": 822,
+          "new": "0e00",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "bd1966fafd8b3d193e9443a58f4eb244f017c3d92894559f669123041c9a358b",
+        "cf29bb7cfebf25d03588500ef42aa81b071d18bd",
+        "7f1d716cf61e944829c029b39d33a3d768ff5964f0fbed26d69f980c0d5b1044"
+      ],
+      "reason": "RELOC_SPECIAL",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "PAIR hold before target incidence",
+      "id": "M25",
+      "patches": [
+        {
+          "at": 822,
+          "new": "0f00",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "82c4d31c1def14b40646da1a5cfd041c50a34bd1fb460f82e0cb307bb9393d1c",
+        "e075391c922b20529d925e52aa25ab1378fed5bd",
+        "588057eb077fe4ef19e7ebb2f34205d54da6daa2e0164260c17d18912b706557"
+      ],
+      "reason": "RELOC_SPECIAL",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "SSPAN32 hold before target incidence",
+      "id": "M26",
+      "patches": [
+        {
+          "at": 822,
+          "new": "1000",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "6bd5f2aa6f66ebd5651aa218b44d4fd2de595d56a43f211a3af3b26deea29043",
+        "a8109e029e6a97b39e15d14e72b5e4ec3ac6b6a6",
+        "b094298811d09daf58f434a32cd73420be1c5891c70e988586e197c6a0363374"
+      ],
+      "reason": "RELOC_SPECIAL",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unknown x64 type",
+      "id": "M27",
+      "patches": [
+        {
+          "at": 822,
+          "new": "ffff",
+          "old": "0300"
+        }
+      ],
+      "pin": [
+        1156,
+        "5dd8f388aa892bccb1ea85c6f53f17baaecd973fd51a7d4c7744376535700d4d",
+        "1b7c507c01326b8993a5dc2fc13ec8255c6cdb0f",
+        "4caac6b2cd36167f51deb5ebbd3de201c8c4c8b66ec2b371c80ec8b25f08f5f5"
+      ],
+      "reason": "RELOC_UNSUPPORTED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Selected REL32 field in grouped section not exact inline .text",
+      "id": "M28",
+      "patches": [
+        {
+          "at": 20,
+          "new": "2e74657874246d6e",
+          "old": "2e74657874000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "9603d9287892b14aaff00270f1b1f5cb38e2b303caf7c228f3ac35aa0c0d3532",
+        "9026f0c82ee48adacd5838c6c8887720b2ffc859",
+        "4be7e2a9d4ce76ec4ae1b16409ef5258af37afd9d8728caa61169b238fb781ff"
+      ],
+      "reason": "SHAPE_RELOC_CLASS",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Selected REL32 section lacks execute",
+      "id": "M29",
+      "patches": [
+        {
+          "at": 56,
+          "new": "20005040",
+          "old": "20005060"
+        }
+      ],
+      "pin": [
+        1156,
+        "493552a5852b21d1b2022221753c14497747b28a922002c1956827419c4dc9cb",
+        "871caf9ef7ffc60a08aa8122e22dd9f94084cc1a",
+        "5fe234787e4d96d95b3b7162fa01c24579d16eb1ea775ed6a882a9e5feaa411d"
+      ],
+      "reason": "SHAPE_RELOC_CLASS",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Selected target ADDR32NB is not ordinary REL32",
+      "id": "M30",
+      "patches": [
+        {
+          "at": 922,
+          "new": "0300",
+          "old": "0400"
+        }
+      ],
+      "pin": [
+        1156,
+        "e5b624c619f4100b1af803c232baa9b591095f2d2ad1b2ae7373abce7c4dfc60",
+        "8ab73abe10d5ed16544fab0992fd3d531eea6ebd",
+        "abfdc2245f128acd818243fca7d090723dcab4348ccf44cd359c03a84f09a5df"
+      ],
+      "reason": "SHAPE_RELOC_CLASS",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Selected REL32 target diverted to another primary symbol",
+      "id": "M31",
+      "patches": [
+        {
+          "at": 918,
+          "new": "05000000",
+          "old": "04000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "88b8859e1605c1897ff4e155eebd6cc1bfe9829ffbd899aa95460635b2198c24",
+        "bbb8ba66d0994155ba568c5df38c3722b10b1b86",
+        "dc3e7de0be92dafab92793996c8603f8c0117f7dcb46e6437e122cfcc085f713"
+      ],
+      "reason": "SHAPE_RELOC_ABSENT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Undefined selected symbol has nonzero value",
+      "id": "M32",
+      "patches": [
+        {
+          "at": 1014,
+          "new": "01000000",
+          "old": "00000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "25ecf3567eed3b872b5ef338bba26f913930c2beb49ac04abf61dfe79e7e2421",
+        "4cf07bbd542e69644bb5e96c8776798e485a58d4",
+        "52af2bcfc226e55060e11c04a5b7d8c04d0fdc0e2197b3e02af3d6991ee50ec6"
+      ],
+      "reason": "SHAPE_REFERENCE",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Main definition at end of code section",
+      "id": "M33",
+      "patches": [
+        {
+          "at": 1050,
+          "new": "80000000",
+          "old": "00000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "457b53c753fb33291dd5ff291e22a9a2f20cbb9a4461283e31bfc285a7cbc9c6",
+        "c34ba0e62d4c3fc9eab773d28fe79aca740f470c",
+        "1784c55d4f1a1c460186fdc1d2aed989e8f1938737a7004805d4db0108e4c997"
+      ],
+      "reason": "ENTRY_DEFINITION",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Root0 selected definition nonexternal",
+      "id": "M34",
+      "patches": [
+        {
+          "at": 1012,
+          "new": "03",
+          "old": "02"
+        }
+      ],
+      "pin": [
+        1128,
+        "4d979138907e5889b12c63becbb575c66ee72cd2538ebff08e6a0f2f9fd7ba49",
+        "c83a0b2bd2733bf2592d0826f7c49c2ce51d3060",
+        "10e85bd7d242f5e4fe0fe66b133cb230f2d4132fb0751bb3a181da9d19372990"
+      ],
+      "reason": "SHAPE_DEFINITION",
+      "rootRole": 0,
+      "variant": 0
+    },
+    {
+      "explain": "Directive LNK_INFO absent",
+      "id": "M35",
+      "patches": [
+        {
+          "at": 136,
+          "new": "00080000",
+          "old": "000a0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "5654c01e882f1e7e46e099a6943d5253e6e0b1411ec8f723a7a77b84db627abd",
+        "d9eda6f763f32464c9dfb13640e86cf6c6a3cddf",
+        "c42ed75d6674cb73fb368f1d36d889317c21b2db5cfb32d5c8100b6c2dcfdc0b"
+      ],
+      "reason": "DIRECTIVE_SHAPE",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Directive name changed to another canonical name",
+      "id": "M36",
+      "patches": [
+        {
+          "at": 100,
+          "new": "2e6e6f7464697200",
+          "old": "2e64726563747665"
+        }
+      ],
+      "pin": [
+        1156,
+        "135498c01cf9e7ec8e4c9ea38eb33e36f298b5190ae87504e1493eeb68e3ee07",
+        "52cfeec6c02e9c316b92e739311568138a989566",
+        "88a0a2cda074d4b77f3161e8593446c9bc5ac7e818c2a93de2c5e4fe136b438b"
+      ],
+      "reason": "DIRECTIVE_CARDINALITY",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Directive declared one relocation",
+      "id": "M37",
+      "patches": [
+        {
+          "at": 132,
+          "new": "0100",
+          "old": "0000"
+        }
+      ],
+      "pin": [
+        1156,
+        "a89ba8a4e0e4c3b88ee51666fb7d7d649959bcc57b5639ed25d61129497735b1",
+        "820bf5b6060049fbfb066a30246b2e5f3ba109ea",
+        "af6f185582ee1d9e12e8722c598569e2bab2a46441424b9d75978bac4202a93d"
+      ],
+      "reason": "DIRECTIVE_RELOC",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Directive NUL inside payload",
+      "id": "M38",
+      "patches": [
+        {
+          "at": 300,
+          "new": "00",
+          "old": "2f"
+        }
+      ],
+      "pin": [
+        1156,
+        "608762639c5d6ad0d8cb5bbac8dda96557205362f6454e40b45c3266b4d03cfe",
+        "8bd9f510ba613720b17ab852bb82c4ff755e346a",
+        "d798146450e5bd6ef6016785c3ee8b7eb2127fac4e321bf6db238d56cb5a1e26"
+      ],
+      "reason": "DIRECTIVE_TEXT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Directive non-ASCII outside exact optional BOM",
+      "id": "M39",
+      "patches": [
+        {
+          "at": 300,
+          "new": "80",
+          "old": "2f"
+        }
+      ],
+      "pin": [
+        1156,
+        "16be21b921594d202c759152a9fbe747a18d068b6482b6a42020c0fc2824a6d2",
+        "a2a847713e365c7c8e02e94406820d2cdf0b7464",
+        "48f166c6588c3edf00bb5b1c494c3b34c735373bfe4e70dcd92ee3175ea22eae"
+      ],
+      "reason": "DIRECTIVE_TEXT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unobserved mismatch value, no semantic admission",
+      "id": "M40",
+      "patches": [
+        {
+          "at": 467,
+          "new": "31393031",
+          "old": "31393030"
+        }
+      ],
+      "pin": [
+        1156,
+        "7dc2e75ee01b89f54f3372f9fdd5eba92cc1aae75dc0b1d649aa4dde22eaa028",
+        "569294fd97e3d87e2a3e4f39fcf71a8f31588633",
+        "707803f28b06f093ef08d7b5779e8a22ffae7df32fea9a08db8ae1b286802232"
+      ],
+      "reason": "DIRECTIVE_CLASS_UNASSESSED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unobserved default-library role",
+      "id": "M41",
+      "patches": [
+        {
+          "at": 312,
+          "new": "6d79737465727978",
+          "old": "6b65726e656c3332"
+        }
+      ],
+      "pin": [
+        1156,
+        "daf84e7da37668ee990b53f2840a006fc2804f181df75538801bfde14be9dc1d",
+        "8658037fc43e11f4c98c1a78edd0d81cafc57c71",
+        "8c26edd8e97007ddf7172e2e3960f5d52e4591fe96786c512880a0da3f8440b6"
+      ],
+      "reason": "DIRECTIVE_CLASS_UNASSESSED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unknown syntax with missing colon in classified token",
+      "id": "M42",
+      "patches": [
+        {
+          "at": 311,
+          "new": "3d",
+          "old": "3a"
+        }
+      ],
+      "pin": [
+        1156,
+        "550ae1bc0de6a23fdf755fe875000e8ce14e8ed4790bc4901e976a4f5f69dd91",
+        "283ee091b565871e3589b2f7cea9012b03c4e91a",
+        "0909db6e7419e0f086510b7452bb66e4207853e4602a365d01d9d61a98feb8c7"
+      ],
+      "reason": "DIRECTIVE_GRAMMAR",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unobserved finite option, not general acceptance",
+      "id": "M43",
+      "patches": [
+        {
+          "at": 301,
+          "new": "554e4b4e4f574e4f5054",
+          "old": "44454641554c544c4942"
+        }
+      ],
+      "pin": [
+        1156,
+        "8a46c9cb59144df12cf8197373883893e6e579b0ab35d80698e015d1afcfdf47",
+        "ec399216da0a704739d9e0b77ba09fa55da4e58a",
+        "13508724e6455297fd867d914a20600bd990c57f9642c2c41587c393896f1306"
+      ],
+      "reason": "DIRECTIVE_CLASS_UNASSESSED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unobserved alternate value (exact old donor pair only)",
+      "id": "M44",
+      "patches": [
+        {
+          "at": 759,
+          "new": "58",
+          "old": "5f"
+        }
+      ],
+      "pin": [
+        1156,
+        "1ee6300660eb81a614b7cf0374288752c5b7332b10d26ff5ba4e1912f7c41716",
+        "6e9b85feec70707f498d12832bba578e18f16f85",
+        "ea1e3b6b513a5b04f68f265ff31f223b61ccedf5a8c6502a7c9756b7e44160c5"
+      ],
+      "reason": "DIRECTIVE_CLASS_UNASSESSED",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Unbalanced mismatch quote",
+      "id": "M45",
+      "patches": [
+        {
+          "at": 457,
+          "new": "21",
+          "old": "22"
+        }
+      ],
+      "pin": [
+        1156,
+        "f0dd4a12499f026e5d11ac8ab343c224dd7d34e7d77047d351ae163ea7e3990f",
+        "60a7bbeef585eafc344627ec125f29af0debfb75",
+        "f54f8f47fc63075667d5c5f8c2764ff5f580329ffbf786d620145d04215f62bd"
+      ],
+      "reason": "DIRECTIVE_GRAMMAR",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Root1 name tail case differs from exact retained root0 name",
+      "id": "M46",
+      "patches": [
+        {
+          "at": 1149,
+          "new": "46",
+          "old": "6b"
+        }
+      ],
+      "pin": [
+        1156,
+        "15ef612aff6e05f9bd36cc4bc0ece20125989c14b2c0beba67f68343b1fce420",
+        "0eac235fb55b8313fb7d8101df136ccfcb93c4e0",
+        "04cf10742a17d1c16ad752d485beab915bdbc618c99744c7d7a464260ef31963"
+      ],
+      "reason": "SHAPE_NAME_MISMATCH",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Two exact selected REL32 occurrences",
+      "id": "M47",
+      "patches": [
+        {
+          "at": 828,
+          "new": "04000000",
+          "old": "05000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "456ec7e8c2dc696aea8e7c7922c3d2889a51d62e5ba2d99a00a4dbfce27fd3f7",
+        "c6d7a0ba8923f761e5fb8c30d7f33d77a227621e",
+        "f18724ffd1709955fa14b4e205272bafe5c491cdd767678e2883b97da76dc39c"
+      ],
+      "reason": "SHAPE_RELOC_COUNT",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Selected name slot absent by prefix mutation",
+      "id": "M48",
+      "patches": [
+        {
+          "at": 1101,
+          "new": "46",
+          "old": "66"
+        }
+      ],
+      "pin": [
+        1156,
+        "2d750789f37870db9e2b1dd9462366a498765bfad0120d0eecd973a1f4351592",
+        "a3dba36ec460f4fb4e315f50471a386034cde674",
+        "01edfdfb01f582820c426ba66f07524ea2f055c4b0d686b29c387320ff216d92"
+      ],
+      "reason": "SHAPE_CARDINALITY",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "Long section spelling resolves to reserved .drectve; no alias admission",
+      "id": "M49",
+      "patches": [
+        {
+          "at": 1166,
+          "new": "2e6472656374766500787878",
+          "old": "2e72646174612466616b6500"
+        }
+      ],
+      "pin": [
+        1234,
+        "9dc7a24da92e40d85e2bc5e82771b7f537ec0fad5ceec9767213a63a9fb93edc",
+        "6de4b0c6547051abda9ab1c54f709e94adeaa1a9",
+        "e26b8e1c1fc6975576ecec0dcee97f0c92d7b1766e6b28d6f7b4a1f19c1db72f"
+      ],
+      "reason": "SECTION_NAME",
+      "rootRole": 1,
+      "variant": 1
+    },
+    {
+      "explain": "Exact selected prefix followed immediately by NUL",
+      "id": "M50",
+      "patches": [
+        {
+          "at": 1142,
+          "new": "00",
+          "old": "59"
+        }
+      ],
+      "pin": [
+        1156,
+        "97a2ce28e0bc0cceda481c2b5e3527799127b9b13504b0c983a21e92c6401bc9",
+        "07c3e54a3f724271e95c2fdb5c872b9d10e4ab7a",
+        "eb0a5eed431a86d23e14dfcb4fc345d5091a76eebc18bac6dab482d3718b2980"
+      ],
+      "reason": "SHAPE_NAME_SUFFIX",
+      "rootRole": 1,
+      "variant": 0
+    },
+    {
+      "explain": "PAIR must be classified before an invalid ordinary symbol target",
+      "id": "M51",
+      "patches": [
+        {
+          "at": 822,
+          "new": "0f00",
+          "old": "0300"
+        },
+        {
+          "at": 818,
+          "new": "ffffffff",
+          "old": "05000000"
+        }
+      ],
+      "pin": [
+        1156,
+        "47fcc7058387f2141a35c885d574125a1f398ac0dd634a3da02a4690948ff16f",
+        "8f4a710c2e9896dd22e1ac5bdc96586dec865d0e",
+        "8a3a142310ce21e5dd891f34590ca7afe91fc06e7e039e50e69ed41e33fb7132"
+      ],
+      "reason": "RELOC_SPECIAL",
+      "rootRole": 1,
+      "variant": 0
+    }
+  ],
+  "ownerControls": [
+    {
+      "event": "reserve fresh role before array constructor or digest call",
+      "expect": "RAW_RESERVED",
+      "id": "O01",
+      "prior": "IDLE",
+      "secondDirectAttempts": 0,
+      "stop": false
+    },
+    {
+      "event": "constructor naturally returns exact bounded byte array, store immediately, then two same-held stream digests and raw digest known",
+      "expect": "RAW_READY",
+      "id": "O02",
+      "prior": "RAW_RESERVED",
+      "secondDirectAttempts": 0,
+      "stop": false
+    },
+    {
+      "event": "constructor or raw digest throws before known terminal; retain attempted slot and any array/digest owner",
+      "expect": "UNKNOWN",
+      "id": "O03",
+      "prior": "RAW_RESERVED",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "reserve selected root0 name owner before exact 55-byte copy; store raw span only while root0 raw alive",
+      "expect": "RAW_AND_NAME_READY",
+      "id": "O04",
+      "prior": "RAW_READY",
+      "secondDirectAttempts": 0,
+      "stop": false
+    },
+    {
+      "event": "name allocation/copy fault after reservation; retain root0 raw and name owner",
+      "expect": "UNKNOWN",
+      "id": "O05",
+      "prior": "RAW_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "one Array.Clear root0 raw natural, drop reference; retained selected name exact owned bytes",
+      "expect": "ROOT0_NAME_OWNED",
+      "id": "O06",
+      "prior": "RAW_AND_NAME_READY",
+      "secondDirectAttempts": 0,
+      "stop": false
+    },
+    {
+      "event": "raw clear throws, retain both raw and selected name; no second /c or new array",
+      "expect": "UNKNOWN",
+      "id": "O07",
+      "prior": "RAW_AND_NAME_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "fresh second direct compiler receipt known terminal zero, own exact distinct output handles, reserve/read second raw",
+      "expect": "ROOT1_READY",
+      "id": "O08",
+      "prior": "ROOT0_NAME_OWNED",
+      "secondDirectAttempts": 1,
+      "stop": false
+    },
+    {
+      "event": "second parsed primary/selected incidence exact and case-exact compare, root1 raw one clear then root0 name one clear each known",
+      "expect": "PAIR_CLOSED",
+      "id": "O09",
+      "prior": "ROOT1_READY",
+      "secondDirectAttempts": 1,
+      "stop": false
+    },
+    {
+      "event": "name mismatch known finite predicate, both managed owners known and one clear each; no acceptance or successor",
+      "expect": "KNOWN_HOLD",
+      "id": "O10",
+      "prior": "ROOT1_READY",
+      "secondDirectAttempts": 1,
+      "stop": true
+    },
+    {
+      "event": "root1 raw clear throws; retain both raw/name untouched and no successor",
+      "expect": "UNKNOWN",
+      "id": "O11",
+      "prior": "ROOT1_READY",
+      "secondDirectAttempts": 1,
+      "stop": true
+    },
+    {
+      "event": "root1 raw clear known but retained root0 name clear throws; retain name attempted and no successor",
+      "expect": "UNKNOWN",
+      "id": "O12",
+      "prior": "ROOT1_READY",
+      "secondDirectAttempts": 1,
+      "stop": true
+    },
+    {
+      "event": "second direct process attempt unknown; retain selected name and process owner, no cleanup/retry",
+      "expect": "UNKNOWN",
+      "id": "O13",
+      "prior": "ROOT0_NAME_OWNED",
+      "secondDirectAttempts": 1,
+      "stop": true
+    },
+    {
+      "event": "reserve JSON child before parse, document naturally known owning borrow, then known Dispose child before same raw clear",
+      "expect": "RAW_CLOSED",
+      "id": "O14",
+      "prior": "RAW_READY",
+      "secondDirectAttempts": 0,
+      "stop": false
+    },
+    {
+      "event": "JSON child parse attempt throws; keep reserved slot and exact raw bytes retained, no cleanup/retry",
+      "expect": "UNKNOWN",
+      "id": "O15",
+      "prior": "RAW_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "document Dispose throws, no raw clear or stream close/successor",
+      "expect": "UNKNOWN",
+      "id": "O16",
+      "prior": "JSON_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "document natural Dispose known then raw clear throws; retained raw owner and no successor",
+      "expect": "UNKNOWN",
+      "id": "O17",
+      "prior": "JSON_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "any subsequent read/acquire/parse/clear/close/compile or retry request",
+      "expect": "UNKNOWN",
+      "id": "O18",
+      "prior": "UNKNOWN",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "attempt further direct compile/metadata buffer acquisition beyond exact two-root role count",
+      "expect": "KNOWN_HOLD",
+      "id": "O19",
+      "prior": "PAIR_CLOSED",
+      "secondDirectAttempts": 0,
+      "stop": true
+    },
+    {
+      "event": "known finite root0 structural refusal; one raw clear naturally known then reverse known stream closes and named checks; no root1 successor",
+      "expect": "KNOWN_HOLD",
+      "id": "O20",
+      "prior": "RAW_READY",
+      "secondDirectAttempts": 0,
+      "stop": true
+    }
+  ],
+  "pairRoleControl": {
+    "expect": "ROOT_ROLE",
+    "expectedBoundRole": 1,
+    "id": "R01",
+    "inputRole": 0,
+    "preparse": true,
+    "root": "root0variant0"
+  },
+  "positives": [
+    {
+      "expected": "OBSERVED_PAIR_ONLY",
+      "id": "P00",
+      "roots": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "expected": "OBSERVED_PAIR_ONLY",
+      "id": "P01",
+      "roots": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "rawBases": [
+    {
+      "expected": {
+        "alternateRows": 1,
+        "aux": 3,
+        "comdat": 0,
+        "directiveBytes": 484,
+        "directiveTokens": 15,
+        "libraryRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "mainDefinitions": 0,
+        "mismatchRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "prelinkAdmission": false,
+        "primary": 5,
+        "relocationTypes0Through12": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "relocations": 14,
+        "sectionLong": 0,
+        "sections": 3,
+        "selectedDefinition": 1,
+        "selectedNameBytes": 55,
+        "selectedReference": 0,
+        "selectedRel32": 0,
+        "symbolSlots": 8
+      },
+      "hex": "64860300000000009c03000008000000000000002e746578740000000000000000000000800000008c00000010030000000000000d000000200050602e726461746100000000000000000000200000000c010000920300000000000001000000400030402e647265637476650000000000000000e40100002c010000000000000000000000000000000a0000111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d6a7784252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe2f44454641554c544c49423a6b65726e656c3332202f44454641554c544c49423a6164766170693332202f44454641554c544c49423a6f6c646e616d6573202f44454641554c544c49423a6d7376637274202f44454641554c544c49423a6d737663707274202f44454641554c544c49423a766372756e74696d65202f44454641554c544c49423a75637274202f4641494c49464d49534d415443483a225f4d53435f5645523d3139303022202f4641494c49464d49534d415443483a225f4954455241544f525f44454255475f4c4556454c3d3022202f4641494c49464d49534d415443483a2252756e74696d654c6962726172793d4d445f44796e616d696352656c6561736522202f4641494c49464d49534d415443483a225f4352545f535444494f5f49534f5f574944455f535045434946494552533d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f737472696e673d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f766563746f723d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f6f7074696f6e616c3d3022202f616c7465726e6174656e616d653a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565ffffffffffffffff000008000000050000000100100000000500000002001800000005000000030020000000050000000400280000000500000005003000000005000000060038000000050000000700400000000500000008004800000005000000090050000000050000000a0058000000050000000b0060000000050000000c00000000000500000003002e7465787400000000000000010000000301800000000d000000000000000000000000002e72646174610000000000000200000003012000000001000000000000000000000000000000000004000000080000000100200002006e6f697365457874000000000000000002002e66696c6500000000000000feff0000670166616b652d736f757263652e6370700000003c0000003f666c69747a66735f626f72726f775f676174657761795f72305f636f6d70696c655f7368617065404059413f415566616b654040585a00",
+      "offsets": {
+        "directive": 300,
+        "directiveExtent": 484,
+        "directiveWords": [
+          "/DEFAULTLIB:kernel32",
+          "/DEFAULTLIB:advapi32",
+          "/DEFAULTLIB:oldnames",
+          "/DEFAULTLIB:msvcrt",
+          "/DEFAULTLIB:msvcprt",
+          "/DEFAULTLIB:vcruntime",
+          "/DEFAULTLIB:ucrt",
+          "/FAILIFMISMATCH:\"_MSC_VER=1900\"",
+          "/FAILIFMISMATCH:\"_ITERATOR_DEBUG_LEVEL=0\"",
+          "/FAILIFMISMATCH:\"RuntimeLibrary=MD_DynamicRelease\"",
+          "/FAILIFMISMATCH:\"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0\"",
+          "/FAILIFMISMATCH:\"annotate_string=0\"",
+          "/FAILIFMISMATCH:\"annotate_vector=0\"",
+          "/FAILIFMISMATCH:\"annotate_optional=0\"",
+          "/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue"
+        ],
+        "rdata": 268,
+        "rel0": 784,
+        "rel1": 914,
+        "sectionLongNameOffset": null,
+        "shapeNameOffset": 1072,
+        "slots": {
+          "file": 6,
+          "noise": 5,
+          "rdata": 2,
+          "shape": 4,
+          "text": 0
+        },
+        "strings": 1068,
+        "symbol": 924,
+        "text": 140
+      },
+      "pin": [
+        1128,
+        "b2fbcfc0d72a1e2bdc6c502f8214c910f295b55de491d6d860ccfd1e106454e9",
+        "f8a2bdea3affb20608cc666b6c984772835d4966",
+        "6d79e2d2b559d063b77dbd93a3916e95fd6defc52b1d10257cf079b5ac2ddede"
+      ],
+      "role": 0,
+      "variant": 0
+    },
+    {
+      "expected": {
+        "alternateRows": 1,
+        "aux": 3,
+        "comdat": 1,
+        "directiveBytes": 550,
+        "directiveTokens": 16,
+        "libraryRows": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1
+        ],
+        "mainDefinitions": 0,
+        "mismatchRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "prelinkAdmission": false,
+        "primary": 5,
+        "relocationTypes0Through12": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "relocations": 14,
+        "sectionLong": 1,
+        "sections": 3,
+        "selectedDefinition": 1,
+        "selectedNameBytes": 55,
+        "selectedReference": 0,
+        "selectedRel32": 0,
+        "symbolSlots": 8
+      },
+      "hex": "6486030000000000de03000008000000000000002e746578740000000000000000000000800000008c00000052030000000000000d000000200050602f340000000000000000000000000000200000000c010000d40300000000000001000000401030402e647265637476650000000000000000260200002c010000000000000000000000000000000a0000111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d6a7784252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7feefbbbf092f44454641554c544c49423a4d5356435254202f616c7465726e6174656e616d653a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565202f4641494c49464d49534d415443483a22616e6e6f746174655f6f7074696f6e616c3d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f766563746f723d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f737472696e673d3022202f4641494c49464d49534d415443483a225f4352545f535444494f5f49534f5f574944455f535045434946494552533d3022202f4641494c49464d49534d415443483a2252756e74696d654c6962726172793d4d445f44796e616d696352656c6561736522202f4641494c49464d49534d415443483a225f4954455241544f525f44454255475f4c4556454c3d3022202f4641494c49464d49534d415443483a225f4d53435f5645523d3139303022202d64656661756c746c69623a22554352542e4c494222202d64656661756c746c69623a22564352554e54494d452e4c494222202d64656661756c746c69623a224d5356435052542e4c494222202d64656661756c746c69623a224d53564352542e4c494222202d64656661756c746c69623a224f4c444e414d45532e4c494222202d64656661756c746c69623a2241445641504933322e4c494222202d64656661756c746c69623a224b45524e454c33322e4c49422209ffffffffffffffff000008000000050000000100100000000500000002001800000005000000030020000000050000000400280000000500000005003000000005000000060038000000050000000700400000000500000008004800000005000000090050000000050000000a0058000000050000000b0060000000050000000c00000000000500000003000000000010000000080000000100200002002e66696c6500000000000000feff0000670166616b652d736f757263652e6370700000002e72646174610000000000000200000003012000000001000000000000000000020000006e6f697365457874000000000000000002002e7465787400000000000000010000000301800000000d00000000000000000000000000480000002e72646174612466616b65003f666c69747a66735f626f72726f775f676174657761795f72305f636f6d70696c655f7368617065404059413f415566616b654040585a00",
+      "offsets": {
+        "directive": 300,
+        "directiveExtent": 550,
+        "directiveWords": [
+          "/DEFAULTLIB:MSVCRT",
+          "/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue",
+          "/FAILIFMISMATCH:\"annotate_optional=0\"",
+          "/FAILIFMISMATCH:\"annotate_vector=0\"",
+          "/FAILIFMISMATCH:\"annotate_string=0\"",
+          "/FAILIFMISMATCH:\"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0\"",
+          "/FAILIFMISMATCH:\"RuntimeLibrary=MD_DynamicRelease\"",
+          "/FAILIFMISMATCH:\"_ITERATOR_DEBUG_LEVEL=0\"",
+          "/FAILIFMISMATCH:\"_MSC_VER=1900\"",
+          "-defaultlib:\"UCRT.LIB\"",
+          "-defaultlib:\"VCRUNTIME.LIB\"",
+          "-defaultlib:\"MSVCPRT.LIB\"",
+          "-defaultlib:\"MSVCRT.LIB\"",
+          "-defaultlib:\"OLDNAMES.LIB\"",
+          "-defaultlib:\"ADVAPI32.LIB\"",
+          "-defaultlib:\"KERNEL32.LIB\""
+        ],
+        "rdata": 268,
+        "rel0": 850,
+        "rel1": 980,
+        "sectionLongNameOffset": 1138,
+        "shapeNameOffset": 1150,
+        "slots": {
+          "file": 1,
+          "noise": 5,
+          "rdata": 3,
+          "shape": 0,
+          "text": 6
+        },
+        "strings": 1134,
+        "symbol": 990,
+        "text": 140
+      },
+      "pin": [
+        1206,
+        "ec48124c503f4017921f22abea80794d42f7062b0fe6e15da22bc0eafbf5ad22",
+        "24f9c708cefa2dfbe13ec3a8dbefa79c8b1950e7",
+        "c56851c717931e151b726aa7485617076528fb190a33e331e4c85f6151eab274"
+      ],
+      "role": 0,
+      "variant": 1
+    },
+    {
+      "expected": {
+        "alternateRows": 1,
+        "aux": 3,
+        "comdat": 0,
+        "directiveBytes": 484,
+        "directiveTokens": 15,
+        "libraryRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "mainDefinitions": 1,
+        "mismatchRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "prelinkAdmission": false,
+        "primary": 6,
+        "relocationTypes0Through12": [
+          1,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "relocations": 15,
+        "sectionLong": 0,
+        "sections": 3,
+        "selectedDefinition": 0,
+        "selectedNameBytes": 55,
+        "selectedReference": 1,
+        "selectedRel32": 1,
+        "symbolSlots": 9
+      },
+      "hex": "6486030000000000a603000009000000000000002e746578740000000000000000000000800000008c00000010030000000000000e000000200050602e726461746100000000000000000000200000000c0100009c0300000000000001000000400030402e647265637476650000000000000000e40100002c010000000000000000000000000000000a0000111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d6a7784252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe2f44454641554c544c49423a6b65726e656c3332202f44454641554c544c49423a6164766170693332202f44454641554c544c49423a6f6c646e616d6573202f44454641554c544c49423a6d7376637274202f44454641554c544c49423a6d737663707274202f44454641554c544c49423a766372756e74696d65202f44454641554c544c49423a75637274202f4641494c49464d49534d415443483a225f4d53435f5645523d3139303022202f4641494c49464d49534d415443483a225f4954455241544f525f44454255475f4c4556454c3d3022202f4641494c49464d49534d415443483a2252756e74696d654c6962726172793d4d445f44796e616d696352656c6561736522202f4641494c49464d49534d415443483a225f4352545f535444494f5f49534f5f574944455f535045434946494552533d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f737472696e673d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f766563746f723d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f6f7074696f6e616c3d3022202f616c7465726e6174656e616d653a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565ffffffffffffffff000008000000050000000100100000000500000002001800000005000000030020000000050000000400280000000500000005003000000005000000060038000000050000000700400000000500000008004800000005000000090050000000050000000a0058000000050000000b0060000000050000000c0068000000040000000400000000000500000003002e7465787400000000000000010000000301800000000e000000000000000000000000002e72646174610000000000000200000003012000000001000000000000000000000000000000000004000000000000000000200002006e6f697365457874000000000000000002006d61696e00000000000000000100200002002e66696c6500000000000000feff0000670166616b652d736f757263652e6370700000003c0000003f666c69747a66735f626f72726f775f676174657761795f72305f636f6d70696c655f7368617065404059413f415566616b654040585a00",
+      "offsets": {
+        "directive": 300,
+        "directiveExtent": 484,
+        "directiveWords": [
+          "/DEFAULTLIB:kernel32",
+          "/DEFAULTLIB:advapi32",
+          "/DEFAULTLIB:oldnames",
+          "/DEFAULTLIB:msvcrt",
+          "/DEFAULTLIB:msvcprt",
+          "/DEFAULTLIB:vcruntime",
+          "/DEFAULTLIB:ucrt",
+          "/FAILIFMISMATCH:\"_MSC_VER=1900\"",
+          "/FAILIFMISMATCH:\"_ITERATOR_DEBUG_LEVEL=0\"",
+          "/FAILIFMISMATCH:\"RuntimeLibrary=MD_DynamicRelease\"",
+          "/FAILIFMISMATCH:\"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0\"",
+          "/FAILIFMISMATCH:\"annotate_string=0\"",
+          "/FAILIFMISMATCH:\"annotate_vector=0\"",
+          "/FAILIFMISMATCH:\"annotate_optional=0\"",
+          "/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue"
+        ],
+        "rdata": 268,
+        "rel0": 784,
+        "rel1": 924,
+        "sectionLongNameOffset": null,
+        "shapeNameOffset": 1100,
+        "slots": {
+          "file": 7,
+          "main": 6,
+          "noise": 5,
+          "rdata": 2,
+          "shape": 4,
+          "text": 0
+        },
+        "strings": 1096,
+        "symbol": 934,
+        "text": 140
+      },
+      "pin": [
+        1156,
+        "9c416623f383b9f23e4c90bb647d372c19d339c3fafd2a99a778ef9bea85e233",
+        "1e6ef39427f9ff60750374f21e3a7a6cedae03e2",
+        "c0c930ccffb7ba178f5be73c85564047a5b5de6ecf51c8bc482b6a78684649d4"
+      ],
+      "role": 1,
+      "variant": 0
+    },
+    {
+      "expected": {
+        "alternateRows": 1,
+        "aux": 3,
+        "comdat": 1,
+        "directiveBytes": 550,
+        "directiveTokens": 16,
+        "libraryRows": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1
+        ],
+        "mainDefinitions": 1,
+        "mismatchRows": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "prelinkAdmission": false,
+        "primary": 6,
+        "relocationTypes0Through12": [
+          1,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "relocations": 15,
+        "sectionLong": 1,
+        "sections": 3,
+        "selectedDefinition": 0,
+        "selectedNameBytes": 55,
+        "selectedReference": 1,
+        "selectedRel32": 1,
+        "symbolSlots": 9
+      },
+      "hex": "6486030000000000e803000009000000000000002e746578740000000000000000000000800000008c00000052030000000000000e000000200050602f340000000000000000000000000000200000000c010000de0300000000000001000000401030402e647265637476650000000000000000260200002c010000000000000000000000000000000a0000111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d6a7784252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7feefbbbf092f44454641554c544c49423a4d5356435254202f616c7465726e6174656e616d653a5f41767832576d656d456e61626c65643d5f41767832576d656d456e61626c65645765616b56616c7565202f4641494c49464d49534d415443483a22616e6e6f746174655f6f7074696f6e616c3d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f766563746f723d3022202f4641494c49464d49534d415443483a22616e6e6f746174655f737472696e673d3022202f4641494c49464d49534d415443483a225f4352545f535444494f5f49534f5f574944455f535045434946494552533d3022202f4641494c49464d49534d415443483a2252756e74696d654c6962726172793d4d445f44796e616d696352656c6561736522202f4641494c49464d49534d415443483a225f4954455241544f525f44454255475f4c4556454c3d3022202f4641494c49464d49534d415443483a225f4d53435f5645523d3139303022202d64656661756c746c69623a22554352542e4c494222202d64656661756c746c69623a22564352554e54494d452e4c494222202d64656661756c746c69623a224d5356435052542e4c494222202d64656661756c746c69623a224d53564352542e4c494222202d64656661756c746c69623a224f4c444e414d45532e4c494222202d64656661756c746c69623a2241445641504933322e4c494222202d64656661756c746c69623a224b45524e454c33322e4c49422209ffffffffffffffff000008000000050000000100100000000500000002001800000005000000030020000000050000000400280000000500000005003000000005000000060038000000050000000700400000000500000008004800000005000000090050000000050000000a0058000000050000000b0060000000050000000c0068000000000000000400000000000500000003000000000010000000000000000000200002002e66696c6500000000000000feff0000670166616b652d736f757263652e6370700000002e72646174610000000000000200000003012000000001000000000000000000020000006e6f697365457874000000000000000002002e7465787400000000000000010000000301800000000e000000000000000000000000006d61696e0000000000000000010020000200480000002e72646174612466616b65003f666c69747a66735f626f72726f775f676174657761795f72305f636f6d70696c655f7368617065404059413f415566616b654040585a00",
+      "offsets": {
+        "directive": 300,
+        "directiveExtent": 550,
+        "directiveWords": [
+          "/DEFAULTLIB:MSVCRT",
+          "/alternatename:_Avx2WmemEnabled=_Avx2WmemEnabledWeakValue",
+          "/FAILIFMISMATCH:\"annotate_optional=0\"",
+          "/FAILIFMISMATCH:\"annotate_vector=0\"",
+          "/FAILIFMISMATCH:\"annotate_string=0\"",
+          "/FAILIFMISMATCH:\"_CRT_STDIO_ISO_WIDE_SPECIFIERS=0\"",
+          "/FAILIFMISMATCH:\"RuntimeLibrary=MD_DynamicRelease\"",
+          "/FAILIFMISMATCH:\"_ITERATOR_DEBUG_LEVEL=0\"",
+          "/FAILIFMISMATCH:\"_MSC_VER=1900\"",
+          "-defaultlib:\"UCRT.LIB\"",
+          "-defaultlib:\"VCRUNTIME.LIB\"",
+          "-defaultlib:\"MSVCPRT.LIB\"",
+          "-defaultlib:\"MSVCRT.LIB\"",
+          "-defaultlib:\"OLDNAMES.LIB\"",
+          "-defaultlib:\"ADVAPI32.LIB\"",
+          "-defaultlib:\"KERNEL32.LIB\""
+        ],
+        "rdata": 268,
+        "rel0": 850,
+        "rel1": 990,
+        "sectionLongNameOffset": 1166,
+        "shapeNameOffset": 1178,
+        "slots": {
+          "file": 1,
+          "main": 8,
+          "noise": 5,
+          "rdata": 3,
+          "shape": 0,
+          "text": 6
+        },
+        "strings": 1162,
+        "symbol": 1000,
+        "text": 140
+      },
+      "pin": [
+        1234,
+        "acb45ce39bb969a5e5e35a4dfa0fe5bcf09121a5f1a74b0dfb002c18f0907bb7",
+        "c15d1107c76837044e4dc4826786d7ce575b11ff",
+        "960ab754da00f88598e5381adb96a3d3e67777b4b75f67a02c4d5928fe10e702"
+      ],
+      "role": 1,
+      "variant": 1
+    }
+  ]
+}
