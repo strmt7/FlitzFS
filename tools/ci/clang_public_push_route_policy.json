@@ -97,6 +97,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-cfapi-link-class-census-r0.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10167,6 +10172,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -11017,6 +11032,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json",
       "100644",
       "OTHER_SELECTED"
@@ -11648,14 +11673,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "ef20e5980b0a3d23775f45d3ec51eb7468740c5f74e6ffd24fe60cccdf5c13df",
-    "current_shape_sha256": "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582",
+    "before_shape_sha256": "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582",
+    "current_shape_sha256": "2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935",
     "added": [
-      ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
-      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
-      "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1",
-      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json",
-      "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json"
+      ".github/workflows/flitz-cfapi-link-class-census-r0.yml",
+      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1",
+      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1",
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json",
+      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json"
     ],
     "removed": [],
     "mode_changes": []

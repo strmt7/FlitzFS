@@ -17,8 +17,8 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37371,"01c5934ab7a2db34796787f87e9e19ec176b077c0df9a4cec153d7a06172c41e"),
-    "clang_known_calibration.py":(42450,"d31fb8b843634f8f4ec59aa6dd615b82ba330dd54cdd20ba7b82f14511f1808a"),
+    "clang_fs_l0_configure.py":(37371,"e59b3f9bd9d953fd2c46246fb4055ed16dc26a0b3e06deeb1ec9f9fc355a6541"),
+    "clang_known_calibration.py":(42450,"a8e8c6c933078a37dcf2c137b43327bde0ddc707a5a0c5114c2083c68a41cb16"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -31,9 +31,9 @@ PINS={
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(28116,"f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0"),
     "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
-    "clang_public_push_route_policy.json":(244347,"afb9308071de56078ad931c222f934bcde4a1c0fbdf5942b60a305950512add6"),
+    "clang_public_push_route_policy.json":(245002,"da786ccf85a30c057c17c8f08eed24a569fe7eb290803c8b212c5e54b6bfdc4b"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
-    "flitz_full_configured_sarif.py":(35302,"6ca0be9501580e712f461e8ffbaaacaadf8b5ba6f907094fe45555f5540f4c46"),
+    "flitz_full_configured_sarif.py":(35302,"012b257864697750d81fafdd6c1001c86f592f3adcb899f34034b4bd88844a48"),
     "flitz_selected_sarif.py":(39939,"b4222c59bf2ea0705a3520b8866173b037050663714df32b0ee6b6b2989b189a"),
 }
 PILOT=(
@@ -116,7 +116,7 @@ AUTO_V29_DASHBOARD_ROSTER=AUTO_DASHBOARD_ROSTER
 # itself is not a pulse; only an independently admitted future exact four-path
 # normal owner commit may rebind the zero parent.
 AUTO_FULL8_BEFORE="70f134741fb135081d0903b74afa00a08ef1a82a"
-AUTO_FULL8_SHAPE="ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582"
+AUTO_FULL8_SHAPE="2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935"
 AUTO_FULL8_JOBS=tuple("automatic-current-full8-"+str(i) for i in range(8))
 AUTO_FULL8_MERGE_JOB="automatic-current-full8-merge"
 AUTO_FULL8_ROSTER=(

@@ -219,9 +219,36 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_tracked_cfapi_same_held_v57(self):
+    def historical_cfapi_neutral_and_token_trace_v58(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        paths = [
+            ".github/workflows/flitz-cfapi-link-class-census-r0.yml",
+            "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1",
+            "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1",
+            "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json",
+            "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json",
+        ]
+        for path in paths:
+            self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
+        doc["rows"] = [row for row in doc["rows"] if row[0] not in paths]
+        doc["transition"] = {
+            "before_shape_sha256": "ef20e5980b0a3d23775f45d3ec51eb7468740c5f74e6ffd24fe60cccdf5c13df",
+            "current_shape_sha256": "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582",
+            "added": [
+                ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
+                "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
+                "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0_contract.ps1",
+                "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_graph.json",
+                "tools/ci/testdata/flitz_clean_cfapi_full_link_input_metadata_r0_wire.json",
+            ],
+            "removed": [],
+            "mode_changes": [],
+        }
+        return doc, static
+
+    def historical_tracked_cfapi_same_held_v57(self):
+        doc, static = self.historical_cfapi_neutral_and_token_trace_v58()
         paths = [
             ".github/workflows/flitz-cfapi-link-input-neutral-r0.yml",
             "tools/ci/flitz_clean_cfapi_full_link_input_metadata_r0.ps1",
@@ -2108,12 +2135,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2329)
+        self.assertEqual(len(rows), 2334)
         self.assertEqual(len(static["material"]), 695)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1399)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1404)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -5579,9 +5606,96 @@ class RouteTests(unittest.TestCase):
 
 
 
-    def test_exact_cfapi_neutral_and_token_trace_v58_enrollment_transition(self):
+    def test_exact_cfapi_link_class_v59_enrollment_transition(self):
         doc, static = self.doc, self.static
         base = leaves_for(doc, static)
+        prior_doc, prior_static = self.historical_cfapi_neutral_and_token_trace_v58()
+        before = leaves_for(prior_doc, prior_static)
+        paths = [
+            ".github/workflows/flitz-cfapi-link-class-census-r0.yml",
+            "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1",
+            "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1",
+            "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json",
+            "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json",
+        ]
+        self.assertEqual(doc["transition"]["added"], paths)
+        self.assertEqual(doc["transition"]["before_shape_sha256"],
+                         "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582")
+        self.assertEqual(doc["transition"]["current_shape_sha256"],
+                         "2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935")
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), doc["transition"]["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(base))), doc["transition"]["current_shape_sha256"])
+        self.assertEqual(static, prior_static)
+        changed_paths = (
+            ".gitattributes",
+            ".github/workflows/clang-fs-l0-configuration.yml",
+            ".github/workflows/clang-known-calibration.yml",
+            ".github/workflows/flitz-store-preflight.yml",
+            "LICENSING.md",
+            "tools/ci/clang_fs_l0_analyzer.py",
+            "tools/ci/clang_fs_l0_configure.py",
+            "tools/ci/clang_known_calibration.py",
+            "tools/ci/clang_public_push_route_policy.json",
+            "tools/ci/flitz_full_configured_sarif.py",
+            "tools/ci/flitz_store_preflight_hosted.py",
+            "tools/ci/test_clang_fs_l0_analyzer.py",
+            "tools/ci/test_clang_fs_l0_profile.py",
+            "tools/ci/test_clang_known_calibration.py",
+            "tools/ci/test_clang_public_push_gate.py",
+            "tools/ci/test_clang_public_push_route.py",
+        )
+        self.assertEqual(len(changed_paths), 16)
+        current = dict(base)
+        for path in changed_paths:
+            changed_path(current, path)
+        result = self.classify(current, before, doc, static_raw=encode(static), require_automatic=True)
+        self.assertEqual(
+            (result["decision"], result["changed"], result["docs"], result["selected"], result["shape_changed"]),
+            ("PILOT", 21, 0, 21, True),
+        )
+        self.assertEqual(sorted(row[0] for row in result["roster"] if row[1]=="ENROLLED_TRANSITION"), paths)
+        for path in paths:
+            self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
+            self.assertNotIn(path, {row[0] for row in static["material"]})
+            result = self.classify(self.content_change(path), base, doc, static_raw=encode(static))
+            self.assertEqual(result["roster"], [[path, "OTHER_SELECTED"]])
+            self.assertEqual(result["decision"], "PILOT")
+            for bad_role in ("DOC_ONLY", "MATERIAL", "GATE_INPUT"):
+                wrong_role = copy.deepcopy(doc)
+                next(row for row in wrong_role["rows"] if row[0]==path)[2] = bad_role
+                self.rejected("route-policy", lambda wrong_role=wrong_role: self.classify(
+                    current, before, wrong_role, static_raw=encode(static), require_automatic=True))
+            missing = dict(current)
+            del missing[path]
+            self.rejected("route-shape", lambda: self.classify(
+                missing, before, doc, static_raw=encode(static), require_automatic=True))
+            wrong_mode = dict(current)
+            wrong_mode[path] = ("100755", current[path][1], current[path][2])
+            self.rejected("route-shape", lambda: self.classify(
+                wrong_mode, before, doc, static_raw=encode(static), require_automatic=True))
+        for prior_path in prior_doc["transition"]["added"]:
+            role = next(row[2] for row in prior_doc["rows"] if prior_path==row[0])
+            self.assertIn([prior_path, "100644", role], doc["rows"])
+        extra = dict(current)
+        extra["tools/ci/flitz_unapproved_link_class.py"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(
+            extra, before, doc, static_raw=encode(static), require_automatic=True))
+        missing_policy = dict(current)
+        missing_policy[self.policy_role] = before[self.policy_role]
+        self.rejected("route-transition", lambda: self.classify(
+            missing_policy, before, doc, static_raw=encode(static), require_automatic=True))
+        for gate_path in R.AUTOMATIC_SARIF_GATE_INPUTS:
+            self.assertIn([gate_path, "100644", "GATE_INPUT"], doc["rows"])
+
+    def test_exact_cfapi_neutral_and_token_trace_v58_enrollment_transition(self):
+        doc, static = self.historical_cfapi_neutral_and_token_trace_v58()
+        base = leaves_for(doc, static)
+
+        def content_change(*paths):
+            current = dict(base)
+            for path in paths:
+                changed_path(current, path)
+            return current
         prior_doc, prior_static = self.historical_tracked_cfapi_same_held_v57()
         before = leaves_for(prior_doc, prior_static)
         paths = [
@@ -5633,7 +5747,7 @@ class RouteTests(unittest.TestCase):
         for path in paths:
             self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
             self.assertNotIn(path, {row[0] for row in static["material"]})
-            result = self.classify(self.content_change(path), base, doc, static_raw=encode(static))
+            result = self.classify(content_change(path), base, doc, static_raw=encode(static))
             self.assertEqual(result["roster"], [[path, "OTHER_SELECTED"]])
             self.assertEqual(result["decision"], "PILOT")
             for bad_role in ("DOC_ONLY", "MATERIAL", "GATE_INPUT"):
@@ -5661,7 +5775,7 @@ class RouteTests(unittest.TestCase):
         ):
             self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
             self.assertNotIn(path, paths)
-            result = self.classify(self.content_change(path), base, doc, static_raw=encode(static))
+            result = self.classify(content_change(path), base, doc, static_raw=encode(static))
             self.assertEqual(result["roster"], [[path, "OTHER_SELECTED"]])
             self.assertEqual(result["decision"], "PILOT")
         extra = dict(current)

@@ -1842,3 +1842,31 @@ authorize linking or loading, collect customer or token contents, establish
 alias or independent-volume support, install a driver, or establish legal
 title, commercial distribution, Store approval or fee-free deployment.
 Independently applicable stock and system-interface rights remain unaffected.
+
+### Original CFAPI class-only link-input census and owned-name controls
+
+Only the newly authored copyrightable original expression owned by Efstratios
+Mitridis in the following exact paths is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights:
+
+- `tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1`
+- `tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1`
+- `tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json`
+- `tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json`
+- `.github/workflows/flitz-cfapi-link-class-census-r0.yml`
+
+Earlier source lineage, attribution, independently applicable grants and
+third-party notices and terms remain unchanged. Where AGPL applies to a covered
+modified or combined work, that work as a whole remains governed by the
+applicable AGPL terms; this designation imposes no fee or restriction on
+exercise of those rights and establishes no separate proprietary shipping
+entitlement.
+
+The tracked source is a dormant, bounded, class-only metadata and invented
+fixture control. Its parser and pure tests establish no stock acquisition,
+compiler or LINK invocation, candidate execution, provider registration,
+loading, device or driver operation, mount, user-data access, commercial
+release, legal title, Store approval or fee-free deployment. Independent
+publisher, system-interface and third-party terms are unaffected. No upstream
+rights, separate service license or link admission is granted.

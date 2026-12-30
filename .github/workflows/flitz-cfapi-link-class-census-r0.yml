@@ -1,0 +1,854 @@
+name: "FlitzFS clean Cloud Files full link class census neutral source only"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".gitattributes"
+      - "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1"
+      - "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1"
+      - "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json"
+      - "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json"
+      - ".github/workflows/flitz-cfapi-link-class-census-r0.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flitz-cfapi-link-class-census-r0-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  source-contract:
+    name: "Parse exact original Cloud Files neutral definitions without invocation"
+    if: >-
+      github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout only exact tracked neutral source and fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1
+            /tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1
+            /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json
+            /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json
+      - name: Hold and parse exact neutral source, never invoke
+        shell: pwsh
+        run: |
+          # Original exact four-role neutral source custody, no stock or native tool.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+            $f=Get-Item -LiteralPath $path -ErrorAction Stop
+            Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+            Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+            if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+            [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+            $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+            Require ($path.Length-ge3 -and $path.Length-le240 -and
+                $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+            foreach($part in $path.Substring(3).Split('\')){
+              if($part-ceq''){Require ($path.Length-eq3) 'PATH_COMPONENT';continue}
+              Require ($part-cne'.' -and $part-cne'..' -and -not $part.EndsWith('.') -and -not $part.EndsWith(' ')) 'PATH_COMPONENT'
+              $stem=$part.Split('.')[0].TrimEnd(' ')
+              Require ($stem-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_DOS_DEVICE'
+            }
+            $p=[IO.Path]::GetFullPath($path)
+            Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+            return $p
+          }
+          function Dir-Chain([string]$path){
+            $p=Fixed-LexicalPath $path
+            $names=[Collections.Generic.List[string]]::new()
+            $rootFound=$false
+            # Discover only lexical parent names first. No filesystem observation
+            # precedes validation of the root and every ancestor in root-to-leaf order.
+            for($i=0;$i-lt32;$i++){
+              $names.Add($p)
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-eq$parent){
+                Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                $rootFound=$true;break
+              }
+              $p=Fixed-LexicalPath $parent.FullName
+            }
+            Require $rootFound 'DIRECTORY_CAP'
+            $all=[Collections.Generic.List[object]]::new()
+            for($i=$names.Count-1;$i-ge0;$i--){
+              $name=$names[$i]
+              $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+            }
+            return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+            $p=Fixed-LexicalPath $path
+            $parent=[IO.Directory]::GetParent($p)
+            if($null-ne$parent){
+              $null=Dir-Chain $parent.FullName
+            }else{
+              Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+            }
+            # The leaf is observed only after the closed root-to-parent walk.
+            return Path-MarkRaw $p $directory
+          }
+          function Repeat-Chains($chains){
+            $previous=$null
+            foreach($r in $chains){
+              $p=Fixed-LexicalPath $r.path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-eq$parent){
+                Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }else{
+                Require ($null-ne$previous -and
+                    [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+              }
+              Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+              $previous=$p
+            }
+          }
+          
+          
+          # Exact tracked source owner helpers. No arbitrary path/code acquisition.
+          function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
+          function Require-FixedNtfs([string]$path){
+            $p=Fixed-LexicalPath $path
+            $volume=$p.Substring(0,3)
+            $d=[IO.DriveInfo]::new($volume)
+            Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
+          }
+          function OuterActorRead($slot,[int]$expectedSize){
+            Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
+                $expectedSize-ge1 -and $expectedSize-le278528) 'ACTOR_EXTENT'
+            Repeat-Chains $slot.parents
+            Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+            $raw=[byte[]]::new($expectedSize)
+            $slot.stream.Position=0;$slot.stream.ReadExactly($raw,0,$raw.Length)
+            Require ($slot.stream.ReadByte()-eq-1 -and $slot.stream.Length-eq$expectedSize) 'ACTOR_EOF'
+            Repeat-Chains $slot.parents
+            Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+            return ,$raw
+          }
+          function OuterActorSame([byte[]]$a,[byte[]]$b){
+            if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt278528){return $false}
+            for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
+            return $true
+          }
+          function OuterActorPin([byte[]]$raw,[int]$extent,[string]$strong,[string]$native,[string]$native256){
+            Require ($raw.Length-eq$extent -and (Sha $raw)-ceq$strong) 'ACTOR_PIN'
+            $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+[string]$extent+[char]0))
+            $framed=[byte[]]::new($prefix.Length+$raw.Length)
+            try{
+              [Array]::Copy($prefix,0,$framed,0,$prefix.Length)
+              [Array]::Copy($raw,0,$framed,$prefix.Length,$raw.Length)
+              $n1=[Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($framed)).ToLowerInvariant()
+              $n256=Sha $framed
+              Require ($n1-ceq$native -and $n256-ceq$native256) 'ACTOR_NATIVE_PIN'
+            }finally{[Array]::Clear($framed,0,$framed.Length);[Array]::Clear($prefix,0,$prefix.Length)}
+          }
+          function Parse-NeutralDefinitions([string]$text,$names){
+            $tokens=$null;$errors=$null
+            $ast=[Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors)
+            Require ($null-ne$ast -and $ast.GetType()-eq[Management.Automation.Language.ScriptBlockAst] -and
+              $null-ne$tokens -and $tokens.GetType()-eq[Management.Automation.Language.Token[]] -and
+              $tokens.Count-gt0 -and $tokens.Count-le40000 -and $null-ne$errors -and
+              $errors.GetType()-eq[Management.Automation.Language.ParseError[]] -and $errors.Count-eq0) 'SOURCE_AST'
+            Require ($null-eq$ast.ParamBlock -and $null-eq$ast.BeginBlock -and $null-eq$ast.ProcessBlock -and
+              $null-eq$ast.DynamicParamBlock -and $null-ne$ast.EndBlock -and
+              $ast.EndBlock.Statements.Count-eq$names.Length) 'SOURCE_SHAPE'
+            for($i=0;$i-lt$names.Length;$i++){
+              $statement=$ast.EndBlock.Statements[$i]
+              Require ($statement.GetType()-eq[Management.Automation.Language.FunctionDefinitionAst] -and
+                $statement.Name-ceq$names[$i]) 'SOURCE_SHAPE'
+            }
+            return [pscustomobject]@{ast=$ast;tokens=$tokens.Count;functions=$names.Length}
+          }
+          $roleRows=@(
+            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51552;strong='d483d62274fee55d9569c0f3db3dd5aebaeed7bb04648e56f415066aebfd9bc5';native='cdb4e2a66cbb81b3fa7a7c17058e8c363ad1d3c1';native256='d4f962ca3a6645a70054a70dae52d3665c39042717bc675bc27632faabe611f1';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
+            [pscustomobject]@{id='contract';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0_contract.ps1';extent=17801;strong='87797e82efb16bfe92f3e285ffaf3554c1a77b55382150c69a974977cae7b987';native='70f9e21f4d1bb1b9067da6bd547810f4c56946f9';native256='461e718f9ce130a304b0f697e061817618f023b8cec0e580006f995af60372cf';names=[string[]]@('New-CensusFixtureOwner','Assert-CensusFixturePin','Open-CensusFixture','Close-CensusFixture','Test-CensusDirectCase','Test-CensusArchiveCase','New-CensusOwnerFacts','Test-CensusOwnerCases','Test-CensusClassR0','Test-CensusNameClassR0a')}
+            [pscustomobject]@{id='fixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_fixtures.json';extent=17218;strong='55cb5d814a1cae1735f9f31900fb2114a25cae3f81bb3b5d0795fa9a399c26b6';native='9571bec70b07511b5fc578a6d2ce6d38c68fa597';native256='19c379b71b8e17a1582d8f36ccb0c2d232baa41ef6525933c3c5d31cc1552595';names=[string[]]@()}
+            [pscustomobject]@{id='nameFixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json';extent=8114;strong='b4e200d290ec4aa2abfde65181402c4a5177eca3fb9622a22ea15ab1d8ec1ea2';native='fd752516072da38bc0b4b6e60ee0fb440276f6d6';native256='24a4887bf71c1b98e02120c3b31dea5e90a9454dcf3f9772f8a2cacfa54c5e1e';names=[string[]]@()}
+          )
+          $slots=[Collections.Generic.List[object]]::new(4)
+          $unknown=$false;$reason='NONE';$ok=$false;$reads=0;$pinned=0;$retired=0;$named=0
+          $sourceBytes=0L;$helperTokens=0;$contractTokens=0
+          try{
+            Require ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
+              $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
+              $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME-ceq'push' -and
+              $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+              $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+              $env:GITHUB_WORKFLOW_SHA-ceq$env:GITHUB_SHA -and
+              $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' -and
+              $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40)) 'ENTRY'
+            Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+            Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and
+              [Environment]::OSVersion.Version.Build-eq26100 -and [Environment]::Is64BitProcess -and
+              [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+              $PSVersionTable.PSEdition-ceq'Core' -and $ExecutionContext.SessionState.LanguageMode-eq'FullLanguage' -and
+              (Path-Equal $PSHOME 'C:\Program Files\PowerShell\7')) 'HOST_PROFILE'
+            $workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
+            Require-FixedNtfs $workspace
+            Require ($roleRows.Count-eq4) 'ROLE_ROSTER'
+            $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach($spec in $roleRows){
+              Require ($spec.extent-ge1 -and $spec.extent-le65536 -and $seen.Add($spec.rel)) 'ROLE_ROSTER'
+              $sourceBytes+=$spec.extent
+            }
+            Require ($sourceBytes-eq94685L) 'ROLE_ROSTER'
+            foreach($spec in $roleRows){
+              $path=Fixed-LexicalPath ([IO.Path]::Combine($workspace,$spec.rel))
+              $parents=Dir-Chain ([IO.Path]::GetDirectoryName($path))
+              $mark=Path-Mark $path $false
+              Require ($mark.bytes-eq$spec.extent) 'ROLE_EXTENT'
+              $slot=[pscustomobject]@{id=$spec.id;spec=$spec;path=$path;parents=$parents;mark=$mark;stream=$null;raw=$null;text=$null;parsed=$null;state='RESERVED'}
+              $slots.Add($slot)
+              Repeat-Chains $slot.parents
+              Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+              $slot.state='ACQUIRE_ATTEMPTED';$unknown=$true
+              $slot.stream=[IO.File]::Open($slot.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              Require ($null-ne$slot.stream) 'ACTOR_OWNER'
+              $slot.state='HELD';$unknown=$false
+              $slot.raw=OuterActorRead $slot $spec.extent;$reads++
+              OuterActorPin $slot.raw $spec.extent $spec.strong $spec.native $spec.native256;$pinned++
+            }
+            Require ($slots.Count-eq4 -and $pinned-eq4) 'ROLE_ROSTER'
+            foreach($slot in $slots){
+              Require ($slot.state-ceq'HELD') 'ACTOR_OWNER'
+              $again=OuterActorRead $slot $slot.spec.extent;$reads++
+              try{Require (OuterActorSame $slot.raw $again) 'ACTOR_REPEAT'}
+              finally{[Array]::Clear($again,0,$again.Length)}
+              $slot.text=$script:utf8.GetString($slot.raw)
+              Require ($slot.text.Length-eq$slot.raw.Length -and $slot.text.IndexOf([char]0)-lt0 -and
+                $slot.text.IndexOf([char]13)-lt0) 'SOURCE_TEXT'
+              if($slot.spec.names.Length-gt0){$slot.parsed=Parse-NeutralDefinitions $slot.text $slot.spec.names}
+            }
+            Require ($slots[0].id-ceq'helper' -and $slots[0].parsed.functions-eq36 -and
+              $slots[1].id-ceq'contract' -and $slots[1].parsed.functions-eq10 -and
+              $slots[2].id-ceq'fixture' -and $null-eq$slots[2].parsed -and
+              $slots[3].id-ceq'nameFixture' -and $null-eq$slots[3].parsed) 'SOURCE_SHAPE'
+            $helperTokens=$slots[0].parsed.tokens;$contractTokens=$slots[1].parsed.tokens
+            foreach($slot in $slots){
+              $again=OuterActorRead $slot $slot.spec.extent;$reads++
+              try{Require (OuterActorSame $slot.raw $again) 'ACTOR_REPEAT'}
+              finally{[Array]::Clear($again,0,$again.Length)}
+            }
+            Require ($reads-eq12 -and $pinned-eq4) 'ROLE_ROSTER'
+            $ok=$true
+          }catch{
+            $reason=$_.Exception.Message
+            if($reason-cnotin@('ENTRY','TOKEN_ENV','HOST_PROFILE','LOCAL_NTFS','PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','ROLE_ROSTER','ROLE_EXTENT','ACTOR_EXTENT','ACTOR_MARK','ACTOR_OWNER','ACTOR_EOF','ACTOR_PIN','ACTOR_NATIVE_PIN','ACTOR_REPEAT','SOURCE_TEXT','SOURCE_AST','SOURCE_SHAPE')){$reason='MANAGED_UNKNOWN'}
+            $ok=$false
+          }finally{
+            # Stop all retirement successors on unknown acquisition or close. No speculative retry.
+            if(-not$unknown){
+              for($i=$slots.Count-1;$i-ge0;$i--){
+                $slot=$slots[$i]
+                if($slot.state-ceq'RESERVED'){continue}
+                if($slot.state-cne'HELD'){$unknown=$true;$ok=$false;$reason='SOURCE_OWNER_UNKNOWN';break}
+                $slot.state='RETIRE_ATTEMPTED';$unknown=$true
+                try{
+                  $slot.stream.Dispose()
+                  $slot.stream=$null;$slot.state='RETIRED';$unknown=$false;$retired++
+                }catch{$ok=$false;$reason='SOURCE_CLOSE_UNKNOWN';break}
+              }
+            }
+            if(-not$unknown){
+              try{
+                foreach($slot in $slots){
+                  if($slot.state-ceq'RETIRED'){
+                    Repeat-Chains $slot.parents
+                    Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'SOURCE_FINAL_NAMED'
+                    $named++
+                  }
+                  if($null-ne$slot.raw){[Array]::Clear($slot.raw,0,$slot.raw.Length);$slot.raw=$null}
+                }
+              }catch{$ok=$false;$reason='SOURCE_FINAL_NAMED'}
+            }
+          }
+          if($unknown){
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_HOLD reason='+$reason+' owner=UNKNOWN execution=NO raw=NO')
+            exit 79
+          }
+          if(-not$ok -or $reason-cne'NONE' -or $pinned-ne4 -or $reads-ne12 -or $retired-ne4 -or $named-ne4){
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_HOLD reason='+$reason+' owners_retired='+$retired+' named='+$named+' execution=NO raw=NO')
+            exit 78
+          }
+          Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_CONTRACT PASS source_roles=4 bytes=94685 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' functions=36/10 parse_errors=0 execution=NO stock=NO compile=NO link=NO native=NO raw=NO')
+          exit 0
+  pure-class-census:
+    name: "Original bounded Cloud Files link class census, pure only"
+    needs: [source-contract]
+    if: &classDormantGuard >-
+      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      FLITZ_P1_CLASS_CENSUS_PARENT: "0000000000000000000000000000000000000000"
+    steps:
+      - name: Admit exact owner singleton public push
+        if: *classDormantGuard
+        shell: pwsh
+        run: |
+          # Fixed trusted hosted event only; no Git, REST, provider, or source execution.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:eventCap=1048576
+          # One retained event graph. States: 0 absent, 1 acquire attempted,
+          # 2 known held, 3 retire attempted, 4 known retired.
+          $script:eventOwner=[pscustomobject]@{used=$false;retireAttempted=$false;unknown=$false;
+              bufferState=0;streamState=0;docState=0;buffer=$null;stream=$null;doc=$null}
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+              $f=Get-Item -LiteralPath $path -ErrorAction Stop
+              Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+              Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+              if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+              [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+              $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+              Require ($path.Length-ge3 -and $path.Length-le240 -and
+                       $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+              foreach($part in $path.Substring(3).Split('\')){
+                  if($part-ceq''){Require ($path.Length-eq3) 'PATH_COMPONENT';continue}
+                  Require ($part-cne'.' -and $part-cne'..' -and -not $part.EndsWith('.') -and -not $part.EndsWith(' ')) 'PATH_COMPONENT'
+                  $stem=$part.Split('.')[0].TrimEnd(' ')
+                  Require ($stem-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_DOS_DEVICE'
+              }
+              $p=[IO.Path]::GetFullPath($path)
+              Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+              return $p
+          }
+          function Dir-Chain([string]$path){
+              $p=Fixed-LexicalPath $path
+              $names=[Collections.Generic.List[string]]::new()
+              $rootFound=$false
+              # Discover only lexical parent names first. No filesystem observation
+              # precedes validation of the root and every ancestor in root-to-leaf order.
+              for($i=0;$i-lt32;$i++){
+                  $names.Add($p)
+                  $parent=[IO.Directory]::GetParent($p)
+                  if($null-eq$parent){
+                      Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                      $rootFound=$true;break
+                  }
+                  $p=Fixed-LexicalPath $parent.FullName
+              }
+              Require $rootFound 'DIRECTORY_CAP'
+              $all=[Collections.Generic.List[object]]::new()
+              for($i=$names.Count-1;$i-ge0;$i--){
+                  $name=$names[$i]
+                  $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+              }
+              return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+              $p=Fixed-LexicalPath $path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-ne$parent){
+                  $null=Dir-Chain $parent.FullName
+              }else{
+                  Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }
+              # The leaf is observed only after the closed root-to-parent walk.
+              return Path-MarkRaw $p $directory
+          }
+          function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
+          function Require-FixedNtfs([string]$path){
+              $p=Fixed-LexicalPath $path
+              $volume=$p.Substring(0,3)
+              $d=[IO.DriveInfo]::new($volume)
+              Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
+          }
+          function E-Get([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              Require ($node.TryGetProperty($name,[ref]$value)) 'EVENT_JSON_FIELD'
+              return $value
+          }
+          function E-Has([System.Text.Json.JsonElement]$node,[string]$name){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+              $value=[System.Text.Json.JsonElement]::new()
+              return $node.TryGetProperty($name,[ref]$value)
+          }
+          function E-String([System.Text.Json.JsonElement]$node,[string]$name){
+              $value=E-Get $node $name
+              Require ($value.ValueKind-eq[System.Text.Json.JsonValueKind]::String) 'EVENT_JSON_STRING'
+              return $value.GetString()
+          }
+          function E-Flag([System.Text.Json.JsonElement]$node,[string]$name,[bool]$expected){
+              $value=E-Get $node $name
+              $kind=if($expected){[System.Text.Json.JsonValueKind]::True}else{[System.Text.Json.JsonValueKind]::False}
+              return ($value.ValueKind-eq$kind)
+          }
+          function E-Only([System.Text.Json.JsonElement]$node,[string]$why){
+              Require ($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array -and $node.GetArrayLength()-eq1) $why
+              $only=[System.Text.Json.JsonElement]::new();$count=0
+              foreach($item in $node.EnumerateArray()){$only=$item;$count++}
+              Require ($count-eq1 -and $only.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) $why
+              return $only
+          }
+          function E-Shape([System.Text.Json.JsonElement]$root){
+              $stack=[Collections.Generic.Stack[object]]::new();$stack.Push(@($root,0));$count=0
+              while($stack.Count-gt0){
+                  $row=$stack.Pop();$node=[System.Text.Json.JsonElement]$row[0];$depth=[int]$row[1]
+                  $count++;Require ($count-le40000 -and $depth-le32) 'EVENT_JSON_BUDGET'
+                  if($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Object){
+                      $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                      foreach($prop in $node.EnumerateObject()){
+                          Require ($prop.Name.Length-le512 -and $names.Add($prop.Name)) 'EVENT_JSON_DUPLICATE'
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($prop.Value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Array){
+                      foreach($value in $node.EnumerateArray()){
+                          Require ($stack.Count-lt40000) 'EVENT_JSON_BUDGET'
+                          $stack.Push(@($value,($depth+1)))
+                      }
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::String){
+                      Require ($node.GetString().Length-le$script:eventCap) 'EVENT_JSON_STRING'
+                  }elseif($node.ValueKind-eq[System.Text.Json.JsonValueKind]::Number){
+                      Require ([double]::IsFinite($node.GetDouble())) 'EVENT_JSON_NUMBER'
+                  }
+              }
+              Require ($root.ValueKind-eq[System.Text.Json.JsonValueKind]::Object) 'EVENT_JSON_OBJECT'
+          }
+          
+          function Event-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::Ordinal)}
+          function Check-Event([System.Text.Json.JsonElement]$row,[string]$parent,[string]$head){
+              $repo=E-Get $row 'repository';$owner=E-Get $repo 'owner';$sender=E-Get $row 'sender'
+              Require ((Event-Equal (E-String $row 'before') $parent) -and (Event-Equal (E-String $row 'after') $head) -and
+                  (Event-Equal (E-String $row 'ref') 'refs/heads/main') -and (E-Flag $row 'created' $false) -and
+                  (E-Flag $row 'forced' $false) -and (E-Flag $row 'deleted' $false) -and
+                  (Event-Equal (E-String $repo 'full_name') 'strmt7/FlitzFS') -and (E-Flag $repo 'private' $false) -and
+                  (Event-Equal (E-String $repo 'visibility') 'public') -and
+                  (Event-Equal (E-String $owner 'login') 'strmt7') -and (Event-Equal (E-String $sender 'login') 'strmt7')) 'EVENT_EXACT'
+              $commit=E-Only (E-Get $row 'commits') 'EVENT_SINGLE_COMMIT';$tip=E-Get $row 'head_commit'
+              Require ((Event-Equal (E-String $commit 'id') $head) -and (Event-Equal (E-String $tip 'id') $head) -and
+                  (E-Flag $commit 'distinct' $true) -and (E-Flag $tip 'distinct' $true)) 'EVENT_SINGLE_COMMIT'
+              # GitHub Actions' documented push payload omits these file arrays.
+              # Their absence is not a sole changed-path proof. The workflow path trigger
+              # establishes inclusion; the publishing controller has a separate exact
+              # selected-path roster publication proof outside this actor.
+              foreach($item in @($commit,$tip)){
+                  foreach($key in @('added','removed','modified')){
+                      Require (-not (E-Has $item $key)) 'EVENT_PATH_ARRAY_SHAPE'
+                  }
+              }
+          }
+          function Retire-TrustedEvent($g){
+              if($g.retireAttempted){$g.unknown=$true;return}
+              $g.retireAttempted=$true
+              if($g.unknown -or $g.bufferState-eq1 -or $g.streamState-eq1 -or $g.docState-eq1){
+                  $g.unknown=$true;return
+              }
+              # The document may retain ReadOnlyMemory into the byte array.
+              # Clear or close no successor after an unknown retirement.
+              if($g.docState-eq2){
+                  $g.docState=3
+                  try{$g.doc.Dispose();$g.doc=$null;$g.docState=4}catch{$g.unknown=$true}
+              }
+              if($g.unknown){return}
+              if($g.bufferState-eq2){
+                  $g.bufferState=3
+                  try{[Array]::Clear($g.buffer,0,$g.buffer.Length);$g.buffer=$null;$g.bufferState=4}catch{$g.unknown=$true}
+              }
+              if($g.unknown){return}
+              if($g.streamState-eq2){
+                  $g.streamState=3
+                  try{$g.stream.Dispose();$g.stream=$null;$g.streamState=4}catch{$g.unknown=$true}
+              }
+          }
+          function Read-TrustedEvent([string]$path,[string]$parent,[string]$head){
+              $g=$script:eventOwner
+              Require (-not $g.used -and -not $g.retireAttempted -and -not $g.unknown -and
+                  $g.bufferState-eq0 -and $g.streamState-eq0 -and $g.docState-eq0 -and
+                  $null-eq$g.buffer -and $null-eq$g.stream -and $null-eq$g.doc) 'EVENT_MANAGED_RETIRE'
+              $g.used=$true
+              $mark=Path-Mark $path $false
+              Require ($mark.bytes-gt0 -and $mark.bytes-le$script:eventCap) 'EVENT_EXTENT'
+              try{
+                  $g.bufferState=1
+                  $g.buffer=[byte[]]::new([int]$mark.bytes);$g.bufferState=2
+                  $g.streamState=1
+                  $g.stream=[IO.FileStream]::new($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read);$g.streamState=2
+                  Require ($g.stream.Length-eq$mark.bytes -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  $g.stream.ReadExactly($g.buffer,0,$g.buffer.Length)
+                  Require ($g.stream.ReadByte()-eq-1 -and $g.stream.Length-eq$mark.bytes) 'EVENT_REPEAT'
+                  $digest=Sha $g.buffer
+                  $g.stream.Position=0;$g.stream.ReadExactly($g.buffer,0,$g.buffer.Length)
+                  Require ($g.stream.ReadByte()-eq-1 -and $g.stream.Length-eq$mark.bytes -and (Sha $g.buffer)-ceq$digest -and
+                           (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_REPEAT'
+                  Require (-not ($g.buffer.Length-ge3 -and $g.buffer[0]-eq239 -and $g.buffer[1]-eq187 -and $g.buffer[2]-eq191)) 'EVENT_JSON_BOM'
+                  $options=[System.Text.Json.JsonDocumentOptions]::new();$options.MaxDepth=32
+                  $options.AllowTrailingCommas=$false;$options.CommentHandling=[System.Text.Json.JsonCommentHandling]::Disallow
+                  $g.docState=1
+                  $g.doc=[System.Text.Json.JsonDocument]::Parse([System.ReadOnlyMemory[byte]]::new($g.buffer,0,$g.buffer.Length),$options);$g.docState=2
+                  E-Shape $g.doc.RootElement
+                  Check-Event $g.doc.RootElement $parent $head
+              }finally{
+                  Retire-TrustedEvent $g
+                  if($g.unknown){throw 'EVENT_MANAGED_RETIRE'}
+              }
+              Require ($g.retireAttempted -and -not $g.unknown -and $g.docState-eq4 -and
+                  $g.bufferState-eq4 -and $g.streamState-eq4 -and $null-eq$g.doc -and
+                  $null-eq$g.buffer -and $null-eq$g.stream -and (Same-Mark $mark (Path-Mark $path $false))) 'EVENT_MANAGED_RETIRE'
+          }
+          try{
+              $parent=$env:FLITZ_P1_CLASS_CENSUS_PARENT;$head=$env:GITHUB_SHA
+              Require ((Event-Equal $env:GITHUB_ACTIONS 'true') -and (Event-Equal $env:RUNNER_ENVIRONMENT 'github-hosted') -and
+                  (Event-Equal $env:RUNNER_OS 'Windows') -and (Event-Equal $env:RUNNER_ARCH 'X64') -and
+                  (Event-Equal $env:GITHUB_EVENT_NAME 'push') -and (Event-Equal $env:GITHUB_REPOSITORY 'strmt7/FlitzFS') -and
+                  (Event-Equal $env:GITHUB_REF 'refs/heads/main') -and (Event-Equal $env:GITHUB_RUN_ATTEMPT '1') -and
+                  (Event-Equal $env:GITHUB_ACTOR 'strmt7') -and (Event-Equal $env:GITHUB_TRIGGERING_ACTOR 'strmt7') -and
+                  (Event-Equal $env:GITHUB_WORKFLOW_SHA $head) -and (Event-Equal $env:GITHUB_WORKFLOW_REF 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main') -and
+                  $parent-cmatch'\A[0-9a-f]{40}\z' -and -not (Event-Equal $parent ('0'*40)) -and
+                  $head-cmatch'\A[0-9a-f]{40}\z' -and -not (Event-Equal $head ('0'*40)) -and -not (Event-Equal $head $parent)) 'EVENT_ENTRY'
+              Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+              $temp=Fixed-LexicalPath $env:RUNNER_TEMP;Require-FixedNtfs $temp
+              $path=Fixed-LexicalPath $env:GITHUB_EVENT_PATH
+              Require (Path-Equal $path ([IO.Path]::Combine($temp,'_github_workflow\event.json'))) 'EVENT_FIXED_PATH'
+              Read-TrustedEvent $path $parent $head
+              Write-Output 'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_EVENT_ADMITTED one_commit=1 path_arrays=ABSENT trigger=INCLUSION_ONLY sole_path=UNASSESSED_IN_ACTOR tree=UNASSESSED known_close=1'
+          }catch{
+              $g=$script:eventOwner
+              if($g.unknown -or $g.bufferState -notin @(0,4) -or $g.streamState -notin @(0,4) -or
+                 $g.docState -notin @(0,4) -or $null -ne $g.buffer -or $null -ne $g.stream -or $null -ne $g.doc){
+                  Write-Output 'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_EVENT_HOLD reason=EVENT_MANAGED_RETIRE owner=UNKNOWN known_close=0 execution=NO raw=NO'
+                  exit 79
+              }
+              $reason=$_.Exception.Message
+              if($reason-cnotin@('PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','EVENT_JSON_OBJECT','EVENT_JSON_FIELD','EVENT_JSON_STRING','EVENT_JSON_BUDGET','EVENT_JSON_DUPLICATE','EVENT_JSON_NUMBER','LOCAL_NTFS','EVENT_EXACT','EVENT_SINGLE_COMMIT','EVENT_PATH_ARRAY_SHAPE','EVENT_EXTENT','EVENT_REPEAT','EVENT_JSON_BOM','EVENT_MANAGED_RETIRE','EVENT_ENTRY','TOKEN_ENV','EVENT_FIXED_PATH')){$reason='MANAGED_UNKNOWN'}
+              Write-Output ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_EVENT_HOLD reason='+$reason)
+              exit 78
+          }
+      - name: Checkout only exact tracked neutral source and fixtures
+        if: *classDormantGuard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "${{ github.sha }}"
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1
+            /tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1
+            /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json
+            /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json
+      - name: Hold exact source then one pure managed neutral attempt
+        if: *classDormantGuard
+        shell: pwsh
+        run: |
+          # Original exact four-role neutral source custody, no stock or native tool.
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $script:utf8=[Text.UTF8Encoding]::new($false,$true)
+          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+          function Path-MarkRaw([string]$path,[bool]$directory){
+            $f=Get-Item -LiteralPath $path -ErrorAction Stop
+            Require ($f.PSIsContainer -eq $directory -and ([long]$f.Attributes -band 0x455640L) -eq 0) 'PATH_CLASS'
+            Require ([string]::Equals($f.FullName,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_NAME'
+            if($directory){return [pscustomobject]@{bytes=0L;created=$f.CreationTimeUtc.Ticks;write=0L;attrs=[long]$f.Attributes}}
+            [pscustomobject]@{bytes=[long]$f.Length;created=$f.CreationTimeUtc.Ticks;write=$f.LastWriteTimeUtc.Ticks;attrs=[long]$f.Attributes}
+          }
+          function Same-Mark($a,$b){
+            $a.bytes-eq$b.bytes -and $a.created-eq$b.created -and $a.write-eq$b.write -and $a.attrs-eq$b.attrs
+          }
+          function Fixed-LexicalPath([string]$path){
+            Require ($path.Length-ge3 -and $path.Length-le240 -and
+                $path-cmatch'\A[A-Za-z]:\\(?:[A-Za-z0-9._+() -]+\\)*[A-Za-z0-9._+() -]*\z') 'PATH_LEXICAL'
+            foreach($part in $path.Substring(3).Split('\')){
+              if($part-ceq''){Require ($path.Length-eq3) 'PATH_COMPONENT';continue}
+              Require ($part-cne'.' -and $part-cne'..' -and -not $part.EndsWith('.') -and -not $part.EndsWith(' ')) 'PATH_COMPONENT'
+              $stem=$part.Split('.')[0].TrimEnd(' ')
+              Require ($stem-inotmatch'\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z') 'PATH_DOS_DEVICE'
+            }
+            $p=[IO.Path]::GetFullPath($path)
+            Require ([string]::Equals($p,$path,[StringComparison]::OrdinalIgnoreCase)) 'PATH_LEXICAL'
+            return $p
+          }
+          function Dir-Chain([string]$path){
+            $p=Fixed-LexicalPath $path
+            $names=[Collections.Generic.List[string]]::new()
+            $rootFound=$false
+            # Discover only lexical parent names first. No filesystem observation
+            # precedes validation of the root and every ancestor in root-to-leaf order.
+            for($i=0;$i-lt32;$i++){
+              $names.Add($p)
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-eq$parent){
+                Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+                $rootFound=$true;break
+              }
+              $p=Fixed-LexicalPath $parent.FullName
+            }
+            Require $rootFound 'DIRECTORY_CAP'
+            $all=[Collections.Generic.List[object]]::new()
+            for($i=$names.Count-1;$i-ge0;$i--){
+              $name=$names[$i]
+              $all.Add([pscustomobject]@{path=$name;mark=(Path-MarkRaw $name $true)})
+            }
+            return ,$all.ToArray()
+          }
+          function Path-Mark([string]$path,[bool]$directory){
+            $p=Fixed-LexicalPath $path
+            $parent=[IO.Directory]::GetParent($p)
+            if($null-ne$parent){
+              $null=Dir-Chain $parent.FullName
+            }else{
+              Require ($directory -and $p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+            }
+            # The leaf is observed only after the closed root-to-parent walk.
+            return Path-MarkRaw $p $directory
+          }
+          function Repeat-Chains($chains){
+            $previous=$null
+            foreach($r in $chains){
+              $p=Fixed-LexicalPath $r.path
+              $parent=[IO.Directory]::GetParent($p)
+              if($null-eq$parent){
+                Require ($p-cmatch'\A[A-Za-z]:\\\z') 'DIRECTORY_ROOT'
+              }else{
+                Require ($null-ne$previous -and
+                    [string]::Equals($previous,$parent.FullName,[StringComparison]::OrdinalIgnoreCase)) 'DIRECTORY_ORDER'
+              }
+              Require (Same-Mark $r.mark (Path-MarkRaw $p $true)) 'DIRECTORY_REPEAT'
+              $previous=$p
+            }
+          }
+          
+          
+          # Exact tracked source owner helpers. No arbitrary path/code acquisition.
+          function Path-Equal([string]$a,[string]$b){[string]::Equals($a,$b,[StringComparison]::OrdinalIgnoreCase)}
+          function Require-FixedNtfs([string]$path){
+            $p=Fixed-LexicalPath $path
+            $volume=$p.Substring(0,3)
+            $d=[IO.DriveInfo]::new($volume)
+            Require ((Path-Equal $d.Name $volume) -and $d.IsReady -and $d.DriveType-eq[IO.DriveType]::Fixed -and $d.DriveFormat-ceq'NTFS') 'LOCAL_NTFS'
+          }
+          function OuterActorRead($slot,[int]$expectedSize){
+            Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
+                $expectedSize-ge1 -and $expectedSize-le278528) 'ACTOR_EXTENT'
+            Repeat-Chains $slot.parents
+            Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+            $raw=[byte[]]::new($expectedSize)
+            $slot.stream.Position=0;$slot.stream.ReadExactly($raw,0,$raw.Length)
+            Require ($slot.stream.ReadByte()-eq-1 -and $slot.stream.Length-eq$expectedSize) 'ACTOR_EOF'
+            Repeat-Chains $slot.parents
+            Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+            return ,$raw
+          }
+          function OuterActorSame([byte[]]$a,[byte[]]$b){
+            if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt278528){return $false}
+            for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
+            return $true
+          }
+          function OuterActorPin([byte[]]$raw,[int]$extent,[string]$strong,[string]$native,[string]$native256){
+            Require ($raw.Length-eq$extent -and (Sha $raw)-ceq$strong) 'ACTOR_PIN'
+            $prefix=[Text.Encoding]::ASCII.GetBytes(('blob '+[string]$extent+[char]0))
+            $framed=[byte[]]::new($prefix.Length+$raw.Length)
+            try{
+              [Array]::Copy($prefix,0,$framed,0,$prefix.Length)
+              [Array]::Copy($raw,0,$framed,$prefix.Length,$raw.Length)
+              $n1=[Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($framed)).ToLowerInvariant()
+              $n256=Sha $framed
+              Require ($n1-ceq$native -and $n256-ceq$native256) 'ACTOR_NATIVE_PIN'
+            }finally{[Array]::Clear($framed,0,$framed.Length);[Array]::Clear($prefix,0,$prefix.Length)}
+          }
+          function Parse-NeutralDefinitions([string]$text,$names){
+            $tokens=$null;$errors=$null
+            $ast=[Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors)
+            Require ($null-ne$ast -and $ast.GetType()-eq[Management.Automation.Language.ScriptBlockAst] -and
+              $null-ne$tokens -and $tokens.GetType()-eq[Management.Automation.Language.Token[]] -and
+              $tokens.Count-gt0 -and $tokens.Count-le40000 -and $null-ne$errors -and
+              $errors.GetType()-eq[Management.Automation.Language.ParseError[]] -and $errors.Count-eq0) 'SOURCE_AST'
+            Require ($null-eq$ast.ParamBlock -and $null-eq$ast.BeginBlock -and $null-eq$ast.ProcessBlock -and
+              $null-eq$ast.DynamicParamBlock -and $null-ne$ast.EndBlock -and
+              $ast.EndBlock.Statements.Count-eq$names.Length) 'SOURCE_SHAPE'
+            for($i=0;$i-lt$names.Length;$i++){
+              $statement=$ast.EndBlock.Statements[$i]
+              Require ($statement.GetType()-eq[Management.Automation.Language.FunctionDefinitionAst] -and
+                $statement.Name-ceq$names[$i]) 'SOURCE_SHAPE'
+            }
+            return [pscustomobject]@{ast=$ast;tokens=$tokens.Count;functions=$names.Length}
+          }
+          $roleRows=@(
+            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51552;strong='d483d62274fee55d9569c0f3db3dd5aebaeed7bb04648e56f415066aebfd9bc5';native='cdb4e2a66cbb81b3fa7a7c17058e8c363ad1d3c1';native256='d4f962ca3a6645a70054a70dae52d3665c39042717bc675bc27632faabe611f1';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
+            [pscustomobject]@{id='contract';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0_contract.ps1';extent=17801;strong='87797e82efb16bfe92f3e285ffaf3554c1a77b55382150c69a974977cae7b987';native='70f9e21f4d1bb1b9067da6bd547810f4c56946f9';native256='461e718f9ce130a304b0f697e061817618f023b8cec0e580006f995af60372cf';names=[string[]]@('New-CensusFixtureOwner','Assert-CensusFixturePin','Open-CensusFixture','Close-CensusFixture','Test-CensusDirectCase','Test-CensusArchiveCase','New-CensusOwnerFacts','Test-CensusOwnerCases','Test-CensusClassR0','Test-CensusNameClassR0a')}
+            [pscustomobject]@{id='fixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_fixtures.json';extent=17218;strong='55cb5d814a1cae1735f9f31900fb2114a25cae3f81bb3b5d0795fa9a399c26b6';native='9571bec70b07511b5fc578a6d2ce6d38c68fa597';native256='19c379b71b8e17a1582d8f36ccb0c2d232baa41ef6525933c3c5d31cc1552595';names=[string[]]@()}
+            [pscustomobject]@{id='nameFixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json';extent=8114;strong='b4e200d290ec4aa2abfde65181402c4a5177eca3fb9622a22ea15ab1d8ec1ea2';native='fd752516072da38bc0b4b6e60ee0fb440276f6d6';native256='24a4887bf71c1b98e02120c3b31dea5e90a9454dcf3f9772f8a2cacfa54c5e1e';names=[string[]]@()}
+          )
+          $slots=[Collections.Generic.List[object]]::new(4)
+          $unknown=$false;$reason='NONE';$ok=$false;$reads=0;$pinned=0;$retired=0;$named=0
+          $sourceBytes=0L;$helperTokens=0;$contractTokens=0
+          try{
+            Require ($env:GITHUB_ACTIONS-ceq'true' -and $env:RUNNER_ENVIRONMENT-ceq'github-hosted' -and
+              $env:RUNNER_OS-ceq'Windows' -and $env:RUNNER_ARCH-ceq'X64' -and
+              $env:GITHUB_REPOSITORY-ceq'strmt7/FlitzFS' -and $env:GITHUB_EVENT_NAME-ceq'push' -and
+              $env:GITHUB_REF-ceq'refs/heads/main' -and $env:GITHUB_RUN_ATTEMPT-ceq'1' -and
+              $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
+              $env:GITHUB_WORKFLOW_SHA-ceq$env:GITHUB_SHA -and
+              $env:GITHUB_WORKFLOW_REF-ceq'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' -and
+              $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cne('0'*40)) 'ENTRY'
+            Require ([string]::IsNullOrEmpty($env:GH_TOKEN) -and [string]::IsNullOrEmpty($env:GITHUB_TOKEN)) 'TOKEN_ENV'
+            Require ($env:ImageOS-ceq'win25-vs2026' -and $env:ImageVersion-ceq'20261213.340.1' -and
+              [Environment]::OSVersion.Version.Build-eq26100 -and [Environment]::Is64BitProcess -and
+              [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture-eq[Runtime.InteropServices.Architecture]::X64 -and
+              $PSVersionTable.PSEdition-ceq'Core' -and $ExecutionContext.SessionState.LanguageMode-eq'FullLanguage' -and
+              (Path-Equal $PSHOME 'C:\Program Files\PowerShell\7')) 'HOST_PROFILE'
+            $workspace=Fixed-LexicalPath $env:GITHUB_WORKSPACE
+            Require-FixedNtfs $workspace
+            Require ($roleRows.Count-eq4) 'ROLE_ROSTER'
+            $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach($spec in $roleRows){
+              Require ($spec.extent-ge1 -and $spec.extent-le65536 -and $seen.Add($spec.rel)) 'ROLE_ROSTER'
+              $sourceBytes+=$spec.extent
+            }
+            Require ($sourceBytes-eq94685L) 'ROLE_ROSTER'
+            foreach($spec in $roleRows){
+              $path=Fixed-LexicalPath ([IO.Path]::Combine($workspace,$spec.rel))
+              $parents=Dir-Chain ([IO.Path]::GetDirectoryName($path))
+              $mark=Path-Mark $path $false
+              Require ($mark.bytes-eq$spec.extent) 'ROLE_EXTENT'
+              $slot=[pscustomobject]@{id=$spec.id;spec=$spec;path=$path;parents=$parents;mark=$mark;stream=$null;raw=$null;text=$null;parsed=$null;state='RESERVED'}
+              $slots.Add($slot)
+              Repeat-Chains $slot.parents
+              Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
+              $slot.state='ACQUIRE_ATTEMPTED';$unknown=$true
+              $slot.stream=[IO.File]::Open($slot.path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+              Require ($null-ne$slot.stream) 'ACTOR_OWNER'
+              $slot.state='HELD';$unknown=$false
+              $slot.raw=OuterActorRead $slot $spec.extent;$reads++
+              OuterActorPin $slot.raw $spec.extent $spec.strong $spec.native $spec.native256;$pinned++
+            }
+            Require ($slots.Count-eq4 -and $pinned-eq4) 'ROLE_ROSTER'
+            foreach($slot in $slots){
+              Require ($slot.state-ceq'HELD') 'ACTOR_OWNER'
+              $again=OuterActorRead $slot $slot.spec.extent;$reads++
+              try{Require (OuterActorSame $slot.raw $again) 'ACTOR_REPEAT'}
+              finally{[Array]::Clear($again,0,$again.Length)}
+              $slot.text=$script:utf8.GetString($slot.raw)
+              Require ($slot.text.Length-eq$slot.raw.Length -and $slot.text.IndexOf([char]0)-lt0 -and
+                $slot.text.IndexOf([char]13)-lt0) 'SOURCE_TEXT'
+              if($slot.spec.names.Length-gt0){$slot.parsed=Parse-NeutralDefinitions $slot.text $slot.spec.names}
+            }
+            Require ($slots[0].id-ceq'helper' -and $slots[0].parsed.functions-eq36 -and
+              $slots[1].id-ceq'contract' -and $slots[1].parsed.functions-eq10 -and
+              $slots[2].id-ceq'fixture' -and $null-eq$slots[2].parsed -and
+              $slots[3].id-ceq'nameFixture' -and $null-eq$slots[3].parsed) 'SOURCE_SHAPE'
+            $helperTokens=$slots[0].parsed.tokens;$contractTokens=$slots[1].parsed.tokens
+            foreach($slot in $slots){
+              $again=OuterActorRead $slot $slot.spec.extent;$reads++
+              try{Require (OuterActorSame $slot.raw $again) 'ACTOR_REPEAT'}
+              finally{[Array]::Clear($again,0,$again.Length)}
+            }
+            Require ($reads-eq12 -and $pinned-eq4) 'ROLE_ROSTER'
+            $ok=$true
+          }catch{
+            $reason=$_.Exception.Message
+            if($reason-cnotin@('ENTRY','TOKEN_ENV','HOST_PROFILE','LOCAL_NTFS','PATH_CLASS','PATH_NAME','PATH_LEXICAL','PATH_COMPONENT','PATH_DOS_DEVICE','DIRECTORY_ROOT','DIRECTORY_CAP','DIRECTORY_ORDER','DIRECTORY_REPEAT','ROLE_ROSTER','ROLE_EXTENT','ACTOR_EXTENT','ACTOR_MARK','ACTOR_OWNER','ACTOR_EOF','ACTOR_PIN','ACTOR_NATIVE_PIN','ACTOR_REPEAT','SOURCE_TEXT','SOURCE_AST','SOURCE_SHAPE')){$reason='MANAGED_UNKNOWN'}
+            $ok=$false
+          }finally{
+            # Stop all retirement successors on unknown acquisition or close. No speculative retry.
+            if(-not$unknown){
+              for($i=$slots.Count-1;$i-ge0;$i--){
+                $slot=$slots[$i]
+                if($slot.state-ceq'RESERVED'){continue}
+                if($slot.state-cne'HELD'){$unknown=$true;$ok=$false;$reason='SOURCE_OWNER_UNKNOWN';break}
+                $slot.state='RETIRE_ATTEMPTED';$unknown=$true
+                try{
+                  $slot.stream.Dispose()
+                  $slot.stream=$null;$slot.state='RETIRED';$unknown=$false;$retired++
+                }catch{$ok=$false;$reason='SOURCE_CLOSE_UNKNOWN';break}
+              }
+            }
+            if(-not$unknown){
+              try{
+                foreach($slot in $slots){
+                  if($slot.state-ceq'RETIRED'){
+                    Repeat-Chains $slot.parents
+                    Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'SOURCE_FINAL_NAMED'
+                    $named++
+                  }
+                  if($null-ne$slot.raw){[Array]::Clear($slot.raw,0,$slot.raw.Length);$slot.raw=$null}
+                }
+              }catch{$ok=$false;$reason='SOURCE_FINAL_NAMED'}
+            }
+          }
+          if($unknown){
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_HOLD reason='+$reason+' owner=UNKNOWN execution=NO raw=NO')
+            exit 79
+          }
+          if(-not$ok -or $reason-cne'NONE' -or $pinned-ne4 -or $reads-ne12 -or $retired-ne4 -or $named-ne4){
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_HOLD reason='+$reason+' owners_retired='+$retired+' named='+$named+' execution=NO raw=NO')
+            exit 78
+          }
+          $entered=$false
+          try{
+            # This is the only separately guarded pure attempt. Exact held source ASTs,
+            # no file paths, output files, stock, compiler, linker, loader or native call.
+            $helperBlock=$slots[0].parsed.ast.GetScriptBlock()
+            $contractBlock=$slots[1].parsed.ast.GetScriptBlock()
+            Require ($null-ne$helperBlock -and $null-ne$contractBlock) 'SOURCE_AST'
+            $fixtureText=$slots[2].text;$nameFixtureText=$slots[3].text
+            $entered=$true
+            $result=@(& {
+              . $helperBlock
+              . $contractBlock
+              $fixture=ConvertFrom-Json -InputObject $fixtureText -Depth 16 -NoEnumerate
+              $nameFixture=ConvertFrom-Json -InputObject $nameFixtureText -Depth 16 -NoEnumerate
+              Test-CensusClassR0 $fixture
+              Test-CensusNameClassR0a $nameFixture
+            })
+            Require ($result.Count-eq2 -and $result[0]-is[string] -and $result[1]-is[string] -and
+              $result[0]-ceq'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_R0_PURE PASS direct=9/11 archive=2/7 owner=2/10 positive=13 refused=28 canonical=11 linkAdmission=NO native=NO raw=NO' -and
+              $result[1]-ceq'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_R0A_NAME_CLASSES_PURE PASS direct_refused=3 archive_refused=4 lexical=2/5 raw=NO native=NO linkAdmission=NO') 'PURE_RETURN_SHAPE'
+            Write-Host $result[0]
+            Write-Host $result[1]
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_RECEIPT roles=4 bytes=94685 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' pure=13/28 name_class=2/12 canonical=11 stock=NO compile=NO link=NO native=NO raw=NO')
+            exit 0
+          }catch{
+            if($entered){
+              Write-Host 'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_HOLD reason=PURE_ATTEMPTED_UNKNOWN source_owner=CLOSED execution=ATTEMPTED_UNKNOWN link=NO raw=NO'
+              exit 79
+            }
+            Write-Host 'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_HOLD reason=SOURCE_AST source_owner=CLOSED execution=NO link=NO raw=NO'
+            exit 78
+          }
