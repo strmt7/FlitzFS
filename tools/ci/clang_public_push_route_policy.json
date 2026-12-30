@@ -7137,6 +7137,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cfapi_failed_completion_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_range_plan.hpp",
       "100644",
       "MATERIAL"
@@ -9103,6 +9108,11 @@
     ],
     [
       "tests/test_clean_cfapi_emit_claim_bridge.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cfapi_failed_completion_r0.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11673,14 +11683,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "ba4e9d1a15cf27ce1020d450dfc40dcfc460e0d7cf3959b1b59bb0b382b85582",
-    "current_shape_sha256": "2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935",
+    "before_shape_sha256": "2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935",
+    "current_shape_sha256": "f9824f84da54fc6d1110be26edfd8acbc07f978573103b7b4d08e92ca6cdff7a",
     "added": [
-      ".github/workflows/flitz-cfapi-link-class-census-r0.yml",
-      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1",
-      "tools/ci/flitz_clean_cfapi_full_link_class_census_r0_contract.ps1",
-      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json",
-      "tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json"
+      "src/clean_cfapi_failed_completion_r0.hpp",
+      "tests/test_clean_cfapi_failed_completion_r0.cpp"
     ],
     "removed": [],
     "mode_changes": []

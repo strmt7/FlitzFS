@@ -309,3 +309,7 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_fixtures.json text eol=lf
 /tools/ci/testdata/flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json text eol=lf
 /.github/workflows/flitz-cfapi-link-class-census-r0.yml text eol=lf
+
+# Original standalone portable shared-generation failed completion research
+/src/clean_cfapi_failed_completion_r0.hpp text eol=lf
+/tests/test_clean_cfapi_failed_completion_r0.cpp text eol=lf

@@ -1870,3 +1870,57 @@ loading, device or driver operation, mount, user-data access, commercial
 release, legal title, Store approval or fee-free deployment. Independent
 publisher, system-interface and third-party terms are unaffected. No upstream
 rights, separate service license or link admission is granted.
+
+### Original class-census variable-binding and closed diagnostic correction
+
+The newly authored original expression by Efstratios Mitridis in the exact
+variable-binding correction and bounded failure-only diagnostic addition in
+the following existing paths is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights:
+
+- `tools/ci/flitz_clean_cfapi_full_link_class_census_r0.ps1`
+- `.github/workflows/flitz-cfapi-link-class-census-r0.yml`
+
+This designation is limited to the newly authored correction and diagnostic
+expression. Earlier source lineage, attribution, independently applicable
+grants, fixture bodies and third-party notices and terms remain unchanged.
+Where AGPL applies to a covered modified or combined work, that work as a
+whole remains governed by the applicable AGPL terms; this designation imposes
+no fee or restriction on exercise of those rights and establishes no separate
+proprietary shipping entitlement.
+
+The correction retains the bounded class-only metadata and invented fixture
+contract. The diagnostic reports only closed typed failure classifications,
+not raw names, exception text, paths or source. It grants no stock acquisition,
+compiler or LINK invocation, candidate execution, provider registration,
+loading, device or driver operation, mount, user-data access, commercial
+release, legal title, Store approval, fee-free deployment or link admission.
+
+### Original portable shared-generation failed-completion owner research
+
+The newly authored original expression by Efstratios Mitridis in the following
+exact paths, and exclusively the added standalone optional failed-completion
+test target block in the existing CMake path, is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights:
+
+- `src/clean_cfapi_failed_completion_r0.hpp`
+- `tests/test_clean_cfapi_failed_completion_r0.cpp`
+- `tests/clean_generation/CMakeLists.txt` (new standalone opt-in block only)
+
+Earlier source lineage, attribution, independently applicable grants and
+third-party notices and terms remain unchanged. Where AGPL applies to a covered
+modified or combined work, that work as a whole remains governed by the
+applicable AGPL terms; this designation imposes no fee or restriction on
+exercise of those rights and establishes no separate proprietary shipping
+entitlement.
+
+The independent bounded model and tests use only invented portable fixtures.
+The standalone test target is explicitly OFF by default and does not change
+the existing product, callback, ledger, bridge, root build or native provider
+default. Prior strict and sanitizer model tests do not establish native
+Windows API behavior, data durability, driver or mount operation, owner data
+access, commercial release, legal title, Store approval or fee-free deployment.
+Independent publisher, system-interface and third-party terms are unaffected.
+No upstream rights or separate service license is granted.

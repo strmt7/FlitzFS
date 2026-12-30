@@ -17,24 +17,24 @@ import types
 MIB=1024**2
 GIB=1024**3
 PINS={
-    "clang_fs_l0_configure.py":(37371,"e59b3f9bd9d953fd2c46246fb4055ed16dc26a0b3e06deeb1ec9f9fc355a6541"),
-    "clang_known_calibration.py":(42450,"a8e8c6c933078a37dcf2c137b43327bde0ddc707a5a0c5114c2083c68a41cb16"),
+    "clang_fs_l0_configure.py":(37371,"a155a4007c499b307f4e6fbcbc93acf89d8824eec357c2b19e3d1e6e670a1003"),
+    "clang_known_calibration.py":(42450,"3e7b133e12c03f68918ac9ce4bc54a4b7f4710377135881ce8b9f4ad102eff49"),
     "prepare_hosted_tools.py":(23773,"d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py":(9569,"b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py":(11788,"dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
     "clang_cmake_roster.py":(8231,"420b88fa5e46dfa2a105b1864d41da58703c3deac72aeee6e8cdc2992ef4744f"),
     "clang_configuration_capture.py":(7316,"07afb6160acc3ab9a4659714babbd05051983cfa0c3367a062db915b295e0601"),
-    "clang_fs_l0_profile.py":(151800,"faf90cf1bd606a18fde5f358ba2bca580d743f7729ba24add0af1802208f7a59"),
-    "clang_fs_l0_material.py":(115810,"58f209e2cbb9d37b7e5b38f60ce76c54b8124e6afcf879690d1a447252725aec"),
-    "clang_fs_l0_material_current.py":(29870,"1bc64e78887f11bedebb7fb9f27a99e5d960b6d19e7b5e8cb5311e25669ed8c4"),
-    "clang_fs_l0_material_enrollment.json":(120178,"7f0636da0e87038a94f6e3842277c12f34e655c226a4883ef484e26adb93fe80"),
+    "clang_fs_l0_profile.py":(153988,"081d2c222f497e48551c1259a818713da30127fbe21ff1e2d1fe25966ccc6a0f"),
+    "clang_fs_l0_material.py":(117660,"0e3edb2049eee9f0e2b1e47b3542295e5bc10d0fdbc36331a84837e1ecca3a9f"),
+    "clang_fs_l0_material_current.py":(30291,"fd072847636a2bb7d6ced0bf093fd8c2b32c602ce9b1ee838c2995c402f11591"),
+    "clang_fs_l0_material_enrollment.json":(120668,"bb847077eb28c764d2ecfc282248c34a557a159ed4938f703caadfabbd064bf0"),
     "clang_fs_l0_policy.json":(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"),
     "clang_public_push_gate.py":(28116,"f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0"),
     "clang_public_push_route.py":(18676,"9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96"),
-    "clang_public_push_route_policy.json":(245002,"da786ccf85a30c057c17c8f08eed24a569fe7eb290803c8b212c5e54b6bfdc4b"),
+    "clang_public_push_route_policy.json":(244922,"34a93999d81a9a267703ffea9eb98b6432dc6941c442bce4a458da4b7226bc10"),
     "clang_l0_dependency_report.py":(15434,"9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063"),
-    "flitz_full_configured_sarif.py":(35302,"012b257864697750d81fafdd6c1001c86f592f3adcb899f34034b4bd88844a48"),
-    "flitz_selected_sarif.py":(39939,"b4222c59bf2ea0705a3520b8866173b037050663714df32b0ee6b6b2989b189a"),
+    "flitz_full_configured_sarif.py":(35302,"9f3338ed5c96cf1e2279e4a5422b663ea7b02b1acba0b0df7baef588a43c9b85"),
+    "flitz_selected_sarif.py":(39939,"e21d30c945b35bb36eaa742ea6952fd276d8ebc17079c355a452c3cca11e16ad"),
 }
 PILOT=(
     ("flitzfs_blake3","third_party/blake3/c/blake3.c"),
@@ -964,7 +964,7 @@ def main():
         if current_full8:
             need((composition["selected_rows"],composition["selected_targets"],composition["selected_distinct_tu"],
                   composition["not_configured_tu"],composition["headers_dependency_coverage_unassessed"])
-                 ==(166,107,158,171,331))
+                 ==(166,107,158,172,332))
     rows=current["configuration"]["admission"]["rows"]
     mark("selection")
     select_profile=select_receipt_dashboard if receipt_dashboard else select_extended if extended_dashboard else select
@@ -1118,7 +1118,7 @@ def main():
                  and cfg.source_bytes(src,policy)==cfg.source_bytes(source,policy)==material
                  and cfg.exact(cfgwork/"current-manifest.json",2*MIB)==manifest_pin
                  and cfg.exact(cfgwork/"current-policy.json",MIB)==derived_pin)
-        marker=("FLITZ_FS_CURRENT_FULL8_CONFIGURED_PRIVATE_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=171 headers_unassessed=331 source_rights=UNASSESSED containment=UNASSESSED" if current_full8
+        marker=("FLITZ_FS_CURRENT_FULL8_CONFIGURED_PRIVATE_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=172 headers_unassessed=332 source_rights=UNASSESSED containment=UNASSESSED" if current_full8
                 else "FLITZ_FS_V29_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=166 distinct_tu=158 unconfigured=126 headers_unassessed=258" if current_v29
                 else "FLITZ_FS_RECEIPT_COMPLETE_CONFIGURED_SARIF_DRY_RUN state=OBSERVED configured_contexts=172"
                 +f" distinct_tu=164 unconfigured={composition['not_configured_tu']} "

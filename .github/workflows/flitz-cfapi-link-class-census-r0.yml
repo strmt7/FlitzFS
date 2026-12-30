@@ -186,7 +186,7 @@ jobs:
             return [pscustomobject]@{ast=$ast;tokens=$tokens.Count;functions=$names.Length}
           }
           $roleRows=@(
-            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51552;strong='d483d62274fee55d9569c0f3db3dd5aebaeed7bb04648e56f415066aebfd9bc5';native='cdb4e2a66cbb81b3fa7a7c17058e8c363ad1d3c1';native256='d4f962ca3a6645a70054a70dae52d3665c39042717bc675bc27632faabe611f1';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
+            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51714;strong='32e8dbfe4e4d7ef2923008f28fa1518b5a43ef5da27a0cbf1250d387e605d2be';native='412e70ca625a5bd3f7a1186a931f3ccc84ef5285';native256='d952b6c2d18bd5d76cebb6ed128220f4a72334efa8de33ede9055d4d71afda7d';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
             [pscustomobject]@{id='contract';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0_contract.ps1';extent=17801;strong='87797e82efb16bfe92f3e285ffaf3554c1a77b55382150c69a974977cae7b987';native='70f9e21f4d1bb1b9067da6bd547810f4c56946f9';native256='461e718f9ce130a304b0f697e061817618f023b8cec0e580006f995af60372cf';names=[string[]]@('New-CensusFixtureOwner','Assert-CensusFixturePin','Open-CensusFixture','Close-CensusFixture','Test-CensusDirectCase','Test-CensusArchiveCase','New-CensusOwnerFacts','Test-CensusOwnerCases','Test-CensusClassR0','Test-CensusNameClassR0a')}
             [pscustomobject]@{id='fixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_fixtures.json';extent=17218;strong='55cb5d814a1cae1735f9f31900fb2114a25cae3f81bb3b5d0795fa9a399c26b6';native='9571bec70b07511b5fc578a6d2ce6d38c68fa597';native256='19c379b71b8e17a1582d8f36ccb0c2d232baa41ef6525933c3c5d31cc1552595';names=[string[]]@()}
             [pscustomobject]@{id='nameFixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json';extent=8114;strong='b4e200d290ec4aa2abfde65181402c4a5177eca3fb9622a22ea15ab1d8ec1ea2';native='fd752516072da38bc0b4b6e60ee0fb440276f6d6';native256='24a4887bf71c1b98e02120c3b31dea5e90a9454dcf3f9772f8a2cacfa54c5e1e';names=[string[]]@()}
@@ -217,7 +217,7 @@ jobs:
               Require ($spec.extent-ge1 -and $spec.extent-le65536 -and $seen.Add($spec.rel)) 'ROLE_ROSTER'
               $sourceBytes+=$spec.extent
             }
-            Require ($sourceBytes-eq94685L) 'ROLE_ROSTER'
+            Require ($sourceBytes-eq94847L) 'ROLE_ROSTER'
             foreach($spec in $roleRows){
               $path=Fixed-LexicalPath ([IO.Path]::Combine($workspace,$spec.rel))
               $parents=Dir-Chain ([IO.Path]::GetDirectoryName($path))
@@ -296,19 +296,19 @@ jobs:
             Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_HOLD reason='+$reason+' owners_retired='+$retired+' named='+$named+' execution=NO raw=NO')
             exit 78
           }
-          Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_CONTRACT PASS source_roles=4 bytes=94685 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' functions=36/10 parse_errors=0 execution=NO stock=NO compile=NO link=NO native=NO raw=NO')
+          Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_SOURCE_CONTRACT PASS source_roles=4 bytes=94847 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' functions=36/10 parse_errors=0 execution=NO stock=NO compile=NO link=NO native=NO raw=NO')
           exit 0
   pure-class-census:
     name: "Original bounded Cloud Files link class census, pure only"
     needs: [source-contract]
     if: &classDormantGuard >-
-      github.event.before == 'f405cfa0fc39001e2bcf34a1e49474127f939ae3' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 5
     permissions:
       contents: read
     env:
-      FLITZ_P1_CLASS_CENSUS_PARENT: "f405cfa0fc39001e2bcf34a1e49474127f939ae3"
+      FLITZ_P1_CLASS_CENSUS_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         if: *classDormantGuard
@@ -710,7 +710,7 @@ jobs:
             return [pscustomobject]@{ast=$ast;tokens=$tokens.Count;functions=$names.Length}
           }
           $roleRows=@(
-            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51552;strong='d483d62274fee55d9569c0f3db3dd5aebaeed7bb04648e56f415066aebfd9bc5';native='cdb4e2a66cbb81b3fa7a7c17058e8c363ad1d3c1';native256='d4f962ca3a6645a70054a70dae52d3665c39042717bc675bc27632faabe611f1';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
+            [pscustomobject]@{id='helper';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0.ps1';extent=51714;strong='32e8dbfe4e4d7ef2923008f28fa1518b5a43ef5da27a0cbf1250d387e605d2be';native='412e70ca625a5bd3f7a1186a931f3ccc84ef5285';native256='d952b6c2d18bd5d76cebb6ed128220f4a72334efa8de33ede9055d4d71afda7d';names=[string[]]@('Need-Census','Read-CensusLe','Read-CensusBe32','Read-CensusTerminated','Test-CensusNameClass','Read-CensusName','Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner','Add-CensusSpan','Start-CensusDigest','Add-CensusField','Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest','Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames','Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames','Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText','Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport','Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne','Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount','Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition')}
             [pscustomobject]@{id='contract';rel='tools\ci\flitz_clean_cfapi_full_link_class_census_r0_contract.ps1';extent=17801;strong='87797e82efb16bfe92f3e285ffaf3554c1a77b55382150c69a974977cae7b987';native='70f9e21f4d1bb1b9067da6bd547810f4c56946f9';native256='461e718f9ce130a304b0f697e061817618f023b8cec0e580006f995af60372cf';names=[string[]]@('New-CensusFixtureOwner','Assert-CensusFixturePin','Open-CensusFixture','Close-CensusFixture','Test-CensusDirectCase','Test-CensusArchiveCase','New-CensusOwnerFacts','Test-CensusOwnerCases','Test-CensusClassR0','Test-CensusNameClassR0a')}
             [pscustomobject]@{id='fixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_fixtures.json';extent=17218;strong='55cb5d814a1cae1735f9f31900fb2114a25cae3f81bb3b5d0795fa9a399c26b6';native='9571bec70b07511b5fc578a6d2ce6d38c68fa597';native256='19c379b71b8e17a1582d8f36ccb0c2d232baa41ef6525933c3c5d31cc1552595';names=[string[]]@()}
             [pscustomobject]@{id='nameFixture';rel='tools\ci\testdata\flitz_clean_cfapi_full_link_class_census_r0_name_class_fixtures.json';extent=8114;strong='b4e200d290ec4aa2abfde65181402c4a5177eca3fb9622a22ea15ab1d8ec1ea2';native='fd752516072da38bc0b4b6e60ee0fb440276f6d6';native256='24a4887bf71c1b98e02120c3b31dea5e90a9454dcf3f9772f8a2cacfa54c5e1e';names=[string[]]@()}
@@ -741,7 +741,7 @@ jobs:
               Require ($spec.extent-ge1 -and $spec.extent-le65536 -and $seen.Add($spec.rel)) 'ROLE_ROSTER'
               $sourceBytes+=$spec.extent
             }
-            Require ($sourceBytes-eq94685L) 'ROLE_ROSTER'
+            Require ($sourceBytes-eq94847L) 'ROLE_ROSTER'
             foreach($spec in $roleRows){
               $path=Fixed-LexicalPath ([IO.Path]::Combine($workspace,$spec.rel))
               $parents=Dir-Chain ([IO.Path]::GetDirectoryName($path))
@@ -821,6 +821,7 @@ jobs:
             exit 78
           }
           $entered=$false
+          $script:classPurePhase=[int]0
           try{
             # This is the only separately guarded pure attempt. Exact held source ASTs,
             # no file paths, output files, stock, compiler, linker, loader or native call.
@@ -830,22 +831,119 @@ jobs:
             $fixtureText=$slots[2].text;$nameFixtureText=$slots[3].text
             $entered=$true
             $result=@(& {
+              $script:classPurePhase=[int]1
               . $helperBlock
+              $script:classPurePhase=[int]2
               . $contractBlock
+              $script:classPurePhase=[int]3
               $fixture=ConvertFrom-Json -InputObject $fixtureText -Depth 16 -NoEnumerate
               $nameFixture=ConvertFrom-Json -InputObject $nameFixtureText -Depth 16 -NoEnumerate
+              $script:classPurePhase=[int]4
               Test-CensusClassR0 $fixture
+              $script:classPurePhase=[int]5
               Test-CensusNameClassR0a $nameFixture
+              $script:classPurePhase=[int]6
             })
             Require ($result.Count-eq2 -and $result[0]-is[string] -and $result[1]-is[string] -and
               $result[0]-ceq'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_R0_PURE PASS direct=9/11 archive=2/7 owner=2/10 positive=13 refused=28 canonical=11 linkAdmission=NO native=NO raw=NO' -and
               $result[1]-ceq'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_R0A_NAME_CLASSES_PURE PASS direct_refused=3 archive_refused=4 lexical=2/5 raw=NO native=NO linkAdmission=NO') 'PURE_RETURN_SHAPE'
             Write-Host $result[0]
             Write-Host $result[1]
-            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_RECEIPT roles=4 bytes=94685 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' pure=13/28 name_class=2/12 canonical=11 stock=NO compile=NO link=NO native=NO raw=NO')
+            Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_RECEIPT roles=4 bytes=94847 reads=12 pins=4 retired=4 named=4 helper_tokens='+$helperTokens+' contract_tokens='+$contractTokens+' pure=13/28 name_class=2/12 canonical=11 stock=NO compile=NO link=NO native=NO raw=NO')
             exit 0
           }catch{
             if($entered){
+              # Failure-only bounded typed projection. The original owner outcome remains unknown.
+              # No exception message, type string, stack, command name, path or source is emitted.
+              $failureRecord=$_
+              $diagnosticPhase=[int]0
+              if($script:classPurePhase -is[int] -and $script:classPurePhase -ge1 -and $script:classPurePhase -le6){
+                $diagnosticPhase=$script:classPurePhase
+              }
+              $diagnosticReason='OTHER'
+              try{
+                $reasonAllow=[string[]]@(
+                'ARCHIVE_LAYOUT','ARCHIVE_MEMBER_SHAPE_HOLD','ARCHIVE_PAD_CLASS_HOLD','ARCHIVE_PAIR_MULTIPLICITY_HOLD',
+                'ARCHIVE_SPECIAL_POSITION_HOLD','AUX_SHAPE','CENSUS_CANONICAL_PIN','CENSUS_FIXTURE_OWNER',
+                'CENSUS_FIXTURE_PIN','CENSUS_FIXTURE_RESULT','COFF_HEADER','COFF_NAME',
+                'COFF_NAME_CLASS_UNASSESSED_HOLD','COFF_REGION','COFF_RELOCATION_CAP','COFF_SECTION',
+                'COFF_STRING_EXTENT','COFF_SYMBOL','COFF_SYMBOL_EXTENT','COMDAT_ASSOC_CYCLE',
+                'COMDAT_ASSOC_TARGET','DIRECTIVE_SHAPE_HOLD','DIRECTORY_INDEX_HOLD','DIRECTORY_NAME_CLASS_UNASSESSED_HOLD',
+                'DIRECTORY_NAME_HOLD','DIRECTORY_OFFSET_HOLD','DIRECTORY_ORDER_HOLD','DIRECTORY_SHAPE_HOLD',
+                'IMPORT_EXTENT','IMPORT_HEADER','IMPORT_KIND_HOLD','IMPORT_NAME_CLASS_UNASSESSED_HOLD',
+                'IMPORT_NAME_SHAPE_HOLD','INCIDENCE_OWNER_HOLD','INCIDENCE_RECORD_HOLD','LONGNAME_BOUNDARY_HOLD',
+                'LONGNAME_CLASS_UNASSESSED_HOLD','NAME_COMPARE_CAP_HOLD','NAME_DISTINCT_CAP_HOLD','NAME_EXACT_BYTES_HOLD',
+                'NAME_OWNER_HOLD','NAME_POOL_CAP_HOLD','NAME_SORT_SHAPE','NAME_SPAN_HOLD',
+                'PURE_RETURN_SHAPE','RELOC_OVERFLOW_SHAPE','RELOC_OVERFLOW_UNASSESSED','RELOC_PAIR_SHAPE_HOLD',
+                'RELOC_PRIMARY','RELOC_SHAPE_HOLD','RELOC_TYPE_UNASSESSED_HOLD','WEAK_TAG'
+                )
+                $observedReason=$failureRecord.Exception.Message
+                if($observedReason -is[string] -and $observedReason.Length -le80){
+                  foreach($knownReason in $reasonAllow){
+                    if($observedReason -ceq $knownReason){$diagnosticReason=$knownReason;break}
+                  }
+                }
+              }catch{$diagnosticReason='OTHER'}
+              $diagnosticType='OTHER'
+              try{
+                $observedType=$failureRecord.Exception.GetType().FullName
+                if($observedType -is[string] -and $observedType.Length -le128){
+                  switch -CaseSensitive ($observedType){
+                    'System.Management.Automation.RuntimeException' {$diagnosticType='RUNTIME'}
+                    'System.Management.Automation.PropertyNotFoundException' {$diagnosticType='PROPERTY'}
+                    'System.Management.Automation.MethodInvocationException' {$diagnosticType='METHOD'}
+                    'System.Management.Automation.MethodNotFoundException' {$diagnosticType='METHOD'}
+                    'System.Management.Automation.ParameterBindingException' {$diagnosticType='BIND'}
+                    'System.Management.Automation.PSInvalidCastException' {$diagnosticType='CAST'}
+                    'System.InvalidCastException' {$diagnosticType='CAST'}
+                    'System.IndexOutOfRangeException' {$diagnosticType='INDEX'}
+                    'System.ArgumentOutOfRangeException' {$diagnosticType='ARG_RANGE'}
+                    'System.ArgumentException' {$diagnosticType='ARG'}
+                    'System.Management.Automation.ActionPreferenceStopException' {$diagnosticType='STOP'}
+                    'System.Management.Automation.CommandNotFoundException' {$diagnosticType='COMMAND'}
+                    'System.Management.Automation.ParseException' {$diagnosticType='PARSE'}
+                    'System.InvalidOperationException' {$diagnosticType='INVALID_OPERATION'}
+                    default {}
+                  }
+                }
+              }catch{$diagnosticType='OTHER'}
+              $diagnosticFunction=[int]0
+              try{
+                $diagnosticFunctions=[string[]]@(
+                'Need-Census','Read-CensusLe','Read-CensusBe32',
+                'Read-CensusTerminated','Test-CensusNameClass','Read-CensusName',
+                'Compare-CensusName','Sort-CensusIndex','New-CensusDigestOwner',
+                'Add-CensusSpan','Start-CensusDigest','Add-CensusField',
+                'Start-CensusRecord','Commit-CensusRecord','Complete-CensusDigest',
+                'Stop-CensusDigest','Add-CensusRegion','New-CensusOwnedNames',
+                'Test-CensusOwnedNames','Copy-CensusOwnedNames','Close-CensusOwnedNames',
+                'Get-CensusDirective','Get-CensusObject','Read-CensusArchiveText',
+                'Read-CensusArchiveNumber','Find-CensusMember','Get-CensusImport',
+                'Compare-CensusArchivePair','New-CensusDirectory','Read-CensusDirectoryOne',
+                'Read-CensusDirectoryTwo','Get-CensusDirectoryBuckets','Get-CensusGlobalNameCount',
+                'Get-CensusArchiveGlobalBuckets','Get-CensusArchive','Get-CensusNameOwnerDisposition',
+                'New-CensusFixtureOwner','Assert-CensusFixturePin','Open-CensusFixture',
+                'Close-CensusFixture','Test-CensusDirectCase','Test-CensusArchiveCase',
+                'New-CensusOwnerFacts','Test-CensusOwnerCases','Test-CensusClassR0',
+                'Test-CensusNameClassR0a'
+                )
+                $observedFunction=$failureRecord.InvocationInfo.MyCommand.Name
+                if($observedFunction -is[string] -and $observedFunction.Length -le64){
+                  for($i=0;$i -lt $diagnosticFunctions.Length;$i++){
+                    if($observedFunction -ceq $diagnosticFunctions[$i]){
+                      $diagnosticFunction=$i+1;break
+                    }
+                  }
+                }
+              }catch{$diagnosticFunction=[int]0}
+              $diagnosticLine=[int]0
+              try{
+                $observedLine=$failureRecord.InvocationInfo.ScriptLineNumber
+                if($observedLine -is[int] -and $observedLine -ge1 -and $observedLine -le8192){
+                  $diagnosticLine=$observedLine
+                }
+              }catch{$diagnosticLine=[int]0}
+              Write-Host ('FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_DIAGNOSTIC phase='+$diagnosticPhase+' reason_class='+$diagnosticReason+' exception_class='+$diagnosticType+' function_ordinal='+$diagnosticFunction+' line='+$diagnosticLine+' raw=NO')
               Write-Host 'FLITZ_FS_CFAPI_LINK_CLASS_CENSUS_PURE_HOLD reason=PURE_ATTEMPTED_UNKNOWN source_owner=CLOSED execution=ATTEMPTED_UNKNOWN link=NO raw=NO'
               exit 79
             }

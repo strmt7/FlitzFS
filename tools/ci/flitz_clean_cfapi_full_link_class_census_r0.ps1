@@ -603,14 +603,14 @@ function Get-CensusDirectoryBuckets([byte[]]$B,$D,$Pool,[long[]]$Budget) {
         $p=$Pool.sorted[$pi]
         Need-Census ($p -ge 0 -and $p -lt $Pool.count) 'NAME_OWNER_HOLD'
         while($di -lt $D.count){
-            $d=$D.sorted[$di]
-            $cmp=Compare-CensusName $B $D.offsets[$d] $D.lengths[$d] $Pool.bytes $Pool.offsets[$p] $Pool.lengths[$p] $Budget
+            $directoryIndex=$D.sorted[$di]
+            $cmp=Compare-CensusName $B $D.offsets[$directoryIndex] $D.lengths[$directoryIndex] $Pool.bytes $Pool.offsets[$p] $Pool.lengths[$p] $Budget
             if($cmp -ge 0){break};$di++
         }
         $start=$di
         while($di -lt $D.count){
-            $d=$D.sorted[$di]
-            $cmp=Compare-CensusName $B $D.offsets[$d] $D.lengths[$d] $Pool.bytes $Pool.offsets[$p] $Pool.lengths[$p] $Budget
+            $directoryIndex=$D.sorted[$di]
+            $cmp=Compare-CensusName $B $D.offsets[$directoryIndex] $D.lengths[$directoryIndex] $Pool.bytes $Pool.offsets[$p] $Pool.lengths[$p] $Budget
             if($cmp -ne 0){break};$di++
         }
         $bucket=[Math]::Min(2,$di-$start);$unique[$bucket]++;$occurrence[$bucket]+=$Pool.counts[$p]
@@ -625,8 +625,8 @@ function Get-CensusGlobalNameCount($A,$C,[long[]]$Budget) {
     $x=0;$y=0;$n=0
     while($x -lt $A.count -and $y -lt $C.count){
         $i=$A.sorted[$x];$j=$C.sorted[$y]
-        $c=Compare-CensusName $A.bytes $A.offsets[$i] $A.lengths[$i] $C.bytes $C.offsets[$j] $C.lengths[$j] $Budget
-        if($c -le 0){$x++};if($c -ge 0){$y++};$n++
+        $cmp=Compare-CensusName $A.bytes $A.offsets[$i] $A.lengths[$i] $C.bytes $C.offsets[$j] $C.lengths[$j] $Budget
+        if($cmp -le 0){$x++};if($cmp -ge 0){$y++};$n++
     }
     return $n+($A.count-$x)+($C.count-$y)
 }
@@ -646,14 +646,14 @@ function Get-CensusArchiveGlobalBuckets([byte[]]$B,$D,$A,$C,[long[]]$Budget) {
         if($cmp -eq 0){$oc+=$C.counts[$j]}
         if($cmp -le 0){$x++};if($cmp -ge 0){$y++}
         while($di -lt $D.count){
-            $d=$D.sorted[$di]
-            $v=Compare-CensusName $B $D.offsets[$d] $D.lengths[$d] $p.bytes $p.offsets[$k] $p.lengths[$k] $Budget
+            $directoryIndex=$D.sorted[$di]
+            $v=Compare-CensusName $B $D.offsets[$directoryIndex] $D.lengths[$directoryIndex] $p.bytes $p.offsets[$k] $p.lengths[$k] $Budget
             if($v -ge 0){break};$di++
         }
         $start=$di
         while($di -lt $D.count){
-            $d=$D.sorted[$di]
-            $v=Compare-CensusName $B $D.offsets[$d] $D.lengths[$d] $p.bytes $p.offsets[$k] $p.lengths[$k] $Budget
+            $directoryIndex=$D.sorted[$di]
+            $v=Compare-CensusName $B $D.offsets[$directoryIndex] $D.lengths[$directoryIndex] $p.bytes $p.offsets[$k] $p.lengths[$k] $Budget
             if($v -ne 0){break};$di++
         }
         $bucket=[Math]::Min(2,$di-$start);$unique[$bucket]++;$occurrence[$bucket]+=$oc

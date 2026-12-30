@@ -215,3 +215,28 @@ if(FLITZ_CLEAN_NATIVE_PERSISTENT_VAULT OR FLITZ_CLEAN_NATIVE_WRITEBACK_METADATA)
       /INCREMENTAL:NO /DYNAMICBASE /NXCOMPAT /MANIFEST:EMBED)
   endforeach()
 endif()
+
+# Original bounded portable shared-generation failed completion owner model.
+# Explicit standalone opt-in only: no Win32 I/O, native authority or product target.
+option(FLITZ_CLEAN_CFAPI_FAILED_COMPLETION_R0
+  "Build isolated portable shared-generation failed-completion model" OFF)
+if(FLITZ_CLEAN_CFAPI_FAILED_COMPLETION_R0)
+  add_executable(flitzfs_clean_cfapi_failed_completion_r0_tests
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/tests/test_clean_cfapi_failed_completion_r0.cpp")
+  target_include_directories(flitzfs_clean_cfapi_failed_completion_r0_tests PRIVATE
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_link_libraries(flitzfs_clean_cfapi_failed_completion_r0_tests PRIVATE Threads::Threads)
+  target_compile_features(flitzfs_clean_cfapi_failed_completion_r0_tests PRIVATE cxx_std_20)
+  set_target_properties(flitzfs_clean_cfapi_failed_completion_r0_tests PROPERTIES CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options(flitzfs_clean_cfapi_failed_completion_r0_tests PRIVATE /W4 /WX /EHsc /permissive- /utf-8)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(flitzfs_clean_cfapi_failed_completion_r0_tests PRIVATE
+      -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow)
+  else()
+    message(FATAL_ERROR "Clean CFAPI failed-completion model compiler is not qualified")
+  endif()
+  add_test(NAME bounded_clean_cfapi_failed_completion_r0 COMMAND flitzfs_clean_cfapi_failed_completion_r0_tests)
+  set_tests_properties(bounded_clean_cfapi_failed_completion_r0 PROPERTIES
+    TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
+endif()
