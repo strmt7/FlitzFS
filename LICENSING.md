@@ -1958,3 +1958,15 @@ loader or LINK, provider registration, owner-data access, device or driver
 operation, mount, commercial release, legal title, Store approval or fee-free
 deployment. Independent compiler, SDK and system-interface terms and rights
 are unaffected; no upstream rights or separate service license is granted.
+
+### Original test-only no-child entry and neutral ordinary COFF root-pair source
+
+The newly authored original expression in the following exact paths is part of the first-party FlitzFS project, subject to the applicable project licensing terms and AGPL-3.0 covered-work rights stated above:
+
+- clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp
+- tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1
+- tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1
+- tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json
+- .github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml
+
+This private engineering cohort adds only a distinct test-only no-child entry, bounded invented ordinary COFF metadata fixtures and neutral source/fixture checking. The entry is not a configured product target. The workflow source contract parses exact tracked source without invocation; its separate pure test is dormant. It neither ships nor executes stock compiler/linker binaries, loads a candidate, creates a filesystem volume or provider, nor authorizes token, child or GO operations. The earlier source-only and compile-only records retain their exact separate scopes. This designation applies only to original expression contributed here; it does not relicense or remove third-party copyrights, notices, Microsoft SDK/runtime terms, AGPL rights or obligations, or infer commercial title, signing, Store approval, or redistribution rights for external components.

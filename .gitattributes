@@ -320,3 +320,10 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp text eol=lf
 /tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1 text eol=lf
 /.github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml text eol=lf
+
+# Original new17 test-only entry and neutral root-pair COFF metadata sources (LF).
+/clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1 text eol=lf
+/tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1 text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json text eol=lf
+/.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml text eol=lf

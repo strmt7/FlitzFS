@@ -10,15 +10,16 @@ import re
 import sys
 import types
 
-GATE_BYTES = 156256
-GATE_SHA = "3c34d2fb22ae8893d042418d011cf82018aab4854bf07c1a184860f3aece26f7"
-MATERIAL_PIN = (119931, "b7d607b7ec3c2671c5fb83a38940d7df5167afee4bd78ca1cee859d06e77a5f4")
-OBSERVER_PIN = (30792, "65e669fa2173c02aa8f7231bf8069d025d13c3b660a27ee6d64fda09cbc454fa")
+GATE_BYTES = 158352
+GATE_SHA = "69be5631fe90b7cfe7cb2ed11c569694c75f1007ce169710f1939efc3d70eeb4"
+MATERIAL_PIN = (121871, "5efb9a77e0c8c9619d4d770fd4b0f813fcaec41df2b70acdd83affb1cd34b717")
+OBSERVER_PIN = (31238, "f2c01a84269afa47d27e684ce81e4a571be4bf55a52332a7f4071244b289c69d")
 V54_ENROLLMENT_PIN = (120178, "7f0636da0e87038a94f6e3842277c12f34e655c226a4883ef484e26adb93fe80")
 V55_ENROLLMENT_PIN = (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703caadfabbd064bf0")
-ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
-CALIBRATION_PIN = (42450, "016d866a88c571266cae2a1a09e9f778e5997b3d55ab08e158f3c3fd7886e369")
-CONFIGURE_PIN = (37371, "12d4cbe35c75e9453054951bcf020a844768ae6a0381daea8128c6551469a83f")
+V56_ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
+ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
+CALIBRATION_PIN = (42450, "4cd1588f5cf860aac723da43f4c6ecb614942ca088bffdb8e5d6c9171c1ddc1f")
+CONFIGURE_PIN = (37371, "dd0f44428ad49a441d678aed9229e3259bfd54be27f66cb62988966f06cfcce9")
 
 
 def need(ok):
@@ -2753,6 +2754,472 @@ def operation_readme_v53_projection_controls(rows):
     need(refusals == 2)
 
 
+GATEWAY_ENTRY_WORKFLOW_ROLE = '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml'
+GATEWAY_ENTRY_DORMANT_PIN = (57878, '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6', '4d9310e197be06f5373ee797b219649643883491', '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57')
+GATEWAY_ENTRY_GUARD_OFFSET = 20222
+GATEWAY_ENTRY_ENV_OFFSET = 21118
+GATEWAY_ENTRY_ACTIVE_ENV_OFFSET = 21109
+GATEWAY_ENTRY_DORMANT_GUARD = b"false && github.event.before == '0000000000000000000000000000000000000000'"
+GATEWAY_ENTRY_DORMANT_ENV = b'FLITZ_P1_ROOT_PAIR_PARENT: "0000000000000000000000000000000000000000"'
+GATEWAY_ENTRY_GUARD_PREFIX = b"github.event.before == '"
+GATEWAY_ENTRY_ENV_PREFIX = b'FLITZ_P1_ROOT_PAIR_PARENT: "'
+
+
+def gateway_entry_workflow_pin(body):
+    frame = b"blob " + str(len(body)).encode("ascii") + b"\0" + body
+    return (len(body), hashlib.sha256(body).hexdigest(),
+            hashlib.sha1(frame, usedforsecurity=False).hexdigest(), hashlib.sha256(frame).hexdigest())
+
+
+def gateway_entry_workflow_history(role, workflow_raw, native_row):
+    """Bounded historical relation only. This never admits an event or invokes a workflow."""
+    if type(role) is not str or role != GATEWAY_ENTRY_WORKFLOW_ROLE:
+        raise ValueError("PATH")
+    if type(workflow_raw) is not bytes:
+        raise ValueError("TYPE")
+    if not 0 < len(workflow_raw) <= 65536:
+        raise ValueError("SIZE")
+    if not workflow_raw.isascii() or b"\r" in workflow_raw or b"\0" in workflow_raw:
+        raise ValueError("TEXT")
+    actual_pin = gateway_entry_workflow_pin(workflow_raw)
+    if type(native_row) is not tuple or native_row != ("100644", "blob", actual_pin[2]):
+        raise ValueError("NATIVE_ROW")
+    if len(workflow_raw) == GATEWAY_ENTRY_DORMANT_PIN[0]:
+        if actual_pin != GATEWAY_ENTRY_DORMANT_PIN:
+            raise ValueError("DORMANT_PIN")
+        return "DORMANT", workflow_raw
+    if len(workflow_raw) != 57869:
+        raise ValueError("GUARD_SHAPE")
+    start = GATEWAY_ENTRY_GUARD_OFFSET
+    guard = workflow_raw[start:start + 65]
+    if not guard.startswith(GATEWAY_ENTRY_GUARD_PREFIX) or guard[-1:] != b"'":
+        raise ValueError("GUARD_SHAPE")
+    parent = guard[len(GATEWAY_ENTRY_GUARD_PREFIX):-1]
+    if re.fullmatch(rb"[0-9a-f]{40}", parent) is None or parent == b"0" * 40:
+        raise ValueError("GUARD_SHAPE")
+    env = GATEWAY_ENTRY_ENV_PREFIX + parent + b'"'
+    e = GATEWAY_ENTRY_ACTIVE_ENV_OFFSET
+    if workflow_raw[e:e + len(env)] != env:
+        raise ValueError("PARENT_JOIN")
+    restored_env = workflow_raw[:e] + GATEWAY_ENTRY_DORMANT_ENV + workflow_raw[e + len(env):]
+    dormant = restored_env[:start] + GATEWAY_ENTRY_DORMANT_GUARD + restored_env[start + len(guard):]
+    if gateway_entry_workflow_pin(dormant) != GATEWAY_ENTRY_DORMANT_PIN:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    if (dormant[start:start + len(GATEWAY_ENTRY_DORMANT_GUARD)] != GATEWAY_ENTRY_DORMANT_GUARD
+            or dormant[GATEWAY_ENTRY_ENV_OFFSET:GATEWAY_ENTRY_ENV_OFFSET + len(GATEWAY_ENTRY_DORMANT_ENV)] != GATEWAY_ENTRY_DORMANT_ENV):
+        raise ValueError("DORMANT_RECONSTRUCT")
+    forward_guard = dormant[:start] + guard + dormant[start + len(GATEWAY_ENTRY_DORMANT_GUARD):]
+    forward = forward_guard[:e] + env + forward_guard[e + len(GATEWAY_ENTRY_DORMANT_ENV):]
+    if forward != workflow_raw:
+        raise ValueError("DORMANT_RECONSTRUCT")
+    return "EXACT_GUARD_INVERSE", dormant
+
+
+def gateway_entry_workflow_history_controls(dormant_raw):
+    """Exactly frozen invented parents and 25 independent raw/typed controls."""
+    need(type(dormant_raw) is bytes and gateway_entry_workflow_pin(dormant_raw) == GATEWAY_ENTRY_DORMANT_PIN)
+    bases = {"dormant.yml": dormant_raw, "dormant-unauthorized-crlf.yml": dormant_raw.replace(b"\n", b"\r\n"), "EMPTY": b""}
+    g, e = GATEWAY_ENTRY_GUARD_OFFSET, GATEWAY_ENTRY_ACTIVE_ENV_OFFSET
+    for name, parent in [('active-invented-a.yml', '0123456789abcdef0123456789abcdef01234567'), ('active-invented-b.yml', 'abcdef0123456789abcdef0123456789abcdef01')]:
+        parent = parent.encode("ascii")
+        guard = GATEWAY_ENTRY_GUARD_PREFIX + parent + b"'"
+        env = GATEWAY_ENTRY_ENV_PREFIX + parent + b'"'
+        first = dormant_raw[:g] + guard + dormant_raw[g + len(GATEWAY_ENTRY_DORMANT_GUARD):]
+        bases[name] = first[:e] + env + first[e + len(GATEWAY_ENTRY_DORMANT_ENV):]
+    base_pins = {'active-invented-a.yml': [57869,
+                               'acf30e307fc4c25a67d693ad8478556e97cd688715e4b476ef5332235c0ce60d',
+                               '2c1cf98ca3f3ac4ea845df2dc2d8eb78d3940547',
+                               'd5b1621233c685e5c85fe374efc7476299c96e3b8444a2e9993959e9123a5ae6'],
+     'active-invented-b.yml': [57869,
+                               'd289724e9b8ff3cd896307ff670e2707f643bc98ad587e4dfec5230aba52b17d',
+                               'aebcfedb589e1d31424b54841ee86e09f4e41d57',
+                               '171a4a00ae6337220ba7552f37b2941cc4bdc03949660c7968c59c3923416e2a'],
+     'dormant.yml': [57878,
+                     '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+                     '4d9310e197be06f5373ee797b219649643883491',
+                     '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+     'dormant-unauthorized-crlf.yml': [58747,
+                                       'e85221000ba3a3736e9decb39cedaa1ab780ffdeaf973eec12f0b19be447514e',
+                                       '8de149c50614c3879faa16d52598b83c872308a5',
+                                       'c8331255894ecb76150be5c2b1d3008ae7050437e751a4be841b4f35abda09b8']}
+    need(all(gateway_entry_workflow_pin(bases[name]) == tuple(value) for name, value in base_pins.items()))
+    controls = [{'base': 'dormant.yml',
+      'expected': 'DORMANT',
+      'id': 'P01',
+      'nativeRow': ['100644', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'EXACT_GUARD_INVERSE',
+      'id': 'P02',
+      'nativeRow': ['100644', 'blob', '2c1cf98ca3f3ac4ea845df2dc2d8eb78d3940547'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'acf30e307fc4c25a67d693ad8478556e97cd688715e4b476ef5332235c0ce60d',
+              '2c1cf98ca3f3ac4ea845df2dc2d8eb78d3940547',
+              'd5b1621233c685e5c85fe374efc7476299c96e3b8444a2e9993959e9123a5ae6'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-b.yml',
+      'expected': 'EXACT_GUARD_INVERSE',
+      'id': 'P03',
+      'nativeRow': ['100644', 'blob', 'aebcfedb589e1d31424b54841ee86e09f4e41d57'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'd289724e9b8ff3cd896307ff670e2707f643bc98ad587e4dfec5230aba52b17d',
+              'aebcfedb589e1d31424b54841ee86e09f4e41d57',
+              '171a4a00ae6337220ba7552f37b2941cc4bdc03949660c7968c59c3923416e2a'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'NATIVE_ROW',
+      'id': 'N01',
+      'nativeRow': None,
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'NATIVE_ROW',
+      'id': 'N02',
+      'nativeRow': ['100755', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'NATIVE_ROW',
+      'id': 'N03',
+      'nativeRow': ['100644', 'tree', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'NATIVE_ROW',
+      'id': 'N04',
+      'nativeRow': ['100644', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'acf30e307fc4c25a67d693ad8478556e97cd688715e4b476ef5332235c0ce60d',
+              '2c1cf98ca3f3ac4ea845df2dc2d8eb78d3940547',
+              'd5b1621233c685e5c85fe374efc7476299c96e3b8444a2e9993959e9123a5ae6'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'PATH',
+      'id': 'N05',
+      'nativeRow': ['100644', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/other.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'TYPE',
+      'id': 'N06',
+      'nativeRow': ['100644', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytearray'},
+     {'base': 'EMPTY',
+      'expected': 'SIZE',
+      'id': 'N07',
+      'nativeRow': ['100644', 'blob', 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [0,
+              'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391',
+              '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813'],
+      'rawType': 'bytes'},
+     {'appendHex': '0a',
+      'base': 'dormant.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N08',
+      'nativeRow': ['100644', 'blob', 'bab73f5cdc718582a2cb60daa27a9f992fc55109'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57879,
+              '0f965b6079d619dfaaec9846ac2a6c6b19eeb6dab0b03032c251d6ba50e1ce75',
+              'bab73f5cdc718582a2cb60daa27a9f992fc55109',
+              '18e34b8e2cb7f50a40434fc7017e182e8373ec6e26183eb51b5390bb2f3fd23d'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'PARENT_JOIN',
+      'id': 'N09',
+      'nativeRow': ['100644', 'blob', 'b487243c950523fc086576635ea1f56430c5d938'],
+      'patch': {'newHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20226162636465663031323334353637383961626364656630313233343536373839616263646566303122',
+                'offset': 21109,
+                'oldHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223031323334353637383961626364656630313233343536373839616263646566303132333435363722'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              '13d5b2944c094a5ce9fb459989c2ff481b34f95a3ff7c98175ede12fc66c030a',
+              'b487243c950523fc086576635ea1f56430c5d938',
+              '5a2239321910520026bafd832217b05348c2afe90ab18602054f672e9d196d0d'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N10',
+      'nativeRow': ['100644', 'blob', '9f991096b6149d1e449b3ce744d5bb07deec7728'],
+      'patch': {'newHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383941424344454630313233343536373839414243444546303132333435363727',
+                'offset': 20222,
+                'oldHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              '913db0a5fe753e3bda878e0257da4b88e37f7956e6d37dbc14dc148b5c48d83d',
+              '9f991096b6149d1e449b3ce744d5bb07deec7728',
+              'e71f36c0c6657dfdf2391592c509ad46a2ca691c60970fc8d910863066b37541'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N11',
+      'nativeRow': ['100644', 'blob', '78954fd756c3c4345c53abef15aa74d233fbc322'],
+      'patch': {'newHex': '6769746875622e6576656e742e6265666f7265203d3d20273030303030303030303030303030303030303030303030303030303030303030303030303030303027',
+                'offset': 20222,
+                'oldHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              '4c9376b3eaa18cf86653e607f08d20360e741637a65e347d0369e78a0121d53c',
+              '78954fd756c3c4345c53abef15aa74d233fbc322',
+              '3a307c20198242bf26eaa3241c452ba3976cf3a1edeaf167fe21ba2e30e5d0f3'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'DORMANT_PIN',
+      'id': 'N12',
+      'nativeRow': ['100644', 'blob', '44090e55b708a41ecdb122b77107be54a102497f'],
+      'patch': {'newHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223031323334353637383961626364656630313233343536373839616263646566303132333435363722',
+                'offset': 21118,
+                'oldHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223030303030303030303030303030303030303030303030303030303030303030303030303030303022'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '530f99894e13367bfc89f3ca625a32430197b190ffdc30cf2a6d389be2c8ed28',
+              '44090e55b708a41ecdb122b77107be54a102497f',
+              '62303f7bc0e54916a72c8597aa25443cac96b06f4b03ce60f6004365b1bc182a'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'PARENT_JOIN',
+      'id': 'N13',
+      'nativeRow': ['100644', 'blob', 'aff7be4c7b95268bf7723c66c42c6a83b708803b'],
+      'patch': {'newHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223030303030303030303030303030303030303030303030303030303030303030303030303030303022',
+                'offset': 21109,
+                'oldHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223031323334353637383961626364656630313233343536373839616263646566303132333435363722'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              '869f24b91006284a651dac193fb8c4ea3db2ab7cf2e9ce0e4a1ec79d6a76050a',
+              'aff7be4c7b95268bf7723c66c42c6a83b708803b',
+              'bb473ca20d52ed4924afa58fbe4adbcd2023b5a1547f3c6ea2e564b43b4ccdf0'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'DORMANT_RECONSTRUCT',
+      'id': 'N14',
+      'nativeRow': ['100644', 'blob', 'ad2a59911d1731cc9ef8f7a59a9cef390e311de8'],
+      'patch': {'newHex': '466c69747a4653206f726967696e616c206e6577313720726f6f742d70616972204f7264696e41727920434f4646206e65757472616c20736f75726365206f6e6c79',
+                'offset': 7,
+                'oldHex': '466c69747a4653206f726967696e616c206e6577313720726f6f742d70616972206f7264696e61727920434f4646206e65757472616c20736f75726365206f6e6c79'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'c879fa0c5ae9858175ec468ca857a6e1d5bfb4f606568fe4b71ca2005039d602',
+              'ad2a59911d1731cc9ef8f7a59a9cef390e311de8',
+              'f9cf3fde913ee53ba773c789e8d01d4ceeec44e6c9d675de15735f51f682053c'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'DORMANT_PIN',
+      'id': 'N15',
+      'nativeRow': ['100644', 'blob', 'cc6e18df58ee346fa960d9d185ff59196276aef4'],
+      'patch': {'newHex': '466c69747a4653206f726967696e616c206e6577313720726f6f742d70616972204f7264696e41727920434f4646206e65757472616c20736f75726365206f6e6c79',
+                'offset': 7,
+                'oldHex': '466c69747a4653206f726967696e616c206e6577313720726f6f742d70616972206f7264696e61727920434f4646206e65757472616c20736f75726365206f6e6c79'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57878,
+              '62853266cb8e3c88f5bb9a5525f4bbdffc0cc56adbd6bb041cd64b5b4ae5d111',
+              'cc6e18df58ee346fa960d9d185ff59196276aef4',
+              'dcde76c6ab603e6822043ab2afe34973e31382214b0425ceb60aecf2e3de92c5'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N16',
+      'nativeRow': ['100644', 'blob', '55d28a13c80578dcf17d0ddac89c4852a5bf68fa'],
+      'patch': {'newHex': '6769746875622e6576656e742e6265666f726520213d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727',
+                'offset': 20222,
+                'oldHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              '04bd6f070a209f490eb34c9f5b7f257d9b1510bcedadef2a03b6a300776e6748',
+              '55d28a13c80578dcf17d0ddac89c4852a5bf68fa',
+              '554a38e2e8f3f6a652689813eeb0dc0bb3bf17a56da5c7ce3f852ed2a64ee859'],
+      'rawType': 'bytes'},
+     {'base': 'dormant-unauthorized-crlf.yml',
+      'expected': 'TEXT',
+      'id': 'N17',
+      'nativeRow': ['100644', 'blob', '8de149c50614c3879faa16d52598b83c872308a5'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [58747,
+              'e85221000ba3a3736e9decb39cedaa1ab780ffdeaf973eec12f0b19be447514e',
+              '8de149c50614c3879faa16d52598b83c872308a5',
+              'c8331255894ecb76150be5c2b1d3008ae7050437e751a4be841b4f35abda09b8'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'PARENT_JOIN',
+      'id': 'N18',
+      'nativeRow': ['100644', 'blob', 'e6a55bd0d9f79c1f552ee4ea84b46060432820ae'],
+      'patch': {'newHex': '464c49545a5f50315f524f4f545f504149525f504172454e543a20223031323334353637383961626364656630313233343536373839616263646566303132333435363722',
+                'offset': 21109,
+                'oldHex': '464c49545a5f50315f524f4f545f504149525f504152454e543a20223031323334353637383961626364656630313233343536373839616263646566303132333435363722'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'e58c53dd23cce9198ffb1f9a8df0d77bb302dea7d7b90e6eccc4ec4fc74a5024',
+              'e6a55bd0d9f79c1f552ee4ea84b46060432820ae',
+              '1feb7bffbe75d675c728b078d2243be040d65e2c2452dede8e091a9cf5b7bdec'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N19',
+      'nativeRow': ['100644', 'blob', 'b88230f6ed6e756dd0028226dc6e9e62369b0bae'],
+      'patch': {'newHex': '6769746875622e6576656e742e6265666f7265203d3d202730313233343536373839616263646566303132333435363738396162636465663031323334353627',
+                'offset': 20222,
+                'oldHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57868,
+              'cba900ef69ee28817679fc827a3f5a5748cec952b1cae4311eb5227a4d5b30a4',
+              'b88230f6ed6e756dd0028226dc6e9e62369b0bae',
+              '8046771dd7e151b6542b6bf044553bbf20082f025297435a72103f96890fd08d'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'GUARD_SHAPE',
+      'id': 'N20',
+      'nativeRow': ['100644', 'blob', '69c484a5cafdb38215646d8430a57d71f939e4a7'],
+      'patch': {'newHex': '6769746875622e6576656e742e6265666f7265203d3d202730313233343536373839616263646566303132333435363738396162636465663031323334353637272026262074727565',
+                'offset': 20222,
+                'oldHex': '6769746875622e6576656e742e6265666f7265203d3d20273031323334353637383961626364656630313233343536373839616263646566303132333435363727'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57877,
+              '902728b6f5d01386490904866104b65e3a7f386eb42cf5d2c4a957819f54e5c4',
+              '69c484a5cafdb38215646d8430a57d71f939e4a7',
+              '4a9fad7ed5621d4b1df3522ac97c2fbf97a022cb99a951cc4806f658ae5d4cb4'],
+      'rawType': 'bytes'},
+     {'base': 'active-invented-a.yml',
+      'expected': 'TEXT',
+      'id': 'N21',
+      'nativeRow': ['100644', 'blob', '0f8baf37eb83243e17aa075c398b24e43a898c7b'],
+      'patch': {'newHex': 'ff6c69747a4653206f726967696e616c206e6577313720726f6f742d70616972206f7264696e61727920434f4646206e65757472616c20736f75726365206f6e6c79',
+                'offset': 7,
+                'oldHex': '466c69747a4653206f726967696e616c206e6577313720726f6f742d70616972206f7264696e61727920434f4646206e65757472616c20736f75726365206f6e6c79'},
+      'path': '.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml',
+      'pin': [57869,
+              'be248b38303613447d9a8d52282d3e004b19a7217241a7ef3c8598785f9305c7',
+              '0f8baf37eb83243e17aa075c398b24e43a898c7b',
+              'f3d9e81bd855407ba7ceeb86d38224f26e4f3a08235c76b4e74267e54e6a217a'],
+      'rawType': 'bytes'},
+     {'base': 'dormant.yml',
+      'expected': 'PATH',
+      'id': 'N22',
+      'nativeRow': ['100644', 'blob', '4d9310e197be06f5373ee797b219649643883491'],
+      'path': '.github/workflows/flitz-clean-win32-ready-go-Root-pair-coff-r0.yml',
+      'pin': [57878,
+              '3a29fc5f71c8cadcff4ad4f852241314677dd409cb1087a17952d47e921be3b6',
+              '4d9310e197be06f5373ee797b219649643883491',
+              '212aee4189a7239bd762d532fa76cb7e5ff3b3bbdd1314bd9ae0f4974f591d57'],
+      'rawType': 'bytes'}]
+    positive = negative = 0
+    for case in controls:
+        body = bases[case["base"]]
+        patch = case.get("patch")
+        if patch is not None:
+            before, after = bytes.fromhex(patch["oldHex"]), bytes.fromhex(patch["newHex"])
+            pos = patch["offset"]
+            need(body[pos:pos + len(before)] == before)
+            body = body[:pos] + after + body[pos + len(before):]
+        if "appendHex" in case:
+            body += bytes.fromhex(case["appendHex"])
+        need(gateway_entry_workflow_pin(body) == tuple(case["pin"]))
+        candidate = bytearray(body) if case["rawType"] == "bytearray" else body
+        row = tuple(case["nativeRow"]) if case["nativeRow"] is not None else None
+        try:
+            state, restored = gateway_entry_workflow_history(case["path"], candidate, row)
+        except ValueError as error:
+            need(error.args == (case["expected"],) and case["id"].startswith("N"))
+            negative += 1
+        else:
+            need(state == case["expected"] and restored == dormant_raw and case["id"].startswith("P"))
+            positive += 1
+    need((positive, negative) == (3, 22))
+    print("CLANG_FS_V62_GATEWAY_HISTORICAL_INVERSE_PURE state=PASS positive=3 refused=22 event_admission=NO")
+
+
+def project_gateway_entry_v56(gate, raw, static_raw, obs, material_gate, workflow_raw):
+    """Exact preceding V56; remove one material and four exact OTHER roles only."""
+    current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current["counts"]["material"] == 701)
+    roles = dict(material_gate.CLEAN_PRODUCT_P1_READY_GO_GATEWAY_ENTRY_R0_ADDITIONS)
+    need(roles == {"clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp": "potential-TU"})
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v57")
+    del prior["configuration"]["clean_product_p1_ready_go_gateway_entry_r0_additions"]
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v56"
+    for role in ("material", "conventional"):
+        need(sum(row[0] in roles for row in prior[role]) == len(roles))
+        prior[role] = [row for row in prior[role] if row[0] not in roles]
+    prior_static = material_gate.canonical_json(prior)
+    static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
+    if static_pin == ENROLLMENT_PIN:
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) == V56_ENROLLMENT_PIN)
+    else:
+        need(static_pin in ((127327, '097438c3553b3fc777d3d2819c5ae9f84d65a998e278387104283abef49c6e24'), (121845, '2e2dbea7daa45730b9b5ec9d9a68b057133977f804109f20fe0977e6ee7b0dd0')))
+        need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) == (121493, '022e40f0a6775c905e2c636c531309d333af683f0446b0f8f89bf1cd09a5da68'))
+    material_gate.decode_static(prior_static)
+    bodies = dict(obs["bodies"])
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    for path in roles:
+        entry = bodies.pop(path)
+        need(gateway_entry_workflow_pin(entry) == (4088, 'b09da4fecec7a0cdc9ef1e6508593572603af9f40f877aeb40755f3e4c5e03d4', '8571424ced6ab1b94f2c472d3faa1a69e5148c9e', '00fae945933a9dc8641bff3b78293ab6d0c531e31d6db508e78af665ab2f7107'))
+        need(rows[path] == ("100644", "blob", material_gate.native("blob", entry)))
+        del rows[path]
+    need(GATEWAY_ENTRY_WORKFLOW_ROLE not in bodies)
+    state, _ = gateway_entry_workflow_history(GATEWAY_ENTRY_WORKFLOW_ROLE, workflow_raw, rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
+    need(state in ("DORMANT", "EXACT_GUARD_INVERSE"))
+    del rows[GATEWAY_ENTRY_WORKFLOW_ROLE]
+    need(rows.get('tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1') == ("100644", "blob", 'c1b21f33f9692b6769e7de327ce81a7e0e03c47c') and 'tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1' not in bodies)
+    del rows['tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1']
+    need(rows.get('tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json') == ("100644", "blob", '4bfb3c3450cb756b9e94bab21b5e7032bfda2bb3') and 'tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json' not in bodies)
+    del rows['tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json']
+    need(rows.get('tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1') == ("100644", "blob", '552c1fadc831559399325ad3cf59b323977d4ebe') and 'tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1' not in bodies)
+    del rows['tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1']
+    need(gate.root_observed(bodies, gate.PROJECTION_ROOT_PIN))
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + role + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, role, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding V56 material projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    return prior_static, prior_obs
+
+
 def project_new17_gateway_v55(gate, raw, static_raw, obs, material_gate):
     """Exact preceding V55; remove only new17 roles and reverse exact controller additions and CMake suffix."""
     current = gate.derive_current_policy(raw, static_raw, obs, material_gate)
@@ -2771,7 +3238,7 @@ def project_new17_gateway_v55(gate, raw, static_raw, obs, material_gate):
         prior[role] = [row for row in prior[role] if row[0] not in roles]
     prior_static = material_gate.canonical_json(prior)
     static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
-    if static_pin == ENROLLMENT_PIN:
+    if static_pin == V56_ENROLLMENT_PIN:
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) ==
              (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703caadfabbd064bf0"))
     else:
@@ -8052,6 +8519,112 @@ def cfapi_local_projection_r0_v52_current_controls(gate, raw, static_raw, obs, m
     return doc
 
 
+def gateway_entry_v57_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Exact tiny new17 gateway entry source; configured graph unchanged and no native invocation."""
+    refusal_count = 0
+
+    def refused(call):
+        nonlocal refusal_count
+        try:
+            call()
+        except ValueError:
+            refusal_count += 1
+            return
+        raise AssertionError("tiny new17 gateway entry source admitted")
+
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    roles = dict(material_gate.CLEAN_PRODUCT_P1_READY_GO_GATEWAY_ENTRY_R0_ADDITIONS)
+    need(roles == {
+        "clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp": "potential-TU",
+    })
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (701, 666, 333, 333, 23, 166, 107, 158, 175))
+    need(doc["options"][gate.PROJECTION_OPTION] == "OFF")
+    for derive in (gate.extended_policy, gate.receipt_extended_policy):
+        for missing in (True, False):
+            bad = copy.deepcopy(doc)
+            if missing:
+                del bad["options"][gate.PROJECTION_OPTION]
+            else:
+                bad["options"][gate.PROJECTION_OPTION] = "ON"
+            refused(lambda bad=bad, derive=derive: derive(bad))
+        for geometry in ((700, 666, 333, 333, 23, 175),
+                         (700, 665, 332, 333, 23, 175),
+                         (701, 666, 333, 332, 23, 175)):
+            bad = copy.deepcopy(doc)
+            bad["counts"].update(zip(("material", "sourceRoles", "potentialTU", "headers",
+                                      "cmakeRoles", "notConfiguredTU"), geometry, strict=True))
+            refused(lambda bad=bad, derive=derive: derive(bad))
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 175)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 171)),
+            ("receipts", gate.derive_receipt_extended_current_policy, gate.verify_receipt_extended_current_configured,
+             (172, 113, 164, 169))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.PROJECTION_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 333
+             and result["source_material_roles"] == 701)
+        for path, kind in roles.items():
+            need(path not in {row[1] for row in selected["configured"]})
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.PROJECTION_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad, verify=verify, capture=capture:
+                    verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in roles:
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    key = "clean_product_p1_ready_go_gateway_entry_r0_additions"
+    for change in ("missing-key", "empty", "extra", "wrong", "duplicate"):
+        changed = json.loads(static_raw)
+        config = changed["configuration"]
+        if change == "missing-key":
+            del config[key]
+        elif change == "empty":
+            config[key].clear()
+        elif change == "extra":
+            config[key].append(["src/foreign.cpp", "potential-TU"])
+        elif change == "duplicate":
+            config[key].append(config[key][0])
+        else:
+            role = config[key][0][1]
+            need(role in ("header", "potential-TU"))
+            config[key][0][1] = "potential-TU" if role == "header" else "header"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+        # An absent exact role key is valid for earlier schemas in the helper alone;
+        # the material gate must refuse it in current v57.
+        if change != "missing-key":
+            refused(lambda changed=changed: gate.clean_v57_authority(changed))
+    for predecessor in ("clean_cfapi_failed_completion_r0_additions",
+                        "clean_product_p1_ready_go_fixture17_gateway_r0_additions"):
+        changed = json.loads(static_raw)
+        del changed["configuration"][predecessor]
+        refused(lambda changed=changed: gate.derive_current_policy(
+            raw, material_gate.canonical_json(changed), obs, material_gate))
+    need(refusal_count == 29)
+    print("CLANG_FS_CLEAN_GATEWAY_ENTRY_V57_CURRENT_PURE state=PASS material=701 conventional=666 "
+          "profiles=3 new_tu=1 unconfigured=175 new_headers=0 dependency_unassessed new_cmake=0 "
+          "source_only=YES independent_cmake=YES default=NO native_gateway=NO compile=NO native=NO refused=29 "
+          "configure=NO analysis=NO")
+    return doc
+
+
 def new17_gateway_v56_current_controls(gate, raw, static_raw, obs, material_gate):
     """Exact distinct new17 gateway source; configured graph unchanged and no native invocation."""
     refusal_count = 0
@@ -8526,7 +9099,12 @@ def main():
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
     ready_go_projection_other_controls(material_gate)
     parent_capture_projection_other_controls(material_gate)
-    v55_static, v55_obs = project_new17_gateway_v55(gate, raw, static_raw, obs, material_gate)
+    workflow_raw = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
+    current_rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    _, dormant_raw = gateway_entry_workflow_history(GATEWAY_ENTRY_WORKFLOW_ROLE, workflow_raw, current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
+    gateway_entry_workflow_history_controls(dormant_raw)
+    v56_static, v56_obs = project_gateway_entry_v56(gate, raw, static_raw, obs, material_gate, workflow_raw)
+    v55_static, v55_obs = project_new17_gateway_v55(gate, raw, v56_static, v56_obs, material_gate)
     v54_static, v54_obs = project_failed_completion_v54(gate, raw, v55_static, v55_obs, material_gate)
     v53_static, v53_obs = project_product_operation_policy_v53(gate, raw, v54_static, v54_obs, material_gate)
     v52_static, v52_obs = project_combined_record_lane_and_store_entitlement_v52(gate, raw, v53_static, v53_obs, material_gate)
@@ -8603,15 +9181,19 @@ def main():
     combined_record_lane_and_store_entitlement_v53_current_controls(gate, raw, v53_static, v53_obs, material_gate)
     product_operation_policy_v54_current_controls(gate, raw, v54_static, v54_obs, material_gate)
     failed_completion_v55_current_controls(gate, raw, v55_static, v55_obs, material_gate)
-    doc = new17_gateway_v56_current_controls(gate, raw, static_raw, obs, material_gate)
+    new17_gateway_v56_current_controls(gate, raw, v56_static, v56_obs, material_gate)
+    doc = gateway_entry_v57_current_controls(gate, raw, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
+    workflow_repeat = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
+    fresh_rows = material_gate.parse_native_tree(fresh["rows"], fresh["tree"])
+    need(workflow_repeat == workflow_raw and fresh_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE) == current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=700 selected_bytes=" + str(doc["counts"]["materialBytes"])
-          + " conventional=665 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=174 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37"
+          + " material=701 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " conventional=666 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=175 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

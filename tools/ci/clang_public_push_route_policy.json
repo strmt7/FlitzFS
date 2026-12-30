@@ -152,6 +152,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-cmake-lint.yml",
       "100644",
       "OTHER_SELECTED"
@@ -633,6 +638,11 @@
     ],
     [
       "clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10247,6 +10257,16 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cmake_lint_route.py",
       "100644",
       "OTHER_SELECTED"
@@ -10773,6 +10793,11 @@
     ],
     [
       "tools/ci/test_flitz_clean_shipping_closure.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11708,14 +11733,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f9824f84da54fc6d1110be26edfd8acbc07f978573103b7b4d08e92ca6cdff7a",
-    "current_shape_sha256": "e1396fd5dd4ab0b1cb0f15ef85e1e758bccdc0c8a692b1df24867744cf20708a",
+    "before_shape_sha256": "e1396fd5dd4ab0b1cb0f15ef85e1e758bccdc0c8a692b1df24867744cf20708a",
+    "current_shape_sha256": "afc763c76fa8d76df04cd5348b11fbdcb9ed804aacaee15f7ac4e595f3ec6f8a",
     "added": [
-      ".github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml",
-      "clean_product/p1_ready_go_fixture17_authority_r0.hpp",
-      "clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp",
-      "clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp",
-      "tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1"
+      ".github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml",
+      "clean_product/p1_ready_go_native_borrow_gateway_r0_entry_test.cpp",
+      "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0.ps1",
+      "tools/ci/flitz_clean_win32_ready_go_root_pair_coff_r0_fixtures.json",
+      "tools/ci/test_flitz_clean_win32_ready_go_root_pair_coff_r0.ps1"
     ],
     "removed": [],
     "mode_changes": []
