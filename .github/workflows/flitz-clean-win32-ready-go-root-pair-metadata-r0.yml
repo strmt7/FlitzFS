@@ -337,13 +337,13 @@ jobs:
     name: "Original bounded real-class fixture helper, pure only"
     needs: [source-contract]
     if: &pureDormantGuard >-
-      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      github.event.before == 'ff639048db50e6f89f5e46965d30045f410097ef' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 7
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_PARENT: "ff639048db50e6f89f5e46965d30045f410097ef"
       FLITZ_P1_ROOT_PAIR_MODE: pure
     steps:
       - name: Admit exact owner singleton public push
