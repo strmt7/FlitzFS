@@ -14924,6 +14924,91 @@ def project_domain_test_v66(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+BENCHMARK96_WORKLOAD_CURRENT_PIN = (48556, 'aaf710ac92ebdf74a607f4d48f63e7dc18b9e6e1e8e27c2da8cd9b4290d56c83', '6b81930d91e0de5147303cab1ee1324cc2b1b665', '5205b64ac0b6b0983d7f50d89ed0d7b8acb9e2cc286f078962b2bae045075226')
+BENCHMARK96_WORKLOAD_APPEND_PIN = (8585, 'd785474da7e9716b6d7f4c76a45a4cec7eb1b788ba5f5ea54830710f8136c0e0', '5a51ac261b692a9fc073161ddde4079c0006b014', 'bf2159203bd634eb9575dbf8335876e755d247cfc1664882fb5613bac142ca30')
+
+
+def benchmark96_workload_body_history(role, current, native_row):
+    if type(role) is not str or role != WORKLOAD_PLAN_ROLE or type(current) is not bytes:
+        raise ValueError("BENCHMARK96_WORKLOAD_ROLE")
+    if (gateway_entry_workflow_pin(current) != BENCHMARK96_WORKLOAD_CURRENT_PIN
+            or native_row != ("100644", "blob", BENCHMARK96_WORKLOAD_CURRENT_PIN[2])):
+        raise ValueError("BENCHMARK96_WORKLOAD_ROW")
+    prior = current[:WORKLOAD_PLAN_PIN[0]]
+    appendix = current[WORKLOAD_PLAN_PIN[0]:]
+    if (gateway_entry_workflow_pin(prior) != WORKLOAD_PLAN_PIN
+            or gateway_entry_workflow_pin(appendix) != BENCHMARK96_WORKLOAD_APPEND_PIN):
+        raise ValueError("BENCHMARK96_WORKLOAD_INVERSE")
+    return prior
+
+
+def project_benchmark96_workload_v67(gate, raw, static_raw, obs, material_gate, plan_raw):
+    """Restore only the prior exact OTHER document body row; retain the old V64 controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14192122
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(WORKLOAD_PLAN_ROLE not in bodies and len(rows) == 2415
+         and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    row = rows.get(WORKLOAD_PLAN_ROLE)
+    prior = benchmark96_workload_body_history(WORKLOAD_PLAN_ROLE, plan_raw, row)
+    flipped = bytes([plan_raw[0] ^ 1]) + plan_raw[1:]
+    cases = (
+        (WORKLOAD_PLAN_ROLE + ".other", plan_raw, row, "BENCHMARK96_WORKLOAD_ROLE"),
+        (WORKLOAD_PLAN_ROLE, None, row, "BENCHMARK96_WORKLOAD_ROLE"),
+        (WORKLOAD_PLAN_ROLE, prior, row, "BENCHMARK96_WORKLOAD_ROW"),
+        (WORKLOAD_PLAN_ROLE, flipped, row, "BENCHMARK96_WORKLOAD_ROW"),
+        (WORKLOAD_PLAN_ROLE, plan_raw + b"x", row, "BENCHMARK96_WORKLOAD_ROW"),
+        (WORKLOAD_PLAN_ROLE, plan_raw, ("100755", "blob", BENCHMARK96_WORKLOAD_CURRENT_PIN[2]),
+         "BENCHMARK96_WORKLOAD_ROW"),
+        (WORKLOAD_PLAN_ROLE, plan_raw, ("100644", "blob", "0" * 40), "BENCHMARK96_WORKLOAD_ROW"),
+    )
+    refused = 0
+    for role, body, native_row, reason in cases:
+        try:
+            benchmark96_workload_body_history(role, body, native_row)
+        except ValueError as error:
+            need(str(error) == reason)
+            refused += 1
+        else:
+            raise AssertionError("foreign benchmark96 workload plan history admitted")
+    need(refused == 7)
+    rows[WORKLOAD_PLAN_ROLE] = ("100644", "blob", material_gate.native("blob", prior))
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding benchmark96 workload plan OTHER body projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"] == current_doc["counts"]
+         and prior_doc["material"] == current_doc["material"]
+         and prior_doc["configured"] == current_doc["configured"]
+         and prior_doc["options"] == current_doc["options"])
+    print("CLANG_FS_BENCHMARK96_WORKLOAD_OTHER_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "material_unchanged=YES event_admission=NO")
+    return prior_obs, prior
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -14971,7 +15056,10 @@ def main():
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
     v66_obs, current_doc = project_domain_test_v66(gate, raw, static_raw, obs, material_gate)
     v65_obs, _ = project_zstd160_test_v65(gate, raw, static_raw, v66_obs, material_gate)
-    v64_obs, _ = project_workload_plan_v64(gate, raw, static_raw, v65_obs, material_gate, plan_raw)
+    benchmark_plan_obs, benchmark_plan_prior = project_benchmark96_workload_v67(
+        gate, raw, static_raw, v65_obs, material_gate, plan_raw)
+    v64_obs, _ = project_workload_plan_v64(
+        gate, raw, static_raw, benchmark_plan_obs, material_gate, benchmark_plan_prior)
     v58_obs, _ = project_packed_query_cache_v64(gate, raw, static_raw, v64_obs, material_gate)
     v63_static, v63_obs, _ = project_grouped_mixed_v63(gate, raw, static_raw, v58_obs, material_gate)
     grouped_mixed_v58_current_controls(gate, raw, static_raw, v58_obs, material_gate)
@@ -15069,6 +15157,8 @@ def main():
     need(metadata_repeat == metadata_workflow_raw and fresh_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE) == current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     need(workflow_repeat == workflow_raw and fresh_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE) == current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
     need(plan_repeat == plan_raw and fresh_rows.get(WORKLOAD_PLAN_ROLE) == current_rows.get(WORKLOAD_PLAN_ROLE))
+    need(benchmark96_workload_body_history(
+         WORKLOAD_PLAN_ROLE, plan_repeat, fresh_rows.get(WORKLOAD_PLAN_ROLE)) == benchmark_plan_prior)
     need(fresh["bodies"].get(ZSTD160_TEST_BODY_ROLE) == obs["bodies"][ZSTD160_TEST_BODY_ROLE]
          and fresh_rows.get(ZSTD160_TEST_BODY_ROLE) == current_rows.get(ZSTD160_TEST_BODY_ROLE))
     need(observer.same_observation(obs, fresh)
@@ -15079,7 +15169,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

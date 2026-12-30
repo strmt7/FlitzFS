@@ -527,7 +527,7 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 876306 and hashlib.sha256(raw).hexdigest() == "49ffc320c407f6561c899f4a45f4791b1bc85312e3b0f34fddc81b107fcedf70"
+          assert len(raw) == 881800 and hashlib.sha256(raw).hexdigest() == "a029ec202f1e8f8c6e6fa6d0095e0e14703b8bc24833a2e7adeabf158e7877c2"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py",
