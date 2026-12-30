@@ -13198,6 +13198,767 @@ def project_workload_plan_v64(gate, raw, static_raw, obs, material_gate, plan_ra
     return prior_obs, current_doc
 
 
+ZSTD160_TEST_BODY_ROLE = 'tests/test_native_indexed_volume.cpp'
+ZSTD160_TEST_PRIOR_PIN = (
+    303910,
+    '12ae116e90c44bcd8a209a6e96ecf13d240fb8fbb01e6f21e69b1812b9aca59f',
+    '521e583e6451a181f9d1b3227c43cf50a4ba655c',
+    'b73b9e39de3f462e596ecb5e1b84041c5ff60ac01531df66b8e126bdd9d2fc35',
+)
+ZSTD160_TEST_CURRENT_PIN = (
+    315834,
+    '617464a39e813dc81fbbdc851709520de3e9c1f86fe9abbbb1f7d69e3cdf8f19',
+    'ff66f3265b028eb1f5d93bc0ddb2afb2201d664e',
+    'd6df088c2c27dceeeda0b2bcdbac6d1bebeb03095b003953c57c3bc5c4ed49d5',
+)
+ZSTD160_TEST_HISTORY = (
+    (
+        211152,
+        (
+            b'struct IndexedReopenOptions {\n  '
+            b'unsigned failure_unit=4096;\n  bo'
+            b'ol measure_phases=false;\n  Packe'
+            b'dReadback readback=PackedReadbac'
+            b'k::point;\n  bool batched_ingest='
+            b'false;\n  bool journaled=false;\n '
+            b' std::uint64_t reserved_extent=0'
+            b';\n  NativeIndexedDataLayout layo'
+            b'ut=NativeIndexedDataLayout::pack'
+            b'ed_small_file_inodes;\n  unsigned'
+            b' permutation_seed=0;\n  bool comp'
+            b'act=false;\n  bool measure_roles='
+            b'false;\n  bool compact_paging=fal'
+            b'se;\n  bool compact_cache=false;\n'
+            b'};'
+        ),
+        (
+            b'struct IndexedReopenOptions {\n  '
+            b'unsigned failure_unit=4096;\n  bo'
+            b'ol measure_phases=false;\n  Packe'
+            b'dReadback readback=PackedReadbac'
+            b'k::point;\n  bool batched_ingest='
+            b'false;\n  bool journaled=false;\n '
+            b' std::uint64_t reserved_extent=0'
+            b';\n  NativeIndexedDataLayout layo'
+            b'ut=NativeIndexedDataLayout::pack'
+            b'ed_small_file_inodes;\n  unsigned'
+            b' permutation_seed=0;\n  bool comp'
+            b'act=false;\n  bool measure_roles='
+            b'false;\n  bool compact_paging=fal'
+            b'se;\n  bool compact_cache=false;\n'
+            b'  bool compact_recompress=false;'
+            b'\n};'
+        ),
+        (
+            303910,
+            '12ae116e90c44bcd8a209a6e96ecf13d240fb8fbb01e6f21e69b1812b9aca59f',
+            '521e583e6451a181f9d1b3227c43cf50a4ba655c',
+            'b73b9e39de3f462e596ecb5e1b84041c5ff60ac01531df66b8e126bdd9d2fc35',
+        ),
+        (
+            303943,
+            'fa211bac5a332155b990368221a4c643ffa7b988ceedf1214b75b94dc4554516',
+            '5ce51952aea39d34548ee96092cd7cc955dcea15',
+            '147246c3b1c7a58e90f10910e9b2da8a2991527af2a5dec5269b39c2d9317538',
+        ),
+    ),
+    (
+        231445,
+        (
+            b'template<class Verify>\nvoid prof'
+            b'ile_indexed_compaction(std::shar'
+            b'ed_ptr<Ram> backing,NativeFilesy'
+            b'stemSnapshot source,const Verify'
+            b'& verify,\n    bool paired_paging'
+            b'=false,bool paired_cache=false) '
+            b'{\n  require(!paired_paging || !p'
+            b'aired_cache,"distinct compact re'
+            b'adback experiments");\n'
+        ),
+        (
+            b'// Diagnostic over an already in'
+            b'dependently verified owned model'
+            b'. The checked\n// index supplies '
+            b'both stream locations; header by'
+            b'tes are observed directly,\n// no'
+            b't charged as modeled I/O or used'
+            b' as new recovery/publication aut'
+            b'hority.\nvoid profile_recompress_'
+            b'codecs(std::string_view stage,co'
+            b'nst Ram& medium,\n    const Nativ'
+            b'eFilesystemSnapshot& snapshot,bo'
+            b'ol raw_only) {\n  snapshot.verify'
+            b'_all();\n  const auto info=snapsh'
+            b'ot.storage_info();\n  require(inf'
+            b'o.replicated_checkpoint && !info'
+            b'.degraded_root && !info.degraded'
+            b'_checkpoint,\n      "recompressio'
+            b'n codec census requires verified'
+            b' replicas");\n  std::array<std::u'
+            b'int64_t,4> count{},stored{};\n  s'
+            b'td::uint64_t previous=0,objects='
+            b'0,total=0;\n  const auto integer='
+            b'[](std::span<const std::byte> by'
+            b'tes,std::size_t at,unsigned leng'
+            b'th) {\n    require(length && leng'
+            b'th<=8 && at<=bytes.size() && len'
+            b'gth<=bytes.size()-at,"codec head'
+            b'er integer extent");\n    std::ui'
+            b'nt64_t result=0;\n    for(unsigne'
+            b'd i=0;i<length;++i)result|=std::'
+            b'uint64_t(std::to_integer<unsigne'
+            b'd>(bytes[at+i]))<<(8*i);\n    ret'
+            b'urn result;\n  };\n  (void)PagedPh'
+            b'ysicalInspection::visit(snapshot'
+            b',[&](const auto& record) {\n    i'
+            b'f(!record.object_id)return;\n    '
+            b'require(record.object_id>previou'
+            b's && record.primary && record.pe'
+            b'er && record.primary!=record.pee'
+            b'r &&\n        record.header_bytes'
+            b'==128 && record.stored_bytes<=kS'
+            b'toreMaxObjectBytes,"codec census'
+            b' record geometry");\n    previous'
+            b'=record.object_id;++objects;\n   '
+            b' const std::uint64_t one=128ULL+'
+            b'record.stored_bytes,complete=2*o'
+            b'ne;\n    std::array<std::array<st'
+            b'd::byte,128>,2> headers{};\n    s'
+            b'td::array<std::size_t,2> filled{'
+            b'};\n    std::uint64_t consumed=0;'
+            b'\n    PagedPhysicalInspection::vi'
+            b'sit_record_ranges(record,[&](std'
+            b'::uint64_t at,std::uint64_t leng'
+            b'th) {\n      require(length && at'
+            b'<=medium.live.size() && length<='
+            b'medium.live.size()-at &&\n       '
+            b'   consumed<=complete && length<'
+            b'=complete-consumed,"codec census'
+            b' replica span bounds");\n      fo'
+            b'r(std::size_t copy=0;copy<header'
+            b's.size();++copy) {\n        const'
+            b' auto start=copy*one;\n        co'
+            b'nst auto first=(std::max)(consum'
+            b'ed,start),last=(std::min)(consum'
+            b'ed+length,start+128);\n        if'
+            b'(first>=last)continue;\n        c'
+            b'onst auto n=static_cast<std::siz'
+            b'e_t>(last-first);\n        requir'
+            b'e(first-start==filled[copy] && n'
+            b'<=headers[copy].size()-filled[co'
+            b'py],"codec census header continu'
+            b'ity");\n        const auto from=s'
+            b'tatic_cast<std::size_t>(at+first'
+            b'-consumed);\n        std::copy_n('
+            b'medium.live.begin()+static_cast<'
+            b'std::ptrdiff_t>(from),n,\n       '
+            b'     headers[copy].begin()+stati'
+            b'c_cast<std::ptrdiff_t>(filled[co'
+            b'py]));\n        filled[copy]+=n;\n'
+            b'      }\n      consumed+=length;\n'
+            b'    });\n    require(consumed==co'
+            b'mplete && filled[0]==128 && fill'
+            b'ed[1]==128 && headers[0]==header'
+            b's[1],\n        "codec census mirr'
+            b'ored header differs");\n    const'
+            b' std::span<const std::byte> head'
+            b'er(headers[0]);\n    const auto t'
+            b'ag=std::string_view(reinterpret_'
+            b'cast<const char*>(header.data())'
+            b',8);\n    const auto codec=intege'
+            b'r(header,12,4),logical=integer(h'
+            b'eader,32,4),encoded=integer(head'
+            b'er,36,4);\n    require(tag=="FLTX'
+            b'DAT1" && integer(header,8,4)==1 '
+            b'&& integer(header,16,8)==record.'
+            b'object_id &&\n        integer(hea'
+            b'der,24,8)>0 && logical<=kStoreMa'
+            b'xObjectBytes && encoded==record.'
+            b'stored_bytes &&\n        encoded<'
+            b'=logical && codec<count.size() &'
+            b'& (!raw_only || codec==0),"codec'
+            b' census verified header differs"'
+            b');\n    const auto index=static_c'
+            b'ast<std::size_t>(codec);\n    req'
+            b'uire(total<=medium.extent() && 2'
+            b'*encoded<=medium.extent()-total,'
+            b'"codec census price overflow");\n'
+            b'    ++count[index];stored[index]'
+            b'+=2*encoded;total+=2*encoded;\n  '
+            b'});\n  require(objects==info.obje'
+            b'cts && total==info.stored_payloa'
+            b'd_bytes,"codec census complete i'
+            b'nventory differs");\n  std::cout<'
+            b'<"indexed_recompress_codec_censu'
+            b's arm="<<stage<<" objects="<<obj'
+            b'ects<<" stored_replica_bytes="<<'
+            b'total\n      <<" raw_count="<<cou'
+            b'nt[0]<<" zstd_count="<<count[1]<'
+            b'<" zero_count="<<count[2]<<" pat'
+            b'tern_count="<<count[3]\n      <<"'
+            b' raw_replica_bytes="<<stored[0]<'
+            b'<" zstd_replica_bytes="<<stored['
+            b'1]\n      <<" zero_replica_bytes='
+            b'"<<stored[2]<<" pattern_replica_'
+            b'bytes="<<stored[3]\n      <<" ver'
+            b'ified=1 diagnostic_direct=1"<<st'
+            b'd::endl;\n}\ntemplate<class Verify'
+            b'>\nvoid profile_indexed_compactio'
+            b'n(std::shared_ptr<Ram> backing,N'
+            b'ativeFilesystemSnapshot source,c'
+            b'onst Verify& verify,\n    bool pa'
+            b'ired_paging=false,bool paired_ca'
+            b'che=false,bool paired_recompress'
+            b'=false) {\n  require(!paired_pagi'
+            b'ng || !paired_cache,"distinct co'
+            b'mpact readback experiments");\n  '
+            b'require(!paired_recompress || (!'
+            b'paired_paging && !paired_cache),'
+            b'"distinct compact recompression '
+            b'experiment");\n'
+        ),
+        (
+            303943,
+            'fa211bac5a332155b990368221a4c643ffa7b988ceedf1214b75b94dc4554516',
+            '5ce51952aea39d34548ee96092cd7cc955dcea15',
+            '147246c3b1c7a58e90f10910e9b2da8a2991527af2a5dec5269b39c2d9317538',
+        ),
+        (
+            308127,
+            'fbe04cb741d9705b07643c1cea8158cfb3cccc21f10818522bac1db67dbdbf18',
+            '3700bdd86ac5df28d7c7126144e568613c69db28',
+            '7ac826e4d2cbc78809506e6da69da6d7aa075bcd2ec9a3feef0c0f23e6bace11',
+        ),
+    ),
+    (
+        238257,
+        (
+            b'    if(paired_paging || paired_c'
+            b'ache)require(source_bytes==67038'
+            b'4128 &&\n        source_digest=="'
+            b'b23fda5be0926f05acbc205e62c739a7'
+            b'90fdd155072933618e974b54dcf48403'
+            b'" &&\n        parts==std::array<s'
+            b'td::uint64_t,4>{1845346824,66190'
+            b'0,1751646208,627527},\n        "m'
+            b'atched compaction source readbac'
+            b'k differs");\n  }'
+        ),
+        (
+            b'    if(paired_paging || paired_c'
+            b'ache || paired_recompress)requir'
+            b'e(source_bytes==670384128 &&\n   '
+            b'     source_digest=="b23fda5be09'
+            b'26f05acbc205e62c739a790fdd155072'
+            b'933618e974b54dcf48403" &&\n      '
+            b'  parts==std::array<std::uint64_'
+            b't,4>{1845346824,661900,175164620'
+            b'8,627527},\n        "matched comp'
+            b'action source readback differs")'
+            b';\n  }'
+        ),
+        (
+            308127,
+            'fbe04cb741d9705b07643c1cea8158cfb3cccc21f10818522bac1db67dbdbf18',
+            '3700bdd86ac5df28d7c7126144e568613c69db28',
+            '7ac826e4d2cbc78809506e6da69da6d7aa075bcd2ec9a3feef0c0f23e6bace11',
+        ),
+        (
+            308148,
+            'b17a8c030720ca8616b8689b892df8163ef1fbe968e2a4a28f118d9bbd5385aa',
+            'fa189c8a7d1b039f3dbc8a54e956c5dc4c8012ad',
+            '874e744eb7dfb165bc8ed4bde9a068d57b0ca0cfc7027aa333357cea9415451f',
+        ),
+    ),
+    (
+        238583,
+        (
+            b'  held.reset();\n  require(source'
+            b'_lifetime.expired(),"compaction '
+            b'kept the retired source image al'
+            b'ive");\n  const std::shared_ptr<c'
+            b'onst Ram> medium=target;\n'
+        ),
+        (
+            b'  held.reset();\n  require(source'
+            b'_lifetime.expired(),"compaction '
+            b'kept the retired source image al'
+            b'ive");\n  if(paired_recompress) {'
+            b'\n    auto selected=std::make_opt'
+            b'ional(NativeVolumeHeadView::open'
+            b'(head,volume,[&](const auto& id)'
+            b'{\n      return id==target_id?std'
+            b'::shared_ptr<StoreByteIo>{target'
+            b'}:nullptr;\n    }));\n    require('
+            b'selected->info().selection.epoch'
+            b'==2 && selected->filesystem().se'
+            b'quence()==source_sequence,\n     '
+            b'   "independent selector reopen '
+            b'changed the compacted namespace"'
+            b');\n    const auto baseline=verif'
+            b'y(selected->filesystem(),*target'
+            b');\n    constexpr StoreCompressio'
+            b'nOptions encoding{StoreCompressi'
+            b'onMode::automatic,3,true,false};'
+            b'\n    require(store_zstd_availabl'
+            b'e() && store_zstd_version()==106'
+            b'00,"exact Zstd160 private evalua'
+            b'tion required");\n    const auto '
+            b'raw_digest=profile_durable_diges'
+            b't(*target),prior_head=profile_du'
+            b'rable_digest(*head);\n    require'
+            b'(!selected->info().degraded && s'
+            b'elected->info().selection.image_'
+            b'identity==target_id &&\n        b'
+            b'aseline==std::array<std::uint64_'
+            b't,4>{1434067464,560846,137214361'
+            b'6,534985} &&\n        target->ext'
+            b'ent()==36913152 && head->extent('
+            b')==8192 &&\n        raw_digest=="'
+            b'4e523f42dd853adb78767a893de2c468'
+            b'679fb172ae970803f99cfd499f1e329c'
+            b'" &&\n        prior_head=="243761'
+            b'bd808680111381f605cec1f84529dc57'
+            b'713c1b7d4eceadc3d379b54961",\n   '
+            b'     "matched recompression raw '
+            b'compact baseline differs");\n    '
+            b'const auto raw_info=selected->fi'
+            b'lesystem().storage_info();\n    p'
+            b'rofile_recompress_codecs("raw",*'
+            b'target,selected->filesystem(),tr'
+            b'ue);\n    const auto raw_writes=t'
+            b'arget->write_bytes,head_writes=h'
+            b'ead->write_bytes;\n    const auto'
+            b' raw_fences=target->flushes,head'
+            b'_fences=head->flushes;\n    const'
+            b' auto still_raw=[&] {\n      retu'
+            b'rn target->extent()==36913152 &&'
+            b' target->write_bytes==raw_writes'
+            b' && profile_durable_digest(*targ'
+            b'et)==raw_digest;\n    };\n    cons'
+            b't auto still_head=[&] {\n      re'
+            b'turn head->extent()==8192 && hea'
+            b'd->write_bytes==head_writes && p'
+            b'rofile_durable_digest(*head)==pr'
+            b'ior_head;\n    };\n    auto recomp'
+            b'ressed=std::make_shared<Ram>(Ram'
+            b'::FlushMode::undo_journal);\n    '
+            b'recompressed->failure_unit=targe'
+            b't->failure_unit;recompressed->ca'
+            b'pacity=target->capacity;\n    con'
+            b'st auto new_id=identity_for(93);'
+            b'\n    const auto candidate=[&] {\n'
+            b'      const IndexedProfilePhase '
+            b'reading("recompression_source",t'
+            b'rue,*target);\n      const Indexe'
+            b'dProfilePhase writing("recompres'
+            b'sion_target",true,*recompressed)'
+            b';\n      auto snapshot=NativeFile'
+            b'systemWriter::recompress(selecte'
+            b'd->filesystem(),recompressed,new'
+            b'_id,encoding,{}).snapshot();\n   '
+            b'   reading.report();writing.repo'
+            b'rt();return snapshot;\n    }();\n '
+            b'   require(still_raw() && still_'
+            b'head() && target->flushes==raw_f'
+            b'ences && head->flushes==head_fen'
+            b'ces,\n        "private recompress'
+            b'ion changed the retained source '
+            b'or selector");\n    profile_index'
+            b'ed_space("recompressed",*recompr'
+            b'essed,candidate);\n    const auto'
+            b' candidate_digest=profile_durabl'
+            b'e_digest(*recompressed);\n    {\n '
+            b'     const auto independently_op'
+            b'ened=NativeFilesystemSnapshot::o'
+            b'pen_image(recompressed,candidate'
+            b'.image_storage());\n      require'
+            b'(independently_opened.sequence()'
+            b'==source_sequence && independent'
+            b'ly_opened.identity()==new_id &&\n'
+            b'          independently_opened.s'
+            b'torage_info().objects==raw_info.'
+            b'objects &&\n          independent'
+            b'ly_opened.storage_info().logical'
+            b'_bytes==raw_info.logical_bytes,\n'
+            b'          "independent recompres'
+            b'sed image inventory differs");\n '
+            b'     const IndexedProfilePhase r'
+            b'eadback("recompression_private_r'
+            b'eadback",true,*recompressed);\n  '
+            b'    (void)verify(independently_o'
+            b'pened,*recompressed);readback.re'
+            b'port();\n      profile_recompress'
+            b'_codecs("automatic_level3",*reco'
+            b'mpressed,independently_opened,fa'
+            b'lse);\n    }\n    require(still_ra'
+            b'w() && still_head() && profile_d'
+            b'urable_digest(*recompressed)==ca'
+            b'ndidate_digest,\n        "indepen'
+            b'dent recompressed readback chang'
+            b'ed an owned image");\n    {\n     '
+            b' const IndexedProfilePhase raw_r'
+            b'esume("recompression_resume_sour'
+            b'ce",true,*target);\n      const I'
+            b'ndexedProfilePhase head_resume("'
+            b'recompression_resume_head",true,'
+            b'*recompressed,head.get());\n     '
+            b' auto owner=NativeVolumeHeadWrit'
+            b'er::resume(head,volume,2,selecte'
+            b'd->filesystem());\n      raw_resu'
+            b'me.report();head_resume.report()'
+            b';\n      require(still_raw() && s'
+            b'till_head() && target->flushes=='
+            b'raw_fences+1 && head->flushes==h'
+            b'ead_fences+1 &&\n          owner.'
+            b'info().selection==selected->info'
+            b'().selection && !owner.info().de'
+            b'graded,\n          "healthy raw s'
+            b'elector resume changed bytes or '
+            b'fence schedule");\n      const au'
+            b'to candidate_fences=recompressed'
+            b'->flushes,candidate_writes=recom'
+            b'pressed->write_bytes;\n      cons'
+            b't IndexedProfilePhase raw_select'
+            b'ion("recompression_selection_sou'
+            b'rce",true,*target);\n      const '
+            b'IndexedProfilePhase new_selectio'
+            b'n("recompression_selection",true'
+            b',*recompressed,head.get());\n    '
+            b'  const auto chosen=owner.publis'
+            b'h_compacted(selected->filesystem'
+            b'(),candidate);\n      new_selecti'
+            b'on.report();raw_selection.report'
+            b'();\n      require(!chosen.degrad'
+            b'ed && chosen.selection.epoch==3 '
+            b'&& chosen.selection.image_identi'
+            b'ty==new_id &&\n          chosen.s'
+            b'election.namespace_sequence==sou'
+            b'rce_sequence && still_raw() && t'
+            b'arget->flushes==raw_fences+1 &&\n'
+            b'          recompressed->write_by'
+            b'tes==candidate_writes && recompr'
+            b'essed->flushes==candidate_fences'
+            b'+1 &&\n          head->write_byte'
+            b's==head_writes+8192 && head->flu'
+            b'shes==head_fences+3 &&\n         '
+            b' profile_durable_digest(*recompr'
+            b'essed)==candidate_digest,"recomp'
+            b'ression selector publication dif'
+            b'fers");\n    }\n    const auto fin'
+            b'al_head=profile_durable_digest(*'
+            b'head);\n    require(final_head!=p'
+            b'rior_head && head->extent()==819'
+            b'2 && still_raw(),"new recompress'
+            b'ion selector not durable");\n    '
+            b'{\n      const auto chosen=Native'
+            b'VolumeHeadView::open(head,volume'
+            b',[&](const auto& id){\n        re'
+            b'turn id==new_id?std::shared_ptr<'
+            b'StoreByteIo>{recompressed}:nullp'
+            b'tr;\n      });\n      require(!cho'
+            b'sen.info().degraded && chosen.in'
+            b'fo().selection.epoch==3 &&\n     '
+            b'     chosen.info().selection.ima'
+            b'ge_identity==new_id && chosen.fi'
+            b'lesystem().sequence()==source_se'
+            b'quence,\n          "independent r'
+            b'ecompression selector differs");'
+            b'\n      const IndexedProfilePhase'
+            b' readback("recompression_selecte'
+            b'd_readback",true,*recompressed,h'
+            b'ead.get());\n      (void)verify(c'
+            b'hosen.filesystem(),*recompressed'
+            b');readback.report();\n    }\n    c'
+            b'onst auto retained_parts=verify('
+            b'selected->filesystem(),*target);'
+            b'\n    require(retained_parts==bas'
+            b'eline && still_raw() && profile_'
+            b'durable_digest(*recompressed)==c'
+            b'andidate_digest &&\n        profi'
+            b'le_durable_digest(*head)==final_'
+            b'head,"retained or selected recom'
+            b'pression readback differs");\n   '
+            b' const auto raw_extent=target->e'
+            b'xtent(),candidate_extent=recompr'
+            b'essed->extent();\n    const auto '
+            b'retained_source=std::weak_ptr<Ra'
+            b'm>(target);\n    std::cout<<"inde'
+            b'xed_recompress_price raw_extent='
+            b'"<<raw_extent<<" recompressed_ex'
+            b'tent="<<candidate_extent\n       '
+            b' <<" head_extent="<<head->extent'
+            b'()<<" selected_with_raw_extent="'
+            b'<<raw_extent+candidate_extent+he'
+            b'ad->extent()\n        <<" raw_liv'
+            b'e_capacity="<<target->live.capac'
+            b'ity()<<" selected_live_capacity='
+            b'"<<recompressed->live.capacity()'
+            b'\n        <<" logical_files=10000'
+            b'0 logical_bytes=1700000 smaller='
+            b'"<<(candidate_extent<raw_extent)'
+            b'<<std::endl;\n    selected.reset('
+            b');target.reset();\n    require(re'
+            b'tained_source.expired(),"recompr'
+            b'ession retained retired raw imag'
+            b'e");\n    std::cout<<"indexed_rec'
+            b'ompress_complete source="<<sourc'
+            b'e_digest<<" raw_compact="<<raw_d'
+            b'igest\n        <<" raw_head="<<pr'
+            b'ior_head<<" recompressed="<<cand'
+            b'idate_digest<<" head="<<final_he'
+            b'ad\n        <<" extent_after_reti'
+            b're="<<candidate_extent+head->ext'
+            b'ent()<<" exact=1 zstd_version=10'
+            b'600 native=NO"<<std::endl;\n    r'
+            b'eturn;\n  }\n  const std::shared_p'
+            b'tr<const Ram> medium=target;\n'
+        ),
+        (
+            308148,
+            'b17a8c030720ca8616b8689b892df8163ef1fbe968e2a4a28f118d9bbd5385aa',
+            'fa189c8a7d1b039f3dbc8a54e956c5dc4c8012ad',
+            '874e744eb7dfb165bc8ed4bde9a068d57b0ca0cfc7027aa333357cea9415451f',
+        ),
+        (
+            315448,
+            'd4332e13ae32e781b52d652ab0555b0c9caef1752377ee22d597297fccde1c33',
+            '4a32275f3929dc29b46abd0551b06fcbea94a19e',
+            '4401ec990e82a5b396b9d75e6042664f0b9008dfee65bfd8efe0737da374c64a',
+        ),
+    ),
+    (
+        264350,
+        (
+            b'    profile_indexed_compaction(s'
+            b'td::move(backing),std::move(publ'
+            b'ished),verify,options.compact_pa'
+            b'ging,options.compact_cache);\n'
+        ),
+        (
+            b'    profile_indexed_compaction(s'
+            b'td::move(backing),std::move(publ'
+            b'ished),verify,\n        options.c'
+            b'ompact_paging,options.compact_ca'
+            b'che,options.compact_recompress);'
+            b'\n'
+        ),
+        (
+            315448,
+            'd4332e13ae32e781b52d652ab0555b0c9caef1752377ee22d597297fccde1c33',
+            '4a32275f3929dc29b46abd0551b06fcbea94a19e',
+            '4401ec990e82a5b396b9d75e6042664f0b9008dfee65bfd8efe0737da374c64a',
+        ),
+        (
+            315484,
+            '27b8b55150fa8a267f97edf56bbd74d4d952b85c5d14afb140a38f6b83b31691',
+            '132dfc5b86a63256bcbd540aa030bf13581e9b6b',
+            'd6913c1ef968796d798981dda1284d3c233bea4547366b485fcda20432815ef5',
+        ),
+    ),
+    (
+        309539,
+        (
+            b'    const bool compact_cache=arg'
+            b'c>=2 &&\n        std::string_view'
+            b'(argv[1])=="--profile-packed-reo'
+            b'pen-scale-compact-cache-r0";\n   '
+            b' const bool compact_paging=argc>'
+            b'=2 &&\n        std::string_view(a'
+            b'rgv[1])=="--profile-packed-reope'
+            b'n-scale-compact-paging";\n    con'
+            b'st bool compact_scale=compact_ca'
+            b'che || compact_paging || (argc>='
+            b'2 &&\n        std::string_view(ar'
+            b'gv[1])=="--profile-packed-reopen'
+            b'-scale-compact");\n    if(compact'
+            b'_scale)require(argc==8 && std::s'
+            b'tring_view(argv[2])=="100000" &&'
+            b'\n        std::string_view(argv[3'
+            b'])=="4096" && std::string_view(a'
+            b'rgv[4])=="paged_batch" &&\n      '
+            b'  std::string_view(argv[5])=="ba'
+            b'tched" && std::string_view(argv['
+            b'6])=="permuted" &&\n        std::'
+            b'string_view(argv[7])=="journaled'
+            b'","invalid matched scale compact'
+            b'ion profile");\n'
+        ),
+        (
+            b'    const bool compact_recompres'
+            b's=argc>=2 &&\n        std::string'
+            b'_view(argv[1])=="--profile-packe'
+            b'd-reopen-scale-compact-recompres'
+            b's";\n    const bool compact_cache'
+            b'=argc>=2 &&\n        std::string_'
+            b'view(argv[1])=="--profile-packed'
+            b'-reopen-scale-compact-cache-r0";'
+            b'\n    const bool compact_paging=a'
+            b'rgc>=2 &&\n        std::string_vi'
+            b'ew(argv[1])=="--profile-packed-r'
+            b'eopen-scale-compact-paging";\n   '
+            b' const bool compact_scale=compac'
+            b't_recompress || compact_cache ||'
+            b' compact_paging || (argc>=2 &&\n '
+            b'       std::string_view(argv[1])'
+            b'=="--profile-packed-reopen-scale'
+            b'-compact");\n    if(compact_scale'
+            b')require(argc==8 && std::string_'
+            b'view(argv[2])=="100000" &&\n     '
+            b'   std::string_view(argv[3])=="4'
+            b'096" && std::string_view(argv[4]'
+            b')=="paged_batch" &&\n        std:'
+            b':string_view(argv[5])=="batched"'
+            b' && std::string_view(argv[6])=="'
+            b'permuted" &&\n        std::string'
+            b'_view(argv[7])=="journaled","inv'
+            b'alid matched scale compaction pr'
+            b'ofile");\n    if(compact_recompre'
+            b'ss)require(store_zstd_available('
+            b') && store_zstd_version()==10600'
+            b',\n        "exact Zstd160 private'
+            b' evaluation required");\n'
+        ),
+        (
+            315484,
+            '27b8b55150fa8a267f97edf56bbd74d4d952b85c5d14afb140a38f6b83b31691',
+            '132dfc5b86a63256bcbd540aa030bf13581e9b6b',
+            'd6913c1ef968796d798981dda1284d3c233bea4547366b485fcda20432815ef5',
+        ),
+        (
+            315781,
+            '8d61384a3e6bdd9b1751b66f0588ce098ed7e9f3539a8e15ff1417bad214ec63',
+            '3a082c04d2e880fbbd6de27b20705eb98fa124e3',
+            'f8f8e31008acb36bb9be58b83f6dffbb72bc19dfb9f745fe4367e96081744144',
+        ),
+    ),
+    (
+        312038,
+        (
+            b'      options.compact=compact_sc'
+            b'ale;\n      options.compact_pagin'
+            b'g=compact_paging;\n      options.'
+            b'compact_cache=compact_cache;\n'
+        ),
+        (
+            b'      options.compact=compact_sc'
+            b'ale;\n      options.compact_pagin'
+            b'g=compact_paging;\n      options.'
+            b'compact_cache=compact_cache;\n   '
+            b'   options.compact_recompress=co'
+            b'mpact_recompress;\n'
+        ),
+        (
+            315781,
+            '8d61384a3e6bdd9b1751b66f0588ce098ed7e9f3539a8e15ff1417bad214ec63',
+            '3a082c04d2e880fbbd6de27b20705eb98fa124e3',
+            'f8f8e31008acb36bb9be58b83f6dffbb72bc19dfb9f745fe4367e96081744144',
+        ),
+        (
+            315834,
+            '617464a39e813dc81fbbdc851709520de3e9c1f86fe9abbbb1f7d69e3cdf8f19',
+            'ff66f3265b028eb1f5d93bc0ddb2afb2201d664e',
+            'd6df088c2c27dceeeda0b2bcdbac6d1bebeb03095b003953c57c3bc5c4ed49d5',
+        ),
+    ),
+)
+
+
+def zstd160_test_body_history(role, current, native_row):
+    if type(role) is not str or role != ZSTD160_TEST_BODY_ROLE or type(current) is not bytes:
+        raise ValueError("ZSTD160_TEST_BODY_ROLE")
+    if (gateway_entry_workflow_pin(current) != ZSTD160_TEST_CURRENT_PIN
+            or native_row != ("100644", "blob", ZSTD160_TEST_CURRENT_PIN[2])):
+        raise ValueError("ZSTD160_TEST_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(ZSTD160_TEST_HISTORY):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == ZSTD160_TEST_PRIOR_PIN)
+    rebuilt = prior
+    for offset, old, new, before, after in ZSTD160_TEST_HISTORY:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_zstd160_test_v65(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior test body for previous material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14204046
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    role = ZSTD160_TEST_BODY_ROLE
+    current = bodies[role]
+    row = rows[role]
+    prior = zstd160_test_body_history(role, current, row)
+    flipped = bytes([current[0] ^ 1]) + current[1:]
+    cases = (
+        (role + ".other", current, row, "ZSTD160_TEST_BODY_ROLE"),
+        (role, None, row, "ZSTD160_TEST_BODY_ROLE"),
+        (role, prior, row, "ZSTD160_TEST_BODY_ROW"),
+        (role, flipped, row, "ZSTD160_TEST_BODY_ROW"),
+        (role, current + b"x", row, "ZSTD160_TEST_BODY_ROW"),
+        (role, current, ("100755", "blob", ZSTD160_TEST_CURRENT_PIN[2]), "ZSTD160_TEST_BODY_ROW"),
+        (role, current, ("100644", "blob", "0" * 40), "ZSTD160_TEST_BODY_ROW"),
+    )
+    refused = 0
+    for name, body, native_row, reason in cases:
+        try:
+            zstd160_test_body_history(name, body, native_row)
+        except ValueError as error:
+            need(str(error) == reason)
+            refused += 1
+        else:
+            raise AssertionError("foreign Zstd160 test history admitted")
+    need(refused == 7)
+    bodies[role] = prior
+    rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding Zstd160 test-only material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14192122
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 11924
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] != role] ==
+         [item for item in prior_doc["material"] if item[0] != role])
+    print("CLANG_FS_ZSTD160_TEST_ONLY_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -13243,7 +14004,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    v64_obs, current_doc = project_workload_plan_v64(gate, raw, static_raw, obs, material_gate, plan_raw)
+    v65_obs, current_doc = project_zstd160_test_v65(gate, raw, static_raw, obs, material_gate)
+    v64_obs, _ = project_workload_plan_v64(gate, raw, static_raw, v65_obs, material_gate, plan_raw)
     v58_obs, _ = project_packed_query_cache_v64(gate, raw, static_raw, v64_obs, material_gate)
     v63_static, v63_obs, _ = project_grouped_mixed_v63(gate, raw, static_raw, v58_obs, material_gate)
     grouped_mixed_v58_current_controls(gate, raw, static_raw, v58_obs, material_gate)
@@ -13341,6 +14103,8 @@ def main():
     need(metadata_repeat == metadata_workflow_raw and fresh_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE) == current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     need(workflow_repeat == workflow_raw and fresh_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE) == current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
     need(plan_repeat == plan_raw and fresh_rows.get(WORKLOAD_PLAN_ROLE) == current_rows.get(WORKLOAD_PLAN_ROLE))
+    need(fresh["bodies"].get(ZSTD160_TEST_BODY_ROLE) == obs["bodies"][ZSTD160_TEST_BODY_ROLE]
+         and fresh_rows.get(ZSTD160_TEST_BODY_ROLE) == current_rows.get(ZSTD160_TEST_BODY_ROLE))
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -13348,6 +14112,7 @@ def main():
           + " material=702 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
+          + " zstd160_test_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

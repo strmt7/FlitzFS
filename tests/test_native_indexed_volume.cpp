@@ -3740,6 +3740,7 @@ struct IndexedReopenOptions {
   bool measure_roles=false;
   bool compact_paging=false;
   bool compact_cache=false;
+  bool compact_recompress=false;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -4065,10 +4066,72 @@ void indexed_packed_query_cache_r0() {
   }
 }
 
+// Diagnostic over an already independently verified owned model. The checked
+// index supplies both stream locations; header bytes are observed directly,
+// not charged as modeled I/O or used as new recovery/publication authority.
+void profile_recompress_codecs(std::string_view stage,const Ram& medium,
+    const NativeFilesystemSnapshot& snapshot,bool raw_only) {
+  snapshot.verify_all();
+  const auto info=snapshot.storage_info();
+  require(info.replicated_checkpoint && !info.degraded_root && !info.degraded_checkpoint,
+      "recompression codec census requires verified replicas");
+  std::array<std::uint64_t,4> count{},stored{};
+  std::uint64_t previous=0,objects=0,total=0;
+  const auto integer=[](std::span<const std::byte> bytes,std::size_t at,unsigned length) {
+    require(length && length<=8 && at<=bytes.size() && length<=bytes.size()-at,"codec header integer extent");
+    std::uint64_t result=0;
+    for(unsigned i=0;i<length;++i)result|=std::uint64_t(std::to_integer<unsigned>(bytes[at+i]))<<(8*i);
+    return result;
+  };
+  (void)PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
+    if(!record.object_id)return;
+    require(record.object_id>previous && record.primary && record.peer && record.primary!=record.peer &&
+        record.header_bytes==128 && record.stored_bytes<=kStoreMaxObjectBytes,"codec census record geometry");
+    previous=record.object_id;++objects;
+    const std::uint64_t one=128ULL+record.stored_bytes,complete=2*one;
+    std::array<std::array<std::byte,128>,2> headers{};
+    std::array<std::size_t,2> filled{};
+    std::uint64_t consumed=0;
+    PagedPhysicalInspection::visit_record_ranges(record,[&](std::uint64_t at,std::uint64_t length) {
+      require(length && at<=medium.live.size() && length<=medium.live.size()-at &&
+          consumed<=complete && length<=complete-consumed,"codec census replica span bounds");
+      for(std::size_t copy=0;copy<headers.size();++copy) {
+        const auto start=copy*one;
+        const auto first=(std::max)(consumed,start),last=(std::min)(consumed+length,start+128);
+        if(first>=last)continue;
+        const auto n=static_cast<std::size_t>(last-first);
+        require(first-start==filled[copy] && n<=headers[copy].size()-filled[copy],"codec census header continuity");
+        const auto from=static_cast<std::size_t>(at+first-consumed);
+        std::copy_n(medium.live.begin()+static_cast<std::ptrdiff_t>(from),n,
+            headers[copy].begin()+static_cast<std::ptrdiff_t>(filled[copy]));
+        filled[copy]+=n;
+      }
+      consumed+=length;
+    });
+    require(consumed==complete && filled[0]==128 && filled[1]==128 && headers[0]==headers[1],
+        "codec census mirrored header differs");
+    const std::span<const std::byte> header(headers[0]);
+    const auto tag=std::string_view(reinterpret_cast<const char*>(header.data()),8);
+    const auto codec=integer(header,12,4),logical=integer(header,32,4),encoded=integer(header,36,4);
+    require(tag=="FLTXDAT1" && integer(header,8,4)==1 && integer(header,16,8)==record.object_id &&
+        integer(header,24,8)>0 && logical<=kStoreMaxObjectBytes && encoded==record.stored_bytes &&
+        encoded<=logical && codec<count.size() && (!raw_only || codec==0),"codec census verified header differs");
+    const auto index=static_cast<std::size_t>(codec);
+    require(total<=medium.extent() && 2*encoded<=medium.extent()-total,"codec census price overflow");
+    ++count[index];stored[index]+=2*encoded;total+=2*encoded;
+  });
+  require(objects==info.objects && total==info.stored_payload_bytes,"codec census complete inventory differs");
+  std::cout<<"indexed_recompress_codec_census arm="<<stage<<" objects="<<objects<<" stored_replica_bytes="<<total
+      <<" raw_count="<<count[0]<<" zstd_count="<<count[1]<<" zero_count="<<count[2]<<" pattern_count="<<count[3]
+      <<" raw_replica_bytes="<<stored[0]<<" zstd_replica_bytes="<<stored[1]
+      <<" zero_replica_bytes="<<stored[2]<<" pattern_replica_bytes="<<stored[3]
+      <<" verified=1 diagnostic_direct=1"<<std::endl;
+}
 template<class Verify>
 void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSnapshot source,const Verify& verify,
-    bool paired_paging=false,bool paired_cache=false) {
+    bool paired_paging=false,bool paired_cache=false,bool paired_recompress=false) {
   require(!paired_paging || !paired_cache,"distinct compact readback experiments");
+  require(!paired_recompress || (!paired_paging && !paired_cache),"distinct compact recompression experiment");
   auto original=std::make_optional(std::move(source));
   const std::weak_ptr<Ram> source_lifetime=backing;
   const auto source_digest=profile_durable_digest(*backing);
@@ -4110,13 +4173,111 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
         <<old->extent()+target->extent()+head->extent()<<" retained_source_bytes="<<old->extent()<<std::endl;
     const auto parts=verify(*held,*old);
     require(profile_durable_digest(*old)==source_digest,"compaction changed the retained source image");
-    if(paired_paging || paired_cache)require(source_bytes==670384128 &&
+    if(paired_paging || paired_cache || paired_recompress)require(source_bytes==670384128 &&
         source_digest=="b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403" &&
         parts==std::array<std::uint64_t,4>{1845346824,661900,1751646208,627527},
         "matched compaction source readback differs");
   }
   held.reset();
   require(source_lifetime.expired(),"compaction kept the retired source image alive");
+  if(paired_recompress) {
+    auto selected=std::make_optional(NativeVolumeHeadView::open(head,volume,[&](const auto& id){
+      return id==target_id?std::shared_ptr<StoreByteIo>{target}:nullptr;
+    }));
+    require(selected->info().selection.epoch==2 && selected->filesystem().sequence()==source_sequence,
+        "independent selector reopen changed the compacted namespace");
+    const auto baseline=verify(selected->filesystem(),*target);
+    constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,true,false};
+    require(store_zstd_available() && store_zstd_version()==10600,"exact Zstd160 private evaluation required");
+    const auto raw_digest=profile_durable_digest(*target),prior_head=profile_durable_digest(*head);
+    require(!selected->info().degraded && selected->info().selection.image_identity==target_id &&
+        baseline==std::array<std::uint64_t,4>{1434067464,560846,1372143616,534985} &&
+        target->extent()==36913152 && head->extent()==8192 &&
+        raw_digest=="4e523f42dd853adb78767a893de2c468679fb172ae970803f99cfd499f1e329c" &&
+        prior_head=="243761bd808680111381f605cec1f84529dc57713c1b7d4eceadc3d379b54961",
+        "matched recompression raw compact baseline differs");
+    const auto raw_info=selected->filesystem().storage_info();
+    profile_recompress_codecs("raw",*target,selected->filesystem(),true);
+    const auto raw_writes=target->write_bytes,head_writes=head->write_bytes;
+    const auto raw_fences=target->flushes,head_fences=head->flushes;
+    const auto still_raw=[&] {
+      return target->extent()==36913152 && target->write_bytes==raw_writes && profile_durable_digest(*target)==raw_digest;
+    };
+    const auto still_head=[&] {
+      return head->extent()==8192 && head->write_bytes==head_writes && profile_durable_digest(*head)==prior_head;
+    };
+    auto recompressed=std::make_shared<Ram>(Ram::FlushMode::undo_journal);
+    recompressed->failure_unit=target->failure_unit;recompressed->capacity=target->capacity;
+    const auto new_id=identity_for(93);
+    const auto candidate=[&] {
+      const IndexedProfilePhase reading("recompression_source",true,*target);
+      const IndexedProfilePhase writing("recompression_target",true,*recompressed);
+      auto snapshot=NativeFilesystemWriter::recompress(selected->filesystem(),recompressed,new_id,encoding,{}).snapshot();
+      reading.report();writing.report();return snapshot;
+    }();
+    require(still_raw() && still_head() && target->flushes==raw_fences && head->flushes==head_fences,
+        "private recompression changed the retained source or selector");
+    profile_indexed_space("recompressed",*recompressed,candidate);
+    const auto candidate_digest=profile_durable_digest(*recompressed);
+    {
+      const auto independently_opened=NativeFilesystemSnapshot::open_image(recompressed,candidate.image_storage());
+      require(independently_opened.sequence()==source_sequence && independently_opened.identity()==new_id &&
+          independently_opened.storage_info().objects==raw_info.objects &&
+          independently_opened.storage_info().logical_bytes==raw_info.logical_bytes,
+          "independent recompressed image inventory differs");
+      const IndexedProfilePhase readback("recompression_private_readback",true,*recompressed);
+      (void)verify(independently_opened,*recompressed);readback.report();
+      profile_recompress_codecs("automatic_level3",*recompressed,independently_opened,false);
+    }
+    require(still_raw() && still_head() && profile_durable_digest(*recompressed)==candidate_digest,
+        "independent recompressed readback changed an owned image");
+    {
+      const IndexedProfilePhase raw_resume("recompression_resume_source",true,*target);
+      const IndexedProfilePhase head_resume("recompression_resume_head",true,*recompressed,head.get());
+      auto owner=NativeVolumeHeadWriter::resume(head,volume,2,selected->filesystem());
+      raw_resume.report();head_resume.report();
+      require(still_raw() && still_head() && target->flushes==raw_fences+1 && head->flushes==head_fences+1 &&
+          owner.info().selection==selected->info().selection && !owner.info().degraded,
+          "healthy raw selector resume changed bytes or fence schedule");
+      const auto candidate_fences=recompressed->flushes,candidate_writes=recompressed->write_bytes;
+      const IndexedProfilePhase raw_selection("recompression_selection_source",true,*target);
+      const IndexedProfilePhase new_selection("recompression_selection",true,*recompressed,head.get());
+      const auto chosen=owner.publish_compacted(selected->filesystem(),candidate);
+      new_selection.report();raw_selection.report();
+      require(!chosen.degraded && chosen.selection.epoch==3 && chosen.selection.image_identity==new_id &&
+          chosen.selection.namespace_sequence==source_sequence && still_raw() && target->flushes==raw_fences+1 &&
+          recompressed->write_bytes==candidate_writes && recompressed->flushes==candidate_fences+1 &&
+          head->write_bytes==head_writes+8192 && head->flushes==head_fences+3 &&
+          profile_durable_digest(*recompressed)==candidate_digest,"recompression selector publication differs");
+    }
+    const auto final_head=profile_durable_digest(*head);
+    require(final_head!=prior_head && head->extent()==8192 && still_raw(),"new recompression selector not durable");
+    {
+      const auto chosen=NativeVolumeHeadView::open(head,volume,[&](const auto& id){
+        return id==new_id?std::shared_ptr<StoreByteIo>{recompressed}:nullptr;
+      });
+      require(!chosen.info().degraded && chosen.info().selection.epoch==3 &&
+          chosen.info().selection.image_identity==new_id && chosen.filesystem().sequence()==source_sequence,
+          "independent recompression selector differs");
+      const IndexedProfilePhase readback("recompression_selected_readback",true,*recompressed,head.get());
+      (void)verify(chosen.filesystem(),*recompressed);readback.report();
+    }
+    const auto retained_parts=verify(selected->filesystem(),*target);
+    require(retained_parts==baseline && still_raw() && profile_durable_digest(*recompressed)==candidate_digest &&
+        profile_durable_digest(*head)==final_head,"retained or selected recompression readback differs");
+    const auto raw_extent=target->extent(),candidate_extent=recompressed->extent();
+    const auto retained_source=std::weak_ptr<Ram>(target);
+    std::cout<<"indexed_recompress_price raw_extent="<<raw_extent<<" recompressed_extent="<<candidate_extent
+        <<" head_extent="<<head->extent()<<" selected_with_raw_extent="<<raw_extent+candidate_extent+head->extent()
+        <<" raw_live_capacity="<<target->live.capacity()<<" selected_live_capacity="<<recompressed->live.capacity()
+        <<" logical_files=100000 logical_bytes=1700000 smaller="<<(candidate_extent<raw_extent)<<std::endl;
+    selected.reset();target.reset();
+    require(retained_source.expired(),"recompression retained retired raw image");
+    std::cout<<"indexed_recompress_complete source="<<source_digest<<" raw_compact="<<raw_digest
+        <<" raw_head="<<prior_head<<" recompressed="<<candidate_digest<<" head="<<final_head
+        <<" extent_after_retire="<<candidate_extent+head->extent()<<" exact=1 zstd_version=10600 native=NO"<<std::endl;
+    return;
+  }
   const std::shared_ptr<const Ram> medium=target;
   std::shared_ptr<StoreByteIo> readback_target=target;
   std::shared_ptr<PackedQueryReadOnlyRam> cache_owner;
@@ -4423,7 +4584,8 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
     return std::array<std::uint64_t,4>{};
   };
   if(options.compact) {
-    profile_indexed_compaction(std::move(backing),std::move(published),verify,options.compact_paging,options.compact_cache);
+    profile_indexed_compaction(std::move(backing),std::move(published),verify,
+        options.compact_paging,options.compact_cache,options.compact_recompress);
     return;
   }
   const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
@@ -5158,16 +5320,20 @@ int main(int argc,char** argv) {
       require(argc==2,"invalid packed cache directed profile");
       indexed_packed_query_cache_r0();return 0;
     }
+    const bool compact_recompress=argc>=2 &&
+        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-recompress";
     const bool compact_cache=argc>=2 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-cache-r0";
     const bool compact_paging=argc>=2 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-paging";
-    const bool compact_scale=compact_cache || compact_paging || (argc>=2 &&
+    const bool compact_scale=compact_recompress || compact_cache || compact_paging || (argc>=2 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale-compact");
     if(compact_scale)require(argc==8 && std::string_view(argv[2])=="100000" &&
         std::string_view(argv[3])=="4096" && std::string_view(argv[4])=="paged_batch" &&
         std::string_view(argv[5])=="batched" && std::string_view(argv[6])=="permuted" &&
         std::string_view(argv[7])=="journaled","invalid matched scale compaction profile");
+    if(compact_recompress)require(store_zstd_available() && store_zstd_version()==10600,
+        "exact Zstd160 private evaluation required");
     if(compact_scale || (argc>=4 && argc<=8 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale")) {
       const std::string_view files(argv[2]),unit(argv[3]);
@@ -5196,6 +5362,7 @@ int main(int argc,char** argv) {
       options.compact=compact_scale;
       options.compact_paging=compact_paging;
       options.compact_cache=compact_cache;
+      options.compact_recompress=compact_recompress;
       profile_indexed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
     }
