@@ -13959,6 +13959,971 @@ def project_zstd160_test_v65(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+DOMAIN_TEST_BODY_ROLE = 'tests/test_native_indexed_volume.cpp'
+DOMAIN_TEST_PRIOR_PIN = (
+    315834,
+    '617464a39e813dc81fbbdc851709520de3e9c1f86fe9abbbb1f7d69e3cdf8f19',
+    'ff66f3265b028eb1f5d93bc0ddb2afb2201d664e',
+    'd6df088c2c27dceeeda0b2bcdbac6d1bebeb03095b003953c57c3bc5c4ed49d5',
+)
+DOMAIN_TEST_CURRENT_PIN = (
+    327243,
+    '2e25d4d5e91282a81d106dd92ba9ebecb173ef5ab28ae11fdaf5bef1499b3795',
+    'a7ad1d86b4991e4b2dff131affc9d500f7697484',
+    'b3f8abf1d402311bf45e918fa6fcd036bea43333c66e844fad8ecadb63e0496d',
+)
+DOMAIN_TEST_HISTORY = (
+    (
+        211600,
+        (
+            b'  bool compact_recompress=false;'
+            b'\n};'
+        ),
+        (
+            b'  bool compact_recompress=false;'
+            b'\n  bool compact_domain_census=fa'
+            b'lse;\n};'
+        ),
+        (
+            315834,
+            '617464a39e813dc81fbbdc851709520de3e9c1f86fe9abbbb1f7d69e3cdf8f19',
+            'ff66f3265b028eb1f5d93bc0ddb2afb2201d664e',
+            'd6df088c2c27dceeeda0b2bcdbac6d1bebeb03095b003953c57c3bc5c4ed49d5',
+        ),
+        (
+            315870,
+            '8be3f8bd26696ea50d238a917ba2224f0d0a1357c100e50e8b25de6f3dceedd1',
+            'bd230024455f89bdc9a4665d9804bc80677eb233',
+            '16bae0cdd2d849b297bc1d79b6a146aa6e1576c35c72234abf89ff9b232b31bd',
+        ),
+    ),
+    (
+        212436,
+        (
+            b'void profile_indexed_space(std::'
+            b'string_view stage,const Ram& bac'
+            b'king,const NativeFilesystemSnaps'
+            b'hot& snapshot) {'
+        ),
+        (
+            b'struct IndexedProfileSpace {\n  s'
+            b'td::uint64_t extent=0,end=0,root'
+            b'_region=0,tree=0,record=0,paddin'
+            b'g=0;\n};\nvoid profile_indexed_spa'
+            b'ce(std::string_view stage,const '
+            b'Ram& backing,const NativeFilesys'
+            b'temSnapshot& snapshot,\n    Index'
+            b'edProfileSpace* observed=nullptr'
+            b') {'
+        ),
+        (
+            315870,
+            '8be3f8bd26696ea50d238a917ba2224f0d0a1357c100e50e8b25de6f3dceedd1',
+            'bd230024455f89bdc9a4665d9804bc80677eb233',
+            '16bae0cdd2d849b297bc1d79b6a146aa6e1576c35c72234abf89ff9b232b31bd',
+        ),
+        (
+            316017,
+            'd4343f4a1c44d78a2a0955daf2f4c6c594b63c9b23eae0123b6482d214b15bcb',
+            '082be337809a0807c00af9fb69159bcd200ed9af',
+            'b43bbd8b8f37516be972b3ea24ae48abf4852b91c53dad6cba79c33f580d64c1',
+        ),
+    ),
+    (
+        213056,
+        (
+            b'  require(counted<=layout.end &&'
+            b' layout.end<=backing.extent(),"i'
+            b'ndexed compaction footprint exce'
+            b'eds the backing");\n  std::cout'
+        ),
+        (
+            b'  require(counted<=layout.end &&'
+            b' layout.end<=backing.extent(),"i'
+            b'ndexed compaction footprint exce'
+            b'eds the backing");\n  if(observed'
+            b')*observed={backing.extent(),lay'
+            b'out.end,layout.root_region_bytes'
+            b',tree_bytes,record_bytes,layout.'
+            b'end-counted};\n  std::cout'
+        ),
+        (
+            316017,
+            'd4343f4a1c44d78a2a0955daf2f4c6c594b63c9b23eae0123b6482d214b15bcb',
+            '082be337809a0807c00af9fb69159bcd200ed9af',
+            'b43bbd8b8f37516be972b3ea24ae48abf4852b91c53dad6cba79c33f580d64c1',
+        ),
+        (
+            316140,
+            'ca399aeb83c24650683e379328689f45286a396d43dc329fe96168a963e63237',
+            '75d41468aa900f70a134dcf286cb9880c0e6b516',
+            '9469f37023d25bfd21044a99097e5e82a048e630df8b37c4b8367404af5d8fa7',
+        ),
+    ),
+    (
+        231751,
+        (
+            b'// Diagnostic over an already in'
+            b'dependently verified owned model'
+            b'. The checked\n'
+        ),
+        (
+            b'// Fixed-domain accounting of ex'
+            b'isting checked records, not a ne'
+            b'w wire parser.\n// IDs and ordina'
+            b'l rules come from the maintained'
+            b' version-one object domains.\nenu'
+            b'm class ProfileDomain : std::siz'
+            b'e_t {\n  store_index,namespace_ro'
+            b'ot,standalone_inode,packed_inode'
+            b',name_index,data,lifetime,retire'
+            b'ment,\n  bad_domain,bad_ordinal\n}'
+            b';\nconstexpr ProfileDomain profil'
+            b'e_recompress_domain(std::uint64_'
+            b't id) noexcept {\n  if(!id)return'
+            b' ProfileDomain::store_index;\n  i'
+            b'f(id==1)return ProfileDomain::na'
+            b'mespace_root;\n  constexpr auto o'
+            b'rdinal_mask=(std::uint64_t{1}<<6'
+            b'1)-1;\n  const auto domain=id>>61'
+            b';\n  if(!domain || domain==7)retu'
+            b'rn ProfileDomain::bad_domain;\n  '
+            b'if(!(id&ordinal_mask) && domain!'
+            b'=3)return ProfileDomain::bad_ord'
+            b'inal;\n  switch(domain) {\n    cas'
+            b'e 1:return ProfileDomain::data;\n'
+            b'    case 2:return ProfileDomain:'
+            b':lifetime;\n    case 3:return Pro'
+            b'fileDomain::name_index;\n    case'
+            b' 4:return ProfileDomain::standal'
+            b'one_inode;\n    case 5:return Pro'
+            b'fileDomain::retirement;\n    case'
+            b' 6:return ProfileDomain::packed_'
+            b'inode;\n    default:return Profil'
+            b'eDomain::bad_domain;\n  }\n}\nvoid '
+            b'profile_recompress_domain_contro'
+            b'ls() {\n  constexpr std::array<st'
+            b'd::pair<std::uint64_t,ProfileDom'
+            b'ain>,18> controls{{\n    {0ULL,Pr'
+            b'ofileDomain::store_index},\n    {'
+            b'1ULL,ProfileDomain::namespace_ro'
+            b'ot},\n    {2305843009213693953ULL'
+            b',ProfileDomain::data},\n    {4611'
+            b'686018427387907ULL,ProfileDomain'
+            b'::lifetime},\n    {69175290276410'
+            b'81856ULL,ProfileDomain::name_ind'
+            b'ex},\n    {6917529027641081857ULL'
+            b',ProfileDomain::name_index},\n   '
+            b' {9223372036854775809ULL,Profile'
+            b'Domain::standalone_inode},\n    {'
+            b'11529215046068469761ULL,ProfileD'
+            b'omain::retirement},\n    {1383505'
+            b'8055282163713ULL,ProfileDomain::'
+            b'packed_inode},\n    {161409010644'
+            b'95857663ULL,ProfileDomain::packe'
+            b'd_inode},\n    {2ULL,ProfileDomai'
+            b'n::bad_domain},\n    {23058430092'
+            b'13693952ULL,ProfileDomain::bad_o'
+            b'rdinal},\n    {461168601842738790'
+            b'4ULL,ProfileDomain::bad_ordinal}'
+            b',\n    {9223372036854775808ULL,Pr'
+            b'ofileDomain::bad_ordinal},\n    {'
+            b'11529215046068469760ULL,ProfileD'
+            b'omain::bad_ordinal},\n    {138350'
+            b'58055282163712ULL,ProfileDomain:'
+            b':bad_ordinal},\n    {161409010644'
+            b'95857665ULL,ProfileDomain::bad_d'
+            b'omain},\n    {1844674407370955161'
+            b'5ULL,ProfileDomain::bad_domain},'
+            b'\n  }};\n  unsigned positive=0,ref'
+            b'used=0;\n  for(const auto& [id,ex'
+            b'pected]:controls) {\n    const au'
+            b'to actual=profile_recompress_dom'
+            b'ain(id);\n    require(actual==exp'
+            b'ected,"recompression domain clas'
+            b'sifier control differs");\n    if'
+            b'(actual==ProfileDomain::bad_doma'
+            b'in || actual==ProfileDomain::bad'
+            b'_ordinal)++refused;\n    else ++p'
+            b'ositive;\n  }\n  require(positive='
+            b'=10 && refused==8,"recompression'
+            b' domain classifier control roste'
+            b'r differs");\n}\nstruct ProfileDom'
+            b'ainRow {\n  std::uint64_t objects'
+            b'=0,logical=0,stored=0,headers=0;'
+            b'\n  std::array<std::uint64_t,4> c'
+            b'odec_count{},codec_stored{};\n};\n'
+            b'struct ProfileDomainCensus {\n  s'
+            b'td::array<ProfileDomainRow,8> ro'
+            b'ws{};\n  std::uint64_t tree_pages'
+            b'=0,tree_page_bytes=0,tree_replic'
+            b'a_bytes=0;\n  bool complete=false'
+            b';\n};\nvoid profile_domain_add(std'
+            b'::uint64_t& value,std::uint64_t '
+            b'increment,std::uint64_t cap) {\n '
+            b' require(value<=cap && increment'
+            b'<=cap-value,"recompression domai'
+            b'n scalar bound");\n  value+=incre'
+            b'ment;\n}\nvoid profile_domain_emit'
+            b'(std::string_view stage,const Pr'
+            b'ofileDomainCensus& census) {\n  c'
+            b'onstexpr std::array<std::string_'
+            b'view,8> names{{\n      "store_ind'
+            b'ex","namespace","standalone_inod'
+            b'e","packed_inode","name_index","'
+            b'data","lifetime","retirement"}};'
+            b'\n  for(std::size_t i=0;i<names.s'
+            b'ize();++i) {\n    const auto& row'
+            b'=census.rows[i];\n    std::cout<<'
+            b'"indexed_recompress_domain_censu'
+            b's arm="<<stage<<" domain="<<name'
+            b's[i]\n        <<" objects="<<row.'
+            b'objects<<" logical_object_bytes='
+            b'"<<row.logical\n        <<" recor'
+            b'd_stored_replica_bytes="<<row.st'
+            b'ored<<" record_header_replica_by'
+            b'tes="<<row.headers\n        <<" r'
+            b'ecord_replica_bytes="<<row.store'
+            b'd+row.headers\n        <<" raw_co'
+            b'unt="<<row.codec_count[0]<<" zst'
+            b'd_count="<<row.codec_count[1]\n  '
+            b'      <<" zero_count="<<row.code'
+            b'c_count[2]<<" pattern_count="<<r'
+            b'ow.codec_count[3]\n        <<" ra'
+            b'w_replica_bytes="<<row.codec_sto'
+            b'red[0]<<" zstd_replica_bytes="<<'
+            b'row.codec_stored[1]\n        <<" '
+            b'zero_replica_bytes="<<row.codec_'
+            b'stored[2]<<" pattern_replica_byt'
+            b'es="<<row.codec_stored[3]\n      '
+            b'  <<" tree_pages="<<(i?0:census.'
+            b'tree_pages)<<" tree_page_bytes="'
+            b'<<(i?0:census.tree_page_bytes)\n '
+            b'       <<" tree_replica_bytes="<'
+            b'<(i?0:census.tree_replica_bytes)'
+            b'<<std::endl;\n  }\n}\n\n// Diagnosti'
+            b'c over an already independently '
+            b'verified owned model. The checke'
+            b'd\n'
+        ),
+        (
+            316140,
+            'ca399aeb83c24650683e379328689f45286a396d43dc329fe96168a963e63237',
+            '75d41468aa900f70a134dcf286cb9880c0e6b516',
+            '9469f37023d25bfd21044a99097e5e82a048e630df8b37c4b8367404af5d8fa7',
+        ),
+        (
+            320416,
+            '8161b8c96fb2039ec2f8a7f1304e6dc681b2f2e298e8866e3a4e1a58ca766949',
+            'cf827c2fd73241b068863b5b93cc762c7ea7d195',
+            '4dc432a46f661d6dc1ebcd4aefdd85e89e6eef778ef4d6dfb21cadf726e16eb0',
+        ),
+    ),
+    (
+        236259,
+        (
+            b'void profile_recompress_codecs(s'
+            b'td::string_view stage,const Ram&'
+            b' medium,\n    const NativeFilesys'
+            b'temSnapshot& snapshot,bool raw_o'
+            b'nly) {'
+        ),
+        (
+            b'void profile_recompress_codecs(s'
+            b'td::string_view stage,const Ram&'
+            b' medium,\n    const NativeFilesys'
+            b'temSnapshot& snapshot,bool raw_o'
+            b'nly,\n    ProfileDomainCensus* do'
+            b'mains=nullptr,const IndexedProfi'
+            b'leSpace* space=nullptr) {'
+        ),
+        (
+            320416,
+            '8161b8c96fb2039ec2f8a7f1304e6dc681b2f2e298e8866e3a4e1a58ca766949',
+            'cf827c2fd73241b068863b5b93cc762c7ea7d195',
+            '4dc432a46f661d6dc1ebcd4aefdd85e89e6eef778ef4d6dfb21cadf726e16eb0',
+        ),
+        (
+            320499,
+            '05ba0f7521810898be2e4ed96a203122e6ee298eadb9cda0d615459c9039b73b',
+            'd3d021da402739d1405f2e1d74ebf64cef4ff6bf',
+            'c14f34823dba5f3a8adc6665a77b462f98c35868be7d22749178669c10c4a606',
+        ),
+    ),
+    (
+        236699,
+        (
+            b'  std::array<std::uint64_t,4> co'
+            b'unt{},stored{};\n  std::uint64_t '
+            b'previous=0,objects=0,total=0;'
+        ),
+        (
+            b'  require((domains==nullptr)==(s'
+            b'pace==nullptr),"recompression do'
+            b'main census scope differs");\n  s'
+            b'td::uint64_t domain_objects_cap='
+            b'0,domain_logical_cap=0;\n  const '
+            b'auto domain_physical_cap=medium.'
+            b'extent();\n  if(domains) {\n    re'
+            b'quire(!domains->complete && std:'
+            b':in_range<std::uint64_t>(info.ob'
+            b'jects),"recompression domain own'
+            b'er differs");\n    domain_objects'
+            b'_cap=static_cast<std::uint64_t>('
+            b'info.objects);\n    require(domai'
+            b'n_objects_cap<=(std::numeric_lim'
+            b'its<std::uint64_t>::max)()/kStor'
+            b'eMaxObjectBytes,\n        "recomp'
+            b'ression domain logical bound");\n'
+            b'    domain_logical_cap=domain_ob'
+            b'jects_cap*kStoreMaxObjectBytes;\n'
+            b'    require(info.logical_bytes<='
+            b'domain_logical_cap,"recompressio'
+            b'n domain logical inventory bound'
+            b'");\n  }\n  std::array<std::uint64'
+            b'_t,4> count{},stored{};\n  std::u'
+            b'int64_t previous=0,objects=0,tot'
+            b'al=0;'
+        ),
+        (
+            320499,
+            '05ba0f7521810898be2e4ed96a203122e6ee298eadb9cda0d615459c9039b73b',
+            'd3d021da402739d1405f2e1d74ebf64cef4ff6bf',
+            'c14f34823dba5f3a8adc6665a77b462f98c35868be7d22749178669c10c4a606',
+        ),
+        (
+            321211,
+            '72b52f83e1256c4f62ba6a524cd694cdb8bf6502a3f3a2921531a72c24149fa3',
+            '6e18dc46960052a93c520c3d58ffccd495749d58',
+            'cf21fcc74e77a4833d4f0715034298396c7d9cbbfd8e8b4e6d866bfec23c1ccb',
+        ),
+    ),
+    (
+        237863,
+        (
+            b'  (void)PagedPhysicalInspection:'
+            b':visit(snapshot,[&](const auto& '
+            b'record) {\n    if(!record.object_'
+            b'id)return;\n    require(record.ob'
+            b'ject_id>previous'
+        ),
+        (
+            b'  const auto layout=PagedPhysica'
+            b'lInspection::visit(snapshot,[&]('
+            b'const auto& record) {\n    if(!re'
+            b'cord.object_id) {\n      if(domai'
+            b'ns) {\n        require(record.pri'
+            b'mary && record.peer && record.pr'
+            b'imary!=record.peer && !record.he'
+            b'ader_bytes &&\n            (recor'
+            b'd.stored_bytes==1024 || record.s'
+            b'tored_bytes==4096),"recompressio'
+            b'n domain tree geometry");\n      '
+            b'  if(!domains->tree_pages)domain'
+            b's->tree_page_bytes=record.stored'
+            b'_bytes;\n        require(domains-'
+            b'>tree_page_bytes==record.stored_'
+            b'bytes,"recompression domain mixe'
+            b'd tree page extent");\n        co'
+            b'nst auto paid=std::uint64_t{2}*r'
+            b'ecord.stored_bytes;\n        prof'
+            b'ile_domain_add(domains->tree_pag'
+            b'es,1,domain_physical_cap/paid);\n'
+            b'        profile_domain_add(domai'
+            b'ns->tree_replica_bytes,paid,doma'
+            b'in_physical_cap);\n      }\n      '
+            b'return;\n    }\n    require(record'
+            b'.object_id>previous'
+        ),
+        (
+            321211,
+            '72b52f83e1256c4f62ba6a524cd694cdb8bf6502a3f3a2921531a72c24149fa3',
+            '6e18dc46960052a93c520c3d58ffccd495749d58',
+            'cf21fcc74e77a4833d4f0715034298396c7d9cbbfd8e8b4e6d866bfec23c1ccb',
+        ),
+        (
+            321886,
+            'bce736d84277ed404e2b68f62632ea2389e6bc679771c8fb99e8bf90ee7303a9',
+            '8e08381c49768418e408ea48bac2a11319d92d37',
+            '46d1b59430399a64ed6d9ea7829eb91e5567c70366902acb8657c442b4675b8a',
+        ),
+    ),
+    (
+        240921,
+        (
+            b'    ++count[index];stored[index]'
+            b'+=2*encoded;total+=2*encoded;\n  '
+            b'});\n  require(objects==info.obje'
+            b'cts && total==info.stored_payloa'
+            b'd_bytes,"codec census complete i'
+            b'nventory differs");'
+        ),
+        (
+            b'    ++count[index];stored[index]'
+            b'+=2*encoded;total+=2*encoded;\n  '
+            b'  if(domains) {\n      const auto'
+            b' domain=profile_recompress_domai'
+            b'n(record.object_id);\n      requi'
+            b're(domain!=ProfileDomain::bad_do'
+            b'main,"recompression domain ID DO'
+            b'MAIN");\n      require(domain!=Pr'
+            b'ofileDomain::bad_ordinal,"recomp'
+            b'ression domain ID ORDINAL");\n   '
+            b'   const auto lane=static_cast<s'
+            b'td::size_t>(domain);\n      requi'
+            b're(lane && lane<domains->rows.si'
+            b'ze(),"recompression domain objec'
+            b't lane differs");\n      auto& ta'
+            b'lly=domains->rows[lane];\n      p'
+            b'rofile_domain_add(tally.objects,'
+            b'1,domain_objects_cap);\n      pro'
+            b'file_domain_add(tally.logical,lo'
+            b'gical,domain_logical_cap);\n     '
+            b' profile_domain_add(tally.stored'
+            b',std::uint64_t{2}*encoded,domain'
+            b'_physical_cap);\n      profile_do'
+            b'main_add(tally.headers,256,domai'
+            b'n_physical_cap);\n      profile_d'
+            b'omain_add(tally.codec_count[inde'
+            b'x],1,domain_objects_cap);\n      '
+            b'profile_domain_add(tally.codec_s'
+            b'tored[index],std::uint64_t{2}*en'
+            b'coded,domain_physical_cap);\n    '
+            b'}\n  });\n  require(objects==info.'
+            b'objects && total==info.stored_pa'
+            b'yload_bytes,"codec census comple'
+            b'te inventory differs");\n  if(dom'
+            b'ains) {\n    ProfileDomainRow all'
+            b'{};\n    require(domains->tree_pa'
+            b'ges && domains->tree_page_bytes '
+            b'&&\n        domains->tree_pages<='
+            b'domain_physical_cap/(2*domains->'
+            b'tree_page_bytes) &&\n        doma'
+            b'ins->tree_pages*2*domains->tree_'
+            b'page_bytes==domains->tree_replic'
+            b'a_bytes,\n        "recompression '
+            b'domain tree price differs");\n   '
+            b' for(std::size_t lane=1;lane<dom'
+            b'ains->rows.size();++lane) {\n    '
+            b'  const auto& tally=domains->row'
+            b's[lane];\n      profile_domain_ad'
+            b'd(all.objects,tally.objects,doma'
+            b'in_objects_cap);\n      profile_d'
+            b'omain_add(all.logical,tally.logi'
+            b'cal,domain_logical_cap);\n      p'
+            b'rofile_domain_add(all.stored,tal'
+            b'ly.stored,domain_physical_cap);\n'
+            b'      profile_domain_add(all.hea'
+            b'ders,tally.headers,domain_physic'
+            b'al_cap);\n      std::uint64_t lan'
+            b'e_objects=0,lane_stored=0;\n     '
+            b' for(std::size_t c=0;c<count.siz'
+            b'e();++c) {\n        profile_domai'
+            b'n_add(lane_objects,tally.codec_c'
+            b'ount[c],domain_objects_cap);\n   '
+            b'     profile_domain_add(lane_sto'
+            b'red,tally.codec_stored[c],domain'
+            b'_physical_cap);\n        profile_'
+            b'domain_add(all.codec_count[c],ta'
+            b'lly.codec_count[c],domain_object'
+            b's_cap);\n        profile_domain_a'
+            b'dd(all.codec_stored[c],tally.cod'
+            b'ec_stored[c],domain_physical_cap'
+            b');\n      }\n      require(lane_ob'
+            b'jects==tally.objects && lane_sto'
+            b'red==tally.stored &&\n          t'
+            b'ally.objects<=domain_physical_ca'
+            b'p/256 && tally.headers==tally.ob'
+            b'jects*256 &&\n          tally.sto'
+            b'red<=domain_physical_cap-tally.h'
+            b'eaders,"recompression domain lan'
+            b'e price differs");\n    }\n    req'
+            b'uire(all.objects==objects && all'
+            b'.logical==info.logical_bytes && '
+            b'all.stored==total &&\n        all'
+            b'.codec_count==count && all.codec'
+            b'_stored==stored && all.objects<='
+            b'domain_physical_cap/256 &&\n     '
+            b'   all.headers==all.objects*256,'
+            b'"recompression domain inventory '
+            b'differs");\n    std::uint64_t rec'
+            b'ord_paid=all.stored;\n    profile'
+            b'_domain_add(record_paid,all.head'
+            b'ers,domain_physical_cap);\n    st'
+            b'd::uint64_t image_paid=layout.ro'
+            b'ot_region_bytes;\n    profile_dom'
+            b'ain_add(image_paid,domains->tree'
+            b'_replica_bytes,domain_physical_c'
+            b'ap);\n    profile_domain_add(imag'
+            b'e_paid,record_paid,domain_physic'
+            b'al_cap);\n    require(layout.root'
+            b'_region_bytes==kPagedStoreCheckp'
+            b'ointWriteBytes && layout.end==in'
+            b'fo.physical_end &&\n        layou'
+            b't.end<=domain_physical_cap && im'
+            b'age_paid<=layout.end && space->e'
+            b'xtent==domain_physical_cap &&\n  '
+            b'      space->end==layout.end && '
+            b'space->root_region==layout.root_'
+            b'region_bytes &&\n        space->t'
+            b'ree==domains->tree_replica_bytes'
+            b' && space->record==record_paid &'
+            b'&\n        space->padding==layout'
+            b'.end-image_paid,"recompression d'
+            b'omain complete image price diffe'
+            b'rs");\n    domains->complete=true'
+            b';\n  }'
+        ),
+        (
+            321886,
+            'bce736d84277ed404e2b68f62632ea2389e6bc679771c8fb99e8bf90ee7303a9',
+            '8e08381c49768418e408ea48bac2a11319d92d37',
+            '46d1b59430399a64ed6d9ea7829eb91e5567c70366902acb8657c442b4675b8a',
+        ),
+        (
+            325328,
+            'e39009905380a7ebdc65015d3e14d4456389c5a6c7a16df3083ce31ba232d99d',
+            '3f292c4ccaca70e2575236eafb7acb4a17496479',
+            'bce20a07df13977774b7bbe29838f5ac658a8efc2d8f94424d2d1d9566516cd0',
+        ),
+    ),
+    (
+        245120,
+        (
+            b'    bool paired_paging=false,boo'
+            b'l paired_cache=false,bool paired'
+            b'_recompress=false) {\n  require(!'
+            b'paired_paging || !paired_cache,"'
+            b'distinct compact readback experi'
+            b'ments");\n  require(!paired_recom'
+            b'press || (!paired_paging && !pai'
+            b'red_cache),"distinct compact rec'
+            b'ompression experiment");'
+        ),
+        (
+            b'    bool paired_paging=false,boo'
+            b'l paired_cache=false,bool paired'
+            b'_recompress=false,bool paired_do'
+            b'mains=false) {\n  require(!paired'
+            b'_paging || !paired_cache,"distin'
+            b'ct compact readback experiments"'
+            b');\n  require(!paired_recompress '
+            b'|| (!paired_paging && !paired_ca'
+            b'che),"distinct compact recompres'
+            b'sion experiment");\n  require(!pa'
+            b'ired_domains || paired_recompres'
+            b's,"domain census requires exact '
+            b'paired recompression");\n  Indexe'
+            b'dProfileSpace raw_space{};'
+        ),
+        (
+            325328,
+            'e39009905380a7ebdc65015d3e14d4456389c5a6c7a16df3083ce31ba232d99d',
+            '3f292c4ccaca70e2575236eafb7acb4a17496479',
+            'bce20a07df13977774b7bbe29838f5ac658a8efc2d8f94424d2d1d9566516cd0',
+        ),
+        (
+            325490,
+            '900470855c6ec50c28cf853e033117bf0d8f7a0ee6fbed54d3f1d9c4dc6c1668',
+            'd4518fa49387c557ebb8c872826fc5e0fd880cec',
+            '6bf6c8316a204f95eccf79d95f8bc2b38870c49df018ee9fc24869293311bfcf',
+        ),
+    ),
+    (
+        246679,
+        (
+            b'    profile_indexed_space("compa'
+            b'cted",*target,compacted);'
+        ),
+        (
+            b'    profile_indexed_space("compa'
+            b'cted",*target,compacted,paired_d'
+            b'omains?&raw_space:nullptr);'
+        ),
+        (
+            325490,
+            '900470855c6ec50c28cf853e033117bf0d8f7a0ee6fbed54d3f1d9c4dc6c1668',
+            'd4518fa49387c557ebb8c872826fc5e0fd880cec',
+            '6bf6c8316a204f95eccf79d95f8bc2b38870c49df018ee9fc24869293311bfcf',
+        ),
+        (
+            325524,
+            '04c6111bd749459bd6409b3bbda5eeeacea4c3e1a310932399af9bfdf4c05d7a',
+            '0f4d205a04836dd3d859a1eb95f5463b3b66b1ad',
+            'b27787d086a083235d5010cee22e9f218b499920ccaa8c7ff4836271b055ef84',
+        ),
+    ),
+    (
+        249613,
+        (
+            b'    const auto raw_info=selected'
+            b'->filesystem().storage_info();\n '
+            b'   profile_recompress_codecs("ra'
+            b'w",*target,selected->filesystem('
+            b'),true);'
+        ),
+        (
+            b'    const auto raw_info=selected'
+            b'->filesystem().storage_info();\n '
+            b'   ProfileDomainCensus raw_censu'
+            b's{},automatic_census{};\n    prof'
+            b'ile_recompress_codecs("raw",*tar'
+            b'get,selected->filesystem(),true,'
+            b'\n        paired_domains?&raw_cen'
+            b'sus:nullptr,paired_domains?&raw_'
+            b'space:nullptr);'
+        ),
+        (
+            325524,
+            '04c6111bd749459bd6409b3bbda5eeeacea4c3e1a310932399af9bfdf4c05d7a',
+            '0f4d205a04836dd3d859a1eb95f5463b3b66b1ad',
+            'b27787d086a083235d5010cee22e9f218b499920ccaa8c7ff4836271b055ef84',
+        ),
+        (
+            325659,
+            '7a7b5d7064e9166405284ac7967aaed501bdede6d5fa31495a72501339269822',
+            '74402bed4ed25a3c63d1d4e05a3901c6b54c8429',
+            'd3a8cbc622b1857c29045920b36d514e71f0118a72e57886872f9714d0e002b9',
+        ),
+    ),
+    (
+        251111,
+        (
+            b'    profile_indexed_space("recom'
+            b'pressed",*recompressed,candidate'
+            b');'
+        ),
+        (
+            b'    IndexedProfileSpace automati'
+            b'c_space{};\n    profile_indexed_s'
+            b'pace("recompressed",*recompresse'
+            b'd,candidate,paired_domains?&auto'
+            b'matic_space:nullptr);'
+        ),
+        (
+            325659,
+            '7a7b5d7064e9166405284ac7967aaed501bdede6d5fa31495a72501339269822',
+            '74402bed4ed25a3c63d1d4e05a3901c6b54c8429',
+            'd3a8cbc622b1857c29045920b36d514e71f0118a72e57886872f9714d0e002b9',
+        ),
+        (
+            325742,
+            'c66b260035e0aaf70f69b3d1ef430937626de545c4368dd5b7485fb2712a08a8',
+            'a99d05e92a3eaabcb9b3be371b7b5c5d159d3b12',
+            '0be5f5d25fb01ad7129c914283877a0babdc3372f679f8492324469acbf40bcc',
+        ),
+    ),
+    (
+        251955,
+        (
+            b'      profile_recompress_codecs('
+            b'"automatic_level3",*recompressed'
+            b',independently_opened,false);\n  '
+            b'  }\n    require(still_raw()'
+        ),
+        (
+            b'      profile_recompress_codecs('
+            b'"automatic_level3",*recompressed'
+            b',independently_opened,false,\n   '
+            b'       paired_domains?&automatic'
+            b'_census:nullptr,paired_domains?&'
+            b'automatic_space:nullptr);\n    }\n'
+            b'    if(paired_domains) {\n      r'
+            b'equire(raw_census.complete && au'
+            b'tomatic_census.complete,"recompr'
+            b'ession domain census incomplete"'
+            b');\n      for(std::size_t lane=1;'
+            b'lane<raw_census.rows.size();++la'
+            b'ne)\n        require(raw_census.r'
+            b'ows[lane].objects==automatic_cen'
+            b'sus.rows[lane].objects &&\n      '
+            b'      raw_census.rows[lane].logi'
+            b'cal==automatic_census.rows[lane]'
+            b'.logical,\n            "recompres'
+            b'sion changed the domain inventor'
+            b'y");\n    }\n    require(still_raw'
+            b'()'
+        ),
+        (
+            325742,
+            'c66b260035e0aaf70f69b3d1ef430937626de545c4368dd5b7485fb2712a08a8',
+            'a99d05e92a3eaabcb9b3be371b7b5c5d159d3b12',
+            '0be5f5d25fb01ad7129c914283877a0babdc3372f679f8492324469acbf40bcc',
+        ),
+        (
+            326261,
+            'cb3958b5b71e70e1abb4ddb6ced0bb06b2eb44a3c1d1d27956aeba61ca4a0960',
+            '0aafe1ea886e08e829d6c7e1b3529ebafb3aa42c',
+            '0509060e6807c8ea36b31c65af3b95d6819fce37c6cf6e6ecdbc78e49f3e192a',
+        ),
+    ),
+    (
+        256277,
+        (
+            b'        <<" extent_after_retire='
+            b'"<<candidate_extent+head->extent'
+            b'()<<" exact=1 zstd_version=10600'
+            b' native=NO"<<std::endl;\n    retu'
+            b'rn;'
+        ),
+        (
+            b'        <<" extent_after_retire='
+            b'"<<candidate_extent+head->extent'
+            b'()<<" exact=1 zstd_version=10600'
+            b' native=NO"<<std::endl;\n    if(p'
+            b'aired_domains) {\n      profile_d'
+            b'omain_emit("raw",raw_census);\n  '
+            b'    profile_domain_emit("automat'
+            b'ic_level3",automatic_census);\n  '
+            b'    std::cout<<"indexed_recompre'
+            b'ss_domain_complete controls_posi'
+            b'tive=10 controls_refused=8 rows='
+            b'16"\n          <<" objects="<<raw'
+            b'_info.objects<<" logical_object_'
+            b'bytes="<<raw_info.logical_bytes\n'
+            b'          <<" raw_complete="<<ra'
+            b'w_extent+head->extent()<<" autom'
+            b'atic_complete="<<candidate_exten'
+            b't+head->extent()\n          <<" r'
+            b'etained_overlap="<<raw_extent+ca'
+            b'ndidate_extent+head->extent()\n  '
+            b'        <<" head_extent="<<head-'
+            b'>extent()<<" domain_inventory_eq'
+            b'ual=1 verified=1 extra_model_io='
+            b'0 native=NO"<<std::endl;\n    }\n '
+            b'   return;'
+        ),
+        (
+            326261,
+            'cb3958b5b71e70e1abb4ddb6ced0bb06b2eb44a3c1d1d27956aeba61ca4a0960',
+            '0aafe1ea886e08e829d6c7e1b3529ebafb3aa42c',
+            '0509060e6807c8ea36b31c65af3b95d6819fce37c6cf6e6ecdbc78e49f3e192a',
+        ),
+        (
+            326908,
+            '5d32ed0b039392085796b9fe9a9a501a8289abe2c871d6201a7eb989b2259acc',
+            'd2332a71dfe22048da01293c73ea5f1ad2f249c2',
+            '1ca0a0bfe9d79857d816d04edcc1e235cc5e7271641e8a6763d67123cc083109',
+        ),
+    ),
+    (
+        275503,
+        (
+            b'        options.compact_paging,o'
+            b'ptions.compact_cache,options.com'
+            b'pact_recompress);'
+        ),
+        (
+            b'        options.compact_paging,o'
+            b'ptions.compact_cache,options.com'
+            b'pact_recompress,options.compact_'
+            b'domain_census);'
+        ),
+        (
+            326908,
+            '5d32ed0b039392085796b9fe9a9a501a8289abe2c871d6201a7eb989b2259acc',
+            'd2332a71dfe22048da01293c73ea5f1ad2f249c2',
+            '1ca0a0bfe9d79857d816d04edcc1e235cc5e7271641e8a6763d67123cc083109',
+        ),
+        (
+            326938,
+            'cdeb554fd23db1bbb9bd3a29d9e48575e89c144c3b66bb8522547db947da29c2',
+            'c1f30e040901946e1a8df0c432fbd325338be530',
+            '9276856982df89b3f4bef832c4d201dc76899bc2de69d998e9e959ab79763f5d',
+        ),
+    ),
+    (
+        320643,
+        (
+            b'    const bool compact_recompres'
+            b's=argc>=2 &&\n        std::string'
+            b'_view(argv[1])=="--profile-packe'
+            b'd-reopen-scale-compact-recompres'
+            b's";'
+        ),
+        (
+            b'    const bool compact_domain_ce'
+            b'nsus=argc>=2 &&\n        std::str'
+            b'ing_view(argv[1])=="--profile-pa'
+            b'cked-reopen-scale-compact-recomp'
+            b'ress-domain-census-r0";\n    cons'
+            b't bool compact_recompress=compac'
+            b't_domain_census || (argc>=2 &&\n '
+            b'       std::string_view(argv[1])'
+            b'=="--profile-packed-reopen-scale'
+            b'-compact-recompress");'
+        ),
+        (
+            326938,
+            'cdeb554fd23db1bbb9bd3a29d9e48575e89c144c3b66bb8522547db947da29c2',
+            'c1f30e040901946e1a8df0c432fbd325338be530',
+            '9276856982df89b3f4bef832c4d201dc76899bc2de69d998e9e959ab79763f5d',
+        ),
+        (
+            327117,
+            'b1acec6fd31ad2777ad7febe1aeb29e307a3b75fab97873c0089bea69698ccc4',
+            '83c26a85530fc0e896bad028b41a5d30b985cf07',
+            'c93484c7f5b877834b1ce07c8b229d684b321afc0b4618a398d00e799c085f67',
+        ),
+    ),
+    (
+        321727,
+        (
+            b'    if(compact_recompress)requir'
+            b'e(store_zstd_available() && stor'
+            b'e_zstd_version()==10600,\n       '
+            b' "exact Zstd160 private evaluati'
+            b'on required");\n    if(compact_sc'
+            b'ale'
+        ),
+        (
+            b'    if(compact_recompress)requir'
+            b'e(store_zstd_available() && stor'
+            b'e_zstd_version()==10600,\n       '
+            b' "exact Zstd160 private evaluati'
+            b'on required");\n    if(compact_do'
+            b'main_census)profile_recompress_d'
+            b'omain_controls();\n    if(compact'
+            b'_scale'
+        ),
+        (
+            327117,
+            'b1acec6fd31ad2777ad7febe1aeb29e307a3b75fab97873c0089bea69698ccc4',
+            '83c26a85530fc0e896bad028b41a5d30b985cf07',
+            'c93484c7f5b877834b1ce07c8b229d684b321afc0b4618a398d00e799c085f67',
+        ),
+        (
+            327184,
+            'd2888a3a4e42d77899ff7dfa69f5b988673cc80d389f50ca53b786c62d5f330e',
+            'b846a20a7940d56dfefa2d39c86a3dc24ed6e69c',
+            'f01aeffec419f9f9ee03ba29eb99227411863512395f1af95e938bc385e65eae',
+        ),
+    ),
+    (
+        323513,
+        (
+            b'      options.compact_recompress'
+            b'=compact_recompress;\n      profi'
+            b'le_indexed_reopen_order'
+        ),
+        (
+            b'      options.compact_recompress'
+            b'=compact_recompress;\n      optio'
+            b'ns.compact_domain_census=compact'
+            b'_domain_census;\n      profile_in'
+            b'dexed_reopen_order'
+        ),
+        (
+            327184,
+            'd2888a3a4e42d77899ff7dfa69f5b988673cc80d389f50ca53b786c62d5f330e',
+            'b846a20a7940d56dfefa2d39c86a3dc24ed6e69c',
+            'f01aeffec419f9f9ee03ba29eb99227411863512395f1af95e938bc385e65eae',
+        ),
+        (
+            327243,
+            '2e25d4d5e91282a81d106dd92ba9ebecb173ef5ab28ae11fdaf5bef1499b3795',
+            'a7ad1d86b4991e4b2dff131affc9d500f7697484',
+            'b3f8abf1d402311bf45e918fa6fcd036bea43333c66e844fad8ecadb63e0496d',
+        ),
+    ),
+)
+
+
+def domain_test_body_history(role, current, native_row):
+    if type(role) is not str or role != DOMAIN_TEST_BODY_ROLE or type(current) is not bytes:
+        raise ValueError("DOMAIN_TEST_BODY_ROLE")
+    if (gateway_entry_workflow_pin(current) != DOMAIN_TEST_CURRENT_PIN
+            or native_row != ("100644", "blob", DOMAIN_TEST_CURRENT_PIN[2])):
+        raise ValueError("DOMAIN_TEST_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(DOMAIN_TEST_HISTORY):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == DOMAIN_TEST_PRIOR_PIN)
+    rebuilt = prior
+    for offset, old, new, before, after in DOMAIN_TEST_HISTORY:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_domain_test_v66(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior test body for previous material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14215455
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    role = DOMAIN_TEST_BODY_ROLE
+    current = bodies[role]
+    row = rows[role]
+    prior = domain_test_body_history(role, current, row)
+    flipped = bytes([current[0] ^ 1]) + current[1:]
+    cases = (
+        (role + ".other", current, row, "DOMAIN_TEST_BODY_ROLE"),
+        (role, None, row, "DOMAIN_TEST_BODY_ROLE"),
+        (role, prior, row, "DOMAIN_TEST_BODY_ROW"),
+        (role, flipped, row, "DOMAIN_TEST_BODY_ROW"),
+        (role, current + b"x", row, "DOMAIN_TEST_BODY_ROW"),
+        (role, current, ("100755", "blob", DOMAIN_TEST_CURRENT_PIN[2]), "DOMAIN_TEST_BODY_ROW"),
+        (role, current, ("100644", "blob", "0" * 40), "DOMAIN_TEST_BODY_ROW"),
+    )
+    refused = 0
+    for name, body, native_row, reason in cases:
+        try:
+            domain_test_body_history(name, body, native_row)
+        except ValueError as error:
+            need(str(error) == reason)
+            refused += 1
+        else:
+            raise AssertionError("foreign domain census test history admitted")
+    need(refused == 7)
+    bodies[role] = prior
+    rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding domain census test-only material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14204046
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 11409
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] != role] ==
+         [item for item in prior_doc["material"] if item[0] != role])
+    print("CLANG_FS_DOMAIN_TEST_ONLY_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -14004,7 +14969,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    v65_obs, current_doc = project_zstd160_test_v65(gate, raw, static_raw, obs, material_gate)
+    v66_obs, current_doc = project_domain_test_v66(gate, raw, static_raw, obs, material_gate)
+    v65_obs, _ = project_zstd160_test_v65(gate, raw, static_raw, v66_obs, material_gate)
     v64_obs, _ = project_workload_plan_v64(gate, raw, static_raw, v65_obs, material_gate, plan_raw)
     v58_obs, _ = project_packed_query_cache_v64(gate, raw, static_raw, v64_obs, material_gate)
     v63_static, v63_obs, _ = project_grouped_mixed_v63(gate, raw, static_raw, v58_obs, material_gate)
@@ -14113,6 +15079,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
+          + " domain_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

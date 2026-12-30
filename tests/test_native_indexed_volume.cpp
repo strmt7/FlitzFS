@@ -3741,6 +3741,7 @@ struct IndexedReopenOptions {
   bool compact_paging=false;
   bool compact_cache=false;
   bool compact_recompress=false;
+  bool compact_domain_census=false;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -3758,7 +3759,11 @@ unsigned profile_count(std::string_view input,unsigned limit,const char* detail)
   return value;
 }
 
-void profile_indexed_space(std::string_view stage,const Ram& backing,const NativeFilesystemSnapshot& snapshot) {
+struct IndexedProfileSpace {
+  std::uint64_t extent=0,end=0,root_region=0,tree=0,record=0,padding=0;
+};
+void profile_indexed_space(std::string_view stage,const Ram& backing,const NativeFilesystemSnapshot& snapshot,
+    IndexedProfileSpace* observed=nullptr) {
   std::uint64_t tree_bytes=0,record_bytes=0;
   const auto layout=PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
     const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
@@ -3766,6 +3771,7 @@ void profile_indexed_space(std::string_view stage,const Ram& backing,const Nativ
   });
   const auto counted=layout.root_region_bytes+tree_bytes+record_bytes;
   require(counted<=layout.end && layout.end<=backing.extent(),"indexed compaction footprint exceeds the backing");
+  if(observed)*observed={backing.extent(),layout.end,layout.root_region_bytes,tree_bytes,record_bytes,layout.end-counted};
   std::cout<<"indexed_compaction_space stage="<<stage<<" extent_bytes="<<backing.extent()
       <<" committed_end_bytes="<<layout.end<<" root_region_bytes="<<layout.root_region_bytes
       <<" live_tree_replica_bytes="<<tree_bytes<<" live_record_replica_bytes="<<record_bytes
@@ -4066,15 +4072,111 @@ void indexed_packed_query_cache_r0() {
   }
 }
 
+// Fixed-domain accounting of existing checked records, not a new wire parser.
+// IDs and ordinal rules come from the maintained version-one object domains.
+enum class ProfileDomain : std::size_t {
+  store_index,namespace_root,standalone_inode,packed_inode,name_index,data,lifetime,retirement,
+  bad_domain,bad_ordinal
+};
+constexpr ProfileDomain profile_recompress_domain(std::uint64_t id) noexcept {
+  if(!id)return ProfileDomain::store_index;
+  if(id==1)return ProfileDomain::namespace_root;
+  constexpr auto ordinal_mask=(std::uint64_t{1}<<61)-1;
+  const auto domain=id>>61;
+  if(!domain || domain==7)return ProfileDomain::bad_domain;
+  if(!(id&ordinal_mask) && domain!=3)return ProfileDomain::bad_ordinal;
+  switch(domain) {
+    case 1:return ProfileDomain::data;
+    case 2:return ProfileDomain::lifetime;
+    case 3:return ProfileDomain::name_index;
+    case 4:return ProfileDomain::standalone_inode;
+    case 5:return ProfileDomain::retirement;
+    case 6:return ProfileDomain::packed_inode;
+    default:return ProfileDomain::bad_domain;
+  }
+}
+void profile_recompress_domain_controls() {
+  constexpr std::array<std::pair<std::uint64_t,ProfileDomain>,18> controls{{
+    {0ULL,ProfileDomain::store_index},
+    {1ULL,ProfileDomain::namespace_root},
+    {2305843009213693953ULL,ProfileDomain::data},
+    {4611686018427387907ULL,ProfileDomain::lifetime},
+    {6917529027641081856ULL,ProfileDomain::name_index},
+    {6917529027641081857ULL,ProfileDomain::name_index},
+    {9223372036854775809ULL,ProfileDomain::standalone_inode},
+    {11529215046068469761ULL,ProfileDomain::retirement},
+    {13835058055282163713ULL,ProfileDomain::packed_inode},
+    {16140901064495857663ULL,ProfileDomain::packed_inode},
+    {2ULL,ProfileDomain::bad_domain},
+    {2305843009213693952ULL,ProfileDomain::bad_ordinal},
+    {4611686018427387904ULL,ProfileDomain::bad_ordinal},
+    {9223372036854775808ULL,ProfileDomain::bad_ordinal},
+    {11529215046068469760ULL,ProfileDomain::bad_ordinal},
+    {13835058055282163712ULL,ProfileDomain::bad_ordinal},
+    {16140901064495857665ULL,ProfileDomain::bad_domain},
+    {18446744073709551615ULL,ProfileDomain::bad_domain},
+  }};
+  unsigned positive=0,refused=0;
+  for(const auto& [id,expected]:controls) {
+    const auto actual=profile_recompress_domain(id);
+    require(actual==expected,"recompression domain classifier control differs");
+    if(actual==ProfileDomain::bad_domain || actual==ProfileDomain::bad_ordinal)++refused;
+    else ++positive;
+  }
+  require(positive==10 && refused==8,"recompression domain classifier control roster differs");
+}
+struct ProfileDomainRow {
+  std::uint64_t objects=0,logical=0,stored=0,headers=0;
+  std::array<std::uint64_t,4> codec_count{},codec_stored{};
+};
+struct ProfileDomainCensus {
+  std::array<ProfileDomainRow,8> rows{};
+  std::uint64_t tree_pages=0,tree_page_bytes=0,tree_replica_bytes=0;
+  bool complete=false;
+};
+void profile_domain_add(std::uint64_t& value,std::uint64_t increment,std::uint64_t cap) {
+  require(value<=cap && increment<=cap-value,"recompression domain scalar bound");
+  value+=increment;
+}
+void profile_domain_emit(std::string_view stage,const ProfileDomainCensus& census) {
+  constexpr std::array<std::string_view,8> names{{
+      "store_index","namespace","standalone_inode","packed_inode","name_index","data","lifetime","retirement"}};
+  for(std::size_t i=0;i<names.size();++i) {
+    const auto& row=census.rows[i];
+    std::cout<<"indexed_recompress_domain_census arm="<<stage<<" domain="<<names[i]
+        <<" objects="<<row.objects<<" logical_object_bytes="<<row.logical
+        <<" record_stored_replica_bytes="<<row.stored<<" record_header_replica_bytes="<<row.headers
+        <<" record_replica_bytes="<<row.stored+row.headers
+        <<" raw_count="<<row.codec_count[0]<<" zstd_count="<<row.codec_count[1]
+        <<" zero_count="<<row.codec_count[2]<<" pattern_count="<<row.codec_count[3]
+        <<" raw_replica_bytes="<<row.codec_stored[0]<<" zstd_replica_bytes="<<row.codec_stored[1]
+        <<" zero_replica_bytes="<<row.codec_stored[2]<<" pattern_replica_bytes="<<row.codec_stored[3]
+        <<" tree_pages="<<(i?0:census.tree_pages)<<" tree_page_bytes="<<(i?0:census.tree_page_bytes)
+        <<" tree_replica_bytes="<<(i?0:census.tree_replica_bytes)<<std::endl;
+  }
+}
+
 // Diagnostic over an already independently verified owned model. The checked
 // index supplies both stream locations; header bytes are observed directly,
 // not charged as modeled I/O or used as new recovery/publication authority.
 void profile_recompress_codecs(std::string_view stage,const Ram& medium,
-    const NativeFilesystemSnapshot& snapshot,bool raw_only) {
+    const NativeFilesystemSnapshot& snapshot,bool raw_only,
+    ProfileDomainCensus* domains=nullptr,const IndexedProfileSpace* space=nullptr) {
   snapshot.verify_all();
   const auto info=snapshot.storage_info();
   require(info.replicated_checkpoint && !info.degraded_root && !info.degraded_checkpoint,
       "recompression codec census requires verified replicas");
+  require((domains==nullptr)==(space==nullptr),"recompression domain census scope differs");
+  std::uint64_t domain_objects_cap=0,domain_logical_cap=0;
+  const auto domain_physical_cap=medium.extent();
+  if(domains) {
+    require(!domains->complete && std::in_range<std::uint64_t>(info.objects),"recompression domain owner differs");
+    domain_objects_cap=static_cast<std::uint64_t>(info.objects);
+    require(domain_objects_cap<=(std::numeric_limits<std::uint64_t>::max)()/kStoreMaxObjectBytes,
+        "recompression domain logical bound");
+    domain_logical_cap=domain_objects_cap*kStoreMaxObjectBytes;
+    require(info.logical_bytes<=domain_logical_cap,"recompression domain logical inventory bound");
+  }
   std::array<std::uint64_t,4> count{},stored{};
   std::uint64_t previous=0,objects=0,total=0;
   const auto integer=[](std::span<const std::byte> bytes,std::size_t at,unsigned length) {
@@ -4083,8 +4185,19 @@ void profile_recompress_codecs(std::string_view stage,const Ram& medium,
     for(unsigned i=0;i<length;++i)result|=std::uint64_t(std::to_integer<unsigned>(bytes[at+i]))<<(8*i);
     return result;
   };
-  (void)PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
-    if(!record.object_id)return;
+  const auto layout=PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
+    if(!record.object_id) {
+      if(domains) {
+        require(record.primary && record.peer && record.primary!=record.peer && !record.header_bytes &&
+            (record.stored_bytes==1024 || record.stored_bytes==4096),"recompression domain tree geometry");
+        if(!domains->tree_pages)domains->tree_page_bytes=record.stored_bytes;
+        require(domains->tree_page_bytes==record.stored_bytes,"recompression domain mixed tree page extent");
+        const auto paid=std::uint64_t{2}*record.stored_bytes;
+        profile_domain_add(domains->tree_pages,1,domain_physical_cap/paid);
+        profile_domain_add(domains->tree_replica_bytes,paid,domain_physical_cap);
+      }
+      return;
+    }
     require(record.object_id>previous && record.primary && record.peer && record.primary!=record.peer &&
         record.header_bytes==128 && record.stored_bytes<=kStoreMaxObjectBytes,"codec census record geometry");
     previous=record.object_id;++objects;
@@ -4119,8 +4232,60 @@ void profile_recompress_codecs(std::string_view stage,const Ram& medium,
     const auto index=static_cast<std::size_t>(codec);
     require(total<=medium.extent() && 2*encoded<=medium.extent()-total,"codec census price overflow");
     ++count[index];stored[index]+=2*encoded;total+=2*encoded;
+    if(domains) {
+      const auto domain=profile_recompress_domain(record.object_id);
+      require(domain!=ProfileDomain::bad_domain,"recompression domain ID DOMAIN");
+      require(domain!=ProfileDomain::bad_ordinal,"recompression domain ID ORDINAL");
+      const auto lane=static_cast<std::size_t>(domain);
+      require(lane && lane<domains->rows.size(),"recompression domain object lane differs");
+      auto& tally=domains->rows[lane];
+      profile_domain_add(tally.objects,1,domain_objects_cap);
+      profile_domain_add(tally.logical,logical,domain_logical_cap);
+      profile_domain_add(tally.stored,std::uint64_t{2}*encoded,domain_physical_cap);
+      profile_domain_add(tally.headers,256,domain_physical_cap);
+      profile_domain_add(tally.codec_count[index],1,domain_objects_cap);
+      profile_domain_add(tally.codec_stored[index],std::uint64_t{2}*encoded,domain_physical_cap);
+    }
   });
   require(objects==info.objects && total==info.stored_payload_bytes,"codec census complete inventory differs");
+  if(domains) {
+    ProfileDomainRow all{};
+    require(domains->tree_pages && domains->tree_page_bytes &&
+        domains->tree_pages<=domain_physical_cap/(2*domains->tree_page_bytes) &&
+        domains->tree_pages*2*domains->tree_page_bytes==domains->tree_replica_bytes,
+        "recompression domain tree price differs");
+    for(std::size_t lane=1;lane<domains->rows.size();++lane) {
+      const auto& tally=domains->rows[lane];
+      profile_domain_add(all.objects,tally.objects,domain_objects_cap);
+      profile_domain_add(all.logical,tally.logical,domain_logical_cap);
+      profile_domain_add(all.stored,tally.stored,domain_physical_cap);
+      profile_domain_add(all.headers,tally.headers,domain_physical_cap);
+      std::uint64_t lane_objects=0,lane_stored=0;
+      for(std::size_t c=0;c<count.size();++c) {
+        profile_domain_add(lane_objects,tally.codec_count[c],domain_objects_cap);
+        profile_domain_add(lane_stored,tally.codec_stored[c],domain_physical_cap);
+        profile_domain_add(all.codec_count[c],tally.codec_count[c],domain_objects_cap);
+        profile_domain_add(all.codec_stored[c],tally.codec_stored[c],domain_physical_cap);
+      }
+      require(lane_objects==tally.objects && lane_stored==tally.stored &&
+          tally.objects<=domain_physical_cap/256 && tally.headers==tally.objects*256 &&
+          tally.stored<=domain_physical_cap-tally.headers,"recompression domain lane price differs");
+    }
+    require(all.objects==objects && all.logical==info.logical_bytes && all.stored==total &&
+        all.codec_count==count && all.codec_stored==stored && all.objects<=domain_physical_cap/256 &&
+        all.headers==all.objects*256,"recompression domain inventory differs");
+    std::uint64_t record_paid=all.stored;
+    profile_domain_add(record_paid,all.headers,domain_physical_cap);
+    std::uint64_t image_paid=layout.root_region_bytes;
+    profile_domain_add(image_paid,domains->tree_replica_bytes,domain_physical_cap);
+    profile_domain_add(image_paid,record_paid,domain_physical_cap);
+    require(layout.root_region_bytes==kPagedStoreCheckpointWriteBytes && layout.end==info.physical_end &&
+        layout.end<=domain_physical_cap && image_paid<=layout.end && space->extent==domain_physical_cap &&
+        space->end==layout.end && space->root_region==layout.root_region_bytes &&
+        space->tree==domains->tree_replica_bytes && space->record==record_paid &&
+        space->padding==layout.end-image_paid,"recompression domain complete image price differs");
+    domains->complete=true;
+  }
   std::cout<<"indexed_recompress_codec_census arm="<<stage<<" objects="<<objects<<" stored_replica_bytes="<<total
       <<" raw_count="<<count[0]<<" zstd_count="<<count[1]<<" zero_count="<<count[2]<<" pattern_count="<<count[3]
       <<" raw_replica_bytes="<<stored[0]<<" zstd_replica_bytes="<<stored[1]
@@ -4129,9 +4294,11 @@ void profile_recompress_codecs(std::string_view stage,const Ram& medium,
 }
 template<class Verify>
 void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSnapshot source,const Verify& verify,
-    bool paired_paging=false,bool paired_cache=false,bool paired_recompress=false) {
+    bool paired_paging=false,bool paired_cache=false,bool paired_recompress=false,bool paired_domains=false) {
   require(!paired_paging || !paired_cache,"distinct compact readback experiments");
   require(!paired_recompress || (!paired_paging && !paired_cache),"distinct compact recompression experiment");
+  require(!paired_domains || paired_recompress,"domain census requires exact paired recompression");
+  IndexedProfileSpace raw_space{};
   auto original=std::make_optional(std::move(source));
   const std::weak_ptr<Ram> source_lifetime=backing;
   const auto source_digest=profile_durable_digest(*backing);
@@ -4152,7 +4319,7 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
       write.report();
       return snapshot;
     }();
-    profile_indexed_space("compacted",*target,compacted);
+    profile_indexed_space("compacted",*target,compacted,paired_domains?&raw_space:nullptr);
     const IndexedProfilePhase source_selection("compaction_selection_source",true,*backing);
     const IndexedProfilePhase selection("compaction_selection",true,*target,head.get());
     const auto selected=owner.publish_compacted(*original,compacted);
@@ -4197,7 +4364,9 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
         prior_head=="243761bd808680111381f605cec1f84529dc57713c1b7d4eceadc3d379b54961",
         "matched recompression raw compact baseline differs");
     const auto raw_info=selected->filesystem().storage_info();
-    profile_recompress_codecs("raw",*target,selected->filesystem(),true);
+    ProfileDomainCensus raw_census{},automatic_census{};
+    profile_recompress_codecs("raw",*target,selected->filesystem(),true,
+        paired_domains?&raw_census:nullptr,paired_domains?&raw_space:nullptr);
     const auto raw_writes=target->write_bytes,head_writes=head->write_bytes;
     const auto raw_fences=target->flushes,head_fences=head->flushes;
     const auto still_raw=[&] {
@@ -4217,7 +4386,8 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
     }();
     require(still_raw() && still_head() && target->flushes==raw_fences && head->flushes==head_fences,
         "private recompression changed the retained source or selector");
-    profile_indexed_space("recompressed",*recompressed,candidate);
+    IndexedProfileSpace automatic_space{};
+    profile_indexed_space("recompressed",*recompressed,candidate,paired_domains?&automatic_space:nullptr);
     const auto candidate_digest=profile_durable_digest(*recompressed);
     {
       const auto independently_opened=NativeFilesystemSnapshot::open_image(recompressed,candidate.image_storage());
@@ -4227,7 +4397,15 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
           "independent recompressed image inventory differs");
       const IndexedProfilePhase readback("recompression_private_readback",true,*recompressed);
       (void)verify(independently_opened,*recompressed);readback.report();
-      profile_recompress_codecs("automatic_level3",*recompressed,independently_opened,false);
+      profile_recompress_codecs("automatic_level3",*recompressed,independently_opened,false,
+          paired_domains?&automatic_census:nullptr,paired_domains?&automatic_space:nullptr);
+    }
+    if(paired_domains) {
+      require(raw_census.complete && automatic_census.complete,"recompression domain census incomplete");
+      for(std::size_t lane=1;lane<raw_census.rows.size();++lane)
+        require(raw_census.rows[lane].objects==automatic_census.rows[lane].objects &&
+            raw_census.rows[lane].logical==automatic_census.rows[lane].logical,
+            "recompression changed the domain inventory");
     }
     require(still_raw() && still_head() && profile_durable_digest(*recompressed)==candidate_digest,
         "independent recompressed readback changed an owned image");
@@ -4276,6 +4454,15 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
     std::cout<<"indexed_recompress_complete source="<<source_digest<<" raw_compact="<<raw_digest
         <<" raw_head="<<prior_head<<" recompressed="<<candidate_digest<<" head="<<final_head
         <<" extent_after_retire="<<candidate_extent+head->extent()<<" exact=1 zstd_version=10600 native=NO"<<std::endl;
+    if(paired_domains) {
+      profile_domain_emit("raw",raw_census);
+      profile_domain_emit("automatic_level3",automatic_census);
+      std::cout<<"indexed_recompress_domain_complete controls_positive=10 controls_refused=8 rows=16"
+          <<" objects="<<raw_info.objects<<" logical_object_bytes="<<raw_info.logical_bytes
+          <<" raw_complete="<<raw_extent+head->extent()<<" automatic_complete="<<candidate_extent+head->extent()
+          <<" retained_overlap="<<raw_extent+candidate_extent+head->extent()
+          <<" head_extent="<<head->extent()<<" domain_inventory_equal=1 verified=1 extra_model_io=0 native=NO"<<std::endl;
+    }
     return;
   }
   const std::shared_ptr<const Ram> medium=target;
@@ -4585,7 +4772,7 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
   };
   if(options.compact) {
     profile_indexed_compaction(std::move(backing),std::move(published),verify,
-        options.compact_paging,options.compact_cache,options.compact_recompress);
+        options.compact_paging,options.compact_cache,options.compact_recompress,options.compact_domain_census);
     return;
   }
   const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
@@ -5320,8 +5507,10 @@ int main(int argc,char** argv) {
       require(argc==2,"invalid packed cache directed profile");
       indexed_packed_query_cache_r0();return 0;
     }
-    const bool compact_recompress=argc>=2 &&
-        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-recompress";
+    const bool compact_domain_census=argc>=2 &&
+        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-recompress-domain-census-r0";
+    const bool compact_recompress=compact_domain_census || (argc>=2 &&
+        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-recompress");
     const bool compact_cache=argc>=2 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale-compact-cache-r0";
     const bool compact_paging=argc>=2 &&
@@ -5334,6 +5523,7 @@ int main(int argc,char** argv) {
         std::string_view(argv[7])=="journaled","invalid matched scale compaction profile");
     if(compact_recompress)require(store_zstd_available() && store_zstd_version()==10600,
         "exact Zstd160 private evaluation required");
+    if(compact_domain_census)profile_recompress_domain_controls();
     if(compact_scale || (argc>=4 && argc<=8 &&
         std::string_view(argv[1])=="--profile-packed-reopen-scale")) {
       const std::string_view files(argv[2]),unit(argv[3]);
@@ -5363,6 +5553,7 @@ int main(int argc,char** argv) {
       options.compact_paging=compact_paging;
       options.compact_cache=compact_cache;
       options.compact_recompress=compact_recompress;
+      options.compact_domain_census=compact_domain_census;
       profile_indexed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
     }
