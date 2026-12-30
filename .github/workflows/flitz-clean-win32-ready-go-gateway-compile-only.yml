@@ -250,13 +250,13 @@ jobs:
     name: "Original private distinct new17 Phase A no-child gateway, one /c only"
     needs: [source-contract]
     if: &gatewayDormantGuard >-
-      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      github.event.before == 'a05009fe3036aa5a81eac3e8eb2adf2781d2b0a8' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 10
     permissions:
       contents: read
     env:
-      FLITZ_P1_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_PARENT: "a05009fe3036aa5a81eac3e8eb2adf2781d2b0a8"
     steps:
       - name: Admit exact owner singleton public push
         if: *gatewayDormantGuard
