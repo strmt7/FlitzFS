@@ -348,7 +348,7 @@ jobs:
           }
           function OuterActorRead($slot,[int]$expectedSize){
               Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
-                       $expectedSize-ge1 -and $expectedSize-le278528) 'ACTOR_EXTENT'
+                       $expectedSize-ge1 -and $expectedSize-le293040) 'ACTOR_EXTENT'
               Repeat-Chains $slot.parents
               Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
               $raw=[byte[]]::new($expectedSize)
@@ -359,7 +359,7 @@ jobs:
               return ,$raw
           }
           function OuterActorSame([byte[]]$a,[byte[]]$b){
-              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt278528){return $false}
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt293040){return $false}
               for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
               return $true
           }
@@ -400,8 +400,8 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=277903
-              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le278528) 'ACTOR_EXTENT'
+              $outerSize=293040
+              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le293040) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
               Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
@@ -410,7 +410,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize '2b26d392b61b1d1d15c2a8c1a9915a33a780326eae2e46c82fad9af6af54a8eb' 'f64d1c2b42f3cef0692bc0fc0ff3347d00ff3bf2' '50c384193a96445f27084d44d36d10eeb06e232abd77fd71bb7f5b44a50342b2'
+              OuterActorPin $outerFirst $outerSize '112cb582e8f77304a5bf9209ee1e1862962919e837e7fce55cb363c2a07c83be' '23e95ece04b4f9a0b461c852a56a7312bf5989dc' 'c52f9e1ee1824cd1fde0b1b9785cc624f96d3e4fa52be91d56f66aaa5cdc0b0a'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null
@@ -594,7 +594,7 @@ jobs:
           }
           function OuterActorRead($slot,[int]$expectedSize){
               Require ($null-ne$slot.stream -and $slot.stream.Length-eq$expectedSize -and
-                       $expectedSize-ge1 -and $expectedSize-le278528) 'ACTOR_EXTENT'
+                       $expectedSize-ge1 -and $expectedSize-le293040) 'ACTOR_EXTENT'
               Repeat-Chains $slot.parents
               Require (Same-Mark $slot.mark (Path-Mark $slot.path $false)) 'ACTOR_MARK'
               $raw=[byte[]]::new($expectedSize)
@@ -605,7 +605,7 @@ jobs:
               return ,$raw
           }
           function OuterActorSame([byte[]]$a,[byte[]]$b){
-              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt278528){return $false}
+              if($null-eq$a -or $null-eq$b -or $a.Length-ne$b.Length -or $a.Length-le0 -or $a.Length-gt293040){return $false}
               for($i=0;$i-lt$a.Length;$i++){if($a[$i]-ne$b[$i]){return $false}}
               return $true
           }
@@ -645,8 +645,8 @@ jobs:
               $outerParent=[IO.Path]::GetDirectoryName($outerPath)
               $outerParents=Dir-Chain $outerParent
               $outerMark=Path-Mark $outerPath $false
-              $outerSize=277903
-              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le278528) 'ACTOR_EXTENT'
+              $outerSize=293040
+              Require ($outerMark.bytes-eq$outerSize -and $outerSize-le293040) 'ACTOR_EXTENT'
               $outerSlot=[pscustomobject]@{path=$outerPath;parents=$outerParents;mark=$outerMark;stream=$null}
               Repeat-Chains $outerSlot.parents
               Require (Same-Mark $outerSlot.mark (Path-Mark $outerSlot.path $false)) 'ACTOR_MARK'
@@ -655,7 +655,7 @@ jobs:
               Require ($null-ne$outerSlot.stream) 'ACTOR_OWNER'
               $outerOpenKnown=$true
               $outerFirst=OuterActorRead $outerSlot $outerSize
-              OuterActorPin $outerFirst $outerSize '2b26d392b61b1d1d15c2a8c1a9915a33a780326eae2e46c82fad9af6af54a8eb' 'f64d1c2b42f3cef0692bc0fc0ff3347d00ff3bf2' '50c384193a96445f27084d44d36d10eeb06e232abd77fd71bb7f5b44a50342b2'
+              OuterActorPin $outerFirst $outerSize '112cb582e8f77304a5bf9209ee1e1862962919e837e7fce55cb363c2a07c83be' '23e95ece04b4f9a0b461c852a56a7312bf5989dc' 'c52f9e1ee1824cd1fde0b1b9785cc624f96d3e4fa52be91d56f66aaa5cdc0b0a'
               $outerAgain=OuterActorRead $outerSlot $outerSize
               Require (OuterActorSame $outerFirst $outerAgain) 'ACTOR_REPEAT'
               [Array]::Clear($outerAgain,0,$outerAgain.Length);$outerAgain=$null

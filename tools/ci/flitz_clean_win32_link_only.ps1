@@ -3218,6 +3218,292 @@ function Get-P1LinkedImageSummary([byte[]]$raw){
 }
 
 
+# Original source-only PE32+ import-symbol metadata census; no loader or execution.
+# Accept only previously admitted exact geometry/module-name record and fixed profile.
+# Preserve raw held image ownership with caller; no mutation, stock file or provider.
+function Get-FlitzFsSymbolSpan($Image, [long]$Rva, [long]$Extent, [string]$Reason) {
+    try {
+        return (Get-P1PeRvaSpan $Image $Rva $Extent)
+    } catch {
+        if ($_.Exception.Message -cin @('IMAGE_RVA_EXTENT', 'IMAGE_RVA_RAW',
+                'IMAGE_RVA_ALIAS', 'IMAGE_RVA_SECTION')) {
+            throw $Reason
+        }
+        throw
+    }
+}
+
+function Get-FlitzFsSymbolRange([long]$Offset, [long]$Extent, [string]$Kind) {
+    Require ($Offset -ge 0L -and $Extent -gt 0L -and $Offset -le 16777216L -and
+        $Extent -le (16777216L - $Offset)) 'SYMBOL_THUNK_BOUNDS'
+    return [pscustomobject]@{
+        lo = $Offset; hi = $Offset + $Extent; kind = $Kind
+    }
+}
+
+function Test-FlitzFsSymbolOverlap($A, $B) {
+    return ($A.lo -lt $B.hi -and $B.lo -lt $A.hi)
+}
+
+function Add-FlitzFsSymbolStructure($Ranges, $Range) {
+    foreach ($old in $Ranges) {
+        Require (!(Test-FlitzFsSymbolOverlap $old $Range)) 'SYMBOL_THUNK_ALIAS'
+    }
+    $Ranges.Add($Range)
+}
+
+function Get-FlitzFsSymbolLookup([byte[]]$Raw, $Image, $Descriptor, [long]$PriorTotal) {
+    $span = Get-FlitzFsSymbolSpan $Image $Descriptor.ilt 8L 'SYMBOL_THUNK_BOUNDS'
+    $list = [Collections.Generic.List[uint64]]::new()
+    $terminated = $false
+    for ($i = 0; $i -le 512; $i++) {
+        $at = 8L * $i
+        Require ($at -le ($span.available - 8L)) 'SYMBOL_THUNK_BOUNDS'
+        $value = [BitConverter]::ToUInt64($Raw, [int]($span.offset + $at))
+        if ($value -eq [uint64]0) {
+            $terminated = $true
+            break
+        }
+        Require ($i -lt 512 -and $PriorTotal + $list.Count -lt 4096L) 'SYMBOL_THUNK_CAP'
+        $list.Add($value)
+    }
+    Require ($terminated) 'SYMBOL_THUNK_CAP'
+    Require ($list.Count -gt 0) 'SYMBOL_EMPTY_MODULE'
+    $extent = 8L * ($list.Count + 1L)
+    $iatSpan = Get-FlitzFsSymbolSpan $Image $Descriptor.iat $extent 'SYMBOL_THUNK_BOUNDS'
+    return [pscustomobject]@{
+        values = $list
+        iltRange = (Get-FlitzFsSymbolRange $span.offset $extent 'ilt')
+        iatRange = (Get-FlitzFsSymbolRange $iatSpan.offset $extent 'iat')
+        iatOffset = [long]$iatSpan.offset
+    }
+}
+
+function Get-FlitzFsSymbolName([byte[]]$Raw, $Image, [uint64]$Value, $Structures, $Names) {
+    Require ($Value -le [uint32]::MaxValue -and $Value -ne [uint64]0) 'SYMBOL_NAME_RVA'
+    $span = Get-FlitzFsSymbolSpan $Image ([long]$Value) 2L 'SYMBOL_NAME_BOUNDS'
+    $start = [long]$span.offset
+    # A name may not start inside any structural byte range.
+    foreach ($old in $Structures) {
+        Require ($start -lt $old.lo -or $start -ge $old.hi) 'SYMBOL_NAME_ALIAS'
+    }
+    $cap = [int][Math]::Min(513L, ($span.available - 2L))
+    Require ($cap -ge 1) 'SYMBOL_NAME_BOUNDS'
+    $length = 0
+    $terminated = $false
+    for ($i = 0; $i -lt $cap; $i++) {
+        $byte = $Raw[[int]($start + 2L + $i)]
+        if ($byte -eq 0) {
+            $terminated = $true
+            break
+        }
+        Require ($i -lt 512) 'SYMBOL_NAME_BOUNDS'
+        Require ($byte -ge 0x21 -and $byte -le 0x7e) 'SYMBOL_NAME_TEXT'
+        $length++
+    }
+    Require ($terminated) 'SYMBOL_NAME_BOUNDS'
+    Require ($length -gt 0) 'SYMBOL_NAME_TEXT'
+    $nameRange = Get-FlitzFsSymbolRange $start (3L + $length) 'name'
+    foreach ($old in $Structures) {
+        Require (!(Test-FlitzFsSymbolOverlap $old $nameRange)) 'SYMBOL_NAME_ALIAS'
+    }
+    # Cross-module exact string pooling is permitted, partial overlap is not.
+    # Same exact raw byte interval necessarily has the same held hint/name data.
+    $pooled = $false
+    foreach ($old in $Names) {
+        if (Test-FlitzFsSymbolOverlap $old $nameRange) {
+            Require ($old.lo -eq $nameRange.lo -and $old.hi -eq $nameRange.hi) 'SYMBOL_NAME_ALIAS'
+            $pooled = $true
+        }
+    }
+    if (!$pooled) {
+        $Names.Add($nameRange)
+    }
+    return [pscustomobject]@{
+        hint = [int][BitConverter]::ToUInt16($Raw, [int]$start)
+        name = [Text.Encoding]::ASCII.GetString($Raw, [int]($start + 2L), $length)
+    }
+}
+
+function Get-FlitzFsImportSymbolCensus($Raw, $Image, $Imports, [string]$Profile) {
+    Require ($Raw -is [byte[]] -and $Raw.Length -ge 512 -and $Raw.Length -le 16777216 -and
+        $Image -is [pscustomobject] -and $Image.extent -eq $Raw.Length -and
+        $Imports -is [pscustomobject] -and $Imports.moduleNamesObservedOnly -is [bool] -and
+        $Imports.moduleNamesObservedOnly -and [BitConverter]::IsLittleEndian) 'SYMBOL_ENTRY'
+    [string[]]$expected = @()
+    if ([StringComparer]::Ordinal.Equals($Profile, 'neutral2')) {
+        $expected = @('advapi32.dll', 'kernel32.dll')
+    } elseif ([StringComparer]::Ordinal.Equals($Profile, 'actual11')) {
+        $expected = @(
+            'advapi32.dll',
+            'api-ms-win-crt-heap-l1-1-0.dll',
+            'api-ms-win-crt-locale-l1-1-0.dll',
+            'api-ms-win-crt-math-l1-1-0.dll',
+            'api-ms-win-crt-runtime-l1-1-0.dll',
+            'api-ms-win-crt-stdio-l1-1-0.dll',
+            'api-ms-win-crt-string-l1-1-0.dll',
+            'kernel32.dll',
+            'msvcp140.dll',
+            'vcruntime140.dll',
+            'vcruntime140_1.dll'
+        )
+    } else {
+        throw 'SYMBOL_MODULE_SET'
+    }
+    Require ($Imports.rows -eq $expected.Count -and $Imports.moduleNames -is [string[]] -and
+        $Imports.moduleNames.Count -eq $expected.Count -and $expected.Count -le 64) 'SYMBOL_MODULE_SET'
+    for ($i = 0; $i -lt $expected.Count; $i++) {
+        Require ([StringComparer]::Ordinal.Equals($Imports.moduleNames[$i], $expected[$i])) 'SYMBOL_MODULE_SET'
+    }
+    Require ($Image.dirs.Count -eq 16 -and $Image.dirs[11].rva -eq 0L -and
+        $Image.dirs[11].size -eq 0L) 'SYMBOL_BOUND_DIRECTORY'
+    $id = $Image.dirs[12]
+    Require ($id.rva -gt 0L -and $id.size -gt 0L -and $id.rva % 8L -eq 0L -and
+        $id.size % 8L -eq 0L) 'SYMBOL_IAT_DIRECTORY'
+    $idSpan = Get-FlitzFsSymbolSpan $Image $id.rva $id.size 'SYMBOL_IAT_DIRECTORY'
+    $idRange = Get-FlitzFsSymbolRange $idSpan.offset $id.size 'directory'
+    $directory = $Image.dirs[1]
+    Require ($directory.size -eq 20L * ($expected.Count + 1L)) 'SYMBOL_MODULE_SET'
+    $descSpan = Get-FlitzFsSymbolSpan $Image $directory.rva $directory.size 'SYMBOL_THUNK_BOUNDS'
+    $structures = [Collections.Generic.List[object]]::new()
+    $structures.Add((Get-FlitzFsSymbolRange $descSpan.offset $directory.size 'descriptors'))
+    $starts = [Collections.Generic.HashSet[long]]::new()
+    $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $descriptors = [Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $expected.Count; $i++) {
+        $at = [int]($descSpan.offset + 20L * $i)
+        [long]$ilt = [BitConverter]::ToUInt32($Raw, $at)
+        [long]$iat = [BitConverter]::ToUInt32($Raw, ($at + 16))
+        Require ([BitConverter]::ToUInt32($Raw, ($at + 4)) -eq 0 -and
+            [BitConverter]::ToUInt32($Raw, ($at + 8)) -eq 0) 'SYMBOL_BOUND_DESCRIPTOR'
+        Require ($ilt -ne 0L) 'SYMBOL_LOOKUP_MISSING'
+        Require ($ilt % 8L -eq 0L -and $iat % 8L -eq 0L) 'SYMBOL_THUNK_ALIGNMENT'
+        Require ($starts.Add($ilt) -and $starts.Add($iat)) 'SYMBOL_THUNK_ALIAS'
+        $nameRva = [BitConverter]::ToUInt32($Raw, ($at + 12))
+        $name = Get-P1PeImportName $Raw $Image $nameRva
+        Require ($name -cin $expected -and $names.Add($name)) 'SYMBOL_MODULE_SET'
+        $ms = Get-FlitzFsSymbolSpan $Image $nameRva ($name.Length + 1L) 'SYMBOL_NAME_BOUNDS'
+        Add-FlitzFsSymbolStructure $structures (Get-FlitzFsSymbolRange $ms.offset ($name.Length + 1L) 'module')
+        $descriptors.Add([pscustomobject]@{
+            module = $name; ilt = $ilt; iat = $iat; lookup = $null
+        })
+    }
+    Require ($names.Count -eq $expected.Count) 'SYMBOL_MODULE_SET'
+    [long]$total = 0L
+    $iatStarts = [Collections.Generic.List[long]]::new()
+    $iatRanges = [Collections.Generic.Dictionary[long,object]]::new()
+    foreach ($row in $descriptors) {
+        $row.lookup = Get-FlitzFsSymbolLookup $Raw $Image $row $total
+        $total += $row.lookup.values.Count
+        Add-FlitzFsSymbolStructure $structures $row.lookup.iltRange
+        Add-FlitzFsSymbolStructure $structures $row.lookup.iatRange
+        $iatStarts.Add($row.lookup.iatRange.lo)
+        $iatRanges.Add($row.lookup.iatRange.lo, $row.lookup.iatRange)
+    }
+    $iatStarts.Sort()
+    [long]$next = $idRange.lo
+    foreach ($start in $iatStarts) {
+        $range = $iatRanges[$start]
+        Require ($range.lo -eq $next -and $range.hi -le $idRange.hi) 'SYMBOL_IAT_DIRECTORY'
+        $next = $range.hi
+    }
+    Require ($next -eq $idRange.hi) 'SYMBOL_IAT_DIRECTORY'
+    foreach ($row in $descriptors) {
+        for ($i = 0; $i -le $row.lookup.values.Count; $i++) {
+            $observed = [BitConverter]::ToUInt64($Raw, [int]($row.lookup.iatOffset + 8L * $i))
+            $wanted = if ($i -eq $row.lookup.values.Count) { [uint64]0 } else { $row.lookup.values[$i] }
+            Require ($observed -eq $wanted) 'SYMBOL_IAT_MISMATCH'
+        }
+    }
+    $namesPool = [Collections.Generic.List[object]]::new()
+    $wire = [Text.StringBuilder]::new(1024, 4194304)
+    $null = $wire.Append("FSP1-IMPORT-SYMBOLS-R0`n")
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $flag = [uint64]::Parse('9223372036854775808', $culture)
+    [int]$named = 0
+    [int]$ordinal = 0
+    foreach ($module in $expected) {
+        $selected = $null
+        foreach ($row in $descriptors) {
+            if ([StringComparer]::Ordinal.Equals($row.module, $module)) {
+                Require ($null -eq $selected) 'SYMBOL_MODULE_SET'
+                $selected = $row
+            }
+        }
+        Require ($null -ne $selected) 'SYMBOL_MODULE_SET'
+        $targets = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        for ($i = 0; $i -lt $selected.lookup.values.Count; $i++) {
+            [uint64]$value = $selected.lookup.values[$i]
+            if ($value -ge $flag) {
+                [uint64]$low = $value - $flag
+                Require ($low -le 65535) 'SYMBOL_ORDINAL_BITS'
+                Require ($low -ne 0) 'SYMBOL_ORDINAL_ZERO'
+                $valueText = $low.ToString($culture)
+                Require ($targets.Add('O:' + $valueText)) 'SYMBOL_TARGET_DUPLICATE'
+                $kind = 'O'
+                $name = '-'
+                $ordinal++
+            } else {
+                $meta = Get-FlitzFsSymbolName $Raw $Image $value $structures $namesPool
+                Require ($targets.Add('N:' + $meta.name)) 'SYMBOL_TARGET_DUPLICATE'
+                $kind = 'N'
+                $valueText = $meta.hint.ToString($culture)
+                $name = $meta.name
+                $named++
+            }
+            $line = $module + "`t" + $i.ToString($culture) + "`t" + $kind + "`t" +
+                $valueText + "`t" + $name + "`n"
+            Require ($line.Length -le (4194304 - $wire.Length)) 'SYMBOL_WIRE_CAP'
+            $null = $wire.Append($line)
+        }
+    }
+    Require ($named + $ordinal -eq $total -and $total -ge 1 -and $total -le 4096L) 'SYMBOL_TOTAL'
+    $bytes = [Text.Encoding]::ASCII.GetBytes($wire.ToString())
+    Require ($bytes.Length -eq $wire.Length -and $bytes.Length -le 4194304) 'SYMBOL_WIRE_CAP'
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    $extent = $bytes.Length
+    [Array]::Clear($bytes)
+    # Managed immutable strings cannot be claimed erased; only counts/hash leave this helper.
+    return [pscustomobject]@{
+        modules = $expected.Count; entries = $total; named = $named; ordinal = $ordinal
+        canonicalBytes = $extent; canonicalSHA256 = $digest
+        metadataOnly = $true; exportAvailability = 'UNASSESSED'; loader = 'UNASSESSED'
+    }
+}
+
+function Get-P1HeldImageSymbolMetadata([byte[]]$raw,$oldSummary){
+    Require $script:auxClosed 'AUXILIARY_RETIRE'
+    $script:auxClosed=$false
+    try{
+        $symbolGeometry=Get-P1PeImageGeometry $raw
+    }catch{throw}
+    try{
+        $result=Get-FlitzFsImportSymbolCensus $raw $symbolGeometry $oldSummary.imports 'actual11'
+    }catch{
+        $symbolReason=$_.Exception.Message
+        if($symbolReason-cin@('SYMBOL_BOUND_DESCRIPTOR', 'SYMBOL_BOUND_DIRECTORY', 'SYMBOL_EMPTY_MODULE', 'SYMBOL_IAT_DIRECTORY', 'SYMBOL_IAT_MISMATCH', 'SYMBOL_LOOKUP_MISSING', 'SYMBOL_MODULE_SET', 'SYMBOL_NAME_ALIAS', 'SYMBOL_NAME_BOUNDS', 'SYMBOL_NAME_RVA', 'SYMBOL_NAME_TEXT', 'SYMBOL_ORDINAL_BITS', 'SYMBOL_ORDINAL_ZERO', 'SYMBOL_TARGET_DUPLICATE', 'SYMBOL_THUNK_ALIAS', 'SYMBOL_THUNK_ALIGNMENT', 'SYMBOL_THUNK_BOUNDS', 'SYMBOL_THUNK_CAP')){
+            $script:auxClosed=$true
+        }
+        throw
+    }
+    Require ($result-is[pscustomobject]) 'SYMBOL_RESULT'
+    [string[]]$fieldNames=@($result.PSObject.Properties.Name)
+    Require ($fieldNames.Count-eq9 -and [StringComparer]::Ordinal.Equals(
+        ($fieldNames-join','), 'modules,entries,named,ordinal,canonicalBytes,canonicalSHA256,metadataOnly,exportAvailability,loader')) 'SYMBOL_RESULT'
+    Require ($result.modules-is[int] -and $result.modules-eq11 -and $result.entries-is[long] -and
+        $result.entries-ge1L -and $result.entries-le4096L -and
+        $result.named-is[int] -and $result.ordinal-is[int] -and $result.named-ge0 -and
+        $result.named-le4096 -and $result.ordinal-ge0 -and $result.ordinal-le4096 -and
+        ([long]$result.named+[long]$result.ordinal)-eq$result.entries -and
+        $result.canonicalBytes-is[int] -and $result.canonicalBytes-ge1 -and $result.canonicalBytes-le4194304 -and
+        $result.canonicalSHA256-is[string] -and $result.canonicalSHA256-cmatch'\A[a-f0-9]{64}\z' -and
+        $result.metadataOnly-is[bool] -and $result.metadataOnly -and
+        $result.exportAvailability-is[string] -and [StringComparer]::Ordinal.Equals($result.exportAvailability,'UNASSESSED') -and
+        $result.loader-is[string] -and [StringComparer]::Ordinal.Equals($result.loader,'UNASSESSED')) 'SYMBOL_RESULT'
+    $script:auxClosed=$true
+    return $result
+}
+
 function Set-P1PeFixture16([byte[]]$r,[int]$offset,[uint16]$v){Set-P1ExactFixtureBytes $r $offset ([BitConverter]::GetBytes($v))}
 function Set-P1PeFixture32([byte[]]$r,[int]$offset,[uint32]$v){Set-P1ExactFixtureBytes $r $offset ([BitConverter]::GetBytes($v))}
 function New-P1PeFixture([string]$xml){
@@ -3791,6 +4077,7 @@ try{
     try{
         Require ((Held-Digest $image)-ceq$image.sha) 'READ_REPEAT'
         $peResult=Get-P1LinkedImageSummary $script:linkImageRaw
+        $peSymbols=Get-P1HeldImageSymbolMetadata $script:linkImageRaw $peResult
     }finally{
         # Unknown read/hash/parser retirement keeps the held image and array.
         # Only a known graph may clear the raw array once, with sticky failure.
@@ -3802,6 +4089,7 @@ try{
     }
     Require ($script:auxClosed -and $script:linkImageRawKnown -and $null-eq$script:linkImageRaw) 'AUXILIARY_RETIRE'
     Write-Host ('FLITZ_P1_LINK_PE_METADATA state=PASS image_bytes='+$image.mark.bytes+' image_sha256='+$image.sha+' sections='+$peResult.sections+' import_rows='+$peResult.imports.rows+' import_class_counts='+($peResult.imports.classCounts-join',')+' manifest_bytes='+$peResult.manifest.manifestBytes+' as_invoker=1 ui_access=0 loader=UNASSESSED raw=NO native=NO')
+    Write-Host ('FLITZ_P1_LINK_PE_SYMBOL_METADATA state=PASS modules='+$peSymbols.modules+' entries='+$peSymbols.entries+' named='+$peSymbols.named+' ordinal='+$peSymbols.ordinal+' canonical_bytes='+$peSymbols.canonicalBytes+' canonical_sha256='+$peSymbols.canonicalSHA256+' export_availability=UNASSESSED loader=UNASSESSED raw=NO native=NO')
     $script:phase='LINK_TRACE'
     try{$trace=Get-P1LinkTrace $linkResult.stdout $script:linkObjects $script:linkLibraries}
     catch{
@@ -3835,13 +4123,13 @@ try{
         [ordered]@{role='SDK_LICENSE';bytes=$stocks.SDK_LICENSE.mark.bytes;sha256=$stocks.SDK_LICENSE.sha;rights='UNASSESSED';binding='UNASSESSED'}
         [ordered]@{role='SDK_NOTICES';bytes=$stocks.SDK_NOTICES.mark.bytes;sha256=$stocks.SDK_NOTICES.sha;rights='UNASSESSED';binding='UNASSESSED'}
     )
-    $receipt=[ordered]@{state='PASS';profile='P1_CORRECTED_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=6;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;sdkNoticeInputs=$sdkNoticeInputs;productNoticeBinding='UNASSESSED';runtimeFramework='UNASSESSED';commercialRights='UNASSESSED';heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;imageArrayKnown=$true;digestOwnersKnown=304;manifestOwnersKnown=3;manifestOwnerIdle=$true;pe=$peResult;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
+    $receipt=[ordered]@{state='PASS';profile='P1_CORRECTED_COMPILE_LINK_ONLY_MD';sourceRoles=6;exactStock=23;auxJsonKnown=42;auxEnumKnown=6;auxOwnerIdle=$true;sdkDeclaration=$sdkObserved;sdkNoticeInputs=$sdkNoticeInputs;productNoticeBinding='UNASSESSED';runtimeFramework='UNASSESSED';commercialRights='UNASSESSED';heldRoles=34;heldDigestCalls=304;arrayHashes=7;firstBytes=$script:firstBytes;weightedHeldBytes=$script:hashBytes;arrayHashBytes=$script:arrayBytes;archiveRows=7;archiveMetadataBytes=$script:archiveHeaderBytes;archiveLayouts=$archiveLayouts;archiveProfile='EXACT_R6_LAYOUT_ONLY';ucrtMeasuredVectorSha256='5ecd47ce312e5944086d023d8912992f9e3aa558642915cb485e864bcc1ffe60';compile=2;compileResults=$results;shadowComplete=$true;shadowSummaries=$summaries;correctedGateComplete=$true;correctedGateSummaries=$corrected;correctedPair=$correctedPair;directiveScratchBytes=413;directiveScratchKnown=$true;acceptance=$false;link=$true;linkNatural=$true;linkRc=0;linkKnownClose=$true;imageBytes=$image.mark.bytes;imageSHA256=$image.sha;imageArrayKnown=$true;digestOwnersKnown=304;manifestOwnersKnown=3;manifestOwnerIdle=$true;pe=$peResult;symbolMetadata=$peSymbols;trace=$trace;knownClose=$true;localNtfsObserved=$true;fileIdentity='UNASSESSED';stockLoaderClosure='UNASSESSED';tree='UNASSESSED';descendantContainment='UNASSESSED';candidateRun=$false;native=$false;store=$false;install=$false;package=$false}
     Write-Host ('FLITZ_P1_CORRECTED_COMPILE_LINK_ONLY_RECEIPT '+($receipt|ConvertTo-Json -Depth 8 -Compress))
     return [int]0
 }catch{
     if(-not $script:closeAttempted){try{$null=Close-FixedCfapiHeld}catch{}}
     $reason=$_.Exception.Message
-    if($reason-cnotin@('ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','AUX_OWNER_KAT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','CORRECTED_COFF_JOIN','CORRECTED_COFF_EXTENT','CORRECTED_COFF_SYMBOL','CORRECTED_COFF_STRING','CORRECTED_COFF_RANGE','CORRECTED_COFF_RELOCATION','CORRECTED_COFF_LINE','CORRECTED_COFF_INFO','CORRECTED_COFF_OVERLAP','CORRECTED_COFF_CONSERVATION','CORRECTED_COFF_KAT','MEASURED_DIRECTIVE_JOIN','MEASURED_DIRECTIVE_EXTENT','MEASURED_DIRECTIVE_TEXT','MEASURED_DIRECTIVE_TOKEN_EXTENT','MEASURED_DIRECTIVE_TOKEN_COUNT','MEASURED_DIRECTIVE_GRAMMAR','MEASURED_DIRECTIVE_MISMATCH','MEASURED_DIRECTIVE_ALTERNATE','MEASURED_DIRECTIVE_LIBRARY','MEASURED_DIRECTIVE_CONSERVATION','MEASURED_DIRECTIVE_PAIR','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_ORDINAL_KAT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
+    if($reason-cnotin@('SYMBOL_BOUND_DESCRIPTOR','SYMBOL_BOUND_DIRECTORY','SYMBOL_EMPTY_MODULE','SYMBOL_IAT_DIRECTORY','SYMBOL_IAT_MISMATCH','SYMBOL_LOOKUP_MISSING','SYMBOL_MODULE_SET','SYMBOL_NAME_ALIAS','SYMBOL_NAME_BOUNDS','SYMBOL_NAME_RVA','SYMBOL_NAME_TEXT','SYMBOL_ORDINAL_BITS','SYMBOL_ORDINAL_ZERO','SYMBOL_TARGET_DUPLICATE','SYMBOL_THUNK_ALIAS','SYMBOL_THUNK_ALIGNMENT','SYMBOL_THUNK_BOUNDS','SYMBOL_THUNK_CAP','SYMBOL_ENTRY','SYMBOL_TOTAL','SYMBOL_WIRE_CAP','SYMBOL_RESULT','ARCHIVE_EOF','ARCHIVE_EXTENT','ARCHIVE_HEADER_END','ARCHIVE_HEADER_EXTENT','ARCHIVE_KAT','ARCHIVE_KAT_ADMITTED','ARCHIVE_KAT_OWNER','ARCHIVE_KAT_SHAPE','ARCHIVE_LINKER_ORDER','ARCHIVE_LONG_ORDER','ARCHIVE_LONG_REFERENCE','ARCHIVE_MAGIC','ARCHIVE_MEMBER_EXTENT','ARCHIVE_MEMBER_NAME','ARCHIVE_NAME','ARCHIVE_NUMBER','ARCHIVE_NUMBER_SHAPE','ARCHIVE_OBJECT_EXTENT','ARCHIVE_PAD','ARCHIVE_PROFILE_JOIN','ARCHIVE_RECEIPT','ARCHIVE_ROSTER','ARCHIVE_SHADOW_VECTOR','ARCHIVE_UCRT_MEASURED_PROFILE','AUXILIARY_RETIRE','AUX_OWNER_KAT','COFF_DIRECTIVE_DUPLICATE','COFF_DIRECTIVE_MISSING','COFF_DIRECTIVE_OVERLAP','COFF_DIRECTIVE_RELOC','COFF_DIRECTIVE_SHAPE','COFF_DIRECTIVE_SYMBOL_JOIN','COFF_EXTENT','COFF_HEADER','COFF_INFO_DIAG_KAT','COFF_INFO_DIAG_SHAPE','COFF_KAT_ADMITTED','COFF_KAT_GEOMETRY','COFF_KAT_REASON','COFF_KAT_RESULT','COFF_KAT_ROSTER','COFF_KAT_WIRE','COFF_MEASURED_CLI_KAT','COFF_MEASURED_CLI_OVERLAP','COFF_OTHER_INFO','COFF_PAIR_MSC_CONFLICT','COFF_PAIR_SHAPE','COFF_RAW_EXTENT','COFF_REPEAT','COFF_SECTION_COUNT','COFF_SECTION_TABLE','COFF_SHADOW_INCOMPLETE','COFF_SHADOW_INFO_CAP','COFF_SHADOW_KAT','COFF_SHADOW_OWNER','COFF_SHADOW_SHAPE','COFF_SYMBOL_EXTENT','CORRECTED_COFF_JOIN','CORRECTED_COFF_EXTENT','CORRECTED_COFF_SYMBOL','CORRECTED_COFF_STRING','CORRECTED_COFF_RANGE','CORRECTED_COFF_RELOCATION','CORRECTED_COFF_LINE','CORRECTED_COFF_INFO','CORRECTED_COFF_OVERLAP','CORRECTED_COFF_CONSERVATION','CORRECTED_COFF_KAT','MEASURED_DIRECTIVE_JOIN','MEASURED_DIRECTIVE_EXTENT','MEASURED_DIRECTIVE_TEXT','MEASURED_DIRECTIVE_TOKEN_EXTENT','MEASURED_DIRECTIVE_TOKEN_COUNT','MEASURED_DIRECTIVE_GRAMMAR','MEASURED_DIRECTIVE_MISMATCH','MEASURED_DIRECTIVE_ALTERNATE','MEASURED_DIRECTIVE_LIBRARY','MEASURED_DIRECTIVE_CONSERVATION','MEASURED_DIRECTIVE_PAIR','COMPILE_DIAGNOSTIC','COMPILE_RESULT','COMPLETE','DEFAULTLIB_GRAMMAR','DEFAULTLIB_ROLE','DEPS_ALIAS','DEPS_ALIAS_DIAGNOSTIC_KAT','DEPS_COUNT','DEPS_EXTERNAL_MODULE','DEPS_KEYS','DEPS_MODULE','DEPS_OBJECT','DEPS_ORDINAL_KAT','DEPS_OUTSIDE','DEPS_PROJECT_DUP','DEPS_PROJECT_ROSTER','DEPS_REPEAT_CONSERVATION','DEPS_REPEAT_KAT','DEPS_REPEAT_SHAPE','DEPS_SOURCE','DEPS_STRING','DEPS_VERSION','DIRECTIVE_CONSERVATION','DIRECTIVE_EXTENT','DIRECTIVE_GRAMMAR','DIRECTIVE_ROLE','DIRECTIVE_TEXT','DIRECTIVE_TOKEN_COUNT','DIRECTIVE_TOKEN_EXTENT','DIRECTORY_CAP','DIRECTORY_FLAGS','DIRECTORY_ORDER','DIRECTORY_REPEAT','DIRECTORY_ROOT','DIRECT_AGGREGATE','DIRECT_ARGC','DIRECT_BUFFER_GEOMETRY','DIRECT_DEADLINE','DIRECT_FIXED_MARK','DIRECT_FIXED_ROLE','DIRECT_FIXED_VECTOR','DIRECT_FIXED_VECTOR_SHAPE','DIRECT_LINK_VECTOR_KAT','DIRECT_LINK_VECTOR_SHAPE','DIRECT_LIST_SHAPE','DIRECT_OUTPUT_CAP','DIRECT_OWNER_RETIRE','DIRECT_POSITIVE_READ','DIRECT_READ','DIRECT_READER_OWNERS','DIRECT_RETIRE','DIRECT_SCOPE','DIRECT_START','DIRECT_STREAM_BORROWS','DIRECT_VECTOR_KAT','DYNAMIC_RUNTIME','EVENT_ENV','EXACT_HELD_SCHEDULE','FINAL_NAMED_MARK','HASH_CAP','HELD_CLOSE_RETRY','HELD_EOF','HELD_GEOMETRY','HELD_OWNER_MISSING','HELD_REPEAT_MARK','HELD_RETIRE','HOST_PROFILE','IMAGE_DIRECTORY_PAIR','IMAGE_DIRECTORY_PROFILE','IMAGE_EXTENT','IMAGE_IMPORT_ALIAS','IMAGE_IMPORT_CORE','IMAGE_IMPORT_DESCRIPTOR','IMAGE_IMPORT_NAME','IMAGE_IMPORT_ROLE','IMAGE_IMPORT_ROSTER','IMAGE_IMPORT_TERMINATOR','IMAGE_KAT_ADMITTED','IMAGE_KAT_GEOMETRY','IMAGE_KAT_REASON','IMAGE_KAT_RESULT','IMAGE_KAT_ROSTER','IMAGE_KAT_WIRE','IMAGE_MANIFEST_DATA','IMAGE_MANIFEST_LANGUAGE','IMAGE_MANIFEST_NAME','IMAGE_MANIFEST_TEXT','IMAGE_MANIFEST_TYPE','IMAGE_MANIFEST_UAC','IMAGE_MANIFEST_XML','IMAGE_MZ','IMAGE_OPTIONAL_EXTENT','IMAGE_OPTIONAL_PROFILE','IMAGE_PE_KIND','IMAGE_PE_OFFSET','IMAGE_PE_X64','IMAGE_RESOURCE_DIRECTORY','IMAGE_RESOURCE_ID','IMAGE_RESOURCE_ROSTER','IMAGE_RVA_ALIAS','IMAGE_RVA_EXTENT','IMAGE_RVA_RAW','IMAGE_RVA_SECTION','IMAGE_SECTION_ALIAS','IMAGE_SECTION_RAW','IMAGE_SECTION_VIRTUAL','ITERATOR_RUNTIME','LINK_IMAGE_EXISTS','LINK_OUTPUT','LINK_PRE_OBJECTS','LINK_PROFILE_DEADLINE','LINK_RESULT','LINK_STOCK_ROSTER','LINK_TRACE','LINK_TRACE_CLASS','LINK_TRACE_EXTENT','LINK_TRACE_FOUND','LINK_TRACE_GATE','LINK_TRACE_KAT','LINK_TRACE_LINES','LINK_TRACE_LINE_EXTENT','LINK_TRACE_LOAD','LINK_TRACE_MEMBER','LINK_TRACE_PHASE','LINK_TRACE_ROLE','LINK_TRACE_ROSTER','LINK_TRACE_SEARCH','LINK_TRACE_TEXT','LINK_TRACE_TOKEN','LINK_TRACE_UNKNOWN','LOCAL_NTFS','MANAGED_UNKNOWN','MD_STOCK_UNQUALIFIED','MISMATCH_GRAMMAR','MISMATCH_ROLE','MSC_VERSION_CONFLICT','MSC_VERSION_SHAPE','MSVCRT_REQUIRED','OUTPUT_ENUM_CAP','OUTPUT_ENUM_OWNER','OUTPUT_ORDINAL','OUTPUT_PARENT','OUTPUT_ROSTER','PATH_CLASS','PATH_COMPONENT','PATH_DOS_DEVICE','PATH_LEXICAL','PATH_NAME','PE_EXTENT','PE_KIND','PE_MZ','PE_OFFSET','PRIVATE_EVENT_ID','PRIVATE_EXISTS','READ_REPEAT','READ_ROLE_CAP','READ_ROLE_PIN','ROLE_AGGREGATE','ROLE_CAP','ROLE_EXTENT','ROLE_PARENT','ROLE_PIN','ROLE_PREOPEN_MARK','ROLE_REPEAT','SDK_DECLARATION','SDK_LICENSE','SDK_NOTICES','SOURCE_ROSTER','STATIC_RUNTIME','STOCK_DEADLINE','TOKEN_ENV')){$reason='MANAGED_UNKNOWN'}
     Write-Host ('FLITZ_P1_LINK_ONLY_HOLD reason='+$reason+' phase='+$script:phase+' direct='+$script:directCount+' held='+$script:held.Count+' directUnknown='+[int]$script:unknownDirect+' closeKnown='+[int]$script:closed)
     if($script:closed -and -not$script:unknownDirect -and $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose){return [int]78}
     return [int]79
