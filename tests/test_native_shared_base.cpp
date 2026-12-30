@@ -58,7 +58,10 @@ void populate(NativeFilesystemWriter& writer,unsigned count,Bytes(*content)(unsi
 }
 std::vector<NativeExtentSelection> selections(const NativeFilesystemSnapshot& snapshot,unsigned count) {
   std::vector<NativeExtentSelection> result;
-  for(unsigned i=0;i<count;++i)result.push_back({snapshot.stat("f"+std::to_string(i)).inode,0});return result;
+  for(unsigned i=0;i<count;++i) {
+    result.push_back({snapshot.stat("f"+std::to_string(i)).inode,0});
+  }
+  return result;
 }
 NativeFilesystemSnapshot view(const std::shared_ptr<Ram>& ram){return NativeFilesystemSnapshot::open(PagedObjectStoreSnapshot::open(ram,limits));}
 void verify_family(const NativeFilesystemSnapshot& snapshot,unsigned count,Bytes(*content)(unsigned)=family) {
@@ -67,15 +70,18 @@ void verify_family(const NativeFilesystemSnapshot& snapshot,unsigned count,Bytes
 }
 void read_grouped_extents() {
   constexpr unsigned count=6;
+  constexpr std::uint32_t joined_bytes=count*kNativeExtentBytes;
+  static_assert(joined_bytes==393216U);
   auto ram=std::make_shared<Ram>();
   ram->failure_unit=4096;
   auto writer=fresh(ram,true);
   Bytes input;
-  input.reserve(count*kNativeExtentBytes);
+  input.reserve(joined_bytes);
   for(unsigned i=0;i<count;++i) {
     const auto bytes=family(i);
     input.insert(input.end(),bytes.begin(),bytes.end());
   }
+  if(input.size()!=joined_bytes)throw std::runtime_error("joined fixture extent mismatch");
   writer.apply(std::array{file_create("joined"),file_write("joined",0,input)});
   const auto inode=writer.snapshot().stat("joined").inode;
   std::array<NativeExtentSelection,count> members;
@@ -88,11 +94,11 @@ void read_grouped_extents() {
   const auto base=std::ranges::search(ram->live,raw_magic);
   require(!base.empty(),"Cannot locate the raw shared base in the memory fixture");
   ram->corrupt_read_offset=static_cast<std::uint64_t>(base.begin()-ram->live.begin());
-  require(reopened.read("joined",0,input.size())==input && ram->matching_reads==1,
+  require(reopened.read("joined",0,joined_bytes)==input && ram->matching_reads==1,
       "A multi-extent request reread its verified shared base");
   // An independent request verifies the primary again and can recover its peer.
   ram->corrupt_read_number=2;
-  require(reopened.read("joined",0,input.size())==input && ram->matching_reads==2,
+  require(reopened.read("joined",0,joined_bytes)==input && ram->matching_reads==2,
       "A separate request reused the prior request's shared base");
   std::cout<<"shared_base_request_cache extents="<<count<<" primary_reads=2 peer_recovery=true byte_exact=true\n";
 }
@@ -198,11 +204,11 @@ void prepared_packed_group_reads() {
       !exchange.accept(*capture,changed_reply,backend),"Invalid group completion accepted");
   using ReplyState=detail::NativeGroupReplyVerifier::State;
   auto verification=exchange.begin_verification(*capture,reply,backend);
-  std::size_t checks=0;
-  require(verification && verification->advance([&]{return ++checks==2;})==ReplyState::paused &&
+  std::size_t verification_checks=0;
+  require(verification && verification->advance([&]{return ++verification_checks==2;})==ReplyState::paused &&
       !verification->take_verified(),"A partially checked response became available");
-  checks=0;
-  require(verification->advance([&]{++checks;return false;})==ReplyState::verified && checks==count-1,
+  verification_checks=0;
+  require(verification->advance([&]{++verification_checks;return false;})==ReplyState::verified && verification_checks==count-1,
       "Resumed verification repeated the accepted member or missed a remaining member");
   auto ready=verification->take_verified();
   require(ready && ready->pending() && !verification->take_verified() &&
@@ -1144,14 +1150,20 @@ void codec() {
   require(!detail::encode_native_group_member(dense,base,id,17),"expanding dense patch selected");
   for(unsigned variant=0;variant<14;++variant) {
     auto bytes=*encoded;
-    if(variant==0)bytes[0]^=std::byte{1};if(variant==1)bytes[8]=std::byte{255};
-    if(variant==2)bytes[12]=std::byte{1};if(variant==3)bytes[23]=std::byte{0};
+    if(variant==0) { bytes[0]^=std::byte{1}; }
+    if(variant==1) { bytes[8]=std::byte{255}; }
+    if(variant==2) { bytes[12]=std::byte{1}; }
+    if(variant==3) { bytes[23]=std::byte{0}; }
     if(variant==4)std::fill_n(bytes.begin()+24,8,std::byte{0});
-    if(variant==5)bytes[32]^=std::byte{1};if(variant==6)bytes[64]^=std::byte{1};
-    if(variant==7)bytes[96]=std::byte{255};if(variant==8)bytes[100]^=std::byte{1};
-    if(variant==9)bytes[104]=std::byte{1};if(variant==10)std::fill_n(bytes.begin()+128,4,std::byte{255});
+    if(variant==5) { bytes[32]^=std::byte{1}; }
+    if(variant==6) { bytes[64]^=std::byte{1}; }
+    if(variant==7) { bytes[96]=std::byte{255}; }
+    if(variant==8) { bytes[100]^=std::byte{1}; }
+    if(variant==9) { bytes[104]=std::byte{1}; }
+    if(variant==10) { std::fill_n(bytes.begin()+128,4,std::byte{255}); }
     if(variant==11)std::fill_n(bytes.begin()+132,4,std::byte{0});
-    if(variant==12)bytes.pop_back();if(variant==13)bytes.push_back(std::byte{0});
+    if(variant==12) { bytes.pop_back(); }
+    if(variant==13) { bytes.push_back(std::byte{0}); }
     rejects([&]{detail::decode_native_group_member(bytes,base);},"malformed member decoded");
   }
   for(unsigned i=0;i<96;++i) {
@@ -1663,7 +1675,9 @@ void unprofitable_group_at_capacity() {
   constexpr auto options=StoreCompressionOptions{StoreCompressionMode::raw,1,false};
   auto ram=std::make_shared<Ram>();
   ram->failure_unit=4096;
-  const auto bytes=data(23,489);
+  constexpr std::uint32_t small_fixture_bytes=23;
+  const auto bytes=data(small_fixture_bytes,489);
+  if(bytes.size()!=small_fixture_bytes)throw std::runtime_error("small fixture extent mismatch");
   {
     auto writer=fresh(ram,true);
     for(const auto name:{"f0","f1"})writer.apply(std::array{file_create(name),file_write(name,0,bytes)});
@@ -1676,7 +1690,7 @@ void unprofitable_group_at_capacity() {
   const auto result=writer.compress_shared_base(keys.front(),keys);
   require(!result.applied && result.members==2 && result.before_compacted_lower_bound &&
       result.after_compacted_upper_bound>result.before_compacted_lower_bound &&
-      ram->calls==calls && !writer.poisoned() && view(ram).read("f1",0,bytes.size())==bytes,
+      ram->calls==calls && !writer.poisoned() && view(ram).read("f1",0,small_fixture_bytes)==bytes,
       "unprofitable group consumed append capacity or changed the committed image");
 }
 void layouts(std::uint32_t unit) {

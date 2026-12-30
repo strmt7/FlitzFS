@@ -321,7 +321,7 @@ bool append_sparse_xor_tile(std::vector<std::byte>& frame,std::size_t limit,
     for(std::size_t byte=0;byte<plane.size();++byte) {
       auto positions=std::to_integer<unsigned>(plane[byte])^(invert?255U:0U);
       while(positions) {
-        frame.push_back(static_cast<std::byte>(byte*8+std::countr_zero(positions)));
+        frame.push_back(static_cast<std::byte>(byte*8+static_cast<std::size_t>(std::countr_zero(positions))));
         positions&=positions-1;
       }
     }
@@ -364,7 +364,7 @@ template<class Word>void consider_delta(std::span<const std::byte> member,std::s
       for(std::size_t at=offset;at<offset+xor_tile_bytes;at+=sizeof(Word))
         combined|=zigzag_residual<Word>(member.data()+at,base.data()+at,bias);
       if(!combined)continue;
-      bytes+=std::bit_width(combined)*plane_bytes;
+      bytes+=static_cast<std::size_t>(std::bit_width(combined))*plane_bytes;
       if(bytes>=best.bytes)return;
     }
     if(bytes==header+xor_tiles) {

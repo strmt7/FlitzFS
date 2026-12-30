@@ -15009,6 +15009,580 @@ def project_benchmark96_workload_v67(gate, raw, static_raw, obs, material_gate, 
     return prior_obs, prior
 
 
+WARNING_PAIR_HISTORY = {
+    'src/native_group_codec.cpp': (
+        (
+            51370,
+            '13df68cb81e013284ded8ffad3f9f16b4a9b6d3ea4964f18a627d666325ce6f3',
+            '42cb525f7999da9a96a83f43f1438d91526ef107',
+            'b76781bafdcacba6b38a02ddc66af71b9bc97eda422f56ba0f1788d7befde1c9',
+        ),
+        (
+            51422,
+            '43ef4696e979da80188e3994242396b2d4dfedb7872aa4e4967543ba15f98c81',
+            '4918e478ebad41b81ebe14963035d73d2d6ccd77',
+            '8f5ab1155974cbe99fbb0870672dcc6f9c719092a0797dcbf5bc9454201d0d1a',
+        ),
+        (
+            (
+                14591,
+                (
+                    b'std::countr_zero(positions)'
+                ),
+                (
+                    b'static_cast<std::size_t>(std::co'
+                    b'untr_zero(positions))'
+                ),
+                (
+                    51370,
+                    '13df68cb81e013284ded8ffad3f9f16b4a9b6d3ea4964f18a627d666325ce6f3',
+                    '42cb525f7999da9a96a83f43f1438d91526ef107',
+                    'b76781bafdcacba6b38a02ddc66af71b9bc97eda422f56ba0f1788d7befde1c9',
+                ),
+                (
+                    51396,
+                    '63cf33a5096544e741bdca58fbf8ef381ed3f39c005071a9b65d89717e8be386',
+                    '96f79a07ba9af8d322653ee7ce4494118176cac9',
+                    '2518c2534b278503a45096cfbb0cee9ae0277291433fb0f20a43b7465bffc2c3',
+                ),
+            ),
+            (
+                16515,
+                (
+                    b'std::bit_width(combined)*plane_b'
+                    b'ytes'
+                ),
+                (
+                    b'static_cast<std::size_t>(std::bi'
+                    b't_width(combined))*plane_bytes'
+                ),
+                (
+                    51396,
+                    '63cf33a5096544e741bdca58fbf8ef381ed3f39c005071a9b65d89717e8be386',
+                    '96f79a07ba9af8d322653ee7ce4494118176cac9',
+                    '2518c2534b278503a45096cfbb0cee9ae0277291433fb0f20a43b7465bffc2c3',
+                ),
+                (
+                    51422,
+                    '43ef4696e979da80188e3994242396b2d4dfedb7872aa4e4967543ba15f98c81',
+                    '4918e478ebad41b81ebe14963035d73d2d6ccd77',
+                    '8f5ab1155974cbe99fbb0870672dcc6f9c719092a0797dcbf5bc9454201d0d1a',
+                ),
+            ),
+        ),
+    ),
+    'tests/test_native_shared_base.cpp': (
+        (
+            102809,
+            '7d7ceb5b525317dc1f02ed3ac098a77d0439586c2175e94e0e49d26c7519693a',
+            'eab8cbed2dff6c873479a29ebab069edf4ac367c',
+            '27a69327af31b148efd51af1f7f00571c80d51840c0f009376398d42f4e1cd47',
+        ),
+        (
+            103335,
+            '8e9e0e83d2d562b223fa570d64262eecf7a673d570d87c68dd7e2568b040322e',
+            'f592eab7d9bc6c3c676117aee2fd2a647e0e1296',
+            'f71b766470cd7ba898ab571aef9b32691e049b65ea4c43a1478527763560a9da',
+        ),
+        (
+            (
+                2622,
+                (
+                    b'  for(unsigned i=0;i<count;++i)r'
+                    b'esult.push_back({snapshot.stat("'
+                    b'f"+std::to_string(i)).inode,0});'
+                    b'return result;'
+                ),
+                (
+                    b'  for(unsigned i=0;i<count;++i) '
+                    b'{\n    result.push_back({snapshot'
+                    b'.stat("f"+std::to_string(i)).ino'
+                    b'de,0});\n  }\n  return result;'
+                ),
+                (
+                    102809,
+                    '7d7ceb5b525317dc1f02ed3ac098a77d0439586c2175e94e0e49d26c7519693a',
+                    'eab8cbed2dff6c873479a29ebab069edf4ac367c',
+                    '27a69327af31b148efd51af1f7f00571c80d51840c0f009376398d42f4e1cd47',
+                ),
+                (
+                    102823,
+                    '5555c392a4164ff1620071d9ab1468442335c847a97336a0b8a51fb4c21d6878',
+                    '837ba0f14810a5ba5502f3443f22abd4e5c41ddc',
+                    'e9a8348645677a6a75f52bd456b5711878f0d28fbd3dace4afc3680f76737060',
+                ),
+            ),
+            (
+                3177,
+                (
+                    b'void read_grouped_extents() {\n  '
+                    b'constexpr unsigned count=6;\n'
+                ),
+                (
+                    b'void read_grouped_extents() {\n  '
+                    b'constexpr unsigned count=6;\n  co'
+                    b'nstexpr std::uint32_t joined_byt'
+                    b'es=count*kNativeExtentBytes;\n  s'
+                    b'tatic_assert(joined_bytes==39321'
+                    b'6U);\n'
+                ),
+                (
+                    102823,
+                    '5555c392a4164ff1620071d9ab1468442335c847a97336a0b8a51fb4c21d6878',
+                    '837ba0f14810a5ba5502f3443f22abd4e5c41ddc',
+                    'e9a8348645677a6a75f52bd456b5711878f0d28fbd3dace4afc3680f76737060',
+                ),
+                (
+                    102928,
+                    'b87138b6895bb8d424570516f2884a784a93044eef40ddf52a87d54f576c3617',
+                    'd0073f33fb2c1b7ae5cba0484e2697e05b63bb63',
+                    'f0ec94ec33c9da80df1e2b052f7dd08f1389905316ad8859d1a2a9fb527bfbab',
+                ),
+            ),
+            (
+                3450,
+                (
+                    b'  input.reserve(count*kNativeExt'
+                    b'entBytes);\n  for(unsigned i=0;i<'
+                    b'count;++i) {\n    const auto byte'
+                    b's=family(i);\n    input.insert(in'
+                    b'put.end(),bytes.begin(),bytes.en'
+                    b'd());\n  }\n  writer.apply(std::ar'
+                    b'ray{file_create("joined"),file_w'
+                    b'rite("joined",0,input)});'
+                ),
+                (
+                    b'  input.reserve(joined_bytes);\n '
+                    b' for(unsigned i=0;i<count;++i) {'
+                    b'\n    const auto bytes=family(i);'
+                    b'\n    input.insert(input.end(),by'
+                    b'tes.begin(),bytes.end());\n  }\n  '
+                    b'if(input.size()!=joined_bytes)th'
+                    b'row std::runtime_error("joined f'
+                    b'ixture extent mismatch");\n  writ'
+                    b'er.apply(std::array{file_create('
+                    b'"joined"),file_write("joined",0,'
+                    b'input)});'
+                ),
+                (
+                    102928,
+                    'b87138b6895bb8d424570516f2884a784a93044eef40ddf52a87d54f576c3617',
+                    'd0073f33fb2c1b7ae5cba0484e2697e05b63bb63',
+                    'f0ec94ec33c9da80df1e2b052f7dd08f1389905316ad8859d1a2a9fb527bfbab',
+                ),
+                (
+                    103008,
+                    '8d5d39589cb0fdcdc9dde36ec693cc1dd62de2122c203275b1eacdabb15dc213',
+                    '8b2a6d3bba6d053d133ae23a9333acc14bc3d8d7',
+                    'a1e9bd69400b9b92b48568e184e6556f69bda55a94dc2ab2729e690855668ebc',
+                ),
+            ),
+            (
+                4519,
+                (
+                    b'reopened.read("joined",0,input.s'
+                    b'ize())==input && ram->matching_r'
+                    b'eads==1'
+                ),
+                (
+                    b'reopened.read("joined",0,joined_'
+                    b'bytes)==input && ram->matching_r'
+                    b'eads==1'
+                ),
+                (
+                    103008,
+                    '8d5d39589cb0fdcdc9dde36ec693cc1dd62de2122c203275b1eacdabb15dc213',
+                    '8b2a6d3bba6d053d133ae23a9333acc14bc3d8d7',
+                    'a1e9bd69400b9b92b48568e184e6556f69bda55a94dc2ab2729e690855668ebc',
+                ),
+                (
+                    103008,
+                    'e57daeab70e4eb245e1b7371d61843da020f2fdc60eb6478f74b0f2b1e5441dc',
+                    '8aabeecbb8b0b79bf720de484d0c27aa76b268cf',
+                    '33c07793c690c15534e7e71f41f53bdea0a130acbad3745d9c426fb5a05d4fd9',
+                ),
+            ),
+            (
+                4778,
+                (
+                    b'reopened.read("joined",0,input.s'
+                    b'ize())==input && ram->matching_r'
+                    b'eads==2'
+                ),
+                (
+                    b'reopened.read("joined",0,joined_'
+                    b'bytes)==input && ram->matching_r'
+                    b'eads==2'
+                ),
+                (
+                    103008,
+                    'e57daeab70e4eb245e1b7371d61843da020f2fdc60eb6478f74b0f2b1e5441dc',
+                    '8aabeecbb8b0b79bf720de484d0c27aa76b268cf',
+                    '33c07793c690c15534e7e71f41f53bdea0a130acbad3745d9c426fb5a05d4fd9',
+                ),
+                (
+                    103008,
+                    '5d6fae9e9dc564479e6598a17979a5b302fbd641926d7729affe942e2fcf6843',
+                    '26c85ba9befc8ef341416bc0eb1c1c4210be7c11',
+                    'c0d06bb29416611b3bb18ca2c58e6c79bf32685532d863ddb962613f8ac0804e',
+                ),
+            ),
+            (
+                11158,
+                (
+                    b'  std::size_t checks=0;\n  requir'
+                    b'e(verification && verification->'
+                    b'advance([&]{return ++checks==2;}'
+                    b')==ReplyState::paused &&\n      !'
+                    b'verification->take_verified(),"A'
+                    b' partially checked response beca'
+                    b'me available");\n  checks=0;\n  re'
+                    b'quire(verification->advance([&]{'
+                    b'++checks;return false;})==ReplyS'
+                    b'tate::verified && checks==count-'
+                    b'1,'
+                ),
+                (
+                    b'  std::size_t verification_check'
+                    b's=0;\n  require(verification && v'
+                    b'erification->advance([&]{return '
+                    b'++verification_checks==2;})==Rep'
+                    b'lyState::paused &&\n      !verifi'
+                    b'cation->take_verified(),"A parti'
+                    b'ally checked response became ava'
+                    b'ilable");\n  verification_checks='
+                    b'0;\n  require(verification->advan'
+                    b'ce([&]{++verification_checks;ret'
+                    b'urn false;})==ReplyState::verifi'
+                    b'ed && verification_checks==count'
+                    b'-1,'
+                ),
+                (
+                    103008,
+                    '5d6fae9e9dc564479e6598a17979a5b302fbd641926d7729affe942e2fcf6843',
+                    '26c85ba9befc8ef341416bc0eb1c1c4210be7c11',
+                    'c0d06bb29416611b3bb18ca2c58e6c79bf32685532d863ddb962613f8ac0804e',
+                ),
+                (
+                    103073,
+                    '8c4e2509f2047e67688cc8fc649fbc3a563bb601d90dc5375c3c6e0072a65a89',
+                    '23fecc2a14d187f4bf2561425e53b7f5235eb174',
+                    'd503cfe23cdb2479a05802b7e6e545eeecba24c1c385a28908714d53b050656d',
+                ),
+            ),
+            (
+                66744,
+                (
+                    b'    if(variant==0)bytes[0]^=std:'
+                    b':byte{1};if(variant==1)bytes[8]='
+                    b'std::byte{255};'
+                ),
+                (
+                    b'    if(variant==0) { bytes[0]^=s'
+                    b'td::byte{1}; }\n    if(variant==1'
+                    b') { bytes[8]=std::byte{255}; }'
+                ),
+                (
+                    103073,
+                    '8c4e2509f2047e67688cc8fc649fbc3a563bb601d90dc5375c3c6e0072a65a89',
+                    '23fecc2a14d187f4bf2561425e53b7f5235eb174',
+                    'd503cfe23cdb2479a05802b7e6e545eeecba24c1c385a28908714d53b050656d',
+                ),
+                (
+                    103088,
+                    'ec26859c9a3f3b996391033328ff941da5da081a34623a3538fc4bb0f364200e',
+                    '2e8e3ba06d63d608cddcc17089f62184c160e5b7',
+                    'c53aca62b54fcf3e20985b602b0e1cdbed3d9f7c8cb85bca5e5f49dbe37d9e68',
+                ),
+            ),
+            (
+                66839,
+                (
+                    b'    if(variant==2)bytes[12]=std:'
+                    b':byte{1};if(variant==3)bytes[23]'
+                    b'=std::byte{0};'
+                ),
+                (
+                    b'    if(variant==2) { bytes[12]=s'
+                    b'td::byte{1}; }\n    if(variant==3'
+                    b') { bytes[23]=std::byte{0}; }'
+                ),
+                (
+                    103088,
+                    'ec26859c9a3f3b996391033328ff941da5da081a34623a3538fc4bb0f364200e',
+                    '2e8e3ba06d63d608cddcc17089f62184c160e5b7',
+                    'c53aca62b54fcf3e20985b602b0e1cdbed3d9f7c8cb85bca5e5f49dbe37d9e68',
+                ),
+                (
+                    103103,
+                    'b233c88307013d726953f1487b404184eb1009d2c7d3f6af7513b954682bc437',
+                    'b95e97d1c29900308d31778af0d2b81b870c7a90',
+                    '70db264b42f25f1b39c56db64985ea6741dd8a27ff5fcbe5bb1e60bb2e0919ea',
+                ),
+            ),
+            (
+                66997,
+                (
+                    b'    if(variant==5)bytes[32]^=std'
+                    b'::byte{1};if(variant==6)bytes[64'
+                    b']^=std::byte{1};'
+                ),
+                (
+                    b'    if(variant==5) { bytes[32]^='
+                    b'std::byte{1}; }\n    if(variant=='
+                    b'6) { bytes[64]^=std::byte{1}; }'
+                ),
+                (
+                    103103,
+                    'b233c88307013d726953f1487b404184eb1009d2c7d3f6af7513b954682bc437',
+                    'b95e97d1c29900308d31778af0d2b81b870c7a90',
+                    '70db264b42f25f1b39c56db64985ea6741dd8a27ff5fcbe5bb1e60bb2e0919ea',
+                ),
+                (
+                    103118,
+                    '6bbd60f01ab34f13240661cc3a6141559e4f9d236ba1ef5baec33fc09ae70d87',
+                    'cb525f196b1484a4c23c827456fdd4226f3a5557',
+                    'cc102520ae0291e77e4f970917a79ad90de9b768a4308085eb78f25aae8c0396',
+                ),
+            ),
+            (
+                67093,
+                (
+                    b'    if(variant==7)bytes[96]=std:'
+                    b':byte{255};if(variant==8)bytes[1'
+                    b'00]^=std::byte{1};'
+                ),
+                (
+                    b'    if(variant==7) { bytes[96]=s'
+                    b'td::byte{255}; }\n    if(variant='
+                    b'=8) { bytes[100]^=std::byte{1}; '
+                    b'}'
+                ),
+                (
+                    103118,
+                    '6bbd60f01ab34f13240661cc3a6141559e4f9d236ba1ef5baec33fc09ae70d87',
+                    'cb525f196b1484a4c23c827456fdd4226f3a5557',
+                    'cc102520ae0291e77e4f970917a79ad90de9b768a4308085eb78f25aae8c0396',
+                ),
+                (
+                    103133,
+                    '001ae7aa958764af16fe62931ad3224dc718a26db9f5734438f1704b7c2860e9',
+                    'ac0de41921e37ab1ab300c5c4ef62e6c51e81934',
+                    '8679933729cb14e4c90a6eb42e22b6394ecfc1d44c64220f821b28e9b6b4a2c4',
+                ),
+            ),
+            (
+                67191,
+                (
+                    b'    if(variant==9)bytes[104]=std'
+                    b'::byte{1};if(variant==10)std::fi'
+                    b'll_n(bytes.begin()+128,4,std::by'
+                    b'te{255});'
+                ),
+                (
+                    b'    if(variant==9) { bytes[104]='
+                    b'std::byte{1}; }\n    if(variant=='
+                    b'10) { std::fill_n(bytes.begin()+'
+                    b'128,4,std::byte{255}); }'
+                ),
+                (
+                    103133,
+                    '001ae7aa958764af16fe62931ad3224dc718a26db9f5734438f1704b7c2860e9',
+                    'ac0de41921e37ab1ab300c5c4ef62e6c51e81934',
+                    '8679933729cb14e4c90a6eb42e22b6394ecfc1d44c64220f821b28e9b6b4a2c4',
+                ),
+                (
+                    103148,
+                    '10fbc766f111be9613500d783e215ec683b1614d858555d279cd39c7fac05b55',
+                    '9c3ec0f1e22d17e4437371e9c4090e6bccefba3b',
+                    '60310a28aa03615713d10ea0c2dc36ab1498ac690cd92832002bd4325ebb176b',
+                ),
+            ),
+            (
+                67378,
+                (
+                    b'    if(variant==12)bytes.pop_bac'
+                    b'k();if(variant==13)bytes.push_ba'
+                    b'ck(std::byte{0});'
+                ),
+                (
+                    b'    if(variant==12) { bytes.pop_'
+                    b'back(); }\n    if(variant==13) { '
+                    b'bytes.push_back(std::byte{0}); }'
+                ),
+                (
+                    103148,
+                    '10fbc766f111be9613500d783e215ec683b1614d858555d279cd39c7fac05b55',
+                    '9c3ec0f1e22d17e4437371e9c4090e6bccefba3b',
+                    '60310a28aa03615713d10ea0c2dc36ab1498ac690cd92832002bd4325ebb176b',
+                ),
+                (
+                    103163,
+                    'e6a620b579b0af29fd98f3e7ba5884c13d4f9b4415654326b5947cfacb9c381b',
+                    'fde29e412571e6d262afa160343005cd5e4d056b',
+                    'e21e79530e0065c54aaefc6865feb1b238d9646ef8cc3d167c540848d3d490d4',
+                ),
+            ),
+            (
+                99236,
+                (
+                    b'  const auto bytes=data(23,489);'
+                    b'\n  {\n    auto writer=fresh(ram,t'
+                    b'rue);'
+                ),
+                (
+                    b'  constexpr std::uint32_t small_'
+                    b'fixture_bytes=23;\n  const auto b'
+                    b'ytes=data(small_fixture_bytes,48'
+                    b'9);\n  if(bytes.size()!=small_fix'
+                    b'ture_bytes)throw std::runtime_er'
+                    b'ror("small fixture extent mismat'
+                    b'ch");\n  {\n    auto writer=fresh('
+                    b'ram,true);'
+                ),
+                (
+                    103163,
+                    'e6a620b579b0af29fd98f3e7ba5884c13d4f9b4415654326b5947cfacb9c381b',
+                    'fde29e412571e6d262afa160343005cd5e4d056b',
+                    'e21e79530e0065c54aaefc6865feb1b238d9646ef8cc3d167c540848d3d490d4',
+                ),
+                (
+                    103328,
+                    'be5f9b608bead638d54e1a53a58d5d32796822f0e3e0122ac07c0ebf0527285e',
+                    '612782c38c5078f14531ece834ee321d31b90cf6',
+                    'ce8e04e80c8ff2622351eaf852f7ea2fba913867ca1b6e8546381bf093118392',
+                ),
+            ),
+            (
+                100132,
+                (
+                    b'ram->calls==calls && !writer.poi'
+                    b'soned() && view(ram).read("f1",0'
+                    b',bytes.size())==bytes,'
+                ),
+                (
+                    b'ram->calls==calls && !writer.poi'
+                    b'soned() && view(ram).read("f1",0'
+                    b',small_fixture_bytes)==bytes,'
+                ),
+                (
+                    103328,
+                    'be5f9b608bead638d54e1a53a58d5d32796822f0e3e0122ac07c0ebf0527285e',
+                    '612782c38c5078f14531ece834ee321d31b90cf6',
+                    'ce8e04e80c8ff2622351eaf852f7ea2fba913867ca1b6e8546381bf093118392',
+                ),
+                (
+                    103335,
+                    '8e9e0e83d2d562b223fa570d64262eecf7a673d570d87c68dd7e2568b040322e',
+                    'f592eab7d9bc6c3c676117aee2fd2a647e0e1296',
+                    'f71b766470cd7ba898ab571aef9b32691e049b65ea4c43a1478527763560a9da',
+                ),
+            ),
+        ),
+    ),
+}
+
+
+def warning_pair_body_history(role, current, native_row):
+    if type(role) is not str or role not in WARNING_PAIR_HISTORY or type(current) is not bytes:
+        raise ValueError("WARNING_PAIR_BODY_ROLE")
+    prior_pin, current_pin, history = WARNING_PAIR_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("WARNING_PAIR_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_warning_pair_v68(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior warning-correction body pair for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14216033
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in WARNING_PAIR_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = warning_pair_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "WARNING_PAIR_BODY_ROLE"),
+            (role, None, row, "WARNING_PAIR_BODY_ROLE"),
+            (role, prior, row, "WARNING_PAIR_BODY_ROW"),
+            (role, flipped, row, "WARNING_PAIR_BODY_ROW"),
+            (role, current + b"x", row, "WARNING_PAIR_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "WARNING_PAIR_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "WARNING_PAIR_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                warning_pair_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign warning pair body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 14)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding paired warning correction material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14215455
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 578
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in WARNING_PAIR_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in WARNING_PAIR_HISTORY])
+    print("CLANG_FS_WARNING_PAIR_HISTORY_PURE state=PASS positive=2 refused=14 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -15054,7 +15628,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    v66_obs, current_doc = project_domain_test_v66(gate, raw, static_raw, obs, material_gate)
+    warning_pair_obs, current_doc = project_warning_pair_v68(gate, raw, static_raw, obs, material_gate)
+    v66_obs, _ = project_domain_test_v66(gate, raw, static_raw, warning_pair_obs, material_gate)
     v65_obs, _ = project_zstd160_test_v65(gate, raw, static_raw, v66_obs, material_gate)
     benchmark_plan_obs, benchmark_plan_prior = project_benchmark96_workload_v67(
         gate, raw, static_raw, v65_obs, material_gate, plan_raw)
@@ -15161,6 +15736,11 @@ def main():
          WORKLOAD_PLAN_ROLE, plan_repeat, fresh_rows.get(WORKLOAD_PLAN_ROLE)) == benchmark_plan_prior)
     need(fresh["bodies"].get(ZSTD160_TEST_BODY_ROLE) == obs["bodies"][ZSTD160_TEST_BODY_ROLE]
          and fresh_rows.get(ZSTD160_TEST_BODY_ROLE) == current_rows.get(ZSTD160_TEST_BODY_ROLE))
+    for role in WARNING_PAIR_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(warning_pair_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == warning_pair_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -15169,7 +15749,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
