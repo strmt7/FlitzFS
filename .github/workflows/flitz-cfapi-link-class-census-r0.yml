@@ -302,13 +302,13 @@ jobs:
     name: "Original bounded Cloud Files link class census, pure only"
     needs: [source-contract]
     if: &classDormantGuard >-
-      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      github.event.before == '469ce3007188d669410ac97b96538bcc8a55263d' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-cfapi-link-class-census-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 5
     permissions:
       contents: read
     env:
-      FLITZ_P1_CLASS_CENSUS_PARENT: "0000000000000000000000000000000000000000"
+      FLITZ_P1_CLASS_CENSUS_PARENT: "469ce3007188d669410ac97b96538bcc8a55263d"
     steps:
       - name: Admit exact owner singleton public push
         if: *classDormantGuard
