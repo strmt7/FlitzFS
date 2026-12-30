@@ -311,13 +311,13 @@ jobs:
     name: "Original bounded root-pair COFF metadata neutral, pure only"
     needs: [source-contract]
     if: &neutralDormantGuard >-
-      github.event.before == '62bcec9eaa66e3daf67ebb5a2c4bea65e9308152' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
+      false && github.event.before == '0000000000000000000000000000000000000000' && github.repository == 'strmt7/FlitzFS' && github.repository_owner == 'strmt7' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_type == 'branch' && github.event.after == github.sha && github.event.before != github.event.after && github.workflow_sha == github.sha && github.workflow_ref == 'strmt7/FlitzFS/.github/workflows/flitz-clean-win32-ready-go-root-pair-coff-r0.yml@refs/heads/main' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.run_attempt == '1' && github.event.repository.visibility == 'public' && toJSON(github.event.repository.private) == 'false' && github.event.deleted == false && github.event.forced == false && github.event.created == false
     runs-on: windows-2025
     timeout-minutes: 5
     permissions:
       contents: read
     env:
-      FLITZ_P1_ROOT_PAIR_PARENT: "62bcec9eaa66e3daf67ebb5a2c4bea65e9308152"
+      FLITZ_P1_ROOT_PAIR_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         if: *neutralDormantGuard
