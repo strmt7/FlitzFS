@@ -240,3 +240,31 @@ if(FLITZ_CLEAN_CFAPI_FAILED_COMPLETION_R0)
   set_tests_properties(bounded_clean_cfapi_failed_completion_r0 PROPERTIES
     TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
 endif()
+
+# Original bounded distinct new17 fixture authority, portable and test-only.
+# No Windows owner, gateway, product executable or native operation is linked.
+option(FLITZ_CLEAN_P1_READY_GO_FIXTURE17_AUTHORITY_R0
+  "Build isolated portable new17 fixture authority tests" OFF)
+if(FLITZ_CLEAN_P1_READY_GO_FIXTURE17_AUTHORITY_R0)
+  add_executable(flitzfs_p1_ready_go_fixture17_authority_r0_tests
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp"
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/src/clean_file_core.cpp")
+  target_include_directories(flitzfs_p1_ready_go_fixture17_authority_r0_tests PRIVATE
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/clean_product"
+    "${FLITZFS_CLEAN_SOURCE_ROOT}/src")
+  target_compile_features(flitzfs_p1_ready_go_fixture17_authority_r0_tests PRIVATE cxx_std_20)
+  set_target_properties(flitzfs_p1_ready_go_fixture17_authority_r0_tests PROPERTIES CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options(flitzfs_p1_ready_go_fixture17_authority_r0_tests PRIVATE
+      /W4 /WX /EHsc /permissive- /utf-8)
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(flitzfs_p1_ready_go_fixture17_authority_r0_tests PRIVATE
+      -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow)
+  else()
+    message(FATAL_ERROR "Portable new17 fixture authority compiler is not qualified")
+  endif()
+  add_test(NAME bounded_p1_ready_go_fixture17_authority_r0
+    COMMAND flitzfs_p1_ready_go_fixture17_authority_r0_tests)
+  set_tests_properties(bounded_p1_ready_go_fixture17_authority_r0 PROPERTIES
+    TIMEOUT 180 LABELS clean-generation-research RUN_SERIAL TRUE)
+endif()

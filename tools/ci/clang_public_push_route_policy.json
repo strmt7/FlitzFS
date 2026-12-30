@@ -147,6 +147,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-cmake-lint.yml",
       "100644",
       "OTHER_SELECTED"
@@ -607,12 +612,27 @@
       "MATERIAL"
     ],
     [
+      "clean_product/p1_ready_go_fixture17_authority_r0.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "clean_product/p1_ready_go_fixture_paths.hpp",
       "100644",
       "MATERIAL"
     ],
     [
       "clean_product/p1_ready_go_fixture_paths_tests.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -10222,6 +10242,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_cmake_lint_route.py",
       "100644",
       "OTHER_SELECTED"
@@ -11683,11 +11708,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "2aae7ddd096e956d144c0cf3afc2271a23f2a48adc3a82a809f9f6710eefb935",
-    "current_shape_sha256": "f9824f84da54fc6d1110be26edfd8acbc07f978573103b7b4d08e92ca6cdff7a",
+    "before_shape_sha256": "f9824f84da54fc6d1110be26edfd8acbc07f978573103b7b4d08e92ca6cdff7a",
+    "current_shape_sha256": "e1396fd5dd4ab0b1cb0f15ef85e1e758bccdc0c8a692b1df24867744cf20708a",
     "added": [
-      "src/clean_cfapi_failed_completion_r0.hpp",
-      "tests/test_clean_cfapi_failed_completion_r0.cpp"
+      ".github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml",
+      "clean_product/p1_ready_go_fixture17_authority_r0.hpp",
+      "clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp",
+      "clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp",
+      "tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1"
     ],
     "removed": [],
     "mode_changes": []

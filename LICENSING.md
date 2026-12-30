@@ -1924,3 +1924,37 @@ Windows API behavior, data durability, driver or mount operation, owner data
 access, commercial release, legal title, Store approval or fee-free deployment.
 Independent publisher, system-interface and third-party terms are unaffected.
 No upstream rights or separate service license is granted.
+
+### Original distinct new17 fixture authority and Phase A test-only gateway
+
+The newly authored original expression by Efstratios Mitridis in the following
+exact paths, including exclusively the new macro-conditioned gateway additions
+in the existing controller and the new standalone optional CMake test block,
+is designated under `LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent
+that he holds the applicable rights:
+
+- `clean_product/p1_ready_go_fixture17_authority_r0.hpp`
+- `clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp`
+- `clean_product/p1_ready_go_native_borrow_no_child_controller.hpp` (new gateway additions only)
+- `clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp`
+- `tests/clean_generation/CMakeLists.txt` (new standalone opt-in new17 block only)
+- `tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1`
+- `.github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml`
+
+Earlier source lineage, attribution, independently applicable grants and
+third-party notices and terms remain unchanged. Where AGPL applies to a covered
+modified or combined work, that work as a whole remains governed by the
+applicable AGPL terms; this designation imposes no fee or restriction on
+exercise of those rights and establishes no separate proprietary shipping
+entitlement.
+
+The distinct invented new17 fixture authority does not reconstruct the earlier
+fixed18 fixture bytes or change their historical authority. The isolated
+portable test target is explicitly OFF by default. The native-shaped Phase A
+gateway is macro-conditioned and test-only; the new tracked source carrier
+performs parser-only admission with a separate dormant compile-only guard.
+This establishes no native runtime, token admission, child launch, READY/GO,
+loader or LINK, provider registration, owner-data access, device or driver
+operation, mount, commercial release, legal title, Store approval or fee-free
+deployment. Independent compiler, SDK and system-interface terms and rights
+are unaffected; no upstream rights or separate service license is granted.

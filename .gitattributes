@@ -313,3 +313,10 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 # Original standalone portable shared-generation failed completion research
 /src/clean_cfapi_failed_completion_r0.hpp text eol=lf
 /tests/test_clean_cfapi_failed_completion_r0.cpp text eol=lf
+
+# Original distinct new17 fixture authority and Phase A gateway compile-only source (LF).
+/clean_product/p1_ready_go_fixture17_authority_r0.hpp text eol=lf
+/clean_product/p1_ready_go_fixture17_authority_r0_tests.cpp text eol=lf
+/clean_product/p1_ready_go_native_borrow_gateway_r0_compile_only.cpp text eol=lf
+/tools/ci/flitz_clean_win32_ready_go_gateway_compile_only_r0.ps1 text eol=lf
+/.github/workflows/flitz-clean-win32-ready-go-gateway-compile-only.yml text eol=lf

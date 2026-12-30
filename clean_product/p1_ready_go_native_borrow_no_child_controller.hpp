@@ -21,6 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#if defined(FLITZ_P1_BORROW_GATEWAY_R0_TEST_ONLY) && FLITZ_P1_BORROW_GATEWAY_R0_TEST_ONLY == 1
+#include <atomic>
+#include <string_view>
+#endif
 
 namespace flitzfs::p1_parent_borrow_native {
 namespace cap = flitzfs::p1_capture;
@@ -391,6 +395,116 @@ class NativeBorrowAwareController {
         }
         return fence();
     }
+
+#if defined(FLITZ_P1_BORROW_GATEWAY_R0_TEST_ONLY) && FLITZ_P1_BORROW_GATEWAY_R0_TEST_ONLY == 1
+  public:
+    enum class GatewayOutcome : unsigned char {
+        input_refused, repeated_refused, known_hold, known_no_child, owner_unknown
+    };
+    enum class GatewayPhase : unsigned char { input, prefix, capture, borrow, duplicates, retirement };
+    struct GatewayReceipt {
+        GatewayOutcome outcome{GatewayOutcome::input_refused};
+        GatewayPhase phase{GatewayPhase::input};
+        bool attempted{}, all_retired{}, owner_unknown{};
+        std::size_t scheduler_issued{}, scheduler_known{};
+        // This distinct gateway has no process, attribute-list, GO, file,
+        // driver, mount, provider or ordinary product entry point.
+        bool child_attempted{}, attributes_attempted{}, go{};
+    };
+    // Only the explicit separately compiled test-only source can see this
+    // entry. Static immovable storage survives an unknown until the fresh
+    // ephemeral process naturally terminates. No explicit cleanup or raw-owner
+    // discard follows an unknown; no operating-system cleanup claim is made.
+    // The one-shot reservation precedes input validation. No outside raw
+    // handle, address, path, token or capture authority is accepted.
+    [[nodiscard]] static GatewayReceipt run_no_child_gateway_r0(
+        std::uint64_t generation, std::wstring_view suffix) noexcept {
+        static std::atomic_flag consumed = ATOMIC_FLAG_INIT;
+        if (consumed.test_and_set(std::memory_order_acq_rel))
+            return {GatewayOutcome::repeated_refused, GatewayPhase::input};
+        if (generation == 0U || !flitzfs::p1_pipe_shape::event_suffix(suffix))
+            return {GatewayOutcome::input_refused, GatewayPhase::input};
+        static NativeBorrowAwareController retained{};
+        return retained.gateway_no_child_r0(generation, suffix);
+    }
+
+  private:
+    [[nodiscard]] GatewayReceipt gateway_unknown(GatewayPhase at) noexcept {
+        (void)fence(); // both original owners remain in static retained storage
+        const auto row = scheduler_.receipt();
+        return {GatewayOutcome::owner_unknown, at, true, false, true, row.issued, row.known};
+    }
+
+    [[nodiscard]] GatewayReceipt gateway_known_prefix_hold() noexcept {
+        // Only a known parent-only failure before any capture acquisition or
+        // supplied view. The existing reverse owner path is authoritative.
+        if (fenced() || parent_.phase_ != Parent::Phase::hold ||
+            capture_.phase_ != NativeCapture::Phase::idle ||
+            parent_.view_ || parent_.capture_attempted_ ||
+            !parent_.retire_failed_prefix_without_capture())
+            return gateway_unknown(GatewayPhase::prefix);
+        return {GatewayOutcome::known_hold, GatewayPhase::prefix, true, true, false};
+    }
+
+    [[nodiscard]] GatewayReceipt gateway_known_capture_hold() noexcept {
+        // No supplied view exists yet. The capture owner must retire its own
+        // failed setup known before the parent-only prefix can retire. Pending
+        // connect or unknown terminal is never converted into a known hold.
+        if (fenced() || parent_.phase_ != Parent::Phase::prefix_known ||
+            capture_.phase_ != NativeCapture::Phase::hold_known ||
+            parent_.view_ || parent_.capture_attempted_ || !parent_.repeat_standard() ||
+            !capture_.retire_setup_failure())
+            return gateway_unknown(GatewayPhase::capture);
+        (void)parent_.hold();
+        if (parent_.phase_ != Parent::Phase::hold ||
+            !parent_.retire_failed_prefix_without_capture())
+            return gateway_unknown(GatewayPhase::capture);
+        return {GatewayOutcome::known_hold, GatewayPhase::capture, true, true, false};
+    }
+
+    [[nodiscard]] GatewayReceipt gateway_retire_r0(bool prepared) noexcept {
+        // A known duplicate refusal can use the existing exact before-spawn
+        // scheduler only with the same bound view and fresh standard token.
+        // An observation failure or unexpected phase does not justify closing
+        // later owners or entering another action.
+        const auto at = prepared ? GatewayPhase::retirement : GatewayPhase::duplicates;
+        const auto expected = prepared ? Parent::Phase::list_shape : Parent::Phase::hold;
+        if (fenced() || parent_.phase_ != expected || !same_join() ||
+            !parent_.repeat_standard() || !retire_known_before_spawn())
+            return gateway_unknown(at);
+        const auto row = scheduler_.receipt();
+        if (phase_ != Phase::retired || fenced() || !row.no_child_known || !row.all_retired ||
+            row.unknown || row.native || row.go || row.issued != row.known ||
+            row.issued > retire::maximum_actions || (prepared && row.issued != 16U))
+            return gateway_unknown(GatewayPhase::retirement);
+        return {prepared ? GatewayOutcome::known_no_child : GatewayOutcome::known_hold,
+                at, true, true, false, row.issued, row.known};
+    }
+
+    [[nodiscard]] GatewayReceipt gateway_no_child_r0(
+        std::uint64_t generation, std::wstring_view suffix) noexcept {
+        // Parent first observes the exact unchanged Default-only non-elevated
+        // token. No token change, alternate host, fallback or child launch.
+        if (phase_ != Phase::idle || fenced() || !attribute_empty())
+            return gateway_unknown(GatewayPhase::prefix);
+        if (!parent_.prepare_prefix(generation))
+            return gateway_known_prefix_hold();
+        if (!parent_.witness_ || !parent_.repeat_standard() ||
+            parent_.phase_ != Parent::Phase::prefix_known)
+            return gateway_unknown(GatewayPhase::prefix);
+        const NativeCapture::Setup setup{
+            cap::Binding{generation, address(&process_)}, *parent_.witness_, suffix};
+        // Actual capture owns its own two original writers and servers. We
+        // borrow the exact same preallocated IDs, never create another pipe
+        // owner or instantiate the older separate launcher.
+        if (!capture_.prepare(setup))
+            return gateway_known_capture_hold();
+        if (!bind_already_qualified())
+            return gateway_unknown(GatewayPhase::borrow);
+        const auto prepared = parent_.prepare_duplicates();
+        return gateway_retire_r0(prepared);
+    }
+#endif
 
     // All acquisition/real authority remains absent. These members exist
     // together for source-shaped compile and owner-retirement review only.
