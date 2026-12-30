@@ -4715,7 +4715,14 @@ int main(int argc,char** argv) {
       profile_indexed_reopen_order(files,order=="permuted",passes,directories,options);
       return 0;
     }
-    if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
+    const bool compact_scale=argc>=2 &&
+        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact";
+    if(compact_scale)require(argc==8 && std::string_view(argv[2])=="100000" &&
+        std::string_view(argv[3])=="4096" && std::string_view(argv[4])=="paged_batch" &&
+        std::string_view(argv[5])=="batched" && std::string_view(argv[6])=="permuted" &&
+        std::string_view(argv[7])=="journaled","invalid matched scale compaction profile");
+    if(compact_scale || (argc>=4 && argc<=8 &&
+        std::string_view(argv[1])=="--profile-packed-reopen-scale")) {
       const std::string_view files(argv[2]),unit(argv[3]);
       const bool million=files=="1000000";
       require((files=="100000" || million) && (unit=="4096" || unit=="65536"),
@@ -4739,6 +4746,7 @@ int main(int argc,char** argv) {
         require(ordered || options.journaled,"million-name permuted profile requires the journaled model");
         options.reserved_extent=(ordered?4ULL:9ULL)*1024*1024*1024;
       }
+      options.compact=compact_scale;
       profile_indexed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
     }

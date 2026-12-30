@@ -334,3 +334,6 @@ tools/ci/test_flitz_cmake_lint_route.py text eol=lf
 /tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1 text eol=lf
 /tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json text eol=lf
 /tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1 text eol=lf
+
+# Original optional first-party grouped mixed1024 model test (LF).
+/tests/test_grouped_mixed1024_continuity_r2.cpp text eol=lf

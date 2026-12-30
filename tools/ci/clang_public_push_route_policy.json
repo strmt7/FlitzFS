@@ -9362,6 +9362,11 @@
       "MATERIAL"
     ],
     [
+      "tests/test_grouped_mixed1024_continuity_r2.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/test_hip_identity_wire.cpp",
       "100644",
       "MATERIAL"
@@ -11758,14 +11763,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "afc763c76fa8d76df04cd5348b11fbdcb9ed804aacaee15f7ac4e595f3ec6f8a",
-    "current_shape_sha256": "1548819b8f24b84ee2a3e377837a803081e5ea774f2afa4b1dba923b622c0681",
+    "before_shape_sha256": "1548819b8f24b84ee2a3e377837a803081e5ea774f2afa4b1dba923b622c0681",
+    "current_shape_sha256": "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa",
     "added": [
-      ".github/workflows/flitz-clean-win32-ready-go-root-pair-metadata-r0.yml",
-      "tools/ci/flitz_clean_win32_ready_go_root_pair_metadata_actor_r0.ps1",
-      "tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1",
-      "tools/ci/flitz_clean_win32_ready_go_root_pair_real_class_r0_fixtures.json",
-      "tools/ci/test_flitz_clean_win32_ready_go_root_pair_real_class_r0.ps1"
+      "tests/test_grouped_mixed1024_continuity_r2.cpp"
     ],
     "removed": [],
     "mode_changes": []

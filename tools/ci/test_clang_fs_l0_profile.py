@@ -10,16 +10,17 @@ import re
 import sys
 import types
 
-GATE_BYTES = 158699
-GATE_SHA = "73006f405de206c269dd8d514aba02336378a89b49473dc7db6b4e961b641d87"
-MATERIAL_PIN = (121871, "5efb9a77e0c8c9619d4d770fd4b0f813fcaec41df2b70acdd83affb1cd34b717")
-OBSERVER_PIN = (31238, "f2c01a84269afa47d27e684ce81e4a571be4bf55a52332a7f4071244b289c69d")
+GATE_BYTES = 162406
+GATE_SHA = "9ebba58dd7c3b8f606c52bf9866a3db47ee20ff54ee7fb30239da95a3012c64f"
+MATERIAL_PIN = (123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa")
+OBSERVER_PIN = (31590, "f1d1dfda56ecc42f60f1ed2930c8cd4371df75b9ac2a06b44266bb32e6f1d355")
 V54_ENROLLMENT_PIN = (120178, "7f0636da0e87038a94f6e3842277c12f34e655c226a4883ef484e26adb93fe80")
 V55_ENROLLMENT_PIN = (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703caadfabbd064bf0")
 V56_ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
-ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
-CALIBRATION_PIN = (42450, "7adc2fc8a4324976165c366b4f7c11ff311378a0f2f136e30e5511e763fa9fab")
-CONFIGURE_PIN = (37371, "38c16aa20a4003943416665c1af2e71934b88b963cf23969f541a53c6e5b2194")
+V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
+ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
+CALIBRATION_PIN = (42450, "cc74d998e1dcc3b00c10c85df97d1e949d9364593dd9cda0974c21026cf852ac")
+CONFIGURE_PIN = (37371, "670f73663692b91751925f87b8e1cad8c2107452441a4e40716b5d6732b17dd8")
 
 
 def need(ok):
@@ -4599,7 +4600,7 @@ def project_gateway_entry_v56(gate, raw, static_raw, obs, material_gate, workflo
         prior[role] = [row for row in prior[role] if row[0] not in roles]
     prior_static = material_gate.canonical_json(prior)
     static_pin = (len(static_raw), hashlib.sha256(static_raw).hexdigest())
-    if static_pin == ENROLLMENT_PIN:
+    if static_pin == V57_ENROLLMENT_PIN:
         need((len(prior_static), hashlib.sha256(prior_static).hexdigest()) == V56_ENROLLMENT_PIN)
     else:
         need(static_pin in ((127327, '097438c3553b3fc777d3d2819c5ae9f84d65a998e278387104283abef49c6e24'), (121845, '2e2dbea7daa45730b9b5ec9d9a68b057133977f804109f20fe0977e6ee7b0dd0')))
@@ -10709,6 +10710,213 @@ def project_grouped_retention_root_v63(gate, raw, static_raw, obs, material_gate
     return prior_obs, current_doc
 
 
+GROUPED_MIXED_STATIC_PRIOR = (121894, '090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef', '4b12fc6ca7564f16717fec6887cd732a398d63c3', '5c7b66c3d6445b8c0d4b900b20c0c52fa9b225361190173b0f9de51692b848ef')
+GROUPED_MIXED_STATIC_CURRENT = (122174, '43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba', 'e31d6859f887a4d99f505d0fd9e029fad853420d', 'c22881cc19e57b498a03a023d6d91b76a3ec2954029d831e336f42bac95ada37')
+GROUPED_MIXED_TU = 'tests/test_grouped_mixed1024_continuity_r2.cpp'
+GROUPED_MIXED_TU_PIN = (27992, '92f511db9be86c23e2c434ed140ee2fb7e53b7edc2b051b05a4bc3131a02cc2f', 'e7704f266fb2e5152ab3a6f31286c5ea47afa2fc', '70df4dabbbe1dadcc3daadf9d9baa12ed175f7f3e2bd3099281fd2f36ff0fbfc')
+GROUPED_MIXED_HISTORY = {'CMakeLists.txt': ((138248, '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28', 'e588e261f6589d6ea6646cc5a55db5998337108f', '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23'), (139114, 'b61d53b51ccd0d9e620f55feabcc779291401ee70c19a7438a1c6f3a2e34e5fe', 'f78a61968b7c2d6f73158ac75a8ff3c0e0d6b0b9', '990492422231da7956f7dbb6365dc2b1b1766664aeb21bab3303c2d14b6e2810'), ((2646, b'', b'option(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH\n  "Build isolated raw-only grouped mixed workload tests (no mount)" OFF)\nif(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH AND\n   (NOT FLITZFS_BUILD_TESTS OR FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4))\n  message(FATAL_ERROR "Grouped mixed research requires tests and both external codecs OFF")\nendif()\n'), (43810, b'', b'  if(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH)\n    add_executable(flitzfs_native_grouped_mixed_tests\n      tests/test_grouped_mixed1024_continuity_r2.cpp)\n    target_include_directories(flitzfs_native_grouped_mixed_tests PRIVATE src)\n    target_link_libraries(flitzfs_native_grouped_mixed_tests PRIVATE flitzfs_core)\n    add_test(NAME bounded_native_grouped_mixed1024_r2\n      COMMAND flitzfs_native_grouped_mixed_tests)\n    set_tests_properties(bounded_native_grouped_mixed1024_r2\n      PROPERTIES TIMEOUT 180 RUN_SERIAL TRUE)\n  endif()\n'))), 'tests/test_native_indexed_volume.cpp': ((275097, 'e9d592fdc7cc56dcf73e62e0fdc570cbfbdb26a651757b86b75fb8a5095991e4', '4e5ad00986bfc8c01615a7be5f14ed6f85aeb2cf', 'f21123b7773fcead444b9712bbd1b6db112f7468e17c79ea2870298562f26c3a'), (275626, 'f71da07be0e700db92d5e1c6ea4a2741d3387fbfea01c722b7ca796f4463ec58', 'ba9c661579cbf0979a53ba86f24a265acf18cea3', 'f9553fcd46d534896cf42a7af6b6ac26234394d3e35775e832db1025fea83ebf'), ((270055, b'    if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {\n', b'    const bool compact_scale=argc>=2 &&\n        std::string_view(argv[1])=="--profile-packed-reopen-scale-compact";\n    if(compact_scale)require(argc==8 && std::string_view(argv[2])=="100000" &&\n        std::string_view(argv[3])=="4096" && std::string_view(argv[4])=="paged_batch" &&\n        std::string_view(argv[5])=="batched" && std::string_view(argv[6])=="permuted" &&\n        std::string_view(argv[7])=="journaled","invalid matched scale compaction profile");\n    if(compact_scale || (argc>=4 && argc<=8 &&\n        std::string_view(argv[1])=="--profile-packed-reopen-scale")) {\n'), (271971, b'', b'      options.compact=compact_scale;\n')))}
+
+
+def grouped_mixed_body_history(role, current, native_row):
+    """Only exact current two bodies; invert their specific spans and verify old native identity."""
+    need(role in GROUPED_MIXED_HISTORY)
+    old_pin, new_pin, spans = GROUPED_MIXED_HISTORY[role]
+    if type(current) is not bytes or gateway_entry_workflow_pin(current) != new_pin:
+        raise ValueError("CURRENT_BODY_PIN")
+    if type(native_row) is not tuple or native_row != ("100644", "blob", new_pin[2]):
+        raise ValueError("CURRENT_BODY_ROW")
+    prior = current
+    for offset, old, new in reversed(spans):
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+    need(gateway_entry_workflow_pin(prior) == old_pin)
+    rebuilt = prior
+    for offset, old, new in spans:
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+    need(rebuilt == current)
+    return prior
+
+
+def project_grouped_mixed_v63(gate, raw, static_raw, obs, material_gate):
+    """Current V58 material-only observation projects exact old grouped retention V63."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14159466
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    prior = json.loads(static_raw)
+    need(prior["schema"] == "flitz-fs-clang-l0-material-enrollment-v58"
+         and prior["configuration"].pop('native_grouped_mixed1024_r2_additions') == [[GROUPED_MIXED_TU, "potential-TU"]])
+    prior["schema"] = "flitz-fs-clang-l0-material-enrollment-v57"
+    for roster in ("material", "conventional"):
+        need(sum(row[0] == GROUPED_MIXED_TU for row in prior[roster]) == 1)
+        prior[roster] = [row for row in prior[roster] if row[0] != GROUPED_MIXED_TU]
+    prior_static = material_gate.canonical_json(prior)
+    need(gateway_entry_workflow_pin(prior_static) == GROUPED_MIXED_STATIC_PRIOR)
+    material_gate.decode_static(prior_static)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    entry = bodies.pop(GROUPED_MIXED_TU)
+    need(gateway_entry_workflow_pin(entry) == GROUPED_MIXED_TU_PIN
+         and rows.pop(GROUPED_MIXED_TU) == ("100644", "blob", GROUPED_MIXED_TU_PIN[2]))
+    refused = 0
+    for role, (_, new_pin, _) in GROUPED_MIXED_HISTORY.items():
+        current = bodies[role]
+        old = grouped_mixed_body_history(role, current, rows[role])
+        for bad, bad_row in ((old, rows[role]), (current + b"x", rows[role]), (None, rows[role]),
+                             (current, None), (current, ("100755", "blob", new_pin[2])),
+                             (current, ("100644", "blob", "0" * 40))):
+            try:
+                grouped_mixed_body_history(role, bad, bad_row)
+            except ValueError:
+                refused += 1
+            else:
+                raise AssertionError("foreign grouped mixed history admitted")
+        bodies[role] = old
+        rows[role] = ("100644", "blob", material_gate.native("blob", old))
+    need(refused == 12)
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding grouped mixed1024 material projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(prior_static, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, prior_static, prior_obs, material_gate)
+    need(prior_doc["counts"]["material"] == 701
+         and prior_doc["counts"]["materialBytes"] == 14130079
+         and current_doc["configured"] == prior_doc["configured"]
+         and {k:v for k,v in current_doc["options"].items() if k != gate.GROUPED_MIXED_OPTION}
+             == prior_doc["options"]
+         and current_doc["options"][gate.GROUPED_MIXED_OPTION] == "OFF")
+    changed = set(GROUPED_MIXED_HISTORY) | {GROUPED_MIXED_TU}
+    need([row for row in current_doc["material"] if row[0] not in changed] ==
+         [row for row in prior_doc["material"] if row[0] not in changed])
+    print("CLANG_FS_GROUPED_MIXED_V64_HISTORY_PURE state=PASS positive=2 refused=12 configure=NO event_admission=NO")
+    return prior_static, prior_obs, current_doc
+
+
+def grouped_mixed_v58_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Exact grouped mixed1024 R2 source; configured graph unchanged and no native invocation."""
+    refusal_count = 0
+
+    def refused(call):
+        nonlocal refusal_count
+        try:
+            call()
+        except ValueError:
+            refusal_count += 1
+            return
+        raise AssertionError("grouped mixed1024 R2 source admitted")
+
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    roles = dict(material_gate.NATIVE_GROUPED_MIXED1024_R2_ADDITIONS)
+    need(roles == {
+        "tests/test_grouped_mixed1024_continuity_r2.cpp": "potential-TU",
+    })
+    need(tuple(doc["counts"][key] for key in ("material", "sourceRoles", "potentialTU",
+                                              "headers", "cmakeRoles", "configuredRows",
+                                              "configuredTargets", "configuredDistinctTU",
+                                              "notConfiguredTU")) == (702, 667, 334, 333, 23, 166, 107, 158, 176))
+    need(doc["options"][gate.GROUPED_MIXED_OPTION] == "OFF")
+    for derive in (gate.extended_policy, gate.receipt_extended_policy):
+        for missing in (True, False):
+            bad = copy.deepcopy(doc)
+            if missing:
+                del bad["options"][gate.GROUPED_MIXED_OPTION]
+            else:
+                bad["options"][gate.GROUPED_MIXED_OPTION] = "ON"
+            refused(lambda bad=bad, derive=derive: derive(bad))
+        for geometry in ((701, 667, 334, 333, 23, 176),
+                         (701, 666, 333, 333, 23, 176),
+                         (702, 667, 334, 332, 23, 176)):
+            bad = copy.deepcopy(doc)
+            bad["counts"].update(zip(("material", "sourceRoles", "potentialTU", "headers",
+                                      "cmakeRoles", "notConfiguredTU"), geometry, strict=True))
+            refused(lambda bad=bad, derive=derive: derive(bad))
+    for mode, derive, verify, geometry in (
+            ("base", gate.derive_current_policy, gate.verify_current_configured, (166, 107, 158, 176)),
+            ("extended", gate.derive_extended_current_policy, gate.verify_extended_current_configured,
+             (170, 111, 162, 172)),
+            ("receipts", gate.derive_receipt_extended_current_policy, gate.verify_receipt_extended_current_configured,
+             (172, 113, 164, 170))):
+        selected = derive(raw, static_raw, obs, material_gate)
+        need(selected["options"][gate.GROUPED_MIXED_OPTION] == "OFF")
+        capture, cache = synthetic_capture(selected, extended=mode == "extended", receipts=mode == "receipts")
+        result = verify(capture, raw, static_raw, obs, material_gate, cache)
+        need(tuple(result[key] for key in ("selected_rows", "selected_targets", "selected_distinct_tu",
+                                            "not_configured_tu")) == geometry
+             and result["headers_dependency_coverage_unassessed"] == 333
+             and result["source_material_roles"] == 702)
+        for path, kind in roles.items():
+            need(path not in {row[1] for row in selected["configured"]})
+            need(result["dispositions"][path] ==
+                 ("NOT_CONFIGURED_IN_L0" if kind == "potential-TU" else "HEADER_DEPENDENCY_COVERAGE_UNASSESSED"))
+        option = (gate.GROUPED_MIXED_OPTION + ":BOOL=OFF\n").encode("ascii")
+        need(cache.count(option) == 1)
+        for bad in (cache.replace(option, b""), cache.replace(option, option.replace(b"OFF", b"ON"))):
+            refused(lambda bad=bad, verify=verify, capture=capture:
+                    verify(capture, raw, static_raw, obs, material_gate, bad))
+    for path in roles:
+        for missing in (True, False):
+            altered = dict(obs["bodies"])
+            if missing:
+                del altered[path]
+            else:
+                altered[path] += b"synthetic extra"
+            refusal = dict(obs, bodies=altered)
+            refused(lambda refusal=refusal: gate.derive_current_policy(raw, static_raw, refusal, material_gate))
+    key = "native_grouped_mixed1024_r2_additions"
+    for change in ("missing-key", "empty", "extra", "wrong", "duplicate"):
+        changed = json.loads(static_raw)
+        config = changed["configuration"]
+        if change == "missing-key":
+            del config[key]
+        elif change == "empty":
+            config[key].clear()
+        elif change == "extra":
+            config[key].append(["src/foreign.cpp", "potential-TU"])
+        elif change == "duplicate":
+            config[key].append(config[key][0])
+        else:
+            role = config[key][0][1]
+            need(role in ("header", "potential-TU"))
+            config[key][0][1] = "potential-TU" if role == "header" else "header"
+        bad = material_gate.canonical_json(changed)
+        refused(lambda bad=bad: gate.derive_current_policy(raw, bad, obs, material_gate))
+        # An absent exact role key is valid for earlier schemas in the helper alone;
+        # the material gate must refuse it in current v58.
+        if change != "missing-key":
+            refused(lambda changed=changed: gate.native_grouped_mixed1024_r2_authority(changed))
+    for predecessor in ("clean_product_p1_ready_go_gateway_entry_r0_additions",
+                        "clean_product_p1_ready_go_fixture17_gateway_r0_additions"):
+        changed = json.loads(static_raw)
+        del changed["configuration"][predecessor]
+        refused(lambda changed=changed: gate.derive_current_policy(
+            raw, material_gate.canonical_json(changed), obs, material_gate))
+    need(refusal_count == 29)
+    print("CLANG_FS_GROUPED_MIXED_V58_CURRENT_PURE state=PASS material=702 conventional=667 "
+          "profiles=3 new_tu=1 unconfigured=176 new_headers=0 dependency_unassessed new_cmake=0 "
+          "source_only=YES independent_cmake=YES default=NO native_mixed=NO compile=NO native=NO refused=29 "
+          "configure=NO analysis=NO")
+    return doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -10753,9 +10961,11 @@ def main():
     _, metadata_dormant = root_pair_metadata_workflow_history(ROOT_PAIR_METADATA_WORKFLOW_ROLE, metadata_workflow_raw, current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
-    grouped_prior_obs, current_doc = project_grouped_retention_root_v63(gate, raw, static_raw, obs, material_gate)
+    v63_static, v63_obs, current_doc = project_grouped_mixed_v63(gate, raw, static_raw, obs, material_gate)
+    grouped_mixed_v58_current_controls(gate, raw, static_raw, obs, material_gate)
+    grouped_prior_obs, _ = project_grouped_retention_root_v63(gate, raw, v63_static, v63_obs, material_gate)
     v57_static, v57_obs = project_root_pair_metadata_v57(
-        gate, raw, static_raw, grouped_prior_obs, material_gate, metadata_workflow_raw)
+        gate, raw, v63_static, grouped_prior_obs, material_gate, metadata_workflow_raw)
     workflow_raw = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
     _, dormant_raw = gateway_entry_workflow_history(GATEWAY_ENTRY_WORKFLOW_ROLE, workflow_raw, current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
     gateway_entry_workflow_history_controls(dormant_raw)
@@ -10849,9 +11059,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=701 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
-          + " conventional=666 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=175 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11"
+          + " material=702 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
+          + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

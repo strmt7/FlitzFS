@@ -50,6 +50,12 @@ if(FLITZFS_BUILD_BLOCK_RESEARCH AND (FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4))
   message(FATAL_ERROR "Block protocol research requires FLITZFS_WITH_ZSTD=OFF and FLITZFS_WITH_LZ4=OFF")
 endif()
 option(FLITZFS_BUILD_FIXED_CARRIER_RESEARCH "Build isolated fixed-file compressed carrier tests (no mount)" OFF)
+option(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH
+  "Build isolated raw-only grouped mixed workload tests (no mount)" OFF)
+if(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH AND
+   (NOT FLITZFS_BUILD_TESTS OR FLITZFS_WITH_ZSTD OR FLITZFS_WITH_LZ4))
+  message(FATAL_ERROR "Grouped mixed research requires tests and both external codecs OFF")
+endif()
 option(FLITZFS_BUILD_PORTABLE_RECEIPT_RESEARCH "Configure isolated authored portable receipt and witness controls (no mount)" OFF)
 if(FLITZFS_BUILD_PORTABLE_RECEIPT_RESEARCH AND NOT FLITZFS_BUILD_TESTS)
   message(FATAL_ERROR "Portable receipt research requires FLITZFS_BUILD_TESTS")
@@ -669,6 +675,16 @@ if(FLITZFS_BUILD_TESTS)
     COMMAND flitzfs_native_indexed_volume_tests --grouped-overwrite-retain-r0)
   set_tests_properties(bounded_native_indexed_grouped_overwrite_retain_r0
     PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
+  if(FLITZFS_BUILD_GROUPED_MIXED_RESEARCH)
+    add_executable(flitzfs_native_grouped_mixed_tests
+      tests/test_grouped_mixed1024_continuity_r2.cpp)
+    target_include_directories(flitzfs_native_grouped_mixed_tests PRIVATE src)
+    target_link_libraries(flitzfs_native_grouped_mixed_tests PRIVATE flitzfs_core)
+    add_test(NAME bounded_native_grouped_mixed1024_r2
+      COMMAND flitzfs_native_grouped_mixed_tests)
+    set_tests_properties(bounded_native_grouped_mixed1024_r2
+      PROPERTIES TIMEOUT 180 RUN_SERIAL TRUE)
+  endif()
   set_tests_properties(bounded_native_indexed_volume bounded_native_indexed_inline_files
     bounded_native_indexed_packed_inodes bounded_native_indexed_ownership_shadow PROPERTIES TIMEOUT 120)
   if(FLITZFS_BUILD_LEGACY_MIGRATION_RESEARCH)

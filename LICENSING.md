@@ -2054,3 +2054,52 @@ physical mount, native provider, device or driver operation, or owner-data
 access. Independent publisher and system-interface terms remain unaffected.
 No external component rights, commercial release, legal title, Store
 approval, signing or fee-free deployment are established.
+
+### Original optional fixed grouped mixed1024 workload
+
+Only the newly authored copyrightable original expression owned by
+Efstratios Mitridis in the optional paired model and its narrow build
+enrollment listed below is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights:
+
+- `tests/test_grouped_mixed1024_continuity_r2.cpp`
+- `CMakeLists.txt` (new optional test enrollment only)
+
+The shared first-party logical schedule and existing fixture and core
+helpers retain their earlier rights and attribution. All payloads and
+expected streams are generated in memory from invented fixed seeds and
+independently frozen checks; no raw dataset or external corpus is shipped.
+Earlier source lineage, independently applicable grants and third-party
+notices and terms remain unchanged. Where the AGPL applies to a covered
+modified or combined work, that work as a whole remains governed by the
+applicable AGPL terms. This designation adds no fee or restriction to
+exercise of those rights and establishes no separate proprietary shipping
+entitlement.
+
+The separate developer test is disabled by default and exercises the
+existing explicitly selected retention option using matched CPU models.
+It is not a physical mount, actual device operation, official storage
+benchmark, timing rank, security certification or product activation.
+No external component rights, exclusive title, commercial release,
+platform approval, signing or fee-free deployment are established.
+
+### Original explicit matched 100,000-file compaction model command
+
+Only the newly authored copyrightable original expression owned by
+Efstratios Mitridis in the explicit matched scale-compaction command
+addition to `tests/test_native_indexed_volume.cpp` is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights. The pre-existing test, compaction, ownership,
+selector and recovery implementations retain their prior lineage,
+attribution, independently applicable grants and third-party notices.
+Where AGPL applies to a covered modified or combined work, that work as a
+whole remains governed by those terms, with no restriction or fee added
+for exercising those rights. No separate proprietary shipping entitlement
+is established.
+
+This explicit developer command exercises a fixed invented in-memory image
+with the existing verified retirement path; it is not an automatic CTest,
+default compaction, physical drive, native provider or official benchmark.
+No external component rights, exclusive title, Store approval, signing,
+commercial deployment or fee-free deployment are established.
