@@ -2637,8 +2637,8 @@ jobs:
   automatic-current-full8-r2-0:
     name: Clang current FULL8-R2 configured private dry-run shard 0 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2655,7 +2655,7 @@ jobs:
       attestations: read
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '0'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2666,8 +2666,8 @@ jobs:
   automatic-current-full8-r2-1:
     name: Clang current FULL8-R2 configured private dry-run shard 1 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2684,7 +2684,7 @@ jobs:
       attestations: read
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '1'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2695,8 +2695,8 @@ jobs:
   automatic-current-full8-r2-2:
     name: Clang current FULL8-R2 configured private dry-run shard 2 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2714,7 +2714,7 @@ jobs:
     needs: [automatic-current-full8-r2-0]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '2'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2725,8 +2725,8 @@ jobs:
   automatic-current-full8-r2-3:
     name: Clang current FULL8-R2 configured private dry-run shard 3 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2744,7 +2744,7 @@ jobs:
     needs: [automatic-current-full8-r2-1]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '3'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2755,8 +2755,8 @@ jobs:
   automatic-current-full8-r2-4:
     name: Clang current FULL8-R2 configured private dry-run shard 4 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2774,7 +2774,7 @@ jobs:
     needs: [automatic-current-full8-r2-2]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '4'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2785,8 +2785,8 @@ jobs:
   automatic-current-full8-r2-5:
     name: Clang current FULL8-R2 configured private dry-run shard 5 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2804,7 +2804,7 @@ jobs:
     needs: [automatic-current-full8-r2-3]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '5'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2815,8 +2815,8 @@ jobs:
   automatic-current-full8-r2-6:
     name: Clang current FULL8-R2 configured private dry-run shard 6 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2834,7 +2834,7 @@ jobs:
     needs: [automatic-current-full8-r2-4]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '6'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2845,8 +2845,8 @@ jobs:
   automatic-current-full8-r2-7:
     name: Clang current FULL8-R2 configured private dry-run shard 7 (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2864,7 +2864,7 @@ jobs:
     needs: [automatic-current-full8-r2-5]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: '7'
     outputs:
       shard_payload: ${{ steps.dashboard_analysis.outputs.shard_payload }}
@@ -2875,8 +2875,8 @@ jobs:
   automatic-current-full8-r2-merge:
     name: Clang current FULL8-R2 configured private location merge (Linux x64; no upload)
     if: >-
-      ${{ false && github.event_name == 'push' &&
-          github.event.before == '0000000000000000000000000000000000000000' &&
+      ${{ github.event_name == 'push' &&
+          github.event.before == '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e' &&
           github.event.after == github.sha &&
           github.event.before != github.event.after &&
           github.workflow_sha == github.sha &&
@@ -2894,7 +2894,7 @@ jobs:
     needs: [automatic-current-full8-r2-0, automatic-current-full8-r2-1, automatic-current-full8-r2-2, automatic-current-full8-r2-3, automatic-current-full8-r2-4, automatic-current-full8-r2-5, automatic-current-full8-r2-6, automatic-current-full8-r2-7]
     env:
       FLITZ_FULL8_SCOPE: 'current-full8-r2'
-      FLITZ_FULL8_R2_EXPECTED_PARENT: '0000000000000000000000000000000000000000'
+      FLITZ_FULL8_R2_EXPECTED_PARENT: '7c2716211b3b7b855f05745f0fbeb9e2af9bf66e'
       FLITZ_DASHBOARD_SELECTION: 'off'
       FLITZ_DASHBOARD_PAYLOAD_0: ${{ needs.automatic-current-full8-r2-0.outputs.shard_payload }}
       FLITZ_DASHBOARD_PAYLOAD_1: ${{ needs.automatic-current-full8-r2-1.outputs.shard_payload }}
