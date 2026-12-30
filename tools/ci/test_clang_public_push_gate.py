@@ -10,7 +10,7 @@ import types
 import textwrap
 import unittest
 
-PIN=(28116,"f65306636786ceab6c7e8a53f7bb2683e2fefc37dae067cff2ecd9f314ca23e0")
+PIN=(57966,"ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274")
 
 def need(ok):
     if not ok:
@@ -1291,7 +1291,7 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
-    need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="20234c2f47564d6a7453a2d5f60f49d59318a35b36324e98a852d281ed863867")
+    need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="cc38d3f45b8596578c002b7d76edc332e1d55d94281a0eae3784c26920f70d6c")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)
     need(text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3)
@@ -1364,6 +1364,321 @@ def current_full8_dashboard_join(raw):
     need(text.count("      security-events: write")==3
          and text.count("uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c")==3
          and "github.job == 'automatic-current-full8-merge'" not in text)
+
+
+
+
+FULL8_R2_OLD_ROUTE_PIN = (20940,
+ '55420020df689818a7356f886e549bca77137f472b4fad55e86bbf7e1bd83263',
+ '301c5e54d6f59a42b3650a4c8f68f0be3b56cdda',
+ 'dc8756467b13072bfeabdbb2bb34efaff02339d724f360523c3a196a69568adf')
+FULL8_R2_OLD_RAW_PIN = (23910,
+ 'e78daf6001ad7dbeb26d7524677583083def9e763d684e3fda606eb74f22b124',
+ 'eb0a5ccd1ba4d2dfeb3721e14a74eea29f45f1fa',
+ '951bb76b18aebc798a5504dc5a155769365782a5c6f593568b6a30143d803247')
+FULL8_R2_OLD_AST = '7defe4e751f821da85a1b0c1fa41c07f8303c4325b77786f6e08f706d565041c'
+FULL8_R2_ACTIVE_PINS = ((13500,
+  'd902d6530b198b5e7a6bcf99c032a3f5e46367044682feb57c4f6681c013a6e8',
+  '29deab28383e55ec93340e35bb1f6f53b0fc62ff',
+  'c716b51634babe82bdb4fc6455b556f582d787bcb26386c6a27336aa8b8cd9b8'),
+ (13500,
+  'e4e81b8f76b3f01b0bfa102384ee88da0a46eb1e248274ac1fde2d70e429f06c',
+  'c079ab3c584738bc23447ee06f8f06898344f522',
+  '3324925724c501ae19f2bde99dd7698ccd97926b84569b1d059ab42457b1c048'))
+FULL8_R2_SYNTHETIC_RAW_PINS = ((13530,
+  '4ab979e36737a6ab3f892836c45cd19f5ca7909a5ca7c9c52fbb0eda2d8d5dcc',
+  '60dc61fe8ff9bc113604c2febf0fb9485599bbd3',
+  '7875a78385a8fa9791a5605ef803e82ce9aa405950ac54ec6e457a8d00260c95'),
+ (13530,
+  '233ec835b7770801f0a85954ba896aed406042099d1e20108aaf248eb6736957',
+  '4b45a54c8b8f6573d4fb1269737d40634c9e3d1e',
+  '06f140668520dbd82c027624dd0a63409da7cd623d3213b4a818a9473ed201ba'))
+FULL8_R2_SYNTHETIC_DORMANT_ROW = ('100644', 'blob', '2005bdbea1ec8ee7b8b48a1f22459e6c1701d6c5')
+FULL8_R2_BLOCK_REFUSALS = ((4328,
+  b"github.event.before == 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+  b"github.event.before == 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'",
+  'R2_PARENT_BINDING',
+  (13500,
+   'bda1e60259fc46707e1d0b5cd3507b9b2602348df802dce165b2a673380d4eba',
+   'ffd0ed0d5c0f60849d351f3f8a0daef888ab6aca',
+   'd969f7910b880e63a63515b4d1c3b9c4870e8eaae64f0a849980d9eabeb96e4d')),
+ (6679,
+  b"FLITZ_FULL8_R2_EXPECTED_PARENT: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+  b"FLITZ_FULL8_R2_EXPECTED_PARENT: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'",
+  'R2_PARENT_BINDING',
+  (13500,
+   '09ee3ab5ae7a397303393bfe4411dddb240b9e1a25cc71dfe4f704ef74103bce',
+   '4574a02c5371b384a1566fb46e020083c05b2dc2',
+   '9592e795e4e80dd5e5bce5284229ac634395f8d620322606d926ad5dcbc095f7')),
+ (9919,
+  b"${{ github.event_name == 'push'",
+  b"${{ false && github.event_name == 'push'",
+  'R2_GUARD_SHAPE',
+  (13509,
+   '1046430536dad3754a5e2e0b8db1670527546399b6274da126591d5deced6991',
+   '5c3fff178e4071d5cda559f74217821fb9e6b4ae',
+   '6abfa89dee8292485396f760dd8ee6843c5d6cce1101c8caf579109019b70965')),
+ (185,
+  b"github.event.before == 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+  b"github.event.before == 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'",
+  'R2_PARENT_BINDING',
+  (13500,
+   '5bc860af44bbd8e0cbe086b25985c8408464f76d57a672a9e81d9db96b585eb5',
+   'dc5bee489d508d64b3be83a8548fd5fd6db2497b',
+   '012f87e91f039c9f57b279c2a6c23facf8aa366963e03c410e83ef6e124e5aa1')),
+ (3714,
+  b'      contents: read\n',
+  b'      contents: write\n',
+  'R2_BLOCK_PIN',
+  (13501,
+   '2bef031067df4f3cd4a41f9e92d4648f6aaa3fb1702cce81723de8c43fe4af89',
+   'ddbeb862f87cc9d21a224f5528e877ea8198a22b',
+   '862fab949f0715a6799f72af8abccc4c5755c279d1120bcf19d116e549fe1386')),
+ (3817,
+  b"FLITZ_FULL8_SCOPE: 'current-full8-r2'",
+  b"FLITZ_FULL8_SCOPE: 'current-full8-v1'",
+  'R2_BLOCK_PIN',
+  (13500,
+   '32b9b145770c5bc7f5af87d9c1de853cc7db38e24ead175c622dbd42d9c64c98',
+   '363ef26291151d29d80bf99ff26d446422605486',
+   'fd80135108ac99a956ff1f20060ea2880b2ad1e538acab94f58d5ad4e793c3e0')),
+ (5351,
+  b"FLITZ_DASHBOARD_SELECTION: '3'",
+  b"FLITZ_DASHBOARD_SELECTION: '4'",
+  'R2_BLOCK_PIN',
+  (13500,
+   '875a24aa3290950ae23ebc156734b01ed0af3a80de041e176af24ede5abf9f8a',
+   '51c00205576a2e88a8f8cbcaa8d997b1aaafc68b',
+   '81f64b6c169a9e7d6b257f4042142aa616f78a5b30086daf91e06b8d9afd5edf')),
+ (3760,
+  b'    needs: [automatic-current-full8-r2-0]\n',
+  b'    needs: [automatic-current-full8-r2-1]\n',
+  'R2_BLOCK_PIN',
+  (13500,
+   '66ded38cd80b39ae685551b7d25bbb1601562a91ec7c2816c5d7f081c4a04a9a',
+   'cf8f126cfbe9ff8061d8e15375c47c4ccbce2b16',
+   '9f3c246618f4698713a51d5ebbaa8670ab8fd8fa0b48d52069016f5ef58f59ef')),
+ (13358,
+  b'needs.automatic-current-full8-r2-7.outputs.shard_payload',
+  b'needs.automatic-current-full8-r2-6.outputs.shard_payload',
+  'R2_BLOCK_PIN',
+  (13500,
+   '36475b2200a614e5ee71648960a3a11534ba5efebca72d18d742b75b97df6622',
+   'fe5eb7c1803639f40e2cb82da1593f81a46c8f99',
+   '48d19a1a8c724292e96dee1591f56fa00a258ae3823a40ee945c32a0b22f3a01')),
+ (12192,
+  b'      attestations: read\n',
+  b'      attestations: read\n      security-events: write\n',
+  'R2_BLOCK_PIN',
+  (13529,
+   'aba25ceafa25d4db859d563accbd291809b9b2e7ef663f32616b1287e3f642da',
+   'ea21142aa2ec9611ae758a7c1abf9783cbf6dee3',
+   'a373092da3ebcfe831c0397f354f821e7f6f9cf448eae06dadd1a23173dda564')),
+ (1285,
+  b'    runs-on: ubuntu-24.04\n',
+  b'    runs-on: ubuntu-latest\n',
+  'R2_BLOCK_PIN',
+  (13501,
+   'e2d1e536b55b3c5fa668c7c061a1f36758eeb3eaa1cc994c4a2e6404efc33f5b',
+   'e81428529b5c30b999984ceb0167a0a948581dd3',
+   '9a5b9fcf82b0d5a2cb806a1556ae54dc80b94e178bbbbe89c7589b7794ad494e')),
+ (12001,
+  b"github.run_attempt == '1'",
+  b"github.run_attempt == '2'",
+  'R2_BLOCK_PIN',
+  (13500,
+   '187287f3a9e83a56507e534f5d14540039abfb343965d003b09995c0f288d6ea',
+   'd60703bba2d2beed032b7022856b98df60198aaf',
+   '36cddf8b48fc55cdc1789216cb823cbd5debfa53c4ac2164b801ac1c5de69479')),
+ (185,
+  b"github.event.before == 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+  b"github.event.before == '70f134741fb135081d0903b74afa00a08ef1a82a'",
+  'R2_PARENT_BINDING',
+  (13500,
+   '5f3d70b8d5ab8cf79e53b03422d2e71ee29187497b35a22ceb975a14088d60d3',
+   '93e68b229e1143bdf5976a3383beaa6655efcea0',
+   '548907b19a8bec193d9bc8bda1c89326c4a5279df8073f01165bb919a1e03fd2')))
+FULL8_R2_EVENT_REFUSALS = (('environment', 'GITHUB_EVENT_NAME', 'workflow_dispatch', 'R2_EVENT'),
+ ('environment', 'GITHUB_JOB', 'automatic-current-full8-r2-1', 'R2_EVENT'),
+ ('environment', 'GITHUB_JOB', 'automatic-current-full8-0', 'R2_EVENT'),
+ ('environment', 'GITHUB_ACTOR', 'foreign', 'R2_EVENT'),
+ ('environment', 'GITHUB_TRIGGERING_ACTOR', 'foreign', 'R2_EVENT'),
+ ('environment', 'GITHUB_REPOSITORY', 'other/repo', 'R2_EVENT'),
+ ('environment', 'GITHUB_REF', 'refs/heads/other', 'R2_EVENT'),
+ ('environment', 'GITHUB_WORKFLOW_REF', 'foreign', 'R2_EVENT'),
+ ('environment', 'GITHUB_WORKFLOW_SHA', '9999999999999999999999999999999999999999', 'R2_EVENT'),
+ ('environment', 'GITHUB_SHA', '9999999999999999999999999999999999999999', 'R2_EVENT'),
+ ('environment', 'GITHUB_RUN_ATTEMPT', '2', 'R2_EVENT'),
+ ('environment', 'FLITZ_FULL8_SCOPE', 'current-full8-v1', 'R2_EVENT'),
+ ('environment',
+  'FLITZ_FULL8_R2_EXPECTED_PARENT',
+  '0000000000000000000000000000000000000000',
+  'R2_PARENT_BINDING'),
+ ('environment',
+  'FLITZ_FULL8_R2_EXPECTED_PARENT',
+  'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+  'R2_PARENT_BINDING'),
+ ('environment',
+  'FLITZ_FULL8_R2_EXPECTED_PARENT',
+  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  'R2_PARENT_BINDING'),
+ ('environment',
+  'FLITZ_FULL8_R2_EXPECTED_PARENT',
+  '70f134741fb135081d0903b74afa00a08ef1a82a',
+  'R2_PARENT_BINDING'),
+ ('environment', 'FLITZ_DASHBOARD_SELECTION', '1', 'R2_EVENT'),
+ ('result', 'before', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'R2_PARENT_BINDING'),
+ ('result', 'head', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'R2_EVENT'),
+ ('result', 'subject', 'CURRENT_SINGLETON_MATERIAL_GATE_REQUIRED', 'R2_EVENT'),
+ ('result', 'decision', 'NOT_SELECTED', 'R2_EVENT'),
+ ('result', 'shape_changed', True, 'R2_EVENT'),
+ ('result',
+  'before_shape_sha256',
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  'R2_EVENT'),
+ ('result',
+  'current_shape_sha256',
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  'R2_EVENT'),
+ ('result', 'changed', True, 'R2_EVENT'),
+ ('result', 'selected', 2, 'R2_EVENT'),
+ ('result', 'docs', 1, 'R2_EVENT'),
+ ('result',
+  'roster',
+  [['.github/workflows/clang-fs-l0-configuration.yml', 'OTHER_SELECTED']],
+  'R2_EVENT'),
+ ('result',
+  'roster',
+  [['.github/workflows/clang-fs-l0-configuration.yml', 'GATE_INPUT'], ['src/foo.cpp', 'MATERIAL']],
+  'R2_EVENT'),
+ ('row',
+  'currentRow',
+  ['100644', 'blob', '0000000000000000000000000000000000000000'],
+  'R2_WORKFLOW_NATIVE'),
+ ('row',
+  'currentRow',
+  ['100755', 'blob', '60dc61fe8ff9bc113604c2febf0fb9485599bbd3'],
+  'R2_WORKFLOW_NATIVE'),
+ ('row',
+  'beforeRow',
+  ['100644', 'blob', '0000000000000000000000000000000000000000'],
+  'R2_WORKFLOW_NATIVE'),
+ ('row', 'beforeRow', None, 'R2_WORKFLOW_NATIVE'),
+ ('result',
+  'before_shape_sha256',
+  'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa',
+  'R2_EVENT'),
+ ('result',
+  'current_shape_sha256',
+  'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa',
+  'R2_EVENT'))
+FULL8_R2_WRAPPER = b'          mod.full8_r2_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route)\n'
+
+
+def full8_r2_legacy_fixture(raw, gate_raw, mod):
+    """Check actual R2 source first; reconstruct historical raw for old pure tests only."""
+    nodes = [node for node in ast.parse(gate_raw).body if isinstance(node, ast.FunctionDef)
+             and node.name == "historical_push_dispatch"]
+    need(len(nodes) == 1 and len(nodes[0].body) == 1 and isinstance(nodes[0].body[0], ast.If))
+    node = nodes[0].body[0]
+    dumped = (ast.dump(node, include_attributes=False, show_empty=True)
+              if sys.version_info >= (3, 13) else ast.dump(node, include_attributes=False))
+    need(hashlib.sha256(dumped.encode()).hexdigest() == FULL8_R2_OLD_AST)
+    lines = gate_raw.splitlines(keepends=True)[node.lineno - 1:node.end_lineno]
+    need(all(line.startswith(b"    ") for line in lines))
+    old_python = b"".join(line[4:] for line in lines)
+    need(mod.full8_r2_pin(old_python) == FULL8_R2_OLD_ROUTE_PIN)
+    old_yaml = b"".join(b"          " + line for line in old_python.splitlines(keepends=True))
+    need(mod.full8_r2_pin(old_yaml) == FULL8_R2_OLD_RAW_PIN)
+    need(raw.count(mod.FULL8_R2_MARKER) == raw.count(FULL8_R2_WRAPPER) == 1 and old_yaml not in raw)
+    first = raw.index(mod.FULL8_R2_MARKER)
+    block = raw[first:]
+    parents = mod.re.findall(rb"github\.event\.before == '([^'\n]*)'", block)
+    need(len(parents) == 9 and all(p == parents[0] for p in parents))
+    parent = parents[0].decode("ascii")
+    dormant = mod.full8_r2_block_history(block, parent)
+    need(mod.full8_r2_pin(dormant) == mod.FULL8_R2_DORMANT_PIN)
+    active = []
+    for i, p in enumerate(("a" * 40, "b" * 40)):
+        changed = dormant.replace(b"${{ false && github.event_name == 'push'", b"${{ github.event_name == 'push'")
+        for stem in (b"github.event.before == '", b"FLITZ_FULL8_R2_EXPECTED_PARENT: '"):
+            old = stem + b"0" * 40 + b"'"
+            need(changed.count(old) == 9)
+            changed = changed.replace(old, stem + p.encode("ascii") + b"'")
+        need(mod.full8_r2_pin(changed) == FULL8_R2_ACTIVE_PINS[i]
+             and mod.full8_r2_block_history(changed, p) == dormant)
+        active.append(changed)
+    bad = 0
+    for offset, old, new, reason, want in FULL8_R2_BLOCK_REFUSALS:
+        prior = active[0]
+        need(prior[offset:offset + len(old)] == old)
+        changed = prior[:offset] + new + prior[offset + len(old):]
+        need(mod.full8_r2_pin(changed) == want)
+        try:
+            mod.full8_r2_block_history(changed, "a" * 40)
+        except mod.PushHold as error:
+            need(error.reason == reason); bad += 1
+        else:
+            need(False)
+    need(bad == 13)
+    print("CLANG_FS_FULL8_R2_BLOCK_SYNTHETIC positives=3 refused=13 event_admission=NO")
+    full8_r2_event_fixture(mod, dormant, active)
+    # Old fixture assertions, including the original V29 EOF span, see only
+    # the exact extracted historical route and original job roster.
+    legacy = raw[:first].replace(FULL8_R2_WRAPPER, old_yaml, 1)
+    need(legacy.count(old_yaml) == 1 and mod.FULL8_R2_MARKER not in legacy)
+    return legacy
+
+
+def full8_r2_event_fixture(mod, dormant, active):
+    prefix = b"invented-only workflow prefix\n"
+    before_row = ("100644", "blob", mod.full8_r2_pin(prefix + dormant)[2])
+    need(before_row == FULL8_R2_SYNTHETIC_DORMANT_ROW)
+    jobs = (*mod.FULL8_R2_JOBS, mod.FULL8_R2_MERGE)
+    positives = 0; first_case = None; merge_case = None
+    for i, (parent, head) in enumerate((("a" * 40, "c" * 40), ("b" * 40, "d" * 40))):
+        raw = prefix + active[i]
+        need(mod.full8_r2_pin(raw) == FULL8_R2_SYNTHETIC_RAW_PINS[i])
+        current_row = ("100644", "blob", mod.full8_r2_pin(raw)[2])
+        for j, job in enumerate(jobs):
+            selection = "off" if j == 8 else str(j)
+            env = {"GITHUB_EVENT_NAME": "push", "GITHUB_JOB": job, "GITHUB_ACTOR": "strmt7",
+                   "GITHUB_TRIGGERING_ACTOR": "strmt7", "GITHUB_REPOSITORY": mod.REPO,
+                   "GITHUB_REF": mod.BRANCH, "GITHUB_WORKFLOW_REF": mod.REPO + "/" + mod.FULL8_R2_ROLE + "@" + mod.BRANCH,
+                   "GITHUB_WORKFLOW_SHA": head, "GITHUB_SHA": head, "GITHUB_RUN_ATTEMPT": "1",
+                   "FLITZ_FULL8_SCOPE": "current-full8-r2", "FLITZ_FULL8_R2_EXPECTED_PARENT": parent,
+                   "FLITZ_DASHBOARD_SELECTION": selection}
+            result = {"head": head, "before": parent, "subject": "CURRENT_NATIVE_ROUTE_ONLY", "decision": "PILOT",
+                      "shape_changed": False, "before_shape_sha256": mod.FULL8_R2_SHAPE,
+                      "current_shape_sha256": mod.FULL8_R2_SHAPE, "changed": 1, "selected": 1, "docs": 0,
+                      "roster": [[mod.FULL8_R2_ROLE, "GATE_INPUT"]]}
+            need(mod.full8_r2_admission(env, result, raw, current_row, before_row) == selection)
+            if i == 0 and j == 0: first_case = (env, result, raw, current_row, before_row)
+            if i == 0 and j == 8: merge_case = (env, result, raw, current_row, before_row)
+            positives += 1
+    need(first_case is not None and merge_case is not None)
+    bad = 0
+    def refuse(case, reason):
+        nonlocal bad
+        try:
+            mod.full8_r2_admission(*case)
+        except mod.PushHold as error:
+            need(error.reason == reason); bad += 1
+        else:
+            need(False)
+    for where, key, value, reason in FULL8_R2_EVENT_REFUSALS:
+        altered = list(copy.deepcopy(first_case))
+        if where == "environment": altered[0][key] = value
+        elif where == "result": altered[1][key] = value
+        elif where == "row": altered[3 if key == "currentRow" else 4] = None if value is None else tuple(value)
+        else: need(False)
+        refuse(altered, reason)
+    altered = list(copy.deepcopy(merge_case)); altered[0]["FLITZ_DASHBOARD_SELECTION"] = "0"
+    refuse(altered, "R2_EVENT")
+    altered = list(copy.deepcopy(first_case)); altered[2] = b"invented-only workflow changed\n" + active[0]
+    refuse(altered, "R2_WORKFLOW_NATIVE")
+    need(positives == 18 and bad == 37)
+    print("CLANG_FS_FULL8_R2_EVENT_SYNTHETIC positives=18 refused=37 git=NO scanner=NO upload=NO")
 
 
 # Original qualified closed-roster invented fixture tests; existing gate controls remain separate.
@@ -1632,6 +1947,7 @@ def main():
     file=Path(sys.argv[1])
     raw=file.read_bytes()
     need((len(raw),hashlib.sha256(raw).hexdigest())==PIN)
+    gate_raw=raw
     mod=types.ModuleType("exact_public_push_gate")
     exec(compile(raw,str(file),"exec",dont_inherit=True,optimize=0),mod.__dict__)
     tree="1"*40
@@ -1713,7 +2029,8 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    raw=Path(sys.argv[2]).read_bytes()
+    workflow_raw=Path(sys.argv[2]).read_bytes()
+    raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
     automatic_projection_join(raw)
     auto_refused=0

@@ -40,7 +40,8 @@ REASONS=("environment","event-path","event-extent","event-json","event-context",
          "git-retirement","git-stream","git-result","git-head","commit-identity","commit-header",
          "commit-parent","commit-before-tree","changed-roster","changed-format","changed-exact",
          "event-post","git-post","route-policy","route-native","route-nonregular",
-         "route-material","route-shape","route-transition","route-output","unexpected")
+         "route-material","route-shape","route-transition","route-output","unexpected",
+         "R2_PARENT_BINDING","R2_BLOCK_PIN","R2_GUARD_SHAPE","R2_WORKFLOW_NATIVE","R2_EVENT")
 
 class PushHold(ValueError):
     def __init__(self,reason):
@@ -271,6 +272,9 @@ def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=
                static_raw is not None, route_raw is not None)
         need(all(route) or not any(route),"route-policy")
         dynamic=all(route)
+        r2=environment.get("GITHUB_JOB") in (*FULL8_R2_JOBS, FULL8_R2_MERGE)
+        need((r2 and dynamic) or (not r2 and "FLITZ_FULL8_R2_EXPECTED_PARENT" not in environment
+             and environment.get("FLITZ_FULL8_SCOPE") != FULL8_R2_SCOPE), "R2_EVENT")
         if dynamic:
             need(environment.get("GITHUB_ACTOR")==environment.get("GITHUB_TRIGGERING_ACTOR")=="strmt7"
                  and "GH_TOKEN" not in environment and "GITHUB_TOKEN" not in environment,
@@ -317,10 +321,19 @@ def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=
             result=route_gate.classify(current,previous,head,before,changed,
                                        current_tree,before_tree,static_raw,route_raw,
                                        material_gate,sys.modules[__name__],require_automatic=True)
+            if r2:
+                current_rows=material_gate.parse_native_tree(current_tree,result["tree"])
+                before_rows=material_gate.parse_native_tree(before_tree,result["before_tree"])
+                workflow_path=workspace/FULL8_R2_ROLE
+                workflow_raw=read_exact(workflow_path,FULL8_R2_WORKFLOW_LIMIT)
+                full8_r2_admission(environment,result,workflow_raw,current_rows.get(FULL8_R2_ROLE),
+                                   before_rows.get(FULL8_R2_ROLE))
         elif before==APPROVED_BEFORE:
             result=commit_join(current,previous,head,before,APPROVED_BEFORE_TREE,changed,APPROVED_PATHS)
         else:
             result=current_commit_join(current,previous,head,before,changed)
+        if r2:
+            need(read_exact(workflow_path,FULL8_R2_WORKFLOW_LIMIT)==workflow_raw,"R2_WORKFLOW_NATIVE")
         need(read_exact(path,CAP)==event,"event-post")
         need(tool(git)==git_sha,"git-post")
         need(len(receipts)==(6 if dynamic else 4),"git-result")
@@ -334,6 +347,418 @@ def verify_push(environment, *, material_gate=None, route_gate=None, static_raw=
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
         raise PushHold("unexpected") from None
 
+
+
+# The exact historical 55-alias inline route body moved out of the workflow.
+# Old branches and parent/roster literals remain unchanged; no old rearm.
+FULL8_R2_ROLE = ".github/workflows/clang-fs-l0-configuration.yml"
+FULL8_R2_SHAPE = "9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677"
+FULL8_R2_JOBS = tuple("automatic-current-full8-r2-" + str(i) for i in range(8))
+FULL8_R2_MERGE = "automatic-current-full8-r2-merge"
+FULL8_R2_SCOPE = "current-full8-r2"
+FULL8_R2_MARKER = b"  automatic-current-full8-r2-0:\n"
+FULL8_R2_DORMANT_PIN = (13581, 'ef5220949a80269d2eb572346c8aad7ebab0842aca8cbd8d30aefb1c2c1c9c64', 'ba6176f77e6c532cdffb35c23c192f0c7131588e', 'ee31feeaf6a60b0d1a81b4eb848fc6a6a52f27871a046ab5f56cc951e7302d82')
+FULL8_R2_WORKFLOW_LIMIT = 256 * 1024
+FULL8_R2_ZERO = "0" * 40
+
+
+def full8_r2_pin(raw):
+    blob = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+    return (len(raw), hashlib.sha256(raw).hexdigest(),
+            hashlib.sha1(blob, usedforsecurity=False).hexdigest(), hashlib.sha256(blob).hexdigest())
+
+
+def full8_r2_block_history(block, parent):
+    """Return exact dormant bytes by the finite guard-only inverse, not event authority."""
+    need(type(block) is bytes and 0 < len(block) <= 16384 and block.startswith(FULL8_R2_MARKER)
+         and b"\r" not in block and b"\0" not in block, "R2_BLOCK_PIN")
+    need(vid(parent), "R2_PARENT_BINDING")
+    selected = parent.encode("ascii")
+    before = rb"github\.event\.before == '([^'\n]*)'"
+    env = rb"FLITZ_FULL8_R2_EXPECTED_PARENT: '([^'\n]*)'"
+    need(re.findall(before, block) == [selected] * 9
+         and re.findall(env, block) == [selected] * 9, "R2_PARENT_BINDING")
+    active = b"${{ github.event_name == 'push'"
+    inactive = b"${{ false && github.event_name == 'push'"
+    if parent == FULL8_R2_ZERO:
+        need(block.count(inactive) == 9 and block.count(active) == 0, "R2_GUARD_SHAPE")
+        dormant = block
+    else:
+        need(block.count(active) == 9 and block.count(inactive) == 0, "R2_GUARD_SHAPE")
+        dormant = block.replace(active, inactive)
+        for stem in (b"github.event.before == '", b"FLITZ_FULL8_R2_EXPECTED_PARENT: '"):
+            old = stem + selected + b"'"
+            need(dormant.count(old) == 9, "R2_PARENT_BINDING")
+            dormant = dormant.replace(old, stem + FULL8_R2_ZERO.encode("ascii") + b"'")
+    need(full8_r2_pin(dormant) == FULL8_R2_DORMANT_PIN, "R2_BLOCK_PIN")
+    if parent != FULL8_R2_ZERO:
+        rebuilt = dormant.replace(inactive, active)
+        for stem in (b"github.event.before == '", b"FLITZ_FULL8_R2_EXPECTED_PARENT: '"):
+            old = stem + FULL8_R2_ZERO.encode("ascii") + b"'"
+            need(rebuilt.count(old) == 9, "R2_PARENT_BINDING")
+            rebuilt = rebuilt.replace(old, stem + selected + b"'")
+        need(rebuilt == block, "R2_BLOCK_PIN")
+    return dormant
+
+
+def full8_r2_workflow_history(raw, parent, current_row, before_row):
+    """Join actual complete workflow and reconstructed prior dormant native rows."""
+    need(type(raw) is bytes and 0 < len(raw) <= FULL8_R2_WORKFLOW_LIMIT
+         and raw.count(FULL8_R2_MARKER) == 1, "R2_BLOCK_PIN")
+    need(current_row == ("100644", "blob", full8_r2_pin(raw)[2]), "R2_WORKFLOW_NATIVE")
+    index = raw.index(FULL8_R2_MARKER)
+    dormant = raw[:index] + full8_r2_block_history(raw[index:], parent)
+    need(before_row == ("100644", "blob", full8_r2_pin(dormant)[2]), "R2_WORKFLOW_NATIVE")
+    return dormant
+
+
+def full8_r2_admission(environment, result, raw, current_row, before_row):
+    """Pure exact current event/route/whole native workflow relation."""
+    need(type(result) is dict, "R2_EVENT")
+    parent = environment.get("FLITZ_FULL8_R2_EXPECTED_PARENT")
+    need(vid(parent) and parent not in (FULL8_R2_ZERO, "70f134741fb135081d0903b74afa00a08ef1a82a")
+         and result.get("before") == parent, "R2_PARENT_BINDING")
+    head = environment.get("GITHUB_SHA")
+    job = environment.get("GITHUB_JOB")
+    need(vid(head) and head not in (FULL8_R2_ZERO, parent) and result.get("head") == head
+         and environment.get("GITHUB_WORKFLOW_SHA") == head
+         and environment.get("GITHUB_WORKFLOW_REF") == REPO + "/" + FULL8_R2_ROLE + "@" + BRANCH
+         and environment.get("GITHUB_EVENT_NAME") == "push" and environment.get("GITHUB_REPOSITORY") == REPO
+         and environment.get("GITHUB_REF") == BRANCH and environment.get("GITHUB_RUN_ATTEMPT") == "1"
+         and environment.get("GITHUB_ACTOR") == environment.get("GITHUB_TRIGGERING_ACTOR") == "strmt7"
+         and environment.get("FLITZ_FULL8_SCOPE") == FULL8_R2_SCOPE
+         and (job in FULL8_R2_JOBS or job == FULL8_R2_MERGE), "R2_EVENT")
+    selection = "off" if job == FULL8_R2_MERGE else str(FULL8_R2_JOBS.index(job))
+    need(environment.get("FLITZ_DASHBOARD_SELECTION") == selection
+         and result.get("subject") == "CURRENT_NATIVE_ROUTE_ONLY" and result.get("decision") == "PILOT"
+         and result.get("shape_changed") is False
+         and result.get("before_shape_sha256") == result.get("current_shape_sha256") == FULL8_R2_SHAPE
+         and all(type(result.get(key)) is int for key in ("changed", "selected", "docs"))
+         and result["changed"] == result["selected"] == 1 and result["docs"] == 0
+         and result.get("roster") == [[FULL8_R2_ROLE, "GATE_INPUT"]], "R2_EVENT")
+    full8_r2_workflow_history(raw, parent, current_row, before_row)
+    return selection
+
+
+def full8_r2_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route):
+    if os.environ.get("GITHUB_JOB") in (*FULL8_R2_JOBS, FULL8_R2_MERGE):
+        try:
+            result = mod.verify_push(os.environ, material_gate=material, route_gate=route,
+                                     static_raw=bodies[enrollment], route_raw=bodies[route_policy])
+            marker = route.marker(result, mod)
+            job = os.environ.get("GITHUB_JOB")
+            selection = os.environ.get("FLITZ_DASHBOARD_SELECTION")
+            shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+            need((job == FULL8_R2_MERGE and selection == "off" and shard == "")
+                 or (job in FULL8_R2_JOBS and selection == shard == str(FULL8_R2_JOBS.index(job))), "R2_EVENT")
+        except mod.PushHold as error:
+            print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
+            raise SystemExit(78) from None
+        print(marker)
+        print("CLANG_FS_FULL8_R2_PRIVATE_PULSE state=ADMITTED selection=" + selection + " supplier=PENDING upload=NO")
+        write_route("continue")
+    else:
+        historical_push_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route)
+
+
+def historical_push_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route):
+    if os.environ.get("GITHUB_EVENT_NAME") == "push":
+        try:
+          result = mod.verify_push(os.environ, material_gate=material,
+                       route_gate=route, static_raw=bodies[enrollment],
+                       route_raw=bodies[route_policy])
+          marker = route.marker(result, mod)
+        except mod.PushHold as error:
+          print("CLANG_PUBLIC_PUSH_GATE state=HOLD reason=" + error.reason)
+          raise SystemExit(78) from None
+        print(marker)
+        if os.environ.get("GITHUB_JOB") == "automatic-shard0":
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "d09c9ab00f6a553ed29100cf561fe7e4912b7bb9" and row["shape_changed"] is False
+          assert row["changed"] == row["selected"] == 4 and row["docs"] == 0
+          assert row["roster"] == [
+            [".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"],
+            ["tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"],
+            ["tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"],
+            ["tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"],
+          ]
+          print("CLANG_FS_AUTOMATIC_SHARD_ZERO_PULSE state=ADMITTED indices=0-20 supplier=PENDING")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") == "automatic-all-configured":
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          windows = {"0":"0-20","1":"21-41","2":"42-62","3":"63-83",
+                 "4":"84-104","5":"105-125","6":"126-146","7":"147-165"}
+          assert type(shard) is str and shard in windows
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "3363664d3a53aeb2ed778d10d051b4c893e1243a" and row["shape_changed"] is False
+          assert row["changed"] == 4 and row["selected"] == 4 and row["docs"] == 0
+          assert row["roster"] == [
+            [".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"],
+            ["tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"],
+            ["tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"],
+            ["tools/ci/test_clang_public_push_gate.py","GATE_INPUT"],
+          ]
+          print("CLANG_FS_AUTOMATIC_ALL_SHARDS_PULSE state=ADMITTED shard="+shard+
+              " indices="+windows[shard]+" supplier=PENDING")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") == "automatic-finding-recheck":
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          recheck_windows = {"2":"42-62","6":"126-146","7":"147-165"}
+          assert type(shard) is str and shard in recheck_windows
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "874307e215a11b57915d9f132bd1668c6ff3301b" and row["shape_changed"] is False
+          assert row["changed"] == row["selected"] == 28 and row["docs"] == 0
+          recheck_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            (".github/workflows/p0-dokan-fixed-vhd-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-dokan-fixed-vhd.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-detached-group.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-seed-export-push.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml","OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml","OTHER_SELECTED"),
+            ("include/flitzfs/native_volume_file.hpp","MATERIAL"),
+            ("include/flitzfs/paged_store.hpp","MATERIAL"),
+            ("src/native_maintenance_source.hpp","MATERIAL"),
+            ("src/native_session.cpp","MATERIAL"),
+            ("src/native_volume_file.cpp","MATERIAL"),
+            ("src/paged_store.cpp","MATERIAL"),
+            ("tests/test_native_session.cpp","MATERIAL"),
+            ("tests/test_native_volume_file.cpp","MATERIAL"),
+            ("tests/test_staged_paged_rebuild.cpp","MATERIAL"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_b2.ps1","OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c1.ps1","OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c2.ps1","OTHER_SELECTED"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/qualify_hosted_output_transfer_stage_b1.py","OTHER_SELECTED"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in recheck_roster]
+          print("CLANG_FS_FINDING_RECHECK_PULSE state=ADMITTED shard="+shard+
+              " indices="+recheck_windows[shard]+" supplier=PENDING")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") in tuple("automatic-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-dashboard-merge":
+          job = os.environ.get("GITHUB_JOB")
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          dashboard_jobs = tuple("automatic-dashboard-"+str(i) for i in range(8))
+          dashboard_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+          assert (job=="automatic-dashboard-merge" and shard=="") or (job in dashboard_jobs and shard==str(dashboard_jobs.index(job)))
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "89a99bd2568f8d17e2538dee6d2c085afec9a292" and row["shape_changed"] is False
+          assert row["before_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
+          assert row["current_shape_sha256"] == "d5918125524e8e380820b34cadb7172bee30a13c2d856cc0937666db902d8472"
+          assert row["changed"] == row["selected"] == 6 and row["docs"] == 0
+          dashboard_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py","GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in dashboard_roster]
+          if job=="automatic-dashboard-merge":
+            print("CLANG_FS_DASHBOARD_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+          else:
+            print("CLANG_FS_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                " indices="+dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") in tuple("automatic-current-full8-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-current-full8-merge":
+          job = os.environ.get("GITHUB_JOB")
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          full8_jobs = tuple("automatic-current-full8-"+str(i) for i in range(8))
+          full8_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+          assert (job=="automatic-current-full8-merge" and shard=="") or (job in full8_jobs and shard==str(full8_jobs.index(job)))
+          full8_row = result["result"]
+          assert full8_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and full8_row["decision"] == "PILOT"
+          assert full8_row["before"] == "70f134741fb135081d0903b74afa00a08ef1a82a" and full8_row["shape_changed"] is False
+          assert full8_row["before_shape_sha256"] == "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa"
+          assert full8_row["current_shape_sha256"] == "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa"
+          assert type(full8_row["changed"]) is int and type(full8_row["selected"]) is int and type(full8_row["docs"]) is int
+          assert full8_row["changed"] == full8_row["selected"] == 4 and full8_row["docs"] == 0
+          full8_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+          )
+          assert full8_row["roster"] == [list(pair) for pair in full8_roster]
+          if job=="automatic-current-full8-merge":
+            print("CLANG_FS_CURRENT_FULL8_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+          else:
+            print("CLANG_FS_CURRENT_FULL8_SHARD_PULSE state=ADMITTED shard="+shard+
+                " indices="+full8_windows[int(shard)]+" supplier=PENDING upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") in tuple("automatic-v29-dashboard-"+str(i) for i in range(8)) or os.environ.get("GITHUB_JOB") == "automatic-v29-dashboard-merge":
+          job = os.environ.get("GITHUB_JOB")
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          v29_jobs = tuple("automatic-v29-dashboard-"+str(i) for i in range(8))
+          v29_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-165")
+          assert (job=="automatic-v29-dashboard-merge" and shard=="") or (job in v29_jobs and shard==str(v29_jobs.index(job)))
+          v29_row = result["result"]
+          assert v29_row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and v29_row["decision"] == "PILOT"
+          assert v29_row["before"] == "2a880b340bc11c4f746505eea4fba685ddd957f5" and v29_row["shape_changed"] is False
+          assert v29_row["before_shape_sha256"] == "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed"
+          assert v29_row["current_shape_sha256"] == "2a63fc96057c47fa6d5e0fea57d0852fd9c1210809d988015cbb484e87bacbed"
+          assert type(v29_row["changed"]) is int and type(v29_row["selected"]) is int and type(v29_row["docs"]) is int
+          assert v29_row["changed"] == v29_row["selected"] == 6 and v29_row["docs"] == 0
+          v29_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml","GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py","GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py","GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py","GATE_INPUT"),
+          )
+          assert v29_row["roster"] == [list(pair) for pair in v29_roster]
+          if job=="automatic-v29-dashboard-merge":
+            print("CLANG_FS_V29_DASHBOARD_MERGE_PULSE state=ADMITTED shards=8 supplier=PENDING upload=NO")
+          else:
+            print("CLANG_FS_V29_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                " indices="+v29_windows[int(shard)]+" supplier=PENDING upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") in tuple("automatic-extended-dashboard-"+str(i) for i in range(9)) or os.environ.get("GITHUB_JOB") == "automatic-extended-dashboard-merge":
+          job = os.environ.get("GITHUB_JOB")
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          extended_jobs = tuple("automatic-extended-dashboard-"+str(i) for i in range(9))
+          extended_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-167","168-169")
+          assert (job=="automatic-extended-dashboard-merge" and shard=="") or (job in extended_jobs and shard==str(extended_jobs.index(job)))
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "d4564a8f5c00d312de0bfc2fadd919c204e63c78" and row["shape_changed"] is False
+          assert row.get("before_shape_sha256") == row.get("current_shape_sha256") == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+          assert all(type(row.get(key)) is int for key in ("changed","selected","docs"))
+          assert row["changed"] == row["selected"] == 8 and row["docs"] == 0
+          extended_dashboard_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py", "GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in extended_dashboard_roster]
+          if job=="automatic-extended-dashboard-merge":
+            print("CLANG_FS_EXTENDED_DASHBOARD_MERGE_PULSE state=ADMITTED shards=9 supplier=PENDING upload=NO")
+          else:
+            print("CLANG_FS_EXTENDED_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                " indices="+extended_windows[int(shard)]+" supplier=PENDING upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") in tuple("automatic-receipt-dashboard-"+str(i) for i in range(9)) or os.environ.get("GITHUB_JOB") == "automatic-receipt-dashboard-merge":
+          job = os.environ.get("GITHUB_JOB")
+          shard = os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD")
+          receipt_dashboard_jobs = tuple("automatic-receipt-dashboard-"+str(i) for i in range(9))
+          receipt_dashboard_windows = ("0-20","21-41","42-62","63-83","84-104","105-125","126-146","147-167","168-171")
+          assert (job=="automatic-receipt-dashboard-merge" and shard=="") or (job in receipt_dashboard_jobs and shard==str(receipt_dashboard_jobs.index(job)))
+          row = result["result"]
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "685824dc4baf45f4b8498ff7cb898df05b3e9370" and row["shape_changed"] is False
+          assert row.get("before_shape_sha256") == row.get("current_shape_sha256") == "749723f1c6d6dbb3cf2376c7d0300ef0baf4186d3fbcab93acf4034c0850447f"
+          assert all(type(row.get(key)) is int for key in ("changed","selected","docs"))
+          assert 8 == row["changed"] == row["selected"] and row["docs"] == 0
+          receipt_dashboard_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+            ("tools/ci/flitz_full_configured_sarif.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+            ("tools/ci/test_flitz_full_configured_sarif.py", "GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in receipt_dashboard_roster]
+          if job=="automatic-receipt-dashboard-merge":
+            print("CLANG_FS_RECEIPT_DASHBOARD_MERGE_PULSE state=ADMITTED shards=9 supplier=PENDING upload=NO")
+          else:
+            print("CLANG_FS_RECEIPT_DASHBOARD_SHARD_PULSE state=ADMITTED shard="+shard+
+                " indices="+receipt_dashboard_windows[int(shard)]+" supplier=PENDING upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") == "automatic-extended-portable":
+          row = result["result"]
+          assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD") == ""
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "aa0683af348e2fdd15fd7657abed68c5aa2ab058" and row["shape_changed"] is False
+          assert row["before_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+          assert row["current_shape_sha256"] == "f45d160134bb95eaab5b1088656f5790de3324c64b34881f20f04503d5db914a"
+          assert row["changed"] == row["selected"] == 7 and row["docs"] == 0
+          extended_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in extended_roster]
+          print("CLANG_FS_EXTENDED_PORTABLE_PULSE state=ADMITTED base_rows=166 prospective_rows=170 supplier=PENDING "
+              "analyzer=NO upload=NO")
+          write_route("continue")
+        elif os.environ.get("GITHUB_JOB") == "automatic-extended-receipts-portable":
+          row = result["result"]
+          assert os.environ.get("FLITZ_AUTOMATIC_MATRIX_SHARD", "missing") == ""
+          assert row["subject"] == "CURRENT_NATIVE_ROUTE_ONLY" and row["decision"] == "PILOT"
+          assert row["before"] == "a07b11413089189bdd28348e0a5f25beea3165e5" and row["shape_changed"] is False
+          assert row.get("before_shape_sha256") == row.get("current_shape_sha256") == "cd1369b9d0186f2be17fb7c26802df0c7c36ccd8dd16ac07a144715616ad03e8"
+          assert all(type(row.get(key)) is int for key in ("changed","selected","docs"))
+          assert row["changed"] == row["selected"] == 33 and row["docs"] == 0
+          receipts_roster = (
+            (".github/workflows/clang-fs-l0-configuration.yml", "GATE_INPUT"),
+            (".github/workflows/p0-dokan-fixed-vhd-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-dokan-fixed-vhd.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-detached-group.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4b.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-durable-receipt-stage-c4d.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-output-transfer-stage-b1.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-fixed-carrier-seed-export-push.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-b2-x64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c1-x64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c2-x64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c3-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c3-x64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c4c-arm64.yml", "OTHER_SELECTED"),
+            (".github/workflows/p0-h10-local-bridge-stage-c4c-x64.yml", "OTHER_SELECTED"),
+            ("CMakeLists.txt", "MATERIAL"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_b2.ps1", "OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c1.ps1", "OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c2.ps1", "OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c3.ps1", "OTHER_SELECTED"),
+            ("tools/ci/build_windows_h10_local_bridge_stage_c4c.ps1", "OTHER_SELECTED"),
+            ("tools/ci/clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_configure.py", "GATE_INPUT"),
+            ("tools/ci/clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/qualify_hosted_durable_receipt_stage_c4b.py", "OTHER_SELECTED"),
+            ("tools/ci/qualify_hosted_output_transfer_stage_b1.py", "OTHER_SELECTED"),
+            ("tools/ci/qualify_hosted_protected_witness_stage_c4d.py", "OTHER_SELECTED"),
+            ("tools/ci/test_clang_fs_l0_analyzer.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_fs_l0_profile.py", "GATE_INPUT"),
+            ("tools/ci/test_clang_public_push_gate.py", "GATE_INPUT"),
+          )
+          assert row["roster"] == [list(pair) for pair in receipts_roster]
+          print("CLANG_FS_EXTENDED_RECEIPTS_PORTABLE_PULSE state=ADMITTED base_rows=166 prospective_rows=172 "
+              "supplier=PENDING analyzer=NO upload=NO")
+          write_route("continue")
+        else:
+          assert os.environ.get("GITHUB_JOB") == "calibration"
+          write_route("continue" if result["result"]["decision"] == "PILOT" else "skip")
+    else:
+        assert os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        print("CLANG_PUBLIC_PUSH_GATE state=MANUAL_SCOPE selection=EXPLICIT scanner=NO")
+        write_route("continue")
 
 # Exact source-bound unittest roster for already authenticated immutable first-party fixtures.
 # This helper is independent of native push admission and does not load candidate modules.

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 
-ACTOR_PIN=(74926,"20f565c5da96c4e25cbbb72e7e8329f50a8eef9fa56bbf6746c165d2c23d7c29")
+ACTOR_PIN=(77587,"c632d046ed3d09a07cd8c23e3174ae2d40b640e06b48b5fcf380e370e4f66500")
 POLICY_PIN=(166483,"d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2")
 
 
@@ -614,6 +614,38 @@ def main():
         refused_full8+=refuse(lambda altered=altered:m.push_selection("off",m.AUTO_FULL8_MERGE_JOB,altered))
     need(refused_full8==26)
     print("CLANG_FS_CURRENT_FULL8_SELECTION_SYNTHETIC positive=9 refused=26 scanner=NO upload=NO")
+    # New separate R2 selection: two invented distinct parents, all eight windows plus merge.
+    positive=0
+    for parent in ("a"*40,"b"*40):
+        route=copy.deepcopy(full8)
+        route["result"].update(before=parent,before_shape_sha256=m.AUTO_FULL8_R2_SHAPE,
+                               current_shape_sha256=m.AUTO_FULL8_R2_SHAPE,changed=1,selected=1,
+                               roster=[list(x) for x in m.AUTO_FULL8_R2_ROSTER])
+        for i,job in enumerate(m.AUTO_FULL8_R2_JOBS):
+            m.push_selection_r2(str(i),job,route,str(i),parent);positive+=1
+        m.push_selection_r2("off",m.AUTO_FULL8_R2_MERGE_JOB,route,None,parent);positive+=1
+    bad=0
+    for selection,job,receipt,shard,parent in (
+        ("pilot",m.AUTO_FULL8_R2_JOBS[0],route,"0","b"*40),
+        ("0",m.AUTO_FULL8_R2_JOBS[1],route,"0","b"*40),
+        ("0",m.AUTO_FULL8_R2_JOBS[0],route,"1","b"*40),
+        ("0",m.AUTO_FULL8_JOBS[0],route,"0","b"*40),
+        ("0",m.AUTO_FULL8_R2_JOBS[0],full8,"0","b"*40),
+        ("off",m.AUTO_FULL8_R2_MERGE_JOB,route,"0","b"*40),
+        ("0",m.AUTO_FULL8_R2_MERGE_JOB,route,None,"b"*40),
+        ("0",m.AUTO_FULL8_R2_JOBS[0],route,"0","0"*40),
+        ("0",m.AUTO_FULL8_R2_JOBS[0],route,"0",m.AUTO_FULL8_BEFORE),
+        ("0",m.AUTO_FULL8_R2_JOBS[0],route,"0","B"*40),
+    ):
+        bad+=refuse(lambda: m.push_selection_r2(selection,job,receipt,shard,parent))
+    for key,value in (("subject","FOREIGN"),("before","a"*40),("changed",True),("selected",2),
+                      ("docs",True),("shape_changed",True),("before_shape_sha256","0"*64),
+                      ("current_shape_sha256","0"*64),("roster",[[m.AUTO_FULL8_R2_ROSTER[0][0],"OTHER_SELECTED"]])):
+        altered=copy.deepcopy(route);altered["result"][key]=value
+        bad+=refuse(lambda: m.push_selection_r2("0",m.AUTO_FULL8_R2_JOBS[0],altered,"0","b"*40))
+        bad+=refuse(lambda: m.push_selection_r2("off",m.AUTO_FULL8_R2_MERGE_JOB,altered,None,"b"*40))
+    need(positive==18 and bad==28)
+    print("CLANG_FS_FULL8_R2_SELECTION_SYNTHETIC positives=18 refused=28 scanner=NO upload=NO")
     print("CLANG_FS_PUBLIC_FINDING_ROUTE_SYNTHETIC_R9 assertions=19 raw_report=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_PILOT_DIAGNOSTIC_SYNTHETIC_R6 assertions=11 raw_output=NO compiler=NO analysis=NO")
     print("CLANG_FS_L0_ANALYZER_SELECTION_R4 synthetic_rows=165 shards=8 pilot=3 command_rows=165 refused=22 compiler=NO analysis=NO coverage=UNASSESSED")
