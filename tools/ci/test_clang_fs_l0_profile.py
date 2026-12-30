@@ -10,8 +10,8 @@ import re
 import sys
 import types
 
-GATE_BYTES = 158352
-GATE_SHA = "69be5631fe90b7cfe7cb2ed11c569694c75f1007ce169710f1939efc3d70eeb4"
+GATE_BYTES = 158699
+GATE_SHA = "73006f405de206c269dd8d514aba02336378a89b49473dc7db6b4e961b641d87"
 MATERIAL_PIN = (121871, "5efb9a77e0c8c9619d4d770fd4b0f813fcaec41df2b70acdd83affb1cd34b717")
 OBSERVER_PIN = (31238, "f2c01a84269afa47d27e684ce81e4a571be4bf55a52332a7f4071244b289c69d")
 V54_ENROLLMENT_PIN = (120178, "7f0636da0e87038a94f6e3842277c12f34e655c226a4883ef484e26adb93fe80")
@@ -19,7 +19,7 @@ V55_ENROLLMENT_PIN = (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703
 V56_ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
 ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
 CALIBRATION_PIN = (42450, "7adc2fc8a4324976165c366b4f7c11ff311378a0f2f136e30e5511e763fa9fab")
-CONFIGURE_PIN = (37371, "d02f1c40416dc4a2b8386f6be85dadccc2f4a2dc2f0f5e3013f7f6b73fd24b8e")
+CONFIGURE_PIN = (37371, "38c16aa20a4003943416665c1af2e71934b88b963cf23969f541a53c6e5b2194")
 
 
 def need(ok):
@@ -10488,6 +10488,227 @@ def combined_record_lane_and_store_entitlement_v53_current_controls(gate, raw, s
     return doc
 
 
+GROUPED_RETENTION_ROOT_PRIOR = (
+    137983, "aa3197de59d3a89a1f3beab4f9ff385cf27157990b973cedaedbadace5f8e31f",
+    "4af210677000b87aa6c279b57d89654d9cae58d2",
+    "a0c653e8142037a1a6ab4cab0ffdca3987f3585b852ea8942eef748b30eef68c",
+)
+GROUPED_RETENTION_ROOT_CURRENT = (
+    138248, "01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28",
+    "e588e261f6589d6ea6646cc5a55db5998337108f",
+    "129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23",
+)
+GROUPED_RETENTION_CMAKE_OFFSET = 43213
+GROUPED_RETENTION_CMAKE_ADDITION = (
+    b"  add_test(NAME bounded_native_indexed_grouped_overwrite_retain_r0\n"
+    b"    COMMAND flitzfs_native_indexed_volume_tests --grouped-overwrite-retain-r0)\n"
+    b"  set_tests_properties(bounded_native_indexed_grouped_overwrite_retain_r0\n"
+    b"    PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)\n"
+)
+
+
+def grouped_retention_root_history(current, native_row):
+    """Current-only exact root CMake inverse; no configure, event or source-write authority."""
+    if type(current) is not bytes or gateway_entry_workflow_pin(current) != GROUPED_RETENTION_ROOT_CURRENT:
+        raise ValueError("CURRENT_ROOT_PIN")
+    if type(native_row) is not tuple or native_row != ("100644", "blob", GROUPED_RETENTION_ROOT_CURRENT[2]):
+        raise ValueError("CURRENT_ROOT_ROW")
+    offset = GROUPED_RETENTION_CMAKE_OFFSET
+    change = GROUPED_RETENTION_CMAKE_ADDITION
+    need(current[offset:offset + len(change)] == change and current.count(change) == 1)
+    prior = current[:offset] + current[offset + len(change):]
+    need(gateway_entry_workflow_pin(prior) == GROUPED_RETENTION_ROOT_PRIOR
+         and prior[:offset] + change + prior[offset:] == current)
+    return prior
+
+def grouped_retention_root_history_controls(current, prior):
+    need(gateway_entry_workflow_pin(current) == GROUPED_RETENTION_ROOT_CURRENT
+         and gateway_entry_workflow_pin(prior) == GROUPED_RETENTION_ROOT_PRIOR)
+    offset = GROUPED_RETENTION_CMAKE_OFFSET
+    change = GROUPED_RETENTION_CMAKE_ADDITION
+    cases = (
+        (
+            'P01_exact_current',
+            current,
+            (
+                138248,
+                '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28',
+                'e588e261f6589d6ea6646cc5a55db5998337108f',
+                '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23',
+            ),
+            ('100644', 'blob', 'e588e261f6589d6ea6646cc5a55db5998337108f'), 'PASS_PRIOR_RECONSTRUCTED',
+        ),
+        (
+            'N01_prior_only',
+            prior,
+            (
+                137983,
+                'aa3197de59d3a89a1f3beab4f9ff385cf27157990b973cedaedbadace5f8e31f',
+                '4af210677000b87aa6c279b57d89654d9cae58d2',
+                'a0c653e8142037a1a6ab4cab0ffdca3987f3585b852ea8942eef748b30eef68c',
+            ),
+            ('100644', 'blob', '4af210677000b87aa6c279b57d89654d9cae58d2'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N02_missing_body',
+            None,
+            None,
+            ('100644', 'blob', 'e588e261f6589d6ea6646cc5a55db5998337108f'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N03_missing_native_row',
+            current,
+            (
+                138248,
+                '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28',
+                'e588e261f6589d6ea6646cc5a55db5998337108f',
+                '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23',
+            ),
+            None, 'CURRENT_ROOT_ROW',
+        ),
+        (
+            'N04_wrong_mode',
+            current,
+            (
+                138248,
+                '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28',
+                'e588e261f6589d6ea6646cc5a55db5998337108f',
+                '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23',
+            ),
+            ('100755', 'blob', 'e588e261f6589d6ea6646cc5a55db5998337108f'), 'CURRENT_ROOT_ROW',
+        ),
+        (
+            'N05_wrong_kind',
+            current,
+            (
+                138248,
+                '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28',
+                'e588e261f6589d6ea6646cc5a55db5998337108f',
+                '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23',
+            ),
+            ('100644', 'tree', 'e588e261f6589d6ea6646cc5a55db5998337108f'), 'CURRENT_ROOT_ROW',
+        ),
+        (
+            'N06_wrong_native',
+            current,
+            (
+                138248,
+                '01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28',
+                'e588e261f6589d6ea6646cc5a55db5998337108f',
+                '129adcd00ef9cf1e5356f81a94b3e6c2ede6a19733198edc69d71f17a457df23',
+            ),
+            ('100644', 'blob', '4af210677000b87aa6c279b57d89654d9cae58d2'), 'CURRENT_ROOT_ROW',
+        ),
+        (
+            'N07_changed_timeout_fresh_row',
+            current[:offset] + change.replace(b'TIMEOUT 1200', b'TIMEOUT 1210') + current[offset + len(change):],
+            (
+                138248,
+                'f5fb6e3d96b632a5da9c94842a7cb50cb18403df6c3cd074b5d29871d39f339a',
+                '9464eb8f56acdd71a82f97782d0ebd23416d1c7f',
+                'd4ccacd14b79ed88d796bd00b7fb5b6082a4f745cc2993b05904e00754c0a6e1',
+            ),
+            ('100644', 'blob', '9464eb8f56acdd71a82f97782d0ebd23416d1c7f'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N08_changed_serial_fresh_row',
+            current[:offset] + change.replace(b'RUN_SERIAL TRUE', b'RUN_SERIAL FALS') + current[offset + len(change):],
+            (
+                138248,
+                '3ef68dd4095c6dec9bb990dbf50bb211bfc169af38cd01fa17aac70924a30a64',
+                '59f18251a6b9fa907b7912e3313a4ea7549b33f1',
+                '53b58a22b79cdf84e03f59e4554c793036cfc966ff9e60de6ff7dc01823f0e97',
+            ),
+            ('100644', 'blob', '59f18251a6b9fa907b7912e3313a4ea7549b33f1'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N09_unrelated_byte_fresh_row',
+            bytes((current[0] ^ 1,)) + current[1:],
+            (
+                138248,
+                '59f1f0da10493b2babe86a9fea4a868adf260f81292b9e157fb0d09698a28076',
+                'abcf70a95ac64543921e8ef7fc02a96f9e116453',
+                '97a347745ee6531574bb68fec31bc1491359a7843d0bb4f967f183d24846420e',
+            ),
+            ('100644', 'blob', 'abcf70a95ac64543921e8ef7fc02a96f9e116453'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N10_duplicate_insertion_fresh_row',
+            current[:offset] + change + current[offset:],
+            (
+                138513,
+                '2ff660d0d2a56ac5241c6cdaf0ebaf4b83883f95763b6a2bd4e0e7c2e149902c',
+                '164d50dbc31d3185767c0af3376925e93adab27d',
+                'cd22f2f987008ba1ef3f1f045800d7cf83a17b2574aa67d21fe3b8894b575051',
+            ),
+            ('100644', 'blob', '164d50dbc31d3185767c0af3376925e93adab27d'), 'CURRENT_ROOT_PIN',
+        ),
+        (
+            'N11_moved_insertion_fresh_row',
+            prior[:offset - 1] + change + prior[offset - 1:],
+            (
+                138248,
+                'cc23ead34906db7012261f4c12103c2f53fe2ab6e00a95786c72f87301fdc8df',
+                'f534a4fccf46dc035580160a75668520880e4404',
+                '796da8d386c84befebb686a692a5a2329e1d2058d90960a54c79624270235eff',
+            ),
+            ('100644', 'blob', 'f534a4fccf46dc035580160a75668520880e4404'), 'CURRENT_ROOT_PIN',
+        ),
+    )
+    positive = negative = 0
+    for _name, body, expected_pin, native_row, expected_reason in cases:
+        need((gateway_entry_workflow_pin(body) if body is not None else None) == expected_pin)
+        try:
+            restored = grouped_retention_root_history(body, native_row)
+        except ValueError as error:
+            need(expected_reason != "PASS_PRIOR_RECONSTRUCTED" and str(error) == expected_reason)
+            negative += 1
+        else:
+            need(expected_reason == "PASS_PRIOR_RECONSTRUCTED" and restored == prior)
+            positive += 1
+    need((positive, negative) == (1, 11))
+    print("CLANG_FS_GROUPED_RETENTION_ROOT_CMAKE_INVERSE_PURE state=PASS positive=1 refused=11 "
+          "configure=NO event_admission=NO")
+
+def project_grouped_retention_root_v63(gate, raw, static_raw, obs, material_gate):
+    """Restore only the prior root CMake bytes for earlier material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 701)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    role = "CMakeLists.txt"
+    current = bodies.get(role)
+    prior = grouped_retention_root_history(current, rows.get(role))
+    grouped_retention_root_history_controls(current, prior)
+    bodies[role] = prior
+    rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+    children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                for path, (mode, _, oid) in rows.items()
+                if not path.rpartition("/")[0]]
+    need(bool(children) and rows[role][2] == GROUPED_RETENTION_ROOT_PRIOR[2])
+    tree = material_gate.canonical_tree(children)
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding grouped-retention root CMake only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(current_doc["configured"] == prior_doc["configured"] and current_doc["options"] == prior_doc["options"]
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"]
+             == len(GROUPED_RETENTION_CMAKE_ADDITION)
+         and all(current_doc["counts"][key] == prior_doc["counts"][key] for key in
+                 ("material", "sourceRoles", "potentialTU", "headers", "cmakeRoles", "configuredRows",
+                  "configuredTargets", "configuredDistinctTU", "notConfiguredTU")))
+    need([row for row in current_doc["material"] if row[0] != role] ==
+         [row for row in prior_doc["material"] if row[0] != role])
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -10532,7 +10753,9 @@ def main():
     _, metadata_dormant = root_pair_metadata_workflow_history(ROOT_PAIR_METADATA_WORKFLOW_ROLE, metadata_workflow_raw, current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
-    v57_static, v57_obs = project_root_pair_metadata_v57(gate, raw, static_raw, obs, material_gate, metadata_workflow_raw)
+    grouped_prior_obs, current_doc = project_grouped_retention_root_v63(gate, raw, static_raw, obs, material_gate)
+    v57_static, v57_obs = project_root_pair_metadata_v57(
+        gate, raw, static_raw, grouped_prior_obs, material_gate, metadata_workflow_raw)
     workflow_raw = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
     _, dormant_raw = gateway_entry_workflow_history(GATEWAY_ENTRY_WORKFLOW_ROLE, workflow_raw, current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
     gateway_entry_workflow_history_controls(dormant_raw)
@@ -10615,7 +10838,7 @@ def main():
     product_operation_policy_v54_current_controls(gate, raw, v54_static, v54_obs, material_gate)
     failed_completion_v55_current_controls(gate, raw, v55_static, v55_obs, material_gate)
     new17_gateway_v56_current_controls(gate, raw, v56_static, v56_obs, material_gate)
-    doc = gateway_entry_v57_current_controls(gate, raw, v57_static, v57_obs, material_gate)
+    gateway_entry_v57_current_controls(gate, raw, v57_static, v57_obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     metadata_repeat = observer.held_body(source, ROOT_PAIR_METADATA_WORKFLOW_ROLE, "100644", 73728)
     workflow_repeat = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
@@ -10626,9 +10849,9 @@ def main():
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
-          + " material=701 selected_bytes=" + str(doc["counts"]["materialBytes"])
+          + " material=701 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
           + " conventional=666 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=175 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=175 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

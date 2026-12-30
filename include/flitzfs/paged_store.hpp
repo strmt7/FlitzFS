@@ -328,6 +328,9 @@ class PagedObjectStoreSnapshot final {
       std::vector<std::byte>& uncached) const;
   std::shared_ptr<StoreByteIo> backing_for_volume_head() const;
   bool same_checkpoint(const PagedObjectStoreSnapshot&) const noexcept;
+  // One exact selected mirrored entry, bounded and independently checked on both copies.
+  unsigned verify_retained_group_copies(std::uint64_t object,std::uint64_t generation,
+      std::size_t maximum_decoded) const;
   std::optional<std::vector<std::byte>> read_matching(std::uint64_t id,std::size_t maximum_decoded_bytes,
       std::optional<std::uint64_t> expected_generation,detail::NativeLz4ReadRoute* route=nullptr,
       const AuditMetadataReads* audited=nullptr) const;
@@ -464,6 +467,10 @@ class PagedObjectStoreWriter final {
   friend class detail::NativeNameIndex;
   friend class detail::PagedPhysicalInspection;
   std::optional<PagedStoreMirroredLayout> mirrored_write_layout() const noexcept;
+  bool raw_retention_available(const PagedObjectStoreSnapshot&) const noexcept;
+  std::optional<std::array<PagedStoreAppendProjection,2>> project_raw_retention_pair(
+      const PagedObjectStoreSnapshot&,std::span<const StoreMutation> stock,
+      std::span<const StoreMutation> alternative) const;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit,std::size_t rebound_bytes) const noexcept;
   bool compacted_at_record_floor(std::uint64_t minimum_records) const noexcept;
   // The indexed session has already verified the selected native checkpoint and
@@ -548,7 +555,8 @@ class PagedObjectStoreWriter final {
     PagedStoreAppendComponents components{};
     std::uint64_t matching_record_bytes=0;
   };
-  PagedStoreInfo commit_staged(std::vector<StoreMutation>,AppendObservation* append=nullptr);
+  PagedStoreInfo commit_staged(std::vector<StoreMutation>,AppendObservation* append=nullptr,
+      const PagedStoreAppendProjection* retained_projection=nullptr);
   // A family has one reference identity. The owned compatible list contains
   // only checked independent member replacements and their rebound root;
   // staged payloads may be consumed during pricing, not published on refusal.
@@ -574,7 +582,8 @@ class PagedObjectStoreWriter final {
   PagedStoreWriteResult commit_impl(std::span<const StoreMutation>,std::size_t maximum_operations,
       std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
       const std::function<bool(std::uint64_t)>& reserve_writes={},CompactedAdmission* compacted=nullptr,
-      std::span<StoreMutation> owned={},AppendObservation* append=nullptr);
+      std::span<StoreMutation> owned={},AppendObservation* append=nullptr,
+      const PagedStoreAppendProjection* retained_projection=nullptr);
   struct Impl;
   explicit PagedObjectStoreWriter(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;

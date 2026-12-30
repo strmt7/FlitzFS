@@ -2020,3 +2020,37 @@ There is no claim of exclusive legal title, redistribution rights, current
 security coverage, product release, Store approval, Smart App Control
 acceptance, signing or fee-free deployment. Independent runtime, provider,
 tool, publisher and service terms and admission remain applicable.
+
+### Original opt-in existing-group foreground overwrite retention
+
+The newly authored original expression by Efstratios Mitridis in the exact
+foreground-retention, complete-price projection, replica verification and
+bounded regression additions in these existing paths is designated under
+`LICENSES/Flitz-Noncommercial-1.0.txt`, solely to the extent that he holds
+the applicable rights:
+
+- `include/flitzfs/native_filesystem.hpp`
+- `include/flitzfs/paged_store.hpp`
+- `src/paged_store.cpp`
+- `src/native_name_index.hpp`
+- `src/native_name_index.cpp`
+- `src/native_indexed_volume.cpp`
+- `tests/test_native_indexed_volume.cpp`
+- `CMakeLists.txt` (new bounded test enrollment only)
+
+Earlier source lineage, attribution, independently applicable grants and
+third-party notices and terms remain unchanged. Where AGPL applies to a
+covered modified or combined work, that work as a whole remains governed by
+the applicable AGPL terms; this designation imposes no fee or restriction on
+exercise of those rights and establishes no separate proprietary shipping
+entitlement.
+
+The engineering option is explicitly disabled by default. It reuses the
+existing format-3 group member representation, exact referenced base and
+unchanged durable commit fences; it does not migrate or change an existing
+on-disk format. The added test uses only invented in-memory image fixtures,
+including exact write and flush fault injection, with no external corpus,
+physical mount, native provider, device or driver operation, or owner-data
+access. Independent publisher and system-interface terms remain unaffected.
+No external component rights, commercial release, legal title, Store
+approval, signing or fee-free deployment are established.

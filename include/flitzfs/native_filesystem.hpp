@@ -172,6 +172,8 @@ struct NativeInodeState {
 struct NativeInodeWriteOptions {
   bool append=false;       // Choose the latest EOF inside the single-control-thread call.
   bool constrained=false;  // Never extend logical EOF; a range beyond EOF writes zero bytes.
+  // Explicit raw format-3 existing-group overwrite experiment. Default and unsupported paths are unchanged.
+  bool experimental_retain_grouped_overwrite=false;
 };
 // Trusted monotonic workload provenance, not mutable learned policy or credit.
 // Disabled legacy images have no historical count. Saturation stops further

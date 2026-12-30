@@ -858,6 +858,10 @@ PROJECTION_ROOT_PIN = (
     137983, "aa3197de59d3a89a1f3beab4f9ff385cf27157990b973cedaedbadace5f8e31f",
     "4af210677000b87aa6c279b57d89654d9cae58d2",
 )
+GROUPED_OVERWRITE_RETENTION_ROOT_PIN = (
+    138248, "01a143de52253c87f38153daa59363983d0e647e4142869627da381a910f8f28",
+    "e588e261f6589d6ea6646cc5a55db5998337108f",
+)
 RECEIPT_CONFIGURED = (
     ("flitzfs_h10_c4_durable_receipt_controls", "tests/hosted_h10_c4_durable_receipt_controls.cpp", "cxx",
      "CMakeFiles/flitzfs_h10_c4_durable_receipt_controls.dir/tests/hosted_h10_c4_durable_receipt_controls.cpp.o",
@@ -1109,7 +1113,8 @@ def root_observed(source_material, pin):
 
 
 def projection_root_observed(source_material):
-    return root_observed(source_material, PROJECTION_ROOT_PIN)
+    return (root_observed(source_material, PROJECTION_ROOT_PIN)
+            or root_observed(source_material, GROUPED_OVERWRITE_RETENTION_ROOT_PIN))
 
 
 def receipt_root_observed(source_material):
@@ -1472,7 +1477,8 @@ def receipt_extended_policy(doc):
                       (700, 665, 332, 333, 23, 166, 107, 158, 174),
                       (701, 666, 333, 333, 23, 166, 107, 158, 175)), "receipt base geometry")
     roots = [row for row in doc["material"] if row[0] == "CMakeLists.txt"]
-    projection = roots == [["CMakeLists.txt", *PROJECTION_ROOT_PIN]]
+    projection = roots in ([["CMakeLists.txt", *PROJECTION_ROOT_PIN]],
+                           [["CMakeLists.txt", *GROUPED_OVERWRITE_RETENTION_ROOT_PIN]])
     need((projection or roots == [["CMakeLists.txt", *RECEIPT_ROOT_PIN]])
          and doc["options"].get(RECEIPT_OPTION) == "OFF"
          and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701))

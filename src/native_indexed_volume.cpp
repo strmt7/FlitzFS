@@ -664,6 +664,15 @@ class IndexedVolumeTransaction final {
       const auto remaining=result.offset>=inode.size?0:inode.size-result.offset;
       count=static_cast<std::size_t>((std::min)(std::uint64_t(count),remaining));
     }
+    // The opt-in owns one immutable format-3 group candidate, never new
+    // grouping, growth, packed slices, append/constrained or advice routes.
+    const auto within=result.offset%kNativeExtentBytes;
+    if(options.experimental_retain_grouped_overwrite && !options.append && !options.constrained &&
+        before_.format==3 && inode.lifetime==IndexedLifetime::linked && candidates.empty() &&
+        count && count<=4096 && count<=kNativeExtentBytes-within && result.offset<inode.size &&
+        inode.size-(result.offset-within)>=kNativeExtentBytes &&
+        NativeNameIndex::raw_retention_available(writer,source_))
+      retain_coordinate_=std::pair{id,result.offset/kNativeExtentBytes};
     write_file(inode,result.offset,bytes.first(count));
     if(count)apply_automatic(inode,effect);
     result.bytes=static_cast<std::uint32_t>(count);
@@ -850,6 +859,7 @@ class IndexedVolumeTransaction final {
     std::vector<StoreMutation> records;
     std::vector<NativeNameEdit> edits;
     RetiredGroupReferences retired;
+    std::optional<RetainedGroupOffer> retained_offer;
     bool content_changed=false,needs_scan=false;
     if(next_.inline_files) {
       for(auto& [id,changed]:nodes_)
@@ -870,6 +880,10 @@ class IndexedVolumeTransaction final {
         needs_scan=true; // Keep existing dirty/watch behavior even if bytes reverted.
         if(changed.value && changed.original_size && reversion_matches(key,extent,*changed.value,*changed.original_size))
           continue;
+        if(retain_coordinate_ && *retain_coordinate_==key && changed.value && !payload.empty()) {
+          if(retained_offer)fail(Code::corrupt,"more than one retained group offer");
+          retained_offer=make_retained_offer(key,extent,*changed.value,writer);
+        }
         retire_group_reference(extent.base,*extent.original,next_,retired,edits);
       }
       if(payload.empty()) {
@@ -941,9 +955,17 @@ class IndexedVolumeTransaction final {
       input+=record.bytes.size();
     }
     (void)healthy_checkpoint();
+    std::optional<RetainedGroupChoice> choice;
+    if(retained_offer)choice=choose_retention(writer,*retained_offer,records,edits,retired);
     NativeIndexedAppend append{next_.identity};
     try {
-      result.storage=native_paged_info(NativeNameIndex::commit(writer,edits,std::move(records),&append));
+      if(choice) {
+        result.storage=native_paged_info(NativeNameIndex::commit(writer,{},std::move(choice->records),
+              &append,&choice->projection));
+        // The root/count change becomes acknowledged only after the existing
+        // mirrored writer publishes the exact independently priced batch.
+        next_=choice->root;
+      }else result.storage=native_paged_info(NativeNameIndex::commit(writer,edits,std::move(records),&append));
     }catch(const NativeFsError&){throw;}
     catch(const PagedStoreCapacityError& error) {
       if(writer.poisoned())fail(Code::storage_failure,"indexed publication failed after admission");
@@ -1009,6 +1031,15 @@ class IndexedVolumeTransaction final {
     std::uint64_t object=0;
     std::size_t payload_bytes=0;
   };
+  struct RetainedGroupOffer {
+    std::uint64_t member=0,base=0;
+    Bytes frame;
+  };
+  struct RetainedGroupChoice {
+    IndexedVolumeRoot root;
+    std::vector<StoreMutation> records;
+    PagedStoreAppendProjection projection;
+  };
   struct NameChange {
     std::optional<std::uint64_t> expected,replacement;
   };
@@ -1030,6 +1061,10 @@ class IndexedVolumeTransaction final {
   std::array<ReversionOriginal,reversion_slots> reversions_{};
   std::size_t reversion_count_=0;
   bool capture_reversions_=false;
+  // This anchor is populated only by the already checked old member decode
+  // on the one coordinate. It cannot survive this serialized transaction.
+  std::optional<std::pair<std::uint64_t,std::uint64_t>> retain_coordinate_;
+  IndexedSharedBaseRead retain_base_;
   mutable std::optional<AncestorInodes> checked_ancestors_;
 
   PagedStoreInfo healthy_checkpoint() const {
@@ -1039,6 +1074,119 @@ class IndexedVolumeTransaction final {
     if(info.degraded_payloads)
       fail(Code::replica_repair_pending,"indexed transaction needs verified payload repair");
     return info;
+  }
+
+  void require_clean_optional_fallback(const PagedObjectStoreWriter& writer) const {
+    (void)healthy_checkpoint();
+    if(!NativeNameIndex::raw_retention_available(writer,source_))
+      fail(Code::storage_failure,"retained group optional work lost its source authority");
+  }
+
+  std::optional<RetainedGroupOffer> make_retained_offer(
+      std::pair<std::uint64_t,std::uint64_t> key,const ExtentEdit& extent,
+      const IndexedInodeInput& inode,const PagedObjectStoreWriter& writer) {
+    if(!extent.original || !extent.base || retain_base_.object!=extent.base ||
+        !retain_base_.generation || !retain_base_.base)
+      fail(Code::corrupt,"retained group private anchor binding differs");
+    bool verified=false;
+    try {
+      // The exact member/base entries have already been decoded and linked
+      // by the old path. Require both independently checked stored copies of
+      // each same held entry; a single damaged copy never becomes fallback.
+      const auto member=source_.stat(*extent.original);
+      const auto base=source_.stat(extent.base);
+      if(!member || member->id!=*extent.original || !member->generation ||
+          !base || base->id!=extent.base || base->generation!=retain_base_.generation ||
+          base->logical_bytes!=base_size)
+        fail(Code::corrupt,"retained group source record identity differs");
+      NativeNameIndex::require_retained_group_copies(source_,member->id,member->generation,kNativeExtentBytes+extent_header);
+      NativeNameIndex::require_retained_group_copies(source_,base->id,base->generation,base_size);
+      require_clean_optional_fallback(writer);
+      verified=true;
+      const auto payload=extent.payload();
+      validate_payload(IndexedExtentOwner(inode),key.second,payload);
+      Bytes full(payload.begin(),payload.end());
+      full.resize(kNativeExtentBytes); // canonical logical zero padding
+      const auto anchor=retain_base_.base->payload();
+      auto inner=encode_native_group_member(full,anchor,base->id,base->generation);
+      if(!inner || inner->size()>=payload.size())return {};
+      if(decode_native_group_member(*inner,*retain_base_.base,NativeGroupMethod::aligned_patches)!=full)
+        fail(Code::corrupt,"retained group private full decode differs");
+      Bytes frame(extent_header+inner->size());
+      set_magic(frame,member_magic);put(frame,8,key.first);put(frame,16,key.second);
+      std::copy(inner->begin(),inner->end(),frame.begin()+extent_header);
+      return RetainedGroupOffer{member->id,base->id,std::move(frame)};
+    }catch(const std::bad_alloc&){
+      if(!verified)throw; // Mandatory old-replica proof cannot become fallback.
+      require_clean_optional_fallback(writer);return {};
+    }
+    catch(const NativeFsError&){throw;}
+    catch(const std::exception&){fail(Code::storage_failure,"retained group optional source proof failed");}
+  }
+
+  static bool retention_price_bound(std::span<const StoreMutation> records) noexcept {
+    constexpr std::size_t maximum_records=32,maximum_bytes=262144;
+    if(records.empty() || records.size()>maximum_records)return false;
+    std::size_t bytes=0;
+    for(const auto& record:records) {
+      if(!record.lz4_candidate.empty() || record.lz4_literal_prefix_bytes ||
+          record.bytes.size()>maximum_bytes-bytes)return false;
+      bytes+=record.bytes.size();
+    }
+    return true;
+  }
+
+  std::optional<RetainedGroupChoice> choose_retention(PagedObjectStoreWriter& writer,
+      const RetainedGroupOffer& offer,const std::vector<StoreMutation>& stock,
+      std::span<const NativeNameEdit> edits,const RetiredGroupReferences& retired) {
+    // The complete original materialization is already prepared. Do not
+    // alter it while considering the one bounded alternative.
+    if(!retention_price_bound(stock))return {};
+    const auto reference=retired.find(offer.base);
+    if(edits.size()!=1 || edits.front().key!=native_group_reference_key(offer.base,offer.member) ||
+        edits.front().expected!=offer.member || edits.front().replacement ||
+        retired.size()!=1 || reference==retired.end() || reference->second!=1 ||
+        before_.shared_members!=next_.shared_members+1)
+      fail(Code::corrupt,"retained group fallback reference shape differs");
+    bool pricing=false;
+    try {
+      const auto original_member=std::ranges::find(stock,offer.member,&StoreMutation::id);
+      const auto original_base=std::ranges::find(stock,offer.base,&StoreMutation::id);
+      if(original_member==stock.end() || original_member->erase ||
+          !magic(original_member->bytes,extent_magic) || offer.frame.size()>=original_member->bytes.size() ||
+          (original_base!=stock.end() && (!original_base->erase || !original_base->bytes.empty())))
+        fail(Code::corrupt,"retained group fallback record shape differs");
+      const bool last=original_base!=stock.end();
+      if(before_.shared_bases!=next_.shared_bases+static_cast<std::uint64_t>(last))
+        fail(Code::corrupt,"retained group fallback base count differs");
+      auto alternative=stock;
+      auto member=std::ranges::find(alternative,offer.member,&StoreMutation::id);
+      member->bytes=offer.frame;
+      if(last) {
+        const auto base=std::ranges::find(alternative,offer.base,&StoreMutation::id);
+        alternative.erase(base);
+      }
+      auto new_root=next_;
+      ++new_root.shared_members;
+      if(last)++new_root.shared_bases;
+      validate_header_fields(new_root);
+      if(new_root.shared_members!=before_.shared_members || new_root.shared_bases!=before_.shared_bases ||
+          index_.size()!=index_entries(new_root) || new_root.charged_extents<new_root.extents)
+        fail(Code::corrupt,"retained group alternative accounting differs");
+      auto root=std::ranges::find(alternative,namespace_object,&StoreMutation::id);
+      if(root==alternative.end() || root->erase)fail(Code::corrupt,"retained group alternative root absent");
+      root->bytes=encode_root(new_root);
+      if(!retention_price_bound(alternative))return {};
+      pricing=true;
+      auto complete_stock=NativeNameIndex::prepare_commit(source_,edits,stock);
+      if(!retention_price_bound(complete_stock))return {};
+      const auto prices=NativeNameIndex::price_raw_retention(writer,source_,complete_stock,alternative);
+      if(prices[1].physical_end_upper_bound>=prices[0].physical_end_upper_bound)return {};
+      return RetainedGroupChoice{std::move(new_root),std::move(alternative),prices[1]};
+    }catch(const std::bad_alloc&){
+      if(pricing)throw; // An indeterminate complete price is not a cheap fallback.
+      require_clean_optional_fallback(writer);return {};
+    }
   }
 
   void require_lifetimes() const {
@@ -1406,8 +1554,10 @@ class IndexedVolumeTransaction final {
             (*value.original&ordinal_mask)>=before_.next_extent)
           fail(Code::corrupt,"indexed data identity outside allocator");
         IndexedInodeInput original;original.inode=id;original.size=*n.original_size;
+        auto* retained_anchor=retain_coordinate_ && *retain_coordinate_==std::pair{id,block}?&retain_base_:nullptr;
         auto extent=decode_extent(source_,index_,before_,*value.original,
-            required(source_,*value.original,kNativeExtentBytes+extent_header),IndexedExtentOwner(original),block);
+            required(source_,*value.original,kNativeExtentBytes+extent_header),IndexedExtentOwner(original),block,
+            false,retained_anchor);
         auto& bytes=extent.data;
         if(bytes.capacity()>kStoreMaxTransactionBytes-payload_bytes_)
           fail(Code::limit,"indexed staging payload budget");

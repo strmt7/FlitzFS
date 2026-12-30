@@ -665,6 +665,10 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_native_indexed_inline_files COMMAND flitzfs_native_indexed_volume_tests --inline-small-files)
   add_test(NAME bounded_native_indexed_packed_inodes COMMAND flitzfs_native_indexed_volume_tests --packed-small-file-inodes)
   add_test(NAME bounded_native_indexed_ownership_shadow COMMAND flitzfs_native_indexed_volume_tests --ownership-shadow)
+  add_test(NAME bounded_native_indexed_grouped_overwrite_retain_r0
+    COMMAND flitzfs_native_indexed_volume_tests --grouped-overwrite-retain-r0)
+  set_tests_properties(bounded_native_indexed_grouped_overwrite_retain_r0
+    PROPERTIES TIMEOUT 1200 RUN_SERIAL TRUE)
   set_tests_properties(bounded_native_indexed_volume bounded_native_indexed_inline_files
     bounded_native_indexed_packed_inodes bounded_native_indexed_ownership_shadow PROPERTIES TIMEOUT 120)
   if(FLITZFS_BUILD_LEGACY_MIGRATION_RESEARCH)

@@ -778,16 +778,42 @@ PagedStoreInfo NativeNameIndex::initialize(PagedObjectStoreWriter& writer,
 }
 
 PagedStoreInfo NativeNameIndex::commit(PagedObjectStoreWriter& writer, std::span<const NativeNameEdit> edits,
-    std::vector<StoreMutation> accompanying,NativeIndexedAppend* append) {
+    std::vector<StoreMutation> accompanying,NativeIndexedAppend* append,
+    const PagedStoreAppendProjection* retained_projection) {
+  if(retained_projection && (!edits.empty() || !append))
+    fail(Error::invalid_operation,"retained group publication requires staged records");
   if(!edits.empty())accompanying=prepare_commit(writer.snapshot(),edits,std::move(accompanying));
   if(!append)return writer.commit_staged(std::move(accompanying));
   PagedObjectStoreWriter::AppendObservation observation{~last_ordinal,kNativeNameIndexObject};
-  const auto result=writer.commit_staged(std::move(accompanying),&observation);
+  const auto result=writer.commit_staged(std::move(accompanying),&observation,retained_projection);
   append->components=observation.components;
   append->name_index_record_bytes=observation.matching_record_bytes;
   return result;
 }
 
+bool NativeNameIndex::raw_retention_available(const PagedObjectStoreWriter& writer,
+    const PagedObjectStoreSnapshot& source) noexcept {
+  return writer.raw_retention_available(source);
+}
+void NativeNameIndex::require_retained_group_copies(const PagedObjectStoreSnapshot& source,
+    std::uint64_t object,std::uint64_t generation,std::size_t maximum_decoded) {
+  unsigned copies=0;
+  try {copies=source.verify_retained_group_copies(object,generation,maximum_decoded);}
+  catch(const std::bad_alloc&){throw;}
+  catch(const std::exception&){fail(Error::storage_failure,"retained group replica proof failed");}
+  if(copies==1)fail(Error::replica_repair_pending,"retained group replica repair required");
+  if(copies!=2)fail(Error::storage_failure,"retained group replicas unavailable");
+}
+std::array<PagedStoreAppendProjection,2> NativeNameIndex::price_raw_retention(const PagedObjectStoreWriter& writer,
+    const PagedObjectStoreSnapshot& source,std::span<const StoreMutation> stock,
+    std::span<const StoreMutation> alternative) {
+  try {
+    const auto prices=writer.project_raw_retention_pair(source,stock,alternative);
+    if(prices)return *prices;
+  }catch(const std::bad_alloc&){throw;}
+  catch(const std::exception&){fail(Error::storage_failure,"retained group append projection failed");}
+  fail(Error::storage_failure,"retained group complete append projection unavailable");
+}
 std::vector<StoreMutation> NativeNameIndex::prepare_commit(const PagedObjectStoreSnapshot& snapshot,
     std::span<const NativeNameEdit> edits,std::vector<StoreMutation> accompanying,bool promote_references) {
   if (edits.empty()) fail(Error::invalid_operation,"name index commit requires an edit");

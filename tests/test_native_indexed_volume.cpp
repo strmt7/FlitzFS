@@ -4,6 +4,8 @@
 #include "native_fs_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "native_lz4_read.hpp"
+#include "native_group_codec.hpp"
+#include "clean_generation.hpp"
 #include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
 #include <utility>
@@ -4126,10 +4128,491 @@ void profile_named_inline(const std::filesystem::path& path,NamedInlineProfile m
   }
 }
 
+// Distinct continuity reconstitution: retain the previously frozen fixture,
+// not the unavailable earlier candidate body. All outcomes are newly checked.
+void grouped_overwrite_retention_continuity() {
+  using Error=NativeFsErrorCode;
+  using Banks=PagedStoreBankLayout;
+  constexpr PagedStoreLimits cap{16ULL*1024*1024};
+  constexpr NativeImageStorage view{NativeImageKind::indexed_paged,cap.maximum_physical_bytes};
+  constexpr std::size_t block=kNativeExtentBytes;
+  constexpr std::uint64_t target=2,peer=3,member=kNativeIndexedDataObject|1,
+      peer_member=kNativeIndexedDataObject|2,anchor=kNativeIndexedDataObject|3;
+  constexpr NativeBasicMetadata metadata{11,22,33,44,0x20};
+  const auto digest=[](std::span<const std::byte> bytes) {
+    std::string hex;
+    // Frozen fixture literals are SHA-256, not the native store's BLAKE3.
+    const auto sha=clean_generation::sha256(clean_generation::View(
+        reinterpret_cast<const clean_generation::Byte*>(bytes.data()),bytes.size()));
+    for(const auto byte:sha) {
+      constexpr std::string_view digits="0123456789abcdef";
+      const auto n=static_cast<unsigned>(byte);
+      hex.push_back(digits[n>>4]);hex.push_back(digits[n&15]);
+    }
+    return hex;
+  };
+  auto base=data(block,831);base.back()=std::byte{0x5a};
+  auto one=base;one[1031]^=std::byte{1};
+  const Bytes one_input{one[1031]},reverse{base[1031]};
+  const Bytes restore(base.begin()+16384,base.begin()+20480);
+  auto patch=restore;for(auto& byte:patch)byte^=std::byte{0xa5};
+  auto four=base;std::ranges::copy(patch,four.begin()+16384);
+  auto one_four=four;one_four[1031]=one[1031];
+  require(digest(base)=="b3363ab5d908022418ece4ff8fd246953b3ced6bca834dcfce31a2178baf48d8" &&
+      digest(one_input)=="3ad4e44a4306fb62b2df0ab7069c67b9a0f8c8eff9f1cba8e7f851199df720c9" &&
+      digest(one)=="a6bd8a2124a123fc56cb2f0fe175690f8b1172132cf1c6baf624a594b3c86940" &&
+      digest(patch)=="4bf5802ca82b890046cba497a7b137c03b5c5b69dc46c1a8a8e501b1c8d391fc" &&
+      digest(four)=="784ed05b91f99d1d725f441f779d366105caebe0c8f6b7e5f5784be020fed968" &&
+      digest(one_four)=="c23ce40eb1278c93763fbb6147ee22e52463bd0a18493c77bfffdd0aed16fad4" &&
+      digest(reverse)=="f8d20e598df20877e4d826246fc31ffb4615cbc059aec9ec8e5b28951d844a3f" &&
+      digest(restore)=="ca204712224ac48eac9595cef9b2b4f557aaab10f5134e618a8765234b1554d1","continuity exact initial content");
+  constexpr std::array<std::array<std::string_view,2>,16> complement_pins{{
+    {"d1b75bd9e5c17c6b9b7c628bcab4e802bc1ff7af8aad619b67e5e932c7e37586",
+     "3a209bbfb4ebd64964f057baef2dfcc1339f2d19a664c0980ff7c7b3601b0bda"},
+    {"f8cc3bbe7a1aebe3db27abe98ad9cdbb89942b7222597ce00b41cfe75de0b39f",
+     "98b73df8c496adf3d6e4925620841b1fb157591f2ebd8e55a1b6999c3a47915b"},
+    {"2bf09ef5ba3e9331224f974d60c77a5fa8cfbaa617371a5b53bb39e68353544d",
+     "141f9a7e83a8edfe8eb3a66cf36ad4c17a4842c981d6c63b91408206b778e3d5"},
+    {"5c8f23f489939d49ad39c110c87979bde9febf1eca8874b9e5c2f6a8431c0152",
+     "fc536c8ed82e1f83766d8e01281aecac32e03a6808ee2b81cb2c96e4b34ac092"},
+    {"342e957613e38d63e50f0c30398aa904e08fca6bcd42a029c4d31c71daac442c",
+     "9c65fb04c24517b98f20890dfec15e1f2c124ef22c15f0424078ce2b8d212b71"},
+    {"f2fe63618767cc4fb0ef3c42b6db0499f3318056690287d5936d0144f1622cfe",
+     "41b7de485ac30df1b8acef5dc2dc8927a1131b2bd3e6a4e70b0db8aea852e23e"},
+    {"f59b576299ecfa7166e31aa56585a4462c467f9a3da08d86d30e1de1d382aedd",
+     "4185de761abbd8b27c4d15d5807ec01899defc231408d1c4e08cff2cbbc7ef96"},
+    {"274d8713f123f53521bffa13937906e78b41de0f56d1e3685a6b1f305dcf2d8a",
+     "a7c1d5bfbff9f2bde34c5e33809af2c5dd88302125b20dae32e85391d65f87df"},
+    {"339e73564966c191df8a8c52490c94728cd903108573a57fadcad7dd9658daa3",
+     "bfaaaec9a356b33890bcbb514e89990e4dabc00745ebc272907b15535eb15bc6"},
+    {"f25fcd613bfc1879db4dc299bcb2d34336d9e39cd47025b9c83b1e4f2ff4b941",
+     "97cfaac47dda29d29f7f26cc5aaa2eae68850cbc25910273fd52405ffc19c8a2"},
+    {"b89acc759415d47200f494075cfdd990fee16f0bf50b8a5b32ab5e99c457f055",
+     "24206fdc067c13d902ac571d385721e0da36ef5244a84de314f55e0216dd3823"},
+    {"65523ef4eebd9829ab97ce43319b41293715fb176d52bdad0a98ce6abead4284",
+     "2a39585f71b78aa7a1678a9ed049fbfa7ee0438b4b9f041cbdf090b5d051111a"},
+    {"39c1a3d36b959e08f764ae9504f12f81b222d2d7940bec4736f0ceedbcb2326c",
+     "bb49c1fd27e00d00ec368b3bde1e361f70238532c21217ee4467d1a976a01bb5"},
+    {"8e4d4378f536ffcc1a744265e749a32c9035ba781a7131fac220ebf093b9e0f3",
+     "abcf26118cba0e4dfb0f35a666a9a4e660b21d6daee8f3c0a7516aaee1439527"},
+    {"160594f9b028b9e56319c9b758393562ed40e9c0413fb6f73a36ac5dc4b78d50",
+     "a7172875bee6e2f2cca068090c15d1fbb431c331596a29f59bff215178dac45d"},
+    {"2ebafb6f8149bc354794c244cf5f583aabf776a07774e11f0a050674759b9a4f",
+     "9ebe86a1c8217548f84361ee5146ca94310077b929914e7fbd4c512018fa2bf7"}
+  }};
+  const auto clone=[&](const Bytes& bytes,std::uint32_t unit) {
+    auto backing=image(bytes,unit);backing->capacity=cap.maximum_physical_bytes;return backing;
+  };
+  const auto resume=[&](const std::shared_ptr<Ram>& backing,StoreCompressionOptions mode=raw) {
+    const auto before=PagedObjectStoreSnapshot::open(backing,cap).info();
+    return NativeFilesystemWriter::resume(
+        PagedObjectStoreWriter::resume(backing,identity(),before.generation,cap,mode));
+  };
+  const auto verify_file=[&](const NativeFilesystemSnapshot& snapshot,const Bytes& bytes,bool has_peer) {
+    const auto info=snapshot.stat("target");
+    require(info.inode==target && info.logical_bytes==bytes.size() && snapshot.basic_metadata(target)==metadata &&
+        snapshot.read("target",0,kNativeMaxReadBytes)==bytes &&
+        snapshot.read("target",bytes.size(),1).empty(),"continuity target/metadata/EOF");
+    if(has_peer) {
+      require(snapshot.stat("peer").inode==peer && snapshot.read("peer",0,kNativeMaxReadBytes)==base &&
+          snapshot.read("peer",base.size(),1).empty(),"continuity unaffected peer/EOF");
+    }else refuses(Error::not_found,[&]{(void)snapshot.stat("peer");});
+  };
+  const auto verify_representation=[&](const PagedObjectStoreSnapshot& store,bool grouped,
+      bool has_peer,bool peer_grouped) {
+    const NativeNameIndex names(store);
+    const auto member_id=names.find(native_extent_key(target,0));
+    require(member_id && *member_id==member,"continuity stable member identity");
+    const auto frame=store.read(member,block+24);
+    require(frame.size()>=24,"continuity extent frame");
+    const auto tag=std::string_view(reinterpret_cast<const char*>(frame.data()),8);
+    require(tag==(grouped?"FLTXPD01":"FLTXPE01"),"continuity retained/ordinary frame kind");
+    if(grouped) {
+      const auto ref=read_native_group_header(std::span(frame).subspan(24),NativeGroupMethod::aligned_patches);
+      const auto object=store.stat(anchor);
+      require(ref.base_id==anchor && ref.base_generation==9 && object && object->generation==9 &&
+          object->logical_bytes==block+8 && names.find(native_group_reference_key(anchor,member))==member,
+          "continuity old group anchor identity");
+    }else require(!names.find(native_group_reference_key(anchor,member)),"continuity stale target reference");
+    if(has_peer) {
+      require(names.find(native_extent_key(peer,0))==peer_member &&
+          bool(names.find(native_group_reference_key(anchor,peer_member)))==peer_grouped,
+          "continuity peer reference identity");
+    }else require(!names.find(native_group_reference_key(anchor,peer_member)),"continuity stale peer reference");
+    require(bool(store.stat(anchor))==(grouped||peer_grouped),"continuity base liveness");
+  };
+  struct Seed {Bytes plain,grouped;};
+  const auto seed=[&](std::uint32_t unit,Banks banks) {
+    auto backing=clone({},unit);
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(backing,identity(),cap,raw,banks),NativeIndexedDataLayout::extents);
+    const auto create=writer.apply(std::array{file_create("target"),file_write("target",0,base),
+        file_create("peer"),file_write("peer",0,base)});
+    require(create.created_inodes==std::vector<std::uint64_t>{target,peer},"continuity fixed inode seed");
+    writer.set_basic_metadata(target,metadata);
+    const auto old=writer.snapshot();old.verify_all();verify_file(old,base,true);
+    require(old.sequence()==3 && old.storage_info().generation==8 &&
+        old.workload_info().committed_input_bytes==2*block,"continuity prior checkpoint");
+    const auto plain=backing->stable;
+    const auto before=PagedObjectStoreSnapshot::open(backing,cap);
+    require(before.read(1,136).at(8)==std::byte{2},"continuity prior format");
+    const std::array<NativeExtentSelection,2> group{{{target,0},{peer,0}}};
+    const auto formed=writer.compress_shared_base(group.front(),group);
+    require(formed.applied && formed.members==2,"continuity existing group formation");
+    const auto grouped=writer.snapshot();grouped.verify_all();verify_file(grouped,base,true);verify_file(old,base,true);
+    const auto store=PagedObjectStoreSnapshot::open(backing,cap);
+    require(grouped.sequence()==4 && store.info().generation==10 && store.info().objects==9 &&
+        store.info().height==0 && store.read(1,136).at(8)==std::byte{3} &&
+        grouped.shared_base_info().members==2 && grouped.shared_base_info().bases==1 &&
+        grouped.workload_info().committed_input_bytes==2*block,"continuity calibrated group geometry");
+    const auto before_member=store.stat(member);
+    require(before_member && before_member->generation==9 && before_member->logical_bytes==152,
+        "continuity initial member frame");
+    verify_representation(store,true,true,true);
+    return Seed{plain,backing->stable};
+  };
+  struct Price {std::uint64_t record,index,pad,total,writes;std::size_t calls;};
+  constexpr std::array<std::array<Price,6>,2> prices{{
+    {{{133300,8192,5964,147456,155648,43},{1582,8192,6610,16384,24576,11},
+      {9772,8192,6612,24576,32768,13},{1564,8192,6628,16384,24576,11},
+      {1004,8192,7188,16384,24576,11},{133152,8192,6112,147456,155648,43}}},
+    {{{133300,8192,251724,393216,401408,73},{1582,8192,252370,262144,270336,71},
+      {9772,8192,244180,262144,270336,69},{1564,8192,252388,262144,270336,71},
+      {1004,8192,252948,262144,270336,71},{133152,8192,251872,393216,401408,73}}}
+  }};
+  struct Outcome {
+    Bytes durable;
+    std::optional<NativeIndexedAppend> append;
+    Price price{};
+    std::uint64_t read_bytes=0,read_calls=0,end=0,generation=0,sequence=0;
+    std::size_t members=0,bases=0;
+  };
+  const auto physical=[&](const Bytes& previous,const Bytes& current,std::uint32_t unit,
+      const NativeIndexedAppend& receipt) {
+    const auto old_backing=clone(previous,unit),new_backing=clone(current,unit);
+    const auto old=PagedObjectStoreSnapshot::open(old_backing,cap);
+    const auto now=PagedObjectStoreSnapshot::open(new_backing,cap);
+    std::map<std::uint64_t,bool> index_paths;
+    PagedPhysicalInspection::visit(old,[&](const auto& record) {
+      if(!record.object_id)index_paths.emplace(record.primary,
+          previous.at(static_cast<std::size_t>(record.primary)+12)==std::byte{});
+    });
+    PagedPhysicalRecord old_anchor{},new_anchor{};
+    PagedPhysicalInspection::visit(old,[&](const auto& record) {
+      if(record.object_id==anchor)old_anchor=record;
+    });
+    std::uint64_t records=0,pages=0,names=0;
+    std::uint32_t written=0;
+    const auto floor=old.info().physical_end;
+    const auto layout=PagedPhysicalInspection::visit(now,[&](const auto& record) {
+      if(record.object_id==anchor)new_anchor=record;
+      if(record.primary<floor) {
+        require(record.peer<floor,"continuity old replica leaves prior checkpoint");
+        if(!record.object_id)require(index_paths.erase(record.primary)==1,"continuity old index path");
+        return;
+      }
+      require(record.peer>=floor && record.peer<now.info().physical_end,"continuity new replica placement");
+      const auto bytes=2ULL*(std::uint64_t{record.header_bytes}+record.stored_bytes);
+      if(record.object_id) {
+        records+=bytes;
+        if(record.object_id>=kNativeNameIndexObject && record.object_id-kNativeNameIndexObject<kNativeIndexedInodeLimit)
+          names+=bytes;
+      }else {pages+=bytes;++written;}
+    });
+    const auto& c=receipt.components;
+    require(records==c.record_bytes && pages==c.index_page_bytes && names==receipt.name_index_record_bytes &&
+        c.replaced_leaf_pages==static_cast<std::uint32_t>(std::ranges::count_if(index_paths,
+          [](const auto& entry){return entry.second;})) &&
+        c.replaced_index_pages==index_paths.size() && c.written_index_pages==written &&
+        layout.end-floor==receipt.protected_bytes && records+pages+c.padding_bytes==receipt.protected_bytes,
+        "continuity independently priced physical records/pages/names");
+    if(old_anchor.object_id && new_anchor.object_id)
+      require(old_anchor.primary==new_anchor.primary && old_anchor.peer==new_anchor.peer &&
+          old_anchor.stored_bytes==new_anchor.stored_bytes && old_anchor.header_bytes==new_anchor.header_bytes,
+          "continuity immutable old base placement");
+  };
+  const auto run=[&](const Bytes& prior,std::uint32_t unit,const Bytes& before,const Bytes& after,
+      std::uint64_t offset,std::span<const std::byte> input,NativeInodeWriteOptions options,
+      bool has_peer=true,StoreCompressionOptions mode=raw) {
+    auto backing=clone(prior,unit);auto writer=resume(backing,mode);
+    const auto held=writer.snapshot();verify_file(held,before,has_peer);
+    const auto old=held.storage_info();
+    const auto old_groups=held.shared_base_info();
+    const auto calls=backing->calls,flushes=backing->flushes,writes=backing->write_bytes;
+    const auto rb=backing->read_bytes,rc=backing->read_calls;
+    const auto result=writer.write_inode(target,offset,input,options);
+    const auto& tx=result.transaction;
+    const auto read_bytes=backing->read_bytes-rb,read_calls=backing->read_calls-rc;
+    const auto actual_calls=backing->calls-calls,actual_writes=backing->write_bytes-writes;
+    const auto actual_flushes=backing->flushes-flushes;
+    require(result.bytes==input.size() && result.offset==(options.append?before.size():offset) &&
+        backing->durable_matches_live(),"continuity accepted exact input");
+    const auto reopened=NativeFilesystemSnapshot::open_image(clone(backing->stable,unit),view);
+    reopened.verify_all();verify_file(reopened,after,has_peer);verify_file(held,before,has_peer);
+    const auto groups=reopened.shared_base_info();
+    require(reopened.sequence()==held.sequence()+(!input.empty()) &&
+        reopened.storage_info().generation==old.generation+2*(!input.empty()) &&
+        reopened.workload_info().committed_input_bytes==held.workload_info().committed_input_bytes+input.size() &&
+        tx.sequence==reopened.sequence() && tx.storage.generation==reopened.storage_info().generation,
+        "continuity generation/workload/independent reopening");
+    Outcome output{backing->stable,tx.indexed_append,{},read_bytes,read_calls,tx.storage.physical_end,
+        tx.storage.generation,tx.sequence,groups.members,groups.bases};
+    if(input.empty()) {
+      require(!output.append && !actual_calls && !actual_writes && !actual_flushes &&
+          output.durable==prior,"continuity zero-length exact refusal-free no-op");
+      return output;
+    }
+    require(output.append && output.append->image==identity() && actual_flushes==3 &&
+        output.append->retired_group_members==old_groups.members-groups.members &&
+        output.append->retired_group_bases==old_groups.bases-groups.bases &&
+        actual_writes==output.append->protected_bytes+8192 && output.end-old.physical_end==output.append->protected_bytes,
+        "continuity paid append plus two roots and three fences");
+    const auto& c=output.append->components;
+    output.price={c.record_bytes,c.index_page_bytes,c.padding_bytes,output.append->protected_bytes,
+        actual_writes,actual_calls};
+    physical(prior,output.durable,unit,*output.append);
+    return output;
+  };
+  const auto price_exact=[&](const Outcome& actual,const Price& expected,std::uint64_t name_bytes) {
+    require(actual.append && actual.price.record==expected.record && actual.price.index==expected.index &&
+        actual.price.pad==expected.pad && actual.price.total==expected.total &&
+        actual.price.writes==expected.writes && actual.price.calls==expected.calls &&
+        actual.append->name_index_record_bytes==name_bytes && actual.append->components.replaced_leaf_pages==1 &&
+        actual.append->components.replaced_index_pages==1 && actual.append->components.written_index_pages==1,
+        "continuity frozen complete paid price/call boundary");
+  };
+  const auto repr=[&](const Outcome& outcome,std::uint32_t unit,bool grouped,bool has_peer=true,bool peer_grouped=true) {
+    const auto objects=PagedObjectStoreSnapshot::open(clone(outcome.durable,unit),cap);
+    verify_representation(objects,grouped,has_peer,peer_grouped);
+    require(outcome.members==std::size_t(grouped)+std::size_t(peer_grouped) &&
+        outcome.bases==std::size_t(grouped||peer_grouped),"continuity exact group counts");
+  };
+  std::size_t complement_pairs=0,retained_pairs=0,fallback_complements=0,fallback_pairs=0,
+      damage=0,capacity=0,trials=0,previous=0,committed=0;
+  constexpr NativeInodeWriteOptions enabled{false,false,true};
+  for(unsigned geometry=0;geometry<2;++geometry) {
+    const auto unit=geometry?65536U:4096U;
+    const auto initial=seed(unit,Banks::separate);
+    const auto s1=run(initial.grouped,unit,base,one,1031,one_input,{});
+    const auto c1=run(initial.grouped,unit,base,one,1031,one_input,enabled);
+    const auto s4=run(initial.grouped,unit,base,four,16384,patch,{});
+    const auto c4=run(initial.grouped,unit,base,four,16384,patch,enabled);
+    for(const auto* stock:{&s1,&s4}){price_exact(*stock,prices[geometry][0],920);repr(*stock,unit,false);}
+    price_exact(c1,prices[geometry][1],0);repr(c1,unit,true);
+    price_exact(c4,prices[geometry][2],0);repr(c4,unit,true);
+    for(const auto* outcome:{&s1,&s4,&c1,&c4}) {
+      const auto store=PagedObjectStoreSnapshot::open(clone(outcome->durable,unit),cap);
+      const auto member_info=store.stat(member),base_info=store.stat(anchor);
+      require(member_info && member_info->generation==11 && base_info && base_info->generation==9,
+          "continuity old store generation plus one for rewritten member");
+    }
+    std::cout<<"grouped_continuity_price unit="<<unit<<" stock="<<s4.price.total
+        <<" retained_one="<<c1.price.total<<" retained_four="<<c4.price.total
+        <<" stock_read_bytes="<<s4.read_bytes<<" retained_read_bytes="<<c4.read_bytes<<'\n';
+    const auto s_no=run(initial.grouped,unit,base,base,1031,reverse,{});
+    const auto c_no=run(initial.grouped,unit,base,base,1031,reverse,enabled);
+    price_exact(s_no,prices[geometry][4],0);price_exact(c_no,prices[geometry][4],0);
+    require(s_no.durable==c_no.durable,"continuity no-op exact stock");repr(c_no,unit,true);
+    const auto s_back=run(s1.durable,unit,one,base,1031,reverse,{});
+    const auto c_back=run(c1.durable,unit,one,base,1031,reverse,enabled);
+    repr(s_back,unit,false);repr(c_back,unit,true);price_exact(c_back,prices[geometry][3],0);
+    const auto zero=PagedObjectStoreSnapshot::open(clone(c_back.durable,unit),cap).stat(member);
+    require(zero && zero->logical_bytes==152,"continuity zero patch existing representation");
+
+    const auto sweep=[&](const Bytes& grouped,std::size_t steps,bool shared) {
+      auto state=grouped,logical=base;
+      bool retained=true;
+      for(std::size_t step=0;step<steps;++step) {
+        const auto begin=step*4096;
+        Bytes change(base.begin()+static_cast<std::ptrdiff_t>(begin),
+            base.begin()+static_cast<std::ptrdiff_t>(begin+4096));
+        for(auto& byte:change)byte^=std::byte{0xff};
+        auto expected=logical;std::ranges::copy(change,expected.begin()+static_cast<std::ptrdiff_t>(begin));
+        require(digest(change)==complement_pins[step][0] && digest(expected)==complement_pins[step][1],
+            "continuity full complement raw fixtures");
+        const auto stock=run(state,unit,logical,expected,begin,change,{});
+        const auto candidate=run(state,unit,logical,expected,begin,change,enabled);
+        const bool kept=candidate.members==2;
+        ++complement_pairs;
+        if(kept) {
+          require(retained && candidate.price.total<stock.price.total,"continuity strict complete price");
+          repr(candidate,unit,true);++retained_pairs;
+        }else {
+          require(candidate.durable==stock.durable,"continuity paid fallback exact original");
+          repr(candidate,unit,false);++fallback_complements;
+        }
+        if(shared) {
+          require(stock.price.total==262144 && stock.price.writes==270336 && stock.price.record==133300 &&
+              stock.price.index==8192 && stock.price.pad==120652,"continuity frozen shared-bank stock price");
+          if(step<14)require(kept && candidate.price.total==131072 && candidate.price.writes==139264 &&
+              candidate.price.record==9772+8192*step && candidate.price.index==8192,
+              "continuity shared-bank strict lower price");
+          else require(!kept && candidate.price.total==stock.price.total,"continuity shared-bank equal-price fallback");
+        }
+        retained=kept;state=candidate.durable;logical=std::move(expected);
+      }
+      require(!retained,"continuity divergence must retire old target reference");
+      if(!shared)require(!encode_native_group_member(logical,base,anchor,9),
+          "continuity full complement has no existing aligned offer");
+    };
+    sweep(initial.grouped,16,false);
+    if(unit==65536)sweep(seed(unit,Banks::shared).grouped,15,true);
+
+    auto only=clone(initial.grouped,unit);
+    {
+      auto writer=resume(only);const auto held=writer.snapshot();
+      file_apply(writer,file_remove("peer"));
+      verify_file(held,base,true);
+      require(writer.snapshot().shared_base_info().members==1 &&
+          writer.snapshot().shared_base_info().bases==1,"continuity sole reference");
+    }
+    const auto last_stock=run(only->stable,unit,base,four,16384,patch,{},false);
+    const auto last_selected=run(only->stable,unit,base,four,16384,patch,enabled,false);
+    price_exact(last_stock,prices[geometry][5],772);price_exact(last_selected,prices[geometry][2],0);
+    repr(last_stock,unit,false,false,false);repr(last_selected,unit,true,false,false);
+    for(const auto* result:{&last_stock,&last_selected}) {
+      auto finished=clone(result->durable,unit);auto writer=resume(finished);
+      const auto held=writer.snapshot();file_apply(writer,file_remove("target"));
+      auto reopened=NativeFilesystemSnapshot::open_image(clone(finished->stable,unit),view);
+      reopened.verify_all();verify_file(held,four,false);
+      require(reopened.list().empty() && !reopened.shared_base_info().members &&
+          !reopened.shared_base_info().bases && !reopened.allocation_usage().live_extents,
+          "continuity final reference retirement");
+    }
+    auto deep=clone(initial.grouped,unit);
+    {
+      auto writer=resume(deep);std::vector<NativeFileMutation> changes;
+      for(unsigned i=0;i<72;++i)changes.push_back(file_create(file(i)));
+      writer.apply(changes);
+      writer.snapshot().verify_all();
+      require(PagedObjectStoreSnapshot::open(deep,cap).info().height>0,"continuity deep index");
+    }
+    const auto deep_stock=run(deep->stable,unit,base,four,16384,patch,{});
+    const auto deep_selected=run(deep->stable,unit,base,four,16384,patch,enabled);
+    require(deep_selected.price.total<deep_stock.price.total,"continuity deep complete paid saving");
+    repr(deep_stock,unit,false);repr(deep_selected,unit,true);
+    for(const auto* result:{&deep_stock,&deep_selected}) {
+      const auto reopened=NativeFilesystemSnapshot::open_image(clone(result->durable,unit),view);
+      require(reopened.list().size()==74,"continuity 72 untouched neighbor names");
+      for(unsigned i=0;i<72;++i)require(reopened.stat(file(i)).logical_bytes==0 &&
+          reopened.read(file(i),0,1).empty(),"continuity untouched neighbor bytes");
+    }
+    struct Closed {const Bytes* state;std::uint64_t offset;Bytes input,after;NativeInodeWriteOptions options;
+      StoreCompressionOptions mode;};
+    auto append=base;append.push_back(base.front());
+    Bytes over(base.begin()+16384,base.begin()+20481);for(auto& byte:over)byte^=std::byte{0xa5};
+    auto over_result=base;std::ranges::copy(over,over_result.begin()+16384);
+    const Bytes cross{std::byte{0x13},std::byte{0x22},std::byte{0x46},std::byte{0x70}};
+    auto cross_result=base;cross_result.resize(block+2);std::ranges::copy(cross,cross_result.begin()+block-2);
+    const std::array<Closed,7> closed{{
+      {&initial.plain,16384,patch,four,{},raw},
+      {&initial.grouped,16384,patch,four,{},StoreCompressionOptions{}},
+      {&initial.grouped,0,Bytes{base.front()},append,{true,false,false},raw},
+      {&initial.grouped,16384,patch,four,{false,true,false},raw},
+      {&initial.grouped,16384,over,over_result,{},raw},
+      {&initial.grouped,block-2,cross,cross_result,{},raw},
+      {&initial.grouped,1031,{},base,{},raw}
+    }};
+    for(const auto& row:closed) {
+      const auto stock=run(*row.state,unit,base,row.after,row.offset,row.input,row.options,true,row.mode);
+      auto option=row.options;option.experimental_retain_grouped_overwrite=true;
+      const auto selected=run(*row.state,unit,base,row.after,row.offset,row.input,option,true,row.mode);
+      require(stock.durable==selected.durable && stock.price.total==selected.price.total &&
+          stock.members==selected.members && stock.bases==selected.bases,"continuity unsupported route exact parity");
+      ++fallback_pairs;
+    }
+
+    for(unsigned arm=0;arm<3;++arm) {
+      auto backing=clone(initial.grouped,unit);auto writer=resume(backing);
+      backing->capacity=c4.end-(arm==0?1:0);
+      const auto old=writer.snapshot();
+      const auto calls=backing->calls,flushes=backing->flushes,writes=backing->write_bytes;
+      if(arm==1) {
+        const auto result=writer.write_inode(target,16384,patch,enabled);
+        require(result.transaction.storage.physical_end==c4.end && backing->stable==c4.durable &&
+            backing->calls-calls==c4.price.calls && backing->flushes-flushes==3 &&
+            backing->write_bytes-writes==c4.price.writes,"continuity exact capacity boundary");
+      }else {
+        refuses(Error::limit,[&]{writer.write_inode(target,16384,patch,arm==0?enabled:NativeInodeWriteOptions{});});
+        require(backing->stable==initial.grouped && backing->live==initial.grouped &&
+            backing->calls==calls && backing->flushes==flushes && backing->write_bytes==writes &&
+            writer.snapshot().sequence()==old.sequence(),"continuity capacity before writes");
+      }
+      verify_file(old,base,true);++capacity;
+    }
+    for(const auto object:{member,anchor})for(unsigned side=0;side<3;++side) {
+      auto backing=clone(initial.grouped,unit);auto writer=resume(backing);
+      PagedPhysicalRecord position{};
+      PagedPhysicalInspection::visit(PagedObjectStoreSnapshot::open(backing,cap),[&](const auto& record){
+        if(record.object_id==object)position=record;
+      });
+      require(position.object_id==object && position.primary && position.peer,"continuity damage physical role");
+      if(side!=1)backing->live.at(static_cast<std::size_t>(position.primary))^=std::byte{1};
+      if(side!=0)backing->live.at(static_cast<std::size_t>(position.peer))^=std::byte{1};
+      backing->stable=backing->live;const auto damaged=backing->stable;
+      const auto calls=backing->calls,flushes=backing->flushes,writes=backing->write_bytes;
+      refuses(side==2?Error::storage_failure:Error::replica_repair_pending,
+          [&]{writer.write_inode(target,16384,patch,enabled);});
+      require(backing->stable==damaged && backing->live==damaged &&
+          backing->calls==calls && backing->flushes==flushes && backing->write_bytes==writes,
+          "continuity replica damage retains without write/fallback");
+      ++damage;
+    }
+
+    for(bool selected:{false,true}) {
+      const auto& outcome=selected?c4:s4;
+      const auto calls=prices[geometry][selected?2:0].calls;
+      require(outcome.price.calls==calls,"continuity exact fault boundary before trial");
+      for(unsigned fault=0;fault<3;++fault)for(std::size_t cut=0;cut<calls;++cut) {
+        auto backing=clone(initial.grouped,unit);
+        {
+          auto writer=resume(backing);
+          const auto held=writer.snapshot();
+          backing->failure=fault;backing->fail_at=backing->calls+cut;
+          const auto option=selected?enabled:NativeInodeWriteOptions{};
+          refuses(Error::storage_failure,[&]{writer.write_inode(target,16384,patch,option);});
+          require(writer.poisoned(),"continuity failed publication poisons owner");
+          const auto stopped=backing->calls,writes=backing->write_bytes,flushes=backing->flushes;
+          refuses(Error::storage_failure,[&]{writer.write_inode(target,16384,patch,option);});
+          require(backing->calls==stopped && backing->write_bytes==writes && backing->flushes==flushes,
+              "continuity poisoned owner no successor");
+          verify_file(held,base,true);
+        }
+        const auto recovered=clone(backing->stable,unit);
+        const auto reopened=NativeFilesystemSnapshot::open_image(recovered,view);
+        const auto store=PagedObjectStoreSnapshot::open(recovered,cap);
+        reopened.verify_all();
+        if(reopened.sequence()==4) {
+          verify_file(reopened,base,true);verify_representation(store,true,true,true);
+          require(reopened.workload_info().committed_input_bytes==2*block,"continuity prior workload");
+          ++previous;
+        }else {
+          require(reopened.sequence()==5,"continuity no intermediate namespace");
+          verify_file(reopened,four,true);verify_representation(store,selected,true,true);
+          require(reopened.workload_info().committed_input_bytes==2*block+patch.size(),"continuity complete workload");
+          ++committed;
+        }
+        ++trials;
+      }
+    }
+  }
+  require(complement_pairs==47 && retained_pairs+fallback_complements==47 && fallback_pairs==14 &&
+      damage==12 && capacity==6 && trials==594 && previous==562 && committed==32,
+      "continuity frozen denominator/result counts");
+  std::cout<<"GROUPED_OVERWRITE_RETAIN_CONTINUITY_R1 state=PASS complement_pairs="<<complement_pairs
+      <<" retained="<<retained_pairs<<" complement_fallback="<<fallback_complements
+      <<" fallback_pairs="<<fallback_pairs<<" damage="<<damage<<" capacity="<<capacity
+      <<" crash_trials="<<trials<<" previous="<<previous<<" committed="<<committed
+      <<" default_changed=0 wire_changed=0 physical_mount=0\n";
+}
+
 }
 
 int main(int argc,char** argv) {
   try {
+    if(argc==2 && std::string_view(argv[1])=="--grouped-overwrite-retain-r0") {
+      grouped_overwrite_retention_continuity();return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--strict-fixture-geometry") {
       strict_read_size_geometry();
       std::cout<<"PASS: indexed strict fixture geometry read_sizes=4 refused=3\n";

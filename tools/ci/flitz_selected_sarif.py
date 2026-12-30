@@ -22,9 +22,9 @@ FS_PUBLIC_ROOTS = ("src/", "include/flitzfs/", "tests/")
 EXCLUDED = frozenset(("third_party", "vendor", "external", "vendored"))
 CURRENT_MODULES = {
     "clang_fs_l0_profile.py": (
-        158352,
-        "69be5631fe90b7cfe7cb2ed11c569694c75f1007ce169710f1939efc3d70eeb4",
-        "4a4cfd2d71ea2f44dbc3043af844255cdb988c82",
+        158699,
+        "73006f405de206c269dd8d514aba02336378a89b49473dc7db6b4e961b641d87",
+        "2f28fa76cca398439bab2a352db1c22f96cca02f",
     ),
     "clang_fs_l0_material.py": (
         121871,

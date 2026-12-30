@@ -1944,6 +1944,8 @@ struct PagedObjectStoreWriter::Impl {
   } lease;
   State state;
   detail::StoreCodecEncoder encoder;
+  // Immutable policy actually supplied to the owned encoder, never a caller assertion.
+  const bool raw_retention_encoding;
   std::uint64_t append_floor=0,obsolete_bytes=0;
   bool poisoned=false;
   std::shared_ptr<const void> owner=std::make_shared<const unsigned char>(static_cast<unsigned char>(0));
@@ -1957,7 +1959,9 @@ struct PagedObjectStoreWriter::Impl {
     std::uint64_t objects=0;
   };
   std::optional<ScrubCheckpoint> scrub_checkpoint;
-  Impl(std::shared_ptr<StoreByteIo> image,StoreCompressionOptions options):lease(std::move(image)),encoder(options) {
+  Impl(std::shared_ptr<StoreByteIo> image,StoreCompressionOptions options)
+      :lease(std::move(image)),encoder(options),raw_retention_encoding(
+          options.mode==StoreCompressionMode::raw && !options.require_zstd && !options.experimental_cold_byte_planes) {
     if(lease.image->contract().isolated_range_reclamation)readers=std::make_shared<PagedReaderPins>();
   }
 };
@@ -2927,6 +2931,15 @@ std::shared_ptr<StoreByteIo> PagedObjectStoreSnapshot::backing_for_volume_head()
 bool PagedObjectStoreSnapshot::same_checkpoint(const PagedObjectStoreSnapshot& other) const noexcept {
   return impl_ && other.impl_ && same(impl_->state,other.impl_->state);
 }
+unsigned PagedObjectStoreSnapshot::verify_retained_group_copies(std::uint64_t object,
+    std::uint64_t generation,std::size_t maximum_decoded) const {
+  if(!impl_ || impl_->sealed_payloads || !impl_->state.mirrored || !object || !generation)
+    fail("invalid retained group replica authority");
+  const auto entry=lookup(impl_->state,object);
+  if(!entry || entry->generation!=generation || !entry->peer || entry->logical>maximum_decoded)
+    fail("retained group replica identity changed");
+  return verify_payload_copies(impl_->state,*entry);
+}
 PagedStoreLimits PagedObjectStoreSnapshot::limits() const noexcept {return impl_?impl_->state.limits:PagedStoreLimits{};}
 std::uint32_t PagedObjectStoreSnapshot::isolation_unit() const noexcept {return impl_?impl_->state.unit:0;}
 std::uint64_t PagedObjectStoreSnapshot::rebuilt_size(std::span<const StoreObjectInfo> records) const {
@@ -3840,9 +3853,9 @@ PagedStoreInfo PagedObjectStoreWriter::commit(std::span<const StoreMutation> mut
   return commit_with_write_budget(mutations,(std::numeric_limits<std::uint64_t>::max)()).storage;
 }
 PagedStoreInfo PagedObjectStoreWriter::commit_staged(std::vector<StoreMutation> mutations,
-    AppendObservation* append) {
+    AppendObservation* append,const PagedStoreAppendProjection* retained_projection) {
   return commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,
-      (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations,append).storage;
+      (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations,append,retained_projection).storage;
 }
 PagedStoreWriteResult PagedObjectStoreWriter::commit_with_write_budget(
     std::span<const StoreMutation> mutations,std::uint64_t maximum_write_bytes) {
@@ -3871,9 +3884,15 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     std::span<const StoreMutation> mutations,std::size_t maximum_operations,
     std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
     const std::function<bool(std::uint64_t)>& reserve_writes,CompactedAdmission* compacted,
-    std::span<StoreMutation> owned,AppendObservation* append) {
+    std::span<StoreMutation> owned,AppendObservation* append,
+    const PagedStoreAppendProjection* retained_projection) {
   if(!impl_ || impl_->poisoned)fail("writer unavailable/poisoned");
   auto& p=*impl_;const auto& old=p.state;
+  if(retained_projection && (!p.raw_retention_encoding || compacted || !old.mirrored || !can_reuse_query(old) ||
+      retained_projection->image!=old.id || retained_projection->source_generation!=old.generation ||
+      retained_projection->append_floor!=p.append_floor)) {
+    p.poisoned=true;fail("retained group projection authority changed");
+  }
   if(old.degraded_payloads){p.poisoned=true;fail("payload rebuild required before further writes");}
   if(mutations.empty())fail("empty transaction");
   if(old.generation>(std::numeric_limits<std::uint64_t>::max)()-2)capacity("generation exhausted");
@@ -4137,6 +4156,13 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   catch(...){p.poisoned=true;throw;}
   if(old.degraded_metadata) {p.poisoned=true;fail("metadata replica lost during staging");}
   plan.finish(std::move(roots));
+  if(retained_projection && (consider_lz4_allocation || has_pending_lz4 ||
+      retained_projection->physical_end_upper_bound!=plan.next.end ||
+      retained_projection->replaced_leaf_pages!=plan.replaced_leaf_pages ||
+      retained_projection->replaced_index_pages!=plan.replaced_index_pages ||
+      retained_projection->written_index_pages!=plan.pages.size())) {
+    p.poisoned=true;fail("retained group complete append price changed");
+  }
   const PagedStoreAppendDemand demand{old.id,old.generation,p.append_floor,plan.next.end};
   if(plan.next.end>old.limits.maximum_physical_bytes)
     throw PagedStoreCapacityError("physical capacity",true,plan.next.end-old.limits.maximum_physical_bytes,demand);
@@ -4510,6 +4536,35 @@ PagedStoreInfo PagedObjectStoreWriter::flush_checkpoint_verified(
     barrier_entered=true;old.image->flush();check();return result;
   }catch(const std::bad_alloc&) {if(barrier_entered)p.poisoned=true;throw;}
   catch(...) {p.poisoned=true;throw;}
+}
+bool PagedObjectStoreWriter::raw_retention_available(const PagedObjectStoreSnapshot& source) const noexcept {
+  if(poisoned() || !impl_->raw_retention_encoding || !source.impl_ || source.impl_->sealed_payloads)return false;
+  const auto& current=impl_->state;const auto& old=source.impl_->state;
+  return current.mirrored && old.mirrored && current.image==old.image &&
+      current.limits.maximum_physical_bytes==old.limits.maximum_physical_bytes &&
+      same(current,old) && can_reuse_query(current) && can_reuse_query(old) &&
+      impl_->append_floor>=current.end;
+}
+std::optional<std::array<PagedStoreAppendProjection,2>> PagedObjectStoreWriter::project_raw_retention_pair(
+    const PagedObjectStoreSnapshot& source,std::span<const StoreMutation> stock,
+    std::span<const StoreMutation> alternative) const {
+  if(!raw_retention_available(source))return {};
+  auto& writer=*impl_;
+  try {
+    const auto checked=load(writer.state.image,writer.state.limits);
+    if(!same(checked,writer.state) || !can_reuse_query(checked))
+      fail("retained group projection checkpoint health changed");
+    const auto original=source.project_append(stock,writer.append_floor,64);
+    const auto retained=source.project_append(alternative,writer.append_floor,64);
+    if(!original || !retained)return {};
+    if(!raw_retention_available(source) ||
+        original->image!=writer.state.id || retained->image!=writer.state.id ||
+        original->source_generation!=writer.state.generation || retained->source_generation!=writer.state.generation ||
+        original->append_floor!=writer.append_floor || retained->append_floor!=writer.append_floor)
+      fail("retained group projection source mismatch");
+    return std::array{*original,*retained};
+  }catch(const std::bad_alloc&){throw;}
+  catch(...){writer.poisoned=true;throw;}
 }
 std::optional<PagedStoreMirroredLayout> PagedObjectStoreWriter::mirrored_write_layout() const noexcept {
   if(poisoned() || !impl_->state.mirrored)return {};

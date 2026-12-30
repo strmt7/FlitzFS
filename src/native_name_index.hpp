@@ -102,7 +102,16 @@ class NativeNameIndex final {
   // An empty edit list publishes only the staged object records. On success,
   // append receives the components and native name-index bytes of that span.
   static PagedStoreInfo commit(PagedObjectStoreWriter&, std::span<const NativeNameEdit>,
-      std::vector<StoreMutation> accompanying = {},NativeIndexedAppend* append=nullptr);
+      std::vector<StoreMutation> accompanying = {},NativeIndexedAppend* append=nullptr,
+      const PagedStoreAppendProjection* retained_projection=nullptr);
+  // Narrow transaction-local alternative: exact raw writer, old mirror pair
+  // verification, and two complete pre-publication append prices.
+  static bool raw_retention_available(const PagedObjectStoreWriter&,const PagedObjectStoreSnapshot&) noexcept;
+  static void require_retained_group_copies(const PagedObjectStoreSnapshot&,std::uint64_t object,
+      std::uint64_t generation,std::size_t maximum_decoded);
+  static std::array<PagedStoreAppendProjection,2> price_raw_retention(const PagedObjectStoreWriter&,
+      const PagedObjectStoreSnapshot&,std::span<const StoreMutation> stock,
+      std::span<const StoreMutation> alternative);
   // Prepare the identical COW mutations for size comparison before publication.
   // The caller may promote an existing mixed index when publishing a grouped root.
   static std::vector<StoreMutation> prepare_commit(const PagedObjectStoreSnapshot&,
