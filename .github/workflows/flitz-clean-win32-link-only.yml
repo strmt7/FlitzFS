@@ -20,10 +20,11 @@ jobs:
     name: "Original clean CLI exact Windows SDK compile-and-link-only"
     needs: source-contract
     if: >-
+      false &&
       github.repository == 'strmt7/FlitzFS' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '0d3537ba57d062180ebfe44ce3e0d8d6b8358c87' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
       github.event.after == github.sha &&
       github.event.before != github.event.after &&
       github.workflow_sha == github.sha &&
@@ -41,7 +42,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FLITZ_P1_LINK_PARENT: "0d3537ba57d062180ebfe44ce3e0d8d6b8358c87"
+      FLITZ_P1_LINK_PARENT: "0000000000000000000000000000000000000000"
     steps:
       - name: Admit exact owner singleton public push
         shell: pwsh
