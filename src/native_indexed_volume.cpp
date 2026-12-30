@@ -3214,6 +3214,61 @@ std::vector<Bytes> IndexedVolumeView::read_inode_ranges(std::span<const NativeIn
   }
   return result;
 }
+std::vector<Bytes> IndexedVolumeView::read_inode_ranges_cached(std::span<const NativeInodeReadRange> ranges) const {
+  // Keep the original request/error order. Only explicitly admitted packed
+  // snapshots can retain multiple verified decoded inode pages for this query.
+  if(!root_.packed_inodes || ranges.size()<2)return read_inode_ranges(ranges);
+  std::size_t allowance=kNativeMaxReadBytes;
+  for(const auto& range:ranges)allowance-=(std::min)(allowance,std::size_t(range.bytes));
+  constexpr std::size_t maximum_cache=1024U*1024U;
+  const auto grant=(std::min)(maximum_cache,allowance/4);
+  // The existing cache reserves one maximum page; reserve one more for the
+  // transient load beside its checked single-page fallback.
+  if(grant<=2*maximum_inode_page_bytes)return read_inode_ranges(ranges);
+  const auto scratch=grant-maximum_inode_page_bytes;
+  const auto slots=(scratch-maximum_inode_page_bytes)/
+      (inode_page_header+indexed_inode_header_bytes+sizeof(InodePageCache::Slot));
+  const auto possible=1+(root_.next_inode-1)/inode_page_slots;
+  if((std::min)({root_.inodes,possible,std::uint64_t{slots}})<2)return read_inode_ranges(ranges);
+  const auto healthy=[](const PagedStoreInfo& info) noexcept {
+    return info.mirrored_payloads && !info.degraded_roots && !info.degraded_metadata && !info.degraded_payloads;
+  };
+  const auto initial=store_.info();
+  if(!healthy(initial))return read_inode_ranges(ranges);
+  const auto backing=store_.backing_for_volume_head();
+  const auto identity=store_.identity();
+  const auto revision=[&] {
+    try{return backing->content_revision();}
+    catch(...){fail(Code::storage_failure,"indexed packed query revision unavailable");}
+  };
+  const auto admitted=revision();
+  if(!admitted)return read_inode_ranges(ranges);
+  const auto query=store_.scoped_query();
+  InodePageCache pages(root_,scratch);
+  // A known optional table allocation refusal leaves the checked single
+  // page intact. Keep the more conservative split; no data was attempted.
+  const bool entered=pages.slot_count>=2;
+  IndexedSharedBaseRead base;
+  IndexedSharedBaseCache cache(allowance-grant);
+  auto* retained=cache.enabled()?&cache:nullptr;
+  const auto check=[&] {
+    if(!entered)return;
+    const auto now=store_.info();
+    if(!healthy(now) || store_.identity()!=identity || now.generation!=initial.generation ||
+       now.checkpoint_generation!=initial.checkpoint_generation || now.physical_end!=initial.physical_end ||
+       revision()!=admitted)fail(Code::storage_failure,"indexed packed query continuity changed");
+  };
+  std::vector<Bytes> result;
+  result.reserve(ranges.size());
+  for(const auto& range:ranges) {
+    check();
+    const auto selected=load_inode(store_,root_,range.inode,false,[&]{return pages.read(store_,root_,range.inode);});
+    result.push_back(read_with_base(selected,range.offset,range.bytes,base,retained,nullptr,nullptr));
+    check();
+  }
+  check();
+  return result;
+}
 IndexedSharedBaseCache::IndexedSharedBaseCache(std::size_t budget) noexcept {
   constexpr auto tile=kNativeExtentBytes+sizeof(TiledMember);
   budget=(std::min)(budget,std::size_t{kNativeMaxReadBytes});

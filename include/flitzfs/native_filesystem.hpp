@@ -364,6 +364,8 @@ struct NativeInodeReadRange {
   std::uint64_t inode,offset;
   std::uint32_t bytes;
 };
+// Explicit read policy; the original single-argument API remains unchanged.
+enum class NativeBatchReadPolicy {ordered,packed_query_cache_r0};
 struct NativeDirectoryRecord {
   std::string name;
   NativeInodeAllocationInfo state;
@@ -498,6 +500,11 @@ class NativeFilesystemSnapshot final {
   /// @return Owned buffers in request order, after every range succeeds.
   /// @throws NativeFsError With limit if the batch exceeds either request budget.
   std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange> ranges) const;
+  /// Explicitly opt into bounded, query-local packed metadata reuse.
+  /// Known unavailable cache admission uses the ordinary ordered path.
+  /// A changed or unknown admitted provider revision fails without returning a partial batch.
+  std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange> ranges,
+      NativeBatchReadPolicy policy) const;
   /// Audit the complete selected native inventory, including sealed backing when present.
   void verify_all() const;
  private:

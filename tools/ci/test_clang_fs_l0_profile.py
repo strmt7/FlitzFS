@@ -10917,6 +10917,2205 @@ def grouped_mixed_v58_current_controls(gate, raw, static_raw, obs, material_gate
     return doc
 
 
+PACKED_QUERY_CACHE_HISTORY = {
+    'include/flitzfs/native_filesystem.hpp': (
+        (
+            58682,
+            '104c54d7167a1f4930a79637465d1e84d69fa8df69b4c799c94cc922dc39d441',
+            'efd3a8a31c4299b8fc01f348ace4e59d55d50eba',
+            '49c6b6b5c3ee3410ceae5d35e7efc586d3655f215aabe3369e5835b929cb3901',
+        ),
+        (
+            59207,
+            'b230c00b200db307df45eb6a1ad43f7d94b4a3aa48a505fe3b711105e6113b53',
+            'c0b189d177388920d0255486279234abdd3723d1',
+            'a9a73ef0bec8904bcb20bad81e747bd2d087afc9ad7179f2e11de472c0c1f4dd',
+        ),
+        (
+            (
+                16884,
+                (
+                    b'struct NativeInodeReadRange {\n  std::uin'
+                    b't64_t inode,offset;\n  std::uint32_t byte'
+                    b's;\n};\n'
+                ),
+                (
+                    b'struct NativeInodeReadRange {\n  std::uin'
+                    b't64_t inode,offset;\n  std::uint32_t byte'
+                    b's;\n};\n// Explicit read policy; the origi'
+                    b'nal single-argument API remains unchange'
+                    b'd.\nenum class NativeBatchReadPolicy {ord'
+                    b'ered,packed_query_cache_r0};\n'
+                ),
+                (
+                    58682,
+                    '104c54d7167a1f4930a79637465d1e84d69fa8df69b4c799c94cc922dc39d441',
+                    'efd3a8a31c4299b8fc01f348ace4e59d55d50eba',
+                    '49c6b6b5c3ee3410ceae5d35e7efc586d3655f215aabe3369e5835b929cb3901',
+                ),
+                (
+                    58825,
+                    'd9922068c3de1b3ffc246fc9d84ed0977c65a8d742d686ec5afca476028aaf95',
+                    '83457459e6c428f510e0e282edd8c601375b89c4',
+                    '235af8e0aa581a8d957c47ffccd6424bf1c2bffe5fce19fe05b5fe24361f3108',
+                ),
+            ),
+            (
+                26295,
+                (
+                    b'  std::vector<std::vector<std::byte>> re'
+                    b'ad_inode_ranges(std::span<const NativeIn'
+                    b'odeReadRange> ranges) const;\n'
+                ),
+                (
+                    b'  std::vector<std::vector<std::byte>> re'
+                    b'ad_inode_ranges(std::span<const NativeIn'
+                    b'odeReadRange> ranges) const;\n  /// Expli'
+                    b'citly opt into bounded, query-local pack'
+                    b'ed metadata reuse.\n  /// Known unavailab'
+                    b'le cache admission uses the ordinary ord'
+                    b'ered path.\n  /// A changed or unknown ad'
+                    b'mitted provider revision fails without r'
+                    b'eturning a partial batch.\n  std::vector<'
+                    b'std::vector<std::byte>> read_inode_range'
+                    b's(std::span<const NativeInodeReadRange> '
+                    b'ranges,\n      NativeBatchReadPolicy poli'
+                    b'cy) const;\n'
+                ),
+                (
+                    58825,
+                    'd9922068c3de1b3ffc246fc9d84ed0977c65a8d742d686ec5afca476028aaf95',
+                    '83457459e6c428f510e0e282edd8c601375b89c4',
+                    '235af8e0aa581a8d957c47ffccd6424bf1c2bffe5fce19fe05b5fe24361f3108',
+                ),
+                (
+                    59207,
+                    'b230c00b200db307df45eb6a1ad43f7d94b4a3aa48a505fe3b711105e6113b53',
+                    'c0b189d177388920d0255486279234abdd3723d1',
+                    'a9a73ef0bec8904bcb20bad81e747bd2d087afc9ad7179f2e11de472c0c1f4dd',
+                ),
+            ),
+        ),
+    ),
+    'src/native_filesystem.cpp': (
+        (
+            185100,
+            '2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',
+            '4ce903a149d024ba305ae8b9ab0d8fda23ccad4c',
+            'cc1325d3287d56be31591196ade6ad9ccb66d92597b97ff9afb8b16e22b62e4e',
+        ),
+        (
+            185895,
+            '22cce4755d0bd5bd0521c711e57c04865e6b5aac342431f0740d7524e1758279',
+            '99f98e13631f7968800555924309078a5a37a60b',
+            'b4fcfc44563f32da9efe620a62597747796a8aec0865ec9283dc5ddbbc66d4d8',
+        ),
+        (
+            (
+                92761,
+                (
+                    b'void NativeFilesystemSnapshot::verify_al'
+                    b'l() const {verify_all({});}'
+                ),
+                (
+                    b'std::vector<Bytes> NativeFilesystemSnaps'
+                    b'hot::read_inode_ranges(std::span<const N'
+                    b'ativeInodeReadRange> ranges,\n    NativeB'
+                    b'atchReadPolicy policy) const {\n  if(poli'
+                    b'cy==NativeBatchReadPolicy::ordered)retur'
+                    b'n read_inode_ranges(ranges);\n  if(policy'
+                    b'!=NativeBatchReadPolicy::packed_query_ca'
+                    b'che_r0)fail(Code::invalid_operation,"unk'
+                    b'nown native batch policy");\n  if(!impl_)'
+                    b'fail(Code::invalid_operation,"moved-from'
+                    b' native snapshot");\n  if(ranges.size()>1'
+                    b'024)fail(Code::limit,"native read range '
+                    b'count budget");\n  auto remaining=kNative'
+                    b'MaxReadBytes;\n  for(const auto& range:ra'
+                    b'nges) {\n    if(range.bytes>remaining)fai'
+                    b'l(Code::limit,"native read range byte bu'
+                    b'dget");\n    remaining-=range.bytes;\n  }\n'
+                    b'  if(impl_->indexed)return impl_->indexe'
+                    b'd->read_inode_ranges_cached(ranges);\n  r'
+                    b'eturn read_inode_ranges(ranges);\n}\nvoid '
+                    b'NativeFilesystemSnapshot::verify_all() c'
+                    b'onst {verify_all({});}'
+                ),
+                (
+                    185100,
+                    '2829ea0d2741d6c6601693989ffca1781acc2908513a568ea9a30f2bc2c97bbd',
+                    '4ce903a149d024ba305ae8b9ab0d8fda23ccad4c',
+                    'cc1325d3287d56be31591196ade6ad9ccb66d92597b97ff9afb8b16e22b62e4e',
+                ),
+                (
+                    185895,
+                    '22cce4755d0bd5bd0521c711e57c04865e6b5aac342431f0740d7524e1758279',
+                    '99f98e13631f7968800555924309078a5a37a60b',
+                    'b4fcfc44563f32da9efe620a62597747796a8aec0865ec9283dc5ddbbc66d4d8',
+                ),
+            ),
+        ),
+    ),
+    'src/native_indexed_volume.cpp': (
+        (
+            202535,
+            '718386535a93e9ca4c76b272556cc27b1a1a29a048b05d020f689c468704bdea',
+            '5124fd8dc8da50601347b4d702429476d64801c5',
+            'fdcb2b8d7f7f3724f74e31217da88d5194980b25856438a092bfc4e799c465ee',
+        ),
+        (
+            205478,
+            '64685978cb6b68cb430c8fb71eafe658c0d1cc306d0cfcf164dd84c937ef5f7f',
+            '8647862394879d62d4e9d2b96cf187f4843322ef',
+            '58aac3a1a93cd4b4742909e0a1ae2609048b298d807b4039ac4a23d9ce79b296',
+        ),
+        (
+            (
+                154387,
+                (
+                    b'IndexedSharedBaseCache::IndexedSharedBas'
+                    b'eCache(std::size_t budget) noexcept {'
+                ),
+                (
+                    b'std::vector<Bytes> IndexedVolumeView::re'
+                    b'ad_inode_ranges_cached(std::span<const N'
+                    b'ativeInodeReadRange> ranges) const {\n  /'
+                    b'/ Keep the original request/error order.'
+                    b' Only explicitly admitted packed\n  // sn'
+                    b'apshots can retain multiple verified dec'
+                    b'oded inode pages for this query.\n  if(!r'
+                    b'oot_.packed_inodes || ranges.size()<2)re'
+                    b'turn read_inode_ranges(ranges);\n  std::s'
+                    b'ize_t allowance=kNativeMaxReadBytes;\n  f'
+                    b'or(const auto& range:ranges)allowance-=('
+                    b'std::min)(allowance,std::size_t(range.by'
+                    b'tes));\n  constexpr std::size_t maximum_c'
+                    b'ache=1024U*1024U;\n  const auto grant=(st'
+                    b'd::min)(maximum_cache,allowance/4);\n  //'
+                    b' The existing cache reserves one maximum'
+                    b' page; reserve one more for the\n  // tra'
+                    b'nsient load beside its checked single-pa'
+                    b'ge fallback.\n  if(grant<=2*maximum_inode'
+                    b'_page_bytes)return read_inode_ranges(ran'
+                    b'ges);\n  const auto scratch=grant-maximum'
+                    b'_inode_page_bytes;\n  const auto slots=(s'
+                    b'cratch-maximum_inode_page_bytes)/\n      '
+                    b'(inode_page_header+indexed_inode_header_'
+                    b'bytes+sizeof(InodePageCache::Slot));\n  c'
+                    b'onst auto possible=1+(root_.next_inode-1'
+                    b')/inode_page_slots;\n  if((std::min)({roo'
+                    b't_.inodes,possible,std::uint64_t{slots}}'
+                    b')<2)return read_inode_ranges(ranges);\n  '
+                    b'const auto healthy=[](const PagedStoreIn'
+                    b'fo& info) noexcept {\n    return info.mir'
+                    b'rored_payloads && !info.degraded_roots &'
+                    b'& !info.degraded_metadata && !info.degra'
+                    b'ded_payloads;\n  };\n  const auto initial='
+                    b'store_.info();\n  if(!healthy(initial))re'
+                    b'turn read_inode_ranges(ranges);\n  const '
+                    b'auto backing=store_.backing_for_volume_h'
+                    b'ead();\n  const auto identity=store_.iden'
+                    b'tity();\n  const auto revision=[&] {\n    '
+                    b'try{return backing->content_revision();}'
+                    b'\n    catch(...){fail(Code::storage_failu'
+                    b're,"indexed packed query revision unavai'
+                    b'lable");}\n  };\n  const auto admitted=rev'
+                    b'ision();\n  if(!admitted)return read_inod'
+                    b'e_ranges(ranges);\n  const auto query=sto'
+                    b're_.scoped_query();\n  InodePageCache pag'
+                    b'es(root_,scratch);\n  // A known optional'
+                    b' table allocation refusal leaves the che'
+                    b'cked single\n  // page intact. Keep the m'
+                    b'ore conservative split; no data was atte'
+                    b'mpted.\n  const bool entered=pages.slot_c'
+                    b'ount>=2;\n  IndexedSharedBaseRead base;\n '
+                    b' IndexedSharedBaseCache cache(allowance-'
+                    b'grant);\n  auto* retained=cache.enabled()'
+                    b'?&cache:nullptr;\n  const auto check=[&] '
+                    b'{\n    if(!entered)return;\n    const auto'
+                    b' now=store_.info();\n    if(!healthy(now)'
+                    b' || store_.identity()!=identity || now.g'
+                    b'eneration!=initial.generation ||\n       '
+                    b'now.checkpoint_generation!=initial.check'
+                    b'point_generation || now.physical_end!=in'
+                    b'itial.physical_end ||\n       revision()!'
+                    b'=admitted)fail(Code::storage_failure,"in'
+                    b'dexed packed query continuity changed");'
+                    b'\n  };\n  std::vector<Bytes> result;\n  res'
+                    b'ult.reserve(ranges.size());\n  for(const '
+                    b'auto& range:ranges) {\n    check();\n    c'
+                    b'onst auto selected=load_inode(store_,roo'
+                    b't_,range.inode,false,[&]{return pages.re'
+                    b'ad(store_,root_,range.inode);});\n    res'
+                    b'ult.push_back(read_with_base(selected,ra'
+                    b'nge.offset,range.bytes,base,retained,nul'
+                    b'lptr,nullptr));\n    check();\n  }\n  check'
+                    b'();\n  return result;\n}\nIndexedSharedBase'
+                    b'Cache::IndexedSharedBaseCache(std::size_'
+                    b't budget) noexcept {'
+                ),
+                (
+                    202535,
+                    '718386535a93e9ca4c76b272556cc27b1a1a29a048b05d020f689c468704bdea',
+                    '5124fd8dc8da50601347b4d702429476d64801c5',
+                    'fdcb2b8d7f7f3724f74e31217da88d5194980b25856438a092bfc4e799c465ee',
+                ),
+                (
+                    205478,
+                    '64685978cb6b68cb430c8fb71eafe658c0d1cc306d0cfcf164dd84c937ef5f7f',
+                    '8647862394879d62d4e9d2b96cf187f4843322ef',
+                    '58aac3a1a93cd4b4742909e0a1ae2609048b298d807b4039ac4a23d9ce79b296',
+                ),
+            ),
+        ),
+    ),
+    'src/native_indexed_volume.hpp': (
+        (
+            19848,
+            'ce3d218af7f26be31f0b32867effd3b201b0ee3fab98bd648f0f06f3b8e8c3cc',
+            '929c5ede71cbb55f19a76c2a42bff9c5e0382740',
+            '5d28afed2c644477a140f3b7b473bb00d23b9d6ea7d9ddd94f3807e4e974e63b',
+        ),
+        (
+            19957,
+            'adc355dbbc2222b8358654978eeaca9a6df442f591e0aa722185ebe7608d025e',
+            '0e9c089422b0fc6463515c6bba94668c67c844c7',
+            'e2dcab5e33c5b143cb81d876d41409245ff21b3d122920195cb3273ad107dd08',
+        ),
+        (
+            (
+                14894,
+                (
+                    b'  std::vector<std::vector<std::byte>> re'
+                    b'ad_inode_ranges(std::span<const NativeIn'
+                    b'odeReadRange>) const;\n'
+                ),
+                (
+                    b'  std::vector<std::vector<std::byte>> re'
+                    b'ad_inode_ranges(std::span<const NativeIn'
+                    b'odeReadRange>) const;\n  std::vector<std:'
+                    b':vector<std::byte>> read_inode_ranges_ca'
+                    b'ched(std::span<const NativeInodeReadRang'
+                    b'e>) const;\n'
+                ),
+                (
+                    19848,
+                    'ce3d218af7f26be31f0b32867effd3b201b0ee3fab98bd648f0f06f3b8e8c3cc',
+                    '929c5ede71cbb55f19a76c2a42bff9c5e0382740',
+                    '5d28afed2c644477a140f3b7b473bb00d23b9d6ea7d9ddd94f3807e4e974e63b',
+                ),
+                (
+                    19957,
+                    'adc355dbbc2222b8358654978eeaca9a6df442f591e0aa722185ebe7608d025e',
+                    '0e9c089422b0fc6463515c6bba94668c67c844c7',
+                    'e2dcab5e33c5b143cb81d876d41409245ff21b3d122920195cb3273ad107dd08',
+                ),
+            ),
+        ),
+    ),
+    'tests/test_native_indexed_volume.cpp': (
+        (
+            275626,
+            'f71da07be0e700db92d5e1c6ea4a2741d3387fbfea01c722b7ca796f4463ec58',
+            'ba9c661579cbf0979a53ba86f24a265acf18cea3',
+            'f9553fcd46d534896cf42a7af6b6ac26234394d3e35775e832db1025fea83ebf',
+        ),
+        (
+            303910,
+            '12ae116e90c44bcd8a209a6e96ecf13d240fb8fbb01e6f21e69b1812b9aca59f',
+            '521e583e6451a181f9d1b3227c43cf50a4ba655c',
+            'b73b9e39de3f462e596ecb5e1b84041c5ff60ac01531df66b8e126bdd9d2fc35',
+        ),
+        (
+            (
+                211515,
+                (
+                    b'  bool measure_roles=false;\n};\nconstexpr'
+                    b' unsigned packed_reopen_pressure_files'
+                ),
+                (
+                    b'  bool measure_roles=false;\n  bool compa'
+                    b'ct_paging=false;\n};\nconstexpr unsigned p'
+                    b'acked_reopen_pressure_files'
+                ),
+                (
+                    275626,
+                    'f71da07be0e700db92d5e1c6ea4a2741d3387fbfea01c722b7ca796f4463ec58',
+                    'ba9c661579cbf0979a53ba86f24a265acf18cea3',
+                    'f9553fcd46d534896cf42a7af6b6ac26234394d3e35775e832db1025fea83ebf',
+                ),
+                (
+                    275655,
+                    'f708f4780d306b90a2f46ef489095b935a2d598b3f92d00b210aa3d60f67c65b',
+                    '373a0372fa3f0b374248b7b28ddda4a41e72fe35',
+                    'a25a1507af8ba69d59e8c96f6cb82178733a6158e4c6bf634cef8f5889751d03',
+                ),
+            ),
+            (
+                213299,
+                (
+                    b'void profile_indexed_compaction(std::sha'
+                    b'red_ptr<Ram> backing,NativeFilesystemSna'
+                    b'pshot source,const Verify& verify) {'
+                ),
+                (
+                    b'void profile_indexed_compaction(std::sha'
+                    b'red_ptr<Ram> backing,NativeFilesystemSna'
+                    b'pshot source,const Verify& verify,\n    b'
+                    b'ool paired_paging=false) {'
+                ),
+                (
+                    275655,
+                    'f708f4780d306b90a2f46ef489095b935a2d598b3f92d00b210aa3d60f67c65b',
+                    '373a0372fa3f0b374248b7b28ddda4a41e72fe35',
+                    'a25a1507af8ba69d59e8c96f6cb82178733a6158e4c6bf634cef8f5889751d03',
+                ),
+                (
+                    275685,
+                    '3d79e43de9415ad4933a8ee8f14f4c1a5406fb11ae26ba220ce056e3af29e830',
+                    'a5399e5ed68b995a4a895e38ccea327c3f5f236a',
+                    '6e15f2f050e41f3170855229021ff0f5d9750c6aad2c3adffbab81a47b28162b',
+                ),
+            ),
+            (
+                215650,
+                (
+                    b'    verify(*held,*old);\n    require(prof'
+                    b'ile_durable_digest(*old)==source_digest,'
+                    b'"compaction changed the retained source '
+                    b'image");'
+                ),
+                (
+                    b'    const auto parts=verify(*held,*old);'
+                    b'\n    require(profile_durable_digest(*old'
+                    b')==source_digest,"compaction changed the'
+                    b' retained source image");\n    if(paired_'
+                    b'paging)require(source_bytes==670384128 &'
+                    b'&\n        source_digest=="b23fda5be0926f'
+                    b'05acbc205e62c739a790fdd155072933618e974b'
+                    b'54dcf48403" &&\n        parts==std::array'
+                    b'<std::uint64_t,4>{1845346824,661900,1751'
+                    b'646208,627527},\n        "matched compact'
+                    b'ion source readback differs");'
+                ),
+                (
+                    275685,
+                    '3d79e43de9415ad4933a8ee8f14f4c1a5406fb11ae26ba220ce056e3af29e830',
+                    'a5399e5ed68b995a4a895e38ccea327c3f5f236a',
+                    '6e15f2f050e41f3170855229021ff0f5d9750c6aad2c3adffbab81a47b28162b',
+                ),
+                (
+                    275987,
+                    '6039893e5358061a9ddc5a900dbb0057142c0f174ec8408139912e42476967c8',
+                    '6521ea5fc70461488120a6ceab72de0cf3217665',
+                    '4a1b75c52640b5a22213f6ad91a6f1f0389fbfd8f4ce5135cfd371d51460a612',
+                ),
+            ),
+            (
+                216188,
+                (
+                    b'  const auto selected=NativeVolumeHeadVi'
+                    b'ew::open(head,volume,[&](const auto& id)'
+                    b'{\n    return id==target_id?std::shared_p'
+                    b'tr<StoreByteIo>{target}:nullptr;\n  });\n '
+                    b' require(selected.info().selection.epoch'
+                    b'==2 && selected.filesystem().sequence()='
+                    b'=source_sequence,\n      "independent sel'
+                    b'ector reopen changed the compacted names'
+                    b'pace");\n  verify(selected.filesystem(),*'
+                    b'target);\n'
+                ),
+                (
+                    b'  const auto resolve=[&](const auto& id)'
+                    b'{return id==target_id?std::shared_ptr<St'
+                    b'oreByteIo>{target}:nullptr;};\n  const au'
+                    b'to counters=[&] {\n    return std::array<'
+                    b'std::uint64_t,8>{target->read_bytes,targ'
+                    b'et->read_calls,target->write_bytes,targe'
+                    b't->flushes,\n        head->read_bytes,hea'
+                    b'd->read_calls,head->write_bytes,head->fl'
+                    b'ushes};\n  };\n  const auto steady=[&] {\n '
+                    b'   return target->extent()==36913152 && '
+                    b'head->extent()==8192 &&\n        profile_'
+                    b'durable_digest(*target)=="4e523f42dd853a'
+                    b'db78767a893de2c468679fb172ae970803f99cfd'
+                    b'499f1e329c" &&\n        profile_durable_d'
+                    b'igest(*head)=="243761bd808680111381f605c'
+                    b'ec1f84529dc57713c1b7d4eceadc3d379b54961"'
+                    b';\n  };\n  const auto unchanged_writes=[]('
+                    b'const auto& before,const auto& after) {\n'
+                    b'    return before[2]==after[2] && before'
+                    b'[3]==after[3] && before[6]==after[6] && '
+                    b'before[7]==after[7];\n  };\n  std::optiona'
+                    b'l<NativeVolumeSelection> baseline_select'
+                    b'ion;\n  std::array<std::uint64_t,4> basel'
+                    b'ine_parts{};\n  const auto baseline_begin'
+                    b'=counters();\n  auto baseline_attach=base'
+                    b'line_begin,baseline_end=baseline_begin;\n'
+                    b'  if(paired_paging)require(steady(),"mat'
+                    b'ched compact target or selector differs '
+                    b'before readback");\n  {\n    const auto se'
+                    b'lected=NativeVolumeHeadView::open(head,v'
+                    b'olume,resolve);\n    require(selected.inf'
+                    b'o().selection.epoch==2 && selected.files'
+                    b'ystem().sequence()==source_sequence,\n   '
+                    b'     "independent selector reopen change'
+                    b'd the compacted namespace");\n    if(pair'
+                    b'ed_paging) {\n      require(!selected.inf'
+                    b'o().degraded && selected.info().selectio'
+                    b'n.image_identity==target_id,\n          "'
+                    b'matched baseline selector differs");\n   '
+                    b'   baseline_selection=selected.info().se'
+                    b'lection;\n    }\n    baseline_attach=count'
+                    b'ers();\n    baseline_parts=verify(selecte'
+                    b'd.filesystem(),*target);\n  }\n  baseline_'
+                    b'end=counters();\n  if(paired_paging) {\n  '
+                    b'  require(baseline_selection && baseline'
+                    b'_parts==std::array<std::uint64_t,4>{1434'
+                    b'067464,560846,1372143616,534985} &&\n    '
+                    b'    unchanged_writes(baseline_begin,base'
+                    b'line_end) && steady(),"matched baseline '
+                    b'compact readback differs");\n    // The f'
+                    b'irst view (including its cursors and que'
+                    b'ry caches) is already retired.\n    const'
+                    b' auto sorted_begin=counters();\n    auto '
+                    b'sorted_attach=sorted_begin;\n    std::arr'
+                    b'ay<std::uint64_t,4> sorted_parts{};\n    '
+                    b'{\n      const auto selected=NativeVolume'
+                    b'HeadView::open(head,volume,resolve);\n   '
+                    b'   require(!selected.info().degraded && '
+                    b'selected.info().selection==*baseline_sel'
+                    b'ection &&\n          selected.filesystem('
+                    b').sequence()==source_sequence,"matched s'
+                    b'orted selector differs");\n      sorted_a'
+                    b'ttach=counters();\n      sorted_parts=ver'
+                    b'ify(selected.filesystem(),*target,true);'
+                    b'\n    }\n    const auto sorted_end=counter'
+                    b's();\n    require(unchanged_writes(sorted'
+                    b'_begin,sorted_end) && steady(),"matched '
+                    b'sorted readback changed target or select'
+                    b'or");\n    const auto print=[&](std::stri'
+                    b'ng_view arm,const auto& parts,const auto'
+                    b'& begin,const auto& attached,const auto&'
+                    b' end) {\n      std::cout<<"indexed_compac'
+                    b'tion_paging arm="<<arm<<" files=100000 l'
+                    b'ogical_bytes=1700000"\n          <<" inve'
+                    b'ntory_read_bytes="<<parts[0]<<" inventor'
+                    b'y_read_calls="<<parts[1]\n          <<" s'
+                    b'elected_read_bytes="<<parts[2]<<" select'
+                    b'ed_read_calls="<<parts[3]\n          <<" '
+                    b'target_attach_read_bytes="<<attached[0]-'
+                    b'begin[0]<<" target_attach_read_calls="<<'
+                    b'attached[1]-begin[1]\n          <<" head_'
+                    b'attach_read_bytes="<<attached[4]-begin[4'
+                    b']<<" head_attach_read_calls="<<attached['
+                    b'5]-begin[5]\n          <<" target_readbac'
+                    b'k_full_bytes="<<end[0]-attached[0]<<" ta'
+                    b'rget_readback_full_calls="<<end[1]-attac'
+                    b'hed[1]\n          <<" head_readback_full_'
+                    b'bytes="<<end[4]-attached[4]<<" head_read'
+                    b'back_full_calls="<<end[5]-attached[5]\n  '
+                    b'        <<" target_write_bytes="<<end[2]'
+                    b'-begin[2]<<" target_flushes="<<end[3]-be'
+                    b'gin[3]\n          <<" head_write_bytes="<'
+                    b'<end[6]-begin[6]<<" head_flushes="<<end['
+                    b'7]-begin[7]\n          <<" exact=1"<<std:'
+                    b':endl;\n    };\n    print("page128_origina'
+                    b'l",baseline_parts,baseline_begin,baselin'
+                    b'e_attach,baseline_end);\n    print("page1'
+                    b'024_inode_sorted",sorted_parts,sorted_be'
+                    b'gin,sorted_attach,sorted_end);\n  }\n'
+                ),
+                (
+                    275987,
+                    '6039893e5358061a9ddc5a900dbb0057142c0f174ec8408139912e42476967c8',
+                    '6521ea5fc70461488120a6ceab72de0cf3217665',
+                    '4a1b75c52640b5a22213f6ad91a6f1f0389fbfd8f4ce5135cfd371d51460a612',
+                ),
+                (
+                    279573,
+                    '74d21ac31b1814ffc1e939764abe1fa1823aa995387c1b2aa13b890c29a46423',
+                    '27eba8c9d391def42702ff547f5f11210000bd63',
+                    '2f599ecd5326fecad3c2e3b34a0610c4a2cacd98913595bc1db13748a54a578b',
+                ),
+            ),
+            (
+                224697,
+                (
+                    b'  const auto verify=[&](const NativeFile'
+                    b'systemSnapshot& snapshot,const Ram& medi'
+                    b'um) {'
+                ),
+                (
+                    b'  const auto verify=[&](const NativeFile'
+                    b'systemSnapshot& snapshot,const Ram& medi'
+                    b'um,bool sorted1024=false) {'
+                ),
+                (
+                    279573,
+                    '74d21ac31b1814ffc1e939764abe1fa1823aa995387c1b2aa13b890c29a46423',
+                    '27eba8c9d391def42702ff547f5f11210000bd63',
+                    '2f599ecd5326fecad3c2e3b34a0610c4a2cacd98913595bc1db13748a54a578b',
+                ),
+                (
+                    279595,
+                    '681c8042e654d7a36dcb3ecae524073e2286525d65a5df3adb3fecdbc04b6896',
+                    '1055f1bc6b5c037a2f0547f5d9a5a547e727296e',
+                    '60a4e6c84f26f7c7f1e0c113d54c8583619a4142111ecbdf4b442589f5fdeb80',
+                ),
+            ),
+            (
+                226364,
+                (
+                    b'          auto page=snapshot.list_inode_'
+                    b'page(parent,cursor);\n          inventory'
+                    b'_bytes'
+                ),
+                (
+                    b'          auto page=sorted1024?snapshot.'
+                    b'list_inode_page(parent,cursor,1024):snap'
+                    b'shot.list_inode_page(parent,cursor);\n   '
+                    b'       if(sorted1024)require(page.entrie'
+                    b's.size()<=1024,"matched sorted page exce'
+                    b'eds its request cap");\n          invento'
+                    b'ry_bytes'
+                ),
+                (
+                    279595,
+                    '681c8042e654d7a36dcb3ecae524073e2286525d65a5df3adb3fecdbc04b6896',
+                    '1055f1bc6b5c037a2f0547f5d9a5a547e727296e',
+                    '60a4e6c84f26f7c7f1e0c113d54c8583619a4142111ecbdf4b442589f5fdeb80',
+                ),
+                (
+                    279757,
+                    'a3371a8642d3eefda16ceabf8c693d4c71860bcd221f567ae06d1bc9a93dde50',
+                    '1d8e5bffd9a3d2b9fab1d790970a7bfe932f1a64',
+                    'e377bd4287af87b4a2d255a6cb7474a0b3d65bff7c63da28cc3a62901fbc1a79',
+                ),
+            ),
+            (
+                227082,
+                (
+                    b'            for(const auto& entry:page.e'
+                    b'ntries)ranges.push_back({entry.inode,0,1'
+                    b'7});\n            contents=snapshot.read_'
+                    b'inode_ranges(ranges);\n            requir'
+                    b'e(contents.size()==ranges.size(),"Packed'
+                    b' reopen returned a different number of r'
+                    b'eads");\n'
+                ),
+                (
+                    b'            if(sorted1024) {\n           '
+                    b'   std::vector<std::size_t> order(page.e'
+                    b'ntries.size());\n              std::iota('
+                    b'order.begin(),order.end(),std::size_t{0}'
+                    b');\n              std::sort(order.begin()'
+                    b',order.end(),[&](auto a,auto b) {\n      '
+                    b'          const auto left=page.entries[a'
+                    b'].inode,right=page.entries[b].inode;\n   '
+                    b'             return left==right?a<b:left'
+                    b'<right;\n              });\n              '
+                    b'for(const auto row:order)ranges.push_bac'
+                    b'k({page.entries[row].inode,0,17});\n     '
+                    b'         auto sorted=snapshot.read_inode'
+                    b'_ranges(ranges);\n              require(s'
+                    b'orted.size()==order.size(),"matched sort'
+                    b'ed read count differs");\n              c'
+                    b'ontents.resize(order.size());\n          '
+                    b'    for(std::size_t row=0;row<order.size'
+                    b'();++row)contents[order[row]]=std::move('
+                    b'sorted[row]);\n            }else{\n       '
+                    b'       for(const auto& entry:page.entrie'
+                    b's)ranges.push_back({entry.inode,0,17});\n'
+                    b'              contents=snapshot.read_ino'
+                    b'de_ranges(ranges);\n            }\n       '
+                    b'     require(contents.size()==ranges.siz'
+                    b'e(),"Packed reopen returned a different '
+                    b'number of reads");\n'
+                ),
+                (
+                    279757,
+                    'a3371a8642d3eefda16ceabf8c693d4c71860bcd221f567ae06d1bc9a93dde50',
+                    '1d8e5bffd9a3d2b9fab1d790970a7bfe932f1a64',
+                    'e377bd4287af87b4a2d255a6cb7474a0b3d65bff7c63da28cc3a62901fbc1a79',
+                ),
+                (
+                    280568,
+                    '33f198f9ac5a9518ffd1527b6af1ea14c834f61e10c6a881b339cc57158ccba2',
+                    'c05762e2945bebd37549eadcd46e5e24de0f1b70',
+                    'ac514a76f63af5003c6f46bb617bcda5fbe7d27b613c2d6fc5747f9b504947de',
+                ),
+            ),
+            (
+                229370,
+                (
+                    b'          <<" selected_read_calls="<<sel'
+                    b'ected_calls<<std::endl;\n      return;\n  '
+                    b'  }\n    for(unsigned i=0;nested'
+                ),
+                (
+                    b'          <<" selected_read_calls="<<sel'
+                    b'ected_calls<<std::endl;\n      return std'
+                    b'::array<std::uint64_t,4>{inventory_bytes'
+                    b',inventory_calls,selected_bytes,selected'
+                    b'_calls};\n    }\n    for(unsigned i=0;nest'
+                    b'ed'
+                ),
+                (
+                    280568,
+                    '33f198f9ac5a9518ffd1527b6af1ea14c834f61e10c6a881b339cc57158ccba2',
+                    'c05762e2945bebd37549eadcd46e5e24de0f1b70',
+                    'ac514a76f63af5003c6f46bb617bcda5fbe7d27b613c2d6fc5747f9b504947de',
+                ),
+                (
+                    280659,
+                    '06c43aca9710c25fd968e82de3ec0c395d2e78e868ad39ae2f1ef7b90a4d5fe7',
+                    'f8673cc4ca7bf431eb6640b685013f6e4b4def72',
+                    '5020c4c1b5b1bddfbdbcf133da419fcbebab787533fd6ea8be1b4a5d922de46c',
+                ),
+            ),
+            (
+                230070,
+                (
+                    b'          "Packed reopen changed the nam'
+                    b'e binding or file bytes");\n    }\n  };\n  '
+                    b'if(options.compact) {\n    profile_indexe'
+                    b'd_compaction(std::move(backing),std::mov'
+                    b'e(published),verify);'
+                ),
+                (
+                    b'          "Packed reopen changed the nam'
+                    b'e binding or file bytes");\n    }\n    ret'
+                    b'urn std::array<std::uint64_t,4>{};\n  };\n'
+                    b'  if(options.compact) {\n    profile_inde'
+                    b'xed_compaction(std::move(backing),std::m'
+                    b'ove(published),verify,options.compact_pa'
+                    b'ging);'
+                ),
+                (
+                    280659,
+                    '06c43aca9710c25fd968e82de3ec0c395d2e78e868ad39ae2f1ef7b90a4d5fe7',
+                    'f8673cc4ca7bf431eb6640b685013f6e4b4def72',
+                    '5020c4c1b5b1bddfbdbcf133da419fcbebab787533fd6ea8be1b4a5d922de46c',
+                ),
+                (
+                    280724,
+                    '22b66a594646ffb12aac05d1e4500ec276da4c9f04d318227f708e0b789374d4',
+                    'a852eb4a6171b5859923c48f663fdbd35ae348dd',
+                    '67b4bdcff622b23148e0c62163bcf199f7b432ae68b5306441681a91fafae539',
+                ),
+            ),
+            (
+                275153,
+                (
+                    b'    const bool compact_scale=argc>=2 &&\n'
+                    b'        std::string_view(argv[1])=="--pr'
+                    b'ofile-packed-reopen-scale-compact";\n    '
+                    b'if(compact_scale)require'
+                ),
+                (
+                    b'    const bool compact_paging=argc>=2 &&'
+                    b'\n        std::string_view(argv[1])=="--p'
+                    b'rofile-packed-reopen-scale-compact-pagin'
+                    b'g";\n    const bool compact_scale=compact'
+                    b'_paging || (argc>=2 &&\n        std::stri'
+                    b'ng_view(argv[1])=="--profile-packed-reop'
+                    b'en-scale-compact");\n    if(compact_scale'
+                    b')require'
+                ),
+                (
+                    280724,
+                    '22b66a594646ffb12aac05d1e4500ec276da4c9f04d318227f708e0b789374d4',
+                    'a852eb4a6171b5859923c48f663fdbd35ae348dd',
+                    '67b4bdcff622b23148e0c62163bcf199f7b432ae68b5306441681a91fafae539',
+                ),
+                (
+                    280868,
+                    '707d9509da86a3004feeebdebc46c40d1a0ce572e1c13d1d06c94e466ff35a81',
+                    '6e88e2751d5e9c078021e402bcfa752963cf2169',
+                    'bc8d372f8c3ffd82159f917a0c5b656b0d91521689e0c5aec1758a54d66bfb49',
+                ),
+            ),
+            (
+                277213,
+                (
+                    b'      options.compact=compact_scale;\n   '
+                    b'   profile_indexed_reopen_order'
+                ),
+                (
+                    b'      options.compact=compact_scale;\n   '
+                    b'   options.compact_paging=compact_paging'
+                    b';\n      profile_indexed_reopen_order'
+                ),
+                (
+                    280868,
+                    '707d9509da86a3004feeebdebc46c40d1a0ce572e1c13d1d06c94e466ff35a81',
+                    '6e88e2751d5e9c078021e402bcfa752963cf2169',
+                    'bc8d372f8c3ffd82159f917a0c5b656b0d91521689e0c5aec1758a54d66bfb49',
+                ),
+                (
+                    280913,
+                    '997c7ec04d9ee4b49a9ccfc0b5bab26bea42af41f5374ac1ee8567e66ec703b7',
+                    '7b8d3255fd4728c32148c35a884cb528bb438447',
+                    'c6a6ea9080f4c6b75b6bcce202e9054de7628a161c45b2b6971a7b5fbaecb3cc',
+                ),
+            ),
+            (
+                213276,
+                (
+                    b'template<class Verify>\nvoid profile_inde'
+                    b'xed_compaction'
+                ),
+                (
+                    b'// Test-only reader of an independently '
+                    b'owned, quiescent synthetic image.\n// The'
+                    b' underlying model is retained as const; '
+                    b'the wrapper has no writable path.\nclass '
+                    b'PackedQueryReadOnlyRam final:public Stor'
+                    b'eByteIo {\n public:\n  enum class Mode {st'
+                    b'eady,zero,prior_degraded,after_changed,a'
+                    b'fter_zero,after_throw,after_degraded,\n  '
+                    b'                  initial_throw,first_ch'
+                    b'anged,first_zero,first_throw,first_degra'
+                    b'ded};\n  explicit PackedQueryReadOnlyRam('
+                    b'std::shared_ptr<const Ram> medium):mediu'
+                    b'm_(std::move(medium)) {\n    require(bool'
+                    b'(medium_),"packed cache fixture missing '
+                    b'owned medium");\n  }\n  void arm(Mode mode'
+                    b') noexcept {mode_=mode;reads_=revisions_'
+                    b'=0;armed_=true;}\n  std::size_t requested'
+                    b'_reads() const noexcept {return reads_;}'
+                    b'\n  std::size_t revision_checks() const n'
+                    b'oexcept {return revisions_;}\n  std::uint'
+                    b'64_t extent() const override{return medi'
+                    b'um_->extent();}\n  StoreIoContract contra'
+                    b'ct() const noexcept override{return medi'
+                    b'um_->contract();}\n  void read_exact(std:'
+                    b':uint64_t at,std::span<std::byte> out) c'
+                    b'onst override {\n    if(armed_)++reads_;\n'
+                    b'    medium_->read_exact(at,out);\n  }\n  s'
+                    b'td::uint64_t content_revision() const ov'
+                    b'erride {\n    if(!armed_)return 1;\n    ++'
+                    b'revisions_;\n    if(mode_==Mode::initial_'
+                    b'throw || (mode_==Mode::first_throw && re'
+                    b'visions_>1) ||\n       (mode_==Mode::afte'
+                    b'r_throw && reads_))throw std::runtime_er'
+                    b'ror("invented revision observation failu'
+                    b're");\n    if(mode_==Mode::zero || (mode_'
+                    b'==Mode::first_zero && revisions_>1) ||\n '
+                    b'      (mode_==Mode::after_zero && reads_'
+                    b'))return 0;\n    if((mode_==Mode::first_c'
+                    b'hanged && revisions_>1) || (mode_==Mode:'
+                    b':after_changed && reads_))return 2;\n    '
+                    b'return 1;\n  }\n  bool backing_degraded() '
+                    b'const noexcept override {\n    return arm'
+                    b'ed_ && (mode_==Mode::prior_degraded || ('
+                    b'mode_==Mode::first_degraded && revisions'
+                    b'_) ||\n        (mode_==Mode::after_degrad'
+                    b'ed && reads_));\n  }\n  void write_exact(s'
+                    b'td::uint64_t,std::span<const std::byte>)'
+                    b' override {throw std::runtime_error("rea'
+                    b'd-only cache fixture write");}\n  void fl'
+                    b'ush() override {throw std::runtime_error'
+                    b'("read-only cache fixture flush");}\n  vo'
+                    b'id admit_write(std::uint64_t) override {'
+                    b'throw std::runtime_error("read-only cach'
+                    b'e fixture admission");}\n protected:\n  bo'
+                    b'ol allows_writer() const noexcept overri'
+                    b'de{return false;}\n private:\n  std::share'
+                    b'd_ptr<const Ram> medium_;\n  Mode mode_=M'
+                    b'ode::steady;\n  bool armed_=false;\n  muta'
+                    b'ble std::size_t reads_=0,revisions_=0;\n}'
+                    b';\n\nstd::string packed_query_digest(std::'
+                    b'span<const std::byte> bytes) {\n  std::st'
+                    b'ring hex;\n  const auto sha=clean_generat'
+                    b'ion::sha256(clean_generation::View(\n    '
+                    b'  reinterpret_cast<const clean_generatio'
+                    b'n::Byte*>(bytes.data()),bytes.size()));\n'
+                    b'  for(const auto byte:sha) {\n    constex'
+                    b'pr std::string_view digits="0123456789ab'
+                    b'cdef";\n    const auto n=static_cast<unsi'
+                    b'gned>(byte);\n    hex.push_back(digits[n>'
+                    b'>4]);hex.push_back(digits[n&15]);\n  }\n  '
+                    b'return hex;\n}\n\nvoid indexed_packed_query'
+                    b'_cache_r0() {\n  using Error=NativeFsErro'
+                    b'rCode;\n  using Mode=PackedQueryReadOnlyR'
+                    b'am::Mode;\n  constexpr auto policy=Native'
+                    b'BatchReadPolicy::packed_query_cache_r0;\n'
+                    b'  constexpr std::array<std::string_view,'
+                    b'27> fixture_sha{{\n    "0d05cf57c05e242e5'
+                    b'4e2dbc88737d7e8868eebda8df57c32ebc4a6f19'
+                    b'1a0207a",\n    "953218e6da93ec395c2a9b4f9'
+                    b'0002d482707da3e2dd44960962d7e97fe19cfd8"'
+                    b',\n    "c8b178be11d1dcabb5141b8738a4d586d'
+                    b'ba4a10eea6cf5f142d6dd1f9bc5cb7c",\n    "d'
+                    b'f621dd31f2da98dbb37e6af0700ce4523b6d0103'
+                    b'd95498ec38a3883c0fd6f10",\n    "69e3d0405'
+                    b'a199c17ac0d04799962d478b8183d0d3ff40265c'
+                    b'cf8a9bf89a42dc1",\n    "95b327bc975861dfc'
+                    b'dd10bc8abe46bcee95023e25b1ee20427bd88fa5'
+                    b'c146003",\n    "ac41c4f913fdd74fd29963eb3'
+                    b'cab0382561ce50471a02d74abbfaa71adc8de83"'
+                    b',\n    "83828b84dd7f53115791619cf97b974e4'
+                    b'0e60f0f6cd48f03437d3e17ecbb2970",\n    "a'
+                    b'ac0959040c79fe1e0114733c7832d3d77b5d52e4'
+                    b'716eb8eee1fb966798a84c7",\n    "805f725e0'
+                    b'8f96a52f2918852b13ad248e494e81563f83c8be'
+                    b'adf8edb5b92e9a6",\n    "832ea830b3c4c048f'
+                    b'e04370d60723039f5b7175eacb313a736fe2a18c'
+                    b'2a545af",\n    "3ad9d7f6dbac55578f50c913a'
+                    b'52f1f7ab553f7447a4e20a507ac29a6b02a3636"'
+                    b',\n    "a2c7b119b10f263d893ab06cdc385557c'
+                    b'aed7eaafcc22f5b0ccb748828802f08",\n    "d'
+                    b'16f88f55d9f90f95d3805e3f4b1f7b126384f595'
+                    b'14e73037383f2edab9f3c2c",\n    "d73851a62'
+                    b'c6f16713cc540d3c88269f5300de892b798d844e'
+                    b'8bf6ccef3d6f537",\n    "21ab942637fd5d83b'
+                    b'f1c99fde75e6520945ded20c7ef612e3b1db05f6'
+                    b'c5c0889",\n    "80bdfa53cf83f674f3718481e'
+                    b'7a65b2fa47004b8732b50ddbda6feaf909bb30f"'
+                    b',\n    "299165e8fc449caa022d57fef0002e83a'
+                    b'b0f3f519140ba8675e5efbf10bca469",\n    "1'
+                    b'bfa9925b7e2c0323750c17774bac4fccb66737aa'
+                    b'39835bc14240c27247879b8",\n    "44d322156'
+                    b'92a6986ec7b7d53f4e0969c6477f610194344cb1'
+                    b'b86be3e4254df26",\n    "f0fb13a48119e47d3'
+                    b'17f32d7a4db27dc34ba82780bdd1f690b0c0e0d7'
+                    b'1e67f3a",\n    "b8299000131bdb58b09ad1af7'
+                    b'005e9c02725a33c4f7a41ee0a56208c10c211eb"'
+                    b',\n    "b289ddb25708105a94013853d85b0c107'
+                    b'e86d7995d4965a1c8810c0ab7d2f037",\n    "b'
+                    b'af0f8a8d3dcd45a5fde8293af0eb232c5a644a13'
+                    b'6cb3ecb3ab5ed7f31069be2",\n    "e3b0c4429'
+                    b'8fc1c149afbf4c8996fb92427ae41e4649b934ca'
+                    b'495991b7852b855",\n    "72eb0ce983a52c299'
+                    b'129e7c74b7df99675cbff35ce9b23aa4c73c6ad6'
+                    b'76c503f",\n    "ae662395c641c75e859d21a03'
+                    b'53215fddad3a4c245cfa64c250a430140d67d34"'
+                    b',\n  }};\n  std::array<Bytes,27> files;\n  '
+                    b'for(unsigned i=0;i<24;++i)files[i]=paylo'
+                    b'ad(i);\n  files[25].resize(65540);files[2'
+                    b'5].back()=std::byte{0x7d};\n  files[26]=d'
+                    b'ata(641,271);\n  for(std::size_t i=0;i<fi'
+                    b'les.size();++i)\n    require(packed_query'
+                    b'_digest(files[i])==fixture_sha[i],"packe'
+                    b'd cache frozen payload differs");\n  cons'
+                    b't auto expected=[&](std::span<const Nati'
+                    b'veInodeReadRange> ranges) {\n    std::vec'
+                    b'tor<Bytes> result;\n    for(const auto& r'
+                    b'ow:ranges) {\n      require(row.inode>=3 '
+                    b'&& row.inode<=29,"packed cache fixture r'
+                    b'equested unknown positive inode");\n     '
+                    b' const auto& file=files[static_cast<std:'
+                    b':size_t>(row.inode-3)];\n      const auto'
+                    b' begin=static_cast<std::size_t>((std::mi'
+                    b'n)(row.offset,std::uint64_t{file.size()}'
+                    b'));\n      const auto size=(std::min)(fil'
+                    b'e.size()-begin,std::size_t{row.bytes});\n'
+                    b'      result.emplace_back(file.begin()+s'
+                    b'tatic_cast<std::ptrdiff_t>(begin),\n     '
+                    b'     file.begin()+static_cast<std::ptrdi'
+                    b'ff_t>(begin+size));\n    }\n    return res'
+                    b'ult;\n  };\n  const auto aggregate=[&](con'
+                    b'st std::vector<Bytes>& result) {\n    Byt'
+                    b'es all;for(const auto& file:result)all.i'
+                    b'nsert(all.end(),file.begin(),file.end())'
+                    b';\n    return packed_query_digest(all);\n '
+                    b' };\n  for(const auto unit:{4096U,65536U}'
+                    b') {\n    const auto build=[&](NativeIndex'
+                    b'edDataLayout layout) {\n      auto backin'
+                    b'g=empty();backing->failure_unit=unit;\n  '
+                    b'    {\n        auto writer=NativeFilesyst'
+                    b'emWriter::initialize_indexed(PagedObject'
+                    b'StoreWriter::create_mirrored(\n          '
+                    b'  backing,identity(),limits,raw,PagedSto'
+                    b'reBankLayout::compact),layout);\n        '
+                    b'file_apply(writer,file_create("Data",tru'
+                    b'e));\n        std::vector<NativeFileMutat'
+                    b'ion> edits;\n        for(unsigned i=0;i<2'
+                    b'4;++i) {\n          const auto path="Data'
+                    b'/"+file(i);edits.push_back(file_create(p'
+                    b'ath));\n          edits.push_back(file_wr'
+                    b'ite(path,0,files[i]));\n        }\n       '
+                    b' edits.push_back(file_create("Data/empty'
+                    b'"));\n        edits.push_back(file_create'
+                    b'("Data/hole"));\n        edits.push_back('
+                    b'file_write("Data/hole",65539,Bytes{std::'
+                    b'byte{0x7d}}));\n        edits.push_back(f'
+                    b'ile_create("Data/standalone"));\n        '
+                    b'edits.push_back(file_write("Data/standal'
+                    b'one",0,files[26]));\n        writer.apply'
+                    b'(edits);\n      }\n      const auto verifi'
+                    b'ed=NativeFilesystemSnapshot::open_image('
+                    b'backing,indexed);\n      verified.verify_'
+                    b'all();\n      require(verified.stat("Data'
+                    b'").inode==2 && verified.stat("Data/empty'
+                    b'").inode==27 &&\n          verified.stat('
+                    b'"Data/hole").inode==28 && verified.stat('
+                    b'"Data/standalone").inode==29,\n          '
+                    b'"packed cache fixture identity differs")'
+                    b';\n      for(unsigned i=0;i<24;++i)requir'
+                    b'e(verified.stat("Data/"+file(i)).inode=='
+                    b'i+3,\n          "packed cache fixture ino'
+                    b'de order differs");\n      return backing'
+                    b';\n    };\n    const std::shared_ptr<const'
+                    b' Ram> medium=build(NativeIndexedDataLayo'
+                    b'ut::packed_small_file_inodes);\n    const'
+                    b' auto initial=profile_durable_digest(*me'
+                    b'dium);\n    const auto initial_writes=med'
+                    b'ium->write_bytes,initial_fences=medium->'
+                    b'flushes;\n    const auto provider=[&](std'
+                    b'::shared_ptr<const Ram> source=std::shar'
+                    b'ed_ptr<const Ram>{}) {\n      return std:'
+                    b':make_shared<PackedQueryReadOnlyRam>(sou'
+                    b'rce?std::move(source):medium);\n    };\n  '
+                    b'  std::size_t positives=0,refused=0;\n   '
+                    b' const auto positive=[&](std::vector<Nat'
+                    b'iveInodeReadRange> ranges,std::string_vi'
+                    b'ew sha,\n        Mode mode=Mode::steady,b'
+                    b'ool no_revision=false,std::shared_ptr<co'
+                    b'nst Ram> source={}) {\n      const auto w'
+                    b'ant=expected(ranges);\n      require(aggr'
+                    b'egate(want)==sha,"packed cache frozen ex'
+                    b'pected result differs");\n      const aut'
+                    b'o old_provider=provider(source);\n      c'
+                    b'onst auto old=NativeFilesystemSnapshot::'
+                    b'open_image(old_provider,indexed);\n      '
+                    b'old_provider->arm(Mode::steady);\n      r'
+                    b'equire(old.read_inode_ranges(ranges)==wa'
+                    b'nt,"packed cache original bytes differ")'
+                    b';\n      const auto old_reads=old_provide'
+                    b'r->requested_reads();\n      const auto n'
+                    b'ext_provider=provider(source);\n      con'
+                    b'st auto next=NativeFilesystemSnapshot::o'
+                    b'pen_image(next_provider,indexed);\n      '
+                    b'next_provider->arm(mode);\n      const au'
+                    b'to got=next.read_inode_ranges(ranges,pol'
+                    b'icy);\n      require(got==want && aggrega'
+                    b'te(got)==sha,"packed cache opt-in bytes '
+                    b'differ");\n      if(no_revision)require(n'
+                    b'ext_provider->revision_checks()==0 && ne'
+                    b'xt_provider->requested_reads()==old_read'
+                    b's,\n          "packed cache deterministic'
+                    b' refusal broadened old read path");\n    '
+                    b'  if(mode==Mode::zero)require(next_provi'
+                    b'der->revision_checks()==1 && next_provid'
+                    b'er->requested_reads()==old_reads,\n      '
+                    b'    "packed cache known zero did not use'
+                    b' the old path");\n      ++positives;\n    '
+                    b'};\n    const auto negative=[&](std::vect'
+                    b'or<NativeInodeReadRange> ranges,Error co'
+                    b'de,\n        Mode mode=Mode::steady,bool '
+                    b'zero_reads=false,bool old_too=false,\n   '
+                    b'     NativeBatchReadPolicy requested=pol'
+                    b'icy) {\n      if(old_too) {\n        const'
+                    b' auto old_provider=provider();\n        c'
+                    b'onst auto old=NativeFilesystemSnapshot::'
+                    b'open_image(old_provider,indexed);\n      '
+                    b'  old_provider->arm(Mode::steady);\n     '
+                    b'   refuses(code,[&]{(void)old.read_inode'
+                    b'_ranges(ranges);});\n        if(zero_read'
+                    b's)require(!old_provider->requested_reads'
+                    b'(),"old budget error read backing");\n   '
+                    b'   }\n      const auto box=provider();\n  '
+                    b'    const auto snap=NativeFilesystemSnap'
+                    b'shot::open_image(box,indexed);\n      box'
+                    b'->arm(mode);\n      refuses(code,[&]{(voi'
+                    b'd)snap.read_inode_ranges(ranges,requeste'
+                    b'd);});\n      if(zero_reads)require(!box-'
+                    b'>requested_reads(),"packed cache refusal'
+                    b' performed a requested read");\n      if('
+                    b'mode==Mode::steady && zero_reads)require'
+                    b'(!box->revision_checks(),"packed cache b'
+                    b'udget error reached revision");\n      if'
+                    b'(mode==Mode::initial_throw)require(box->'
+                    b'revision_checks()==1,"packed cache initi'
+                    b'al refusal retried revision");\n      if('
+                    b'mode==Mode::first_changed || mode==Mode:'
+                    b':first_zero || mode==Mode::first_throw)\n'
+                    b'        require(box->revision_checks()=='
+                    b'2,"packed cache first-request refusal re'
+                    b'tried revision");\n      if(mode==Mode::f'
+                    b'irst_degraded)require(box->revision_chec'
+                    b'ks()==1,"packed cache first-request degr'
+                    b'adation passed health");\n      if(mode=='
+                    b'Mode::after_changed || mode==Mode::after'
+                    b'_zero || mode==Mode::after_throw || mode'
+                    b'==Mode::after_degraded)\n        require('
+                    b'box->requested_reads()>0,"packed cache p'
+                    b'ost-entry control did not reach actual s'
+                    b'ynthetic read");\n      ++refused;\n    };'
+                    b'\n    positive({},"e3b0c44298fc1c149afbf4'
+                    b'c8996fb92427ae41e4649b934ca495991b7852b8'
+                    b'55",Mode::steady,true);\n    positive({{3'
+                    b',0,17},{17,2,100},{3,1,16},{25,17,1},{4,'
+                    b'16,2},{17,0,0},{11,3,7},{3,17,1}},"9e573'
+                    b'00d6fe9f90e19e4a429f3ab681adf7cf6b7c7038'
+                    b'ba523ceb85a2a4d5ce8");\n    positive({{28'
+                    b',65534,8},{28,0,4096},{28,65540,1},{27,0'
+                    b',7}},"291c4e45d83392868e7545351809889037'
+                    b'3f1df26d40d7030fdfb1ae0c2ab5c9");\n    po'
+                    b'sitive({{29,0,641},{3,0,17},{29,640,3},{'
+                    b'29,641,1}},"fb938246288e6b88f82c97a771db'
+                    b'137d8e10f3e0d984f9063e595efc277a1454");\n'
+                    b'    positive({{3,0,4194303},{4,0,1}},"db'
+                    b'd4586d47d99d340f62eedf3a2ca413f678612c97'
+                    b'cefe9884f1918be0af3b98",Mode::steady,tru'
+                    b'e);\n    positive(std::vector<NativeInode'
+                    b'ReadRange>(1024,NativeInodeReadRange{3,0'
+                    b',0}),"e3b0c44298fc1c149afbf4c8996fb92427'
+                    b'ae41e4649b934ca495991b7852b855");\n    po'
+                    b'sitive({{17,0,17},{3,0,17},{17,17,1},{3,'
+                    b'0,17}},"aa3e4dd2a61e64fc191a1a5a0c0221e0'
+                    b'e8d6fc29b5152590732de0055469aacd",Mode::'
+                    b'zero);\n    {\n      const std::shared_ptr'
+                    b'<const Ram> standalone=build(NativeIndex'
+                    b'edDataLayout::inline_small_files);\n     '
+                    b' const auto box=provider(standalone);\n  '
+                    b'    const auto view=NativeFilesystemSnap'
+                    b'shot::open_image(box,indexed);\n      con'
+                    b'st std::array<NativeInodeReadRange,4> ra'
+                    b'nges{{{17,0,17},{3,0,17},{17,17,1},{3,0,'
+                    b'17}}};\n      box->arm(Mode::steady);\n   '
+                    b'   require(view.read_inode_ranges(ranges'
+                    b',policy)==expected(ranges) && !box->revi'
+                    b'sion_checks(),\n          "packed cache s'
+                    b'tandalone layout used extended policy");'
+                    b'\n    }\n    positive({{25,0,17},{3,0,17},'
+                    b'{11,0,17},{25,0,17}},"f3f0472364b547aa6f'
+                    b'8df5472c9f5f5932cef0ecbb4c5c44fa77a49885'
+                    b'9c78b0");\n    {\n      const auto a=Nativ'
+                    b'eFilesystemSnapshot::open_image(provider'
+                    b'(),indexed);\n      const auto b=NativeFi'
+                    b'lesystemSnapshot::open_image(provider(),'
+                    b'indexed);\n      const auto page=a.list_i'
+                    b'node_page(2,{},2);\n      require(page.ne'
+                    b'xt.has_value(),"packed cache cursor fixt'
+                    b'ure missing continuation");\n      refuse'
+                    b's(Error::invalid_operation,[&]{(void)b.l'
+                    b'ist_inode_page(2,*page.next,2);});\n    }'
+                    b'\n    positive({{3,0,17},{17,0,17},{3,0,1'
+                    b'7}},"f8e3d2ad40ca7318e0ad22404339b3b0187'
+                    b'd593887a5e3710814b484e4f980bb",Mode::zer'
+                    b'o);\n    positive({{3,0,4128575},{4,0,1}}'
+                    b',"dbd4586d47d99d340f62eedf3a2ca413f67861'
+                    b'2c97cefe9884f1918be0af3b98",Mode::steady'
+                    b',true);\n    positive({{3,0,4128571},{4,0'
+                    b',1}},"dbd4586d47d99d340f62eedf3a2ca413f6'
+                    b'78612c97cefe9884f1918be0af3b98",Mode::st'
+                    b'eady,true);\n    positive({{3,0,4127999},'
+                    b'{4,0,1}},"dbd4586d47d99d340f62eedf3a2ca4'
+                    b'13f678612c97cefe9884f1918be0af3b98",Mode'
+                    b'::steady,true);\n    negative(std::vector'
+                    b'<NativeInodeReadRange>(1025,NativeInodeR'
+                    b'eadRange{3,0,0}),Error::limit,Mode::stea'
+                    b'dy,true,true);\n    negative({{3,0,419430'
+                    b'4},{4,0,1}},Error::limit,Mode::steady,tr'
+                    b'ue,true);\n    negative({{3,0,17}},Error:'
+                    b':invalid_operation,Mode::steady,true,fal'
+                    b'se,static_cast<NativeBatchReadPolicy>(99'
+                    b'));\n    negative({{30,0,0},{2,0,0}},Erro'
+                    b'r::not_found,Mode::steady,false,true);\n '
+                    b'   negative({{2,0,0},{30,0,0}},Error::is'
+                    b'_directory,Mode::steady,false,true);\n   '
+                    b' negative({{3,0,17},{30,0,1}},Error::not'
+                    b'_found,Mode::steady,false,true);\n    neg'
+                    b'ative({{3,0,17},{2,0,1}},Error::is_direc'
+                    b'tory,Mode::steady,false,true);\n    negat'
+                    b'ive({{3,0,17},{17,0,17},{3,0,17}},Error:'
+                    b':storage_failure,Mode::after_changed,fal'
+                    b'se);\n    negative({{3,0,17},{17,0,17},{3'
+                    b',0,17}},Error::storage_failure,Mode::aft'
+                    b'er_zero,false);\n    negative({{3,0,17},{'
+                    b'17,0,17},{3,0,17}},Error::storage_failur'
+                    b'e,Mode::after_throw,false);\n    negative'
+                    b'({{3,0,17},{17,0,17},{3,0,17}},Error::st'
+                    b'orage_failure,Mode::after_degraded,false'
+                    b');\n    negative({{3,0,17},{17,0,17},{3,0'
+                    b',17}},Error::storage_failure,Mode::initi'
+                    b'al_throw,true);\n    negative({{3,0,17},{'
+                    b'17,0,17},{3,0,17}},Error::storage_failur'
+                    b'e,Mode::first_changed,true);\n    negativ'
+                    b'e({{3,0,17},{17,0,17},{3,0,17}},Error::s'
+                    b'torage_failure,Mode::first_zero,true);\n '
+                    b'   negative({{3,0,17},{17,0,17},{3,0,17}'
+                    b'},Error::storage_failure,Mode::first_thr'
+                    b'ow,true);\n    negative({{3,0,17},{17,0,1'
+                    b'7},{3,0,17}},Error::storage_failure,Mode'
+                    b'::first_degraded,true);\n    // Select th'
+                    b'e current physical packed page from the '
+                    b'independently checked\n    // index, not '
+                    b'an arbitrary matching historic byte sequ'
+                    b'ence.\n    std::optional<PagedPhysicalRec'
+                    b'ord> packed;\n    {\n      const auto view'
+                    b'=NativeFilesystemSnapshot::open_image(pr'
+                    b'ovider(),indexed);\n      PagedPhysicalIn'
+                    b'spection::visit(view,[&](const auto& rec'
+                    b'ord){\n        if(record.object_id==(kInd'
+                    b'exedInodePageObject|1)) {\n          requ'
+                    b'ire(!packed,"packed cache duplicate phys'
+                    b'ical page");packed=record;\n        }\n   '
+                    b'   });\n    }\n    require(packed && packe'
+                    b'd->primary && packed->peer && packed->pr'
+                    b'imary!=packed->peer,\n        "packed cac'
+                    b'he fixture lacks mirrored page");\n    {\n'
+                    b'      auto fault=image(medium->live,unit'
+                    b');\n      const auto box=provider(fault);'
+                    b'\n      const auto view=NativeFilesystemS'
+                    b'napshot::open_image(box,indexed);\n      '
+                    b'require(packed->primary<fault->live.size'
+                    b'() && packed->peer<fault->live.size(),"p'
+                    b'acked cache damage bounds");\n      fault'
+                    b'->live[packed->primary]^=std::byte{1};fa'
+                    b'ult->live[packed->peer]^=std::byte{1};\n '
+                    b'     box->arm(Mode::steady);\n      const'
+                    b' std::array<NativeInodeReadRange,2> rows'
+                    b'{{{3,0,17},{17,0,17}}};\n      refuses(Er'
+                    b'ror::storage_failure,[&]{(void)view.read'
+                    b'_inode_ranges(rows,policy);});\n      req'
+                    b'uire(box->requested_reads()>0,"packed ca'
+                    b'che both-copy damage not observed");\n   '
+                    b'   ++refused;\n    }\n    {\n      auto fau'
+                    b'lt=image(medium->live,unit);\n      const'
+                    b' auto box=provider(fault);\n      const a'
+                    b'uto view=NativeFilesystemSnapshot::open_'
+                    b'image(box,indexed);\n      fault->unreada'
+                    b'ble_offsets[0]=packed->primary;\n      bo'
+                    b'x->arm(Mode::prior_degraded);\n      cons'
+                    b't std::array<NativeInodeReadRange,3> row'
+                    b's{{{3,0,17},{17,0,17},{3,0,17}}};\n      '
+                    b'const auto got=view.read_inode_ranges(ro'
+                    b'ws,policy);\n      require(got==expected('
+                    b'rows) && aggregate(got)=="f8e3d2ad40ca73'
+                    b'18e0ad22404339b3b0187d593887a5e3710814b4'
+                    b'84e4f980bb" &&\n          !box->revision_'
+                    b'checks(),"packed cache known degraded ro'
+                    b'ute did not recover exact old bytes");\n '
+                    b'     ++positives;\n    }\n    const auto b'
+                    b'ox=provider();\n    const auto no_write=['
+                    b'&](const auto& call) {\n      bool caught'
+                    b'=false;try{call();}catch(const std::runt'
+                    b'ime_error&){caught=true;}\n      require('
+                    b'caught,"immutable packed cache provider '
+                    b'admitted a write");\n    };\n    no_write('
+                    b'[&]{box->write_exact(0,files[0]);});\n   '
+                    b' no_write([&]{box->flush();});\n    no_wr'
+                    b'ite([&]{box->admit_write(medium->extent('
+                    b'));});\n    require(positives==13 && refu'
+                    b'sed==17 && medium->write_bytes==initial_'
+                    b'writes &&\n        medium->flushes==initi'
+                    b'al_fences && profile_durable_digest(*med'
+                    b'ium)==initial,\n        "packed cache dir'
+                    b'ected controls or immutable source diffe'
+                    b'r");\n    std::cout<<"indexed_packed_quer'
+                    b'y_cache_r0 unit="<<unit<<" positive=13 r'
+                    b'efused=17 wrapper_refused=3"\n        <<"'
+                    b' source_exact=1 original_order=1 default'
+                    b'=unchanged native=NO"<<std::endl;\n  }\n}\n'
+                    b'\ntemplate<class Verify>\nvoid profile_ind'
+                    b'exed_compaction'
+                ),
+                (
+                    280913,
+                    '997c7ec04d9ee4b49a9ccfc0b5bab26bea42af41f5374ac1ee8567e66ec703b7',
+                    '7b8d3255fd4728c32148c35a884cb528bb438447',
+                    'c6a6ea9080f4c6b75b6bcce202e9054de7628a161c45b2b6971a7b5fbaecb3cc',
+                ),
+                (
+                    298714,
+                    '715fc44b309393e5409d9250d34785126142bf62cd6fd4f40359a6cc4e2b0ee6',
+                    '9a671614051834f030d8cff42470242033f80b1c',
+                    '22561762c630cdf7b72141e9209ca1fa906312784863ae3063ae8eaeb0760b9e',
+                ),
+            ),
+            (
+                231215,
+                (
+                    b'    bool paired_paging=false) {\n  auto o'
+                    b'riginal='
+                ),
+                (
+                    b'    bool paired_paging=false,bool paired'
+                    b'_cache=false) {\n  require(!paired_paging'
+                    b' || !paired_cache,"distinct compact read'
+                    b'back experiments");\n  auto original='
+                ),
+                (
+                    298714,
+                    '715fc44b309393e5409d9250d34785126142bf62cd6fd4f40359a6cc4e2b0ee6',
+                    '9a671614051834f030d8cff42470242033f80b1c',
+                    '22561762c630cdf7b72141e9209ca1fa906312784863ae3063ae8eaeb0760b9e',
+                ),
+                (
+                    298822,
+                    '892d717035a0c4982e02fb006f22d03e2292e72d460e0005bfcc337218536600',
+                    '7fbd64e116ab6dcd437386a5a280489dcd68fd55',
+                    '2c02f917bbd9aa3a52001b4e2b1199f603af2060fed7edccc39340e611dc576f',
+                ),
+            ),
+            (
+                211543,
+                (
+                    b'  bool compact_paging=false;\n};'
+                ),
+                (
+                    b'  bool compact_paging=false;\n  bool comp'
+                    b'act_cache=false;\n};'
+                ),
+                (
+                    298822,
+                    '892d717035a0c4982e02fb006f22d03e2292e72d460e0005bfcc337218536600',
+                    '7fbd64e116ab6dcd437386a5a280489dcd68fd55',
+                    '2c02f917bbd9aa3a52001b4e2b1199f603af2060fed7edccc39340e611dc576f',
+                ),
+                (
+                    298850,
+                    '036c8ab3f35b4f8036b93644e82c656ce7b21bbbe10a22a57337ab09f1c333fc',
+                    '0bf420f5d920bee264155b0a99f5fae1bcb493da',
+                    'e8a2635e4880994223eee759e65a997e54def22b795cf8790213b871cbbd79c8',
+                ),
+            ),
+            (
+                233733,
+                (
+                    b'    if(paired_paging)require(source_byte'
+                    b's==670384128 &&'
+                ),
+                (
+                    b'    if(paired_paging || paired_cache)req'
+                    b'uire(source_bytes==670384128 &&'
+                ),
+                (
+                    298850,
+                    '036c8ab3f35b4f8036b93644e82c656ce7b21bbbe10a22a57337ab09f1c333fc',
+                    '0bf420f5d920bee264155b0a99f5fae1bcb493da',
+                    'e8a2635e4880994223eee759e65a997e54def22b795cf8790213b871cbbd79c8',
+                ),
+                (
+                    298866,
+                    'fad1cb2283a62f747ba8b20f8ebb8fbbc1c9d4ec41611abcfd8680f4220b6df2',
+                    '601127796d5a9e31c9e4967a89d657d17cdcbe87',
+                    'def6fee6022b9b69f1c88f43295cb4eca54b0b6f83084d6becc5e56e35ee5aee',
+                ),
+            ),
+            (
+                234141,
+                (
+                    b'  const auto resolve=[&](const auto& id)'
+                    b'{return id==target_id?std::shared_ptr<St'
+                    b'oreByteIo>{target}:nullptr;};\n  const au'
+                    b'to counters=[&] {\n    return std::array<'
+                    b'std::uint64_t,8>{target->read_bytes,targ'
+                    b'et->read_calls,target->write_bytes,targe'
+                    b't->flushes,\n        head->read_bytes,hea'
+                    b'd->read_calls,head->write_bytes,head->fl'
+                    b'ushes};\n  };\n  const auto steady=[&] {\n '
+                    b'   return target->extent()==36913152 && '
+                    b'head->extent()==8192 &&\n        profile_'
+                    b'durable_digest(*target)=='
+                ),
+                (
+                    b'  const std::shared_ptr<const Ram> mediu'
+                    b'm=target;\n  std::shared_ptr<StoreByteIo>'
+                    b' readback_target=target;\n  if(paired_cac'
+                    b'he) {\n    readback_target=std::make_shar'
+                    b'ed<PackedQueryReadOnlyRam>(medium);\n    '
+                    b'target.reset();\n  }\n  const auto resolve'
+                    b'=[&](const auto& id){return id==target_i'
+                    b'd?readback_target:nullptr;};\n  const aut'
+                    b'o counters=[&] {\n    return std::array<s'
+                    b'td::uint64_t,8>{medium->read_bytes,mediu'
+                    b'm->read_calls,medium->write_bytes,medium'
+                    b'->flushes,\n        head->read_bytes,head'
+                    b'->read_calls,head->write_bytes,head->flu'
+                    b'shes};\n  };\n  const auto steady=[&] {\n  '
+                    b'  return medium->extent()==36913152 && h'
+                    b'ead->extent()==8192 &&\n        profile_d'
+                    b'urable_digest(*medium)=='
+                ),
+                (
+                    298866,
+                    'fad1cb2283a62f747ba8b20f8ebb8fbbc1c9d4ec41611abcfd8680f4220b6df2',
+                    '601127796d5a9e31c9e4967a89d657d17cdcbe87',
+                    'def6fee6022b9b69f1c88f43295cb4eca54b0b6f83084d6becc5e56e35ee5aee',
+                ),
+                (
+                    299065,
+                    'e6a2322ec80a08cd3cf558d79dd5da0eb89964f34f5e64a3a10291b90ecfeabf',
+                    '50c0fc75ea9ea1f8b2fb5d7985d54c87d1444863',
+                    '56903b341f58817ca4c2ae1d5116ad06022361ddd04210d31b92bc179e8f9a51',
+                ),
+            ),
+            (
+                235380,
+                (
+                    b'  if(paired_paging)require(steady(),'
+                ),
+                (
+                    b'  if(paired_paging || paired_cache)requi'
+                    b're(steady(),'
+                ),
+                (
+                    299065,
+                    'e6a2322ec80a08cd3cf558d79dd5da0eb89964f34f5e64a3a10291b90ecfeabf',
+                    '50c0fc75ea9ea1f8b2fb5d7985d54c87d1444863',
+                    '56903b341f58817ca4c2ae1d5116ad06022361ddd04210d31b92bc179e8f9a51',
+                ),
+                (
+                    299081,
+                    '989522732b70ee5e15ff4a92a2a863849888b5a56ed121235d729de5c63c7be5',
+                    '6811a5b0df72d2f217ca706686a0a690bf940f7c',
+                    '5c9751c55e0cf3372ec0e18cb4f3b9b4b5971f5986000ebb1a38aea6a28a536a',
+                ),
+            ),
+            (
+                235745,
+                (
+                    b'    if(paired_paging) {\n      require(!s'
+                    b'elected.info().degraded'
+                ),
+                (
+                    b'    if(paired_paging || paired_cache) {\n'
+                    b'      require(!selected.info().degraded'
+                ),
+                (
+                    299081,
+                    '989522732b70ee5e15ff4a92a2a863849888b5a56ed121235d729de5c63c7be5',
+                    '6811a5b0df72d2f217ca706686a0a690bf940f7c',
+                    '5c9751c55e0cf3372ec0e18cb4f3b9b4b5971f5986000ebb1a38aea6a28a536a',
+                ),
+                (
+                    299097,
+                    'a9f6fe7eef0521cb65457e7089c04254cfccc72a428b2a20766caf9b7b373f3b',
+                    '0da65014f37f36fb9cd8091739c70ab73f3fb279',
+                    '47267597beab7cadf77ead58de437204e2c7c4cd15afbfb0bfd39af5903fc4e3',
+                ),
+            ),
+            (
+                236019,
+                (
+                    b'    baseline_parts=verify(selected.files'
+                    b'ystem(),*target);'
+                ),
+                (
+                    b'    baseline_parts=verify(selected.files'
+                    b'ystem(),*medium);'
+                ),
+                (
+                    299097,
+                    'a9f6fe7eef0521cb65457e7089c04254cfccc72a428b2a20766caf9b7b373f3b',
+                    '0da65014f37f36fb9cd8091739c70ab73f3fb279',
+                    '47267597beab7cadf77ead58de437204e2c7c4cd15afbfb0bfd39af5903fc4e3',
+                ),
+                (
+                    299097,
+                    '4851fa32b34520faedf7f59a9e4396e0fbd023cbf6291a3c519eb7b565022939',
+                    '8e318c668d8b7e6ff1506f822357f7c7b4ac94ed',
+                    '647dc2d8543530fe32cf1a68d85040062aa1dd29c2fded4accb78a37d57d09bc',
+                ),
+            ),
+            (
+                236108,
+                (
+                    b'  if(paired_paging) {\n    require(baseli'
+                    b'ne_selection && baseline_parts'
+                ),
+                (
+                    b'  if(paired_paging || paired_cache) {\n  '
+                    b'  require(baseline_selection && baseline'
+                    b'_parts'
+                ),
+                (
+                    299097,
+                    '4851fa32b34520faedf7f59a9e4396e0fbd023cbf6291a3c519eb7b565022939',
+                    '8e318c668d8b7e6ff1506f822357f7c7b4ac94ed',
+                    '647dc2d8543530fe32cf1a68d85040062aa1dd29c2fded4accb78a37d57d09bc',
+                ),
+                (
+                    299113,
+                    'a72370f95a9d7171c9731e37ac2021a0c9ba1d17459b7faa8ea7a852495631a8',
+                    '0555d57b50cc4885add692aa9c4f4f1613d272b6',
+                    '7e656528bdd2ca7edaf04a91fb669594c980b5bc4bae5d0f14839192f7371dd8',
+                ),
+            ),
+            (
+                236264,
+                (
+                    b'        unchanged_writes(baseline_begin,'
+                    b'baseline_end) && steady(),"matched basel'
+                    b'ine compact readback differs");\n    // T'
+                    b'he first view'
+                ),
+                (
+                    b'        unchanged_writes(baseline_begin,'
+                    b'baseline_end) && steady(),"matched basel'
+                    b'ine compact readback differs");\n  }\n  if'
+                    b'(paired_paging) {\n    // The first view'
+                ),
+                (
+                    299113,
+                    'a72370f95a9d7171c9731e37ac2021a0c9ba1d17459b7faa8ea7a852495631a8',
+                    '0555d57b50cc4885add692aa9c4f4f1613d272b6',
+                    '7e656528bdd2ca7edaf04a91fb669594c980b5bc4bae5d0f14839192f7371dd8',
+                ),
+                (
+                    299139,
+                    'f5525a29a7644b641bc0b0ff18dedb149e2c57bf93e7966500fe1c67ce448ba5',
+                    '83b7333dd6bc5bb74cecffcd32af3569942466cf',
+                    'f7954c308ae97004f0a35779cf84809480c92124ac54f5dc7ba660bb1d8d3b1c',
+                ),
+            ),
+            (
+                236912,
+                (
+                    b'      sorted_parts=verify(selected.files'
+                    b'ystem(),*target,true);'
+                ),
+                (
+                    b'      sorted_parts=verify(selected.files'
+                    b'ystem(),*medium,true);'
+                ),
+                (
+                    299139,
+                    'f5525a29a7644b641bc0b0ff18dedb149e2c57bf93e7966500fe1c67ce448ba5',
+                    '83b7333dd6bc5bb74cecffcd32af3569942466cf',
+                    'f7954c308ae97004f0a35779cf84809480c92124ac54f5dc7ba660bb1d8d3b1c',
+                ),
+                (
+                    299139,
+                    '681e2c936f8129a3bbc5f502f2800a787bc292a8012cf3ef3b2a6e04e9caea24',
+                    'c3d1cb5f2c85d0280e1162b8c501fb452d3fe770',
+                    '078c7506e35b7bbc9f7c76d7e112c7c76198ab6999b85bbadf78d0fe000f8c2e',
+                ),
+            ),
+            (
+                238369,
+                (
+                    b'  std::cout<<"indexed_compaction_occupan'
+                    b'cy stage=source_retired extent_bytes="\n '
+                    b'     <<target->extent()+head->extent()<<'
+                    b'" retained_source_bytes=0 released_sourc'
+                    b'e_bytes="<<source_bytes<<std::endl;\n  st'
+                    b'd::cout<<"indexed_compaction_complete so'
+                    b'urce="<<source_digest<<" target="<<profi'
+                    b'le_durable_digest(*target)\n'
+                ),
+                (
+                    b'  if(paired_cache) {\n    // Compare fres'
+                    b'h views on one const, exactly revision-b'
+                    b'ound target. Keep\n    // original reques'
+                    b't order in both 1024-row arms; never sor'
+                    b't the new API.\n    const auto run=[&](st'
+                    b'd::string_view label,bool wide,bool cach'
+                    b'ed) {\n      const auto begin=counters();'
+                    b'\n      auto attached=begin;\n      std::a'
+                    b'rray<std::uint64_t,4> parts{};\n      {\n '
+                    b'       const auto selected=NativeVolumeH'
+                    b'eadView::open(head,volume,resolve);\n    '
+                    b'    require(baseline_selection && !selec'
+                    b'ted.info().degraded && selected.info().s'
+                    b'election==*baseline_selection &&\n       '
+                    b'     selected.filesystem().sequence()==s'
+                    b'ource_sequence,"matched packed cache sel'
+                    b'ector differs");\n        attached=counte'
+                    b'rs();\n        parts=verify(selected.file'
+                    b'system(),*medium,false,wide,cached);\n   '
+                    b'   }\n      const auto end=counters();\n  '
+                    b'    require(unchanged_writes(begin,end) '
+                    b'&& steady(),"matched packed cache readba'
+                    b'ck changed target or selector");\n      s'
+                    b'td::cout<<"indexed_compaction_cache arm='
+                    b'"<<label<<" files=100000 logical_bytes=1'
+                    b'700000"\n          <<" inventory_read_byt'
+                    b'es="<<parts[0]<<" inventory_read_calls="'
+                    b'<<parts[1]\n          <<" selected_read_b'
+                    b'ytes="<<parts[2]<<" selected_read_calls='
+                    b'"<<parts[3]\n          <<" target_attach_'
+                    b'read_bytes="<<attached[0]-begin[0]<<" ta'
+                    b'rget_attach_read_calls="<<attached[1]-be'
+                    b'gin[1]\n          <<" head_attach_read_by'
+                    b'tes="<<attached[4]-begin[4]<<" head_atta'
+                    b'ch_read_calls="<<attached[5]-begin[5]\n  '
+                    b'        <<" target_readback_full_bytes="'
+                    b'<<end[0]-attached[0]<<" target_readback_'
+                    b'full_calls="<<end[1]-attached[1]\n       '
+                    b'   <<" target_write_bytes="<<end[2]-begi'
+                    b'n[2]<<" target_flushes="<<end[3]-begin[3'
+                    b']\n          <<" head_write_bytes="<<end['
+                    b'6]-begin[6]<<" head_flushes="<<end[7]-be'
+                    b'gin[7]\n          <<" exact=1"<<std::endl'
+                    b';\n    };\n    std::cout<<"indexed_compact'
+                    b'ion_cache arm=page128_original files=100'
+                    b'000 logical_bytes=1700000"\n        <<" i'
+                    b'nventory_read_bytes="<<baseline_parts[0]'
+                    b'<<" inventory_read_calls="<<baseline_par'
+                    b'ts[1]\n        <<" selected_read_bytes="<'
+                    b'<baseline_parts[2]<<" selected_read_call'
+                    b's="<<baseline_parts[3]\n        <<" targe'
+                    b't_attach_read_bytes="<<baseline_attach[0'
+                    b']-baseline_begin[0]\n        <<" target_a'
+                    b'ttach_read_calls="<<baseline_attach[1]-b'
+                    b'aseline_begin[1]\n        <<" head_attach'
+                    b'_read_bytes="<<baseline_attach[4]-baseli'
+                    b'ne_begin[4]\n        <<" head_attach_read'
+                    b'_calls="<<baseline_attach[5]-baseline_be'
+                    b'gin[5]\n        <<" target_readback_full_'
+                    b'bytes="<<baseline_end[0]-baseline_attach'
+                    b'[0]\n        <<" target_readback_full_cal'
+                    b'ls="<<baseline_end[1]-baseline_attach[1]'
+                    b'\n        <<" target_write_bytes="<<basel'
+                    b'ine_end[2]-baseline_begin[2]<<" target_f'
+                    b'lushes="<<baseline_end[3]-baseline_begin'
+                    b'[3]\n        <<" head_write_bytes="<<base'
+                    b'line_end[6]-baseline_begin[6]<<" head_fl'
+                    b'ushes="<<baseline_end[7]-baseline_begin['
+                    b'7]\n        <<" exact=1"<<std::endl;\n    '
+                    b'run("page1024_original",true,false);\n   '
+                    b' run("page1024_original_cached_r0",true,'
+                    b'true);\n  }\n  std::cout<<"indexed_compact'
+                    b'ion_occupancy stage=source_retired exten'
+                    b't_bytes="\n      <<medium->extent()+head-'
+                    b'>extent()<<" retained_source_bytes=0 rel'
+                    b'eased_source_bytes="<<source_bytes<<std:'
+                    b':endl;\n  std::cout<<"indexed_compaction_'
+                    b'complete source="<<source_digest<<" targ'
+                    b'et="<<profile_durable_digest(*medium)\n'
+                ),
+                (
+                    299139,
+                    '681e2c936f8129a3bbc5f502f2800a787bc292a8012cf3ef3b2a6e04e9caea24',
+                    'c3d1cb5f2c85d0280e1162b8c501fb452d3fe770',
+                    '078c7506e35b7bbc9f7c76d7e112c7c76198ab6999b85bbadf78d0fe000f8c2e',
+                ),
+                (
+                    301990,
+                    'fb470888a18794dfa0d332bf47fc9bd6c123482de968d55a89a8cd1022ffc385',
+                    '234d0859cbce8c4a456690de3370b36608a94a4f',
+                    '906ad53d65ee0ef8701de9e73605ff7058bab00673da37f4598630aae9480170',
+                ),
+            ),
+            (
+                245774,
+                (
+                    b'  const auto verify=[&](const NativeFile'
+                    b'systemSnapshot& snapshot,const Ram& medi'
+                    b'um,bool sorted1024=false) {'
+                ),
+                (
+                    b'  const auto verify=[&](const NativeFile'
+                    b'systemSnapshot& snapshot,const Ram& medi'
+                    b'um,bool sorted1024=false,\n      bool wid'
+                    b'e1024=false,bool packed_cache=false) {'
+                ),
+                (
+                    301990,
+                    'fb470888a18794dfa0d332bf47fc9bd6c123482de968d55a89a8cd1022ffc385',
+                    '234d0859cbce8c4a456690de3370b36608a94a4f',
+                    '906ad53d65ee0ef8701de9e73605ff7058bab00673da37f4598630aae9480170',
+                ),
+                (
+                    302041,
+                    '267889ea607e8a4a83ee26537978d929a388c92cba7444daca769094b7eae8fe',
+                    '564cc99ed819caf6c1a99f34cbc17cd08fddef34',
+                    '601da67164a5011ff53859228e3f3faf6f849600b911d2dd925f44966d44e008',
+                ),
+            ),
+            (
+                247492,
+                (
+                    b'          auto page=sorted1024?snapshot.'
+                    b'list_inode_page(parent,cursor,1024):snap'
+                    b'shot.list_inode_page(parent,cursor);\n   '
+                    b'       if(sorted1024)require'
+                ),
+                (
+                    b'          const bool wide=sorted1024 || '
+                    b'wide1024;\n          auto page=wide?snaps'
+                    b'hot.list_inode_page(parent,cursor,1024):'
+                    b'snapshot.list_inode_page(parent,cursor);'
+                    b'\n          if(wide)require'
+                ),
+                (
+                    302041,
+                    '267889ea607e8a4a83ee26537978d929a388c92cba7444daca769094b7eae8fe',
+                    '564cc99ed819caf6c1a99f34cbc17cd08fddef34',
+                    '601da67164a5011ff53859228e3f3faf6f849600b911d2dd925f44966d44e008',
+                ),
+                (
+                    302079,
+                    'd27758a5d9e58d4065ae4c71ec3aada8b95b65ae414dd817b2f10ff26f3137d3',
+                    '861874ca5f8080ec9eb182d92df6d2275e8eebad',
+                    'c37db2da700b525a3ef09470ccbc4bc093f5e5269f106269cf0d331bb39599b2',
+                ),
+            ),
+            (
+                249128,
+                (
+                    b'              contents=snapshot.read_ino'
+                    b'de_ranges(ranges);\n            }\n       '
+                    b'     require(contents.size()==ranges.siz'
+                    b'e(),"Packed reopen returned a different '
+                    b'number of reads");'
+                ),
+                (
+                    b'              contents=packed_cache?snap'
+                    b'shot.read_inode_ranges(ranges,NativeBatc'
+                    b'hReadPolicy::packed_query_cache_r0):\n   '
+                    b'               snapshot.read_inode_range'
+                    b's(ranges);\n            }\n            req'
+                    b'uire(contents.size()==ranges.size(),"Pac'
+                    b'ked reopen returned a different number o'
+                    b'f reads");'
+                ),
+                (
+                    302079,
+                    'd27758a5d9e58d4065ae4c71ec3aada8b95b65ae414dd817b2f10ff26f3137d3',
+                    '861874ca5f8080ec9eb182d92df6d2275e8eebad',
+                    'c37db2da700b525a3ef09470ccbc4bc093f5e5269f106269cf0d331bb39599b2',
+                ),
+                (
+                    302191,
+                    '37f9815b3697771cc80a99a25602b23237431c74738e58a6e7de7b093bf0a70f',
+                    '7cd9af3903e2901991a0891daabcf805ab70328b',
+                    '9a0338d6d5414cc5626e50311ec87e9ea99c6ba03140d448a7b01cc3e52f3786',
+                ),
+            ),
+            (
+                251496,
+                (
+                    b'profile_indexed_compaction(std::move(bac'
+                    b'king),std::move(published),verify,option'
+                    b's.compact_paging);'
+                ),
+                (
+                    b'profile_indexed_compaction(std::move(bac'
+                    b'king),std::move(published),verify,option'
+                    b's.compact_paging,options.compact_cache);'
+                ),
+                (
+                    302191,
+                    '37f9815b3697771cc80a99a25602b23237431c74738e58a6e7de7b093bf0a70f',
+                    '7cd9af3903e2901991a0891daabcf805ab70328b',
+                    '9a0338d6d5414cc5626e50311ec87e9ea99c6ba03140d448a7b01cc3e52f3786',
+                ),
+                (
+                    302213,
+                    'd59685b0cf7765ed753e75733fef6dc401cf7f3a037126f6e833b91bcef7039f',
+                    'dcf10c29225d0359ded9d8e5ac801f7185ea1d61',
+                    'cf3e6fb14347da60905e0e8b5a4c6faae33f9809f2d115a54d8f15c4dae76e1a',
+                ),
+            ),
+            (
+                296453,
+                (
+                    b'    const bool compact_paging=argc>=2 &&'
+                    b'\n        std::string_view(argv[1])=="--p'
+                    b'rofile-packed-reopen-scale-compact-pagin'
+                    b'g";\n    const bool compact_scale=compact'
+                    b'_paging || (argc>=2 &&'
+                ),
+                (
+                    b'    if(argc>=2 && std::string_view(argv['
+                    b'1])=="--packed-query-cache-r0") {\n      '
+                    b'require(argc==2,"invalid packed cache di'
+                    b'rected profile");\n      indexed_packed_q'
+                    b'uery_cache_r0();return 0;\n    }\n    cons'
+                    b't bool compact_cache=argc>=2 &&\n        '
+                    b'std::string_view(argv[1])=="--profile-pa'
+                    b'cked-reopen-scale-compact-cache-r0";\n   '
+                    b' const bool compact_paging=argc>=2 &&\n  '
+                    b'      std::string_view(argv[1])=="--prof'
+                    b'ile-packed-reopen-scale-compact-paging";'
+                    b'\n    const bool compact_scale=compact_ca'
+                    b'che || compact_paging || (argc>=2 &&'
+                ),
+                (
+                    302213,
+                    'd59685b0cf7765ed753e75733fef6dc401cf7f3a037126f6e833b91bcef7039f',
+                    'dcf10c29225d0359ded9d8e5ac801f7185ea1d61',
+                    'cf3e6fb14347da60905e0e8b5a4c6faae33f9809f2d115a54d8f15c4dae76e1a',
+                ),
+                (
+                    302547,
+                    'd1745abc7e0f67f5b176788fa3b1f8b44de29e492dcaadc7960c2ecb4ad161fb',
+                    '5ce7d0c5a71ecfef3fa6e98daaca9ae2125d4e72',
+                    '9e8f9299f0e8db1e00230bf8b34ebb16ef4bde646c89d5b4d645da663a56576a',
+                ),
+            ),
+            (
+                298884,
+                (
+                    b'      options.compact_paging=compact_pag'
+                    b'ing;\n      profile_indexed_reopen_order'
+                ),
+                (
+                    b'      options.compact_paging=compact_pag'
+                    b'ing;\n      options.compact_cache=compact'
+                    b'_cache;\n      profile_indexed_reopen_ord'
+                    b'er'
+                ),
+                (
+                    302547,
+                    'd1745abc7e0f67f5b176788fa3b1f8b44de29e492dcaadc7960c2ecb4ad161fb',
+                    '5ce7d0c5a71ecfef3fa6e98daaca9ae2125d4e72',
+                    '9e8f9299f0e8db1e00230bf8b34ebb16ef4bde646c89d5b4d645da663a56576a',
+                ),
+                (
+                    302590,
+                    'bcbcdebc3ad1690c9158753d0e8494bb9d282d5066e71d2e4daba54e8403dd3c',
+                    '58c2d7a81092a10f93247469ed4c2fcaae803e86',
+                    'bfc5f520947772754386471817af58d60a4b127c1e89e1c90ab3bde85c0faab4',
+                ),
+            ),
+            (
+                213884,
+                (
+                    b'  void arm(Mode mode) noexcept {mode_=mo'
+                    b'de;reads_=revisions_=0;armed_=true;}\n'
+                ),
+                (
+                    b'  void arm(Mode mode) noexcept {mode_=mo'
+                    b'de;reads_=revisions_=0;armed_=true;}\n  v'
+                    b'oid note_owned_mutation() {\n    require('
+                    b'!armed_ && base_revision_==1,"invalid ow'
+                    b'ned fixture revision transition");\n    b'
+                    b'ase_revision_=2;\n  }\n'
+                ),
+                (
+                    302590,
+                    'bcbcdebc3ad1690c9158753d0e8494bb9d282d5066e71d2e4daba54e8403dd3c',
+                    '58c2d7a81092a10f93247469ed4c2fcaae803e86',
+                    'bfc5f520947772754386471817af58d60a4b127c1e89e1c90ab3bde85c0faab4',
+                ),
+                (
+                    302734,
+                    '0cf927a43794dffd20b967214c7b52a93f87a7132c86676be0ea1b7ce112375f',
+                    '2ba6a4ba09ec1a6686327ebd82540c77a2f85096',
+                    'f052b67c6a34c186337687958aeb048693f6b90ef2fd084b9c40ca2b2b38741b',
+                ),
+            ),
+            (
+                214577,
+                (
+                    b'    if(!armed_)return 1;\n    ++revisions'
+                    b'_;'
+                ),
+                (
+                    b'    if(!armed_)return base_revision_;\n  '
+                    b'  ++revisions_;'
+                ),
+                (
+                    302734,
+                    '0cf927a43794dffd20b967214c7b52a93f87a7132c86676be0ea1b7ce112375f',
+                    '2ba6a4ba09ec1a6686327ebd82540c77a2f85096',
+                    'f052b67c6a34c186337687958aeb048693f6b90ef2fd084b9c40ca2b2b38741b',
+                ),
+                (
+                    302747,
+                    'd2946748009a60adf0c2a5d28278b2e23647b5912cb541de3f2a71238a4df608',
+                    '7747e84a7246e073bb44a2add70bd1307668bbbd',
+                    '3409e707d85db09290abf1fcfc98f036cc774231600a64f5eeb9d28e83079c3f',
+                ),
+            ),
+            (
+                214953,
+                (
+                    b'    if((mode_==Mode::first_changed && re'
+                    b'visions_>1) || (mode_==Mode::after_chang'
+                    b'ed && reads_))return 2;\n    return 1;'
+                ),
+                (
+                    b'    if((mode_==Mode::first_changed && re'
+                    b'visions_>1) || (mode_==Mode::after_chang'
+                    b'ed && reads_))return base_revision_+1;\n '
+                    b'   return base_revision_;'
+                ),
+                (
+                    302747,
+                    'd2946748009a60adf0c2a5d28278b2e23647b5912cb541de3f2a71238a4df608',
+                    '7747e84a7246e073bb44a2add70bd1307668bbbd',
+                    '3409e707d85db09290abf1fcfc98f036cc774231600a64f5eeb9d28e83079c3f',
+                ),
+                (
+                    302775,
+                    '6e28b59cb1f8d5ecec9d21cf770f78e038baf40daa2b81cc4cc73534ae9cf4e3',
+                    '39038f8abfb6e87219230a0662d7de136fbc97c7',
+                    '5a2ad579843a9ff6cf13dde6e30307856a1ff8bf1e08930fdb3aae179ea07593',
+                ),
+            ),
+            (
+                215782,
+                (
+                    b'  bool armed_=false;\n  mutable std::size'
+                    b'_t reads_=0,revisions_=0;'
+                ),
+                (
+                    b'  bool armed_=false;\n  std::uint64_t bas'
+                    b'e_revision_=1;\n  mutable std::size_t rea'
+                    b'ds_=0,revisions_=0;'
+                ),
+                (
+                    302775,
+                    '6e28b59cb1f8d5ecec9d21cf770f78e038baf40daa2b81cc4cc73534ae9cf4e3',
+                    '39038f8abfb6e87219230a0662d7de136fbc97c7',
+                    '5a2ad579843a9ff6cf13dde6e30307856a1ff8bf1e08930fdb3aae179ea07593',
+                ),
+                (
+                    302809,
+                    '4600a3826fb88c3cdf5bba8fe098e179e3866a3fc8aa247355d6b5ef8b3117c0',
+                    '767fb2e829656d57284b5bd361ceb2cdad3fb292',
+                    '468774ad16442c17268cc1edd774bf398f75f6482c9d4be8df56b5669da3d896',
+                ),
+            ),
+            (
+                221330,
+                (
+                    b'    const auto initial_writes=medium->wr'
+                    b'ite_bytes,initial_fences=medium->flushes'
+                    b';'
+                ),
+                (
+                    b'    const auto initial_writes=medium->wr'
+                    b'ite_bytes;\n    const auto initial_fences'
+                    b'=medium->flushes;'
+                ),
+                (
+                    302809,
+                    '4600a3826fb88c3cdf5bba8fe098e179e3866a3fc8aa247355d6b5ef8b3117c0',
+                    '767fb2e829656d57284b5bd361ceb2cdad3fb292',
+                    '468774ad16442c17268cc1edd774bf398f75f6482c9d4be8df56b5669da3d896',
+                ),
+                (
+                    302825,
+                    '64f512f37853f28b63f43f5edd12a2714cbe8b1ccbd375b34d28708fa11e4888',
+                    'c4c0ebb6eb474d34f8902b821e93b07cec484a7d',
+                    '4169cbb9e046950d5d9252e035e9165ff76d1fb5fbeb79785aa4fff014009a22',
+                ),
+            ),
+            (
+                223136,
+                (
+                    b'        NativeBatchReadPolicy requested='
+                    b'policy) {'
+                ),
+                (
+                    b'        NativeBatchReadPolicy requested='
+                    b'NativeBatchReadPolicy::packed_query_cach'
+                    b'e_r0) {'
+                ),
+                (
+                    302825,
+                    '64f512f37853f28b63f43f5edd12a2714cbe8b1ccbd375b34d28708fa11e4888',
+                    'c4c0ebb6eb474d34f8902b821e93b07cec484a7d',
+                    '4169cbb9e046950d5d9252e035e9165ff76d1fb5fbeb79785aa4fff014009a22',
+                ),
+                (
+                    302863,
+                    '2d067bc6b44ba8c8291c93f5933989671e54038fc8328f69564059929188926e',
+                    '5d4f6ea211dee90a7ca742b60a55d3ce19507348',
+                    '4fed2a10a388b3958a42a31bc9e46e27f230f73e610f6d9d4ab03c05dd8b6933',
+                ),
+            ),
+            (
+                229526,
+                (
+                    b'      fault->live[packed->primary]^=std:'
+                    b':byte{1};fault->live[packed->peer]^=std:'
+                    b':byte{1};\n      box->arm'
+                ),
+                (
+                    b'      fault->live[packed->primary]^=std:'
+                    b':byte{1};fault->live[packed->peer]^=std:'
+                    b':byte{1};\n      box->note_owned_mutation'
+                    b'();\n      box->arm'
+                ),
+                (
+                    302863,
+                    '2d067bc6b44ba8c8291c93f5933989671e54038fc8328f69564059929188926e',
+                    '5d4f6ea211dee90a7ca742b60a55d3ce19507348',
+                    '4fed2a10a388b3958a42a31bc9e46e27f230f73e610f6d9d4ab03c05dd8b6933',
+                ),
+                (
+                    302897,
+                    '8de29b4bb11c4728fea8d22084803f3cf5c6235f0db82e068fff92aabcb89a7f',
+                    '4caa4613cddd9b192fec94f64185d4804d32e44c',
+                    'e14e274efcd280cdee2621298a230dcc3ffee5359fdd84c54b323c851d10323c',
+                ),
+            ),
+            (
+                234498,
+                (
+                    b'  std::shared_ptr<StoreByteIo> readback_'
+                    b'target=target;\n  if(paired_cache) {\n    '
+                    b'readback_target=std::make_shared<PackedQ'
+                    b'ueryReadOnlyRam>(medium);\n    target.res'
+                    b'et();\n  }'
+                ),
+                (
+                    b'  std::shared_ptr<StoreByteIo> readback_'
+                    b'target=target;\n  std::shared_ptr<PackedQ'
+                    b'ueryReadOnlyRam> cache_owner;\n  if(paire'
+                    b'd_cache) {\n    cache_owner=std::make_sha'
+                    b'red<PackedQueryReadOnlyRam>(medium);\n   '
+                    b' readback_target=cache_owner;\n    target'
+                    b'.reset();\n  }'
+                ),
+                (
+                    302897,
+                    '8de29b4bb11c4728fea8d22084803f3cf5c6235f0db82e068fff92aabcb89a7f',
+                    '4caa4613cddd9b192fec94f64185d4804d32e44c',
+                    'e14e274efcd280cdee2621298a230dcc3ffee5359fdd84c54b323c851d10323c',
+                ),
+                (
+                    302981,
+                    '5c716b41eb5234e5fb1f7221afb9de2f36e7b98516e3644afb916a23ad527c0a',
+                    'b64dcb08ae777f81fda406af9e1a8d5536b46858',
+                    'ebcb14ccfade245163f019db483d3af4248ee6fa2e8e571aef1e4e04e40d47f0',
+                ),
+            ),
+            (
+                236378,
+                (
+                    b'    baseline_attach=counters();\n    base'
+                    b'line_parts=verify(selected.filesystem(),'
+                    b'*medium);'
+                ),
+                (
+                    b'    baseline_attach=counters();\n    if(c'
+                    b'ache_owner)cache_owner->arm(PackedQueryR'
+                    b'eadOnlyRam::Mode::steady);\n    baseline_'
+                    b'parts=verify(selected.filesystem(),*medi'
+                    b'um);'
+                ),
+                (
+                    302981,
+                    '5c716b41eb5234e5fb1f7221afb9de2f36e7b98516e3644afb916a23ad527c0a',
+                    'b64dcb08ae777f81fda406af9e1a8d5536b46858',
+                    'ebcb14ccfade245163f019db483d3af4248ee6fa2e8e571aef1e4e04e40d47f0',
+                ),
+                (
+                    303056,
+                    'a1215ce3dcce4e61956ea2c85ace015c55d0506ad742ac9078dd948d42a90b1d',
+                    'b0749c2b248cc22cc383bf459424772c38f716cf',
+                    '98a463279e27873f02642b15a1de0782c8b65f029fe2d8c61fce6f3d2f61c333',
+                ),
+            ),
+            (
+                236547,
+                (
+                    b'  baseline_end=counters();\n  if(paired_p'
+                    b'aging || paired_cache) {'
+                ),
+                (
+                    b'  baseline_end=counters();\n  if(cache_ow'
+                    b'ner)require(!cache_owner->revision_check'
+                    b's(),"original128 entered packed cache po'
+                    b'licy");\n  if(paired_paging || paired_cac'
+                    b'he) {'
+                ),
+                (
+                    303056,
+                    'a1215ce3dcce4e61956ea2c85ace015c55d0506ad742ac9078dd948d42a90b1d',
+                    'b0749c2b248cc22cc383bf459424772c38f716cf',
+                    '98a463279e27873f02642b15a1de0782c8b65f029fe2d8c61fce6f3d2f61c333',
+                ),
+                (
+                    303157,
+                    'd3f6ac3a3502b75794d2f4125e2a12f81123c9ff354027a5b531fc159f4ca7f5',
+                    '4baef26770e21e8249747ee37735ff4a00e92d1e',
+                    '34d6784742deb82215d59936d8ae47d98951b523006bc3332239ebc6e56b60e4',
+                ),
+            ),
+            (
+                239593,
+                (
+                    b'        attached=counters();\n        par'
+                    b'ts=verify(selected.filesystem(),*medium,'
+                    b'false,wide,cached);\n      }\n      const '
+                    b'auto end=counters();'
+                ),
+                (
+                    b'        attached=counters();\n        req'
+                    b'uire(bool(cache_owner),"matched packed c'
+                    b'ache owner missing");\n        cache_owne'
+                    b'r->arm(PackedQueryReadOnlyRam::Mode::ste'
+                    b'ady);\n        parts=verify(selected.file'
+                    b'system(),*medium,false,wide,cached);\n   '
+                    b'   }\n      const auto end=counters();\n  '
+                    b'    // 100 nonempty batches, one admissi'
+                    b'on and one final check plus two\n      //'
+                    b' checks per requested file. An allocatio'
+                    b'n fallback cannot satisfy this.\n      re'
+                    b'quire(cache_owner->revision_checks()==(c'
+                    b'ached?200200U:0U),"matched packed cache '
+                    b'admission count differs");'
+                ),
+                (
+                    303157,
+                    'd3f6ac3a3502b75794d2f4125e2a12f81123c9ff354027a5b531fc159f4ca7f5',
+                    '4baef26770e21e8249747ee37735ff4a00e92d1e',
+                    '34d6784742deb82215d59936d8ae47d98951b523006bc3332239ebc6e56b60e4',
+                ),
+                (
+                    303563,
+                    '34173c109562360d2832845436d6cf3726dd617a4cdee55ca76426e9199b8c94',
+                    'f5bbb88916552f98357ad1e9e08999247d8fe089',
+                    '49c0c7d406b47e0abd3025144dc411361ea22a81093d72e4071565fcc36d76fb',
+                ),
+            ),
+            (
+                240740,
+                (
+                    b'          <<" target_readback_full_bytes'
+                    b'="<<end[0]-attached[0]<<" target_readbac'
+                    b'k_full_calls="<<end[1]-attached[1]\n     '
+                    b'     <<" target_write_bytes="'
+                ),
+                (
+                    b'          <<" target_readback_full_bytes'
+                    b'="<<end[0]-attached[0]<<" target_readbac'
+                    b'k_full_calls="<<end[1]-attached[1]\n     '
+                    b'     <<" head_readback_full_bytes="<<end'
+                    b'[4]-attached[4]<<" head_readback_full_ca'
+                    b'lls="<<end[5]-attached[5]\n          <<" '
+                    b'revision_checks="<<cache_owner->revision'
+                    b'_checks()\n          <<" target_write_byt'
+                    b'es="'
+                ),
+                (
+                    303563,
+                    '34173c109562360d2832845436d6cf3726dd617a4cdee55ca76426e9199b8c94',
+                    'f5bbb88916552f98357ad1e9e08999247d8fe089',
+                    '49c0c7d406b47e0abd3025144dc411361ea22a81093d72e4071565fcc36d76fb',
+                ),
+                (
+                    303738,
+                    '2bb00ee37f5c9ea12bed003334037d5169c162a7dc722ef7671037dcb0c2c69d',
+                    '7a9eb57a649b33d3f15af95497034e514c21e41a',
+                    '947f10d094aade9cc2606a4de71320e238d815056cf324641c0631c66eddbeea',
+                ),
+            ),
+            (
+                241921,
+                (
+                    b'        <<" target_readback_full_calls="'
+                    b'<<baseline_end[1]-baseline_attach[1]\n   '
+                    b'     <<" target_write_bytes="'
+                ),
+                (
+                    b'        <<" target_readback_full_calls="'
+                    b'<<baseline_end[1]-baseline_attach[1]\n   '
+                    b'     <<" head_readback_full_bytes="<<bas'
+                    b'eline_end[4]-baseline_attach[4]\n        '
+                    b'<<" head_readback_full_calls="<<baseline'
+                    b'_end[5]-baseline_attach[5]<<" revision_c'
+                    b'hecks=0"\n        <<" target_write_bytes='
+                    b'"'
+                ),
+                (
+                    303738,
+                    '2bb00ee37f5c9ea12bed003334037d5169c162a7dc722ef7671037dcb0c2c69d',
+                    '7a9eb57a649b33d3f15af95497034e514c21e41a',
+                    '947f10d094aade9cc2606a4de71320e238d815056cf324641c0631c66eddbeea',
+                ),
+                (
+                    303910,
+                    '12ae116e90c44bcd8a209a6e96ecf13d240fb8fbb01e6f21e69b1812b9aca59f',
+                    '521e583e6451a181f9d1b3227c43cf50a4ba655c',
+                    'b73b9e39de3f462e596ecb5e1b84041c5ff60ac01531df66b8e126bdd9d2fc35',
+                ),
+            ),
+        ),
+    ),
+}
+
+
+def packed_query_cache_body_history(role, current, native_row):
+    if role not in PACKED_QUERY_CACHE_HISTORY or type(current) is not bytes:
+        raise ValueError("PACKED_CACHE_BODY_ROLE")
+    old_pin, new_pin, spans = PACKED_QUERY_CACHE_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != new_pin
+            or native_row != ("100644", "blob", new_pin[2])):
+        raise ValueError("PACKED_CACHE_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(spans):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == old_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in spans:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_packed_query_cache_v64(gate, raw, static_raw, obs, material_gate):
+    """Restore only the five exact prior V58 material bodies for old controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14192122
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    refused = 0
+    for role, (_, new_pin, _) in PACKED_QUERY_CACHE_HISTORY.items():
+        current = bodies[role]
+        old = packed_query_cache_body_history(role, current, rows[role])
+        for bad, bad_row in ((old, rows[role]), (current + b"x", rows[role]),
+                             (None, rows[role]), (current, None),
+                             (current, ("100755", "blob", new_pin[2])),
+                             (current, ("100644", "blob", "0" * 40))):
+            try:
+                packed_query_cache_body_history(role, bad, bad_row)
+            except ValueError:
+                refused += 1
+            else:
+                raise AssertionError("foreign packed query cache history admitted")
+        bodies[role] = old
+        rows[role] = ("100644", "blob", material_gate.native("blob", old))
+    need(refused == 30)
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding packed query cache material projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14159466
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 32656
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    changed = set(PACKED_QUERY_CACHE_HISTORY)
+    need([row for row in current_doc["material"] if row[0] not in changed] ==
+         [row for row in prior_doc["material"] if row[0] not in changed])
+    print("CLANG_FS_PACKED_QUERY_CACHE_HISTORY_PURE state=PASS positive=5 refused=30 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -10961,8 +13160,9 @@ def main():
     _, metadata_dormant = root_pair_metadata_workflow_history(ROOT_PAIR_METADATA_WORKFLOW_ROLE, metadata_workflow_raw, current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
-    v63_static, v63_obs, current_doc = project_grouped_mixed_v63(gate, raw, static_raw, obs, material_gate)
-    grouped_mixed_v58_current_controls(gate, raw, static_raw, obs, material_gate)
+    v58_obs, current_doc = project_packed_query_cache_v64(gate, raw, static_raw, obs, material_gate)
+    v63_static, v63_obs, _ = project_grouped_mixed_v63(gate, raw, static_raw, v58_obs, material_gate)
+    grouped_mixed_v58_current_controls(gate, raw, static_raw, v58_obs, material_gate)
     grouped_prior_obs, _ = project_grouped_retention_root_v63(gate, raw, v63_static, v63_obs, material_gate)
     v57_static, v57_obs = project_root_pair_metadata_v57(
         gate, raw, v63_static, grouped_prior_obs, material_gate, metadata_workflow_raw)
@@ -11061,7 +13261,7 @@ def main():
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
           + " material=702 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

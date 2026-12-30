@@ -311,6 +311,7 @@ class IndexedVolumeView final {
   IndexedDirectoryPage list(std::uint64_t directory,std::string_view after,std::size_t maximum) const;
   std::vector<NativeFileInfo> list_all(std::uint64_t directory) const;
   std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange>) const;
+  std::vector<std::vector<std::byte>> read_inode_ranges_cached(std::span<const NativeInodeReadRange>) const;
   std::vector<std::byte> read(const IndexedInodeInput&,std::uint64_t offset,std::uint32_t bytes,
       IndexedSharedBaseCache* retained=nullptr,NativeLz4ReadRoute* route=nullptr,
       NativeGroupReadRoute* groups=nullptr) const;

@@ -1671,6 +1671,20 @@ std::vector<Bytes> NativeFilesystemSnapshot::read_inode_ranges(std::span<const N
   for(const auto& range:ranges)result.push_back(read_inode(range.inode,range.offset,range.bytes));
   return result;
 }
+std::vector<Bytes> NativeFilesystemSnapshot::read_inode_ranges(std::span<const NativeInodeReadRange> ranges,
+    NativeBatchReadPolicy policy) const {
+  if(policy==NativeBatchReadPolicy::ordered)return read_inode_ranges(ranges);
+  if(policy!=NativeBatchReadPolicy::packed_query_cache_r0)fail(Code::invalid_operation,"unknown native batch policy");
+  if(!impl_)fail(Code::invalid_operation,"moved-from native snapshot");
+  if(ranges.size()>1024)fail(Code::limit,"native read range count budget");
+  auto remaining=kNativeMaxReadBytes;
+  for(const auto& range:ranges) {
+    if(range.bytes>remaining)fail(Code::limit,"native read range byte budget");
+    remaining-=range.bytes;
+  }
+  if(impl_->indexed)return impl_->indexed->read_inode_ranges_cached(ranges);
+  return read_inode_ranges(ranges);
+}
 void NativeFilesystemSnapshot::verify_all() const {verify_all({});}
 void NativeFilesystemSnapshot::verify_all(const detail::IndexedReopenAdmission& admission) const {
   if(!impl_)fail(Code::invalid_operation,"moved-from native snapshot");
