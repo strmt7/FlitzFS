@@ -19,8 +19,8 @@ V55_ENROLLMENT_PIN = (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703
 V56_ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
 V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
-CALIBRATION_PIN = (42450, "cc74d998e1dcc3b00c10c85df97d1e949d9364593dd9cda0974c21026cf852ac")
-CONFIGURE_PIN = (37371, "670f73663692b91751925f87b8e1cad8c2107452441a4e40716b5d6732b17dd8")
+CALIBRATION_PIN = (42450, "25538b7bb46b7b03bf8ce0bc310e9ecbbce25eb0df4f1c247e7e1874bf6c4bd2")
+CONFIGURE_PIN = (37371, "c950f8ec72427cd648e450b853209ea05be23e5dace3752d96af325525269089")
 
 
 def need(ok):
@@ -13116,6 +13116,88 @@ def project_packed_query_cache_v64(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+WORKLOAD_PLAN_ROLE = 'docs/WORKLOAD_QUALIFICATION_PLAN.md'
+WORKLOAD_PLAN_PIN = (39971, '5a98ec099fcd6ce05fb10acd0fd3e7c63cfc945099b4fe040f96803bee0cb226', '2b46081f11befa6448f215502f23570e9d7052bb', '4ba1f03bcf415395caaa0ff08e45c785e1bf56b823435be3ca8037c7ee4ba9ff')
+WORKLOAD_PLAN_SHAPE_BEFORE = 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa'
+WORKLOAD_PLAN_SHAPE_CURRENT = '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677'
+
+
+def workload_plan_role_history(role, current, native_row):
+    if type(role) is not str or role != WORKLOAD_PLAN_ROLE or type(current) is not bytes:
+        raise ValueError("WORKLOAD_PLAN_BODY_ROLE")
+    if (gateway_entry_workflow_pin(current) != WORKLOAD_PLAN_PIN
+            or native_row != ("100644", "blob", WORKLOAD_PLAN_PIN[2])):
+        raise ValueError("WORKLOAD_PLAN_BODY_ROW")
+    return current
+
+
+def workload_plan_native_shape(rows):
+    leaves = [[path, mode, kind] for path, (mode, kind, _) in sorted(rows.items())
+              if kind != "tree"]
+    return hashlib.sha256((json.dumps(leaves, separators=(",", ":"), ensure_ascii=True,
+                                     allow_nan=False) + "\n").encode("ascii")).hexdigest()
+
+
+def project_workload_plan_v64(gate, raw, static_raw, obs, material_gate, plan_raw):
+    """Exact prior current cache/paging observation; only one OTHER native leaf removed."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14192122
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(WORKLOAD_PLAN_ROLE not in bodies and len(rows) == 2415
+         and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    row = rows.get(WORKLOAD_PLAN_ROLE)
+    need(workload_plan_role_history(WORKLOAD_PLAN_ROLE, plan_raw, row) == plan_raw)
+    refused = 0
+    for role, body, native_row in ((WORKLOAD_PLAN_ROLE + ".other", plan_raw, row),
+                                   (WORKLOAD_PLAN_ROLE, None, row),
+                                   (WORKLOAD_PLAN_ROLE, plan_raw + b"x", row),
+                                   (WORKLOAD_PLAN_ROLE, plan_raw, None),
+                                   (WORKLOAD_PLAN_ROLE, plan_raw, ("100755", "blob", WORKLOAD_PLAN_PIN[2])),
+                                   (WORKLOAD_PLAN_ROLE, plan_raw, ("100644", "blob", "0" * 40))):
+        try:
+            workload_plan_role_history(role, body, native_row)
+        except ValueError:
+            refused += 1
+        else:
+            raise AssertionError("foreign workload plan history admitted")
+    need(refused == 6)
+    del rows[WORKLOAD_PLAN_ROLE]
+    need(len(rows) == 2414 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_BEFORE)
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding workload plan OTHER projection only\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"] == current_doc["counts"]
+         and prior_doc["material"] == current_doc["material"]
+         and prior_doc["configured"] == current_doc["configured"]
+         and prior_doc["options"] == current_doc["options"])
+    print("CLANG_FS_WORKLOAD_PLAN_OTHER_HISTORY_PURE state=PASS positive=1 refused=6 "
+          "material_unchanged=YES event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -13160,7 +13242,9 @@ def main():
     _, metadata_dormant = root_pair_metadata_workflow_history(ROOT_PAIR_METADATA_WORKFLOW_ROLE, metadata_workflow_raw, current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
-    v58_obs, current_doc = project_packed_query_cache_v64(gate, raw, static_raw, obs, material_gate)
+    plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
+    v64_obs, current_doc = project_workload_plan_v64(gate, raw, static_raw, obs, material_gate, plan_raw)
+    v58_obs, _ = project_packed_query_cache_v64(gate, raw, static_raw, v64_obs, material_gate)
     v63_static, v63_obs, _ = project_grouped_mixed_v63(gate, raw, static_raw, v58_obs, material_gate)
     grouped_mixed_v58_current_controls(gate, raw, static_raw, v58_obs, material_gate)
     grouped_prior_obs, _ = project_grouped_retention_root_v63(gate, raw, v63_static, v63_obs, material_gate)
@@ -13252,16 +13336,18 @@ def main():
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     metadata_repeat = observer.held_body(source, ROOT_PAIR_METADATA_WORKFLOW_ROLE, "100644", 73728)
     workflow_repeat = observer.held_body(source, GATEWAY_ENTRY_WORKFLOW_ROLE, "100644", 65536)
+    plan_repeat = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
     fresh_rows = material_gate.parse_native_tree(fresh["rows"], fresh["tree"])
     need(metadata_repeat == metadata_workflow_raw and fresh_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE) == current_rows.get(ROOT_PAIR_METADATA_WORKFLOW_ROLE))
     need(workflow_repeat == workflow_raw and fresh_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE) == current_rows.get(GATEWAY_ENTRY_WORKFLOW_ROLE))
+    need(plan_repeat == plan_raw and fresh_rows.get(WORKLOAD_PLAN_ROLE) == current_rows.get(WORKLOAD_PLAN_ROLE))
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
           + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
           + " material=702 selected_bytes=" + str(current_doc["counts"]["materialBytes"])
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
-          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30"
+          + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

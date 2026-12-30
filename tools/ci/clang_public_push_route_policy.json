@@ -1577,6 +1577,11 @@
       "DOC_ONLY"
     ],
     [
+      "docs/WORKLOAD_QUALIFICATION_PLAN.md",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "docs/WRITABLE_MOUNT_TRIAL.md",
       "100644",
       "DOC_ONLY"
@@ -11763,10 +11768,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "1548819b8f24b84ee2a3e377837a803081e5ea774f2afa4b1dba923b622c0681",
-    "current_shape_sha256": "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa",
+    "before_shape_sha256": "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa",
+    "current_shape_sha256": "9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677",
     "added": [
-      "tests/test_grouped_mixed1024_continuity_r2.cpp"
+      "docs/WORKLOAD_QUALIFICATION_PLAN.md"
     ],
     "removed": [],
     "mode_changes": []

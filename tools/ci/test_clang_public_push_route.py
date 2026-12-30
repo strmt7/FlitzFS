@@ -1,5 +1,6 @@
 """Pure exact native route controls. No process, filesystem or Git command."""
 import copy
+import hashlib
 import json
 import unittest
 
@@ -219,9 +220,23 @@ class RouteTests(unittest.TestCase):
         changed_path(current, self.policy_role)
         return doc
 
-    def historical_grouped_mixed_v63(self):
+    def historical_workload_plan_v64(self):
         doc = copy.deepcopy(self.doc)
         static = copy.deepcopy(self.static)
+        path = 'docs/WORKLOAD_QUALIFICATION_PLAN.md'
+        self.assertIn([path, "100644", "OTHER_SELECTED"], doc["rows"])
+        self.assertEqual(self.doc["transition"]["added"], [path])
+        self.assertNotIn(path, {row[0] for row in static["material"]})
+        doc["rows"].remove([path, "100644", "OTHER_SELECTED"])
+        doc["transition"] = {'before_shape_sha256': '1548819b8f24b84ee2a3e377837a803081e5ea774f2afa4b1dba923b622c0681', 'current_shape_sha256': 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa', 'added': ['tests/test_grouped_mixed1024_continuity_r2.cpp'], 'removed': [], 'mode_changes': []}
+        self.assertEqual(R.digest(R.shape_bytes(shape(leaves_for(doc, static)))),
+                         'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa')
+        self.assertEqual(hashlib.sha256(json.dumps(doc, indent=2, ensure_ascii=True).encode("ascii")).hexdigest(),
+                         '0c3a2058f33b86b806e0b342a851271130a3200d8588349663c9208458d88916')
+        return doc, static
+
+    def historical_grouped_mixed_v63(self):
+        doc, static = self.historical_workload_plan_v64()
         path = 'tests/test_grouped_mixed1024_continuity_r2.cpp'
         self.assertIn([path, "100644", "MATERIAL"], doc["rows"])
         self.assertEqual(static["schema"], "flitz-fs-clang-l0-material-enrollment-v58")
@@ -2280,12 +2295,12 @@ class RouteTests(unittest.TestCase):
 
     def test_exact_real_policy_geometry(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
-        self.assertEqual(len(rows), 2352)
+        self.assertEqual(len(rows), 2353)
         self.assertEqual(len(static["material"]), 702)
         self.assertEqual(len(static["excluded"]), 3)
         self.assertEqual(len(self.docs), 196)
         self.assertEqual(sum(r[1]=="GATE_INPUT" for r in rows.values()), 36)
-        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1415)
+        self.assertEqual(sum(r[1]=="OTHER_SELECTED" for r in rows.values()), 1416)
         self.assertEqual(transition["current_shape_sha256"],
                          R.digest(R.shape_bytes(shape(self.base))))
 
@@ -5751,8 +5766,41 @@ class RouteTests(unittest.TestCase):
 
 
 
+    def test_exact_workload_plan_v65_other_transition(self):
+        path = 'docs/WORKLOAD_QUALIFICATION_PLAN.md'
+        prior_doc, prior_static = self.historical_workload_plan_v64()
+        before = leaves_for(prior_doc, prior_static)
+        current = leaves_for(self.doc, self.static)
+        self.assertEqual(self.doc["transition"]["added"], [path])
+        self.assertEqual(self.doc["transition"]["before_shape_sha256"], 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa')
+        self.assertEqual(self.doc["transition"]["current_shape_sha256"], '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677')
+        self.assertEqual(R.digest(R.shape_bytes(shape(before))), 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa')
+        self.assertEqual(R.digest(R.shape_bytes(shape(current))), '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677')
+        self.assertEqual(self.static, prior_static)
+        changed_path(current, self.policy_role)
+        result = self.classify(current, before, self.doc, static_raw=encode(self.static),
+                               require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["docs"],
+                          result["selected"], result["shape_changed"]), ("PILOT", 2, 0, 2, True))
+        self.assertIn([path, "ENROLLED_TRANSITION"], result["roster"])
+        missing_transition = copy.deepcopy(self.doc)
+        missing_transition["transition"]["before_shape_sha256"] = "0" * 64
+        self.rejected("route-transition", lambda: self.classify(current, before, missing_transition,
+                                                                 static_raw=encode(self.static)))
+        missing_diff = self.policy_role.encode("ascii") + b"\0"
+        self.rejected("changed-exact", lambda: self.classify(current, before, self.doc,
+                                                               static_raw=encode(self.static), changed=missing_diff))
+        extra = dict(current)
+        extra["docs/UNENROLLED_WORKLOAD_QUALIFICATION_PLAN.md"] = ("100644", "blob", M.native("blob", b"unapproved"))
+        self.rejected("route-shape", lambda: self.classify(extra, before, self.doc,
+                                                             static_raw=encode(self.static)))
+        wrong = copy.deepcopy(self.doc)
+        next(row for row in wrong["rows"] if row[0] == path)[2] = "MATERIAL"
+        self.rejected("route-policy", lambda: self.classify(current, before, wrong,
+                                                              static_raw=encode(self.static)))
+
     def test_exact_grouped_mixed_v64_material_transition(self):
-        doc, static = self.doc, self.static
+        doc, static = self.historical_workload_plan_v64()
         path = 'tests/test_grouped_mixed1024_continuity_r2.cpp'
         prior_doc, prior_static = self.historical_grouped_mixed_v63()
         before = leaves_for(prior_doc, prior_static)
