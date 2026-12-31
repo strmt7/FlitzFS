@@ -21,6 +21,8 @@ V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
 CALIBRATION_PIN = (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926")
 CONFIGURE_PIN = (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e")
+LIVE_CALIBRATION_PIN = (42450, "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec")
+LIVE_CONFIGURE_PIN = (37371, "28d9b71e742edb965a55d515ce9568f3c4f07894668adf7696d8a4aa46b73556")
 
 
 def need(ok):
@@ -17435,8 +17437,8 @@ def ordinary_main():
     gate = load_gate(module, (GATE_BYTES, GATE_SHA), "flitz_clang_fs_l0_gate")
     material_gate = load_gate(material_module, MATERIAL_PIN, "flitz_material_pure")
     observer = load_gate(observer_module, OBSERVER_PIN, "flitz_material_observer")
-    cal = load_gate(calibration_module, CALIBRATION_PIN, "flitz_material_calibration")
-    configure = load_gate(configure_module, CONFIGURE_PIN, "flitz_extended_configure_mode")
+    cal = load_gate(calibration_module, LIVE_CALIBRATION_PIN, "flitz_material_calibration")
+    configure = load_gate(configure_module, LIVE_CONFIGURE_PIN, "flitz_extended_configure_mode")
     extended_selection_controls(configure)
     receipt_selection_controls(configure)
     receipt_dashboard_selection_controls(configure)

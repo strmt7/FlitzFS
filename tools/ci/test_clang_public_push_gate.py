@@ -2013,6 +2013,52 @@ class ClosedRosterTests(unittest.TestCase):
                                      verbosity=verbosity)
 
 
+def supplier_policy_workflow_fixture(raw):
+    """Exact current live supplier pin lines; restore only the prior qualified fixture."""
+    changes = (
+        (b'              "tools/ci/clang_known_calibration.py": (42450, "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec"),\n', b'              "tools/ci/clang_known_calibration.py": (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926"),\n', 1),
+        (b'              "tools/ci/clang_known_calibration.py": (42450, "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec", "69cf56cafe38f95dc3c764e8fedbf3c10e64e2ed"),\n', b'              "tools/ci/clang_known_calibration.py": (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926", "6800b1932a7fedf08b149db5fad647828bc2439f"),\n', 1),
+        (b'          assert len(raw) == 42450 and hashlib.sha256(raw).hexdigest() == "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec"\n', b'          assert len(raw) == 42450 and hashlib.sha256(raw).hexdigest() == "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926"\n', 1),
+        (b'              "tools/ci/clang_fs_l0_configure.py": (37371, "28d9b71e742edb965a55d515ce9568f3c4f07894668adf7696d8a4aa46b73556", "30bf3ac84ebdce52eaa69a1a386a6927ff439a00"),\n', b'              "tools/ci/clang_fs_l0_configure.py": (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e", "f63d02f972881c1e37a9ef774f0c7316597288f2"),\n', 1),
+        (b'          assert len(raw) == 37371 and hashlib.sha256(raw).hexdigest() == "28d9b71e742edb965a55d515ce9568f3c4f07894668adf7696d8a4aa46b73556"\n', b'          assert len(raw) == 37371 and hashlib.sha256(raw).hexdigest() == "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e"\n', 1),
+        (b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "0633caec0aaed700aeaa3931114898568fdf2b11d0ca000ea386c3495150cc96"),\n', b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "1bd5c4f068acbe3192bc5e4f3c5c2a4fa5959a8bd0d45466b91565a71a274c65"),\n', 1),
+        (b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "0633caec0aaed700aeaa3931114898568fdf2b11d0ca000ea386c3495150cc96", "32492dbe9e45d6d9da01d60146986ebf69e10dc4"),\n', b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "1bd5c4f068acbe3192bc5e4f3c5c2a4fa5959a8bd0d45466b91565a71a274c65", "5cb6daec9ae947eaea98289f953d1ecb3e17a511"),\n', 2),
+        (b'          assert len(raw) == 77587 and hashlib.sha256(raw).hexdigest() == "0633caec0aaed700aeaa3931114898568fdf2b11d0ca000ea386c3495150cc96"\n', b'          assert len(raw) == 77587 and hashlib.sha256(raw).hexdigest() == "1bd5c4f068acbe3192bc5e4f3c5c2a4fa5959a8bd0d45466b91565a71a274c65"\n', 1),
+        (b'              "tools/ci/test_clang_known_calibration.py": (16210, "115ff77fc17ae2d9572ee49608d243ad4351d00425c9cf03e42faddf22b8e370"),\n', b'              "tools/ci/test_clang_known_calibration.py": (16210, "ae8efc3222fd20548c8c288bc93622fc941a4df88b98bc4ebbabc297419a1db0"),\n', 1),
+        (b'              "tools/ci/test_clang_fs_l0_analyzer.py": (44395, "c50aa7c71cfc479bd577a69a6fcfe0111758c077176bcda17e3601d39137e70e"),\n', b'              "tools/ci/test_clang_fs_l0_analyzer.py": (44395, "2a74b63bd46c28f05be96d43bfd61d22a08cad89ca0036516db580bb54110c94"),\n', 1),
+        (b'          assert len(raw) == 1033763 and hashlib.sha256(raw).hexdigest() == "bd572e133980e5c0a3837f1ef541c437a34d5dd135159a5ac89fe3ebb469af70"\n', b'          assert len(raw) == 1033557 and hashlib.sha256(raw).hexdigest() == "029377ed2b5b5e77dd8971089bc58693199efebf2906c4d7ab411e85d870cdb6"\n', 1),
+    )
+    current = raw
+    for new, old, copies in changes:
+        need(raw.count(new) == copies and old not in raw)
+        raw = raw.replace(new, old)
+    reverse = raw
+    for new, old, copies in reversed(changes):
+        need(reverse.count(old) == copies and new not in reverse)
+        reverse = reverse.replace(old, new)
+    need(reverse == current)
+    return raw
+
+
+def supplier_policy_workflow_controls(raw):
+    projected = supplier_policy_workflow_fixture(raw)
+    refused = 0
+    for live, previous in (
+        (b'              "tools/ci/clang_known_calibration.py": (42450, "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec"),\n', b'              "tools/ci/clang_known_calibration.py": (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926"),\n'),
+        (b'          assert len(raw) == 1033763 and hashlib.sha256(raw).hexdigest() == "bd572e133980e5c0a3837f1ef541c437a34d5dd135159a5ac89fe3ebb469af70"\n', b'          assert len(raw) == 1033557 and hashlib.sha256(raw).hexdigest() == "029377ed2b5b5e77dd8971089bc58693199efebf2906c4d7ab411e85d870cdb6"\n'),
+    ):
+        need(raw.count(live) == 1)
+        try:
+            supplier_policy_workflow_fixture(raw.replace(live, previous, 1))
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == 2)
+    print("CLANG_FS_CURRENT_SUPPLIER_POLICY_WORKFLOW_SYNTHETIC positives=1 refused=2 supplier=NO")
+    return projected
+
+
 def summary_workflow_fixture(raw):
     """Validate the live summary shape inputs, then restore only the frozen fixture spans."""
     own = Path(__file__).read_bytes()
@@ -2124,7 +2170,7 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    workflow_raw=summary_workflow_fixture(Path(sys.argv[2]).read_bytes())
+    workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(Path(sys.argv[2]).read_bytes()))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
     dynamic_workflow_controls(raw)
