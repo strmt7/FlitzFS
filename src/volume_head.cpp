@@ -88,13 +88,13 @@ Bytes encoded(const NativeVolumeSelection& s,unsigned slot,std::size_t slot_byte
   if(s.sealed_range){put(b,112,s.sealed_range->base_bytes);put(b,120,s.sealed_range->indexed_end);}
   if(compact_sealed)put(b,128,s.sealed_range->tail_slot_bytes,4);
   const auto digest=detail::record_digest(std::span<const std::byte>(b).first(digest_at));
-  std::copy(digest.begin(),digest.end(),b.begin()+digest_at);return b;
+  std::copy(digest.begin(),digest.end(),b.end()-std::ptrdiff_t{digest_bytes});return b;
 }
 std::optional<NativeVolumeSelection> decoded(std::span<const std::byte> b,unsigned slot,
     const std::optional<StoreIdentity>& expected) {
   const auto digest_at=b.size()-digest_bytes;
   const auto digest=detail::record_digest(b.first(digest_at));
-  if(!std::equal(digest.begin(),digest.end(),b.begin()+digest_at))return {};
+  if(!std::equal(digest.begin(),digest.end(),b.end()-std::ptrdiff_t{digest_bytes}))return {};
   // Intact unsupported/contradictory metadata is NEVER an excuse to roll back.
   const auto capability=get(b,8,4);
   const bool paired=capability>=paired_file_capability;
@@ -106,7 +106,7 @@ std::optional<NativeVolumeSelection> decoded(std::span<const std::byte> b,unsign
       (paired && b.size()!=kStoreCommitUnit)||get(b,12,4)!=slot||
       (compact_sealed && get(b,128,4)>=kStoreCommitUnit) ||
       (capability>1 && (get(b,96,4)!=kind || get(b,100,4)!=0)) ||
-      !std::all_of(b.begin()+reserved_at,b.begin()+digest_at,[](auto x){return x==std::byte{};}))
+      !std::all_of(b.begin()+reserved_at,b.end()-std::ptrdiff_t{digest_bytes},[](auto x){return x==std::byte{};}))
     fail(Code::corrupt,"intact volume head framing unsupported");
   NativeVolumeSelection s;s.epoch=get(b,16);
   std::copy_n(b.begin()+24,16,s.volume_identity.begin());std::copy_n(b.begin()+40,16,s.image_identity.begin());

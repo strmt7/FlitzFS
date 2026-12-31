@@ -16179,6 +16179,119 @@ def project_crc32c_table_opt_in_v72(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY = {
+    'src/volume_head.cpp': (
+        (34489, 'b2fc649d1a50567c946a1999eeed250f8e0519e56b10f2ba273f4a4e1934619e', 'af4fd1948b7893bb98803667e616552f74bd87c1', 'b91856fd5c4fcb416f6e1cc19936801af22977d6f887aed1c9eb97e96c4f121b'),
+        (34540, '7a7fd3893a8de71c1ff5942895831c06e71593f2245dd249b04a2f8abd8eda9c', '610d7012da334f392d045046b87ff38b98375dd0', 'ac1fa73218577161c1964c21438c065c85b681856a805e78e2cd39dc85cd0f2b'),
+        (
+            (5167, b'b.begin()+digest_at', b'b.end()-std::ptrdiff_t{digest_bytes}', (34489, 'b2fc649d1a50567c946a1999eeed250f8e0519e56b10f2ba273f4a4e1934619e', 'af4fd1948b7893bb98803667e616552f74bd87c1', 'b91856fd5c4fcb416f6e1cc19936801af22977d6f887aed1c9eb97e96c4f121b'), (34506, 'b21600d2f8ea8424192da4c54f34c7258a12042b436a89a6b409aaf293b29394', '74c3631d3cc49c2ad475639e6869fe5704a80cf6', 'da397c2f65c0fefc0a8167fcebf2c0ea36fda73f632d87ef994eb3c7abe14e4b')),
+            (5512, b'b.begin()+digest_at', b'b.end()-std::ptrdiff_t{digest_bytes}', (34506, 'b21600d2f8ea8424192da4c54f34c7258a12042b436a89a6b409aaf293b29394', '74c3631d3cc49c2ad475639e6869fe5704a80cf6', 'da397c2f65c0fefc0a8167fcebf2c0ea36fda73f632d87ef994eb3c7abe14e4b'), (34523, 'f3b3d60eb338f70ce3a386d80ae0ac6a5ae9d6f85b170eb3f3faaabc374aa268', 'a782a555231fb5eccd0af42540ad6c91fb1e4b51', 'd9a016ce8c7629268a6450f76da53e87eb18fcde817cf3e424a728008df74d5f')),
+            (6382, b'b.begin()+digest_at', b'b.end()-std::ptrdiff_t{digest_bytes}', (34523, 'f3b3d60eb338f70ce3a386d80ae0ac6a5ae9d6f85b170eb3f3faaabc374aa268', 'a782a555231fb5eccd0af42540ad6c91fb1e4b51', 'd9a016ce8c7629268a6450f76da53e87eb18fcde817cf3e424a728008df74d5f'), (34540, '7a7fd3893a8de71c1ff5942895831c06e71593f2245dd249b04a2f8abd8eda9c', '610d7012da334f392d045046b87ff38b98375dd0', 'ac1fa73218577161c1964c21438c065c85b681856a805e78e2cd39dc85cd0f2b')),
+        ),
+    ),
+}
+
+
+def volume_head_fixed_digest_tail_body_history(role, current, native_row):
+    if type(role) is not str or role not in VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY or type(current) is not bytes:
+        raise ValueError("VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROLE")
+    prior_pin, current_pin, history = VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior volume head fixed digest tail production body for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14221412
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = volume_head_fixed_digest_tail_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROLE"),
+            (role, None, row, "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROLE"),
+            (role, prior, row, "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW"),
+            (role, flipped, row, "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW"),
+            (role, current + b"x", row, "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "VOLUME_HEAD_FIXED_DIGEST_TAIL_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                volume_head_fixed_digest_tail_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign volume head fixed digest tail body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 7)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding volume head fixed digest tail material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14221361
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 51
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY])
+    print("CLANG_FS_VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16224,7 +16337,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    crc32c_table_opt_in_obs, current_doc = project_crc32c_table_opt_in_v72(gate, raw, static_raw, obs, material_gate)
+    volume_head_fixed_digest_tail_obs, current_doc = project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, obs, material_gate)
+    crc32c_table_opt_in_obs, _ = project_crc32c_table_opt_in_v72(gate, raw, static_raw, volume_head_fixed_digest_tail_obs, material_gate)
     controlled_login_initial_fence_obs, _ = project_controlled_login_initial_fence_v71(gate, raw, static_raw, crc32c_table_opt_in_obs, material_gate)
     indexed_signedness_obs, _ = project_indexed_signedness_v70(gate, raw, static_raw, controlled_login_initial_fence_obs, material_gate)
     read_only_owner_obs, _ = project_read_only_owner_v69(gate, raw, static_raw, indexed_signedness_obs, material_gate)
@@ -16361,6 +16475,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(crc32c_table_opt_in_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == crc32c_table_opt_in_obs["bodies"][role])
+    for role in VOLUME_HEAD_FIXED_DIGEST_TAIL_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(volume_head_fixed_digest_tail_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == volume_head_fixed_digest_tail_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -16369,7 +16488,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
