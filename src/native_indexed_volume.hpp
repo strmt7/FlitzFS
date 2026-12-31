@@ -2,6 +2,7 @@
 #include "flitzfs/native_filesystem.hpp"
 #include "native_group_codec.hpp"
 #include "native_name_index.hpp"
+#include <type_traits>
 
 namespace flitzfs::detail {
 class NativeGroupReadBatch;
@@ -134,22 +135,31 @@ class IndexedSharedBasePreparation final {
     std::uint32_t candidate=0,peer=0,selected=0;
     std::uint64_t total=0,best=0;
   };
+  // Explicit default constructors keep the nested types constructible when
+  // optional checks its traits before the enclosing class is complete.
   struct SectionReference {
+    SectionReference() noexcept(std::is_nothrow_default_constructible_v<NativeGroupSections>)
+        :sampled(0),frame_bytes(0) {}
     NativeGroupSections sections;
     std::vector<std::byte> base;
     std::optional<NativeGroupAnchorIndex> index;
     std::vector<std::vector<std::byte>> frames;
-    std::size_t sampled=0,frame_bytes=0;
+    std::size_t sampled,frame_bytes;
   };
   struct PrefixedReference {
+    PrefixedReference() noexcept :frame_bytes(0) {}
     std::vector<std::vector<std::byte>> frames;
-    std::size_t frame_bytes=0;
+    std::size_t frame_bytes;
   };
   struct PackedReference {
+    PackedReference() noexcept :sampled(0),slice_offset(0),frame_bytes(0) {}
     std::vector<std::byte> base;
     std::vector<std::vector<std::byte>> frames;
-    std::size_t sampled=0,slice_offset=0,frame_bytes=0;
+    std::size_t sampled,slice_offset,frame_bytes;
   };
+  static_assert(std::is_default_constructible_v<SectionReference>);
+  static_assert(std::is_default_constructible_v<PrefixedReference>);
+  static_assert(std::is_default_constructible_v<PackedReference>);
   std::vector<std::byte> read_member(Member&,bool find_reusable_anchor);
   std::size_t search_slot(std::size_t position) const noexcept;
   bool can_change_reference() const noexcept;
