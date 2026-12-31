@@ -10332,6 +10332,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_coverage_summary.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_coverage_validate.py",
       "100644",
       "OTHER_SELECTED"
@@ -10878,6 +10883,11 @@
     ],
     [
       "tools/ci/test_flitz_coverage_produce.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_coverage_summary.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11798,15 +11808,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677",
-    "current_shape_sha256": "55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71",
+    "before_shape_sha256": "55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71",
+    "current_shape_sha256": "acce0e35b7b131efa60ce38d28e611d6aa759ab6f5c66d071b282b826a8eab24",
     "added": [
-      ".github/workflows/flitz-coverage.yml",
-      "tools/ci/flitz_coverage_config.json",
-      "tools/ci/flitz_coverage_produce.py",
-      "tools/ci/flitz_coverage_validate.py",
-      "tools/ci/test_flitz_coverage_produce.py",
-      "tools/ci/test_flitz_coverage_validate.py"
+      "tools/ci/flitz_coverage_summary.py",
+      "tools/ci/test_flitz_coverage_summary.py"
     ],
     "removed": [],
     "mode_changes": []

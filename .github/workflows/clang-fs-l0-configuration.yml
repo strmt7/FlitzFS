@@ -417,10 +417,10 @@ jobs:
 
           paths = {
             "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-            "tools/ci/test_clang_public_push_gate.py": (145559, "840c4cbf8dc930d6e0622136cdb2cc233988cb3257d636f3aabefda201a76b96", "08e9989981a663c715f3554cec16458350f086f7"),
+            "tools/ci/test_clang_public_push_gate.py": (147310, "c88865a6c6c76ecb13696750bbfabe9eb6df6a1dbd07e5fec41047fed4a73870", "5f8280cc361f4e153c1b9c26e4a69779661a9713"),
             "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
-            "tools/ci/test_clang_public_push_route.py": (474327, "b44b38f02601d02f863dc067f05a214759d184fa9845e54b0bb9c510f21a893e", "620bda7c54842fe05035805d04e5eac96f335c52"),
-            "tools/ci/clang_public_push_route_policy.json": (247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677"),
+            "tools/ci/test_clang_public_push_route.py": (479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27"),
+            "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
             "tools/ci/clang_fs_l0_material.py": (123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa", "80ab3171870acb881cd97d304ce61827e7fea2a1"),
             "tools/ci/clang_fs_l0_material_enrollment.json": (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba", "e31d6859f887a4d99f505d0fd9e029fad853420d"),
             "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
@@ -499,7 +499,8 @@ jobs:
           fixture.M = material
           fixture.R = route
           fixture.STATIC = bodies[enrollment]
-          fixture.POLICY = bodies[route_policy]
+          fixture.SUMMARY_POLICY = bodies[route_policy]
+          fixture.POLICY = fixture.summary_qa_prior_route_policy(fixture.SUMMARY_POLICY)
           fixture.HISTORICAL = bodies["tools/ci/flitz_source_historical_authority.json"]
           history = fixture.historical_reference(fixture.HISTORICAL, json.loads(fixture.POLICY))
           historic_pins = {r["path"]:(r["bytes"],r["sha256"],r["nativeSha1"]) for r in history["roles"]}
@@ -982,7 +983,7 @@ jobs:
               "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063", "3e8b4be2bd72e431fefbd2da51e3cf7e38050118"),
               "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
               "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
-              "tools/ci/clang_public_push_route_policy.json": (247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677"),
+              "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09", "d412c049e20985a0a86aba4f030583d9f720151e"),
               "tools/ci/flitz_automatic_scoped_sarif.py": (16973, "73f69e2abc9deb01da184114fecf86ae874de2404ef0215e9ad56211e6df0241", "ae6d345d812e76073dd9b14b553134175a402d47"),
               "tools/ci/flitz_selected_sarif.py": (39939, "38da4035ff48705ada3ef56803176c9911bd83ae58f409990d6598e92e3bb403", "c3de1c68f5954ef00045a9223a972f56079f6588"),

@@ -9,6 +9,7 @@ M = None
 R = None
 STATIC = None
 POLICY = None
+SUMMARY_POLICY = None
 HISTORICAL = None
 HISTORICAL_BODIES = None
 HISTORICAL_LICENSE = None
@@ -177,6 +178,28 @@ def coverage_qa_prior_route_policy(raw):
     doc["transition"] = copy.deepcopy(COVERAGE_QA_PRIOR_TRANSITION)
     prior = json.dumps(doc, indent=2, ensure_ascii=True).encode("ascii")
     historical_need((len(prior), hashlib.sha256(prior).hexdigest()) == COVERAGE_QA_PRIOR_POLICY_PIN)
+    return prior
+
+
+SUMMARY_QA_ROUTE_ROLES = ('tools/ci/flitz_coverage_summary.py', 'tools/ci/test_flitz_coverage_summary.py')
+SUMMARY_QA_CURRENT_POLICY_PIN = (247768, '962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30')
+SUMMARY_QA_PRIOR_POLICY_PIN = (247757, '2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a')
+SUMMARY_QA_TRANSITION = {'before_shape_sha256': '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71', 'current_shape_sha256': 'acce0e35b7b131efa60ce38d28e611d6aa759ab6f5c66d071b282b826a8eab24', 'added': ['tools/ci/flitz_coverage_summary.py', 'tools/ci/test_flitz_coverage_summary.py'], 'removed': [], 'mode_changes': []}
+SUMMARY_QA_PRIOR_TRANSITION = {'before_shape_sha256': '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677', 'current_shape_sha256': '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71', 'added': ['.github/workflows/flitz-coverage.yml', 'tools/ci/flitz_coverage_config.json', 'tools/ci/flitz_coverage_produce.py', 'tools/ci/flitz_coverage_validate.py', 'tools/ci/test_flitz_coverage_produce.py', 'tools/ci/test_flitz_coverage_validate.py'], 'removed': [], 'mode_changes': []}
+
+
+def summary_qa_prior_route_policy(raw):
+    historical_need(type(raw) is bytes and (len(raw), hashlib.sha256(raw).hexdigest())
+                    == SUMMARY_QA_CURRENT_POLICY_PIN)
+    doc = json.loads(raw)
+    historical_need(doc["transition"] == SUMMARY_QA_TRANSITION)
+    roles = set(SUMMARY_QA_ROUTE_ROLES)
+    historical_need([row for row in doc["rows"] if row[0] in roles] ==
+                    [[p, "100644", "OTHER_SELECTED"] for p in SUMMARY_QA_ROUTE_ROLES])
+    doc["rows"] = [row for row in doc["rows"] if row[0] not in roles]
+    doc["transition"] = copy.deepcopy(SUMMARY_QA_PRIOR_TRANSITION)
+    prior = json.dumps(doc, indent=2, ensure_ascii=True).encode("ascii")
+    historical_need((len(prior), hashlib.sha256(prior).hexdigest()) == SUMMARY_QA_PRIOR_POLICY_PIN)
     return prior
 
 
@@ -2314,6 +2337,53 @@ class RouteTests(unittest.TestCase):
             "added": M.H8_HEADER_ADDITIONS, "removed": [], "mode_changes": [],
         }
         return doc, static
+
+    def test_exact_coverage_summary_current_two_role_transition(self):
+        self.assertEqual(summary_qa_prior_route_policy(SUMMARY_POLICY), POLICY)
+        doc = json.loads(SUMMARY_POLICY)
+        rows, static, transition = R.decode_policy(SUMMARY_POLICY, STATIC, M, G)
+        self.assertEqual((len(rows), len(static["material"]), len(static["excluded"])), (2361, 702, 3))
+        self.assertEqual(sum(r[1] == "OTHER_SELECTED" for r in rows.values()), 1424)
+        self.assertEqual(sum(r[1] == "GATE_INPUT" for r in rows.values()), 36)
+        self.assertEqual(transition, SUMMARY_QA_TRANSITION)
+        previous = leaves_for(self.coverage_doc, self.static)
+        current = leaves_for(doc, self.static)
+        self.assertEqual(set(current) - set(previous), set(SUMMARY_QA_ROUTE_ROLES))
+        self.assertEqual(R.digest(R.shape_bytes(shape(previous))), transition["before_shape_sha256"])
+        self.assertEqual(R.digest(R.shape_bytes(shape(current))), transition["current_shape_sha256"])
+        changed_path(current, self.policy_role)
+        result = self.classify(current, previous, doc, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["selected"],
+                          result["docs"], result["shape_changed"]), ("PILOT", 3, 3, 0, True))
+        self.assertEqual(result["roster"], sorted([[p, "ENROLLED_TRANSITION"] for p in SUMMARY_QA_ROUTE_ROLES]
+                                                 + [[self.policy_role, "GATE_INPUT"]]))
+        follow = dict(current)
+        changed_path(follow, SUMMARY_QA_ROUTE_ROLES[0], b"next exact summary content")
+        result = self.classify(follow, current, doc, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 1, False))
+
+    def test_exact_coverage_summary_shape_and_inverse_refusals(self):
+        doc = json.loads(SUMMARY_POLICY)
+        previous = leaves_for(self.coverage_doc, self.static)
+        current = leaves_for(doc, self.static)
+        changed_path(current, self.policy_role)
+        with self.assertRaisesRegex(ValueError, "HISTORICAL_REFERENCE_HOLD"):
+            summary_qa_prior_route_policy(SUMMARY_POLICY + b" ")
+        missing_policy = dict(current)
+        missing_policy[self.policy_role] = previous[self.policy_role]
+        self.rejected("route-transition", lambda: self.classify(missing_policy, previous, doc))
+        extra = dict(current)
+        extra["tools/ci/unreviewed_summary.py"] = ("100644", "blob", M.native("blob", b"unreviewed"))
+        self.rejected("route-shape", lambda: self.classify(extra, previous, doc))
+        missing = dict(current)
+        del missing[SUMMARY_QA_ROUTE_ROLES[0]]
+        self.rejected("route-shape", lambda: self.classify(missing, previous, doc))
+        wrong = copy.deepcopy(doc)
+        wrong["transition"]["before_shape_sha256"] = "0" * 64
+        self.rejected("route-transition", lambda: self.classify(current, previous, wrong))
+        malformed = copy.deepcopy(doc)
+        next(row for row in malformed["rows"] if row[0] == SUMMARY_QA_ROUTE_ROLES[0])[2] = "MATERIAL"
+        self.rejected("route-policy", lambda: self.classify(current, previous, malformed))
 
     def test_exact_coverage_qa_current_six_role_transition(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)

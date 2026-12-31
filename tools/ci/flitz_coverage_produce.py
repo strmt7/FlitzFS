@@ -85,6 +85,7 @@ SAFE_HOLD_REASONS = frozenset(
         "config-schema",
         "configuration",
         "coverage-exclusion-marker",
+        "coverage-flag-roster",
         "ctest-count",
         "ctest-roster",
         "ctest-schema",
@@ -98,6 +99,7 @@ SAFE_HOLD_REASONS = frozenset(
         "direct-dep-spelling",
         "direct-duplicate-target",
         "direct-empty",
+        "direct-enabled-single-target",
         "direct-flags",
         "direct-link",
         "direct-macro",
@@ -663,7 +665,8 @@ def config_read(path, admitted_raw=None):
         safe_name(prefix[:-1] if prefix.endswith("/") else prefix)
         require(prefix not in prefixes, "duplicate-class")
         prefixes.add(prefix)
-    require(type(cfg["native_lanes"]) is dict and 1 <= len(cfg["native_lanes"]) <= 12, "native-lanes")
+    require(type(cfg["native_lanes"]) is dict and 1 <= len(cfg["native_lanes"]) <= 64, "native-lanes")
+    enabled_flags = set()
     for lane, options in cfg["native_lanes"].items():
         require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", lane) is not None, "lane")
         keyset(
@@ -672,6 +675,10 @@ def config_read(path, admitted_raw=None):
             "source_dir expected_skip_patterns min_free_gib timeout_seconds direct_targets",
         )
         require(options["platform"] in ("linux", "win32") and type(options["enabled"]) is bool, "lane-platform")
+        if options["enabled"]:
+            flag = lane if lane.endswith("-line-only") else lane + "-line-only"
+            require(len(flag) <= 45 and flag not in enabled_flags, "coverage-flag-roster")
+            enabled_flags.add(flag)
         require(options["compiler"] in ("clang", "clang-cl") and options["kind"] in ("cmake", "direct"), "compiler")
         require(type(options["direct_targets"]) is list and len(options["direct_targets"]) <= 64, "direct-targets")
         require(
@@ -679,6 +686,8 @@ def config_read(path, admitted_raw=None):
             or (options["kind"] == "direct" and (options["direct_targets"] or not options["enabled"])),
             "target-kind",
         )
+        if options["kind"] == "direct" and options["enabled"]:
+            require(len(options["direct_targets"]) == 1, "direct-enabled-single-target")
         for target in options["direct_targets"]:
             keyset(target, "name sources link_flags arguments")
             require(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", target["name"]) is not None, "direct-name")
@@ -845,13 +854,16 @@ def tracked_config(root, name, env):
     require(name == "tools/ci/flitz_coverage_config.json", "config-role")
     git = tool("git")
     fmt = command_capture([git, "rev-parse", "--show-object-format"], root, env).decode().strip()
-    require(fmt in ("sha1", "sha256"), "git-format")
+    require(fmt == "sha1", "git-format")
     raw = command_capture([git, "ls-files", "--stage", "-z", "--", name], root, env)
     require(raw.count(b"\x00") == 1 and raw.endswith(name.encode("ascii") + b"\x00"), "config-git-role")
     info, path = raw[:-1].split(b"\t", 1)
     mode, digest, stage = info.decode("ascii").split(" ")
     require(
-        path == name.encode("ascii") and mode == "100644" and stage == "0",
+        path == name.encode("ascii")
+        and mode == "100644"
+        and stage == "0"
+        and re.fullmatch(r"[a-f0-9]{40}", digest) is not None,
         "config-git-role",
     )
     attrs = git_attributes(git, root, env, [name])[name]
@@ -862,10 +874,10 @@ def tracked_config(root, name, env):
 def source_inventory(root, cfg, env):
     git = tool("git")
     fmt = command_capture([git, "rev-parse", "--show-object-format"], root, env).decode().strip()
-    require(fmt == ("sha256" if cfg["repo"] == "FlitzRAM" else "sha1"), "git-format")
+    require(fmt == "sha1", "git-format")
     head = command_capture([git, "rev-parse", "HEAD"], root, env).decode().strip()
     require(
-        re.fullmatch(r"[a-f0-9]{64}" if fmt == "sha256" else r"[a-f0-9]{40}", head) is not None
+        re.fullmatch(r"[a-f0-9]{40}", head) is not None
         and head == env.get("FLITZ_COVERAGE_HEAD", env.get("GITHUB_SHA")),
         "commit-bind",
     )
@@ -877,7 +889,10 @@ def source_inventory(root, cfg, env):
         info, name_raw = item.split(b"\t", 1)
         mode, digest, stage = info.decode("ascii").split(" ")
         name = name_raw.decode("utf-8", "strict")
-        require(stage == "0" and name not in names, "git-index-stage")
+        require(
+            stage == "0" and name not in names and re.fullmatch(r"[a-f0-9]{40}", digest) is not None,
+            "git-index-stage",
+        )
         names.add(name)
         role = classify(name, cfg)
         if role is None:

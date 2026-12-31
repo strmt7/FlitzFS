@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from flitz_coverage_produce import (
     Hold,
@@ -25,12 +26,14 @@ from flitz_coverage_produce import (
     graph,
     junit_results,
     ninja_default_inputs,
-    os_diagnostic,
     observed_version,
+    os_diagnostic,
     parse_attributes,
     safe_name,
+    source_inventory,
     tracked_body,
     tracked_compiler_diagnostic,
+    tracked_config,
     wire,
 )
 
@@ -89,6 +92,43 @@ class ProducerControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = self.write(Path(td), "config.json", wire(config()))
             self.assertEqual(config_read(p)[0], config())
+
+    def test_native_lane_cap_and_one_enabled_direct_binary(self):
+        c = config()
+        opt = c["native_lanes"]["linux-direct"]
+        c["native_lanes"] = {f"lane-{i:02}": copy.deepcopy(opt) for i in range(64)}
+        self.assertEqual(config_read(Path("invented"), wire(c))[0], c)
+        c["native_lanes"]["lane-64"] = copy.deepcopy(opt)
+        with self.assertRaisesRegex(Hold, "native-lanes"):
+            config_read(Path("invented"), wire(c))
+        c = config()
+        opt = c["native_lanes"]["linux-direct"]
+        opt["direct_targets"].append(dict(opt["direct_targets"][0], name="second"))
+        with self.assertRaisesRegex(Hold, "direct-enabled-single-target"):
+            config_read(Path("invented"), wire(c))
+        self.assertEqual(diagnostic_reason(Hold("direct-enabled-single-target")), "direct-enabled-single-target")
+        opt["enabled"] = False
+        self.assertEqual(config_read(Path("invented"), wire(c))[0], c)
+        # Existing CMake compatibility lane remains a separate explicit scope.
+        opt["kind"] = "cmake"
+        opt["direct_targets"] = []
+        opt["enabled"] = True
+        self.assertEqual(config_read(Path("invented"), wire(c))[0], c)
+
+    def test_enabled_flag_width_and_alias_roster(self):
+        c = config()
+        opt = c["native_lanes"]["linux-direct"]
+        c["native_lanes"] = {"a" * 35: copy.deepcopy(opt), "scope-line-only": copy.deepcopy(opt)}
+        self.assertEqual(config_read(Path("invented"), wire(c))[0], c)
+        c["native_lanes"]["scope"] = copy.deepcopy(opt)
+        with self.assertRaisesRegex(Hold, "coverage-flag-roster"):
+            config_read(Path("invented"), wire(c))
+        c["native_lanes"]["scope"]["enabled"] = False
+        self.assertEqual(config_read(Path("invented"), wire(c))[0], c)
+        c["native_lanes"]["b" * 36] = copy.deepcopy(opt)
+        with self.assertRaisesRegex(Hold, "coverage-flag-roster"):
+            config_read(Path("invented"), wire(c))
+        self.assertEqual(diagnostic_reason(Hold("coverage-flag-roster")), "coverage-flag-roster")
 
     def test_compiled_export_keeps_uncompiled_denominator(self):
         inv = {
@@ -384,6 +424,102 @@ class ProducerControls(unittest.TestCase):
         ):
             with self.assertRaises(Hold):
                 parse_attributes(bad, names)
+
+    def test_current_native_sha1_inventory_and_refusals(self):
+        root = Path("invented")
+        name = "src/codec.cpp"
+        body = b"int x;\n"
+        head = "1" * 40
+        self.assertEqual(len(body), 7)
+        self.assertEqual(
+            hashlib.sha256(body).hexdigest(), "7c725f30854a46033dd94f728ac6b08caf10845993cd3ed48e40079cdb0a76a6"
+        )
+        native = "6d1a0d47b7f73eacb962f3711df06b21ed11f7ca"
+        attrs = {name: {"text": "auto", "eol": "lf"}}
+        role = f"100644 {native} 0\t{name}\x00".encode("ascii")
+        module = "flitz_coverage_produce."
+        for repo in ("FlitzZip", "FlitzFS", "FlitzRAM"):
+            cfg = config()
+            cfg["repo"] = repo
+            with (
+                self.subTest(repo=repo),
+                mock.patch(module + "tool", return_value="git"),
+                mock.patch(module + "command_capture", side_effect=[b"sha1\n", head.encode() + b"\n", role]) as capture,
+                mock.patch(module + "git_attributes", return_value=attrs) as git_attrs,
+                mock.patch(module + "inside", return_value=root / name),
+                mock.patch(module + "immutable_file", return_value=body) as opened,
+            ):
+                exact, inventory = source_inventory(root, cfg, {"GITHUB_SHA": head})
+                self.assertEqual(exact, head)
+                self.assertEqual(set(inventory), {name})
+                self.assertEqual(inventory[name]["git"], native)
+                self.assertEqual(inventory[name]["sha256"], hashlib.sha256(body).hexdigest())
+                self.assertEqual(inventory[name]["native_sha256"], hashlib.sha256(body).hexdigest())
+                self.assertEqual(inventory[name]["normalization"], "raw")
+                self.assertEqual(capture.call_count, 3)
+                git_attrs.assert_called_once()
+                opened.assert_called_once()
+            for responses, requested, reason, calls in (
+                ([b"sha256\n"], "1" * 64, "git-format", 1),
+                ([b"unknown\n"], head, "git-format", 1),
+                ([b"sha1\n", b"1" * 64 + b"\n"], "1" * 64, "commit-bind", 2),
+                ([b"sha1\n", head.encode() + b"\n"], "2" * 40, "commit-bind", 2),
+                (
+                    [b"sha1\n", head.encode() + b"\n", role.replace(native.encode(), b"2" * 64)],
+                    head,
+                    "git-index-stage",
+                    3,
+                ),
+            ):
+                with (
+                    self.subTest(repo=repo, reason=reason, calls=calls),
+                    mock.patch(module + "tool", return_value="git"),
+                    mock.patch(module + "command_capture", side_effect=responses) as capture,
+                    mock.patch(module + "git_attributes") as git_attrs,
+                    mock.patch(module + "immutable_file") as opened,
+                ):
+                    with self.assertRaisesRegex(Hold, reason):
+                        source_inventory(root, cfg, {"GITHUB_SHA": requested})
+                    self.assertEqual(capture.call_count, calls)
+                    git_attrs.assert_not_called()
+                    opened.assert_not_called()
+
+    def test_current_native_sha1_config_before_body(self):
+        root = Path("invented")
+        name = "tools/ci/flitz_coverage_config.json"
+        body = wire(config())
+        self.assertEqual(len(body), 1026)
+        self.assertEqual(
+            hashlib.sha256(body).hexdigest(), "a74d3fa138bcb8064afbe98addfb5a7a8d7555207adf90c1be57d8d40798c04c"
+        )
+        native = "c36622e1729a49555ff649c771e76f79d7d51955"
+        role = f"100644 {native} 0\t{name}\x00".encode("ascii")
+        attrs = {name: {"text": "auto", "eol": "lf"}}
+        module = "flitz_coverage_produce."
+        with (
+            mock.patch(module + "tool", return_value="git"),
+            mock.patch(module + "command_capture", side_effect=[b"sha1\n", role]),
+            mock.patch(module + "git_attributes", return_value=attrs),
+            mock.patch(module + "inside", return_value=root / name),
+            mock.patch(module + "immutable_file", return_value=body),
+        ):
+            self.assertEqual(tracked_config(root, name, {}), body)
+        for responses, reason, calls in (
+            ([b"sha256\n"], "git-format", 1),
+            ([b"sha1\n", role.replace(native.encode(), b"2" * 64)], "config-git-role", 2),
+        ):
+            with (
+                self.subTest(reason=reason),
+                mock.patch(module + "tool", return_value="git"),
+                mock.patch(module + "command_capture", side_effect=responses) as capture,
+                mock.patch(module + "git_attributes") as git_attrs,
+                mock.patch(module + "immutable_file") as opened,
+            ):
+                with self.assertRaisesRegex(Hold, reason):
+                    tracked_config(root, name, {})
+                self.assertEqual(capture.call_count, calls)
+                git_attrs.assert_not_called()
+                opened.assert_not_called()
 
     def test_explicit_crlf_native_and_physical_evidence(self):
         canonical = b"line 1\nline 2\n"

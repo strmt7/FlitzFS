@@ -2013,6 +2013,30 @@ class ClosedRosterTests(unittest.TestCase):
                                      verbosity=verbosity)
 
 
+def summary_workflow_fixture(raw):
+    """Validate the live summary shape inputs, then restore only the frozen fixture spans."""
+    own = Path(__file__).read_bytes()
+    own_native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                              usedforsecurity=False).hexdigest()
+    own_pin = ('(' + str(len(own)) + ', "' + hashlib.sha256(own).hexdigest() + '", "' + own_native + '")').encode("ascii")
+    changes = (
+        (b'(247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9")', b'(247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677")', 2),
+        (b'(479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27")', b'(474327, "b44b38f02601d02f863dc067f05a214759d184fa9845e54b0bb9c510f21a893e", "620bda7c54842fe05035805d04e5eac96f335c52")', 1),
+        (own_pin, b'(145559, "840c4cbf8dc930d6e0622136cdb2cc233988cb3257d636f3aabefda201a76b96", "08e9989981a663c715f3554cec16458350f086f7")', 1),
+        (b'          fixture.SUMMARY_POLICY = bodies[route_policy]\n          fixture.POLICY = fixture.summary_qa_prior_route_policy(fixture.SUMMARY_POLICY)\n', b'          fixture.POLICY = bodies[route_policy]\n', 1),
+    )
+    current = raw
+    for new, old, copies in changes:
+        need(raw.count(new) == copies and old not in raw)
+        raw = raw.replace(new, old)
+    reverse = raw
+    for new, old, copies in reversed(changes):
+        need(reverse.count(old) == copies and new not in reverse)
+        reverse = reverse.replace(old, new)
+    need(reverse == current)
+    return raw
+
+
 def main():
     need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
     file=Path(sys.argv[1])
@@ -2100,7 +2124,7 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    workflow_raw=Path(sys.argv[2]).read_bytes()
+    workflow_raw=summary_workflow_fixture(Path(sys.argv[2]).read_bytes())
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
     dynamic_workflow_controls(raw)
