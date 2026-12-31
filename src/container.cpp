@@ -77,10 +77,40 @@ constexpr auto kCrcTable = [] {
   }
   return table;
 }();
+#if defined(FLITZFS_LEGACY_CRC32_SLICE4_R0)
+// Explicit private CRC32-IEEE evaluation option. Default remains the exact
+// scalar byte table; do not confuse this polynomial with iSCSI CRC32C.
+static_assert(FLITZFS_LEGACY_CRC32_SLICE4_R0 == 1, "slice-by-four option requires value 1");
+constexpr auto kCrcSlice4 = [] {
+  std::array<std::array<std::uint32_t, 256>, 4> tables{};
+  tables[0] = kCrcTable;
+  for (std::size_t lane = 1; lane < tables.size(); ++lane)
+    for (std::size_t i = 0; i < tables[lane].size(); ++i) {
+      const auto c = tables[lane - 1][i];
+      tables[lane][i] = kCrcTable[c & 0xffU] ^ (c >> 8);
+    }
+  return tables;
+}();
+#endif
 std::uint32_t crc32(const std::uint8_t* data, std::size_t length, std::uint32_t previous = 0) noexcept {
   std::uint32_t crc = ~previous;
+#if defined(FLITZFS_LEGACY_CRC32_SLICE4_R0)
+  std::size_t i = 0;
+  for (; length - i >= 4; i += 4) {
+    // Explicit LE assembly: no unaligned access, aliasing, or native byte-order assumption.
+    const std::uint32_t word = std::uint32_t{data[i]} |
+        (std::uint32_t{data[i + 1]} << 8) | (std::uint32_t{data[i + 2]} << 16) |
+        (std::uint32_t{data[i + 3]} << 24);
+    const auto t = crc ^ word;
+    crc = kCrcSlice4[3][t & 0xffU] ^ kCrcSlice4[2][(t >> 8) & 0xffU] ^
+        kCrcSlice4[1][(t >> 16) & 0xffU] ^ kCrcSlice4[0][t >> 24];
+  }
+  for (; i < length; ++i)
+    crc = kCrcTable[(crc ^ data[i]) & 0xffU] ^ (crc >> 8);
+#else
   for (std::size_t i = 0; i < length; ++i)
     crc = kCrcTable[(crc ^ data[i]) & 0xffU] ^ (crc >> 8);
+#endif
   return ~crc;
 }
 
