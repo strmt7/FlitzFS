@@ -228,7 +228,7 @@ auto publish_plan(PostingPlan plan,StoreIdentity volume,StoreIdentity image,Cata
     if(alternates) {
       const auto count=(std::min)(plan.alternates.size(),kStoreMaxObjects-mutations.size());
       mutations.insert(mutations.end(),std::make_move_iterator(plan.alternates.begin()),
-          std::make_move_iterator(plan.alternates.begin()+count));
+          std::make_move_iterator(plan.alternates.begin()+static_cast<std::vector<StoreMutation>::difference_type>(count)));
     }
     if(creating)std::ranges::sort(mutations,{},&StoreMutation::id);
     return publish(mutations,charge);

@@ -15838,6 +15838,117 @@ def project_read_only_owner_v69(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+INDEXED_SIGNEDNESS_HISTORY = {
+    'src/indexed_coherence.cpp': (
+        (24907, '23b8fdeb2f16aa5379ce18221a5770f1e0545f0aedf255150d7a037f140e2dc4', '7548a76d25ff0425ba7e26fd6b7f2aaf82c53b7b', 'd5e49dd27b65666e48caf99532401e61903631261e98a5f71024a72149f611aa'),
+        (24965, '5162c861cd0923f99bb5a137a8637d97a1d018656a2e0fde5070ccc3eaeef3ec', '859490225141804fb6b30a44621935bb5b784614', '9608848c39b64914989209b3b5f682a7ce0725832c431f29b6247a56019021d8'),
+        (
+            (12319, b'          std::make_move_iterator(plan.alternates.begin()+count));\n', b'          std::make_move_iterator(plan.alternates.begin()+static_cast<std::vector<StoreMutation>::difference_type>(count)));\n', (24907, '23b8fdeb2f16aa5379ce18221a5770f1e0545f0aedf255150d7a037f140e2dc4', '7548a76d25ff0425ba7e26fd6b7f2aaf82c53b7b', 'd5e49dd27b65666e48caf99532401e61903631261e98a5f71024a72149f611aa'), (24965, '5162c861cd0923f99bb5a137a8637d97a1d018656a2e0fde5070ccc3eaeef3ec', '859490225141804fb6b30a44621935bb5b784614', '9608848c39b64914989209b3b5f682a7ce0725832c431f29b6247a56019021d8')),
+        ),
+    ),
+}
+
+
+def indexed_signedness_body_history(role, current, native_row):
+    if type(role) is not str or role not in INDEXED_SIGNEDNESS_HISTORY or type(current) is not bytes:
+        raise ValueError("INDEXED_SIGNEDNESS_BODY_ROLE")
+    prior_pin, current_pin, history = INDEXED_SIGNEDNESS_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("INDEXED_SIGNEDNESS_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_indexed_signedness_v70(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior indexed signedness production body for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14219464
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in INDEXED_SIGNEDNESS_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = indexed_signedness_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "INDEXED_SIGNEDNESS_BODY_ROLE"),
+            (role, None, row, "INDEXED_SIGNEDNESS_BODY_ROLE"),
+            (role, prior, row, "INDEXED_SIGNEDNESS_BODY_ROW"),
+            (role, flipped, row, "INDEXED_SIGNEDNESS_BODY_ROW"),
+            (role, current + b"x", row, "INDEXED_SIGNEDNESS_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "INDEXED_SIGNEDNESS_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "INDEXED_SIGNEDNESS_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                indexed_signedness_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign indexed signedness body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 7)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding indexed signedness material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14219406
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 58
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in INDEXED_SIGNEDNESS_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in INDEXED_SIGNEDNESS_HISTORY])
+    print("CLANG_FS_INDEXED_SIGNEDNESS_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -15883,7 +15994,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    read_only_owner_obs, current_doc = project_read_only_owner_v69(gate, raw, static_raw, obs, material_gate)
+    indexed_signedness_obs, current_doc = project_indexed_signedness_v70(gate, raw, static_raw, obs, material_gate)
+    read_only_owner_obs, _ = project_read_only_owner_v69(gate, raw, static_raw, indexed_signedness_obs, material_gate)
     warning_pair_obs, _ = project_warning_pair_v68(gate, raw, static_raw, read_only_owner_obs, material_gate)
     v66_obs, _ = project_domain_test_v66(gate, raw, static_raw, warning_pair_obs, material_gate)
     v65_obs, _ = project_zstd160_test_v65(gate, raw, static_raw, v66_obs, material_gate)
@@ -16002,6 +16114,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(read_only_owner_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == read_only_owner_obs["bodies"][role])
+    for role in INDEXED_SIGNEDNESS_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(indexed_signedness_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == indexed_signedness_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -16010,7 +16127,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
