@@ -15583,6 +15583,261 @@ def project_warning_pair_v68(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+READ_ONLY_OWNER_HISTORY = {
+    'include/flitzfs/read_only_file.hpp': (
+        (3413, '7061b18e81a29ffed68c7604ab1a8543d2875619ab4a4c412b58a09292f01548', 'f85f8deeb8ee11b7c613b92fcaa1286bbd30bc61', 'd6b14de0a2fa40a56e08252eb1971da609b47e4898149cbef508d40927e68287'),
+        (3550, 'e41023dcb82e0a4807309bd311c299f39401e909a9733a1758e03d140fccc14e', 'a637242c0a899e008f85f4f62567e63b85c269b2', '7c923477124bf06712b0ea4445af418a680abfdbe2dbbad047616f1befbe788a'),
+        (
+            (
+                1515,
+                (
+                    b'  /// Fill a caller-owned buffer from a bounded file range.\n'
+                ),
+                (
+                    b'  /// Fill a caller-owned buffer from a bounded file range.\n  //'
+                    b'/ A moved-from reader has no file owner and rejects even an empt'
+                    b'y read.\n'
+                ),
+                (3413, '7061b18e81a29ffed68c7604ab1a8543d2875619ab4a4c412b58a09292f01548', 'f85f8deeb8ee11b7c613b92fcaa1286bbd30bc61', 'd6b14de0a2fa40a56e08252eb1971da609b47e4898149cbef508d40927e68287'),
+                (3489, '5c2d70080f9502d3bc035e74b0778b59329c02fe96d8ffe4445f91318458c8af', '56a10c21f110dc6c75cae251f3cea3b0da677085', '0207cfab4b0e361fb88375ff06e1aec0248b909bab73c13f3dba3bd7ce603641'),
+            ),
+            (
+                1841,
+                (
+                    b'  /// @throws std::runtime_error If the range is invalid or the '
+                    b'read fails. The buffer may contain a prefix.\n'
+                ),
+                (
+                    b'  /// @throws std::runtime_error If there is no file owner, the '
+                    b'range is invalid, or the read fails.\n  /// The buffer may contai'
+                    b'n a prefix after a failing nonempty read.\n'
+                ),
+                (3489, '5c2d70080f9502d3bc035e74b0778b59329c02fe96d8ffe4445f91318458c8af', '56a10c21f110dc6c75cae251f3cea3b0da677085', '0207cfab4b0e361fb88375ff06e1aec0248b909bab73c13f3dba3bd7ce603641'),
+                (3550, 'e41023dcb82e0a4807309bd311c299f39401e909a9733a1758e03d140fccc14e', 'a637242c0a899e008f85f4f62567e63b85c269b2', '7c923477124bf06712b0ea4445af418a680abfdbe2dbbad047616f1befbe788a'),
+            ),
+        ),
+    ),
+    'src/read_only_file.cpp': (
+        (7954, '07db0db8a0ecd0b599e793d9e0d21d8573b019ce5960522b23f5f4bdbe1208f8', 'b1bb91e63645a0d4590e4d61e183c552da22f22e', 'a158578ed036fe5e9986a2a15f66a2ece3197d128413b1eea3841f464c10d83a'),
+        (8065, 'c561fc2ad6a4cf39e4caa0a4101702637a7f3f4f135e6f8f2398da80f540c2a8', '8b27e1a224e88a7a57aa06afab9a408a95622323', 'b34de74b4bf5936da808e335423ff770a67386742ac88e37ec720e4cf33b9776'),
+        (
+            (
+                2893,
+                (
+                    b'void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst'
+                    b', std::size_t length) const {\n  if (offset > size_ || length > s'
+                    b'ize_ - offset) fail("read is outside the pinned file length");\n'
+                ),
+                (
+                    b'void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst'
+                    b', std::size_t length) const {\n  if (handle_ == nullptr) fail("mo'
+                    b'ved-from read-only file");\n  if (offset > size_ || length > size'
+                    b'_ - offset) fail("read is outside the pinned file length");\n'
+                ),
+                (7954, '07db0db8a0ecd0b599e793d9e0d21d8573b019ce5960522b23f5f4bdbe1208f8', 'b1bb91e63645a0d4590e4d61e183c552da22f22e', 'a158578ed036fe5e9986a2a15f66a2ece3197d128413b1eea3841f464c10d83a'),
+                (8015, '952f31e8f0e9f5918a64ae6f475ea7c2193931cca1bb38d9b5054791d8e2c5d0', 'ad81ff96f1c0f9f5d7034819bcee681529ffb32f', 'e4087e55334beeb04b509109a91e90a07392d7f23eaf9101d730b5b7f028e792'),
+            ),
+            (
+                6022,
+                (
+                    b'void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst'
+                    b', std::size_t length) const {\n  if (offset > size_ || length > s'
+                    b'ize_ - offset) fail("read is outside the pinned file length");\n'
+                ),
+                (
+                    b'void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst'
+                    b', std::size_t length) const {\n  if (fd_ < 0) fail("moved-from re'
+                    b'ad-only file");\n  if (offset > size_ || length > size_ - offset)'
+                    b' fail("read is outside the pinned file length");\n'
+                ),
+                (8015, '952f31e8f0e9f5918a64ae6f475ea7c2193931cca1bb38d9b5054791d8e2c5d0', 'ad81ff96f1c0f9f5d7034819bcee681529ffb32f', 'e4087e55334beeb04b509109a91e90a07392d7f23eaf9101d730b5b7f028e792'),
+                (8065, 'c561fc2ad6a4cf39e4caa0a4101702637a7f3f4f135e6f8f2398da80f540c2a8', '8b27e1a224e88a7a57aa06afab9a408a95622323', 'b34de74b4bf5936da808e335423ff770a67386742ac88e37ec720e4cf33b9776'),
+            ),
+        ),
+    ),
+    'tests/test_admission.cpp': (
+        (5708, '56b1e79ef820475bec6e1fd4d00c264114a6ca2c8c92ccf2696e8aafdb100d66', 'f830f2fe61c489b77a872ee7bca45de94b113050', 'c4c9dc6ee102e5e32c899596db6d535be7ae3c9026d8f11e78c65c5856f5f02b'),
+        (8833, '17e2cbb5dbba413336364c76f0b9cc7cc4c4b2486489fab0dd76617a6c9ae27e', '57930e40398cd4163dce5ebf0dd5eddc890c81a4', '3f91698f123bbca013b9e4defc7ed7d573be53e5767e87fd9e98447c8f455b28'),
+        (
+            (
+                759,
+                (
+                    b'void typed(const std::function<void()>& run, flitzfs::CatalogErr'
+                    b'orCode code) {\n'
+                ),
+                (
+                    b'void rejects_exact(const std::function<void()>& run, const char*'
+                    b' reason) {\n  try { run(); }\n  catch (const std::runtime_error& e'
+                    b'rror) {\n    require(std::string(error.what()) == reason, "unexpe'
+                    b'cted exact rejection reason");\n    return;\n  }\n  throw std::runt'
+                    b'ime_error("admission unexpectedly passed");\n}\nvoid move_reader(f'
+                    b'litzfs::ReadOnlyFile& destination, flitzfs::ReadOnlyFile& source'
+                    b') {\n  destination = std::move(source);\n}\nvoid typed(const std::f'
+                    b'unction<void()>& run, flitzfs::CatalogErrorCode code) {\n'
+                ),
+                (5708, '56b1e79ef820475bec6e1fd4d00c264114a6ca2c8c92ccf2696e8aafdb100d66', 'f830f2fe61c489b77a872ee7bca45de94b113050', 'c4c9dc6ee102e5e32c899596db6d535be7ae3c9026d8f11e78c65c5856f5f02b'),
+                (6133, '3ad448b3d21eb7130426b6084bacf178b0036cf4b6f94ba527f786e726bf46e6', '83ac4f33e34b4cbdbad34dbbfa22e8d0b998b1d0', '5f281aec0af5154f9030dd793cd47d2a2a9ceb97c01468ed951c8cc0f411dc93'),
+            ),
+            (
+                5921,
+                (
+                    b'    std::cout << "PASS: pre-allocation index admission and typed'
+                    b' callback errors\\n";\n'
+                ),
+                (
+                    b'    {\n      auto empty_input = flitzfs::ReadOnlyFile::open(empty'
+                    b');\n      require(empty_input.size() == 0, "owned empty length");'
+                    b'\n      empty_input.read_exact_at(0, nullptr, 0);\n      rejects_e'
+                    b'xact([&] { empty_input.read_exact_at(1, nullptr, 0); },\n        '
+                    b'            "FlitzFS: read is outside the pinned file length");\n'
+                    b'      auto empty_lease = std::move(empty_input);\n      require(e'
+                    b'mpty_input.size() == 0, "moved-from empty size");\n      rejects_'
+                    b'exact([&] { empty_input.read_exact_at(0, nullptr, 0); },\n       '
+                    b'             "FlitzFS: moved-from read-only file");\n      empty_'
+                    b'lease.read_exact_at(0, nullptr, 0);\n      move_reader(empty_leas'
+                    b'e, empty_lease);\n      empty_lease.read_exact_at(0, nullptr, 0);'
+                    b'\n\n      auto input = flitzfs::ReadOnlyFile::open(source);\n      '
+                    b'input.lock_shared_nonblocking();\n      input.limit_reads(2, 2);\n'
+                    b'      auto lease = std::move(input);\n      require(input.size() '
+                    b'== 0, "moved-from nonempty size");\n      rejects_exact([&] { inp'
+                    b'ut.verify_shared_pin(); }, "FlitzFS: shared store reader has no '
+                    b'pin");\n      char first = 0;\n      rejects_exact([&] { input.rea'
+                    b'd_exact_at(0, &first, 1); }, "FlitzFS: moved-from read-only file'
+                    b'");\n      rejects_exact([&] { input.read_exact_at(0, nullptr, 0)'
+                    b'; }, "FlitzFS: moved-from read-only file");\n      lease.verify_s'
+                    b'hared_pin();\n      lease.read_exact_at(0, &first, 1);\n      requ'
+                    b'ire(first == \'b\', "transferred reader bytes");\n      move_reader'
+                    b'(lease, lease);\n      lease.verify_shared_pin();\n      lease.rea'
+                    b'd_exact_at(1, nullptr, 0);\n      rejects_exact([&] { lease.read_'
+                    b'exact_at(0, &first, 1); },\n                    "FlitzFS: ordinar'
+                    b'y-file inspection read budget exceeded");\n      rejects_exact([&'
+                    b'] { lease.verify_shared_pin(); },\n                    "FlitzFS: '
+                    b'ordinary-file inspection read budget exhausted");\n      move_rea'
+                    b'der(empty_lease, lease);\n      rejects_exact([&] { lease.read_ex'
+                    b'act_at(0, nullptr, 0); }, "FlitzFS: moved-from read-only file");'
+                    b'\n      rejects_exact([&] { empty_lease.verify_shared_pin(); },\n '
+                    b'                   "FlitzFS: ordinary-file inspection read budge'
+                    b't exhausted");\n      rejects_exact([&] { empty_lease.read_exact_'
+                    b'at(0, &first, 1); },\n                    "FlitzFS: ordinary-file'
+                    b' inspection read budget exceeded");\n\n      auto fresh = flitzfs:'
+                    b':ReadOnlyFile::open(source);\n      auto destination = flitzfs::R'
+                    b'eadOnlyFile::open(empty);\n      move_reader(destination, fresh);'
+                    b'\n      rejects_exact([&] { fresh.read_exact_at(0, nullptr, 0); }'
+                    b', "FlitzFS: moved-from read-only file");\n      destination.read_'
+                    b'exact_at(0, &first, 1);\n      require(first == \'b\', "move-assign'
+                    b'ed reader bytes");\n      auto reopened_empty = flitzfs::ReadOnly'
+                    b'File::open(empty);\n      reopened_empty.read_exact_at(0, nullptr'
+                    b', 0);\n    }\n    std::cout << "PASS: pre-allocation index admissi'
+                    b'on and typed callback errors\\n";\n'
+                ),
+                (6133, '3ad448b3d21eb7130426b6084bacf178b0036cf4b6f94ba527f786e726bf46e6', '83ac4f33e34b4cbdbad34dbbfa22e8d0b998b1d0', '5f281aec0af5154f9030dd793cd47d2a2a9ceb97c01468ed951c8cc0f411dc93'),
+                (8833, '17e2cbb5dbba413336364c76f0b9cc7cc4c4b2486489fab0dd76617a6c9ae27e', '57930e40398cd4163dce5ebf0dd5eddc890c81a4', '3f91698f123bbca013b9e4defc7ed7d573be53e5767e87fd9e98447c8f455b28'),
+            ),
+        ),
+    ),
+}
+
+
+def read_only_owner_body_history(role, current, native_row):
+    if type(role) is not str or role not in READ_ONLY_OWNER_HISTORY or type(current) is not bytes:
+        raise ValueError("READ_ONLY_OWNER_BODY_ROLE")
+    prior_pin, current_pin, history = READ_ONLY_OWNER_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("READ_ONLY_OWNER_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_read_only_owner_v69(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior read-only owner body trio for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14219406
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in READ_ONLY_OWNER_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = read_only_owner_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "READ_ONLY_OWNER_BODY_ROLE"),
+            (role, None, row, "READ_ONLY_OWNER_BODY_ROLE"),
+            (role, prior, row, "READ_ONLY_OWNER_BODY_ROW"),
+            (role, flipped, row, "READ_ONLY_OWNER_BODY_ROW"),
+            (role, current + b"x", row, "READ_ONLY_OWNER_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "READ_ONLY_OWNER_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "READ_ONLY_OWNER_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                read_only_owner_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign read-only owner body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 21)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding read-only owner material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14216033
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 3373
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in READ_ONLY_OWNER_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in READ_ONLY_OWNER_HISTORY])
+    print("CLANG_FS_READ_ONLY_OWNER_HISTORY_PURE state=PASS positive=3 refused=21 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -15628,7 +15883,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    warning_pair_obs, current_doc = project_warning_pair_v68(gate, raw, static_raw, obs, material_gate)
+    read_only_owner_obs, current_doc = project_read_only_owner_v69(gate, raw, static_raw, obs, material_gate)
+    warning_pair_obs, _ = project_warning_pair_v68(gate, raw, static_raw, read_only_owner_obs, material_gate)
     v66_obs, _ = project_domain_test_v66(gate, raw, static_raw, warning_pair_obs, material_gate)
     v65_obs, _ = project_zstd160_test_v65(gate, raw, static_raw, v66_obs, material_gate)
     benchmark_plan_obs, benchmark_plan_prior = project_benchmark96_workload_v67(
@@ -15741,6 +15997,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(warning_pair_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == warning_pair_obs["bodies"][role])
+    for role in READ_ONLY_OWNER_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(read_only_owner_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == read_only_owner_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -15749,7 +16010,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

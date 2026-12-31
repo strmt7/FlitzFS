@@ -34,10 +34,12 @@ class ReadOnlyFile final {
   /// @return Length in bytes from open or the most recent shared pin, or zero for a moved-from reader.
   std::uint64_t size() const noexcept { return size_; }
   /// Fill a caller-owned buffer from a bounded file range.
+  /// A moved-from reader has no file owner and rejects even an empty read.
   /// @param[in] offset Zero-based byte offset.
   /// @param[out] destination Writable storage for length bytes. An empty read permits null.
   /// @param[in] length Number of bytes to read.
-  /// @throws std::runtime_error If the range is invalid or the read fails. The buffer may contain a prefix.
+  /// @throws std::runtime_error If there is no file owner, the range is invalid, or the read fails.
+  /// The buffer may contain a prefix after a failing nonempty read.
   void read_exact_at(std::uint64_t offset, void* destination, std::size_t length) const;
   /// Refresh the size and pin the open handle against cooperating writers.
   /// POSIX acquires a nonblocking advisory lock. Windows uses the sharing mode set at open.

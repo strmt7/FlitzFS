@@ -71,6 +71,7 @@ ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
   return {static_cast<std::uint64_t>(size.QuadPart),{}};
 }
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
+  if (handle_ == nullptr) fail("moved-from read-only file");
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
   if (length != 0 && dst == nullptr) fail("null destination");
   charge_read(length);
@@ -135,6 +136,7 @@ ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
       {modified.tv_sec,modified.tv_nsec,changed.tv_sec,changed.tv_nsec}};
 }
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
+  if (fd_ < 0) fail("moved-from read-only file");
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
   if (length != 0 && dst == nullptr) fail("null destination");
   charge_read(length);

@@ -24,6 +24,17 @@ void rejects(const std::function<void()>& run, const char* reason) {
   }
   throw std::runtime_error("admission unexpectedly passed");
 }
+void rejects_exact(const std::function<void()>& run, const char* reason) {
+  try { run(); }
+  catch (const std::runtime_error& error) {
+    require(std::string(error.what()) == reason, "unexpected exact rejection reason");
+    return;
+  }
+  throw std::runtime_error("admission unexpectedly passed");
+}
+void move_reader(flitzfs::ReadOnlyFile& destination, flitzfs::ReadOnlyFile& source) {
+  destination = std::move(source);
+}
 void typed(const std::function<void()>& run, flitzfs::CatalogErrorCode code) {
   try { run(); }
   catch (const flitzfs::CatalogError& error) { require(error.code() == code, "wrong typed error"); return; }
@@ -107,6 +118,55 @@ int main() {
       fs::last_write_time(source, fs::last_write_time(source) - std::chrono::seconds(2));
       rejects([&] { input.verify_shared_pin(); }, "shared store reader changed");
 #endif
+    }
+    {
+      auto empty_input = flitzfs::ReadOnlyFile::open(empty);
+      require(empty_input.size() == 0, "owned empty length");
+      empty_input.read_exact_at(0, nullptr, 0);
+      rejects_exact([&] { empty_input.read_exact_at(1, nullptr, 0); },
+                    "FlitzFS: read is outside the pinned file length");
+      auto empty_lease = std::move(empty_input);
+      require(empty_input.size() == 0, "moved-from empty size");
+      rejects_exact([&] { empty_input.read_exact_at(0, nullptr, 0); },
+                    "FlitzFS: moved-from read-only file");
+      empty_lease.read_exact_at(0, nullptr, 0);
+      move_reader(empty_lease, empty_lease);
+      empty_lease.read_exact_at(0, nullptr, 0);
+
+      auto input = flitzfs::ReadOnlyFile::open(source);
+      input.lock_shared_nonblocking();
+      input.limit_reads(2, 2);
+      auto lease = std::move(input);
+      require(input.size() == 0, "moved-from nonempty size");
+      rejects_exact([&] { input.verify_shared_pin(); }, "FlitzFS: shared store reader has no pin");
+      char first = 0;
+      rejects_exact([&] { input.read_exact_at(0, &first, 1); }, "FlitzFS: moved-from read-only file");
+      rejects_exact([&] { input.read_exact_at(0, nullptr, 0); }, "FlitzFS: moved-from read-only file");
+      lease.verify_shared_pin();
+      lease.read_exact_at(0, &first, 1);
+      require(first == 'b', "transferred reader bytes");
+      move_reader(lease, lease);
+      lease.verify_shared_pin();
+      lease.read_exact_at(1, nullptr, 0);
+      rejects_exact([&] { lease.read_exact_at(0, &first, 1); },
+                    "FlitzFS: ordinary-file inspection read budget exceeded");
+      rejects_exact([&] { lease.verify_shared_pin(); },
+                    "FlitzFS: ordinary-file inspection read budget exhausted");
+      move_reader(empty_lease, lease);
+      rejects_exact([&] { lease.read_exact_at(0, nullptr, 0); }, "FlitzFS: moved-from read-only file");
+      rejects_exact([&] { empty_lease.verify_shared_pin(); },
+                    "FlitzFS: ordinary-file inspection read budget exhausted");
+      rejects_exact([&] { empty_lease.read_exact_at(0, &first, 1); },
+                    "FlitzFS: ordinary-file inspection read budget exceeded");
+
+      auto fresh = flitzfs::ReadOnlyFile::open(source);
+      auto destination = flitzfs::ReadOnlyFile::open(empty);
+      move_reader(destination, fresh);
+      rejects_exact([&] { fresh.read_exact_at(0, nullptr, 0); }, "FlitzFS: moved-from read-only file");
+      destination.read_exact_at(0, &first, 1);
+      require(first == 'b', "move-assigned reader bytes");
+      auto reopened_empty = flitzfs::ReadOnlyFile::open(empty);
+      reopened_empty.read_exact_at(0, nullptr, 0);
     }
     std::cout << "PASS: pre-allocation index admission and typed callback errors\n";
     return 0;
