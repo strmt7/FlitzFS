@@ -160,10 +160,32 @@ def shape(leaves):
     return [[p, leaves[p][0], leaves[p][1]] for p in sorted(leaves)]
 
 
+COVERAGE_QA_ROUTE_ROLES = ('.github/workflows/flitz-coverage.yml', 'tools/ci/flitz_coverage_config.json', 'tools/ci/flitz_coverage_produce.py', 'tools/ci/flitz_coverage_validate.py', 'tools/ci/test_flitz_coverage_produce.py', 'tools/ci/test_flitz_coverage_validate.py')
+COVERAGE_QA_PRIOR_TRANSITION = {'before_shape_sha256': 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa', 'current_shape_sha256': '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677', 'added': ['docs/WORKLOAD_QUALIFICATION_PLAN.md'], 'removed': [], 'mode_changes': []}
+COVERAGE_QA_PRIOR_POLICY_PIN = (246932, '8974d9e45ad7d2a552e1cc33747f55a95fda81e6a05e3af3f4a97904a1f3e8d2')
+COVERAGE_QA_CURRENT_POLICY_PIN = (247757, '2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a')
+
+
+def coverage_qa_prior_route_policy(raw):
+    historical_need(type(raw) is bytes and (len(raw), hashlib.sha256(raw).hexdigest()) == COVERAGE_QA_CURRENT_POLICY_PIN)
+    doc = json.loads(raw)
+    historical_need(doc["transition"] == {'before_shape_sha256': '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677', 'current_shape_sha256': '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71', 'added': ['.github/workflows/flitz-coverage.yml', 'tools/ci/flitz_coverage_config.json', 'tools/ci/flitz_coverage_produce.py', 'tools/ci/flitz_coverage_validate.py', 'tools/ci/test_flitz_coverage_produce.py', 'tools/ci/test_flitz_coverage_validate.py'], 'removed': [], 'mode_changes': []})
+    roles = set(COVERAGE_QA_ROUTE_ROLES)
+    historical_need([row for row in doc["rows"] if row[0] in roles] ==
+                    [[p, "100644", "OTHER_SELECTED"] for p in COVERAGE_QA_ROUTE_ROLES])
+    doc["rows"] = [row for row in doc["rows"] if row[0] not in roles]
+    doc["transition"] = copy.deepcopy(COVERAGE_QA_PRIOR_TRANSITION)
+    prior = json.dumps(doc, indent=2, ensure_ascii=True).encode("ascii")
+    historical_need((len(prior), hashlib.sha256(prior).hexdigest()) == COVERAGE_QA_PRIOR_POLICY_PIN)
+    return prior
+
+
 class RouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.doc = json.loads(POLICY)
+        cls.coverage_doc = json.loads(POLICY)
+        cls.historical_policy = coverage_qa_prior_route_policy(POLICY)
+        cls.doc = json.loads(cls.historical_policy)
         cls.static = json.loads(STATIC)
         cls.base = leaves_for(cls.doc, cls.static)
         cls.docs = [p for p, _, r in cls.doc["rows"] if r == "DOC_ONLY"]
@@ -191,7 +213,7 @@ class RouteTests(unittest.TestCase):
                           cr if current_tree is None else current_tree,
                           pr if before_tree is None else before_tree,
                           STATIC if static_raw is None else static_raw,
-                          POLICY if doc is None else encode(doc), M, G, require_automatic=require_automatic)
+                          self.historical_policy if doc is None else encode(doc), M, G, require_automatic=require_automatic)
 
     def rejected(self, reason, action):
         with self.assertRaises(G.PushHold) as caught:
@@ -2293,8 +2315,45 @@ class RouteTests(unittest.TestCase):
         }
         return doc, static
 
-    def test_exact_real_policy_geometry(self):
+    def test_exact_coverage_qa_current_six_role_transition(self):
         rows, static, transition = R.decode_policy(POLICY, STATIC, M, G)
+        self.assertEqual((len(rows), len(static["material"]), len(static["excluded"])), (2359, 702, 3))
+        self.assertEqual(sum(r[1] == "OTHER_SELECTED" for r in rows.values()), 1422)
+        self.assertEqual(sum(r[1] == "GATE_INPUT" for r in rows.values()), 36)
+        self.assertEqual(transition, {'before_shape_sha256': '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677', 'current_shape_sha256': '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71', 'added': ['.github/workflows/flitz-coverage.yml', 'tools/ci/flitz_coverage_config.json', 'tools/ci/flitz_coverage_produce.py', 'tools/ci/flitz_coverage_validate.py', 'tools/ci/test_flitz_coverage_produce.py', 'tools/ci/test_flitz_coverage_validate.py'], 'removed': [], 'mode_changes': []})
+        previous = leaves_for(self.doc, self.static)
+        current = leaves_for(self.coverage_doc, self.static)
+        self.assertEqual(set(current) - set(previous), set(COVERAGE_QA_ROUTE_ROLES))
+        self.assertEqual(R.digest(R.shape_bytes(shape(previous))), '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677')
+        self.assertEqual(R.digest(R.shape_bytes(shape(current))), '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71')
+        changed_path(current, self.policy_role)
+        result = self.classify(current, previous, self.coverage_doc, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["selected"],
+                          result["docs"], result["shape_changed"]), ("PILOT", 7, 7, 0, True))
+        self.assertEqual(result["roster"], sorted([[p, "ENROLLED_TRANSITION"] for p in COVERAGE_QA_ROUTE_ROLES]
+                                                 + [[self.policy_role, "GATE_INPUT"]]))
+        follow = dict(current)
+        changed_path(follow, COVERAGE_QA_ROUTE_ROLES[0], b"next exact content")
+        result = self.classify(follow, current, self.coverage_doc, require_automatic=True)
+        self.assertEqual((result["decision"], result["changed"], result["shape_changed"]), ("PILOT", 1, False))
+        missing_policy = dict(current)
+        missing_policy[self.policy_role] = previous[self.policy_role]
+        self.rejected("route-transition", lambda: self.classify(missing_policy, previous, self.coverage_doc))
+        extra = dict(current)
+        extra["tools/ci/unreviewed_coverage.py"] = ("100644", "blob", M.native("blob", b"unreviewed"))
+        self.rejected("route-shape", lambda: self.classify(extra, previous, self.coverage_doc))
+        wrong = copy.deepcopy(self.coverage_doc)
+        wrong["transition"]["before_shape_sha256"] = "0" * 64
+        self.rejected("route-transition", lambda: self.classify(current, previous, wrong))
+        missing = dict(current)
+        del missing[COVERAGE_QA_ROUTE_ROLES[0]]
+        self.rejected("route-shape", lambda: self.classify(missing, previous, self.coverage_doc))
+        malformed = copy.deepcopy(self.coverage_doc)
+        next(row for row in malformed["rows"] if row[0] == COVERAGE_QA_ROUTE_ROLES[0])[2] = "MATERIAL"
+        self.rejected("route-policy", lambda: self.classify(current, previous, malformed))
+
+    def test_exact_real_policy_geometry(self):
+        rows, static, transition = R.decode_policy(self.historical_policy, STATIC, M, G)
         self.assertEqual(len(rows), 2353)
         self.assertEqual(len(static["material"]), 702)
         self.assertEqual(len(static["excluded"]), 3)

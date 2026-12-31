@@ -1291,6 +1291,28 @@ def automatic_projection_join(raw):
     need(left<mid<right)
     selected=text[left:mid].encode("utf-8")
     uploader=text[mid:right].encode("utf-8")
+    # Current V78 role pins are exact. Reconstruct the frozen historical
+    # producer block only, preserving all old negative control assertions.
+    need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="6573d44d304f854f86166425c8d94fe04af6e53868fea72f924f13139517db43")
+    current=selected
+    role_rebind=(
+        (b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "1bd5c4f068acbe3192bc5e4f3c5c2a4fa5959a8bd0d45466b91565a71a274c65", "5cb6daec9ae947eaea98289f953d1ecb3e17a511"),\n',
+         b'              "tools/ci/clang_fs_l0_analyzer.py": (77587, "c632d046ed3d09a07cd8c23e3174ae2d40b640e06b48b5fcf380e370e4f66500", "cab4cb48eeb18dec49c4a8ad3802ee7667b59153"),\n'),
+        (b'              "tools/ci/clang_fs_l0_configure.py": (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e", "f63d02f972881c1e37a9ef774f0c7316597288f2"),\n',
+         b'              "tools/ci/clang_fs_l0_configure.py": (37371, "506fdddfe6374a48442bd9e5d6cf92e0aca3fe9f22937fa773b0338d54f5f7c8", "c537bf034a8f51153053ba1a581248dced5c8a42"),\n'),
+        (b'              "tools/ci/clang_known_calibration.py": (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926", "6800b1932a7fedf08b149db5fad647828bc2439f"),\n',
+         b'              "tools/ci/clang_known_calibration.py": (42450, "7c2832df24b0ff8616b2bd90f1ea9f10274c12272b2090517eaa1996606c1b98", "56ae59749891a8f3abe52bab8b6f60bfd6adb24d"),\n'),
+        (b'              "tools/ci/clang_public_push_route_policy.json": (247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677"),\n',
+         b'              "tools/ci/clang_public_push_route_policy.json": (246932, "8974d9e45ad7d2a552e1cc33747f55a95fda81e6a05e3af3f4a97904a1f3e8d2", "8da89906643343e1fe89663bbb9c684f7e096961"),\n'),
+    )
+    for current_row,prior_row in role_rebind:
+        need(selected.count(current_row)==1 and prior_row not in selected)
+        selected=selected.replace(current_row,prior_row,1)
+    restored=selected
+    for current_row,prior_row in reversed(role_rebind):
+        need(restored.count(prior_row)==1 and current_row not in restored)
+        restored=restored.replace(prior_row,current_row,1)
+    need(restored==current)
     need(len(selected)==19194 and hashlib.sha256(selected).hexdigest()=="cc38d3f45b8596578c002b7d76edc332e1d55d94281a0eae3784c26920f70d6c")
     need(len(uploader)==918 and hashlib.sha256(uploader).hexdigest()=="51edda65a7ad19f82f05afa7d27734a9175542129ac3157e11c6c711ab1788c4")
     need(text.count("      security-events: write")==3)

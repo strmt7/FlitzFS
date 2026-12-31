@@ -177,6 +177,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-coverage.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-dependency-inventory.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10317,6 +10322,21 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_coverage_config.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_coverage_produce.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_coverage_validate.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_fs_heavy_trigger_shadow.py",
       "100644",
       "OTHER_SELECTED"
@@ -10853,6 +10873,16 @@
     ],
     [
       "tools/ci/test_flitz_configured_route_adapter.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_coverage_produce.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_coverage_validate.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11768,10 +11798,15 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa",
-    "current_shape_sha256": "9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677",
+    "before_shape_sha256": "9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677",
+    "current_shape_sha256": "55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71",
     "added": [
-      "docs/WORKLOAD_QUALIFICATION_PLAN.md"
+      ".github/workflows/flitz-coverage.yml",
+      "tools/ci/flitz_coverage_config.json",
+      "tools/ci/flitz_coverage_produce.py",
+      "tools/ci/flitz_coverage_validate.py",
+      "tools/ci/test_flitz_coverage_produce.py",
+      "tools/ci/test_flitz_coverage_validate.py"
     ],
     "removed": [],
     "mode_changes": []

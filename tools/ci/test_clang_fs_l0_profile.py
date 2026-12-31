@@ -19,8 +19,8 @@ V55_ENROLLMENT_PIN = (120668, "bb847077eb28c764d2ecfc282248c34a557a159ed4938f703
 V56_ENROLLMENT_PIN = (121542, "12195d65ff42fe1c1921e88fd023c7daa1998a350c1d80c020f2fa5723723132")
 V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b2d035614915c8ef")
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
-CALIBRATION_PIN = (42450, "7c2832df24b0ff8616b2bd90f1ea9f10274c12272b2090517eaa1996606c1b98")
-CONFIGURE_PIN = (37371, "506fdddfe6374a48442bd9e5d6cf92e0aca3fe9f22937fa773b0338d54f5f7c8")
+CALIBRATION_PIN = (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926")
+CONFIGURE_PIN = (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e")
 
 
 def need(ok):
@@ -16810,6 +16810,107 @@ def project_extent_framing_test_v77(gate, raw, static_raw, obs, material_gate):
     return prior_obs, current_doc
 
 
+COVERAGE_QA_HISTORY = {
+    '.github/workflows/flitz-coverage.yml': (18182, '62469b4b69eb7ca3380c5e64581476fc33743192de61ce599d4b71d4ea732f55', 'fd3af91000c0018bf21aa35f0918185cd9995695', '5e54daa97647083d08207848b2932754275917f8c0130c8cb2350f6091851f27'),
+    'tools/ci/flitz_coverage_config.json': (5052, '66a0ca0321ac7139d61f0738aac6de3587c4428097e6c0af891ae5fa16d3bfea', '536b95bd55927f6557b2247940dd9c63f9b96134', '8bd96e4d463fa17a0f817b79e21d1a5fc384cbc001fcd794b74fa181b2478148'),
+    'tools/ci/flitz_coverage_produce.py': (48754, '85d021fcafcd9e8f139060ddba64372a467ccd2f27736a6eb894af89a1ba3332', 'bf757e89b25251dc56e6c7f3888a9166e5118e33', '718fe905ec23530433db746c2b8967c9a61f25b4912da8f3792fcb013d7edd1a'),
+    'tools/ci/flitz_coverage_validate.py': (22298, '82987145e047125702d3382595c8563614853ff48ee207a3763a727d410bbd07', '7ff6ee9e9ddd9ac36d2c3bf8ff8754509a7169a6', 'c7f35e39ae7cdd6885541ab5a1062a229584f7a8e25ac91a064c4f24600900c9'),
+    'tools/ci/test_flitz_coverage_produce.py': (12743, 'e816ffbaa7f6f10279ea9436e68dc50729a9ae0f2b53f5a834d4048ce1dea59d', 'ae553d4505c069d966a5a7d4e87c2530d02dffb3', '7f5e0c272aaf574ca7b749c22b0370b88982993f7f417cb0bb87f840f2ef34c1'),
+    'tools/ci/test_flitz_coverage_validate.py': (15786, '296c75b4a3011cf2c56e81ae83a5d0e18769b029da4791a704df767716f6d34d', 'ec524a7c6ab392d4bec5a04ec96f431b5da13136', '39be07382a9515574fece3e07d27610043e3ea5cb9dd8dd44cacb14f9384b322'),
+}
+COVERAGE_QA_ROUTE_POLICY = 'tools/ci/clang_public_push_route_policy.json'
+COVERAGE_QA_ROUTE_CURRENT_PIN = (247757, '2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a', 'b7a81f6a525f8959c388b1d22e2cfd9a84688677', 'f484b53041db78993da832b62656859fe5c7656cbf223833ee8b993a4ecb9094')
+COVERAGE_QA_ROUTE_PRIOR_PIN = (246932, '8974d9e45ad7d2a552e1cc33747f55a95fda81e6a05e3af3f4a97904a1f3e8d2', '8da89906643343e1fe89663bbb9c684f7e096961', 'be4e06f4cc55c346d5dd9fa249e63b9a492805bdf7a661e86356652f8d740a37')
+COVERAGE_QA_ROUTE_PRIOR_TRANSITION = {'before_shape_sha256': 'b5a452931883ac64060621b826a74f76552db1fd4398157b32caac93f0c8e7aa', 'current_shape_sha256': '9293d03ddc3b7e8ad1f8404bb8d4a31c51a771d87bc5071b75295adfa5e7c677', 'added': ['docs/WORKLOAD_QUALIFICATION_PLAN.md'], 'removed': [], 'mode_changes': []}
+COVERAGE_QA_NATIVE_SHAPE = '55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71'
+
+
+def coverage_qa_exact_pin(raw):
+    blob = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+    return (len(raw), hashlib.sha256(raw).hexdigest(), hashlib.sha1(blob, usedforsecurity=False).hexdigest(),
+            hashlib.sha256(blob).hexdigest())
+
+
+def coverage_qa_body_history(role, body, row):
+    if role not in COVERAGE_QA_HISTORY or type(body) is not bytes:
+        raise ValueError("COVERAGE_QA_BODY_ROLE")
+    expected = COVERAGE_QA_HISTORY[role]
+    if coverage_qa_exact_pin(body) != expected or row != ("100644", "blob", expected[2]):
+        raise ValueError("COVERAGE_QA_BODY_ROW")
+    return body
+
+
+def project_coverage_qa_v78(gate, raw, static_raw, obs, material_gate, extra_bodies, route_policy):
+    """Restore the exact prior six-absent nonmaterial route while retaining all historical controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702 and current_doc["counts"]["materialBytes"] == 14237645)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2421 and workload_plan_native_shape(rows) == COVERAGE_QA_NATIVE_SHAPE
+         and set(extra_bodies) == set(COVERAGE_QA_HISTORY) and not set(extra_bodies) & set(bodies))
+    need(coverage_qa_exact_pin(route_policy) == COVERAGE_QA_ROUTE_CURRENT_PIN
+         and rows[COVERAGE_QA_ROUTE_POLICY] == ("100644", "blob", COVERAGE_QA_ROUTE_CURRENT_PIN[2]))
+    route_doc = json.loads(route_policy)
+    need([row for row in route_doc["rows"] if row[0] in COVERAGE_QA_HISTORY] ==
+         [[p, "100644", "OTHER_SELECTED"] for p in COVERAGE_QA_HISTORY])
+    route_doc["rows"] = [row for row in route_doc["rows"] if row[0] not in COVERAGE_QA_HISTORY]
+    route_doc["transition"] = COVERAGE_QA_ROUTE_PRIOR_TRANSITION
+    prior_route = json.dumps(route_doc, indent=2, ensure_ascii=True).encode("ascii")
+    need(coverage_qa_exact_pin(prior_route) == COVERAGE_QA_ROUTE_PRIOR_PIN)
+    rows[COVERAGE_QA_ROUTE_POLICY] = ("100644", "blob", COVERAGE_QA_ROUTE_PRIOR_PIN[2])
+    refused = 0
+    for role, expected in COVERAGE_QA_HISTORY.items():
+        current = extra_bodies[role]
+        row = rows[role]
+        need(coverage_qa_body_history(role, current, row) == current)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "COVERAGE_QA_BODY_ROLE"),
+            (role, None, row, "COVERAGE_QA_BODY_ROLE"),
+            (role, b"", row, "COVERAGE_QA_BODY_ROW"),
+            (role, flipped, row, "COVERAGE_QA_BODY_ROW"),
+            (role, current + b"x", row, "COVERAGE_QA_BODY_ROW"),
+            (role, current, ("100755", "blob", expected[2]), "COVERAGE_QA_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "COVERAGE_QA_BODY_ROW"),
+        )
+        for name, body, native_row, reason in cases:
+            try:
+                coverage_qa_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                refused += 1
+            else:
+                raise AssertionError("foreign coverage QA history admitted")
+        del rows[role]
+    need(refused == 42 and len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items() if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding coverage QA shape projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(current_doc["counts"] == prior_doc["counts"] and current_doc["material"] == prior_doc["material"]
+         and current_doc["configured"] == prior_doc["configured"] and current_doc["options"] == prior_doc["options"])
+    print("CLANG_FS_COVERAGE_QA_HISTORY_PURE state=PASS positive=6 refused=42 configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16856,7 +16957,10 @@ def main():
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
     named_go_doc_raw = observer.held_body(source, NAMED_GO_QA_DOC, "100644", 512*1024)
-    extent_framing_test_obs, current_doc = project_extent_framing_test_v77(gate, raw, static_raw, obs, material_gate)
+    coverage_bodies = {p: observer.held_body(source, p, "100644", 512*1024) for p in COVERAGE_QA_HISTORY}
+    coverage_route_raw = observer.held_body(source, COVERAGE_QA_ROUTE_POLICY, "100644", 512*1024)
+    coverage_qa_obs, current_doc = project_coverage_qa_v78(gate, raw, static_raw, obs, material_gate, coverage_bodies, coverage_route_raw)
+    extent_framing_test_obs, _ = project_extent_framing_test_v77(gate, raw, static_raw, coverage_qa_obs, material_gate)
     named_go_qa_obs, _ = project_named_go_qa_v76(gate, raw, static_raw, extent_framing_test_obs, material_gate, named_go_doc_raw)
     legacy_crc32_ieee_slice4_obs, _ = project_legacy_crc32_ieee_slice4_v75(gate, raw, static_raw, named_go_qa_obs, material_gate)
     protected_stripe_hybrid_unsigned_span_obs, _ = project_protected_stripe_hybrid_unsigned_span_v74(gate, raw, static_raw, legacy_crc32_ieee_slice4_obs, material_gate)
@@ -17013,6 +17117,12 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(legacy_crc32_ieee_slice4_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == legacy_crc32_ieee_slice4_obs["bodies"][role])
+    need(observer.held_body(source, COVERAGE_QA_ROUTE_POLICY, "100644", 512*1024) == coverage_route_raw
+         and fresh_rows.get(COVERAGE_QA_ROUTE_POLICY) == current_rows.get(COVERAGE_QA_ROUTE_POLICY))
+    for role, previous_body in coverage_bodies.items():
+        repeated = observer.held_body(source, role, "100644", 512*1024)
+        need(repeated == previous_body and fresh_rows.get(role) == current_rows.get(role)
+             and coverage_qa_body_history(role, repeated, fresh_rows.get(role)) == repeated)
     for role in EXTENT_FRAMING_TEST_HISTORY:
         need(fresh["bodies"].get(role) == obs["bodies"][role]
              and fresh_rows.get(role) == current_rows.get(role))
@@ -17037,7 +17147,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28 extent_framing_test_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28 extent_framing_test_history_refused=7 coverage_qa_history_refused=42"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
