@@ -34,6 +34,22 @@ void roundtrip(const Block& b) {
   }
 #endif
 }
+// These are public decoder entry checks that must reject before any
+// reconstruction. Unlike a late decode failure, they must not touch output.
+void reject_framing(std::uint8_t kind,std::uint8_t fill,std::span<const std::byte> input,
+                    std::size_t output_size) {
+  const auto sentinel=std::byte{0xa7};
+  Bytes guarded(output_size+32,sentinel);
+  auto output=std::span<std::byte>(guarded).subspan(16,output_size);
+  try { decode_extent(kind,fill,input,output); }
+  catch(const ExtentCodecError& error) {
+    require(error.code()==ExtentCodecErrorCode::corrupt,"malformed framing error category");
+    require(std::all_of(guarded.begin(),guarded.end(),[sentinel](auto value){return value==sentinel;}),
+        "early framing refusal changed output or guard bytes");
+    return;
+  }
+  throw std::runtime_error("malformed extent framing accepted");
+}
 void change(const Block& good,std::size_t pos,std::uint64_t value,unsigned width=1) {
   auto bad=good;replace(bad.encoded,pos,value,width);reject_block(bad);
 }
@@ -128,6 +144,32 @@ int main() {
       require(unsupported,"missing nested dictionary dependency not explicit");
     }
 #endif
+    // Direct API framing boundary controls, independently of fixture encoders.
+    const Bytes four(4,std::byte{0x42});
+    reject_framing(0,1,four,4); // raw carries no fill value
+    reject_framing(0,0,four,5); // truncated raw extent
+    reject_framing(0,0,four,3); // oversized raw payload
+    reject_framing(1,17,four,32); // fill extents cannot carry payload
+    reject_framing(0,0,{},0);
+    {
+      const Bytes too_large(kMaxExtentCodecBytes+1U,std::byte{0});
+      reject_framing(3,0,too_large,32); // source length is bounded as well
+    }
+    reject_framing(3,0,{},32);
+    reject_framing(3,0,four,4); // compressed data must shrink
+    reject_framing(3,1,four,32);
+    reject_framing(3,0,std::span<const std::byte>(four).first(1),32); // undersized motif
+    {
+      const Bytes long_motif(16385,std::byte{0x42});
+      reject_framing(3,0,long_motif,32768); // motif limit, not the block limit
+    }
+    reject_framing(11,0,std::span<const std::byte>(four).first(3),32);
+    reject_framing(11,0,four,32); // minimum generic header is not a compound header
+    reject_framing(255,0,four,32); // reserved kind with otherwise valid outer framing
+    const Bytes width_eight{std::byte{8},std::byte{1},std::byte{0},std::byte{0}};
+    reject_framing(12,0,width_eight,6); // width exceeds output length
+    const Bytes truncated_contexts{std::byte{2},std::byte{0},std::byte{0},std::byte{0}};
+    reject_framing(13,0,truncated_contexts,32); // context table missing all entries
     roundtrip(raw(text("filesystem extent bytes")));roundtrip(fill(4097,17));
     rejects([&]{Bytes out(kMaxExtentCodecBytes+1);decode_extent(4,0,{},out);});
     rejects([&]{Bytes out(32);decode_extent(255,0,{},out);});
