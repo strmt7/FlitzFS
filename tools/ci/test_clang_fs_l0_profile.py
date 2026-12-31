@@ -16698,6 +16698,118 @@ def project_named_go_qa_v76(gate, raw, static_raw, obs, material_gate, doc_raw):
     return prior_obs, current_doc
 
 
+EXTENT_FRAMING_TEST_HISTORY = {
+    'tests/test_extent_codec.cpp': (
+        (7474, '9d74ec862d1ee2eefb91764a2a9087e1354abf4fc44ab196cfdfc0bc9139af34', 'ab69f5dce5abd2b1cb9d3d3c4222414559ecb933', '1599d2f6a11c7396a86e5600646d6b85680cdb7705b111cc94a6f36f5d7f362d'),
+        (9824, 'd9669a766ddb869de61bfff45bbe4af9b7619b53033ba6802856a4f8aab2f222', '514ba2766534bcb9ab0281622610e36f00cd8985', '0a31aed5b2642c5f4f8637d8dd922f479f2a3a6064bcb309ec1a887894b5615b'),
+        (
+            (1651, b'', b'}\n// These are public decoder entry checks that must reject before any\n// reconstruction. Unlike a late decode failure, they must not touch output.\nvoid reject_framing(std::uint8_t kind,std::uint8_t fill,std::span<const std::byte> input,\n                    std::size_t output_size) {\n  const auto sentinel=std::byte{0xa7};\n  Bytes guarded(output_size+32,sentinel);\n  auto output=std::span<std::byte>(guarded).subspan(16,output_size);\n  try { decode_extent(kind,fill,input,output); }\n  catch(const ExtentCodecError& error) {\n    require(error.code()==ExtentCodecErrorCode::corrupt,"malformed framing error category");\n    require(std::all_of(guarded.begin(),guarded.end(),[sentinel](auto value){return value==sentinel;}),\n        "early framing refusal changed output or guard bytes");\n    return;\n  }\n  throw std::runtime_error("malformed extent framing accepted");\n', (7474, '9d74ec862d1ee2eefb91764a2a9087e1354abf4fc44ab196cfdfc0bc9139af34', 'ab69f5dce5abd2b1cb9d3d3c4222414559ecb933', '1599d2f6a11c7396a86e5600646d6b85680cdb7705b111cc94a6f36f5d7f362d'), (8341, '9e5c65b8785c8ea5a4cc8cfefbe6025c458b2d239c2960eac4b3339d957c6417', 'df290d41c6d7b780ac28c4a62c5ef4ab8e7e8748', 'e00c97fff408fb22fd320fb1fe32b4d916cd4c642be3486af6cb5e4e7f8774b3')),
+            (7640, b'', b'    // Direct API framing boundary controls, independently of fixture encoders.\n    const Bytes four(4,std::byte{0x42});\n    reject_framing(0,1,four,4); // raw carries no fill value\n    reject_framing(0,0,four,5); // truncated raw extent\n    reject_framing(0,0,four,3); // oversized raw payload\n    reject_framing(1,17,four,32); // fill extents cannot carry payload\n    reject_framing(0,0,{},0);\n    {\n      const Bytes too_large(kMaxExtentCodecBytes+1U,std::byte{0});\n      reject_framing(3,0,too_large,32); // source length is bounded as well\n    }\n    reject_framing(3,0,{},32);\n    reject_framing(3,0,four,4); // compressed data must shrink\n    reject_framing(3,1,four,32);\n    reject_framing(3,0,std::span<const std::byte>(four).first(1),32); // undersized motif\n    {\n      const Bytes long_motif(16385,std::byte{0x42});\n      reject_framing(3,0,long_motif,32768); // motif limit, not the block limit\n    }\n    reject_framing(11,0,std::span<const std::byte>(four).first(3),32);\n    reject_framing(11,0,four,32); // minimum generic header is not a compound header\n    reject_framing(255,0,four,32); // reserved kind with otherwise valid outer framing\n    const Bytes width_eight{std::byte{8},std::byte{1},std::byte{0},std::byte{0}};\n    reject_framing(12,0,width_eight,6); // width exceeds output length\n    const Bytes truncated_contexts{std::byte{2},std::byte{0},std::byte{0},std::byte{0}};\n    reject_framing(13,0,truncated_contexts,32); // context table missing all entries\n', (8341, '9e5c65b8785c8ea5a4cc8cfefbe6025c458b2d239c2960eac4b3339d957c6417', 'df290d41c6d7b780ac28c4a62c5ef4ab8e7e8748', 'e00c97fff408fb22fd320fb1fe32b4d916cd4c642be3486af6cb5e4e7f8774b3'), (9824, 'd9669a766ddb869de61bfff45bbe4af9b7619b53033ba6802856a4f8aab2f222', '514ba2766534bcb9ab0281622610e36f00cd8985', '0a31aed5b2642c5f4f8637d8dd922f479f2a3a6064bcb309ec1a887894b5615b')),
+        ),
+    ),
+}
+
+
+def extent_framing_test_body_history(role, current, native_row):
+    if type(role) is not str or role not in EXTENT_FRAMING_TEST_HISTORY or type(current) is not bytes:
+        raise ValueError("EXTENT_FRAMING_TEST_BODY_ROLE")
+    prior_pin, current_pin, history = EXTENT_FRAMING_TEST_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("EXTENT_FRAMING_TEST_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_extent_framing_test_v77(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior extent malformed-framing refusal test body for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14237645
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in EXTENT_FRAMING_TEST_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = extent_framing_test_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "EXTENT_FRAMING_TEST_BODY_ROLE"),
+            (role, None, row, "EXTENT_FRAMING_TEST_BODY_ROLE"),
+            (role, prior, row, "EXTENT_FRAMING_TEST_BODY_ROW"),
+            (role, flipped, row, "EXTENT_FRAMING_TEST_BODY_ROW"),
+            (role, current + b"x", row, "EXTENT_FRAMING_TEST_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "EXTENT_FRAMING_TEST_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "EXTENT_FRAMING_TEST_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                extent_framing_test_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign extent framing test body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 7)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding extent framing test material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14235295
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 2350
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in EXTENT_FRAMING_TEST_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in EXTENT_FRAMING_TEST_HISTORY])
+    print("CLANG_FS_EXTENT_FRAMING_TEST_HISTORY_PURE state=PASS positive=1 refused=7 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16744,7 +16856,8 @@ def main():
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
     named_go_doc_raw = observer.held_body(source, NAMED_GO_QA_DOC, "100644", 512*1024)
-    named_go_qa_obs, current_doc = project_named_go_qa_v76(gate, raw, static_raw, obs, material_gate, named_go_doc_raw)
+    extent_framing_test_obs, current_doc = project_extent_framing_test_v77(gate, raw, static_raw, obs, material_gate)
+    named_go_qa_obs, _ = project_named_go_qa_v76(gate, raw, static_raw, extent_framing_test_obs, material_gate, named_go_doc_raw)
     legacy_crc32_ieee_slice4_obs, _ = project_legacy_crc32_ieee_slice4_v75(gate, raw, static_raw, named_go_qa_obs, material_gate)
     protected_stripe_hybrid_unsigned_span_obs, _ = project_protected_stripe_hybrid_unsigned_span_v74(gate, raw, static_raw, legacy_crc32_ieee_slice4_obs, material_gate)
     volume_head_fixed_digest_tail_obs, _ = project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, protected_stripe_hybrid_unsigned_span_obs, material_gate)
@@ -16900,6 +17013,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(legacy_crc32_ieee_slice4_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == legacy_crc32_ieee_slice4_obs["bodies"][role])
+    for role in EXTENT_FRAMING_TEST_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(extent_framing_test_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == extent_framing_test_obs["bodies"][role])
     named_go_fresh_doc = observer.held_body(source, NAMED_GO_QA_DOC, "100644", 512*1024)
     need(named_go_fresh_doc == named_go_doc_raw and fresh_rows.get(NAMED_GO_QA_DOC) == current_rows.get(NAMED_GO_QA_DOC))
     for role in NAMED_GO_QA_HISTORY:
@@ -16919,7 +17037,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28 extent_framing_test_history_refused=7"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
