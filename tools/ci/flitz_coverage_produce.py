@@ -386,7 +386,166 @@ def child_diagnostic(raw):
     }
 
 
-def command_file(argv, cwd, env, stdout, stderr, timeout, min_free, phase):
+def tracked_compiler_diagnostic(raw, root, inventory):
+    """Report only exact public tracked source locations and closed message shapes.
+
+    The first 256 capture rows are bounded as in child_diagnostic. Never emit
+    arbitrary compiler diagnostic text, external paths, command arguments,
+    environment, notes, or source excerpts. A symbol is emitted only when
+    it is a lexical token of the independently pinned public source body.
+    """
+    require(type(raw) is bytes and len(raw) <= 32 * MIB, "capture-after-child")
+    result = []
+    unbound = 0
+    total = 0
+    prefix = root.as_posix().encode("ascii") + b"/"
+    patterns = (
+        (b"use of undeclared identifier", "undeclared-identifier"),
+        (b"unknown type name", "unknown-type"),
+        (b"no member named", "missing-member"),
+        (b"no matching function for call", "no-matching-call"),
+        (b"no viable conversion", "no-viable-conversion"),
+        (b"no viable overloaded", "no-viable-overload"),
+        (b"cannot initialize", "cannot-initialize"),
+        (b"cannot convert", "cannot-convert"),
+        (b"invalid operands to binary expression", "invalid-operands"),
+        (b"invalid conversion", "invalid-conversion"),
+        (b"implicit conversion", "implicit-conversion"),
+        (b"implicit instantiation", "implicit-instantiation"),
+        (b"static assertion failed", "static-assertion"),
+        (b"constexpr function never produces a constant expression", "constexpr-not-constant"),
+        (b"constexpr evaluation hit maximum", "constexpr-budget"),
+        (b"call to non-constexpr function", "non-constexpr-call"),
+        (b"not a constant expression", "non-constant-expression"),
+        (b"non-type template argument", "non-type-template-argument"),
+        (b"template argument", "template-argument"),
+        (b"candidate template ignored", "candidate-template"),
+        (b"constraints not satisfied", "constraints"),
+        (b"call to deleted", "deleted-call"),
+        (b"call to implicitly-deleted", "deleted-call"),
+        (b"call to", "invalid-call"),
+        (b"reference to", "invalid-reference"),
+        (b"expected ", "expected-syntax"),
+        (b"invalid application of", "invalid-application"),
+        (b"member access into incomplete type", "incomplete-type"),
+        (b"incomplete type", "incomplete-type"),
+        (b"variable has incomplete type", "incomplete-type"),
+        (b"definition of", "invalid-definition"),
+        (b"redefinition of", "redefinition"),
+        (b"cannot use", "cannot-use"),
+        (b"unsupported", "unsupported"),
+        (b"coverage", "coverage-mapping"),
+        (b"profile", "profile-instrumentation"),
+        (b"file not found", "missing-include"),
+    )
+    for row in raw.split(b"\n", 256)[:256]:
+        if not (b": error:" in row or b": fatal error:" in row):
+            continue
+        total += 1
+        match = re.fullmatch(
+            rb"([ -~]{1,2048}):([1-9][0-9]{0,8}):([1-9][0-9]{0,5}): (fatal )?error: ([ -~]{1,4096})", row
+        )
+        if match is None:
+            unbound += 1
+            continue
+        path, line_raw, col_raw, fatal, message = match.groups()
+        if path.startswith(prefix):
+            path = path[len(prefix) :]
+        if path.startswith(b"./"):
+            path = path[2:]
+        name = path.decode("ascii")
+        entry = inventory.get(name)
+        line, column = int(line_raw), int(col_raw)
+        if (
+            not isinstance(entry, dict)
+            or entry.get("class") not in ("maintained", "test")
+            or entry.get("language") != "native"
+            or type(entry.get("lines")) is not int
+            or type(entry.get("bytes")) is not int
+            or not 0 < entry["bytes"] <= 16 * MIB
+            or not isinstance(entry.get("sha256"), str)
+            or re.fullmatch(r"[a-f0-9]{64}", entry["sha256"]) is None
+            or not 1 <= line <= entry["lines"]
+            or column > 4096
+        ):
+            unbound += 1
+            continue
+        if len(result) >= 16:
+            continue
+        try:
+            source = immutable_file(inside(root, name), 16 * MIB)
+            require(
+                len(source) == entry["bytes"] and hashlib.sha256(source).hexdigest() == entry["sha256"],
+                "source-post",
+            )
+        except (Hold, OSError, ValueError):
+            unbound += 1
+            continue
+        category = "other-compiler-error"
+        known_prefix = None
+        for spelling, kind in patterns:
+            if message.startswith(spelling):
+                category, known_prefix = kind, spelling.decode("ascii").strip()
+                break
+        if category == "other-compiler-error" and b"cannot" in message and b"constexpr" in message:
+            category = "constexpr-not-constant"
+        option = re.search(rb" \[(-W(?:error,-W)?[a-z][a-z0-9-]{0,62})\]$", message)
+        # A finite set of actual Clang warning groups, not an arbitrary token.
+        # Unknown groups remain represented by the complete message hash.
+        groups = (
+            "sign-conversion",
+            "conversion",
+            "implicit-int-conversion",
+            "shorten-64-to-32",
+            "shadow",
+            "deprecated",
+            "deprecated-declarations",
+            "uninitialized",
+            "unused-private-field",
+            "unused-variable",
+            "unused-parameter",
+            "format",
+            "format-security",
+            "return-type",
+            "switch",
+            "switch-enum",
+            "pedantic",
+            "extra-semi",
+            "gnu-zero-variadic-macro-arguments",
+        )
+        admitted_options = {"-Werror"} | {prefix + group for group in groups for prefix in ("-W", "-Werror,-W")}
+        candidate_option = option.group(1).decode("ascii") if option is not None else None
+        warning = candidate_option if candidate_option in admitted_options else None
+        symbol = None
+        if category in ("undeclared-identifier", "unknown-type", "missing-member", "no-matching-call", "redefinition"):
+            token = re.search(rb"'([A-Za-z_][A-Za-z0-9_]{0,63})'", message)
+            if token is not None:
+                candidate = token.group(1)
+                if re.search(rb"(?<![A-Za-z0-9_])" + re.escape(candidate) + rb"(?![A-Za-z0-9_])", source):
+                    symbol = candidate.decode("ascii")
+        result.append(
+            {
+                "path": name,
+                "line": line,
+                "column": column,
+                "fatal": fatal is not None,
+                "category": category,
+                "known_message_prefix": known_prefix,
+                "public_source_symbol": symbol,
+                "warning_option": warning,
+                "message_bytes": len(message),
+                "message_sha256": hashlib.sha256(message).hexdigest(),
+            }
+        )
+    return {
+        "potential_error_rows": total,
+        "unbound_rows": unbound,
+        "omitted_rows": total - unbound - len(result),
+        "locations": result,
+    }
+
+
+def command_file(argv, cwd, env, stdout, stderr, timeout, min_free, phase, public_inventory=None):
     require(phase in CHILD_PHASES, "response-argument")
     # Dedicated disposable GitHub-hosted run, never an owner desktop. The job
     # timeout remains the outer bound; no successor on timeout or nonzero.
@@ -399,8 +558,11 @@ def command_file(argv, cwd, env, stdout, stderr, timeout, min_free, phase):
         details = {"phase": phase, "rc": result.returncode}
         for role, path in (("stderr", stderr), ("stdout", stdout)):
             try:
-                # A bounded failed child capture only, never raw diagnostic text.
-                details[role] = child_diagnostic(immutable_file(path, 32 * MIB))
+                # Fixed diagnostics plus optional normalized public tracked source locations.
+                raw = immutable_file(path, 32 * MIB)
+                details[role] = child_diagnostic(raw)
+                if public_inventory is not None and phase in ("build", "direct-compile"):
+                    details[role]["tracked_compiler"] = tracked_compiler_diagnostic(raw, cwd, public_inventory)
             except (Hold, OSError, ValueError):
                 details[role] = {"unavailable": True}
         print("COVERAGE_CHILD_DIAGNOSTIC " + wire(details).decode("ascii").strip(), flush=True)
@@ -1012,6 +1174,7 @@ def native(root, work, cfg, lane, config_pin, env):
             deadline,
             gate,
             "build",
+            inventory,
         )
         compiled, objects = graph(build, inventory, root)
         roster = test_roster(names["ctest"], build, env, opt["expected_skip_patterns"])
@@ -1094,6 +1257,7 @@ def native(root, work, cfg, lane, config_pin, env):
                     min(deadline, 300),
                     2 * GIB,
                     "direct-compile",
+                    inventory,
                 )
                 compiled_set.update(direct_closure(dep, root, inventory))
                 require(unit["path"] in compiled_set, "direct-main-dep")

@@ -25,6 +25,7 @@ from flitz_coverage_produce import (
     parse_attributes,
     safe_name,
     tracked_body,
+    tracked_compiler_diagnostic,
     wire,
 )
 
@@ -331,6 +332,95 @@ class ProducerControls(unittest.TestCase):
             (overflow["lines"], overflow["classified_lines"], overflow["unclassified_tail_lines"]), (300, 256, 44)
         )
         self.assertEqual(overflow["categories"]["other-warning"], 256)
+
+    def test_tracked_compiler_diagnostic_public_locations_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            source = b"int public_name;\nint next_name;\n"
+            role = "src/owned.cpp"
+            (root / "src").mkdir()
+            (root / role).write_bytes(source)
+            inventory = {
+                role: {
+                    "class": "maintained",
+                    "language": "native",
+                    "lines": 2,
+                    "bytes": len(source),
+                    "sha256": hashlib.sha256(source).hexdigest(),
+                }
+            }
+            prefix = root.as_posix().encode("ascii") + b"/"
+            raw = (
+                prefix + b"src/owned.cpp:1:5: error: use of undeclared identifier 'public_name'\n"
+                b"src/owned.cpp:2:1: error: no matching function for call to 'external_secret'\n"
+                b"./src/owned.cpp:1:1: error: implicit conversion changes signedness [-Werror,-Wsign-conversion]\n"
+                b"/private/not-tracked.cpp:1:1: error: external_secret\n"
+                b"src/../src/owned.cpp:1:1: error: external_secret\n"
+                b"src/owned.cpp:3:1: error: external_secret\n"
+                b"src/owned.cpp:1:9000: error: external_secret\n"
+                b"src/owned.cpp:1:2: error: arbitrary private /tmp/external_secret\n"
+                b"src/owned.cpp:1:2: note: external_secret\n"
+            )
+            result = tracked_compiler_diagnostic(raw, root, inventory)
+            self.assertEqual(
+                (result["potential_error_rows"], result["unbound_rows"], result["omitted_rows"]), (8, 4, 0)
+            )
+            rows = result["locations"]
+            self.assertEqual([row["path"] for row in rows], [role] * 4)
+            self.assertEqual(
+                [row["category"] for row in rows],
+                ["undeclared-identifier", "no-matching-call", "implicit-conversion", "other-compiler-error"],
+            )
+            self.assertEqual(rows[0]["public_source_symbol"], "public_name")
+            self.assertIsNone(rows[1]["public_source_symbol"])
+            self.assertEqual(rows[2]["warning_option"], "-Werror,-Wsign-conversion")
+            self.assertNotIn(b"external_secret", wire(result))
+            self.assertNotIn(prefix, wire(result))
+            self.assertNotIn(b"/private", wire(result))
+            self.assertNotIn(b"/tmp", wire(result))
+            bounded = tracked_compiler_diagnostic(
+                b"src/owned.cpp:1:1: error: expected expression\n" * 20, root, inventory
+            )
+            self.assertEqual((len(bounded["locations"]), bounded["omitted_rows"]), (16, 4))
+            (root / role).write_bytes(source + b"x")
+            changed = tracked_compiler_diagnostic(raw, root, inventory)
+            self.assertEqual(changed["locations"], [])
+            self.assertEqual(changed["unbound_rows"], 8)
+
+    def test_tracked_compiler_warning_options_and_unread_roles_stay_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            source = b"int public_name;\n"
+            role = "owned.cpp"
+            (root / role).write_bytes(source)
+            inventory = {
+                role: {
+                    "class": "maintained",
+                    "language": "native",
+                    "lines": 1,
+                    "bytes": len(source),
+                    "sha256": hashlib.sha256(source).hexdigest(),
+                },
+                "vendor.cpp": {"class": "vendor", "language": "native", "lines": None},
+                "generated.cpp": {"class": "generated", "language": "native", "lines": None},
+                "invalid.cpp": {"class": "test", "language": "native", "lines": None},
+            }
+            unknown = b"implicit conversion [-Wprivate-secret]"
+            raw = (
+                b"owned.cpp:1:1: error: " + unknown + b"\n"
+                b"owned.cpp:1:1: error: implicit conversion [-Werror,-Wsign-conversion]\n"
+                b"vendor.cpp:1:1: error: external body\n"
+                b"generated.cpp:1:1: error: external body\n"
+                b"invalid.cpp:1:1: error: external body\n"
+            )
+            result = tracked_compiler_diagnostic(raw, root, inventory)
+            self.assertEqual((result["potential_error_rows"], result["unbound_rows"]), (5, 3))
+            self.assertEqual(len(result["locations"]), 2)
+            self.assertIsNone(result["locations"][0]["warning_option"])
+            self.assertEqual(result["locations"][0]["message_sha256"], hashlib.sha256(unknown).hexdigest())
+            self.assertEqual(result["locations"][1]["warning_option"], "-Werror,-Wsign-conversion")
+            self.assertNotIn(b"private-secret", wire(result))
+            self.assertNotIn(b"external body", wire(result))
 
     def test_child_diagnostic_finite_categories_no_body(self):
         raw = (

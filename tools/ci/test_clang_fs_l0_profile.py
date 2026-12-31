@@ -16820,10 +16820,11 @@ COVERAGE_QA_V78_ANCHOR_HISTORY = {
 }
 COVERAGE_QA_V78_ANCHOR = ('ef9803a8bbac8c783cab8c49fefba5d82ababa57', 'ade5d9d67fe9b87e2aa346bf2e93e01ec071b3cd')
 COVERAGE_QA_SHARED_SUCCESSOR = {
-    '.github/workflows/flitz-coverage.yml': (24068, '9c76285ef23ec3c2e0362ba770582d15d484d9048ef554e1e0b456a48cab1dea', '28190127466a9b98351681d498b19f6917c01bd5', '1d40d925ab0fa618c9ef0696183af35cc6aaf404eb8530e51bd4338b6d32ec30'),
-    'tools/ci/flitz_coverage_produce.py': (54175, '7dc3505c6849bbfe6daa60f8be9759f3ec0eab4dc5de4cb66d38cf71a8a502fb', '84aa35e927359f6735568c7d61896e8b52b554ef', 'fdbfcdcaffd6d7bc86daf2e57f614d0f8ffc7552adc37d250838cf65b34621c9'),
+    '.github/workflows/flitz-coverage.yml': (24373, 'a4e6f887883d47640d2533464e69db0b9f8b0a3c727ebb4ad986b41367401134', 'b1f44bb16d6f95aa359d1899e08d8d6426bbe31f', '4f917dd82c9953ea393c21a74685780f04d2f64e22d4675fc529e805454452a8'),
+    'tools/ci/flitz_coverage_config.json': (5861, 'f5df5496caf5f01d8940365985359d7e9f6f30510b7ce3cdbcda4a6d1a0a18b3', '6b154b5207f6b19ff97172165a1a9a1d573c2c0a', 'b0d1af32e25443c9242eb06b6ac45901c8667cf336cfa92a8bae3a386760d0fa'),
+    'tools/ci/flitz_coverage_produce.py': (61544, 'c9f31e3073bca46bd4da51ac07cec2cc00a8172f01b85c3080f2f3dc7e4a21ff', 'c1978722164202e6a8dc09006c6a3a912ebe6b45', '65c3278c6e5b864dc2d64b076bd46b4febac6923a57c85d9d7df0964d1e0077d'),
     'tools/ci/flitz_coverage_validate.py': (27942, '36e591ee41fbd2cfc7ddeefd9d9c974d902c045ceae0f95fcf261c1364abe4da', '822f6378618cbdb8ec45546a5690c4cadc4ae864', 'b50774cfbf8f4836fb583bfb1c5e27f47a759b944b73f555c319d8c02dc40040'),
-    'tools/ci/test_flitz_coverage_produce.py': (15762, '605f2016be7c4fa1fd47e241410b47e7e1831518f3a313adb09d801751fcb495', '1ff909c7a486014d39a5d0034dd0845ea75f65ff', 'c09108a75061cb4f190d4f76f63bd624254b84132f8229040649b4570a3356ec'),
+    'tools/ci/test_flitz_coverage_produce.py': (20663, 'e29501f75b3d5bd01d6a369a2242f79a3ec58af606e7ecbf2a5090a211720486', 'f4ecaa81afc92f98a091a44ad1ac09237d14a311', '7eb43b2fddccc0a718b4ec9956f52d88980284cfac47ddb5139edf7b58b4eb9d'),
     'tools/ci/test_flitz_coverage_validate.py': (22179, '2e0bab29f1306361200d8dbda017b7eaedb7b8e74a3e7fb34f21e0513297a097', 'f64c2caa0e338a0ff1f321dc304b090f2e4757c9', '4d443d69073a71def11c3bfbd13ba21b0ea1c3b2f34c4de1a91668e25125604f'),
 }
 COVERAGE_QA_HISTORY = {**COVERAGE_QA_V78_ANCHOR_HISTORY, **COVERAGE_QA_SHARED_SUCCESSOR}
@@ -16854,9 +16855,9 @@ def project_coverage_qa_v78(gate, raw, static_raw, obs, material_gate, extra_bod
     need(COVERAGE_QA_V78_ANCHOR[0] != obs["head"] and len(COVERAGE_QA_V78_ANCHOR_HISTORY) == 6
          and set(COVERAGE_QA_HISTORY) == set(COVERAGE_QA_V78_ANCHOR_HISTORY)
          and set(COVERAGE_QA_SHARED_SUCCESSOR) == {
-             ".github/workflows/flitz-coverage.yml", "tools/ci/flitz_coverage_produce.py",
-             "tools/ci/flitz_coverage_validate.py", "tools/ci/test_flitz_coverage_produce.py",
-             "tools/ci/test_flitz_coverage_validate.py"}
+             ".github/workflows/flitz-coverage.yml", "tools/ci/flitz_coverage_config.json",
+             "tools/ci/flitz_coverage_produce.py", "tools/ci/flitz_coverage_validate.py",
+             "tools/ci/test_flitz_coverage_produce.py", "tools/ci/test_flitz_coverage_validate.py"}
          and {p for p in COVERAGE_QA_HISTORY if COVERAGE_QA_HISTORY[p] != COVERAGE_QA_V78_ANCHOR_HISTORY[p]}
          == set(COVERAGE_QA_SHARED_SUCCESSOR))
     current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
@@ -16925,7 +16926,7 @@ def project_coverage_qa_v78(gate, raw, static_raw, obs, material_gate, extra_bod
     need(current_doc["counts"] == prior_doc["counts"] and current_doc["material"] == prior_doc["material"]
          and current_doc["configured"] == prior_doc["configured"] and current_doc["options"] == prior_doc["options"])
     print("CLANG_FS_COVERAGE_QA_HISTORY_PURE state=PASS positive=6 refused=42 configure=NO event_admission=NO")
-    print("CLANG_FS_COVERAGE_QA_SHARED_SUCCESSOR_PURE state=PASS current_changed=5 frozen_anchor=ef9803a8bbac8c783cab8c49fefba5d82ababa57 stable_unique_da=YES historical_anchor_replayed=NO configure=NO event_admission=NO")
+    print("CLANG_FS_COVERAGE_QA_SHARED_SUCCESSOR_PURE state=PASS current_changed=6 frozen_anchor=ef9803a8bbac8c783cab8c49fefba5d82ababa57 stable_unique_da=YES historical_anchor_replayed=NO configure=NO event_admission=NO")
     return prior_obs, current_doc
 
 
@@ -17165,7 +17166,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28 extent_framing_test_history_refused=7 coverage_qa_history_refused=42 coverage_qa_shared_successor=5 stable_unique_da=YES historical_anchor_replayed=NO"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28 extent_framing_test_history_refused=7 coverage_qa_history_refused=42 coverage_qa_shared_successor=6 stable_unique_da=YES historical_anchor_replayed=NO"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
