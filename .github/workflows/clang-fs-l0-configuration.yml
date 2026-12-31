@@ -425,7 +425,7 @@ jobs:
             "tools/ci/clang_fs_l0_material_enrollment.json": (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba", "e31d6859f887a4d99f505d0fd9e029fad853420d"),
             "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
             "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
-            "LICENSING.md": (170280, "032b900cb6b4dc7723096ceade07a10a283d587714dee24e74a4f305a9c963ba", "3d920dfa2999c3f8675f31b9d6c6aaf2c4b4679d"),
+            "LICENSING.md": (171923, "d632cce24027fce24bb09b62a84b9707d3e75e9ce6d09009b718c8cd7cc42c66", "95dfe464539c2352a537aead8c8604a691a6313a"),
             "tools/ci/clang_fs_l0_profile.py": (162406, "9ebba58dd7c3b8f606c52bf9866a3db47ee20ff54ee7fb30239da95a3012c64f", "3d30c83a9ad881e2530df1ed3423377b1e972c32"),
             "tools/ci/clang_fs_l0_material_current.py": (31590, "f1d1dfda56ecc42f60f1ed2930c8cd4371df75b9ac2a06b44266bb32e6f1d355", "9301a9c5395895662c76296fabbb4fcb601dde81"),
             "tools/ci/flitz_selected_sarif.py": (39939, "38da4035ff48705ada3ef56803176c9911bd83ae58f409990d6598e92e3bb403", "c3de1c68f5954ef00045a9223a972f56079f6588"),
@@ -508,7 +508,22 @@ jobs:
           bodies.update({name:read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)
                    for name,pin in historic_pins.items()})
           fixture.HISTORICAL_BODIES = {name:bodies[name] for name in historic_pins}
-          fixture.HISTORICAL_LICENSE = bodies["LICENSING.md"]
+          # The live path remains the complete current reviewed rights body.
+          # Historical controls retain exactly the old licensed prefix.
+          rights_current = bodies["LICENSING.md"]
+          assert len(rights_current) == 171923
+          rights_prior = rights_current[:170280]
+          rights_append = rights_current[170280:]
+          for raw_rights, expected_rights in (
+            (rights_prior, (170280, "032b900cb6b4dc7723096ceade07a10a283d587714dee24e74a4f305a9c963ba", "3d920dfa2999c3f8675f31b9d6c6aaf2c4b4679d", "866a5d0abcbaab90ea9f17d368f6d5bd892ab84827469c54f41777dcc5054bb1")),
+            (rights_append, (1643, "76b1d5ba861ae126c48a0b48700bd1ff2ed2a72507bca2144f40457ac2c6a546", "47ffdbd86f7ad60255eefd9ec8d096ae1d188724", "429b9c6adad2adeebbeb9cf451c414ad1208cb3726be0f3885e6c5bdde7397a6")),
+          ):
+            native_rights = b"blob " + str(len(raw_rights)).encode() + b"\0" + raw_rights
+            assert (len(raw_rights), hashlib.sha256(raw_rights).hexdigest(),
+                    hashlib.sha1(native_rights, usedforsecurity=False).hexdigest(),
+                    hashlib.sha256(native_rights).hexdigest()) == expected_rights
+          fixture.HISTORICAL_LICENSE = rights_prior
+          print("CLANG_FS_RIGHTS_OWNER_FORWARD_APPEND prior=170280 append=1643 current=171923 historical_prefix=EXACT")
           result = mod.run_closed_fixture(bodies[route_test], fixture, "RouteTests")
           assert (result["sourceBytes"], result["sourceSHA256"]) == paths[route_test][:2]
           print("CLANG_PUBLIC_PUSH_ROUTE_PURE tests=" + str(result["tests"])

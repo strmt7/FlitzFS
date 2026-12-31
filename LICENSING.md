@@ -2103,3 +2103,34 @@ with the existing verified retirement path; it is not an automatic CTest,
 default compaction, physical drive, native provider or official benchmark.
 No external component rights, exclusive title, Store approval, signing,
 commercial deployment or fee-free deployment are established.
+
+### Forward engineering-source provenance record (31 December 2026)
+
+Commit `ef9803a8bbac8c783cab8c49fefba5d82ababa57` introduced this separate
+shared first-party coverage engineering cohort:
+
+- `.github/workflows/flitz-coverage.yml`
+- `tools/ci/flitz_coverage_config.json`
+- `tools/ci/flitz_coverage_produce.py`
+- `tools/ci/flitz_coverage_validate.py`
+- `tools/ci/test_flitz_coverage_produce.py`
+- `tools/ci/test_flitz_coverage_validate.py`
+
+The source, configuration, validator and synthetic test roles are development
+and analysis infrastructure, not a product payload or a dependency grant.
+Shared-source provenance and repository-specific configuration lineage remain
+separate from any external reporting service or uploader.
+
+This appendix is a forward source-provenance record, not a title or relicensing
+assertion. The existing Flitz Noncommercial Source License 1.0 designation is
+limited to newly contributed copyrightable original expression, if and only to
+the extent the licensor owns and may grant those rights. It does not designate
+existing or derived expression under different terms, replace a license, or
+revoke, narrow or burden any independently applicable earlier grant. Prior
+copies, authorship, notices, rights and obligations remain unchanged.
+
+This record does not extend to standards, interface definitions, generated
+facts, comparison data, external actions, compilers, SDKs, runtimes, drivers,
+services, their licenses or notices, or separately licensed material. It
+establishes no third-party, combined-work, patent, binary redistribution,
+commercial-builder, Store certification, signing or release permission.
