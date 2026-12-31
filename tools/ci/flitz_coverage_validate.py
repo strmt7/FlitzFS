@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SCHEMA = "flitz-native-coverage-scope-v1"
-RECEIPT_SCHEMA = "flitz-native-coverage-receipt-v1"
+RECEIPT_SCHEMA = "flitz-native-coverage-receipt-v2"
+PRODUCER_SCHEMA = "flitz-native-coverage-producer-v1"
+SUMMARY_KEYS = ("LF", "LH", "BRF", "BRH")
 REPORT_CAP = 64 * 1024 * 1024
 SCOPE_CAP = 16 * 1024 * 1024
 SOURCE_CAP = 128 * 1024 * 1024
@@ -294,6 +296,7 @@ class Record:
     functions: dict = field(default_factory=dict)
     calls: dict = field(default_factory=dict)
     summaries: dict = field(default_factory=dict)
+    raw_records: list = field(default_factory=list)
 
     def geometry(self):
         return (set(self.lines), set(self.branches), self.functions, self.summaries.get("FNF"))
@@ -327,6 +330,19 @@ def hit(count):
     return count is not None and count > 0
 
 
+def detail_counts(rec):
+    return {
+        "LF": len(rec.lines),
+        "LH": sum(map(hit, rec.lines.values())),
+        "BRF": len(rec.branches),
+        "BRH": sum(map(hit, rec.branches.values())),
+    }
+
+
+def native_denominator(rec):
+    return tuple(rec.raw_records[0]["native"][key] for key in ("LF", "BRF"))
+
+
 def finish_record(rec, compiler, empty):
     required = {"LF", "LH", "BRF", "BRH"}
     functions_present = bool(rec.functions or rec.calls or "FNF" in rec.summaries or "FNH" in rec.summaries)
@@ -338,13 +354,14 @@ def finish_record(rec, compiler, empty):
         require(rec.summaries.get("FNH", U64) <= rec.summaries.get("FNF", 0), "function-summary")
         require(rec.summaries.get("FNH", U64) <= sum(map(hit, rec.calls.values())), "function-hit-summary")
     require(set(rec.summaries) == required, "summary-fields")
-    require(
-        rec.summaries["LF"] == len(rec.lines)
-        and rec.summaries["LH"] == sum(map(hit, rec.lines.values()))
-        and rec.summaries["BRF"] == len(rec.branches)
-        and rec.summaries["BRH"] == sum(map(hit, rec.branches.values())),
-        "summary-mismatch",
-    )
+    native = {key: rec.summaries[key] for key in SUMMARY_KEYS}
+    detail = detail_counts(rec)
+    require(native["LH"] <= native["LF"] and native["BRH"] <= native["BRF"], "native-summary-range")
+    # LLVM native summaries count instantiations and individual unfolded branch
+    # sides; LCOV detail has unique source lines and both sides of retained pairs.
+    # Do not infer the missing branch identity. GCC normalized reports stay strict.
+    if compiler == "gcc":
+        require(native == detail, "summary-mismatch")
     if compiler in ("clang", "clang-cl"):
         pairs = {}
         for (line, pair, branch), count in rec.branches.items():
@@ -363,9 +380,11 @@ def finish_record(rec, compiler, empty):
             not any(map(hit, rec.lines.values()))
             and not any(map(hit, rec.branches.values()))
             and not any(map(hit, rec.calls.values()))
-            and rec.summaries.get("FNH", 0) == 0,
+            and rec.summaries.get("FNH", 0) == 0
+            and native["LH"] == native["BRH"] == 0,
             "nonzero-baseline",
         )
+    rec.raw_records.append({"native": native, "detail": detail})
 
 
 def merge_record(old, new):
@@ -373,6 +392,8 @@ def merge_record(old, new):
     # identical geometry. Distinct branch sites cannot be identified across
     # separate exports merely by their local numeric ids.
     require(old.geometry() == new.geometry(), "duplicate-geometry")
+    require(native_denominator(old) == native_denominator(new), "duplicate-native-denominator")
+    old.raw_records.extend(new.raw_records)
     for key, count in new.lines.items():
         old.lines[key] = max(old.lines[key], count)
     for key, count in new.branches.items():
@@ -440,45 +461,140 @@ def parse_lcov(raw, scope, empty):
     return reports, records
 
 
-def validate_reports(scope, empty_raw, measured_raw):
+def verify_producer(scope, raw, empty_raw, measured_raw):
+    require(0 < len(raw) <= SCOPE_CAP, "producer-cap")
+    try:
+        producer = json.loads(raw.decode("ascii"), object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise Refusal("producer-json") from exc
+    keys(
+        producer,
+        (
+            "schema",
+            "state",
+            "repo",
+            "head",
+            "lane",
+            "config_sha256",
+            "tools",
+            "profile_count",
+            "profile_bytes",
+            "profdata",
+            "scope_sha256",
+            "empty",
+            "observed",
+            "tests",
+            "actual_mount",
+            "physical_gpu",
+            "upload",
+        ),
+    )
+    require(raw == canonical(producer), "producer-canonical")
+    require(
+        producer["schema"] == PRODUCER_SCHEMA
+        and producer["state"] == "CAPTURE_COMPLETE"
+        and producer["actual_mount"] is False
+        and producer["physical_gpu"] is False
+        and producer["upload"] is False,
+        "producer-state",
+    )
+    require(all(producer[key] == scope[key] for key in ("repo", "head", "lane")), "producer-scope")
+    require(producer["scope_sha256"] == digest(canonical(scope)), "producer-scope-hash")
+    sha(producer["config_sha256"])
+    require(
+        isinstance(producer["tools"], dict)
+        and bool(producer["tools"])
+        and digest(canonical(producer["tools"])) == scope["compiler"]["toolchain_sha256"],
+        "producer-toolchain",
+    )
+    require(uint(producer["profile_count"], ROLE_CAP) > 0, "producer-profile-count")
+    require(uint(producer["profile_bytes"], 512 * 1024 * 1024) > 0, "producer-profile-bytes")
+    require(len(scope["profile_inputs"]) == 1, "producer-merged-profile-count")
+    keys(producer["profdata"], ("bytes", "sha256"))
+    uint(producer["profdata"]["bytes"], OBJECT_CAP)
+    sha(producer["profdata"]["sha256"])
+    require(
+        producer["profdata"] == {k: scope["profile_inputs"][0][k] for k in ("bytes", "sha256")},
+        "producer-profile-identity",
+    )
+    keys(producer["tests"], ("registered", "passed", "skipped"))
+    for name in ("registered", "passed", "skipped"):
+        require(uint(producer["tests"][name], ROLE_CAP) == len(scope[name + "_tests"]), "producer-test-count")
+    for key, data in (("empty", empty_raw), ("observed", measured_raw)):
+        keys(producer[key], ("bytes", "sha256"))
+        uint(producer[key]["bytes"], REPORT_CAP)
+        sha(producer[key]["sha256"])
+        require(producer[key] == {"bytes": len(data), "sha256": digest(data)}, "producer-report-identity")
+
+
+def validate_reports(scope, empty_raw, measured_raw, producer_raw):
+    verify_producer(scope, producer_raw, empty_raw, measured_raw)
     empty, empty_records = parse_lcov(empty_raw, scope, True)
     measured, measured_records = parse_lcov(measured_raw, scope, False)
     require(empty.keys() == measured.keys(), "profile-source-roster")
-    output = []
-    per_file = []
+    evidence = []
+    discrepancy_paths = []
+    mapped = set()
     for path in sorted(empty):
         before, after = empty[path], measured[path]
         require(before.geometry() == after.geometry(), "profile-geometry")
-        lf, lh = len(after.lines), sum(map(hit, after.lines.values()))
-        bf, bh = len(after.branches), sum(map(hit, after.branches.values()))
-        # Explicit compiled files with zero line/branch mapping remain in the
-        # inventory, not as artificial empty coverage records.
-        if lf == 0 and bf == 0:
+        require(native_denominator(before) == native_denominator(after), "profile-native-denominator")
+        mismatch = any(row["native"] != row["detail"] for rec in (before, after) for row in rec.raw_records)
+        if mismatch:
+            discrepancy_paths.append(path)
+        eu, mu = detail_counts(before), detail_counts(after)
+        if mu["LF"] or mu["BRF"] or any(native_denominator(after)):
+            mapped.add(path)
+        evidence.append(
+            {
+                "path": path,
+                "empty_records": before.raw_records,
+                "measured_records": after.raw_records,
+                "empty_unique": eu,
+                "measured_unique": mu,
+                "summary_discrepancy": mismatch,
+            }
+        )
+    # Stable provider definition for every LLVM lane, not a conditional
+    # change based on coverage score or native/detail agreement. Exact native
+    # branch and raw detail scalars remain separate local evidence.
+    branches_uploaded = scope["compiler"]["id"] == "gcc"
+    output = []
+    per_file = []
+    without_lines = []
+    for path in sorted(mapped):
+        after = measured[path]
+        detail = detail_counts(after)
+        lf, lh = detail["LF"], detail["LH"]
+        bf, bh = detail["BRF"], detail["BRH"]
+        if not branches_uploaded and lf == 0:
+            without_lines.append(path)
             continue
         output.append(f"SF:{path}")
-        # Only line and branch data are sent to Codecov. Function names can
-        # include absolute compilation paths. Their raw reports remain local.
         output.extend(f"DA:{line},{count}" for line, count in sorted(after.lines.items()))
-        output.extend(
-            f"BRDA:{line},{pair},{branch},{'-' if count is None else count}"
-            for (line, pair, branch), count in sorted(after.branches.items())
-        )
-        output.extend((f"BRF:{bf}", f"BRH:{bh}", f"LF:{lf}", f"LH:{lh}", "end_of_record"))
+        if branches_uploaded:
+            output.extend(
+                f"BRDA:{line},{pair},{branch},{'-' if count is None else count}"
+                for (line, pair, branch), count in sorted(after.branches.items())
+            )
+            output.extend((f"BRF:{bf}", f"BRH:{bh}"))
+        output.extend((f"LF:{lf}", f"LH:{lh}", "end_of_record"))
         per_file.append(
             {
                 "path": path,
                 "lines": lf,
                 "lines_hit": lh,
-                "branches": bf,
-                "branches_hit": bh,
+                "branches": bf if branches_uploaded else None,
+                "branches_hit": bh if branches_uploaded else None,
                 "function_rows": len(after.functions),
                 "function_rows_hit": sum(map(hit, after.calls.values())),
             }
         )
     totals = {
-        key: sum(row[key] for row in per_file)
-        for key in ("lines", "lines_hit", "branches", "branches_hit", "function_rows", "function_rows_hit")
+        key: sum(row[key] for row in per_file) for key in ("lines", "lines_hit", "function_rows", "function_rows_hit")
     }
+    for key in ("branches", "branches_hit"):
+        totals[key] = sum(row[key] for row in per_file) if branches_uploaded else None
     require(totals["lines"] > 0 and totals["lines_hit"] > 0, "no-executed-lines")
     contents = ("\n".join(output) + "\n").encode("ascii")
     require(len(contents) <= REPORT_CAP, "canonical-report-cap")
@@ -498,15 +614,23 @@ def validate_reports(scope, empty_raw, measured_raw):
         "profile_inputs": scope["profile_inputs"],
         "profile_inputs_sha256": digest(canonical(scope["profile_inputs"])),
         "scope_sha256": digest(canonical(scope)),
+        "producer_sha256": digest(producer_raw),
         "empty_sha256": digest(empty_raw),
+        "empty_bytes": len(empty_raw),
         "measured_sha256": digest(measured_raw),
+        "measured_bytes": len(measured_raw),
         "report_sha256": digest(contents),
         "report_bytes": len(contents),
         "empty_records": empty_records,
         "measured_records": measured_records,
+        "coverage_mode": "line-branch" if branches_uploaded else "line-only-unique-da",
+        "branches_uploaded": branches_uploaded,
+        "summary_discrepancy_paths": discrepancy_paths,
+        "native_and_detail_files": evidence,
         "files": per_file,
         "totals": totals,
-        "compiled_without_mapping": sorted(set(scope["compiled_sources"]) - {row["path"] for row in per_file}),
+        "compiled_without_mapping": sorted(set(scope["compiled_sources"]) - mapped),
+        "mapped_without_uploaded_lines": without_lines,
         "uncompiled_sources": scope["uncompiled_sources"],
         "source_inventory_count": len(scope["source_files"]),
         "compiled_source_count": len(scope["compiled_sources"]),
@@ -520,7 +644,9 @@ def validate_reports(scope, empty_raw, measured_raw):
         "build_execution_verified_here": False,
         "upload_performed": False,
     }
-    return contents, canonical(receipt)
+    receipt_raw = canonical(receipt)
+    require(len(receipt_raw) <= SCOPE_CAP, "receipt-cap")
+    return contents, receipt_raw
 
 
 def write_new(path, data):
@@ -547,7 +673,8 @@ def run(args):
     verify_roles(scope, args.source_root, args.build_root)
     _, _, _, empty = regular_read(args.empty, REPORT_CAP, True)
     _, _, _, measured = regular_read(args.measured, REPORT_CAP, True)
-    contents, receipt = validate_reports(scope, empty, measured)
+    _, _, _, producer = regular_read(args.producer, SCOPE_CAP, True)
+    contents, receipt = validate_reports(scope, empty, measured, producer)
     out, evidence = Path(args.output).absolute(), Path(args.receipt).absolute()
     require(out.parent == evidence.parent and out != evidence, "output-paths")
     directory(out.parent)
@@ -563,22 +690,24 @@ def run(args):
     # exit and exact receipt/report hashes. A failed write is never eligible.
     write_new(evidence, receipt)
     write_new(out, contents)
+    result = json.loads(receipt)
+    return result["coverage_mode"], len(result["summary_discrepancy_paths"])
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("scope", "source-root", "build-root", "empty", "measured", "output", "receipt"):
+    for name in ("scope", "source-root", "build-root", "empty", "measured", "producer", "output", "receipt"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args(argv)
     try:
-        run(args)
+        mode, discrepant = run(args)
     except Refusal as exc:
         print("FLITZ_NATIVE_COVERAGE HOLD " + str(exc), file=sys.stderr)
         return 2
     except (OSError, ValueError, OverflowError, TypeError, RecursionError):
         print("FLITZ_NATIVE_COVERAGE HOLD io-or-shape", file=sys.stderr)
         return 2
-    print("FLITZ_NATIVE_COVERAGE PASS report-and-receipt=yes upload=no")
+    print(f"FLITZ_NATIVE_COVERAGE PASS report-and-receipt=yes mode={mode} discrepant_files={discrepant} upload=no")
     return 0
 
 

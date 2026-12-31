@@ -15,6 +15,7 @@ B = b"b\n"
 C = b"c\n"
 OBJECT = b"INVENTED-NOT-AN-EXECUTABLE\n"
 PROFILE = b"INVENTED-NOT-A-COMPILER-PROFILE\n"
+TOOLS = {"cc": {"version": "neutral", "binary": {"bytes": 1, "sha256": "3" * 64}}}
 
 
 def SHA(b):
@@ -29,7 +30,12 @@ def fixture(compiler="clang"):
         "head": "1" * 40,
         "lane": "neutral",
         "run": {"id": "local-neutral", "attempt": 1, "job": "controls"},
-        "compiler": {"id": compiler, "version": "neutral", "flags_sha256": "2" * 64, "toolchain_sha256": "3" * 64},
+        "compiler": {
+            "id": compiler,
+            "version": "neutral",
+            "flags_sha256": "2" * 64,
+            "toolchain_sha256": SHA(cv.canonical(TOOLS)),
+        },
         "source_files": [
             {"path": p, "bytes": len(b), "sha256": SHA(b), "lines": b.count(b"\n"), "class": "maintained"}
             for p, b in rows
@@ -42,6 +48,32 @@ def fixture(compiler="clang"):
         "passed_tests": ["contract"],
         "skipped_tests": ["expected_skip"],
     }
+
+
+def producer_fixture(scope, empty, observed):
+    return {
+        "schema": cv.PRODUCER_SCHEMA,
+        "state": "CAPTURE_COMPLETE",
+        "repo": scope["repo"],
+        "head": scope["head"],
+        "lane": scope["lane"],
+        "config_sha256": "4" * 64,
+        "tools": TOOLS,
+        "profile_count": 1,
+        "profile_bytes": len(PROFILE),
+        "profdata": {k: scope["profile_inputs"][0][k] for k in ("bytes", "sha256")},
+        "scope_sha256": SHA(cv.canonical(scope)),
+        "empty": {"bytes": len(empty), "sha256": SHA(empty)},
+        "observed": {"bytes": len(observed), "sha256": SHA(observed)},
+        "tests": {key: len(scope[key + "_tests"]) for key in ("registered", "passed", "skipped")},
+        "actual_mount": False,
+        "physical_gpu": False,
+        "upload": False,
+    }
+
+
+def validated(scope, empty, observed):
+    return cv.validate_reports(scope, empty, observed, cv.canonical(producer_fixture(scope, empty, observed)))
 
 
 def record(l1=0, l2=0, b1=None, b2=None, call=0, path="src/a.cpp"):
@@ -60,7 +92,7 @@ def record(l1=0, l2=0, b1=None, b2=None, call=0, path="src/a.cpp"):
 BASE = record()
 FIRST = record(3, 0, 3, 0, 3)
 SECOND = record(1, 5, 0, 5, 1)
-MERGED = b"SF:src/a.cpp\nDA:1,3\nDA:2,5\nBRDA:2,0,0,3\nBRDA:2,0,1,5\nBRF:2\nBRH:2\nLF:2\nLH:2\nend_of_record\n"
+MERGED = b"SF:src/a.cpp\nDA:1,3\nDA:2,5\nLF:2\nLH:2\nend_of_record\n"
 
 
 class ScopeTests(unittest.TestCase):
@@ -122,18 +154,26 @@ class ScopeTests(unittest.TestCase):
 
 class ReportTests(unittest.TestCase):
     def test_exact_max_union_and_unmapped(self):
-        wire, receipt = cv.validate_reports(fixture(), BASE + BASE, FIRST + SECOND)
+        wire, receipt = validated(fixture(), BASE + BASE, FIRST + SECOND)
         self.assertEqual(wire, MERGED)
         result = json.loads(receipt)
         self.assertEqual(result["empty_records"], 2)
         self.assertEqual(result["measured_records"], 2)
         self.assertEqual(
             result["totals"],
-            dict(lines=2, lines_hit=2, branches=2, branches_hit=2, function_rows=1, function_rows_hit=1),
+            dict(lines=2, lines_hit=2, branches=None, branches_hit=None, function_rows=1, function_rows_hit=1),
         )
         self.assertEqual(result["compiled_without_mapping"], ["src/b.hpp"])
         self.assertEqual(result["uncompiled_sources"], ["src/c.cpp"])
         self.assertEqual(result["report_sha256"], SHA(MERGED))
+        self.assertEqual(result["coverage_mode"], "line-only-unique-da")
+        self.assertFalse(result["branches_uploaded"])
+        self.assertEqual(result["summary_discrepancy_paths"], [])
+        self.assertEqual(result["mapped_without_uploaded_lines"], [])
+        evidence = result["native_and_detail_files"][0]
+        self.assertEqual(evidence["path"], "src/a.cpp")
+        self.assertEqual(evidence["measured_unique"], {"LF": 2, "LH": 2, "BRF": 2, "BRH": 2})
+        self.assertEqual([row["native"]["BRH"] for row in evidence["measured_records"]], [1, 1])
         self.assertEqual(result["profile_inputs"], fixture()["profile_inputs"])
         self.assertEqual(result["profile_inputs_sha256"], SHA(cv.canonical(fixture()["profile_inputs"])))
         self.assertNotIn(b"private/source.cpp", wire)
@@ -143,42 +183,42 @@ class ReportTests(unittest.TestCase):
 
     def test_explicit_compiled_without_line_branch_mapping(self):
         empty_record = b"SF:src/b.hpp\nFNF:0\nFNH:0\nBRF:0\nBRH:0\nLF:0\nLH:0\nend_of_record\n"
-        wire, receipt = cv.validate_reports(fixture(), BASE + empty_record, FIRST + SECOND + empty_record)
+        wire, receipt = validated(fixture(), BASE + empty_record, FIRST + SECOND + empty_record)
         self.assertEqual(wire, MERGED)
         result = json.loads(receipt)
         self.assertEqual(result["compiled_without_mapping"], ["src/b.hpp"])
         self.assertEqual([row["path"] for row in result["files"]], ["src/a.cpp"])
         self.assertEqual(result["uncompiled_sources"], ["src/c.cpp"])
         with self.assertRaises(cv.Refusal):
-            cv.validate_reports(fixture(), BASE + empty_record, FIRST + SECOND)
+            validated(fixture(), BASE + empty_record, FIRST + SECOND)
         uncompiled = empty_record.replace(b"src/b.hpp", b"src/c.cpp")
         with self.assertRaises(cv.Refusal):
-            cv.validate_reports(fixture(), BASE + uncompiled, FIRST + SECOND + uncompiled)
+            validated(fixture(), BASE + uncompiled, FIRST + SECOND + uncompiled)
         different = empty_record.replace(b"LF:0\nLH:0", b"DA:1,1\nLF:1\nLH:1")
         with self.assertRaises(cv.Refusal):
-            cv.validate_reports(fixture(), BASE + empty_record, FIRST + SECOND + different)
+            validated(fixture(), BASE + empty_record, FIRST + SECOND + different)
 
     def test_reorder_same_result_and_profile_scoped(self):
         scope = fixture()
-        first, first_receipt = cv.validate_reports(scope, BASE, FIRST + SECOND)
-        second, second_receipt = cv.validate_reports(scope, BASE, SECOND + FIRST)
+        first, first_receipt = validated(scope, BASE, FIRST + SECOND)
+        second, second_receipt = validated(scope, BASE, SECOND + FIRST)
         self.assertEqual(first, second)
         a, b = json.loads(first_receipt), json.loads(second_receipt)
         self.assertEqual(a["profile_sha256"], b["profile_sha256"])
         self.assertNotEqual(a["measured_sha256"], b["measured_sha256"])
         scope["compiler"]["flags_sha256"] = "4" * 64
-        _, another = cv.validate_reports(scope, BASE, FIRST + SECOND)
+        _, another = validated(scope, BASE, FIRST + SECOND)
         self.assertNotEqual(a["profile_sha256"], json.loads(another)["profile_sha256"])
         scope = fixture()
         scope["profile_inputs"][0]["sha256"] = "5" * 64
-        _, another = cv.validate_reports(scope, BASE, FIRST + SECOND)
+        _, another = validated(scope, BASE, FIRST + SECOND)
         altered = json.loads(another)
         self.assertEqual(a["profile_sha256"], altered["profile_sha256"])
         self.assertNotEqual(a["profile_inputs_sha256"], altered["profile_inputs_sha256"])
 
     def test_gcc_normalized_zero_numeric(self):
         gcc_base = record(b1=0, b2=0)
-        output, receipt = cv.validate_reports(fixture("gcc"), gcc_base, FIRST)
+        output, receipt = validated(fixture("gcc"), gcc_base, FIRST)
         self.assertIn(b"BRDA:2,0,1,0\n", output)
         self.assertEqual(json.loads(receipt)["totals"]["branches_hit"], 1)
 
@@ -186,7 +226,7 @@ class ReportTests(unittest.TestCase):
         def no_functions(row):
             return b"\n".join(line for line in row.split(b"\n") if not line.startswith(b"FN"))
 
-        wire, receipt = cv.validate_reports(fixture("gcc"), no_functions(BASE), no_functions(FIRST))
+        wire, receipt = validated(fixture("gcc"), no_functions(BASE), no_functions(FIRST))
         self.assertIn(b"LF:2\nLH:1\n", wire)
         self.assertEqual(json.loads(receipt)["totals"]["function_rows"], 0)
 
@@ -210,8 +250,8 @@ class ReportTests(unittest.TestCase):
             ),
             "duplicate-summary": FIRST.replace(b"LF:2\n", b"LF:2\nLF:2\n"),
             "wrong-line-total": FIRST.replace(b"LF:2", b"LF:3"),
-            "wrong-branch-hit": FIRST.replace(b"BRH:1", b"BRH:2"),
-            "wrong-line-hit": FIRST.replace(b"LH:1", b"LH:2"),
+            "wrong-branch-hit": FIRST.replace(b"BRH:1", b"BRH:3"),
+            "wrong-line-hit": FIRST.replace(b"LH:1", b"LH:3"),
             "wrong-function-hit": FIRST.replace(b"FNH:1", b"FNH:2"),
             "out-of-bounds": FIRST.replace(b"DA:2,0", b"DA:5,0"),
             "zero-line": FIRST.replace(b"DA:1,3", b"DA:0,3"),
@@ -234,10 +274,95 @@ class ReportTests(unittest.TestCase):
         }
         for name, raw in bad.items():
             with self.subTest(name=name), self.assertRaises(cv.Refusal):
-                cv.validate_reports(fixture(), BASE, raw)
-        for empty in (FIRST, BASE + FIRST, BASE.replace(b"FNDA:0", b"FNDA:1")):
+                validated(fixture(), BASE, raw)
+        for empty in (
+            FIRST,
+            BASE + FIRST,
+            BASE.replace(b"FNDA:0", b"FNDA:1"),
+            BASE.replace(b"LH:0", b"LH:1"),
+            BASE.replace(b"BRH:0", b"BRH:1"),
+        ):
             with self.assertRaises(cv.Refusal):
-                cv.validate_reports(fixture(), empty, FIRST)
+                validated(fixture(), empty, FIRST)
+
+    def test_folded_outcome_stable_whole_lane_line_only(self):
+        empty = BASE.replace(b"BRF:2", b"BRF:1")
+        measured = FIRST.replace(b"BRF:2", b"BRF:1").replace(b"BRH:1", b"BRH:0")
+        other_empty = b"SF:src/b.hpp\nDA:1,0\nBRF:0\nBRH:0\nLF:1\nLH:0\nend_of_record\n"
+        other_measured = other_empty.replace(b"DA:1,0", b"DA:1,7").replace(b"LH:0", b"LH:1")
+        wire, receipt = validated(fixture(), empty + other_empty, measured + other_measured)
+        normal, normal_receipt = validated(fixture(), BASE + other_empty, FIRST + other_measured)
+        self.assertEqual(wire, normal)
+        self.assertEqual(
+            wire,
+            b"SF:src/a.cpp\nDA:1,3\nDA:2,0\nLF:2\nLH:1\nend_of_record\n"
+            b"SF:src/b.hpp\nDA:1,7\nLF:1\nLH:1\nend_of_record\n",
+        )
+        result = json.loads(receipt)
+        self.assertEqual(result["coverage_mode"], "line-only-unique-da")
+        self.assertEqual(json.loads(normal_receipt)["coverage_mode"], result["coverage_mode"])
+        self.assertFalse(result["branches_uploaded"])
+        self.assertEqual(result["summary_discrepancy_paths"], ["src/a.cpp"])
+        self.assertEqual(result["compiled_without_mapping"], [])
+        self.assertEqual(result["mapped_without_uploaded_lines"], [])
+        self.assertIsNone(result["totals"]["branches"])
+        self.assertIsNone(result["totals"]["branches_hit"])
+        self.assertTrue(all(row["branches"] is None and row["branches_hit"] is None for row in result["files"]))
+        a, b = result["native_and_detail_files"]
+        self.assertEqual(a["measured_records"][0]["native"], {"LF": 2, "LH": 1, "BRF": 1, "BRH": 0})
+        self.assertEqual(a["measured_unique"], {"LF": 2, "LH": 1, "BRF": 2, "BRH": 1})
+        self.assertTrue(a["summary_discrepancy"])
+        self.assertFalse(b["summary_discrepancy"])
+        with self.assertRaises(cv.Refusal):
+            validated(fixture("gcc"), empty, measured)
+
+    def test_instantiation_summary_and_explicit_branch_only_file(self):
+        empty = BASE.replace(b"LF:2", b"LF:3")
+        measured = FIRST.replace(b"LF:2", b"LF:3").replace(b"LH:1", b"LH:2")
+        branch_only = b"SF:src/b.hpp\nBRDA:1,0,0,-\nBRDA:1,0,1,-\nBRF:2\nBRH:0\nLF:0\nLH:0\nend_of_record\n"
+        wire, receipt = validated(fixture(), empty + branch_only, measured + branch_only)
+        self.assertEqual(wire, b"SF:src/a.cpp\nDA:1,3\nDA:2,0\nLF:2\nLH:1\nend_of_record\n")
+        result = json.loads(receipt)
+        self.assertEqual(result["mapped_without_uploaded_lines"], ["src/b.hpp"])
+        self.assertEqual(result["compiled_without_mapping"], [])
+        self.assertEqual(result["summary_discrepancy_paths"], ["src/a.cpp"])
+        a, b = result["native_and_detail_files"]
+        self.assertEqual(a["measured_records"][0]["native"]["LF"], 3)
+        self.assertEqual(a["measured_unique"]["LF"], 2)
+        self.assertEqual(a["measured_unique"]["LH"], 1)
+        self.assertEqual(b["measured_unique"]["BRF"], 2)
+        self.assertFalse(b["summary_discrepancy"])
+        with self.assertRaises(cv.Refusal):
+            validated(fixture(), BASE, measured)
+        with self.assertRaises(cv.Refusal):
+            validated(fixture(), empty + BASE, measured)
+        with self.assertRaises(cv.Refusal):
+            validated(fixture(), empty, measured.replace(b"DA:2,0", b"DA:3,0"))
+
+    def test_producer_exact_raw_identity_before_normalization(self):
+        scope = fixture()
+        measured = FIRST.replace(b"LH:1", b"LH:2")
+        producer = producer_fixture(scope, BASE, measured)
+        raw = cv.canonical(producer)
+        self.assertIn(b"LF:2\nLH:1\n", cv.validate_reports(scope, BASE, measured, raw)[0])
+        for before, after in (
+            (BASE.replace(b"LF:2", b"LF:3"), measured),
+            (BASE, measured.replace(b"DA:1,3", b"DA:1,4")),
+            (BASE, FIRST),
+        ):
+            with self.assertRaisesRegex(cv.Refusal, "producer-report-identity"):
+                cv.validate_reports(scope, before, after, raw)
+        for key, value in (
+            ("state", "HOLD"),
+            ("head", "0" * 40),
+            ("scope_sha256", "0" * 64),
+            ("tools", {"cc": {"version": "altered"}}),
+            ("profdata", {"bytes": len(PROFILE), "sha256": "0" * 64}),
+            ("tests", {"registered": 2, "passed": 0, "skipped": 1}),
+        ):
+            altered = dict(producer, **{key: value})
+            with self.assertRaises(cv.Refusal):
+                cv.validate_reports(scope, BASE, measured, cv.canonical(altered))
 
 
 class PhysicalControls(unittest.TestCase):
@@ -253,12 +378,14 @@ class PhysicalControls(unittest.TestCase):
         (evidence / "scope.json").write_bytes(cv.canonical(fixture()))
         (evidence / "empty.lcov").write_bytes(BASE)
         (evidence / "measured.lcov").write_bytes(FIRST + SECOND)
+        (evidence / "producer.json").write_bytes(cv.canonical(producer_fixture(fixture(), BASE, FIRST + SECOND)))
         return argparse.Namespace(
             scope=str(evidence / "scope.json"),
             source_root=str(source),
             build_root=str(build),
             empty=str(evidence / "empty.lcov"),
             measured=str(evidence / "measured.lcov"),
+            producer=str(evidence / "producer.json"),
             output=str(evidence / "coverage.lcov"),
             receipt=str(evidence / "receipt.json"),
         )
@@ -280,6 +407,7 @@ class PhysicalControls(unittest.TestCase):
             "build/test.o",
             "build/fresh.profile",
             "evidence/measured.lcov",
+            "evidence/producer.json",
         ):
             with self.subTest(role=role), tempfile.TemporaryDirectory() as name:
                 root = Path(name).resolve()

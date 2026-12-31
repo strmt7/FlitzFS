@@ -72,7 +72,7 @@ jobs:
           subprocess.run([sys.executable,"-B","tools/ci/flitz_coverage_produce.py",
               "--config","tools/ci/flitz_coverage_config.json","--lane",lane,"--output",str(work)],
               check=True,timeout=3400)
-      - name: Verify exact denominators, mapped source and branch counts
+      - name: Verify scoped native summaries and stable unique source-line report
         shell: python
         run: |
           import os, subprocess, sys
@@ -82,7 +82,7 @@ jobs:
           subprocess.run([sys.executable,"-B","tools/ci/flitz_coverage_validate.py",
               "--scope",str(work/"scope.json"),"--source-root",str(root),"--build-root",str(work/"build"),
               "--empty",str(work/"empty.lcov"),"--measured",str(work/"coverage.raw.lcov"),
-              "--output",str(work/"coverage.lcov"),"--receipt",str(work/"coverage.receipt.json")],
+              "--producer",str(work/"producer.json"),"--output",str(work/"coverage.lcov"),"--receipt",str(work/"coverage.receipt.json")],
               check=True,timeout=300)
       - name: Retain only validated coverage and scoped scalar evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,6 +124,7 @@ jobs:
           path: ${{ runner.temp }}/flitz-coverage-upload-${{ matrix.lane }}
           digest-mismatch: error
       - name: Rebind validated report to this exact run and commit
+        id: validated
         shell: bash
         run: |
           python3 -I -S -B -u - <<'PY'
@@ -160,16 +161,33 @@ jobs:
               return value
           receipt=obj("coverage.receipt.json");inventory=obj("coverage-inventory.json");producer=obj("producer.json")
           report=read("coverage.lcov",128*1024*1024)
-          assert receipt["schema"]=="flitz-native-coverage-receipt-v1"
+          assert receipt["schema"]=="flitz-native-coverage-receipt-v2"
+          assert receipt["coverage_mode"]=="line-only-unique-da" and receipt["branches_uploaded"] is False
+          assert receipt["compiler"]["id"] in ("clang","clang-cl")
           assert receipt["head"]==inventory["head"]==producer["head"]==head
           assert receipt["lane"]==inventory["lane"]==producer["lane"]==lane
           assert receipt["repo"]==inventory["repo"]==producer["repo"]==repo
           run={"id":os.environ["GITHUB_RUN_ID"],"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"job":"build"}
           assert receipt["run"]==inventory["run"]==run
-          assert producer["state"]=="CAPTURE_COMPLETE" and producer["upload"] is False
+          assert producer["schema"]=="flitz-native-coverage-producer-v1" and producer["state"]=="CAPTURE_COMPLETE"
+          assert producer["upload"] is producer["actual_mount"] is producer["physical_gpu"] is False
+          assert receipt["producer_sha256"]==hashlib.sha256(read("producer.json",16*1024*1024)).hexdigest()
+          def canonical(value):
+              return json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode("ascii")+b"\n"
           assert producer["scope_sha256"]==receipt["scope_sha256"]
-          assert producer["empty"]["sha256"]==receipt["empty_sha256"] and producer["observed"]["sha256"]==receipt["measured_sha256"]
-          assert len(receipt["profile_inputs"])==1 and producer["profdata"]["sha256"]==receipt["profile_inputs"][0]["sha256"]
+          assert hashlib.sha256(canonical(producer["tools"])).hexdigest()==receipt["compiler"]["toolchain_sha256"]
+          for source,key in (("empty","empty"),("observed","measured")):
+              assert producer[source]=={"bytes":receipt[key+"_bytes"],"sha256":receipt[key+"_sha256"]}
+              assert type(receipt[key+"_bytes"]) is int and 0<receipt[key+"_bytes"]<=128*1024*1024
+              assert re.fullmatch(r"[a-f0-9]{64}",receipt[key+"_sha256"])
+          assert len(receipt["profile_inputs"])==1 and receipt["profile_inputs_sha256"]==hashlib.sha256(canonical(receipt["profile_inputs"])).hexdigest()
+          assert producer["profdata"]=={k:receipt["profile_inputs"][0][k] for k in ("bytes","sha256")}
+          for name in ("registered","passed","skipped"):
+              tests=receipt[name+"_tests"]
+              assert tests==sorted(set(tests)) and type(producer["tests"][name]) is int and producer["tests"][name]==len(tests)
+          assert receipt["passed_tests"] and set(receipt["passed_tests"]).isdisjoint(receipt["skipped_tests"])
+          assert set(receipt["passed_tests"])|set(receipt["skipped_tests"])==set(receipt["registered_tests"])
+          assert receipt["counts_scoped_to_one_profile"] is True and receipt["functions_uploaded"] is False
           assert receipt["report_bytes"]==len(report) and receipt["report_sha256"]==hashlib.sha256(report).hexdigest()
           assert receipt["upload_performed"] is False and receipt["carryforward_allowed"] is False
           assert subprocess.check_output(["git","rev-parse","HEAD"],timeout=10).decode().strip()==head
@@ -226,6 +244,14 @@ jobs:
           config=json.loads(config_raw.decode("ascii"),object_pairs_hook=unique)
           assert json.dumps(config,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode("ascii")+b"\n"==config_raw
           assert config["schema"]=="flitz-coverage-config-v1" and config["repo"]==repo and config["native_lanes"][lane]["enabled"] is True
+          def coverage_flag(value):
+              assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}",value)
+              flag=value if value.endswith("-line-only") else value+"-line-only"
+              assert len(flag)<=45
+              return flag
+          flags=[coverage_flag(name) for name,details in config["native_lanes"].items() if details["enabled"] is True]
+          assert len(flags)==len(set(flags))
+          flag=coverage_flag(lane)
           classes={}
           for row in config["classes"]:
               assert set(row)=={"prefix","class"} and row["class"] in ("maintained","test","vendor","generated","other")
@@ -263,11 +289,54 @@ jobs:
           assert receipt["uncompiled_sources"]==inventory["uncompiled_maintained_native"]
           expected={safe(r["path"].encode("ascii")):r for r in receipt["files"]}
           without=[safe(p.encode("ascii")) for p in receipt["compiled_without_mapping"]]
-          assert without==sorted(set(without))
-          assert len(expected)==len(receipt["files"]) and expected
-          assert set(expected).isdisjoint(without) and set(expected)|set(without)==set(compiled)
+          no_lines=[safe(p.encode("ascii")) for p in receipt["mapped_without_uploaded_lines"]]
+          assert without==sorted(set(without)) and no_lines==sorted(set(no_lines))
+          assert len(expected)==len(receipt["files"]) and expected and list(expected)==sorted(expected)
+          assert set(expected).isdisjoint(without) and set(expected).isdisjoint(no_lines) and set(without).isdisjoint(no_lines)
+          assert set(expected)|set(without)|set(no_lines)==set(compiled)
+          def counts(value):
+              assert set(value)=={"LF","LH","BRF","BRH"}
+              assert all(type(x) is int and 0<=x<2**64 for x in value.values())
+              assert 0<=value["LH"]<=value["LF"] and 0<=value["BRH"]<=value["BRF"]
+              return value
+          evidence={};mapped=set();discrepancies=[];record_counts={"empty":0,"measured":0}
+          for row in receipt["native_and_detail_files"]:
+              assert set(row)=={"path","empty_records","measured_records","empty_unique","measured_unique","summary_discrepancy"}
+              path=safe(row["path"].encode("ascii"))
+              assert path in compiled and path not in evidence
+              evidence[path]=row;native_denominators=set();detail_denominators=set();mismatch=False
+              for phase in ("empty","measured"):
+                  union=counts(row[phase+"_unique"])
+                  assert union["LF"]<=allowed[path]
+                  if phase=="empty":assert union["LH"]==union["BRH"]==0
+                  records=row[phase+"_records"];assert isinstance(records,list) and records
+                  record_counts[phase]+=len(records)
+                  hits={"LH":[],"BRH":[]}
+                  for record in records:
+                      assert set(record)=={"native","detail"}
+                      native_counts=counts(record["native"]);detail=counts(record["detail"])
+                      assert detail["LF"]<=allowed[path]
+                      if phase=="empty":assert native_counts["LH"]==native_counts["BRH"]==detail["LH"]==detail["BRH"]==0
+                      native_denominators.add((native_counts["LF"],native_counts["BRF"]))
+                      detail_denominators.add((detail["LF"],detail["BRF"]))
+                      assert (union["LF"],union["BRF"])==(detail["LF"],detail["BRF"])
+                      for key in hits:hits[key].append(detail[key])
+                      mismatch=mismatch or native_counts!=detail
+                  for key,values in hits.items():assert max(values)<=union[key]<=sum(values)
+              assert len(native_denominators)==len(detail_denominators)==1 and row["summary_discrepancy"] is mismatch
+              if mismatch:discrepancies.append(path)
+              unique_detail=row["measured_unique"]
+              if unique_detail["LF"] or unique_detail["BRF"] or any(next(iter(native_denominators))):mapped.add(path)
+              if unique_detail["LF"]:
+                  assert path in expected
+                  assert expected[path]["lines"]==unique_detail["LF"] and expected[path]["lines_hit"]==unique_detail["LH"]
+          assert list(evidence)==sorted(evidence)
+          assert [safe(path.encode("ascii")) for path in receipt["summary_discrepancy_paths"]]==discrepancies
+          assert receipt["empty_records"]==record_counts["empty"] and receipt["measured_records"]==record_counts["measured"]
+          assert set(without)==set(compiled)-mapped and set(no_lines)==mapped-set(expected)
+          assert set(expected)=={path for path,row in evidence.items() if row["measured_unique"]["LF"]>0}
           assert report.endswith(b"\n") and b"\r" not in report and b"\0" not in report
-          lines=report[:-1].split(b"\n");at=0;seen=[];totals={key:0 for key in ("lines","lines_hit","branches","branches_hit")}
+          lines=report[:-1].split(b"\n");at=0;seen=[];totals={"lines":0,"lines_hit":0}
           def uint(value):
               assert re.fullmatch(rb"(0|[1-9][0-9]{0,19})",value)
               n=int(value);assert n<2**64
@@ -275,21 +344,26 @@ jobs:
           while at<len(lines):
               assert lines[at].startswith(b"SF:")
               path=safe(lines[at][3:]);assert path in expected and path not in seen;seen.append(path);at+=1
-              da={};br={}
+              da={}
               while at<len(lines) and lines[at].startswith(b"DA:"):
                   fields=lines[at][3:].split(b",");assert len(fields)==2
                   line,count=map(uint,fields);assert 0<line<=allowed[path] and line not in da;da[line]=count;at+=1
-              while at<len(lines) and lines[at].startswith(b"BRDA:"):
-                  fields=lines[at][5:].split(b",");assert len(fields)==4
-                  key=tuple(map(uint,fields[:3]));assert 0<key[0]<=allowed[path] and key not in br
-                  br[key]=None if fields[3]==b"-" else uint(fields[3]);at+=1
-              assert list(da)==sorted(da) and list(br)==sorted(br)
-              counts={"lines":len(da),"lines_hit":sum(x>0 for x in da.values()),"branches":len(br),"branches_hit":sum(x is not None and x>0 for x in br.values())}
-              assert [b"BRF:"+str(counts["branches"]).encode(),b"BRH:"+str(counts["branches_hit"]).encode(),b"LF:"+str(counts["lines"]).encode(),b"LH:"+str(counts["lines_hit"]).encode(),b"end_of_record"]==lines[at:at+5];at+=5
-              assert all(type(expected[path][k]) is int and expected[path][k]==v for k,v in counts.items())
-              for key,value in counts.items():totals[key]+=value
+              assert da and list(da)==sorted(da)
+              observed={"lines":len(da),"lines_hit":sum(x>0 for x in da.values())}
+              assert [b"LF:"+str(observed["lines"]).encode(),b"LH:"+str(observed["lines_hit"]).encode(),b"end_of_record"]==lines[at:at+3];at+=3
+              assert set(expected[path])=={"path","lines","lines_hit","branches","branches_hit","function_rows","function_rows_hit"}
+              assert expected[path]["branches"] is expected[path]["branches_hit"] is None
+              assert all(type(expected[path][k]) is int and expected[path][k]==v for k,v in observed.items())
+              assert type(expected[path]["function_rows"]) is type(expected[path]["function_rows_hit"]) is int
+              assert 0<=expected[path]["function_rows_hit"]<=expected[path]["function_rows"]
+              for key,value in observed.items():totals[key]+=value
           assert seen==sorted(expected) and all(receipt["totals"][k]==v for k,v in totals.items()) and totals["lines_hit"]>0
-          print("COVERAGE_UPLOAD_READY",lane,len(seen),receipt["report_sha256"])
+          assert receipt["totals"]["branches"] is receipt["totals"]["branches_hit"] is None
+          for key in ("function_rows","function_rows_hit"):
+              assert type(receipt["totals"][key]) is int and receipt["totals"][key]==sum(row[key] for row in expected.values())
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a",encoding="ascii") as output:
+              output.write("coverage_flag="+flag+"\n")
+          print("COVERAGE_UPLOAD_READY",lane,len(seen),receipt["report_sha256"],"mode=line-only-unique-da","native_summary_discrepant_files="+str(len(discrepancies)))
           PY
       - name: Upload this exact validated coverage report with OIDC
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
@@ -304,6 +378,6 @@ jobs:
           cleanup: true
           fail_ci_if_error: true
           files: ${{ runner.temp }}/flitz-coverage-upload-${{ matrix.lane }}/coverage.lcov
-          flags: ${{ matrix.lane }}
-          name: ${{ matrix.lane }}
+          flags: ${{ steps.validated.outputs.coverage_flag }}
+          name: ${{ steps.validated.outputs.coverage_flag }}
           override_commit: ${{ github.sha }}

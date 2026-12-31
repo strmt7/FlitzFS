@@ -9,6 +9,7 @@ from pathlib import Path
 
 from flitz_coverage_produce import (
     Hold,
+    child_diagnostic,
     classify,
     cmake_version,
     config_read,
@@ -18,6 +19,7 @@ from flitz_coverage_produce import (
     diagnostic_reason,
     direct_closure,
     exclusive,
+    export_diagnostic,
     junit_results,
     observed_version,
     parse_attributes,
@@ -291,6 +293,66 @@ class ProducerControls(unittest.TestCase):
             ):
                 with self.assertRaises(Hold):
                     tracked_body(body, native, fmt, attributes)
+
+    def test_export_diagnostic_closed_scalar_categories(self):
+        raw = (
+            b"warning: 7 functions have mismatched data\n"
+            b"warning: /private/object: profile data may be out of date - object is newer\n"
+            b"warning: /private/source: Source file doesn't exist, proceeded by ignoring it.\n"
+            b"warning: /private Other warning\n"
+            b"error: /private Other error\n"
+            b"arbitrary /private body\n"
+            b"warning: 4294967296 functions have mismatched data\n"
+            b"warning: 2 functions have mismatched data"
+        )
+        result = export_diagnostic(raw, "coverage.raw")
+        self.assertEqual(result["phase"], "measured")
+        self.assertEqual(result["bytes"], len(raw))
+        self.assertEqual(result["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual((result["lines"], result["classified_lines"], result["unclassified_tail_lines"]), (8, 8, 0))
+        self.assertEqual(result["first_category"], "mismatched-functions")
+        self.assertEqual(result["mismatched_functions_in_classified_rows"], 9)
+        self.assertEqual(
+            result["categories"],
+            {
+                "mismatched-functions": 2,
+                "profile-stale": 1,
+                "source-missing": 1,
+                "other-warning": 2,
+                "other-error": 1,
+                "unclassified": 1,
+            },
+        )
+        self.assertNotIn(b"/private", wire(result))
+        empty = export_diagnostic(b"", "empty")
+        self.assertEqual((empty["phase"], empty["lines"], empty["first_category"]), ("empty", 0, None))
+        overflow = export_diagnostic(b"warning: unknown\n" * 300, "empty")
+        self.assertEqual(
+            (overflow["lines"], overflow["classified_lines"], overflow["unclassified_tail_lines"]), (300, 256, 44)
+        )
+        self.assertEqual(overflow["categories"]["other-warning"], 256)
+
+    def test_child_diagnostic_finite_categories_no_body(self):
+        raw = (
+            b"CMake Error at /private/file:1\n"
+            b"ninja: build stopped: subcommand failed.\n"
+            b"/private/header: fatal error: missing file not found\n"
+            b"/private/file: fatal error: generic\n"
+            b"/private/link: undefined reference\n"
+            b"/private/file: error: generic\n"
+            b"Some tests failed\n"
+            b"arbitrary /private body\n"
+        )
+        result = child_diagnostic(raw)
+        self.assertEqual(result["lines"], 8)
+        self.assertEqual(result["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result["first_category"], "cmake-error")
+        self.assertEqual(set(result["categories"].values()), {1})
+        self.assertNotIn(b"/private", wire(result))
+        overflow = child_diagnostic(b"unknown\n" * 300)
+        self.assertEqual(
+            (overflow["lines"], overflow["classified_lines"], overflow["unclassified_tail_lines"]), (300, 256, 44)
+        )
 
 
 if __name__ == "__main__":
