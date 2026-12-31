@@ -34,7 +34,7 @@ void put64(std::span<std::byte> bytes,std::size_t offset,std::uint64_t value) no
 }
 template<std::size_t N>std::array<std::byte,N> field(std::span<const std::byte> bytes,std::size_t offset) {
   std::array<std::byte,N> result{};
-  std::copy_n(bytes.begin()+offset,N,result.begin());
+  std::copy_n(bytes.subspan(offset,N).begin(),N,result.begin());
   return result;
 }
 void write_magic(std::span<std::byte> bytes,std::string_view magic) {
@@ -390,7 +390,7 @@ struct ProtectedStripeImage::SealWork::Impl {
       std::ranges::fill(records.subspan(length),std::byte{});
       for(std::uint64_t at=0;at<units;++at) {
         const auto data=records.subspan(at*layout.unit,layout.unit);
-        std::ranges::copy(record_digest(data),descriptor.begin()+descriptor_hashes+(i+at)*Digest{}.size());
+        std::ranges::copy(record_digest(data),std::span(descriptor).subspan(descriptor_hashes+(i+at)*Digest{}.size(),Digest{}.size()).begin());
         merge_xor(parity,data);
       }
       output->write_exact(stripe.data_at(i),records);
@@ -402,7 +402,7 @@ struct ProtectedStripeImage::SealWork::Impl {
     if(packs_descriptors(layout)) {
       const auto offset=stripe.descriptor_offset();
       if(!offset)std::ranges::fill(descriptor_unit,std::byte{});
-      std::ranges::copy(record,descriptor_unit.begin()+offset);
+      std::ranges::copy(record,std::span(descriptor_unit).subspan(offset,record.size()).begin());
     }else output->write_exact(stripe.descriptor_at(),descriptor);
     output->write_exact(stripe.parity_at(),parity);
     if(stripe.ends_descriptor_unit())output->write_exact(stripe.parity_at()+layout.unit,descriptor_unit);

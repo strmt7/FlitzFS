@@ -59,7 +59,7 @@ void put64(std::span<std::byte> bytes,std::size_t offset,std::uint64_t value) no
 }
 template<std::size_t N>std::array<std::byte,N> field(std::span<const std::byte> bytes,std::size_t offset) noexcept {
   std::array<std::byte,N> result{};
-  std::copy_n(bytes.begin()+offset,N,result.begin());
+  std::copy_n(bytes.subspan(offset,N).begin(),N,result.begin());
   return result;
 }
 BindingRecord encode(const Binding& binding) noexcept {

@@ -16292,6 +16292,126 @@ def project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, obs, materi
     return prior_obs, current_doc
 
 
+PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY = {
+    'src/native_hybrid_backing.cpp': (
+        (35005, '8a5c10859057574301ba8d3e9b4d0a184e2485f19a25135139df68ea3d676902', '4ea82d17e4347bf05b82b63dd569ac0e6b00285c', 'b517cb4ac31aa28576c11fba73049af0be621cd50e809832e1f9249bf73bbe81'),
+        (35016, '6a972f8ac15d56aaef13b480278b3f942e8679db92b8bafae1dbb8b8e4518c97', '6b630128de1fbcd91d7e52c846136faf8eb881f5', '3f4778ba49185babf4a0167527e47cd6df3552482892ee62f2c5e4a5be45e794'),
+        (
+            (2518, b'std::copy_n(bytes.begin()+offset,N,result.begin());', b'std::copy_n(bytes.subspan(offset,N).begin(),N,result.begin());', (35005, '8a5c10859057574301ba8d3e9b4d0a184e2485f19a25135139df68ea3d676902', '4ea82d17e4347bf05b82b63dd569ac0e6b00285c', 'b517cb4ac31aa28576c11fba73049af0be621cd50e809832e1f9249bf73bbe81'), (35016, '6a972f8ac15d56aaef13b480278b3f942e8679db92b8bafae1dbb8b8e4518c97', '6b630128de1fbcd91d7e52c846136faf8eb881f5', '3f4778ba49185babf4a0167527e47cd6df3552482892ee62f2c5e4a5be45e794')),
+        ),
+    ),
+    'src/protected_stripe_image.cpp': (
+        (28081, '891b93065dd8f5e850b3e90deabdd554a80ae698125b4c2aff5522ac959afbc9', '8175b4f9a34feb5525e63bb868fc1196b9804e75', '9fd4a25a58aeea24388899a266ec90e6c089fec5cb8cb42e5f9e46795050f3a2'),
+        (28162, '9069827568abb80ad796d8811837884943fbdf0697501442ed9352992f3c066e', 'aca2c7f0424f2d89643fcf8914c2746489216469', 'bf88375e36aef4e7e4cb240d5e93389fcfcbde96ab07f421e1212b1783405456'),
+        (
+            (1537, b'std::copy_n(bytes.begin()+offset,N,result.begin());', b'std::copy_n(bytes.subspan(offset,N).begin(),N,result.begin());', (28081, '891b93065dd8f5e850b3e90deabdd554a80ae698125b4c2aff5522ac959afbc9', '8175b4f9a34feb5525e63bb868fc1196b9804e75', '9fd4a25a58aeea24388899a266ec90e6c089fec5cb8cb42e5f9e46795050f3a2'), (28092, '6073e77d5a35f22e9a5468ad42c493b9de856bc3470a38219239136f5a15bad2', 'd54ab8b032d8dcfffd9695225fdaef97861fbad7', '615fa8bf1326c016aa0a1db6a2dd57e4bbd1397eb63273393bff82154f60bb2f')),
+            (19286, b'std::ranges::copy(record_digest(data),descriptor.begin()+descriptor_hashes+(i+at)*Digest{}.size());', b'std::ranges::copy(record_digest(data),std::span(descriptor).subspan(descriptor_hashes+(i+at)*Digest{}.size(),Digest{}.size()).begin());', (28092, '6073e77d5a35f22e9a5468ad42c493b9de856bc3470a38219239136f5a15bad2', 'd54ab8b032d8dcfffd9695225fdaef97861fbad7', '615fa8bf1326c016aa0a1db6a2dd57e4bbd1397eb63273393bff82154f60bb2f'), (28128, '2e24093b7d72239abdf12ffadb24d32217504b505f894d2fb1a03244c09bc26f', '24609222253bca3df86179ef8bff842b5a2801d2', 'dfce352ea8d6cc2fabc6726dbb8f66ddacd6bea2d5be8000c8a85033a69b35c3')),
+            (19837, b'std::ranges::copy(record,descriptor_unit.begin()+offset);', b'std::ranges::copy(record,std::span(descriptor_unit).subspan(offset,record.size()).begin());', (28128, '2e24093b7d72239abdf12ffadb24d32217504b505f894d2fb1a03244c09bc26f', '24609222253bca3df86179ef8bff842b5a2801d2', 'dfce352ea8d6cc2fabc6726dbb8f66ddacd6bea2d5be8000c8a85033a69b35c3'), (28162, '9069827568abb80ad796d8811837884943fbdf0697501442ed9352992f3c066e', 'aca2c7f0424f2d89643fcf8914c2746489216469', 'bf88375e36aef4e7e4cb240d5e93389fcfcbde96ab07f421e1212b1783405456')),
+        ),
+    ),
+}
+
+
+def protected_stripe_hybrid_unsigned_span_body_history(role, current, native_row):
+    if type(role) is not str or role not in PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY or type(current) is not bytes:
+        raise ValueError("PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROLE")
+    prior_pin, current_pin, history = PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_protected_stripe_hybrid_unsigned_span_v74(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior protected stripe hybrid unsigned span offsets production bodies for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14221504
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = protected_stripe_hybrid_unsigned_span_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROLE"),
+            (role, None, row, "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROLE"),
+            (role, prior, row, "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW"),
+            (role, flipped, row, "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW"),
+            (role, current + b"x", row, "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                protected_stripe_hybrid_unsigned_span_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign protected stripe hybrid unsigned span offsets body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 14)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding protected stripe hybrid unsigned span offsets material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14221412
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 92
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY])
+    print("CLANG_FS_PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY_PURE state=PASS positive=2 refused=14 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16337,7 +16457,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    volume_head_fixed_digest_tail_obs, current_doc = project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, obs, material_gate)
+    protected_stripe_hybrid_unsigned_span_obs, current_doc = project_protected_stripe_hybrid_unsigned_span_v74(gate, raw, static_raw, obs, material_gate)
+    volume_head_fixed_digest_tail_obs, _ = project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, protected_stripe_hybrid_unsigned_span_obs, material_gate)
     crc32c_table_opt_in_obs, _ = project_crc32c_table_opt_in_v72(gate, raw, static_raw, volume_head_fixed_digest_tail_obs, material_gate)
     controlled_login_initial_fence_obs, _ = project_controlled_login_initial_fence_v71(gate, raw, static_raw, crc32c_table_opt_in_obs, material_gate)
     indexed_signedness_obs, _ = project_indexed_signedness_v70(gate, raw, static_raw, controlled_login_initial_fence_obs, material_gate)
@@ -16480,6 +16601,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(volume_head_fixed_digest_tail_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == volume_head_fixed_digest_tail_obs["bodies"][role])
+    for role in PROTECTED_STRIPE_HYBRID_UNSIGNED_SPAN_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(protected_stripe_hybrid_unsigned_span_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == protected_stripe_hybrid_unsigned_span_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -16488,7 +16614,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
