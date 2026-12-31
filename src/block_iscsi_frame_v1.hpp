@@ -36,6 +36,32 @@ inline bool valid(Policy p) noexcept {
      (p.receive_limit==login_limit && p.header==Digest::none && p.data==Digest::none);
 }
 inline unsigned octet(Byte v) noexcept{return std::to_integer<unsigned>(v);}
+#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)
+// Explicit bounded protocol research opt-in only: define
+// FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE=1 (-D on GCC/Clang, /D on MSVC)
+// consistently for every translation unit using this header in one executable.
+// The ordinary build retains the bitwise CRC. CRC32C is not authentication.
+#if FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE != 1
+#error "Private iSCSI CRC32C table requires exact definition 1"
+#endif
+inline constexpr std::array<std::uint32_t,256> crc32c_private_table=[]() constexpr {
+  std::array<std::uint32_t,256> t{};
+  for(std::size_t n=0;n<t.size();++n) {
+    auto value=static_cast<std::uint32_t>(n);
+    for(unsigned i=0;i<8;++i)
+      value=(value>>1)^((value&1)?UINT32_C(0x82f63b78):UINT32_C(0));
+    t[n]=value;
+  }
+  return t;
+}();
+static_assert(sizeof(crc32c_private_table)==1024);
+inline std::uint32_t crc32c(In data) noexcept {
+  std::uint32_t value=UINT32_C(0xffffffff);
+  for(Byte b:data)
+    value=(value>>8)^crc32c_private_table[(value^static_cast<std::uint32_t>(octet(b)))&255U];
+  return value^UINT32_C(0xffffffff);
+}
+#else
 inline std::uint32_t crc32c(In data) noexcept {
   // Reflected Castagnoli register; complement first/last and map explicitly
   // to the RFC7143 Appendix A.4 wire octets, not host integer byte order.
@@ -47,6 +73,7 @@ inline std::uint32_t crc32c(In data) noexcept {
   }
   return value^UINT32_C(0xffffffff);
 }
+#endif
 inline std::array<Byte,4> digest(In data) noexcept {
   const auto value=crc32c(data);
   std::array<Byte,4> result{};

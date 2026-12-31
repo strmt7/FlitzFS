@@ -16060,6 +16060,125 @@ def project_controlled_login_initial_fence_v71(gate, raw, static_raw, obs, mater
     return prior_obs, current_doc
 
 
+CRC32C_TABLE_OPT_IN_HISTORY = {
+    'src/block_iscsi_frame_v1.hpp': (
+        (10419, '28ff36df06e352ee5b2e03ddf73721d362d7bafdb0832342c26c81b22646a82f', 'ae81e5013def39059d21d2c9c6ca49342b6ecf5c', '645d348944700aa1ef519622ecb47b760db7242175d8d11db6b879ce93f2e5d9'),
+        (11519, '57685cb2e632801ddf879fba5c00325bde5aaa7b974e6c151c1e4fa2240754e9', 'a258ac67e7d0dfe149a2d9c4fe134ea1deae6d79', '45300e804b721c12dada00594618a7eb0886e7b601e48376de1c1eafd6d5a0fe'),
+        (
+            (1628, b'inline std::uint32_t crc32c(In data) noexcept {\n  // Reflected Castagnoli register; complement first/last and map explicitly\n  // to the RFC7143 Appendix A.4 wire octets, not host integer byte order.\n  std::uint32_t value=UINT32_C(0xffffffff);\n  for(Byte b:data) {\n    value^=static_cast<std::uint32_t>(octet(b));\n    for(unsigned i=0;i<8;++i)\n      value=(value>>1)^((value&1)?UINT32_C(0x82f63b78):UINT32_C(0));\n  }\n  return value^UINT32_C(0xffffffff);\n}\n', b'#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)\n// Explicit bounded protocol research opt-in only: define\n// FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE=1 (-D on GCC/Clang, /D on MSVC)\n// consistently for every translation unit using this header in one executable.\n// The ordinary build retains the bitwise CRC. CRC32C is not authentication.\n#if FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE != 1\n#error "Private iSCSI CRC32C table requires exact definition 1"\n#endif\ninline constexpr std::array<std::uint32_t,256> crc32c_private_table=[]() constexpr {\n  std::array<std::uint32_t,256> t{};\n  for(std::size_t n=0;n<t.size();++n) {\n    auto value=static_cast<std::uint32_t>(n);\n    for(unsigned i=0;i<8;++i)\n      value=(value>>1)^((value&1)?UINT32_C(0x82f63b78):UINT32_C(0));\n    t[n]=value;\n  }\n  return t;\n}();\nstatic_assert(sizeof(crc32c_private_table)==1024);\ninline std::uint32_t crc32c(In data) noexcept {\n  std::uint32_t value=UINT32_C(0xffffffff);\n  for(Byte b:data)\n    value=(value>>8)^crc32c_private_table[(value^static_cast<std::uint32_t>(octet(b)))&255U];\n  return value^UINT32_C(0xffffffff);\n}\n#else\ninline std::uint32_t crc32c(In data) noexcept {\n  // Reflected Castagnoli register; complement first/last and map explicitly\n  // to the RFC7143 Appendix A.4 wire octets, not host integer byte order.\n  std::uint32_t value=UINT32_C(0xffffffff);\n  for(Byte b:data) {\n    value^=static_cast<std::uint32_t>(octet(b));\n    for(unsigned i=0;i<8;++i)\n      value=(value>>1)^((value&1)?UINT32_C(0x82f63b78):UINT32_C(0));\n  }\n  return value^UINT32_C(0xffffffff);\n}\n#endif\n', (10419, '28ff36df06e352ee5b2e03ddf73721d362d7bafdb0832342c26c81b22646a82f', 'ae81e5013def39059d21d2c9c6ca49342b6ecf5c', '645d348944700aa1ef519622ecb47b760db7242175d8d11db6b879ce93f2e5d9'), (11519, '57685cb2e632801ddf879fba5c00325bde5aaa7b974e6c151c1e4fa2240754e9', 'a258ac67e7d0dfe149a2d9c4fe134ea1deae6d79', '45300e804b721c12dada00594618a7eb0886e7b601e48376de1c1eafd6d5a0fe')),
+        ),
+    ),
+    'tests/test_block_iscsi_frame_v1.cpp': (
+        (17605, '4c2f8007a70817cffeacd0ccb9a928df28b0d0f5efc84901b1fe415858cc9475', '62599868074250bad6eb9146da4698d45d7569bb', '50e7dd2a1b99269fabe4ab1dad9575ea6d4aa5cace593a0d1dc399f8cf1dc2f0'),
+        (18391, '173397d715e721216e78be272eec035ef7c0800d268b97f89df8c57b8e139850', '6bf1d9147f7761de222dfe2253c32bf9ce182634', '02ed4f69153ba02b67ca25d49b9dd3a1fd6d2ad8cd5e9d9212018fe7bfe6b0ff'),
+        (
+            (1949, b'void append(Bytes& out,In data){out.insert(out.end(),data.begin(),data.end());}\n', b'#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)\nvoid crc_table_basis() {\n  std::array<Byte,2> pair{};\n  std::size_t singles=0,pairs=0;\n  for(unsigned first=0;first<256;++first) {\n    pair[0]=static_cast<Byte>(first);\n    const auto one=std::span<const Byte>(pair).first(1);\n    require(equal(w::digest(one),reference_crc(one)),"CRC32C single octet");\n    ++singles;\n    for(unsigned second=0;second<256;++second) {\n      pair[1]=static_cast<Byte>(second);\n      require(equal(w::digest(pair),reference_crc(pair)),"CRC32C two octets");\n      ++pairs;\n    }\n  }\n  require(singles==256 && pairs==65536,"CRC32C basis roster");\n}\n#endif\nvoid append(Bytes& out,In data){out.insert(out.end(),data.begin(),data.end());}\n', (17605, '4c2f8007a70817cffeacd0ccb9a928df28b0d0f5efc84901b1fe415858cc9475', '62599868074250bad6eb9146da4698d45d7569bb', '50e7dd2a1b99269fabe4ab1dad9575ea6d4aa5cace593a0d1dc399f8cf1dc2f0'), (18237, 'eb9b00e174232afc3f3250ab245efcb4a6df6c0bb32a1b3067bb4cb960269a32', 'd810688c7a20d619144dd2b4ac4ab974d62992b0', '4c2565f5c9da9f88b61aa621e7e0d4cafb374f8304af5747049edebd7b3b4f7f')),
+            (17987, b'    std::cout<<"bounded iSCSI framing: RFC CRC=5; vectors=96; splits=2932; coalesced=2; wire controls=10; policy=9; header=21; digest=5; emit=8; truncated=63\\n";\n', b'#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)\n    crc_table_basis();\n    std::cout<<"bounded iSCSI CRC32C table basis: single=256 pair=65536\\n";\n#endif\n    std::cout<<"bounded iSCSI framing: RFC CRC=5; vectors=96; splits=2932; coalesced=2; wire controls=10; policy=9; header=21; digest=5; emit=8; truncated=63\\n";\n', (18237, 'eb9b00e174232afc3f3250ab245efcb4a6df6c0bb32a1b3067bb4cb960269a32', 'd810688c7a20d619144dd2b4ac4ab974d62992b0', '4c2565f5c9da9f88b61aa621e7e0d4cafb374f8304af5747049edebd7b3b4f7f'), (18391, '173397d715e721216e78be272eec035ef7c0800d268b97f89df8c57b8e139850', '6bf1d9147f7761de222dfe2253c32bf9ce182634', '02ed4f69153ba02b67ca25d49b9dd3a1fd6d2ad8cd5e9d9212018fe7bfe6b0ff')),
+        ),
+    ),
+}
+
+
+def crc32c_table_opt_in_body_history(role, current, native_row):
+    if type(role) is not str or role not in CRC32C_TABLE_OPT_IN_HISTORY or type(current) is not bytes:
+        raise ValueError("CRC32C_TABLE_OPT_IN_BODY_ROLE")
+    prior_pin, current_pin, history = CRC32C_TABLE_OPT_IN_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("CRC32C_TABLE_OPT_IN_BODY_ROW")
+    prior = current
+    for offset, old, new, before, after in reversed(history):
+        need(gateway_entry_workflow_pin(prior) == after)
+        need(prior[offset:offset + len(new)] == new)
+        prior = prior[:offset] + old + prior[offset + len(new):]
+        need(gateway_entry_workflow_pin(prior) == before)
+    need(gateway_entry_workflow_pin(prior) == prior_pin)
+    rebuilt = prior
+    for offset, old, new, before, after in history:
+        need(gateway_entry_workflow_pin(rebuilt) == before)
+        need(rebuilt[offset:offset + len(old)] == old)
+        rebuilt = rebuilt[:offset] + new + rebuilt[offset + len(old):]
+        need(gateway_entry_workflow_pin(rebuilt) == after)
+    need(rebuilt == current)
+    return prior
+
+
+def project_crc32c_table_opt_in_v72(gate, raw, static_raw, obs, material_gate):
+    """Restore only the exact prior CRC32C table opt-in production body for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14221361
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in CRC32C_TABLE_OPT_IN_HISTORY.items():
+        current = bodies[role]
+        row = rows[role]
+        prior = crc32c_table_opt_in_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "CRC32C_TABLE_OPT_IN_BODY_ROLE"),
+            (role, None, row, "CRC32C_TABLE_OPT_IN_BODY_ROLE"),
+            (role, prior, row, "CRC32C_TABLE_OPT_IN_BODY_ROW"),
+            (role, flipped, row, "CRC32C_TABLE_OPT_IN_BODY_ROW"),
+            (role, current + b"x", row, "CRC32C_TABLE_OPT_IN_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "CRC32C_TABLE_OPT_IN_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "CRC32C_TABLE_OPT_IN_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                crc32c_table_opt_in_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign CRC32C table opt-in body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 14)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding CRC32C table opt-in material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14219475
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 1886
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in CRC32C_TABLE_OPT_IN_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in CRC32C_TABLE_OPT_IN_HISTORY])
+    print("CLANG_FS_CRC32C_TABLE_OPT_IN_HISTORY_PURE state=PASS positive=2 refused=14 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16105,7 +16224,8 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    controlled_login_initial_fence_obs, current_doc = project_controlled_login_initial_fence_v71(gate, raw, static_raw, obs, material_gate)
+    crc32c_table_opt_in_obs, current_doc = project_crc32c_table_opt_in_v72(gate, raw, static_raw, obs, material_gate)
+    controlled_login_initial_fence_obs, _ = project_controlled_login_initial_fence_v71(gate, raw, static_raw, crc32c_table_opt_in_obs, material_gate)
     indexed_signedness_obs, _ = project_indexed_signedness_v70(gate, raw, static_raw, controlled_login_initial_fence_obs, material_gate)
     read_only_owner_obs, _ = project_read_only_owner_v69(gate, raw, static_raw, indexed_signedness_obs, material_gate)
     warning_pair_obs, _ = project_warning_pair_v68(gate, raw, static_raw, read_only_owner_obs, material_gate)
@@ -16236,6 +16356,11 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(controlled_login_initial_fence_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == controlled_login_initial_fence_obs["bodies"][role])
+    for role in CRC32C_TABLE_OPT_IN_HISTORY:
+        need(fresh["bodies"].get(role) == obs["bodies"][role]
+             and fresh_rows.get(role) == current_rows.get(role))
+        need(crc32c_table_opt_in_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
+             == crc32c_table_opt_in_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -16244,7 +16369,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

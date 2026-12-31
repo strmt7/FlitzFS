@@ -45,6 +45,24 @@ std::array<Byte,4> reference_crc(In data) {
   return {static_cast<Byte>(reflected&255U),static_cast<Byte>((reflected>>8)&255U),
           static_cast<Byte>((reflected>>16)&255U),static_cast<Byte>((reflected>>24)&255U)};
 }
+#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)
+void crc_table_basis() {
+  std::array<Byte,2> pair{};
+  std::size_t singles=0,pairs=0;
+  for(unsigned first=0;first<256;++first) {
+    pair[0]=static_cast<Byte>(first);
+    const auto one=std::span<const Byte>(pair).first(1);
+    require(equal(w::digest(one),reference_crc(one)),"CRC32C single octet");
+    ++singles;
+    for(unsigned second=0;second<256;++second) {
+      pair[1]=static_cast<Byte>(second);
+      require(equal(w::digest(pair),reference_crc(pair)),"CRC32C two octets");
+      ++pairs;
+    }
+  }
+  require(singles==256 && pairs==65536,"CRC32C basis roster");
+}
+#endif
 void append(Bytes& out,In data){out.insert(out.end(),data.begin(),data.end());}
 Header header(unsigned op) {
   Header h{};h[0]=static_cast<Byte>(op==3?67U:op);
@@ -321,6 +339,10 @@ int main(int argc,char**) {
     require(c.crc==5 && c.vectors==96 && c.splits==2932 && c.coalesced==2 &&
       c.wire_controls==10 && c.bad_policy==9 && c.bad_header==21 && c.bad_digest==5 &&
       c.bad_emit==8 && c.truncated==63,"preregister frame matrix");
+#if defined(FLITZFS_PRIVATE_ISCSI_CRC32C_TABLE)
+    crc_table_basis();
+    std::cout<<"bounded iSCSI CRC32C table basis: single=256 pair=65536\n";
+#endif
     std::cout<<"bounded iSCSI framing: RFC CRC=5; vectors=96; splits=2932; coalesced=2; wire controls=10; policy=9; header=21; digest=5; emit=8; truncated=63\n";
     return 0;
   } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
