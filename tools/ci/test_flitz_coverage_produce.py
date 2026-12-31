@@ -1,6 +1,7 @@
 """Pure invented controls for the shared coverage producer (no tools or compiler launched)."""
 
 import copy
+import errno
 import hashlib
 import subprocess
 import tempfile
@@ -14,13 +15,17 @@ from flitz_coverage_produce import (
     cmake_version,
     config_read,
     coverage_source_lists,
+    ctest_catalog,
     decode,
     dependency_closure,
     diagnostic_reason,
     direct_closure,
     exclusive,
     export_diagnostic,
+    graph,
     junit_results,
+    ninja_default_inputs,
+    os_diagnostic,
     observed_version,
     parse_attributes,
     safe_name,
@@ -188,6 +193,121 @@ class ProducerControls(unittest.TestCase):
             self.assertEqual(dependency_closure(raw, build, root, inv, ["a.cpp"]), ["a.cpp", "a.hpp"])
             with self.assertRaisesRegex(Hold, "ninja-deps-header"):
                 dependency_closure(raw.replace(b"VALID", b"STALE"), build, root, inv, ["a.cpp"])
+
+    def test_ninja_default_transitive_input_wire(self):
+        with tempfile.TemporaryDirectory() as td:
+            build = Path(td).resolve() / "b"
+            raw = b"../src/a.cpp\x00CMakeFiles/one.dir/a.cpp.o\x00one\x00"
+            paths, evidence = ninja_default_inputs(raw, build)
+            self.assertEqual(paths, {"CMakeFiles/one.dir/a.cpp.o", "one"})
+            self.assertEqual(evidence, {"input_count": 3, "input_sha256": hashlib.sha256(raw).hexdigest()})
+            for bad in (raw[:-1], b"one\x00one\x00", b"one\x00a\x00", b"x\ny\x00"):
+                with self.assertRaisesRegex(Hold, "default-input-wire"):
+                    ninja_default_inputs(bad, build)
+            alias = str(build / "one").encode() + b"\x00one\x00"
+            with self.assertRaisesRegex(Hold, "default-input-alias"):
+                ninja_default_inputs(alias, build)
+
+    def test_ctest_exact_build_references(self):
+        with tempfile.TemporaryDirectory() as td:
+            build = Path(td).resolve() / "b"
+            entry = {
+                "kind": "ctestInfo",
+                "version": {"major": 1},
+                "tests": [
+                    {"name": "a", "command": ["one", str(build / "two"), "../outside"], "properties": []},
+                    {
+                        "name": "b",
+                        "command": ["./third"],
+                        "properties": [{"name": "WORKING_DIRECTORY", "value": "sub"}],
+                    },
+                ],
+            }
+            roster, refs = ctest_catalog(entry, build, [])
+            self.assertEqual(roster, {"a": False, "b": False})
+            self.assertEqual(refs, {"one", "two", "sub/third"})
+            entry["tests"][1]["properties"][0]["value"] = "bad\npath"
+            with self.assertRaisesRegex(Hold, "ctest-command-directory"):
+                ctest_catalog(entry, build, [])
+
+    def test_cmake_default_artifact_and_configured_exclusion(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            build = root / "build"
+            reply = build / ".cmake/api/v1/reply"
+            inv = {}
+            rows = []
+            for target, source in (("one", "one.cpp"), ("excluded", "excluded.cpp"), ("object", "object.cpp")):
+                self.write(root, source, b"// invented\n")
+                inv[source] = {"class": "maintained"}
+                record = {
+                    "name": target,
+                    "type": "OBJECT_LIBRARY" if target == "object" else "EXECUTABLE",
+                    "sources": [
+                        {"path": source, "compileGroupIndex": 0},
+                        {"path": str(build / ("unbuilt-" + target + ".cpp")), "compileGroupIndex": 0},
+                    ],
+                    "compileGroups": [
+                        {
+                            "language": "CXX",
+                            "compileCommandFragments": [{"fragment": "-fprofile-instr-generate -fcoverage-mapping"}],
+                        }
+                    ],
+                }
+                if target != "object":
+                    record["artifacts"] = [{"path": target}]
+                name = target + ".json"
+                self.write(reply, name, wire(record))
+                rows.append({"jsonFile": name})
+            self.write(reply, "index-one.json", wire({"reply": {"codemodel-v2": {"jsonFile": "model.json"}}}))
+            self.write(
+                reply,
+                "model.json",
+                wire(
+                    {
+                        "paths": {"source": str(root), "build": str(build)},
+                        "configurations": [{"name": "Release", "targets": rows}],
+                    }
+                ),
+            )
+            self.write(build, "one", b"owned-invented-binary")
+            compiled, objects, targets = graph(build, inv, root, {"one"}, {"one"})
+            self.assertEqual(compiled, ["one.cpp"])
+            self.assertEqual(set(objects), {"one"})
+            self.assertEqual(
+                {tuple(row["source_roles"]): row["status"] for row in targets},
+                {
+                    ("one.cpp",): "default-built",
+                    ("excluded.cpp",): "configured-not-default",
+                    ("object.cpp",): "object-library-deps-only",
+                },
+            )
+            with self.assertRaisesRegex(Hold, "nondefault-registered-target"):
+                graph(build, inv, root, {"one"}, {"one", "excluded"})
+            with self.assertRaisesRegex(Hold, "default-artifact-missing"):
+                graph(build, inv, root, {"one", "excluded"}, {"one"})
+            self.write(build, "excluded", b"unexpected artifact")
+            with self.assertRaisesRegex(Hold, "nondefault-artifact-present"):
+                graph(build, inv, root, {"one"}, {"one"})
+
+    def test_ninja_dependency_must_be_default_built(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            self.write(root, "a.cpp", b"// source\n")
+            build = root / "build"
+            self.write(build, "thing.o", b"owned-invented-object")
+            raw = b"thing.o: #deps 1, deps mtime 123 (VALID)\n    ../a.cpp\n"
+            inv = {"a.cpp": {"class": "maintained"}}
+            self.assertEqual(dependency_closure(raw, build, root, inv, [], {"thing.o"}), ["a.cpp"])
+            with self.assertRaisesRegex(Hold, "ninja-deps-nondefault"):
+                dependency_closure(raw, build, root, inv, [], {"unknown.o"})
+
+    def test_os_phase_typed_diagnostic_never_contains_path(self):
+        error = FileNotFoundError(errno.ENOENT, "private text", "/private/path")
+        self.assertEqual(os_diagnostic(error, "cmake-graph"), {"phase": "cmake-graph", "errno": "ENOENT"})
+        self.assertEqual(os_diagnostic(OSError(8675309, "secret"), "junit"), {"phase": "junit", "errno": "OTHER"})
+        with self.assertRaisesRegex(Hold, "response-argument"):
+            os_diagnostic(error, "private-unknown")
 
     def test_junit_exact_and_scoped_skip(self):
         with tempfile.TemporaryDirectory() as td:

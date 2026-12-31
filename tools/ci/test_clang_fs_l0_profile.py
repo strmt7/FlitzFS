@@ -17293,5 +17293,176 @@ def main():
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 
+def dynamic_projection(material_gate, static_raw, obs, rows, bodies):
+    """Invented native metadata only: rebuild every containing tree, commit and manifest."""
+    rows = dict(rows)
+    dirs = sorted((path for path, row in rows.items() if row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic dynamic current source validation, no Git write\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    return {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+            "rows": tree_raw, "bodies": bodies,
+            "summary": json.loads(manifest.decode("ascii"))["counts"]}
+
+
+def dynamic_current_controls(gate, raw, static_raw, obs, material_gate):
+    """Retain the exact selected graph/census; exercise dynamic body accounting independently."""
+    doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    counts = doc["counts"]
+    capture, cache = synthetic_capture(doc)
+    result = gate.verify_current_configured(capture, raw, static_raw, obs, material_gate, cache)
+    need(result["source_material_roles"] == counts["material"]
+         and result["source_material_bytes"] == counts["materialBytes"]
+         and result["selected_rows"] == counts["configuredRows"]
+         and result["selected_targets"] == counts["configuredTargets"]
+         and result["selected_distinct_tu"] == counts["configuredDistinctTU"]
+         and result["not_configured_tu"] == counts["notConfiguredTU"]
+         and result["headers_dependency_coverage_unassessed"] == counts["headers"]
+         and result["repository_coverage"] == result["analyzer_coverage"] == "UNASSESSED"
+         and result["actors_executed_by_this_gate"] is False)
+    native = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = obs["bodies"]
+    static = material_gate.decode_static(static_raw)
+    role = "tests/test_extent_codec.cpp"
+    fixed = "third_party/blake3/LICENSE_A2"
+    excluded = "tools/dev/legacy_codec_cross/CMakeLists.txt"
+    addition = "tests/flitz_dynamic_current_probe.cpp"
+    need(role in bodies and role not in static["fixed"] and fixed in static["fixed"]
+         and excluded in static["excluded"] and addition not in native)
+    delta = b"\n// Synthetic current source edit; not written or executed.\n"
+    changed = bodies[role] + delta
+    changed_bodies = {**bodies, role: changed}
+    changed_rows = {**native, role: ("100644", "blob", material_gate.native("blob", changed))}
+    invented = dynamic_projection(material_gate, static_raw, obs, changed_rows, changed_bodies)
+    after = gate.derive_current_policy(raw, static_raw, invented, material_gate)
+    after_cap, after_cache = synthetic_capture(after)
+    after_result = gate.verify_current_configured(after_cap, raw, static_raw, invented, material_gate, after_cache)
+    need(after["counts"]["materialBytes"] == counts["materialBytes"] + len(delta)
+         and {k: v for k, v in after["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in counts.items() if k != "materialBytes"}
+         and after["configured"] == doc["configured"] and after["options"] == doc["options"]
+         and after_result["source_material_bytes"] == counts["materialBytes"] + len(delta)
+         and after_result["dispositions"] == result["dispositions"])
+    refused = 0
+
+    def reject(reason, call):
+        nonlocal refused
+        try:
+            call()
+        except ValueError as error:
+            need(str(error) == reason)
+            refused += 1
+        else:
+            raise AssertionError("dynamic source incompatible observation admitted")
+
+    def derive(candidate):
+        return gate.derive_current_policy(raw, static_raw, candidate, material_gate)
+
+    reject("selected native body identity", lambda: derive({**obs, "bodies": changed_bodies}))
+    reject("exact current manifest recomputation", lambda: derive({**invented, "manifest": obs["manifest"]}))
+    reject("selected body closure",
+           lambda: derive({**obs, "bodies": {k: v for k, v in bodies.items() if k != role}}))
+    reject("selected body closure", lambda: derive({**obs, "bodies": {**bodies, addition: b"x"}}))
+    reject("current complete conventional/CMake census", lambda: dynamic_projection(
+        material_gate, static_raw, obs, {**native, role: ("100755", "blob", native[role][2])}, bodies))
+    reject("current complete conventional/CMake census", lambda: dynamic_projection(
+        material_gate, static_raw, obs,
+        {**native, addition: ("100644", "blob", material_gate.native("blob", b"x"))}, bodies))
+    fixed_changed = bodies[fixed] + b"x"
+    reject("fixed body lock", lambda: dynamic_projection(
+        material_gate, static_raw, obs,
+        {**native, fixed: ("100644", "blob", material_gate.native("blob", fixed_changed))},
+        {**bodies, fixed: fixed_changed}))
+    reject("excluded role native lock", lambda: dynamic_projection(
+        material_gate, static_raw, obs,
+        {**native, excluded: (native[excluded][0], "blob", material_gate.native("blob", b"x"))}, bodies))
+    first_dir = next(k for k, v in native.items() if v[1] == "tree")
+    first = ("040000 tree " + native[first_dir][2] + "\t" + first_dir + "\0").encode("utf-8")
+    wrong = ("040000 tree " + "0" * 40 + "\t" + first_dir + "\0").encode("utf-8")
+    need(obs["rows"].count(first) == 1 and wrong not in obs["rows"])
+    reject("native subtree identity", lambda: derive({**obs, "rows": obs["rows"].replace(first, wrong, 1)}))
+    reject("exact independently enrolled policy",
+           lambda: gate.derive_current_policy(raw[:-1] + b" ", static_raw, obs, material_gate))
+    need(refused == 10)
+    print("CLANG_FS_DYNAMIC_CURRENT_NATIVE_PURE positives=2 refused=10 git_write=NO configure=NO")
+    return doc
+
+
+def ordinary_main():
+    job = os.environ.get("GITHUB_JOB")
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    need((job == "calibration" and event == "push")
+         or (job in ("manual-configuration", "manual-selected-upload") and event == "workflow_dispatch"))
+    need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
+         and sys.flags.dont_write_bytecode and not sys.flags.optimize
+         and sys.version_info[:3] == (3,15,3) and sys.platform == "linux"
+         and os.uname().machine == "x86_64")
+    module, policy, material_module, observer_module, enrollment, calibration_module, configure_module, source = (
+        pathlib.Path(x).absolute() for x in sys.argv[1:])
+    fixed = {"RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+             "RUNNER_ARCH": "X64", "GITHUB_REPOSITORY": "strmt7/FlitzFS",
+             "GITHUB_REF": "refs/heads/main", "GITHUB_RUN_ATTEMPT": "1",
+             "GITHUB_ACTOR": "strmt7", "GITHUB_TRIGGERING_ACTOR": "strmt7",
+             "FLITZ_L0_PUBLIC": "public:false",
+             "GITHUB_WORKFLOW_REF":
+                 "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"}
+    need(all(os.environ.get(k) == v for k,v in fixed.items())
+         and os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push")
+         and "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ)
+    head, run = os.environ.get("GITHUB_SHA"), os.environ.get("GITHUB_RUN_ID")
+    need(type(head) is str and re.fullmatch(r"[a-f0-9]{40}", head)
+         and head == os.environ.get("EXPECTED_HEAD") == os.environ.get("GITHUB_WORKFLOW_SHA")
+         and type(run) is str and re.fullmatch(r"[0-9]{1,32}", run)
+         and source.is_absolute() and source.resolve(strict=True) == source
+         and str(source) == os.environ.get("GITHUB_WORKSPACE"))
+    temp = pathlib.Path(os.environ.get("RUNNER_TEMP", ""))
+    gate = load_gate(module, (GATE_BYTES, GATE_SHA), "flitz_clang_fs_l0_gate")
+    material_gate = load_gate(material_module, MATERIAL_PIN, "flitz_material_pure")
+    observer = load_gate(observer_module, OBSERVER_PIN, "flitz_material_observer")
+    cal = load_gate(calibration_module, CALIBRATION_PIN, "flitz_material_calibration")
+    configure = load_gate(configure_module, CONFIGURE_PIN, "flitz_extended_configure_mode")
+    extended_selection_controls(configure)
+    receipt_selection_controls(configure)
+    receipt_dashboard_selection_controls(configure)
+    raw = policy.read_bytes()
+    gate.load_policy(raw)
+    static_raw = exact_source(enrollment, ENROLLMENT_PIN)
+    obs, first_receipt = observer.prepare_initial(
+        cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
+
+    doc = dynamic_current_controls(gate, raw, static_raw, obs, material_gate)
+    fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
+    need(observer.same_observation(obs, fresh)
+         and first_receipt["manifest"] == observer.identity(fresh["manifest"])
+         and gate.derive_current_policy(raw, static_raw, fresh, material_gate) == doc)
+    counts = doc["counts"]
+    print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
+          + " immutable_tree=" + obs["tree"] + " manifest_sha256=" + first_receipt["manifest"]["sha256"]
+          + " material=" + str(counts["material"]) + " selected_bytes=" + str(counts["materialBytes"])
+          + " conventional=" + str(obs["summary"]["conventional"])
+          + " cmake=" + str(obs["summary"]["cmake"])
+          + " excluded_metadata_only=" + str(obs["summary"]["excludedMetadataOnly"])
+          + " synthetic_rows=" + str(counts["configuredRows"]) + " synthetic_targets=" + str(counts["configuredTargets"])
+          + " not_configured_tu=" + str(counts["notConfiguredTU"])
+          + " historical_source=INDEPENDENT_REQUIRED_JOB current_dynamic=YES"
+          + " configure=NO analysis=NO repository_coverage=UNASSESSED")
+
+
 if __name__ == "__main__":
     main()

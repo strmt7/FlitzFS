@@ -1280,6 +1280,52 @@ def receipt_dashboard_join(raw):
     need(text.count("FLITZ_L0_PROFILE_SELECTION: ${{ env.FLITZ_RECEIPT_DASHBOARD_PROFILE || env.FLITZ_EXTENDED_DASHBOARD_PROFILE || github.job == 'automatic-extended-portable' && 'extended-portable' || github.job == 'automatic-extended-receipts-portable' && 'extended-receipts' || 'baseline' }}")==1)
 
 
+
+def dynamic_workflow_join(raw):
+    """Fixed historical checkout and exact live job dispatch; no workflow execution."""
+    first=b"  historical-calibration-anchor:\n"
+    last=b"  calibration:\n"
+    need(raw.count(first)==raw.count(last)==1 and raw.index(first)<raw.index(last))
+    anchor=raw[raw.index(first):raw.index(last)]
+    need(len(anchor)==6663 and hashlib.sha256(anchor).hexdigest()=="680529c963282bc89f62ed76fd96a2b35db2b48dfa5a0dcfe7e4084987725146")
+    before=b"      - name: Verify the exact L0 source and synthetic guard\n"
+    after=b"      - name: Verify synthetic selected dependency and analyzer report boundaries\n"
+    need(raw.count(before)==raw.count(after)==1 and raw.index(before)<raw.index(after))
+    dispatch=raw[raw.index(before):raw.index(after)]
+    need(len(dispatch)==1599 and hashlib.sha256(dispatch).hexdigest()=="5f986ea120d4b86188682b6bef20c2cb789fcb8146351036bdb3626dfed37de4")
+    dependency=b"    needs: historical-calibration-anchor\n"
+    need(raw.count(dependency)==3)
+    for job in (b"calibration",b"manual-configuration",b"manual-selected-upload"):
+        need(raw.count(b"  "+job+b":\n"+dependency)==1)
+
+
+def dynamic_workflow_controls(raw):
+    dynamic_workflow_join(raw)
+    refused=0
+    cases=(
+        (b"          ref: f7450aaaf5fa769ca31d97e91d6a5bddc11ecd60\n",
+         b"          ref: 0000000000000000000000000000000000000000\n"),
+        (b"      contents: read\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n",
+         b"      contents: read\n      security-events: write\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n"),
+        (b'          assert os.environ["GITHUB_SHA"] == live\n',
+         b'          os.environ["GITHUB_SHA"] = anchor\n'),
+        (b'          ordinary = ("calibration", "manual-configuration", "manual-selected-upload")\n',
+         b'          ordinary = ("calibration", "manual-configuration", "automatic-shard0")\n'),
+        (b"  calibration:\n    needs: historical-calibration-anchor\n",b"  calibration:\n"),
+        (b"  manual-selected-upload:\n    needs: historical-calibration-anchor\n",b"  manual-selected-upload:\n"),
+    )
+    for old,new in cases:
+        need(raw.count(old)==1)
+        try:
+            dynamic_workflow_join(raw.replace(old,new,1))
+        except AssertionError:
+            refused+=1
+        else:
+            need(False)
+    need(refused==6)
+    print("CLANG_FS_DYNAMIC_ANCHOR_WORKFLOW_SYNTHETIC positives=1 refused=6 workflow=NO scanner=NO")
+
+
 def automatic_projection_join(raw):
     """The fixed owner ordinary push and unchanged manual pilot, plus separately checked V29 merge."""
     text=raw.decode("utf-8","strict")
@@ -1330,6 +1376,9 @@ def automatic_projection_join(raw):
     header=text[a:b].encode("utf-8")
     config=text[c:d].encode("utf-8")
     manual_body=text[e:f-1].encode("utf-8")
+    dependency=b"    needs: historical-calibration-anchor\n"
+    need(all(section.count(dependency)==1 for section in (header,config,manual_body)))
+    header,config,manual_body=(section.replace(dependency,b"",1) for section in (header,config,manual_body))
     need(len(header)==633 and hashlib.sha256(header).hexdigest()=="f289153d755a86e64564c6b05c5c6c9203226b8ce77e642a9145f163c808c03e")
     need(len(config)==703 and hashlib.sha256(config).hexdigest()=="9da9d2136791c642a45c730bb354f80e3e342960e56222dbeddadc4b82149888")
     need(len(manual_body)==719 and hashlib.sha256(manual_body).hexdigest()=="edc078b56a41746a3c8fa34d8d6c3acf382ad3585e57626a56b80e3ab53baf55")
@@ -2054,6 +2103,7 @@ def main():
     workflow_raw=Path(sys.argv[2]).read_bytes()
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
+    dynamic_workflow_controls(raw)
     automatic_projection_join(raw)
     auto_refused=0
     start=b"      - name: Produce exact scoped automatic first-party SARIF receipt\n"

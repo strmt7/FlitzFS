@@ -1,6 +1,7 @@
 """Shared hosted Flitz coverage producer. Source/build jobs only; never uploads."""
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -61,6 +62,15 @@ SAFE_HOLD_REASONS = frozenset(
     {
         "artifact-roster",
         "capture-after-child",
+        "cmake-default-all",
+        "default-artifact-missing",
+        "default-input-alias",
+        "default-input-wire",
+        "nondefault-artifact-present",
+        "nondefault-registered-target",
+        "ninja-deps-nondefault",
+        "ctest-command-directory",
+        "graph-post",
         "child-nonzero",
         "class",
         "classes",
@@ -914,7 +924,118 @@ def source_inventory(root, cfg, env):
     return head, source
 
 
-def graph(build, source, root):
+PHASES = frozenset(
+    {
+        "stock",
+        "source-inventory",
+        "configure",
+        "build",
+        "ninja-default",
+        "ctest-roster",
+        "cmake-graph",
+        "ninja-deps",
+        "test",
+        "junit",
+        "profile-inventory",
+        "profdata",
+        "export-empty",
+        "export-measured",
+        "source-post",
+        "config-post",
+        "object-post",
+    }
+)
+OS_ERRNOS = frozenset({"ENOENT", "ENOTDIR", "EACCES", "EPERM", "ENOSPC", "EMFILE", "ENFILE", "ELOOP", "EIO"})
+
+
+def os_diagnostic(error, phase):
+    require(phase in PHASES and isinstance(error, OSError), "response-argument")
+    name = errno.errorcode.get(error.errno)
+    return {"phase": phase, "errno": name if name in OS_ERRNOS else "OTHER"}
+
+
+def phase_call(phase, fn, *args, **kwargs):
+    require(phase in PHASES, "response-argument")
+    print("COVERAGE_PHASE_BEGIN phase=" + phase, flush=True)
+    try:
+        result = fn(*args, **kwargs)
+    except OSError as error:
+        print("COVERAGE_OS_DIAGNOSTIC " + wire(os_diagnostic(error, phase)).decode("ascii").strip(), flush=True)
+        raise
+    print("COVERAGE_PHASE_DONE phase=" + phase, flush=True)
+    return result
+
+
+def build_relative(build, path, cwd=None):
+    p = Path(path)
+    if not p.is_absolute():
+        p = (build if cwd is None else cwd) / p
+    p = Path(os.path.normpath(p))
+    if p == build or not p.is_relative_to(build):
+        return None
+    return p.relative_to(build).as_posix()
+
+
+def ninja_default_inputs(raw, build):
+    # Ninja 1.13.2: sorted transitive non-phony inputs with -E -0 all.
+    require(type(raw) is bytes and 0 < len(raw) <= 64 * MIB and raw.endswith(b"\x00"), "default-input-wire")
+    rows = raw[:-1].split(b"\x00")
+    require(
+        0 < len(rows) <= 200000
+        and rows == sorted(set(rows))
+        and all(row and b"\r" not in row and b"\n" not in row for row in rows),
+        "default-input-wire",
+    )
+    inputs = set()
+    for row in rows:
+        rel = build_relative(build, row.decode("utf-8", "strict"))
+        if rel is None:
+            continue
+        rel = safe_name(rel)
+        require(rel not in inputs, "default-input-alias")
+        inputs.add(rel)
+    require(inputs, "default-input-wire")
+    return inputs, {"input_count": len(rows), "input_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def default_build_inputs(ninja, build, env):
+    raw = immutable_file(inside(build, "build.ninja"), 64 * MIB)
+    require(
+        [line for line in raw.splitlines() if line.startswith(b"default ")] == [b"default all"], "cmake-default-all"
+    )
+    inputs = command_capture(
+        [ninja, "-C", str(build), "-t", "inputs", "-E", "-0", "all"], build, env, timeout=120, max_bytes=64 * MIB
+    )
+    files, evidence = ninja_default_inputs(inputs, build)
+    evidence["build_ninja_sha256"] = hashlib.sha256(raw).hexdigest()
+    return files, evidence
+
+
+def artifact_present(build, name):
+    try:
+        (build / name).lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def graph_target_evidence(label, target_roles, artifacts, status):
+    # No generated target path or label is published: name digest only.
+    return {
+        "target_sha256": hashlib.sha256(label.encode("utf-8", "strict")).hexdigest(),
+        "source_roles": sorted(target_roles),
+        "artifact_count": len(artifacts),
+        "status": status,
+    }
+
+
+def graph_refusal(label, target_roles, artifacts, reason):
+    row = graph_target_evidence(label, target_roles, artifacts, reason)
+    print("COVERAGE_GRAPH_DIAGNOSTIC " + wire(row).decode("ascii").strip(), flush=True)
+    raise Hold(reason)
+
+
+def graph(build, source, root, default_inputs, registered_refs):
     reply = build / ".cmake" / "api" / "v1" / "reply"
     indexes = sorted(reply.glob("index-*.json"))
     require(len(indexes) == 1, "file-api-index")
@@ -926,13 +1047,13 @@ def graph(build, source, root):
     require(
         model_source.is_relative_to(root) and Path(model["paths"]["build"]).resolve(strict=True) == build, "model-root"
     )
-    objects, compiled, targets = {}, set(), set()
+    objects, compiled, targets, evidence = {}, set(), set(), []
     for row in configs[0]["targets"]:
         target = decode(immutable_file(inside(reply, row["jsonFile"])))
         label = target["name"]
-        require(label not in targets, "duplicate-target")
+        require(type(label) is str and 0 < len(label) <= 1024 and label not in targets, "duplicate-target")
         targets.add(label)
-        instrumented = False
+        target_roles = set()
         for item in target.get("sources", []):
             i = item.get("compileGroupIndex")
             if i is None:
@@ -941,34 +1062,49 @@ def graph(build, source, root):
             if group["language"] not in ("C", "CXX"):
                 continue
             path = Path(item["path"])
-            p = (model_source / path).resolve(strict=True) if not path.is_absolute() else path.resolve(strict=True)
+            # Configured unbuilt generated sources need not already exist.
+            p = Path(os.path.normpath(path if path.is_absolute() else model_source / path))
             rel = p.relative_to(root).as_posix() if p.is_relative_to(root) else None
             if rel not in source or source[rel]["class"] not in ("maintained", "test"):
                 continue
+            inside(root, rel)
             flags = " ".join(x["fragment"] for x in group.get("compileCommandFragments", []))
             require("-fprofile-instr-generate" in flags and "-fcoverage-mapping" in flags, "missing-instrumentation")
-            compiled.add(rel)
-            instrumented = True
-        if not instrumented:
+            target_roles.add(rel)
+        if not target_roles:
             continue
-        if target["type"] not in ("EXECUTABLE", "SHARED_LIBRARY", "MODULE_LIBRARY", "STATIC_LIBRARY"):
-            require(target["type"] == "OBJECT_LIBRARY", "target-type")
+        if target["type"] == "OBJECT_LIBRARY":
+            # Configured roles alone do not prove compilation; fresh Ninja
+            # dependency records below prove actual default object inputs.
+            evidence.append(graph_target_evidence(label, target_roles, [], "object-library-deps-only"))
             continue
-        artifacts = target.get("artifacts", [])
-        require(len(artifacts) >= 1, "artifact-roster")
-        for art in artifacts:
-            name = safe_name(art["path"])
-            # Windows import libraries may not contain the instrumented code.
-            if target["type"] in ("SHARED_LIBRARY", "MODULE_LIBRARY") and name.endswith(".lib"):
-                continue
-            p = inside(build, name)
+        require(target["type"] in ("EXECUTABLE", "SHARED_LIBRARY", "MODULE_LIBRARY", "STATIC_LIBRARY"), "target-type")
+        artifacts = sorted(
+            safe_name(art["path"])
+            for art in target.get("artifacts", [])
+            if not (target["type"] in ("SHARED_LIBRARY", "MODULE_LIBRARY") and art["path"].endswith(".lib"))
+        )
+        require(artifacts and len(artifacts) == len(set(artifacts)), "artifact-roster")
+        present = {name for name in artifacts if artifact_present(build, name)}
+        if not (set(artifacts) & default_inputs):
+            if set(artifacts) & registered_refs:
+                graph_refusal(label, target_roles, artifacts, "nondefault-registered-target")
+            if present:
+                graph_refusal(label, target_roles, artifacts, "nondefault-artifact-present")
+            evidence.append(graph_target_evidence(label, target_roles, artifacts, "configured-not-default"))
+            continue
+        if present != set(artifacts):
+            graph_refusal(label, target_roles, artifacts, "default-artifact-missing")
+        compiled.update(target_roles)
+        for name in artifacts:
             require(name not in objects, "duplicate-object")
-            objects[name] = {"path": name, **file_digest(p)}
+            objects[name] = {"path": name, **file_digest(inside(build, name))}
+        evidence.append(graph_target_evidence(label, target_roles, artifacts, "default-built"))
     require(compiled and objects, "instrumented-empty")
-    return sorted(compiled), objects
+    return sorted(compiled), objects, sorted(evidence, key=lambda row: row["target_sha256"])
 
 
-def dependency_closure(raw, build, root, inventory, compiled):
+def dependency_closure(raw, build, root, inventory, compiled, default_inputs=None):
     # Ninja -t deps prints one bounded block per object and the exact count.
     # Only current tracked known source paths join; system/vendor paths are
     # private build metadata, never emitted to the upload. No guessed header.
@@ -982,6 +1118,10 @@ def dependency_closure(raw, build, root, inventory, compiled):
             continue
         m = re.fullmatch(r"(.+): #deps (\d+), deps mtime (\d+) \(VALID\)", header)
         require(m is not None, "ninja-deps-header")
+        if default_inputs is not None:
+            name = build_relative(build, m.group(1))
+            require(name in default_inputs, "ninja-deps-nondefault")
+            inside(build, name)
         n = int(m.group(2))
         require(0 <= n <= 20000 and i + n <= len(lines), "ninja-deps-count")
         for line in lines[i : i + n]:
@@ -1014,14 +1154,9 @@ def direct_closure(dep, root, inventory):
     return known
 
 
-def test_roster(ctest, build, env, expected_skip_patterns):
-    parsed = decode(
-        command_capture(
-            [ctest, "--test-dir", str(build), "-C", "Release", "--show-only=json-v1"], build, env, max_bytes=16 * MIB
-        )
-    )
+def ctest_catalog(parsed, build, expected_skip_patterns):
     require(parsed["kind"] == "ctestInfo" and parsed["version"]["major"] == 1, "ctest-schema")
-    roster = {}
+    roster, registered_refs = {}, set()
     for row in parsed["tests"]:
         name = row["name"]
         require(
@@ -1030,13 +1165,34 @@ def test_roster(ctest, build, env, expected_skip_patterns):
         )
         props = {p["name"]: p["value"] for p in row.get("properties", [])}
         require(not props.get("DISABLED", False), "disabled-registered-test")
+        command = string_list(row["command"], 4096)
+        cwd = props.get("WORKING_DIRECTORY", str(build))
+        require(
+            type(cwd) is str and cwd and not any(c in cwd for c in ("\x00", "\r", "\n")),
+            "ctest-command-directory",
+        )
+        cwd = Path(cwd)
+        cwd = Path(os.path.normpath(cwd if cwd.is_absolute() else build / cwd))
+        for value in command:
+            path = build_relative(build, value, cwd)
+            if path is not None:
+                registered_refs.add(path)
         pattern = props.get("SKIP_REGULAR_EXPRESSION", [])
         if isinstance(pattern, str):
             pattern = [pattern]
         expected = any(x in expected_skip_patterns for x in pattern)
         roster[name] = expected
     require(0 < len(roster) <= 2000, "ctest-count")
-    return roster
+    return roster, registered_refs
+
+
+def test_roster(ctest, build, env, expected_skip_patterns):
+    parsed = decode(
+        command_capture(
+            [ctest, "--test-dir", str(build), "-C", "Release", "--show-only=json-v1"], build, env, max_bytes=16 * MIB
+        )
+    )
+    return ctest_catalog(parsed, build, expected_skip_patterns)
 
 
 def junit_results(path, roster):
@@ -1113,8 +1269,9 @@ def native(root, work, cfg, lane, config_pin, env):
     require(opt["enabled"] and sys.platform == opt["platform"], "lane-not-admitted")
     gate = opt["min_free_gib"] * GIB
     require(shutil.disk_usage(work).free >= gate, "fresh-disk")
-    names, versions = stock_preflight(opt, root, env)
-    head, inventory = source_inventory(root, cfg, env)
+    names, versions = phase_call("stock", stock_preflight, opt, root, env)
+    head, inventory = phase_call("source-inventory", source_inventory, root, cfg, env)
+    default_graph_evidence = None
     build = work / "build"
     build.mkdir()
     if opt["kind"] == "cmake":
@@ -1162,10 +1319,14 @@ def native(root, work, cfg, lane, config_pin, env):
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
             *opt["definitions"],
         ]
-        command_file(
+        phase_call(
+            "configure",
+            command_file,
             configure, root, env, work / "configure.out", work / "configure.err", min(300, deadline), gate, "configure"
         )
-        command_file(
+        phase_call(
+            "build",
+            command_file,
             [names["cmake"], "--build", str(build), "--config", "Release", "--parallel", "2"],
             root,
             env,
@@ -1176,14 +1337,31 @@ def native(root, work, cfg, lane, config_pin, env):
             "build",
             inventory,
         )
-        compiled, objects = graph(build, inventory, root)
-        roster = test_roster(names["ctest"], build, env, opt["expected_skip_patterns"])
-        deps = command_capture(
+        default_inputs, default_graph_evidence = phase_call(
+            "ninja-default", default_build_inputs, names["ninja"], build, env
+        )
+        roster, registered_refs = phase_call(
+            "ctest-roster", test_roster, names["ctest"], build, env, opt["expected_skip_patterns"]
+        )
+        compiled, objects, graph_rows = phase_call(
+            "cmake-graph", graph, build, inventory, root, default_inputs, registered_refs
+        )
+        default_graph_evidence["instrumented_targets"] = graph_rows
+        default_graph_evidence["counts"] = {
+            status: sum(row["status"] == status for row in graph_rows)
+            for status in ("default-built", "configured-not-default", "object-library-deps-only")
+        }
+        print("COVERAGE_DEFAULT_GRAPH " + wire(default_graph_evidence["counts"]).decode("ascii").strip(), flush=True)
+        deps = phase_call(
+            "ninja-deps",
+            command_capture,
             [names["ninja"], "-C", str(build), "-t", "deps"], build, env, timeout=120, max_bytes=64 * MIB
         )
-        compiled = dependency_closure(deps, build, root, inventory, compiled)
+        compiled = phase_call("ninja-deps", dependency_closure, deps, build, root, inventory, compiled, default_inputs)
         junit = work / "junit.xml"
-        command_file(
+        phase_call(
+            "test",
+            command_file,
             [
                 names["ctest"],
                 "--test-dir",
@@ -1207,7 +1385,12 @@ def native(root, work, cfg, lane, config_pin, env):
             2 * GIB,
             "test",
         )
-        passed, skipped = junit_results(junit, roster)
+        passed, skipped = phase_call("junit", junit_results, junit, roster)
+        after_inputs, after_graph = phase_call("ninja-default", default_build_inputs, names["ninja"], build, env)
+        require(
+            after_inputs == default_inputs and all(default_graph_evidence[k] == v for k, v in after_graph.items()),
+            "graph-post",
+        )
     else:
         require(sys.platform == "linux" and opt["compiler"] == "clang", "direct-platform")
         objects = {}
@@ -1292,7 +1475,7 @@ def native(root, work, cfg, lane, config_pin, env):
                 passed.append(case)
         require(objects and compiled_set and passed, "direct-empty")
         compiled = sorted(compiled_set)
-    raws = sorted(profiles.iterdir())
+    raws = phase_call("profile-inventory", lambda: sorted(profiles.iterdir()))
     require(0 < len(raws) <= 4000, "profile-count")
     profile_pins = {}
     total = 0
@@ -1304,7 +1487,9 @@ def native(root, work, cfg, lane, config_pin, env):
     merged = build / "merged.profdata"
     # Profile list file avoids Windows command-length assumptions.
     exclusive(work / "profiles.list", ("\n".join(str(p) for p in raws) + "\n").encode("utf-8"))
-    command_file(
+    phase_call(
+        "profdata",
+        command_file,
         [
             names["profdata"],
             "merge",
@@ -1398,16 +1583,23 @@ def native(root, work, cfg, lane, config_pin, env):
             projected.append(line)
         exclusive(work / (label + ".lcov"), b"\n".join(projected) + b"\n")
 
-    export("empty", ["-empty-profile"])
-    export("coverage.raw", ["-instr-profile=" + str(merged), "-check-binary-ids"])
-    after_head, after_source = source_inventory(root, cfg, env)
+    phase_call("export-empty", export, "empty", ["-empty-profile"])
+    phase_call("export-measured", export, "coverage.raw", ["-instr-profile=" + str(merged), "-check-binary-ids"])
+    after_head, after_source = phase_call("source-post", source_inventory, root, cfg, env)
     require(after_head == head and after_source == inventory, "source-post")
     require(
-        hashlib.sha256(tracked_config(root, "tools/ci/flitz_coverage_config.json", env)).hexdigest() == config_pin,
+        hashlib.sha256(
+            phase_call("config-post", tracked_config, root, "tools/ci/flitz_coverage_config.json", env)
+        ).hexdigest()
+        == config_pin,
         "config-post",
     )
-    for name, pin in objects.items():
-        require(file_digest(inside(build, name)) == {k: v for k, v in pin.items() if k != "path"}, "object-post")
+
+    def check_objects():
+        for name, pin in objects.items():
+            require(file_digest(inside(build, name)) == {k: v for k, v in pin.items() if k != "path"}, "object-post")
+
+    phase_call("object-post", check_objects)
     run = {
         "id": env.get("GITHUB_RUN_ID"),
         "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "0")),
@@ -1456,6 +1648,7 @@ def native(root, work, cfg, lane, config_pin, env):
                 "files": [inventory[p] for p in sorted(inventory)],
                 "compiled_maintained_native": compiled,
                 "uncompiled_maintained_native": scope["uncompiled_sources"],
+                "default_build_graph": default_graph_evidence,
                 "all_other_languages_and_platforms_not_counted": True,
             }
         ),

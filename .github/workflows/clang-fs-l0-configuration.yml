@@ -48,7 +48,118 @@ env:
   FLITZ_RECEIPT_DASHBOARD_PROFILE: ''
 
 jobs:
+  historical-calibration-anchor:
+    name: Clang immutable f745 calibration fixture (no configure, analyzer or upload)
+    if: >-
+      ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          github.repository == 'strmt7/FlitzFS' &&
+          github.ref == 'refs/heads/main' &&
+          github.run_attempt == '1' &&
+          github.event.repository.visibility == 'public' &&
+          toJSON(github.event.repository.private) == 'false' &&
+          github.actor == 'strmt7' && github.triggering_actor == 'strmt7' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout immutable exact historical fixture source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: f7450aaaf5fa769ca31d97e91d6a5bddc11ecd60
+          fetch-depth: 1
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - name: Set exact Python runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+          check-latest: false
+      - name: Replay frozen historical calibration against its own native source
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event_name == 'push' && github.sha || inputs.expected_head }}
+          FLITZ_L0_PUBLIC: ${{ github.event.repository.visibility }}:${{ toJSON(github.event.repository.private) }}
+        run: |
+          set -euo pipefail
+          python -I -B -S - <<'PY'
+          import ast
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          import sys
+          import types
+
+          assert sys.platform == "linux" and os.uname().machine == "x86_64"
+          assert sys.version_info[:3] == (3, 15, 3) and sys.flags.isolated and sys.flags.no_site
+          assert sys.flags.dont_write_bytecode and not sys.flags.optimize
+          fixed = {"RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+                   "RUNNER_ARCH": "X64", "GITHUB_REPOSITORY": "strmt7/FlitzFS",
+                   "GITHUB_REF": "refs/heads/main", "GITHUB_RUN_ATTEMPT": "1",
+                   "GITHUB_ACTOR": "strmt7", "GITHUB_TRIGGERING_ACTOR": "strmt7",
+                   "GITHUB_JOB": "historical-calibration-anchor", "FLITZ_L0_PUBLIC": "public:false",
+                   "GITHUB_WORKFLOW_REF":
+                       "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"}
+          assert all(os.environ.get(k) == v for k, v in fixed.items())
+          assert os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push")
+          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+          live, run = os.environ.get("GITHUB_SHA"), os.environ.get("GITHUB_RUN_ID")
+          assert type(live) is str and re.fullmatch(r"[a-f0-9]{40}", live)
+          assert live == os.environ.get("EXPECTED_HEAD") == os.environ.get("GITHUB_WORKFLOW_SHA")
+          assert type(run) is str and re.fullmatch(r"[0-9]{1,32}", run)
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          assert root.is_absolute() and root.resolve(strict=True) == root == Path.cwd()
+          anchor = "f7450aaaf5fa769ca31d97e91d6a5bddc11ecd60"
+          tree = "b048264fb812dd4182f4d3743c277092690f02b1"
+          manifest = "65d3948ae75dbcaf79e717cc550753656f5d04e7c622c9acc0124d4de8967eba"
+          p = root / "tools/ci/test_clang_fs_l0_profile.py"
+          assert p.is_file() and not p.is_symlink() and p.resolve(strict=True) == p
+          raw = p.read_bytes()
+          blob = b"blob " + str(len(raw)).encode() + b"\0" + raw
+          assert (len(raw), hashlib.sha256(raw).hexdigest(),
+                  hashlib.sha1(blob).hexdigest(), hashlib.sha256(blob).hexdigest()) == (
+              1022890, "9dc3c771a1e9c1724a2d7548d0e80139c5ef036bdaae80bf32a18abfdbc9d877",
+              "f0d42fb7e5958370d3a9003ab8ffc5b48b406e9f",
+              "36d87b6857006e860abd8bd6a9f7452889c7dc73530a1795070407b0aed7c576")
+          nodes = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef) and n.name == "main"]
+          assert len(nodes) == 1 and len(nodes[0].body) == 159
+          body, lines = nodes[0].body, raw.splitlines(keepends=True)
+          def part(a, b):
+              return b"".join(lines[body[a].lineno - 1:body[b - 1].end_lineno])
+          for a, b, size, digest in (
+              (0, 19, 2475, "020b023f8e653f473f42fa8745db133459fbe179ee2965210dc363550b747a0e"),
+              (19, 158, 17345, "852dbf3ab32bf15d524a458d7c30134413e70995b29aab8627203ec86b6a752e"),
+              (158, 159, 2770, "6f2fb9cd2109343d146cdf11b7e4c97bb59ccc5305353d935358ddd649ca18ec"),
+          ):
+              value = part(a, b)
+              assert len(value) == size and hashlib.sha256(value).hexdigest() == digest
+          frozen = types.ModuleType("flitz_f745_historical_profile")
+          frozen.__file__ = str(p)
+          sys.modules[frozen.__name__] = frozen
+          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0), frozen.__dict__)
+          signature = b"def frozen_history(module, policy, material_module, observer_module, enrollment, calibration_module, configure_module, source, head, run):\n"
+          selected = signature + part(6, 158) + b"    return obs, first_receipt\n"
+          exec(compile(selected, str(p) + "#immutable-history", "exec", dont_inherit=True, optimize=0),
+               frozen.__dict__)
+          roles = ("clang_fs_l0_profile.py", "clang_fs_l0_policy.json", "clang_fs_l0_material.py",
+                   "clang_fs_l0_material_current.py", "clang_fs_l0_material_enrollment.json",
+                   "clang_known_calibration.py", "clang_fs_l0_configure.py")
+          obs, receipt = frozen.frozen_history(*(root / "tools/ci" / role for role in roles),
+                                               root, anchor, run)
+          assert p.read_bytes() == raw and obs["head"] == anchor and obs["tree"] == tree
+          assert receipt["manifest"]["sha256"] == manifest
+          assert obs["summary"]["material"] == 702 and obs["summary"]["materialBytes"] == 14238269
+          assert obs["summary"]["conventional"] == 667 and obs["summary"]["cmake"] == 23
+          assert os.environ["GITHUB_SHA"] == live
+          print("CLANG_FS_HISTORICAL_CALIBRATION_ANCHOR state=PASS live_head=" + live
+                + " anchor_head=" + anchor + " anchor_tree=" + tree + " manifest_sha256=" + manifest
+                + " historical_source=EXACT configure=NO analysis=NO upload=NO")
+          PY
+
   calibration:
+    needs: historical-calibration-anchor
     name: Clang 23.1.8 FS L0 configuration and automatic selected analyzer (Linux x64)
     if: >-
       ${{ github.event_name == 'push' &&
@@ -306,7 +417,7 @@ jobs:
 
           paths = {
             "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-            "tools/ci/test_clang_public_push_gate.py": (142784, "d2d799a06c5dcbb451588078a57309ccf7ecd3d2b459fad2fe1025f8a5777f7d", "2e660f0714a72e4c80de6caf5e892628fc7b6d6e"),
+            "tools/ci/test_clang_public_push_gate.py": (145559, "840c4cbf8dc930d6e0622136cdb2cc233988cb3257d636f3aabefda201a76b96", "08e9989981a663c715f3554cec16458350f086f7"),
             "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
             "tools/ci/test_clang_public_push_route.py": (474327, "b44b38f02601d02f863dc067f05a214759d184fa9845e54b0bb9c510f21a893e", "620bda7c54842fe05035805d04e5eac96f335c52"),
             "tools/ci/clang_public_push_route_policy.json": (247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677"),
@@ -534,13 +645,16 @@ jobs:
           p = Path("tools/ci/test_clang_fs_l0_profile.py")
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 1022890 and hashlib.sha256(raw).hexdigest() == "9dc3c771a1e9c1724a2d7548d0e80139c5ef036bdaae80bf32a18abfdbc9d877"
+          assert len(raw) == 1033557 and hashlib.sha256(raw).hexdigest() == "029377ed2b5b5e77dd8971089bc58693199efebf2906c4d7ab411e85d870cdb6"
           sys.argv = [str(p), "tools/ci/clang_fs_l0_profile.py", "tools/ci/clang_fs_l0_policy.json",
                       "tools/ci/clang_fs_l0_material.py", "tools/ci/clang_fs_l0_material_current.py",
                       "tools/ci/clang_fs_l0_material_enrollment.json", "tools/ci/clang_known_calibration.py",
                       "tools/ci/clang_fs_l0_configure.py", str(Path.cwd())]
-          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0),
-               {"__name__": "__main__", "__file__": str(p)})
+          import os
+          scope = {"__name__": "flitz_live_profile", "__file__": str(p)}
+          exec(compile(raw, str(p), "exec", dont_inherit=True, optimize=0), scope)
+          ordinary = ("calibration", "manual-configuration", "manual-selected-upload")
+          scope["ordinary_main" if os.environ.get("GITHUB_JOB") in ordinary else "main"]()
           PY
       - name: Verify synthetic selected dependency and analyzer report boundaries
         if: steps.route.outputs.selection == 'continue' && github.job != 'automatic-extended-portable' && github.job != 'automatic-extended-receipts-portable' && (github.event_name == 'push' || inputs.analysis_selection != 'off')
@@ -1231,6 +1345,7 @@ jobs:
           wait-for-processing: true
 
   manual-configuration:
+    needs: historical-calibration-anchor
     name: Clang 23.1.8 FS L0 manual configuration and optional selected analyzer (Linux x64)
     if: >-
       ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection != 'pilot' &&
@@ -2121,6 +2236,7 @@ jobs:
     steps: *calibration_steps
 
   manual-selected-upload:
+    needs: historical-calibration-anchor
     name: Clang selected owner manual pilot plus first-party SARIF (Linux x64)
     if: >-
       ${{ github.event_name == 'workflow_dispatch' && inputs.analysis_selection == 'pilot' &&
