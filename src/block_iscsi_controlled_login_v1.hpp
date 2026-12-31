@@ -337,7 +337,7 @@ class Login final {
        !fixture_name(owned_->initiator.view())||!fixture_name(owned_->target.view())||
        !fixture_name(owned_->initiator_chap.view())||!fixture_name(owned_->target_chap.view())||
        owned_->initiator.view()==owned_->target.view()||
-       owned_->initiator_chap.view()==owned_->target_chap.view())fence();
+       owned_->initiator_chap.view()==owned_->target_chap.view())step_=Step::fenced;
   }
   Login(const Login&)=delete;Login& operator=(const Login&)=delete;
   Step step() const noexcept{return step_;}
