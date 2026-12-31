@@ -20,7 +20,13 @@ class NamedCorpusFixture final {
     std::uint64_t offset,bytes;
   };
 
-  explicit NamedCorpusFixture(const std::filesystem::path& path):input_(flitzfs::ReadOnlyFile::open(path)) {
+  // Optional external-QA pin; existing callers retain their original admission and read policy.
+  explicit NamedCorpusFixture(const std::filesystem::path& path,bool pin_owned_qa=false):
+      input_(flitzfs::ReadOnlyFile::open(path)),pinned_qa_(pin_owned_qa) {
+    if(pinned_qa_) {
+      input_.lock_shared_nonblocking();
+      input_.limit_reads(8ULL*1024*1024,256);
+    }
     if(input_.size()<12 || input_.size()>96ULL*1024*1024)throw std::invalid_argument("named corpus size");
     const auto header=take(0,12);
     const auto marker=std::string_view(reinterpret_cast<const char*>(header.data()),8);
@@ -59,6 +65,8 @@ class NamedCorpusFixture final {
       if(names.contains(directory))throw std::invalid_argument("named corpus directory is also a file");
   }
 
+  void verify_held() const {input_.verify_shared_pin();}
+  std::uint64_t fixture_bytes() const noexcept {return input_.size();}
   const std::vector<File>& files() const noexcept {return files_;}
   const std::set<std::string>& directories() const noexcept {return directories_;}
   std::uint64_t logical_bytes() const noexcept {return logical_bytes_;}
@@ -71,12 +79,15 @@ class NamedCorpusFixture final {
     return value;
   }
   std::vector<std::byte> take(std::uint64_t offset,std::size_t bytes) const {
+    if(pinned_qa_)input_.verify_shared_pin();
     if(offset>input_.size() || bytes>input_.size()-offset)throw std::invalid_argument("truncated named corpus");
     std::vector<std::byte> data(bytes);
     if(bytes)input_.read_exact_at(offset,data.data(),data.size());
+    if(pinned_qa_)input_.verify_shared_pin();
     return data;
   }
   flitzfs::ReadOnlyFile input_;
+  bool pinned_qa_;
   std::vector<File> files_;
   std::set<std::string> directories_;
   std::uint64_t logical_bytes_=0;

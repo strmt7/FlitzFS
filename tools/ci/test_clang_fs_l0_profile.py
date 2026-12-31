@@ -16523,6 +16523,181 @@ def project_legacy_crc32_ieee_slice4_v75(gate, raw, static_raw, obs, material_ga
     return prior_obs, current_doc
 
 
+NAMED_GO_QA_HISTORY = {
+    'tests/native_corpus_fixture.hpp': (
+        (5010, 'c1f15544064edfdb5b2e5d20adb4b719adfed8b5d8f1cf58a4ef22d234bb13f5', '6247632d6409c0dd4075cf3515eace4c16ff00e2', '28458907dfd1d662e51daf161042a90172676bcad9e5c3a7c3ded1c652dda736'),
+        (5515, '77d6182ec1672e1900738a3ae3fce222188d5b8ec6032fbe9910b4015a971666', '4754c5c38113b742a63551b14356184e4867deeb', '55bfffd1a04b3a1ff27762514a0e7c5bf2e7bb86d2f93deece5b5c6e4fcf2c4b'),
+        (
+            (389, (
+                b'  explicit NamedCorpusFixture(const std::filesys'
+                b'tem::path& path):input_(flitzfs::ReadOnlyFile::o'
+                b'pen(path)) {\n'
+            ),
+             (375, '09339e5e056d9ef08d5eb9b6879542ef05839ced27df8fd3afd0c88313999817', '7441b7d98457de371ffee8eb5df790d2576e3f20', '1205648984a5444e08e4fe0d339cdde5d72a2e423f31cb9885c885e8b22e0075')),
+            (2727, (
+                b'  const std::vector<File>& files() const noexcep'
+                b't {return files_;}\n'
+            ),
+             (195, '61e6be49d7fe4f7d0a4d93732ba4fc59f07c35b5e043bc63a2076df25c661f8f', 'd5fdc6a53725537cc4155d2c20cfa3dc5e76b676', '8e0650ed814d1c21efe7e6993720f02121f0d54b8845d268087041d1845d0256')),
+            (3434, (
+                b'  std::vector<std::byte> take(std::uint64_t offs'
+                b'et,std::size_t bytes) const {\n'
+            ),
+             (124, '30f5b96bd9dcce0fe61aacebb5f4de86300664df087d36570c07b3d215402b81', '2cd4d4c890ad931eec5898025a28ac3b27000686', 'b12e83d73009c176305c53aff9a9888739923f0427bb03393d9966477d25736e')),
+            (3711, (
+                b'    if(bytes)input_.read_exact_at(offset,data.da'
+                b'ta(),data.size());\n'
+            ),
+             (113, '080dca64cbc30e6fdfe61cd7b079f946913642e46fb8b7ed9d1d4a6dd20b6fd8', 'bb8909efd90de4890bfd90d1510fcf773b09edca', 'b983c4343dd275b5a53331d5d6bc2523a19641b89dc40ad71fd913a0ae9ba0be')),
+            (3845, (
+                b'  flitzfs::ReadOnlyFile input_;\n'
+            ),
+             (51, '777e99e7bd6e1fcde01236abb24d1b66518ecf61fc019b9b7c13a5875a208e0b', '9ba6f9e4880ee33d7792fd6eddebf486fc1578f0', '1311b2b8344cffcd361bc3467722517e77e8927587c7241fc8bb65624fab95d9')),
+        ),
+    ),
+    'tests/native_read_trace_fixture.hpp': (
+        (5760, '46343f656669e6e8123f51c469c0a4d8767b8d7ced3651e55d024d57b3fdd49c', '9b17007c2fe79ee956fcdf5be5ed8ec535c4804b', '7b4ccb3d28518b7e367c3fd7fa628fc01362bfe3fde917dd170b0f06f1d612b2'),
+        (6344, 'da130f2d391035a808af2b8bba476f592c9b10fe7653bee8d9239be9643d7844', '4619a59186b2d1ee30400961f445fa55c3279450', 'd6b81f13b90eb2de5725a6fac54ac95ae87d3ab419d5583ba255ca0f0687d95e'),
+        (
+            (2030, (
+                b'// receipt per trace and API. No provider writes'
+                b' are permitted.\n'
+            ),
+             (166, '3a5a08ca836893988d715421f0127ca520b512c1c3607daa750b0d3290f6158b', 'b530729a52c70cf771b7eb6206375d1eec7b0e34', 'ffd8f414e010a32dc07fba9380ab90be23a8db4056ae36da2d2a6750f6a0e511')),
+            (2421, (
+                b'    flitzfs::NativeImageStorage storage,bool res'
+                b'olve_all=true) {\n'
+            ),
+             (110, '78cc742a0d0be22dc65a791d6a9fc53229cf40dde849ea22a8713da67b373ade', '6f9e818ced956edb244b785f9f74ed219fac4fbc', 'fa8da3ad627406457dbe27d881bacecff8f4578f53cbb41aa9d6761b73e7a694')),
+            (3447, (
+                b'    if(mode=="retained") {\n      const auto iden'
+                b'tity=snapshot->identity();\n'
+            ),
+             (424, 'ee895ff69f4ee2700074577e3e8ed2308666c113e01b802618cbd9297aec655c', 'c6c76b2660140af0ad5e54812a74bf58d7872afe', '104df56c550d3bd522a409d997387eebea66309bb01f8a836db00538d1272fae')),
+            (4800, (
+                b'    if(results.size()!=trace.requests.size() || '
+                b'reads.writes || reads.fences || open.writes ||\n'
+            ),
+             (183, 'db514787eba665e876c201d39c76d4abb14176592824cb31226f5f0090c79712', '1c9211bc6b7f53db93270a24ef3aa7f3e7d41cd2', 'f81d9bfe51be2b6e05519d3b5139b60b3fbf99c071dad59a2cedd7d31883b6cc')),
+        ),
+    ),
+    'tests/profile_numeric_scale.cpp': (
+        (35395, 'b8b98cd07b6cdcda7fff0c37a94956f7c10741df3b1304b2d337578edc1c3191', '59ca9505e420f51ddc12c98efad85df568cef088', '21c065af44d41a7377966befe2809f23b4e1dd93c8347d08d2f91929d53dbde6'),
+        (46797, '66adcae156d09900b2b75e80859efe00da368f6f67262d6c4902793f70ceeaaa', '0a57e85e445a5aced31dac648940813efc0016cc', '586a54ca7c011369f8df5be44c7309de55c806dd10c91939293185336ffcf800'),
+        11358,
+    ),
+    'docs/BENCHMARK_PROTOCOL.md': (
+        (286259, 'b0d274f83762d99de9f0260ea21a28d17dbab4e64f451992b5cb8a12b03b0f19', '0eff5199ce46c0a362ffb5dd076ec51363124a0a', '5784c8c4574fd6d7363309c08bbe635fe04932de997d46d3f369ec971afada7c'),
+        (291136, '457ae9f90a7af72db35416a9b6cbdbf7b3390978a7a0e8efc53f00af00a31696', '34f1772940a43b4d26d96ad9605f18f403c6666e', '18d167102ea08ccd94509c6f3b180a5c9c1f520e588f8277648b438349f9e062'),
+        (4877, 'f30b50b3a5b94180fe41feae599f13476d77456d178d8132f17f1127d000ad92', 'cadbdc784dd33ae5bef2fc7c97402c749ec51af6', 'f3040c8d855da7c24d14089655589111cd4d6573d273593e0e97678cadaf0239'),
+    ),
+}
+NAMED_GO_QA_TU = 'tests/profile_numeric_scale.cpp'
+NAMED_GO_QA_DOC = 'docs/BENCHMARK_PROTOCOL.md'
+
+
+def named_go_qa_body_history(role, current, native_row):
+    if type(role) is not str or role not in NAMED_GO_QA_HISTORY or type(current) is not bytes:
+        raise ValueError("NAMED_GO_QA_BODY_ROLE")
+    prior_pin, current_pin, inverse = NAMED_GO_QA_HISTORY[role]
+    if (gateway_entry_workflow_pin(current) != current_pin
+            or native_row != ("100644", "blob", current_pin[2])):
+        raise ValueError("NAMED_GO_QA_BODY_ROW")
+    if role == NAMED_GO_QA_TU:
+        prior = current[inverse:inverse + prior_pin[0]]
+    elif role == NAMED_GO_QA_DOC:
+        prior = current[:prior_pin[0]]
+        if gateway_entry_workflow_pin(current[prior_pin[0]:]) != inverse:
+            raise ValueError("NAMED_GO_QA_BODY_INVERSE")
+    else:
+        prior = current
+        for offset, old_span, selected_pin in reversed(inverse):
+            if gateway_entry_workflow_pin(prior[offset:offset + selected_pin[0]]) != selected_pin:
+                raise ValueError("NAMED_GO_QA_BODY_INVERSE")
+            prior = prior[:offset] + old_span + prior[offset + selected_pin[0]:]
+    if gateway_entry_workflow_pin(prior) != prior_pin:
+        raise ValueError("NAMED_GO_QA_BODY_INVERSE")
+    return prior
+
+
+def project_named_go_qa_v76(gate, raw, static_raw, obs, material_gate, doc_raw):
+    """Restore only the exact prior test bodies and benchmark protocol metadata for historical material controls."""
+    current_doc = gate.derive_current_policy(raw, static_raw, obs, material_gate)
+    need(current_doc["counts"]["material"] == 702
+         and current_doc["counts"]["materialBytes"] == 14235295
+         and gateway_entry_workflow_pin(static_raw) == GROUPED_MIXED_STATIC_CURRENT)
+    rows = material_gate.parse_native_tree(obs["rows"], obs["tree"])
+    bodies = dict(obs["bodies"])
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    need(NAMED_GO_QA_DOC not in bodies)
+    refused = 0
+    for role, (prior_pin, current_pin, _) in NAMED_GO_QA_HISTORY.items():
+        current = doc_raw if role == NAMED_GO_QA_DOC else bodies[role]
+        row = rows[role]
+        prior = named_go_qa_body_history(role, current, row)
+        flipped = bytes([current[0] ^ 1]) + current[1:]
+        cases = (
+            (role + ".other", current, row, "NAMED_GO_QA_BODY_ROLE"),
+            (role, None, row, "NAMED_GO_QA_BODY_ROLE"),
+            (role, prior, row, "NAMED_GO_QA_BODY_ROW"),
+            (role, flipped, row, "NAMED_GO_QA_BODY_ROW"),
+            (role, current + b"x", row, "NAMED_GO_QA_BODY_ROW"),
+            (role, current, ("100755", "blob", current_pin[2]), "NAMED_GO_QA_BODY_ROW"),
+            (role, current, ("100644", "blob", "0" * 40), "NAMED_GO_QA_BODY_ROW"),
+        )
+        role_refused = 0
+        for name, body, native_row, reason in cases:
+            try:
+                named_go_qa_body_history(name, body, native_row)
+            except ValueError as error:
+                need(str(error) == reason)
+                role_refused += 1
+            else:
+                raise AssertionError("foreign standalone Go QA body history admitted")
+        need(role_refused == 7)
+        refused += role_refused
+        if role != NAMED_GO_QA_DOC:
+            bodies[role] = prior
+        rows[role] = ("100644", "blob", material_gate.native("blob", prior))
+        need(rows[role] == ("100644", "blob", prior_pin[2]))
+    need(refused == 28)
+    need(len(rows) == 2415 and workload_plan_native_shape(rows) == WORKLOAD_PLAN_SHAPE_CURRENT)
+    dirs = sorted((path for path, native_row in rows.items() if native_row[1] == "tree"),
+                  key=lambda p: (-p.count("/"), p))
+    for directory in [*dirs, ""]:
+        children = [(path.rpartition("/")[2].encode("utf-8"), mode, oid)
+                    for path, (mode, _, oid) in rows.items()
+                    if path.rpartition("/")[0] == directory]
+        need(bool(children))
+        oid = material_gate.canonical_tree(children)
+        if directory:
+            rows[directory] = ("040000", "tree", oid)
+        else:
+            tree = oid
+    tree_raw = b"".join((mode + " " + kind + " " + oid + "\t" + path + "\0").encode("utf-8")
+                        for path, (mode, kind, oid) in sorted(rows.items()))
+    commit = (b"tree " + tree.encode("ascii") + b"\nparent " + obs["head"].encode("ascii") +
+              b"\nauthor Fixture <fixture@example.invalid> 1 +0000\n"
+              b"committer Fixture <fixture@example.invalid> 1 +0000\n\n"
+              b"Synthetic preceding standalone Go named-read QA material projection\n")
+    head = material_gate.native("commit", commit)
+    manifest = material_gate.build_manifest(static_raw, commit, tree_raw, head, tree, bodies)
+    prior_obs = {"head": head, "tree": tree, "manifest": manifest, "commit": commit,
+                 "rows": tree_raw, "bodies": bodies, "summary": {}}
+    prior_doc = gate.derive_current_policy(raw, static_raw, prior_obs, material_gate)
+    need(prior_doc["counts"]["materialBytes"] == 14222804
+         and current_doc["counts"]["materialBytes"] - prior_doc["counts"]["materialBytes"] == 12491
+         and {k: v for k, v in current_doc["counts"].items() if k != "materialBytes"}
+             == {k: v for k, v in prior_doc["counts"].items() if k != "materialBytes"}
+         and current_doc["configured"] == prior_doc["configured"]
+         and current_doc["options"] == prior_doc["options"])
+    need([item for item in current_doc["material"] if item[0] not in NAMED_GO_QA_HISTORY] ==
+         [item for item in prior_doc["material"] if item[0] not in NAMED_GO_QA_HISTORY])
+    print("CLANG_FS_NAMED_GO_QA_HISTORY_PURE state=PASS positive=4 refused=28 "
+          "configure=NO event_admission=NO")
+    return prior_obs, current_doc
+
+
 def main():
     need(len(sys.argv) == 9 and sys.flags.isolated and sys.flags.no_site
          and sys.flags.dont_write_bytecode and not sys.flags.optimize
@@ -16568,7 +16743,9 @@ def main():
     root_pair_metadata_workflow_history_controls(metadata_dormant)
     root_pair_metadata_workflow_corrected_controls(metadata_dormant)
     plan_raw = observer.held_body(source, WORKLOAD_PLAN_ROLE, "100644", 65536)
-    legacy_crc32_ieee_slice4_obs, current_doc = project_legacy_crc32_ieee_slice4_v75(gate, raw, static_raw, obs, material_gate)
+    named_go_doc_raw = observer.held_body(source, NAMED_GO_QA_DOC, "100644", 512*1024)
+    named_go_qa_obs, current_doc = project_named_go_qa_v76(gate, raw, static_raw, obs, material_gate, named_go_doc_raw)
+    legacy_crc32_ieee_slice4_obs, _ = project_legacy_crc32_ieee_slice4_v75(gate, raw, static_raw, named_go_qa_obs, material_gate)
     protected_stripe_hybrid_unsigned_span_obs, _ = project_protected_stripe_hybrid_unsigned_span_v74(gate, raw, static_raw, legacy_crc32_ieee_slice4_obs, material_gate)
     volume_head_fixed_digest_tail_obs, _ = project_volume_head_fixed_digest_tail_v73(gate, raw, static_raw, protected_stripe_hybrid_unsigned_span_obs, material_gate)
     crc32c_table_opt_in_obs, _ = project_crc32c_table_opt_in_v72(gate, raw, static_raw, volume_head_fixed_digest_tail_obs, material_gate)
@@ -16723,6 +16900,17 @@ def main():
              and fresh_rows.get(role) == current_rows.get(role))
         need(legacy_crc32_ieee_slice4_body_history(role, fresh["bodies"][role], fresh_rows.get(role))
              == legacy_crc32_ieee_slice4_obs["bodies"][role])
+    named_go_fresh_doc = observer.held_body(source, NAMED_GO_QA_DOC, "100644", 512*1024)
+    need(named_go_fresh_doc == named_go_doc_raw and fresh_rows.get(NAMED_GO_QA_DOC) == current_rows.get(NAMED_GO_QA_DOC))
+    for role in NAMED_GO_QA_HISTORY:
+        current_body = named_go_doc_raw if role == NAMED_GO_QA_DOC else obs["bodies"][role]
+        fresh_body = named_go_fresh_doc if role == NAMED_GO_QA_DOC else fresh["bodies"][role]
+        need(fresh_body == current_body and fresh_rows.get(role) == current_rows.get(role))
+        prior_native = material_gate.parse_native_tree(named_go_qa_obs["rows"], named_go_qa_obs["tree"])
+        restored = named_go_qa_body_history(role, fresh_body, fresh_rows.get(role))
+        need(prior_native[role] == ("100644", "blob", gateway_entry_workflow_pin(restored)[2]))
+        if role != NAMED_GO_QA_DOC:
+            need(restored == named_go_qa_obs["bodies"][role])
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"]))
     print("CLANG_FS_L0_MATERIAL_V2 state=OBSERVED immutable_head=" + head
@@ -16731,7 +16919,7 @@ def main():
           + " conventional=667 cmake=23 fixed_vendor=18 excluded_metadata_only=3"
           + " synthetic_rows=166 synthetic_targets=107 not_configured_tu=176 historical_refused=392 p1_refused=15 clean_refused=23 recovery_range_refused=33 cold_ticket_refused=37 native_v24_refused=73 store_feature_refused=29 emit_v26_refused=26 persistent_v27_refused=26 native_bridge_v28_refused=48 native_capacity_v29_refused=58 dirty_journal_v30_refused=26 clean_product_v31_refused=34 bounded_research_v32_refused=38 committed_snapshot_v33_refused=28 native_snapshot_regression_v34_refused=28 native_cancel_model_v35_refused=28 native_snapshot_combined_v36_refused=28 store_provider_owner_v37_refused=28 native_caller_token_metadata_v38_refused=26 clean_product_windows_cli_v39_refused=26 native_cancel_fixture_v40_refused=32 clean_product_p1_runtime_models_v41_refused=32 clean_common_cpu_block_v42_refused=100 clean_fs_fixed16_grouping_v43_refused=30 clean_p1_ready_go_test_v44_refused=32 clean_p1_parent_capture_compile_v45_refused=44 clean_p1_clean_file_ui_fixture_v46_refused=28 clean_p1_clean_file_ui_receipt_bridge_v47_refused=28 clean_fs_fixed16_cow_reuse_v48_refused=28 clean_p1_borrow_no_child_v49_refused=42 clean_p1_file_confirmation_v50_refused=29 clean_p1_fake_publication_models_v51_refused=34 clean_p1_cfapi_local_projection_r0_v52_refused=34 combined_record_entitlement_v53_refused=51 product_operation_v54_refused=33 failed_completion_v55_refused=33 new17_gateway_v56_refused=37 gateway_entry_v57_refused=29 gateway_history_refused=22 root_pair_metadata_history_refused=30 grouped_retention_root_refused=11 grouped_mixed_history_refused=12 grouped_mixed_v58_refused=29 packed_query_cache_history_refused=30 workload_plan_history_refused=6"
           + " zstd160_test_history_refused=7"
-          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7"
+          + " domain_history_refused=7 benchmark96_workload_history_refused=7 paired_history_refused=14 read_only_owner_history_refused=21 indexed_signedness_history_refused=7 controlled_login_initial_fence_history_refused=7 crc32c_table_opt_in_history_refused=14 volume_head_fixed_digest_tail_history_refused=7 protected_stripe_hybrid_unsigned_span_history_refused=14 legacy_crc32_ieee_slice4_history_refused=7 named_go_qa_history_refused=28"
           + " configure=NO analysis=NO repository_coverage=UNASSESSED")
 
 

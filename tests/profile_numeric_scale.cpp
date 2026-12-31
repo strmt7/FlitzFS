@@ -1,3 +1,295 @@
+#if defined(FLITZFS_NAMED_GO_READ_TRACE_QA_R0)
+#if FLITZFS_NAMED_GO_READ_TRACE_QA_R0 != 1
+#error "The standalone Go read-trace QA requires the exact test-only opt-in value 1"
+#endif
+// Standalone opt-in Go revision QA; no fixture payload is compiled in.
+#include "native_corpus_fixture.hpp"
+#include "native_read_trace_fixture.hpp"
+#include "store_codec.hpp"
+#include "clean_generation.hpp"
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <memory>
+#include <set>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Opt-in Go revision QA: fixed scalar trace geometry, no fixture payload or expected data bytes.
+namespace named_go_trace_qa {
+using native_fixture::ReadTraceRequest;
+struct FileSpec {std::string_view path; std::uint32_t bytes;};
+struct TraceSpec {std::string_view name; std::span<const ReadTraceRequest> requests; std::uint64_t bytes;};
+struct CorpusSpec {std::string_view name; std::uint64_t fixture_bytes, logical_bytes; std::span<const FileSpec> files; std::array<TraceSpec,3> traces;};
+inline constexpr std::array<FileSpec, 10> go_files{{
+  {"prior/go/parser/parser.go", 75256U},
+  {"current/go/parser/parser.go", 74811U},
+  {"prior/go/types/decl.go", 29561U},
+  {"current/go/types/decl.go", 27844U},
+  {"prior/go/types/resolver.go", 25913U},
+  {"current/go/types/resolver.go", 25627U},
+  {"prior/text/template/exec.go", 34130U},
+  {"current/text/template/exec.go", 34130U},
+  {"noise-small/00.bin", 24576U},
+  {"noise-small/01.bin", 24576U},
+}};
+inline constexpr std::array<ReadTraceRequest, 2> go_t0{{
+  {0U, 0U, 65536U},
+  {1U, 0U, 65536U},
+}};
+inline constexpr std::array<ReadTraceRequest, 85> go_t1{{
+  {0U, 4096U, 4096U},
+  {1U, 8192U, 4096U},
+  {2U, 20480U, 4096U},
+  {3U, 0U, 4096U},
+  {4U, 16384U, 4096U},
+  {5U, 20480U, 4096U},
+  {6U, 4096U, 4096U},
+  {7U, 4096U, 4096U},
+  {8U, 8192U, 4096U},
+  {9U, 20480U, 4096U},
+  {0U, 8192U, 4096U},
+  {1U, 28672U, 4096U},
+  {2U, 24576U, 4096U},
+  {3U, 12288U, 4096U},
+  {4U, 0U, 4096U},
+  {5U, 0U, 4096U},
+  {6U, 0U, 4096U},
+  {7U, 8192U, 4096U},
+  {8U, 4096U, 4096U},
+  {9U, 12288U, 4096U},
+  {0U, 20480U, 4096U},
+  {1U, 69632U, 4096U},
+  {2U, 16384U, 4096U},
+  {3U, 16384U, 4096U},
+  {4U, 12288U, 4096U},
+  {5U, 16384U, 4096U},
+  {6U, 8192U, 4096U},
+  {7U, 0U, 4096U},
+  {8U, 20480U, 4096U},
+  {9U, 4096U, 4096U},
+  {0U, 57344U, 4096U},
+  {1U, 61440U, 4096U},
+  {2U, 4096U, 4096U},
+  {3U, 8192U, 4096U},
+  {4U, 4096U, 4096U},
+  {5U, 8192U, 4096U},
+  {6U, 20480U, 4096U},
+  {7U, 20480U, 4096U},
+  {8U, 16384U, 4096U},
+  {9U, 0U, 4096U},
+  {0U, 69632U, 4096U},
+  {1U, 65536U, 4096U},
+  {2U, 12288U, 4096U},
+  {3U, 20480U, 4096U},
+  {4U, 8192U, 4096U},
+  {5U, 4096U, 4096U},
+  {6U, 12288U, 4096U},
+  {7U, 28672U, 4096U},
+  {8U, 12288U, 4096U},
+  {9U, 8192U, 4096U},
+  {0U, 36864U, 4096U},
+  {1U, 40960U, 4096U},
+  {2U, 0U, 4096U},
+  {3U, 4096U, 4096U},
+  {4U, 20480U, 4096U},
+  {5U, 12288U, 4096U},
+  {6U, 16384U, 4096U},
+  {7U, 12288U, 4096U},
+  {8U, 0U, 4096U},
+  {9U, 16384U, 4096U},
+  {0U, 28672U, 4096U},
+  {1U, 57344U, 4096U},
+  {2U, 8192U, 4096U},
+  {6U, 28672U, 4096U},
+  {7U, 16384U, 4096U},
+  {0U, 53248U, 4096U},
+  {1U, 0U, 4096U},
+  {6U, 24576U, 4096U},
+  {7U, 24576U, 4096U},
+  {0U, 45056U, 4096U},
+  {1U, 36864U, 4096U},
+  {0U, 0U, 4096U},
+  {1U, 49152U, 4096U},
+  {0U, 49152U, 4096U},
+  {1U, 24576U, 4096U},
+  {0U, 24576U, 4096U},
+  {1U, 45056U, 4096U},
+  {0U, 16384U, 4096U},
+  {1U, 20480U, 4096U},
+  {0U, 32768U, 4096U},
+  {1U, 12288U, 4096U},
+  {0U, 40960U, 4096U},
+  {1U, 4096U, 4096U},
+  {0U, 12288U, 4096U},
+  {1U, 16384U, 4096U},
+}};
+inline constexpr std::array<ReadTraceRequest, 10> go_t2{{
+  {0U, 65536U, 9720U},
+  {1U, 65536U, 9275U},
+  {2U, 0U, 29561U},
+  {3U, 0U, 27844U},
+  {4U, 0U, 25913U},
+  {5U, 0U, 25627U},
+  {6U, 0U, 34130U},
+  {7U, 0U, 34130U},
+  {8U, 0U, 24576U},
+  {9U, 0U, 24576U},
+}};
+inline constexpr CorpusSpec go_spec{"go", 376760ULL, 376424ULL, go_files, {{{"standard-shaped-seq64k", go_t0, 131072ULL}, {"standard-shaped-rand4k", go_t1, 348160ULL}, {"short-and-tail-exact", go_t2, 245352ULL}}}};
+}
+
+namespace {
+using namespace native_fixture;
+using namespace named_go_trace_qa;
+constexpr std::uint64_t capacity=64ULL*1024*1024;
+constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,capacity};
+// Fixture path is supplied explicitly to this standalone QA executable.
+
+void require(bool ok,const char* message) {
+  if(!ok)throw std::runtime_error(message);
+}
+// The only admitted cohort is the exact reproducible Go fixture.
+void verify_geometry(const NamedCorpusFixture& fixture,const CorpusSpec& spec) {
+  fixture.verify_held();
+  require(fixture.fixture_bytes()==spec.fixture_bytes && fixture.logical_bytes()==spec.logical_bytes &&
+      fixture.files().size()==spec.files.size(),"named fixture extent");
+  for(std::size_t i=0;i<spec.files.size();++i)
+    require(fixture.files()[i].path==spec.files[i].path &&
+      fixture.files()[i].bytes==spec.files[i].bytes,"named fixture ordinal");
+}
+std::vector<Bytes> held_inputs(const NamedCorpusFixture& fixture,const CorpusSpec& spec) {
+  verify_geometry(fixture,spec);
+  std::vector<Bytes> inputs;
+  inputs.reserve(spec.files.size());
+  for(const auto& file:fixture.files())inputs.push_back(fixture.read(file));
+  fixture.verify_held();
+  return inputs;
+}
+void verify_fixture_digest(const CorpusSpec& spec,std::span<const Bytes> inputs) {
+  namespace cg=flitzfs::clean_generation;
+  require(inputs.size()==spec.files.size(),"named digest count");
+  cg::Bytes canonical;
+  canonical.reserve(static_cast<std::size_t>(spec.fixture_bytes));
+  const auto append32=[&](std::uint32_t value) {
+    for(unsigned i=0;i<4;++i)canonical.push_back(static_cast<cg::Byte>((value>>(8*i))&255U));
+  };
+  for(char c:std::string_view("FLSTREE1"))canonical.push_back(static_cast<cg::Byte>(c));
+  append32(static_cast<std::uint32_t>(inputs.size()));
+  for(std::size_t i=0;i<inputs.size();++i) {
+    const auto& file=spec.files[i];
+    require(file.path.size()<=1024 && inputs[i].size()==file.bytes,"named digest record geometry");
+    append32(static_cast<std::uint32_t>(file.path.size()));
+    append32(file.bytes);
+    for(char c:file.path)canonical.push_back(static_cast<cg::Byte>(c));
+    for(std::byte value:inputs[i])canonical.push_back(std::to_integer<cg::Byte>(value));
+  }
+  constexpr cg::Digest expected{0xc1U, 0x21U, 0x16U, 0xe3U, 0x43U, 0xffU, 0x51U, 0xd6U, 0x9bU, 0x4eU, 0xceU, 0xbdU, 0x07U, 0x21U, 0x60U, 0x64U, 0x3fU, 0xf9U, 0x42U, 0x93U, 0x13U, 0xd1U, 0x36U, 0x2aU, 0x71U, 0xdeU, 0xa7U, 0xb9U, 0x59U, 0x4eU, 0x48U, 0x3bU};
+  require(canonical.size()==spec.fixture_bytes && cg::sha256(cg::View(canonical))==expected,
+      "named fixture SHA-256");
+}
+void verify_held_inputs(const NamedCorpusFixture& fixture,const CorpusSpec& spec,
+    std::span<const Bytes> inputs) {
+  verify_geometry(fixture,spec);
+  require(inputs.size()==spec.files.size(),"named retained count");
+  for(std::size_t i=0;i<inputs.size();++i)
+    require(fixture.read(fixture.files()[i])==inputs[i],"named held bytes changed");
+  fixture.verify_held();
+}
+std::vector<ReadTrace> admitted_traces(const CorpusSpec& spec,std::span<const Bytes> inputs) {
+  std::vector<ReadTrace> out;
+  out.reserve(spec.traces.size());
+  for(const auto& trace:spec.traces) {
+    require(!trace.requests.empty() && trace.requests.size()<=1024,"named trace request count");
+    ReadTrace dest{trace.name,{}};
+    dest.requests.reserve(trace.requests.size());
+    std::uint64_t total=0;
+    for(const auto& r:trace.requests) {
+      require(r.file<inputs.size() && r.bytes>0 &&
+          r.offset<=inputs[r.file].size() && r.bytes<=inputs[r.file].size()-r.offset,
+          "named trace range");
+      require(total<=kNativeMaxReadBytes && r.bytes<=kNativeMaxReadBytes-total,"named trace byte cap");
+      total+=r.bytes;
+      dest.requests.push_back(r);
+    }
+    require(total==trace.bytes,"named trace exact logical bytes");
+    out.push_back(std::move(dest));
+  }
+  return out;
+}
+void one_arm(const NamedCorpusFixture& fixture,const CorpusSpec& spec,
+    std::span<const Bytes> inputs,std::span<const ReadTrace> traces,bool automatic) {
+  const StoreCompressionOptions policy{automatic?StoreCompressionMode::automatic:StoreCompressionMode::raw,
+      automatic?3:1,automatic,false};
+  const std::string_view arm=automatic?"auto":"raw";
+  auto source=std::make_shared<Ram>(Ram::FlushMode::written_ranges);
+  source->failure_unit=65536;
+  source->capacity=capacity;
+  {
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(source,identity(),{capacity},policy),
+        NativeIndexedDataLayout::extents);
+    for(const auto& directory:fixture.directories())
+      (void)file_apply(writer,file_create(directory,true));
+    for(std::size_t i=0;i<inputs.size();++i) {
+      require(inputs[i].size()==spec.files[i].bytes,"named input size");
+      const auto& path=fixture.files()[i].path;
+      const std::array<NativeFileMutation,2> ops{file_create(path),file_write(path,0,inputs[i])};
+      (void)writer.apply(ops);
+    }
+    auto snapshot=writer.snapshot();
+    snapshot.verify_all();
+    for(std::size_t i=0;i<inputs.size();++i) {
+      const auto& path=fixture.files()[i].path;
+      require(snapshot.stat(path).logical_bytes==inputs[i].size() &&
+          snapshot.read(path,0,spec.files[i].bytes)==inputs[i],"named logical input mismatch");
+    }
+  }
+  require(source->extent()>0 && source->extent()<=capacity && source->live==source->stable,
+      "named stable backing");
+  // These are RAM provider bytes, never elapsed/physical disk/OS queue measurements.
+  std::cout<<"named_trace_begin corpus="<<spec.name<<" arm="<<arm
+      <<" files="<<spec.files.size()<<" logical_bytes="<<spec.logical_bytes
+      <<" image_bytes="<<source->extent()<<" zstd_version="<<store_zstd_version()<<"\n";
+  profile_selected_reads(*source,inputs.size(),[&](std::size_t i){return fixture.files()[i].path;},
+      [&](std::size_t i){return std::span<const std::byte>(inputs[i]);},traces,arm,policy,storage,true,true);
+  verify_held_inputs(fixture,spec,inputs);
+  std::cout<<"named_trace_end corpus="<<spec.name<<" arm="<<arm<<" receipts=9 exact=1\n";
+}
+} // namespace
+
+int main(int argc,char** argv) {
+  try {
+    require(argc==2,"exact one external fixture path required");
+    const auto& spec=go_spec;
+    // Do not silently substitute a raw/no-Zstd AUTO cohort.
+    require(store_zstd_available() && store_zstd_version()==10600U &&
+        !store_lz4_available() && !flitzfs::detail::store_match_sequences_available(),
+        "qualified Zstd160 provider required");
+    const NamedCorpusFixture fixture{std::filesystem::path(argv[1]),true};
+    const auto inputs=held_inputs(fixture,spec);
+    verify_fixture_digest(spec,inputs);
+    fixture.verify_held();
+    const auto traces=admitted_traces(spec,inputs);
+    one_arm(fixture,spec,inputs,traces,false);
+    one_arm(fixture,spec,inputs,traces,true);
+    fixture.verify_held();
+    std::cout<<"NAMED_TRACE_MODEL PASS corpus="<<spec.name
+        <<" receipts=18 external_fio=NO external_diskspd=NO native_volume=NO physical_timing=NO\n";
+    return 0;
+  }catch(const std::exception&) {
+    // No path, external input or exception text is emitted.
+    std::cerr<<"NAMED_TRACE_MODEL REFUSED\n";
+    return 78;
+  }
+}
+#else
 #include "native_fs_fixture.hpp"
 #include "native_scale_layout_fixture.hpp"
 #include "native_read_trace_fixture.hpp"
@@ -573,3 +865,4 @@ int main(int argc,char** argv) {
         mode=="ordinal_history" || mode=="ordinal_deferred",mode=="ordinal_deferred",width,raw_mode,diagnostic);
   } catch(const std::exception& error) {std::cerr<<error.what()<<'\n';return 1;}
 }
+#endif // FLITZFS_NAMED_GO_READ_TRACE_QA_R0

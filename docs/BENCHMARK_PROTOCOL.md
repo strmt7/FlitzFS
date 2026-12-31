@@ -4956,3 +4956,84 @@ The methodology supports the primary objective of maximum net compression.
 Latency and rewrite cost describe practical operating points rather than being
 used to hide smaller representations. Background admission controls when work
 can run; they do not permanently cap group scope or eliminate ambitious codecs.
+
+## Standalone Go revision read-trace QA (opt-in)
+
+This direct C++ QA program runs 18 read-trace comparisons on an externally
+prepared, exact Go revision fixture. It uses the indexed RAM model, not an
+OS-mounted volume, and emits provider byte/call counters, not elapsed time,
+physical I/O, queue depths, or official fio/DiskSpd scores. No production
+default, codec selection, or build-system target is changed.
+
+### External fixture
+
+Use the eight source records below from the immutable publisher commits
+recorded in `docs/evidence/cloud-go-held-out-packing-2026-12-04.json`.
+SHA-256 of that maintained metadata document: `e43912699da6ed86fae2d883c54a7d65d1daa50eeb77be86249698eb3ffb1037`.
+Retain each revision's LICENSE and PATENTS and the original source notices;
+this repository does not supply or redistribute the corpus. Obtain it
+separately under its applicable terms. Read the downloaded bytes as data,
+never execute them. The file order is required.
+
+| Path in fixture | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `prior/go/parser/parser.go` | 75256 | `fd4e1b8ca182b035e6ef0ce986ef7d3974f73749c15a7607d60df41d826587f0` |
+| `current/go/parser/parser.go` | 74811 | `8cdd62681def6a016c69df417ffd8120eaeab5a4e62ede28b350f47b7381604d` |
+| `prior/go/types/decl.go` | 29561 | `5d94e4a7df9371ed25da11266e830064633e1210ec6f92bb93de965d3e172d3f` |
+| `current/go/types/decl.go` | 27844 | `ec65fef5559c28ffb62f874f086e75bb39b3f551448b288e9634dc1ef3f13cbb` |
+| `prior/go/types/resolver.go` | 25913 | `8a6c38325d5d4d89c66787cf580fd59955e411cd5cc803a016407806fdc56916` |
+| `current/go/types/resolver.go` | 25627 | `7c419b0161a73e57065e334a1a6fa186f782a7b7c616d635818ee93faa8d0bbf` |
+| `prior/text/template/exec.go` | 34130 | `ca14feb551ec536deeddfd46efdfa60d1c328e6d1b00cd5aa6ca944e379c282a` |
+| `current/text/template/exec.go` | 34130 | `ca14feb551ec536deeddfd46efdfa60d1c328e6d1b00cd5aa6ca944e379c282a` |
+| `noise-small/00.bin` | 24576 | `8d6b44ef81f2f9bdac6f5fb97402ab1151bbe09649aa62f736419b972e821aab` |
+| `noise-small/01.bin` | 24576 | `612b63352128315578735c5b8cf78915e802bc462218c4392df351a7923a4372` |
+
+The first eight files correspond to:
+- Prior Go commit `d90b98e65320778f3b1f99a6951ab20f04d218b3`.
+- Current Go commit `7b2881024c95a11ddb86663a616340aa3a88b67f`.
+- In each revision, the relative publisher path is the part after
+  `prior/` or `current/`, prefixed by `src/`. Keep exact binary bytes.
+
+Generate the two noise files as 24,576 bytes each from SHAKE-256 applied
+to ASCII text `FlitzFS Go revision footprint control ` followed by their
+exact table path (no final newline).
+
+The little-endian fixture format is ASCII `FLSTREE1`, uint32 file count 10,
+then for every row in table order: uint32 path byte length, uint32 file
+extent, ASCII relative path, then exact binary payload. No terminators,
+padding, or trailing bytes. The entire fixture must be exactly 376,760
+bytes, SHA-256 `c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b`. The QA driver checks its canonical
+digest, exact geometry and held read-only pin before the first RAM image.
+
+### Direct build and run
+
+Compile the existing profile_numeric_scale.cpp with the exact test-only macro
+FLITZFS_NAMED_GO_READ_TRACE_QA_R0=1. The original source is unchanged in the
+macro-absent branch. No product translation unit receives this macro.
+Use a separately qualified same-mode static FlitzFS core with only
+`FLITZFS_STORE_HAS_ZSTD=1` for the maintained store codec TU, Zstd 1.6.0,
+and its matching portable BLAKE3 archive. Do not select legacy Zstd,
+LZ4, experimental sequence matching, or either opt-in CRC macro.
+The driver checks the store provider/version and sequence/LZ4 state.
+For a GNU 14.2 direct optimized build from the repository root with
+these three previously built archives, for example:
+
+```sh
+g++-14 -pipe -Isrc -Iinclude -O3 -DNDEBUG -std=gnu++20 \
+  -MMD -MF named-go.d -MT named-go.o \
+  -DFLITZFS_NAMED_GO_READ_TRACE_QA_R0=1 -c tests/profile_numeric_scale.cpp -o named-go.o
+g++-14 -fno-lto -pthread -O2 named-go.o "$CORE_ARCHIVE" \
+  "$BLAKE3_ARCHIVE" "$ZSTD160_ARCHIVE" -o named-go
+./named-go /absolute/path/to/corpus.flstree
+```
+
+This standalone macro-selected executable is deliberately not a CMake or CTest target. An ordinary product
+core with different provider macros is not equivalent to this isolated
+test core. No automatic download, installation or activation is performed.
+The final success line contains `NAMED_TRACE_MODEL PASS` and
+`receipts=18`. Any failure is nonzero. Each arm uses the same fixed
+64-KiB sequential, 4-KiB scattered, and short/tail trace vectors across
+direct, batch and retained APIs. Range writes and fences must be zero.
+Healthy retained-writer recovery admits exactly one separately counted
+opening fence; direct and batch admit zero. The test verifies complete
+logical bytes and held fixture contents independently of the counters.

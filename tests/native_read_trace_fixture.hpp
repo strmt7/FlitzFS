@@ -48,10 +48,11 @@ struct ReadTraceCounters {
 // Input: exact stable backing, frozen requests, logical input/name lookup
 // and selected storage limits. Output: checked admission/range provider
 // receipt per trace and API. No provider writes are permitted.
+// External QA may additionally require healthy retained admission and an exact baseline fence count.
 template<class Name,class Input>
 void profile_selected_reads(const Ram& source,std::size_t file_count,Name name,Input input,
     std::span<const ReadTrace> traces,std::string_view arm,flitzfs::StoreCompressionOptions policy,
-    flitzfs::NativeImageStorage storage,bool resolve_all=true) {
+    flitzfs::NativeImageStorage storage,bool resolve_all=true,bool require_healthy_retained_baseline=false) {
   using namespace flitzfs;
   for(const auto& trace:traces)for(const std::string_view mode:{"direct","batch","retained"}) {
     auto backing=image(source.stable,source.failure_unit);
@@ -68,6 +69,12 @@ void profile_selected_reads(const Ram& source,std::size_t file_count,Name name,I
     }
     std::optional<NativeFilesystemWriter> writer;
     if(mode=="retained") {
+      if(require_healthy_retained_baseline) {
+        const auto health=snapshot->storage_info();
+        if(health.degraded_root || health.degraded_checkpoint || !health.replicated_checkpoint ||
+            snapshot->needs_session_recovery())
+          throw std::runtime_error("retained trace requires healthy recovered indexed backing");
+      }
       const auto identity=snapshot->identity();
       const auto generation=snapshot->storage_info().generation;
       snapshot.reset();
@@ -90,6 +97,7 @@ void profile_selected_reads(const Ram& source,std::size_t file_count,Name name,I
     }
     const auto reads=ReadTraceCounters::sample(*backing)-open;
     if(results.size()!=trace.requests.size() || reads.writes || reads.fences || open.writes ||
+        (require_healthy_retained_baseline && open.fences!=(mode=="retained"?1U:0U)) ||
         backing->live!=source.stable || backing->stable!=source.stable)
       throw std::runtime_error("read trace changed backing or returned wrong result count");
     for(std::size_t i=0;i<results.size();++i) {
