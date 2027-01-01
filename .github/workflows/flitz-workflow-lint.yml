@@ -134,7 +134,7 @@ jobs:
               "$known_managed_label_path")
                 printf '%s\n' '100644 a9d2e4175e4ae0ef60ffc993311d64ebe2ef1369 45239 862a6961e0c36575f464e2b2889a92dd77d498711440dc75368f695c9f528f3c' ;;
               "$known_ubuntu_label_path")
-                printf '%s\n' '100644 10e2539c41ed854539e7a001660db6a21c05d228 178024 4a6cc70bc03c02e5bde5ec697b65ae00e56d9f40ecca9a4d3425aeb965f734a1' ;;
+                printf '%s\n' '100644 7535a150e20a6fd74c777efe7a5edd4d234d83a4 178332 601865006bb4721e4e79cdc28745982403df5c19e24b444c42656b400af35524' ;;
               *) return 78 ;;
             esac
           }
