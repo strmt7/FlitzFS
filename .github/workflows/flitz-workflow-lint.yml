@@ -146,7 +146,7 @@ jobs:
               "$known_ubuntu_static_python_path")
                 printf '%s\n' '100644 42ae1541a0746f366911788c4796a63876631925 12205 665b7129f61e0938ddb285a151d9de780429bf8585b5168c1a3532579df538ca' ;;
               "$known_ubuntu_research_path")
-                printf '%s\n' '100644 e57ad0a6f6d6fe488cdefe107807f85e2664341a 441289 aba2be0cd1ceaf53ba79d2ed33afc612de15bc406e51a21a47a78a0f76ecf8e7' ;;
+                printf '%s\n' '100644 ff589cd18a7a43de17cce030c6db7e88637ceaf7 461570 870b79852bcca92da5c182d51c648afc8cd961f3d0736e573a484be775ef7e29' ;;
               *) return 78 ;;
             esac
           }
