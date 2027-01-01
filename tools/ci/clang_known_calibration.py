@@ -695,6 +695,86 @@ def case_result(raw, gate, banner, source, positive, material=None):
     return counts
 
 
+def ordinary_live_policy(environment):
+    """Only the current ordinary owner singleton push, never a dormant/manual route."""
+    return (environment.get("GITHUB_JOB") == "calibration"
+            and environment.get("GITHUB_EVENT_NAME") == "push"
+            and environment.get("GITHUB_REPOSITORY") == "strmt7/FlitzFS"
+            and environment.get("GITHUB_REF") == "refs/heads/main")
+
+
+def read_current_route_policy(source):
+    """Bounded fixed role on one read owner; no trust until the committed native join."""
+    path = source / "tools/ci/clang_public_push_route_policy.json"
+    need(source.is_absolute() and source.resolve(strict=True) == source
+         and path.resolve(strict=True) == path, "ordinary file")
+    before = path.lstat()
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_uid, s.st_gid,
+                       s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+    identity = stamp(before)
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+         and before.st_uid == os.geteuid() and not before.st_mode & 0o022, "ordinary file")
+    need(0 < before.st_size <= MIB, "file extent")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC), "rb") as stream:
+        need(stamp(os.fstat(stream.fileno())) == identity, "file changed")
+        raw = stream.read(before.st_size + 1)
+        need(len(raw) == before.st_size and stream.read(1) == b"", "file extent")
+        stream.seek(0)
+        repeat = stream.read(before.st_size + 1)
+        need(repeat == raw and stream.read(1) == b""
+             and stamp(os.fstat(stream.fileno())) == identity, "file changed")
+    need(stamp(path.lstat()) == identity, "file changed")
+    return {"body": raw, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "mark": identity}
+
+
+def rejoin_current_route_policy(source, state):
+    need(read_current_route_policy(source) == state, "file changed")
+
+
+def live_policy_route(material, route, gate, state):
+    """Native commit policy identity before the unchanged exact route classifier."""
+    expected = state["body"]
+    need(type(expected) is bytes and 0 < len(expected) <= MIB
+         and state["bytes"] == len(expected)
+         and state["sha256"] == hashlib.sha256(expected).hexdigest(), "first-party module pin")
+    delegate = route.classify
+    parse_native = material.parse_native_tree
+    native_id = material.native
+    commit_id = gate.native_commit
+    commit_header = gate.commit_header
+
+    def classify(current_commit, before_commit, head, before, changed_raw,
+                 current_tree_raw, before_tree_raw, static_raw, route_raw,
+                 actual_material, actual_gate, *, require_automatic=False):
+        gate.need(actual_material is material and actual_gate is gate
+                  and require_automatic is True and route.classify is delegate
+                  and material.parse_native_tree is parse_native and material.native is native_id
+                  and gate.native_commit is commit_id and gate.commit_header is commit_header
+                  and type(route_raw) is bytes and route_raw == expected
+                  and type(static_raw) is bytes and 0 < len(static_raw) <= MIB, "route-policy")
+        gate.need(gate.vid(head) and gate.vid(before) and head != before
+                  and commit_id(current_commit) == head and commit_id(before_commit) == before,
+                  "commit-identity")
+        tree, parents = commit_header(current_commit)
+        gate.need(parents == [before], "commit-parent")
+        try:
+            rows = parse_native(current_tree_raw, tree)
+        except (ValueError, UnicodeError, TypeError, RecursionError):
+            raise gate.PushHold("route-native") from None
+        for role, body in (
+            ("tools/ci/clang_public_push_route_policy.json", route_raw),
+            ("tools/ci/clang_fs_l0_material_enrollment.json", static_raw),
+        ):
+            gate.need(rows.get(role) == ("100644", "blob", native_id("blob", body)), "route-policy")
+        return delegate(current_commit, before_commit, head, before, changed_raw,
+                        current_tree_raw, before_tree_raw, static_raw, route_raw,
+                        actual_material, actual_gate, require_automatic=True)
+
+    return types.SimpleNamespace(classify=classify)
+
+
+
 def main():
     mark_phase("runtime")
     need(sys.platform == "linux" and os.uname().machine == "x86_64" and
@@ -722,6 +802,7 @@ def main():
     os.environ.pop("GH_TOKEN")
     mark_phase("reviewed-source")
     push_receipt = None
+    live_policy_state = None
     if field("GITHUB_EVENT_NAME") == "push":
         need(field("GITHUB_WORKFLOW_REF") == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main",
              "reviewed public hosted calibration only")
@@ -730,10 +811,17 @@ def main():
         route = source_module(ci / "clang_public_push_route.py", PUSH_ROUTE, "exact_known_route")
         material = source_module(ci / "clang_fs_l0_material.py", PUSH_MATERIAL, "exact_known_material")
         enrollment_record, static_raw = exact(ci / "clang_fs_l0_material_enrollment.json", PUSH_ENROLLMENT[0], True)
-        policy_record, route_raw = exact(ci / "clang_public_push_route_policy.json", PUSH_POLICY[0], True)
-        need((enrollment_record["bytes"], enrollment_record["sha256"]) == PUSH_ENROLLMENT
-             and (policy_record["bytes"], policy_record["sha256"]) == PUSH_POLICY, "first-party module pin")
-        push_receipt = push_gate.verify_push(os.environ, material_gate=material, route_gate=route,
+        need((enrollment_record["bytes"], enrollment_record["sha256"]) == PUSH_ENROLLMENT,
+             "first-party module pin")
+        route_owner = route
+        if ordinary_live_policy(os.environ):
+            live_policy_state = read_current_route_policy(src)
+            route_raw = live_policy_state["body"]
+            route_owner = live_policy_route(material, route, push_gate, live_policy_state)
+        else:
+            policy_record, route_raw = exact(ci / "clang_public_push_route_policy.json", PUSH_POLICY[0], True)
+            need((policy_record["bytes"], policy_record["sha256"]) == PUSH_POLICY, "first-party module pin")
+        push_receipt = push_gate.verify_push(os.environ, material_gate=material, route_gate=route_owner,
                                              static_raw=static_raw, route_raw=route_raw)
         route.pilot_basis(push_receipt, push_gate)
     mark_phase("private-stage")
@@ -852,8 +940,11 @@ def main():
          {"bytes": LLVM_BUNDLE[1], "sha256": LLVM_BUNDLE[2]}, "verified tool/source stability")
     if push_receipt is not None:
         for name, pin in PUSH_ROLES.items():
-            need(exact(src / "tools/ci" / name, pin[0]) ==
-                 {"bytes": pin[0], "sha256": pin[1]}, "verified tool/source stability")
+            if live_policy_state is not None and name == "clang_public_push_route_policy.json":
+                rejoin_current_route_policy(src, live_policy_state)
+            else:
+                need(exact(src / "tools/ci" / name, pin[0]) ==
+                     {"bytes": pin[0], "sha256": pin[1]}, "verified tool/source stability")
     receipt["reports"] = gate_receipt
     mark_phase("private-receipt")
     save_json(work / "private-receipt.json", receipt)

@@ -2,13 +2,15 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import types
 
-RUNNER_BYTES = 42450
-RUNNER_SHA = "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec"
+RUNNER_BYTES = 47348
+RUNNER_SHA = "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92"
 REPORT_BYTES = 9569
 REPORT_SHA = "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"
 
@@ -36,9 +38,148 @@ def refuse(action):
     raise AssertionError("fabricated malformed case admitted")
 
 
+def live_policy_native_controls(m, gate, material):
+    """Invented policy files/tree, original exact Git/material parser; delegate is a sentinel."""
+    base_environment = {"GITHUB_JOB": "calibration", "GITHUB_EVENT_NAME": "push",
+                        "GITHUB_REPOSITORY": "strmt7/FlitzFS", "GITHUB_REF": "refs/heads/main"}
+    if not m.ordinary_live_policy(base_environment):
+        raise AssertionError("ordinary live policy context")
+    refused = 0
+    for key, value in (("GITHUB_JOB", "automatic-shard0"), ("GITHUB_EVENT_NAME", "workflow_dispatch"),
+                       ("GITHUB_REPOSITORY", "fixture/foreign"), ("GITHUB_REF", "refs/heads/foreign")):
+        if m.ordinary_live_policy({**base_environment, key: value}):
+            raise AssertionError("nonordinary route policy admitted")
+        refused += 1
+    route_body = b'{"fixture-route":1}\n'
+    static_body = b'{"fixture-enrollment":1}\n'
+    with tempfile.TemporaryDirectory(prefix="flitz-live-policy-fixture-") as directory:
+        source = Path(directory).resolve(strict=True)
+        ci = source / "tools/ci"
+        ci.mkdir(parents=True)
+        path = ci / "clang_public_push_route_policy.json"
+        path.write_bytes(route_body)
+        state = m.read_current_route_policy(source)
+        m.rejoin_current_route_policy(source, state)
+        if state["body"] != route_body or state["sha256"] != hashlib.sha256(route_body).hexdigest():
+            raise AssertionError("live bounded role")
+        calls = []
+
+        def delegate(*values, require_automatic):
+            if not require_automatic:
+                raise AssertionError("live delegation flag")
+            calls.append(values)
+            return "fixture-delegate-accepted"
+
+        role = types.SimpleNamespace(classify=delegate)
+        adapter = m.live_policy_route(material, role, gate, state)
+
+        def native_tree(route_bytes, route_mode="100644", route_name="clang_public_push_route_policy.json"):
+            leaves = {
+                "tools/ci/" + route_name: (route_mode, "blob", material.native("blob", route_bytes)),
+                "tools/ci/clang_fs_l0_material_enrollment.json": (
+                    "100644", "blob", material.native("blob", static_body)),
+            }
+            ci_tree = material.canonical_tree([(name.rpartition("/")[2].encode("ascii"), mode, oid)
+                                               for name, (mode, _, oid) in leaves.items()])
+            tools_tree = material.canonical_tree([(b"ci", "040000", ci_tree)])
+            root_tree = material.canonical_tree([(b"tools", "040000", tools_tree)])
+            rows = {**leaves, "tools": ("040000", "tree", tools_tree),
+                    "tools/ci": ("040000", "tree", ci_tree)}
+            raw = b"".join((mode + " " + kind + " " + oid + "\t" + name + "\0").encode("ascii")
+                           for name, (mode, kind, oid) in sorted(rows.items()))
+            return root_tree, raw
+
+        def commit(tree, parent=None, label=b"fixture"):
+            return (b"tree " + tree.encode("ascii") + b"\n"
+                    + (b"parent " + parent.encode("ascii") + b"\n" if parent is not None else b"")
+                    + b"author Fixture <fixture@example.invalid> 1 +0000\n"
+                    + b"committer Fixture <fixture@example.invalid> 1 +0000\n\n" + label + b"\n")
+
+        tree, native = native_tree(route_body)
+        previous = commit(tree, label=b"prior")
+        before = gate.native_commit(previous)
+        current = commit(tree, before)
+        head = gate.native_commit(current)
+        argv = (current, previous, head, before, b"tools/ci/clang_public_push_route_policy.json\0",
+                native, native, static_body, route_body, material, gate)
+        if adapter.classify(*argv, require_automatic=True) != "fixture-delegate-accepted" or calls != [argv]:
+            raise AssertionError("native policy delegation")
+
+        def altered(index, value):
+            result = list(argv)
+            result[index] = value
+            return tuple(result)
+
+        def bad(values, reason, automatic=True):
+            nonlocal refused
+            try:
+                adapter.classify(*values, require_automatic=automatic)
+            except gate.PushHold as error:
+                if error.reason != reason:
+                    raise AssertionError((error.reason, reason)) from error
+                refused += 1
+            else:
+                raise AssertionError("native policy refusal admitted")
+
+        bad(argv, "route-policy", False)
+        bad(altered(9, object()), "route-policy")
+        bad(altered(10, object()), "route-policy")
+        bad(altered(8, b"foreign"), "route-policy")
+        bad(altered(7, b"foreign"), "route-policy")
+        bad(altered(2, "0" * 40), "commit-identity")
+        foreign_prior = commit(tree, label=b"other prior")
+        changed = list(argv)
+        changed[1] = foreign_prior
+        changed[3] = gate.native_commit(foreign_prior)
+        bad(tuple(changed), "commit-parent")
+        bad(altered(5, native + b"x"), "route-native")
+        for changed_tree, changed_native in (
+            native_tree(b"foreign route"),
+            native_tree(route_body, "100755"),
+            native_tree(route_body, route_name="foreign.json"),
+        ):
+            changed_commit = commit(changed_tree, before)
+            changed = list(argv)
+            changed[0] = changed_commit
+            changed[2] = gate.native_commit(changed_commit)
+            changed[5] = changed_native
+            bad(tuple(changed), "route-policy")
+        role.classify = lambda *values, **kwargs: "foreign"
+        bad(argv, "route-policy")
+        if calls != [argv]:
+            raise AssertionError("refused route delegated")
+
+        def bad_file(action):
+            nonlocal refused
+            refuse(action)
+            refused += 1
+
+        path.write_bytes(b"fixture policy changed")
+        bad_file(lambda: m.rejoin_current_route_policy(source, state))
+        prior = ci / "fixture-prior-owned"
+        path.rename(prior)
+        path.write_bytes(route_body)
+        bad_file(lambda: m.rejoin_current_route_policy(source, state))
+        alias = ci / "fixture-alias"
+        os.link(path, alias)
+        bad_file(lambda: m.read_current_route_policy(source))
+        alias.unlink()
+        path.unlink()
+        path.symlink_to(prior)
+        bad_file(lambda: m.read_current_route_policy(source))
+        path.unlink()
+        path.write_bytes(route_body)
+        path.chmod(0o664)
+        bad_file(lambda: m.read_current_route_policy(source))
+    if refused != 21:
+        raise AssertionError("live policy control census")
+    print("CLANG_FS_LIVE_NATIVE_POLICY_SYNTHETIC positives=3 refused=21 delegate=FIXTURE supplier=NO compiler=NO")
+
+
+
 def main():
-    if len(sys.argv) != 3:
-        raise ValueError("runner and report exact roles")
+    if len(sys.argv) not in (3, 6):
+        raise ValueError("runner and report exact roles, optional ordinary native-policy fixture")
     m = load(sys.argv[1], RUNNER_BYTES, RUNNER_SHA, "flitz_calibration_test_runner")
     report = load(sys.argv[2], REPORT_BYTES, REPORT_SHA, "flitz_calibration_test_report")
     # Pure argument construction only. GH 2.108.0 marks signer-repo and
@@ -264,6 +405,15 @@ def main():
         raise AssertionError("nested include control census")
     print("CLANG_CALIBRATION_SHAPE_R6 fake_subjects=2 fake_reports=3 refused=29 diagnostic_controls=116 attestation_argv=2 execution=NO coverage=UNASSESSED")
     print("CLANG_TEXTMINIMAL_SYNTHETIC_R6 matched=3 refused=18 warning_preserved=YES summary_disabled=YES nested_matched=4 nested_refused=16 compiler=NO analysis=NO")
+
+
+    if len(sys.argv) == 6:
+        gate = load(sys.argv[3], *m.PUSH_GATE, "flitz_live_policy_test_gate")
+        route = load(sys.argv[4], *m.PUSH_ROUTE, "flitz_live_policy_test_route")
+        material = load(sys.argv[5], *m.PUSH_MATERIAL, "flitz_live_policy_test_material")
+        if not callable(route.classify):
+            raise AssertionError("exact route classifier")
+        live_policy_native_controls(m, gate, material)
 
 
 if __name__ == "__main__":

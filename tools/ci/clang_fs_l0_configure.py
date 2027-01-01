@@ -18,7 +18,7 @@ import types
 MIB = 1024**2
 GIB = 1024**3
 PINS = {
-    "clang_known_calibration.py": (42450, "5a14a18ef60689c2971a7aa6290d963077754418c1a54b1c15516de691135fec"),
+    "clang_known_calibration.py": (47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92"),
     "prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
     "clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
     "clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb"),
@@ -425,12 +425,19 @@ def main():
     observer = module(ci / "clang_fs_l0_material_current.py", "flitz_l0_material_current")
     static_raw = pin(ci / "clang_fs_l0_material_enrollment.json")
     push_admission = push_route = push_gate = None
+    live_policy_state = None
     if field("GITHUB_EVENT_NAME") == "push":
         push_gate = module(ci / "clang_public_push_gate.py", "exact_configure_push")
         push_route = module(ci / "clang_public_push_route.py", "exact_configure_route")
-        route_raw = pin(ci / "clang_public_push_route_policy.json")
+        route_owner = push_route
+        if cal.ordinary_live_policy(os.environ):
+            live_policy_state = cal.read_current_route_policy(src)
+            route_raw = live_policy_state["body"]
+            route_owner = cal.live_policy_route(material_gate, push_route, push_gate, live_policy_state)
+        else:
+            route_raw = pin(ci / "clang_public_push_route_policy.json")
         push_admission = push_gate.verify_push(os.environ, material_gate=material_gate,
-                                               route_gate=push_route, static_raw=static_raw,
+                                               route_gate=route_owner, static_raw=static_raw,
                                                route_raw=route_raw)
         push_basis(push_admission, push_route, push_gate)
     selection = extended_selection(field("FLITZ_L0_PROFILE_SELECTION"), field("GITHUB_JOB"),
@@ -551,7 +558,10 @@ def main():
          and all(system_tool(name) == pin for name, pin in system.items())
          and exact(py, 128*MIB) == python_id and not any(reports.iterdir()))
     for name in PINS:
-        pin(ci / name)
+        if live_policy_state is not None and name == "clang_public_push_route_policy.json":
+            cal.rejoin_current_route_policy(src, live_policy_state)
+        else:
+            pin(ci / name)
     mark("final-tracked-source")
     final_tracked = tracked_source(cal, observer, material_gate, static_raw, git, src, head, work, env,
                                    commands, "final-tracked-source", deadline)
