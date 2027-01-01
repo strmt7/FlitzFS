@@ -3,6 +3,7 @@
 import copy
 import errno
 import hashlib
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from unittest import mock
 
 from flitz_coverage_produce import (
     Hold,
+    binary_profile_partition,
     child_diagnostic,
     classify,
     cmake_version,
@@ -21,14 +23,17 @@ from flitz_coverage_produce import (
     dependency_closure,
     diagnostic_reason,
     direct_closure,
+    elf_gnu_build_id,
     exclusive,
     export_diagnostic,
     graph,
+    held_elf_build_id,
     junit_results,
     ninja_default_inputs,
     observed_version,
     os_diagnostic,
     parse_attributes,
+    profdata_single_binary_id,
     safe_name,
     source_inventory,
     tracked_body,
@@ -699,6 +704,104 @@ class ProducerControls(unittest.TestCase):
         self.assertEqual(
             (overflow["lines"], overflow["classified_lines"], overflow["unclassified_tail_lines"]), (300, 256, 44)
         )
+
+    def test_exact_elf_gnu_build_id_and_held_file(self):
+        value = bytes(range(1, 21))
+        note = struct.pack("<III", 4, len(value), 3) + b"GNU\0" + value
+        ident = b"\x7fELF\x02\x01\x01" + bytes(9)
+        header = struct.pack("<16sHHIQQQIHHHHHH", ident, 3, 62, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+
+        def fixture(notes, align=4, offset=120):
+            phdr = struct.pack("<IIQQQQQQ", 4, 4, offset, 0, 0, len(notes), len(notes), align)
+            return header + phdr + notes
+
+        def parse(raw):
+            return elf_gnu_build_id(lambda at, n: raw[at : at + n], len(raw))
+
+        data = fixture(note)
+        self.assertEqual(parse(data), value.hex())
+        other = struct.pack("<III", 4, 4, 1) + b"GNU\0" + b"abcd"
+        self.assertEqual(parse(fixture(other + note)), value.hex())
+        aligned_other = struct.pack("<III", 6, 3, 1) + b"OTHER\0" + bytes(6) + b"abc" + bytes(5)
+        self.assertEqual(parse(fixture(aligned_other + note + bytes(4), align=8)), value.hex())
+        for raw, reason in (
+            (data[:5], "elf-build-id-shape"),
+            (data[:-1], "elf-build-id-shape"),
+            (data[:4] + b"\x01" + data[5:], "elf-build-id-shape"),
+            (data[:18] + b"\x03\x00" + data[20:], "elf-build-id-shape"),
+            (fixture(note + note), "elf-build-id-count"),
+            (fixture(other), "elf-build-id-count"),
+            (fixture(note[:-20] + bytes(20)), "elf-build-id-value"),
+            (fixture(note[:-1]), "elf-build-id-shape"),
+            (fixture(note, align=8), "elf-build-id-shape"),
+            (fixture(note, offset=112), "elf-build-id-shape"),
+            (fixture(note, offset=119), "elf-build-id-shape"),
+        ):
+            with self.subTest(reason=reason, size=len(raw)), self.assertRaisesRegex(Hold, reason):
+                parse(raw)
+        with tempfile.TemporaryDirectory() as td:
+            path = self.write(Path(td), "synthetic.elf", data)
+            pin = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+            self.assertEqual(held_elf_build_id(path, pin), value.hex())
+            with self.assertRaisesRegex(Hold, "elf-build-id-changed"):
+                held_elf_build_id(path, {**pin, "sha256": "0" * 64})
+            alias = path.with_name("alias")
+            alias.symlink_to(path)
+            with self.assertRaisesRegex(Hold, "elf-build-id-shape"):
+                held_elf_build_id(alias, pin)
+
+    def test_profdata_exact_single_binary_id_wire(self):
+        identity = "12" * 20
+        raw = (
+            b"Instrumentation level: Front-end\n"
+            b"Total functions: 2\n"
+            b"Maximum function count: 3\n"
+            b"Maximum internal block count: 1\n"
+            b"Total number of blocks: 12\n"
+            b"Total count: 8\n"
+            b"Binary IDs: \n" + identity.encode() + b"\n"
+        )
+        self.assertEqual(profdata_single_binary_id(raw), identity)
+        for changed in (
+            raw[:-41],
+            raw + identity.encode() + b"\n",
+            raw.replace(identity.encode(), b"A" * 40),
+            raw.replace(identity.encode(), b"0" * 40),
+            raw.replace(b" functions: 2", b" functions: 02"),
+            raw.replace(b" functions: 2", b" functions: 18446744073709551616"),
+            raw.replace(b"Front-end", b"IR"),
+            raw.replace(b"\n", b"\r\n"),
+            raw[:-1],
+        ):
+            with self.subTest(size=len(changed)), self.assertRaisesRegex(Hold, "profile-id-wire"):
+                profdata_single_binary_id(changed)
+
+    def test_exact_binary_profile_partition_no_silent_missing_or_merge(self):
+        a_id, b_id = "12" * 20, "34" * 20
+        a = {"path": "bin/a", "bytes": 100, "sha256": "a" * 64, "binary_id": a_id}
+        b = {"path": "bin/b", "bytes": 200, "sha256": "b" * 64, "binary_id": b_id}
+
+        def profile(binary_id, pid):
+            return {"path": f"{binary_id}-9_0-{pid}.profraw", "bytes": 60, "sha256": "c" * 64, "binary_id": binary_id}
+
+        one, two, three = profile(a_id, 1), profile(a_id, 2), profile(b_id, 3)
+        rows = binary_profile_partition([b, a], [three, two, one], ["bin/a", "bin/b"])
+        self.assertEqual(
+            rows, [{"executable": a, "raw_profiles": [one, two]}, {"executable": b, "raw_profiles": [three]}]
+        )
+        self.assertEqual(binary_profile_partition([a, b], [one], ["bin/a"])[1]["raw_profiles"], [])
+        for executables, profiles, expected, reason in (
+            ([a, b], [one], ["bin/a", "bin/b"], "profile-id-missing"),
+            ([a] * 129, [one], ["bin/a"], "profile-id-roster"),
+            ([a, b], [one, one], ["bin/a"], "profile-id-roster"),
+            ([a, {**b, "binary_id": a_id}], [one], ["bin/a"], "profile-id-roster"),
+            ([a, b], [{**one, "binary_id": b_id}], ["bin/a"], "profile-id-roster"),
+            ([a, b], [profile("56" * 20, 1)], ["bin/a"], "profile-id-roster"),
+            ([a, b], [profile(a_id, 0)], ["bin/a"], "profile-id-name"),
+            ([a, b], [one], ["bin/z"], "profile-id-roster"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(Hold, reason):
+                binary_profile_partition(executables, profiles, expected)
 
 
 if __name__ == "__main__":

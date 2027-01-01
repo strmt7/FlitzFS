@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -119,6 +120,16 @@ SAFE_HOLD_REASONS = frozenset(
         "duplicate-target",
         "enabled-lanes-empty",
         "export-diagnostic",
+        "elf-build-id-changed",
+        "elf-build-id-count",
+        "elf-build-id-shape",
+        "elf-build-id-value",
+        "profile-id-missing",
+        "profile-id-name",
+        "profile-id-roster",
+        "profile-id-wire",
+        "profile-probe-diagnostic",
+        "profile-probe-map",
         "file-api-index",
         "file-changed",
         "file-shape",
@@ -293,6 +304,197 @@ def file_digest(path, cap=2 * GIB):
         require(stream.read(1) == b"" and identity(os.fstat(stream.fileno())) == identity(before), "object-changed")
     require(identity(path.lstat()) == identity(before), "object-changed")
     return {"bytes": total, "sha256": digest.hexdigest()}
+
+
+def elf_gnu_build_id(read_at, size):
+    """Read exactly one SHA-1 GNU build-ID note from a bounded x86-64 ELF."""
+    require(type(size) is int and 64 <= size <= 2 * GIB, "elf-build-id-shape")
+
+    def get(offset, count):
+        require(0 <= offset <= size and 0 <= count <= size - offset, "elf-build-id-shape")
+        data = read_at(offset, count)
+        require(type(data) is bytes and len(data) == count, "elf-build-id-shape")
+        return data
+
+    header = struct.unpack("<16sHHIQQQIHHHHHH", get(0, 64))
+    ident, kind, machine, version = header[:4]
+    phoff, ehsize, phentsize, phnum = header[5], header[8], header[9], header[10]
+    require(
+        ident[:7] == b"\x7fELF\x02\x01\x01"
+        and kind in (2, 3)
+        and machine == 62
+        and version == 1
+        and ehsize == 64
+        and phentsize == 56
+        and phoff >= 64
+        and 1 <= phnum <= 128,
+        "elf-build-id-shape",
+    )
+    table = get(phoff, phnum * phentsize)
+    notes = []
+    ranges = []
+    total_note_bytes = 0
+    for i in range(phnum):
+        kind, _, offset, _, _, extent, _, align = struct.unpack_from("<IIQQQQQQ", table, i * phentsize)
+        if kind != 4:
+            continue
+        require(
+            offset >= phoff + phnum * phentsize and 0 < extent <= MIB and align in (4, 8) and offset % align == 0,
+            "elf-build-id-shape",
+        )
+        total_note_bytes += extent
+        require(total_note_bytes <= MIB, "elf-build-id-shape")
+        require(all(offset + extent <= lo or offset >= hi for lo, hi in ranges), "elf-build-id-shape")
+        ranges.append((offset, offset + extent))
+        segment = get(offset, extent)
+        pos = 0
+        while pos < len(segment):
+            require(len(segment) - pos >= 12, "elf-build-id-shape")
+            namesz, descsz, note_type = struct.unpack_from("<III", segment, pos)
+            name_start = pos + 12
+            desc_start = (name_start + namesz + align - 1) & ~(align - 1)
+            end = (desc_start + descsz + align - 1) & ~(align - 1)
+            require(name_start + namesz <= desc_start and desc_start + descsz <= end, "elf-build-id-shape")
+            require(pos < end <= len(segment), "elf-build-id-shape")
+            if note_type == 3 and segment[name_start : name_start + namesz] == b"GNU\0":
+                value = segment[desc_start : desc_start + descsz]
+                require(len(value) == 20 and any(value), "elf-build-id-value")
+                notes.append(value.hex())
+            pos = end
+    require(len(notes) == 1, "elf-build-id-count")
+    return notes[0]
+
+
+def held_elf_build_id(path, expected):
+    """Resolve the note on the exact held artifact, not a filename or trust cache."""
+    keyset(expected, "bytes sha256")
+    before = path.lstat()
+    require(
+        stat.S_ISREG(before.st_mode)
+        and before.st_nlink == 1
+        and 64 <= before.st_size <= 2 * GIB
+        and before.st_size == expected["bytes"],
+        "elf-build-id-shape",
+    )
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        require(identity(before) == identity(os.fstat(fd)), "elf-build-id-changed")
+
+        def digest():
+            h = hashlib.sha256()
+            pos = 0
+            while pos < before.st_size:
+                count = min(MIB, before.st_size - pos)
+                data = os.pread(fd, count, pos)
+                require(len(data) == count, "elf-build-id-changed")
+                h.update(data)
+                pos += count
+            require(os.pread(fd, 1, pos) == b"", "elf-build-id-changed")
+            require(identity(before) == identity(os.fstat(fd)), "elf-build-id-changed")
+            return h.hexdigest()
+
+        require(digest() == expected["sha256"], "elf-build-id-changed")
+        result = elf_gnu_build_id(lambda at, n: os.pread(fd, n, at), before.st_size)
+        require(digest() == expected["sha256"], "elf-build-id-changed")
+    finally:
+        os.close(fd)
+    require(identity(before) == identity(path.lstat()), "elf-build-id-changed")
+    return result
+
+
+PROFILE_SUMMARY_LABELS = (
+    "Total functions",
+    "Maximum function count",
+    "Maximum internal block count",
+    "Total number of blocks",
+    "Total count",
+)
+
+
+def canonical_uint(value, limit=(1 << 64) - 1):
+    require(type(value) is str and re.fullmatch(r"0|[1-9][0-9]{0,19}", value), "profile-id-wire")
+    number = int(value)
+    require(number <= limit, "profile-id-wire")
+    return number
+
+
+def profdata_single_binary_id(raw):
+    """Admit only the exact front-end show --binary-ids wire and one SHA-1 ID."""
+    require(type(raw) is bytes and 0 < len(raw) <= 64 * 1024, "profile-id-wire")
+    require(raw.isascii() and raw.endswith(b"\n") and b"\r" not in raw, "profile-id-wire")
+    rows = raw.decode("ascii").split("\n")[:-1]
+    require(len(rows) == 8 and rows[0] == "Instrumentation level: Front-end", "profile-id-wire")
+    for label, row in zip(PROFILE_SUMMARY_LABELS, rows[1:6], strict=True):
+        prefix = label + ": "
+        require(row.startswith(prefix), "profile-id-wire")
+        canonical_uint(row[len(prefix) :])
+    require(rows[6] == "Binary IDs: ", "profile-id-wire")
+    require(re.fullmatch(r"[a-f0-9]{40}", rows[7]) and rows[7] != "0" * 40, "profile-id-wire")
+    return rows[7]
+
+
+def binary_profile_partition(executables, profiles, expected_executed):
+    """Partition exact raw profiles, never label coverage per CTest test name."""
+    require(0 < len(executables) <= 128 and len(profiles) <= 8192, "profile-id-roster")
+    ids = {}
+    paths = set()
+    for executable in executables:
+        keyset(executable, "path bytes sha256 binary_id")
+        path = safe_name(executable["path"])
+        binary_id = executable["binary_id"]
+        require(
+            type(binary_id) is str
+            and re.fullmatch(r"[a-f0-9]{40}", binary_id)
+            and binary_id != "0" * 40
+            and path not in paths
+            and binary_id not in ids,
+            "profile-id-roster",
+        )
+        require(
+            type(executable["bytes"]) is int
+            and 0 < executable["bytes"] <= 2 * GIB
+            and type(executable["sha256"]) is str
+            and re.fullmatch(r"[a-f0-9]{64}", executable["sha256"]),
+            "profile-id-roster",
+        )
+        paths.add(path)
+        ids[binary_id] = {"executable": executable, "raw_profiles": []}
+    require(type(expected_executed) is list and all(type(p) is str for p in expected_executed), "profile-id-roster")
+    require(len(expected_executed) == len(set(expected_executed)), "profile-id-roster")
+    require(set(expected_executed) <= paths, "profile-id-roster")
+    seen = set()
+    total = 0
+    for profile in profiles:
+        keyset(profile, "path bytes sha256 binary_id")
+        name = safe_name(profile["path"])
+        value = profile["binary_id"]
+        exact_name = re.fullmatch(r"([a-f0-9]{40})-([0-9]{1,20})_0-([0-9]{1,20})\.profraw", name)
+        require(exact_name is not None, "profile-id-name")
+        require(
+            exact_name.group(1) == value and value in ids and name not in seen and name not in paths,
+            "profile-id-roster",
+        )
+        canonical_uint(exact_name.group(2))
+        require(canonical_uint(exact_name.group(3), (1 << 31) - 1) > 0, "profile-id-name")
+        require(
+            type(profile["bytes"]) is int
+            and 0 < profile["bytes"] <= 2 * GIB
+            and type(profile["sha256"]) is str
+            and re.fullmatch(r"[a-f0-9]{64}", profile["sha256"]),
+            "profile-id-roster",
+        )
+        total += profile["bytes"]
+        require(total <= 2 * GIB, "profile-byte-cap")
+        seen.add(name)
+        ids[value]["raw_profiles"].append(profile)
+    result = []
+    for group in sorted(ids.values(), key=lambda row: row["executable"]["path"]):
+        group["raw_profiles"].sort(key=lambda row: row["path"])
+        require(group["executable"]["path"] not in expected_executed or group["raw_profiles"], "profile-id-missing")
+        # An absent profile is only metadata. A later owner must prove it was not run
+        # and obtain a real empty mapping before contributing any zero-hit lines.
+        result.append(group)
+    return result
 
 
 def exclusive(path, data):
@@ -1278,6 +1480,135 @@ def export_diagnostic(raw, phase):
     }
 
 
+def hosted_binary_id_probe(work, names, env, gate):
+    """Two owned invented programs: actual stock wire before CMake group admission."""
+    require(sys.platform == "linux", "profile-id-roster")
+    probe = work / "binary-id-probe"
+    probe.mkdir(mode=0o700)
+    profiles = probe / "profiles"
+    profiles.mkdir()
+    bodies = [
+        b'extern "C" int same(int x) {\n  if (x > 0) return 7;\n  return 3;\n}\n'
+        b"int main() { return same(1) == 7 ? 0 : 1; }\n",
+        b'extern "C" int same(int x) {\n  if (x == 0) return 5;\n  if (x < 0) return 1;\n  return 9;\n}\n'
+        b"int main() { return same(0) == 5 ? 0 : 1; }\n",
+    ]
+
+    def run(argv, label, phase):
+        out, err = probe / (label + ".out"), probe / (label + ".err")
+        command_file(argv, probe, env, out, err, 90, gate, phase)
+        require(not immutable_file(err, MIB), "profile-probe-diagnostic")
+        return out
+
+    def profile_id(path, label):
+        output = run([names["profdata"], "show", "--binary-ids", str(path)], label, "profdata")
+        return profdata_single_binary_id(immutable_file(output, 64 * 1024))
+
+    executables = []
+    for i, body in enumerate(bodies):
+        source, exe = probe / f"case{i}.cpp", probe / f"case{i}"
+        exclusive(source, body)
+        run(
+            [
+                names["cxx"],
+                "-std=c++20",
+                "-O0",
+                "-fno-lto",
+                "-fprofile-instr-generate",
+                "-fcoverage-mapping",
+                "-Wl,--build-id=sha1",
+                str(source),
+                "-o",
+                str(exe),
+            ],
+            f"compile{i}",
+            "direct-compile",
+        )
+        pin = file_digest(exe, 16 * MIB)
+        executables.append({"path": exe.name, **pin, "binary_id": held_elf_build_id(exe, pin)})
+        testenv = dict(env, LLVM_PROFILE_FILE=str(profiles / "%b-%m-%p.profraw"))
+        out, err = probe / f"test{i}.out", probe / f"test{i}.err"
+        command_file([str(exe)], probe, testenv, out, err, 60, gate, "direct-run")
+        require(not immutable_file(out, 64 * 1024) and not immutable_file(err, 64 * 1024), "profile-probe-diagnostic")
+    raw_paths = sorted(profiles.iterdir())
+    require(len(raw_paths) == 2, "profile-id-roster")
+    rows = []
+    for i, raw in enumerate(raw_paths):
+        pin = file_digest(raw, 16 * MIB)
+        value = profile_id(raw, f"show-raw{i}")
+        require(file_digest(raw, 16 * MIB) == pin, "profile-post")
+        rows.append({"path": raw.name, **pin, "binary_id": value})
+    groups = binary_profile_partition(executables, rows, [row["path"] for row in executables])
+    evidence = []
+    for i, group in enumerate(groups):
+        executable = group["executable"]
+        exe = probe / executable["path"]
+        source = probe / f"case{i}.cpp"
+        merged = probe / f"group{i}.profdata"
+        require(len(group["raw_profiles"]) == 1, "profile-id-roster")
+        raw = profiles / group["raw_profiles"][0]["path"]
+        run(
+            [names["profdata"], "merge", "-sparse", "-failure-mode=any", str(raw), "-o", str(merged)],
+            f"merge{i}",
+            "profdata",
+        )
+        merged_pin = file_digest(merged, 16 * MIB)
+        require(profile_id(merged, f"show-merged{i}") == executable["binary_id"], "profile-id-roster")
+        common = [names["cov"], "export", "-format=lcov", "-debuginfod=false", str(exe), "-sources", str(source)]
+        maps = []
+        scalar = []
+        for label, args in (
+            ("empty", ["-empty-profile"]),
+            ("measured", ["-instr-profile=" + str(merged), "-check-binary-ids"]),
+        ):
+            output = run(common[:3] + args + common[3:], f"{label}{i}", "export-" + label)
+            data = immutable_file(output, MIB)
+            lines = data.splitlines()
+            require(
+                [line for line in lines if line.startswith(b"SF:")] == [b"SF:" + os.fsencode(source)],
+                "profile-probe-map",
+            )
+            mapped = {}
+            for line in lines:
+                if not line.startswith(b"DA:"):
+                    continue
+                match = re.fullmatch(rb"DA:([1-9][0-9]{0,8}),([0-9]{1,20})", line)
+                require(match is not None, "profile-probe-map")
+                number, count = (canonical_uint(p.decode("ascii")) for p in match.groups())
+                require(number not in mapped and number <= len(bodies[i].splitlines()), "profile-probe-map")
+                mapped[number] = count
+            require(mapped, "profile-probe-map")
+            maps.append(mapped)
+            scalar.append(
+                {
+                    "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "lines": len(mapped),
+                    "hit": sum(n > 0 for n in mapped.values()),
+                }
+            )
+        require(
+            maps[0].keys() == maps[1].keys() and not any(maps[0].values()) and any(maps[1].values()),
+            "profile-probe-map",
+        )
+        pin = {k: executable[k] for k in ("bytes", "sha256")}
+        require(held_elf_build_id(exe, pin) == executable["binary_id"], "profile-id-roster")
+        require(file_digest(merged, 16 * MIB) == merged_pin, "profile-post")
+        raw_pin = {k: group["raw_profiles"][0][k] for k in ("bytes", "sha256")}
+        require(file_digest(raw, 16 * MIB) == raw_pin, "profile-post")
+        require(immutable_file(source, MIB) == bodies[i], "source-post")
+        evidence.append({"binary_id": executable["binary_id"], "empty": scalar[0], "measured": scalar[1]})
+    receipt = {
+        "schema": "flitz-owned-binary-partition-probe-v1",
+        "groups": evidence,
+        "raw_profiles": len(rows),
+        "product_coverage": False,
+        "upload": False,
+    }
+    exclusive(probe / "receipt.json", wire(receipt))
+    print("COVERAGE_BINARY_PARTITION_PROBE " + wire(receipt).decode("ascii").strip(), flush=True)
+
+
 def native(root, work, cfg, lane, config_pin, env):
     require(lane in cfg["native_lanes"], "lane-missing")
     opt = cfg["native_lanes"][lane]
@@ -1285,6 +1616,8 @@ def native(root, work, cfg, lane, config_pin, env):
     gate = opt["min_free_gib"] * GIB
     require(shutil.disk_usage(work).free >= gate, "fresh-disk")
     names, versions = phase_call("stock", stock_preflight, opt, root, env)
+    if opt["kind"] == "cmake" and sys.platform == "linux":
+        hosted_binary_id_probe(work, names, env, gate)
     head, inventory = phase_call("source-inventory", source_inventory, root, cfg, env)
     default_graph_evidence = None
     build = work / "build"
