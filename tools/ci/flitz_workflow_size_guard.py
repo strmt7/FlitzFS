@@ -1,7 +1,9 @@
 """Reject oversized GitHub Actions workflow objects before a hosted run can disappear.
 
 The input is an exact Git HEAD tree listing from `git ls-tree -r -l -z`.
-This guard covers the platform workflow-file byte limit, not YAML syntax.
+This guard covers the documented workflow-file byte limit, not YAML syntax.
+The optional FS calibration check is a conservative source expansion budget
+for one closed anchor form; it is not GitHub's undocumented parser object limit.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from dataclasses import dataclass
 MAX_WORKFLOW_BYTES = 500_000
 MAX_TREE_WIRE = 1_048_576
 MAX_TRACKED_WORKFLOWS = 512
+FS_CALIBRATION_EXPANSION_BYTES = 4_500_000
 WORKFLOW_PATH = re.compile(rb"\.github/workflows/[A-Za-z0-9._-]+\.ya?ml\Z")
 OID = re.compile(rb"[0-9a-f]{40}\Z")
 SIZE = re.compile(rb"(?:0|[1-9][0-9]{0,15})\Z")
@@ -66,7 +69,92 @@ def violations(workflows: list[Workflow]) -> list[Workflow]:
     return [x for x in workflows if x.size > MAX_WORKFLOW_BYTES]
 
 
+def fs_calibration_expansion(raw: bytes) -> tuple[int, int, int]:
+    """Closed lexical measurement of the exact FS calibration steps anchor.
+
+    Counts source bytes plus each repeated anchor's raw source body, without
+    pretending to emulate the provider's YAML implementation or heap accounting.
+    Only reviewed block scalar forms and one exact structural anchor/alias
+    grammar are admitted; additional YAML features can cause a conservative HOLD.
+    """
+    require(type(raw) is bytes and 0 < len(raw) <= MAX_WORKFLOW_BYTES, "FS_EXPANSION_WIRE")
+    require(raw.isascii() and b"\r" not in raw and b"\t" not in raw and raw.endswith(b"\n"),
+            "FS_EXPANSION_LINE")
+    anchor = b"    steps: &calibration_steps\n"
+    alias = b"    steps: *calibration_steps\n"
+    boundary = b"  manual-configuration:\n"
+    scalar_header = re.compile(rb"( *)(if|run|sparse-checkout): ([|>][+-]?)\n")
+    scalar_forms = {(b"if", b">-"), (b"run", b"|"), (b"sparse-checkout", b"|")}
+    token = re.compile(rb"(^|[ :\[\]{},])([&*][^ \n,\[\]{}]+)")
+    anchors, aliases, boundaries = [], [], []
+    scalar_indent = None
+    position = 0
+    for line in raw.splitlines(keepends=True):
+        offset = position
+        position += len(line)
+        if not line.strip():
+            continue
+        indentation = len(line) - len(line.lstrip(b" "))
+        if scalar_indent is not None and indentation > scalar_indent:
+            continue
+        scalar_indent = None
+        if line.lstrip().startswith(b"#"):
+            continue
+        header = scalar_header.fullmatch(line)
+        if header is not None:
+            require((header[2], header[3]) in scalar_forms, "FS_EXPANSION_SCALAR")
+            scalar_indent = indentation
+            continue
+        require(re.search(rb":[ ]+[|>]", line) is None, "FS_EXPANSION_SCALAR")
+        if line == anchor:
+            anchors.append(offset + len(line))
+            continue
+        if line == alias:
+            aliases.append(offset)
+            continue
+        if line == boundary:
+            boundaries.append(offset)
+        # Exact reviewed GitHub expression values contain infix logical &&.
+        # Those are plain values, not YAML anchor properties. No operator
+        # exception at the start of a value or inside flow collection syntax.
+        plain = line.lstrip()
+        match_value = re.match(rb"^[A-Za-z0-9_-]+: (.+)\n$", plain)
+        expression = bool(match_value and (
+            match_value[1].startswith(b"$" + b"{{ ") and match_value[1].endswith(b" }}") or
+            plain.startswith(b"if: ") and re.match(rb"[A-Za-z0-9_(]", match_value[1])))
+        for match in token.finditer(line):
+            operator = (expression and match[1] == b" " and match[2] == b"&&" and
+                        match.end() < len(line) and line[match.end():match.end() + 1] == b" " and
+                        match.start(2) > line.index(b":") + 2)
+            require(operator, "FS_EXPANSION_ALIAS")
+    require(position == len(raw) and len(anchors) == len(boundaries) == 1, "FS_EXPANSION_ANCHOR")
+    begin, end = anchors[0], boundaries[0]
+    count = len(aliases)
+    require(end > begin and 0 < count <= 128, "FS_EXPANSION_ROSTER")
+    require(all(line == b"\n" or line.startswith(b" " * 6)
+                for line in raw[begin:end].splitlines(keepends=True)), "FS_EXPANSION_BLOCK")
+    require(all(offset >= end for offset in aliases), "FS_EXPANSION_ORDER")
+    total = len(raw) + (end - begin) * count
+    return (end - begin, count, total)
+
+
+def check_fs_expansion() -> int:
+    try:
+        block, aliases, estimated = fs_calibration_expansion(sys.stdin.buffer.read(MAX_WORKFLOW_BYTES + 1))
+    except Hold as exc:
+        print("FLITZ_WORKFLOW_FS_EXPANSION_HOLD " + str(exc), file=sys.stderr)
+        return 78
+    print(f"FLITZ_WORKFLOW_FS_EXPANSION anchor_body_bytes={block} aliases={aliases} "
+          f"estimated_source_bytes={estimated} engineering_limit={FS_CALIBRATION_EXPANSION_BYTES}")
+    return 78 if estimated > FS_CALIBRATION_EXPANSION_BYTES else 0
+
+
 def main() -> int:
+    if sys.argv[1:] == ["--fs-calibration-expansion"]:
+        return check_fs_expansion()
+    if len(sys.argv) != 1:
+        print("FLITZ_WORKFLOW_LIMIT_HOLD ARGS", file=sys.stderr)
+        return 78
     try:
         # The producer's broken pipe remains a workflow failure via pipefail.
         wire = sys.stdin.buffer.read(MAX_TREE_WIRE + 1)

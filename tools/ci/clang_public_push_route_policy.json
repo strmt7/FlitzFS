@@ -10072,9 +10072,19 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/clang_fs_l0_configure.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/clang_fs_l0_manual_selected_receipt_payload.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/clang_fs_l0_material.py",
@@ -10100,6 +10110,11 @@
       "tools/ci/clang_fs_l0_profile.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/clang_fs_l0_v29_merge_receipt_payload.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/clang_known_calibration.py",
@@ -11868,11 +11883,12 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "273438d7611d1a0d95c1f9e81cb93c7ed0afbb6a4886abcab256a3cb42fc1c5a",
-    "current_shape_sha256": "3b880b295b2ed11ba50fe8709e2b99e6b3d248bfb594e419492f0c3d5833756a",
+    "before_shape_sha256": "3b880b295b2ed11ba50fe8709e2b99e6b3d248bfb594e419492f0c3d5833756a",
+    "current_shape_sha256": "a0a2d55c953a1020b5cdf0d453eba4b3ea466734182a2330962b453bfcbbd798",
     "added": [
-      "clean_product/p2_clean_native_ui_controller.hpp",
-      "clean_product/p2_clean_native_ui_controller_tests.cpp"
+      "tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py",
+      "tools/ci/clang_fs_l0_manual_selected_receipt_payload.py",
+      "tools/ci/clang_fs_l0_v29_merge_receipt_payload.py"
     ],
     "removed": [],
     "mode_changes": []

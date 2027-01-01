@@ -2087,13 +2087,102 @@ def v59_sparse_material_controls(raw, inputs):
     print("CLANG_FS_V59_SPARSE_MATERIAL_SYNTHETIC positives=1 refused=8 patterns=174 material=704 gui_native=2 scanner=NO")
 
 
-def portable_ui_v59_workflow_controls(raw):
+def workflow_payload_extraction_join(raw, inputs):
+    """Prove exact guarded extraction, not arbitrary restoration or actor execution."""
+    entries = (('tools/ci/clang_fs_l0_v29_merge_receipt_payload.py', (5112, '1e4c95c9a2809ee561d084f5f80aa1a1ee5c3fe5cbe90dbbf4259f907823f299', '49f44f222e070c9c96da4b28d9c62f903b9927c7'), 3874, '9f43833527e699731401778bbb50d4ade7150beef7f5644c136037b0165f9359', 'Admit exactly completed same-job V29 full configured first-party SARIF', 'Upload the sole complete V29 configured first-party SARIF'), ('tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py', (16284, '3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075', '8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2'), 3882, '966ce91e4efcd38e8497d2de9423d8794a6d72942c3ef4550d86fe48956745fa', 'Produce exact scoped automatic first-party SARIF receipt', 'Upload the sole completed automatic scoped first-party SARIF'), ('tools/ci/clang_fs_l0_manual_selected_receipt_payload.py', (7991, 'b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e', '6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683'), 3880, 'fb495220b2f904666eb44f344adacf3b6069eea2d112f309b041f9a0b6136e19', 'Project only completed owner manual pilot first-party findings', 'Upload the sole completed selected first-party third-party SARIF'))
+    need(type(raw) is bytes and type(inputs) is dict and set(inputs) == {row[0] for row in entries})
+    for path, expected, size, digest, name, following in entries:
+        body = inputs[path]
+        need(type(body) is bytes and (len(body), hashlib.sha256(body).hexdigest(),
+             hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
+                          usedforsecurity=False).hexdigest()) == expected)
+        ast.parse(body)
+        start = ("      - name: " + name + "\n").encode("ascii")
+        end = ("      - name: " + following + "\n").encode("ascii")
+        need(raw.count(start) == raw.count(end) == 1 and raw.index(start) < raw.index(end))
+        chunk = raw[raw.index(start):raw.index(end)]
+        marker = b"        run: |\n"
+        need(chunk.count(marker) == 1)
+        launcher = chunk.split(marker, 1)[1]
+        need((len(launcher), hashlib.sha256(launcher).hexdigest()) == (size, digest))
+    original = raw
+    changes = []
+    for path, expected, size, digest, name, following in entries:
+        start = ("      - name: " + name + "\n").encode("ascii")
+        end = ("      - name: " + following + "\n").encode("ascii")
+        launcher = raw[raw.index(start):raw.index(end)].split(b"        run: |\n", 1)[1]
+        run = b"set -euo pipefail\npython -I -B -S - <<'PY'\n" + inputs[path] + b"PY\n"
+        prior = b"".join(b"          " + line if line != b"\n" else line
+                         for line in run.splitlines(keepends=True))
+        changes.append((prior, launcher))
+    changes += [(b'            /tools/ci/clang_public_push_gate.py\n', b'            /tools/ci/clang_public_push_gate.py\n            /tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py\n            /tools/ci/clang_fs_l0_manual_selected_receipt_payload.py\n            /tools/ci/clang_fs_l0_v29_merge_receipt_payload.py\n'), (b'            "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),\n', b'            "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),\n            "tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py": (16284, "3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075", "8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2"),\n            "tools/ci/clang_fs_l0_manual_selected_receipt_payload.py": (7991, "b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e", "6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683"),\n            "tools/ci/clang_fs_l0_v29_merge_receipt_payload.py": (5112, "1e4c95c9a2809ee561d084f5f80aa1a1ee5c3fe5cbe90dbbf4259f907823f299", "49f44f222e070c9c96da4b28d9c62f903b9927c7"),\n'), (b'          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),\n             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs})\n', b'          projection_roles = (\'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py\', \'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py\', \'tools/ci/clang_fs_l0_v29_merge_receipt_payload.py\')\n          projection_inputs = {name: bodies[name] for name in projection_roles}\n          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),\n             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs,\n              "PROJECTION_EXTRACTION_INPUTS": projection_inputs})\n')]
+    own = Path(__file__).read_bytes()
+    native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                          usedforsecurity=False).hexdigest()
+    live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
+                % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    changes.append((b'            "tools/ci/test_clang_public_push_gate.py": (192824, "d04823785cd1cefb10682fba26679f6ebf2cc7e7ab25d220fc87a69df244c083", "3062eb6be98864b50f2aeed3fb0c1f5aafb00637"),\n', live_pin))
+    for before, after in reversed(changes):
+        need(raw.count(after) == 1)
+        raw = raw.replace(after, before, 1)
+    need((len(raw), hashlib.sha256(raw).hexdigest(),
+         hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw,
+                      usedforsecurity=False).hexdigest()) == (170342, '625e2091d98c25da7442fd1bfdabf74d4e789667719791d5a6f9e0cbf85d7f43', '0bcd31e47d0915449b489b483c6d5d2e845043d7'))
+    forward = raw
+    for before, after in changes:
+        need(forward.count(before) == 1)
+        forward = forward.replace(before, after, 1)
+    need(forward == original)
+    return raw
+
+
+def workflow_payload_extraction_controls(raw, inputs):
+    previous = workflow_payload_extraction_join(raw, inputs)
+    cases = []
+    for path in sorted(inputs):
+        body = inputs[path]
+        changed = dict(inputs)
+        changed[path] = bytes([body[0] ^ 1]) + body[1:]
+        cases.append((raw, changed))
+        changed = dict(inputs)
+        del changed[path]
+        cases.append((raw, changed))
+        line = b"            /" + path.encode("ascii") + b"\n"
+        need(raw.count(line) == 1)
+        cases.append((raw.replace(line, b"", 1), inputs))
+    cases.append((raw, {**inputs, "tools/ci/foreign.py": b"x"}))
+    for path in sorted(inputs):
+        old = repr(path).encode("ascii")
+        need(raw.count(old) >= 1)
+        cases.append((raw.replace(old, repr("tools/ci/foreign.py").encode("ascii"), 1), inputs))
+    marker = b"            /tools/ci/clang_public_push_gate.py\n"
+    cases.append((raw.replace(marker, marker + b"            /tools/ci/foreign.py\n", 1), inputs))
+    ancestor = b"                      assert mark(directory.lstat()) == expected and directory.resolve(strict=True) == directory\n"
+    need(raw.count(ancestor) == 3)
+    cases.append((raw.replace(ancestor, b"                      assert True\n", 1), inputs))
+    refused = 0
+    for changed, body_map in cases:
+        try:
+            workflow_payload_extraction_join(changed, body_map)
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == 15)
+    print("CLANG_FS_WORKFLOW_PAYLOAD_EXTRACTION_SYNTHETIC positives=1 refused=15 payloads=3 historical_inverse=EXACT scanner=NO upload=NO")
+    return previous
+
+
+def portable_ui_v59_workflow_controls(raw, *, prior_fixture=False):
     """Prove the exact current pin cascade and historical v58 fixture-only inverse."""
     own = Path(__file__).read_bytes()
     native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
                           usedforsecurity=False).hexdigest()
     live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
                 % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    need(type(prior_fixture) is bool)
+    if prior_fixture:
+        live_pin = b'            "tools/ci/test_clang_public_push_gate.py": (192824, "d04823785cd1cefb10682fba26679f6ebf2cc7e7ab25d220fc87a69df244c083", "3062eb6be98864b50f2aeed3fb0c1f5aafb00637"),\n'
     changes = (
         (b'(123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa", "80ab3171870acb881cd97d304ce61827e7fea2a1")', b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0")', 3),
         (b'(123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa")', b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c")', 2),
@@ -2360,7 +2449,7 @@ def summary_workflow_fixture(raw):
     return raw
 
 
-def main(sparse_inputs=None):
+def main(sparse_inputs=None, projections=None):
     need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
     file=Path(sys.argv[1])
     raw=file.read_bytes()
@@ -2448,8 +2537,9 @@ def main(sparse_inputs=None):
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
     live_workflow = Path(sys.argv[2]).read_bytes()
-    v59_sparse_material_controls(live_workflow, sparse_inputs)
-    prior_workflow = portable_ui_v59_workflow_controls(live_workflow)
+    previous_workflow = workflow_payload_extraction_controls(live_workflow, projections)
+    v59_sparse_material_controls(previous_workflow, sparse_inputs)
+    prior_workflow = portable_ui_v59_workflow_controls(previous_workflow, prior_fixture=True)
     workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(prior_workflow, mod, projected_prior=True))))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
@@ -3014,4 +3104,4 @@ def main(sparse_inputs=None):
           + " invented_fixture=YES git=NO scanner=NO upload=NO")
 
 if __name__=="__main__":
-    main(globals().get("SPARSE_MATERIAL_INPUTS"))
+    main(globals().get("SPARSE_MATERIAL_INPUTS"), globals().get("PROJECTION_EXTRACTION_INPUTS"))

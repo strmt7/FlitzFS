@@ -55,4 +55,8 @@ jobs:
           /usr/bin/python3 -I -S -B -c "import sys,runpy; sys.path.insert(0, 'tools/ci'); runpy.run_path('tools/ci/test_flitz_workflow_size_guard.py', run_name='__main__')"
           /usr/bin/git ls-tree -r -l -z --full-tree HEAD -- .github/workflows |
             /usr/bin/python3 -I -S -B tools/ci/flitz_workflow_size_guard.py
+          if test "$GITHUB_REPOSITORY" = strmt7/FlitzFS; then
+            /usr/bin/git cat-file blob HEAD:.github/workflows/clang-fs-l0-configuration.yml |
+              /usr/bin/python3 -I -S -B tools/ci/flitz_workflow_size_guard.py --fs-calibration-expansion
+          fi
           test -z "$(/usr/bin/git status --porcelain --untracked-files=no)"

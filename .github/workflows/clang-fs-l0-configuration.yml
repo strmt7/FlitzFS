@@ -240,6 +240,9 @@ jobs:
             /tools/ci/clang_l0_dependency_report.py
             /tools/ci/test_clang_l0_dependency_report.py
             /tools/ci/clang_public_push_gate.py
+            /tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py
+            /tools/ci/clang_fs_l0_manual_selected_receipt_payload.py
+            /tools/ci/clang_fs_l0_v29_merge_receipt_payload.py
             /tools/ci/test_clang_public_push_gate.py
             /tools/ci/clang_public_push_route.py
             /tools/ci/clang_public_push_route_policy.json
@@ -439,7 +442,10 @@ jobs:
 
           paths = {
             "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-            "tools/ci/test_clang_public_push_gate.py": (192824, "d04823785cd1cefb10682fba26679f6ebf2cc7e7ab25d220fc87a69df244c083", "3062eb6be98864b50f2aeed3fb0c1f5aafb00637"),
+            "tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py": (16284, "3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075", "8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2"),
+            "tools/ci/clang_fs_l0_manual_selected_receipt_payload.py": (7991, "b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e", "6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683"),
+            "tools/ci/clang_fs_l0_v29_merge_receipt_payload.py": (5112, "1e4c95c9a2809ee561d084f5f80aa1a1ee5c3fe5cbe90dbbf4259f907823f299", "49f44f222e070c9c96da4b28d9c62f903b9927c7"),
+            "tools/ci/test_clang_public_push_gate.py": (201007, "c602abdba9792b1c7158a667efd41393d63c457a755c0478c2322f3e6e3edee2", "5f8f283e58d44e2f575c7baaa0fa8e2a727870e0"),
             "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
             "tools/ci/test_clang_public_push_route.py": (479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27"),
             "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
@@ -528,8 +534,11 @@ jobs:
           sparse_inputs = {"enrollment": bodies[enrollment],
               "roles": {name: bodies[name] for name in sparse_roles},
               "pins": {name: paths[name] for name in sparse_roles}}
+          projection_roles = ('tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py', 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py', 'tools/ci/clang_fs_l0_v29_merge_receipt_payload.py')
+          projection_inputs = {name: bodies[name] for name in projection_roles}
           exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),
-             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs})
+             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs,
+              "PROJECTION_EXTRACTION_INPUTS": projection_inputs})
           sys.argv = original_argv
 
           def module(name, role):
@@ -913,86 +922,64 @@ jobs:
           import hashlib
           import os
           from pathlib import Path
-          import re
           import stat
           import sys
           import types
 
-          phase = "HOST"
-          def need(ok):
-              if not ok:
-                  raise ValueError("fixed complete V29 upload admission")
-          def stamp(value):
-              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
-                      value.st_nlink, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
-          def held(path, maximum, expected=None):
-              need(path.is_absolute() and path.resolve(strict=True) == path)
-              before = path.lstat()
-              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
-                   and before.st_uid == os.geteuid() and not before.st_mode & 0o022
-                   and 0 < before.st_size <= maximum)
-              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
-                  need(stamp(os.fstat(stream.fileno())) == stamp(before))
-                  a = stream.read(before.st_size + 1)
-                  need(len(a) == before.st_size and stream.read(1) == b"")
-                  need(stream.seek(0) == 0)
-                  b = stream.read(before.st_size + 1)
-                  need(a == b and stream.read(1) == b"" and stamp(os.fstat(stream.fileno())) == stamp(before))
-              need(stamp(path.lstat()) == stamp(before))
-              if expected is not None:
-                  native = hashlib.sha1(b"blob " + str(len(a)).encode("ascii") + b"\0" + a,
+          def _exact_payload():
+              role = 'tools/ci/clang_fs_l0_v29_merge_receipt_payload.py'
+              pin = (5112, '1e4c95c9a2809ee561d084f5f80aa1a1ee5c3fe5cbe90dbbf4259f907823f299', '49f44f222e070c9c96da4b28d9c62f903b9927c7')
+              assert sys.version_info[:3] == (3, 15, 3)
+              assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+              assert not sys.flags.optimize and sys.platform == "linux" and os.geteuid() != 0
+              workspace = Path(os.environ["GITHUB_WORKSPACE"])
+              assert workspace.is_absolute() and workspace == Path.cwd()
+              source = workspace / role
+              def mark(info):
+                  return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                          info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+              ancestors = {}
+              for directory in (workspace, workspace / "tools", workspace / "tools/ci"):
+                  info = directory.lstat()
+                  assert stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
+                  assert not info.st_mode & 0o022 and directory.resolve(strict=True) == directory
+                  ancestors[directory] = mark(info)
+              def rejoin_ancestors():
+                  for directory, expected in ancestors.items():
+                      assert mark(directory.lstat()) == expected and directory.resolve(strict=True) == directory
+              rejoin_ancestors()
+              initial = source.lstat()
+              assert stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1
+              assert initial.st_uid == os.geteuid() and not initial.st_mode & 0o022
+              assert initial.st_size == pin[0] and source.resolve(strict=True) == source
+              saved = mark(initial)
+              with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  body = stream.read(pin[0] + 1)
+                  assert len(body) == pin[0] and stream.read(1) == b""
+                  assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  native = hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
                                         usedforsecurity=False).hexdigest()
-                  need((len(a), hashlib.sha256(a).hexdigest(), native) == expected)
-              return a, stamp(before)
-          try:
-              env = os.environ
-              need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
-                   and not sys.flags.optimize and sys.version_info[:3] == (3, 15, 3))
-              need(env["RUNNER_ENVIRONMENT"] == "github-hosted" and env["RUNNER_OS"] == "Linux"
-                   and env["RUNNER_ARCH"] == "X64" and env["GITHUB_REPOSITORY"] == "strmt7/FlitzFS")
-              need(env["GITHUB_JOB"] == "automatic-v29-dashboard-merge" and env["GITHUB_EVENT_NAME"] == "push"
-                   and env["GITHUB_ACTOR"] == env["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
-                   and env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_RUN_ATTEMPT"] == "1"
-                   and env["GITHUB_WORKFLOW_REF"] == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"
-                   and env["FLITZ_L0_PUBLIC"] == "public:false"
-                   and env["FLITZ_V29_SCOPE"] == "current-v29"
-                   and env["FLITZ_V29_EXPECTED_PARENT"] == "2a880b340bc11c4f746505eea4fba685ddd957f5"
-                   and "GH_TOKEN" not in env and "GITHUB_TOKEN" not in env)
-              head, run = env["GITHUB_SHA"], env["GITHUB_RUN_ID"]
-              need(re.fullmatch(r"[a-f0-9]{40}", head) is not None
-                   and head == env["EXPECTED_HEAD"] == env["GITHUB_WORKFLOW_SHA"]
-                   and re.fullmatch(r"[0-9]{1,32}", run) is not None)
-              workspace, temp = Path(env["GITHUB_WORKSPACE"]), Path(env["RUNNER_TEMP"])
-              need(workspace.is_absolute() and temp.is_absolute() and workspace.resolve(strict=True) == workspace
-                   and temp.resolve(strict=True) == temp and not workspace.is_relative_to(temp)
-                   and not temp.is_relative_to(workspace))
-              phase = "SOURCE"
-              source = workspace / "tools/ci/flitz_full_configured_sarif.py"
-              pin = (33932, "03a6253a21b65d02bc1a25a05a078d74fa4d59fb427265596acd59386f3be688", "f64083aa397b0f38e4941b17968e7bf646fd77bf")
-              original = held(source, pin[0], pin)
-              actor = types.ModuleType("exact_v29_full_merge_admission")
-              actor.__file__ = str(source)
-              sys.modules[actor.__name__] = actor
-              exec(compile(original[0], str(source), "exec", dont_inherit=True, optimize=0), actor.__dict__)
-              phase = "REPORT"
-              report = temp / ("flitz-clang-fs-l0-analysis-" + run) / "complete-configured-first-party.sarif"
-              observed = held(report, 1024 * 1024)
-              receipt = actor.verify_v29_merge(env["FLITZ_V29_MERGE_RECEIPT"], observed[0], head, run)
-              need(receipt["category"] == "flitz-clang-fs-linux-cpu-configured-v29-first-party-v1")
-              phase = "REPEAT"
-              need(held(source, pin[0], pin) == original and held(report, 1024 * 1024) == observed)
-              print("FLITZ_FS_V29_FULL_CONFIGURED_UPLOAD_READY contexts=166 distinct_tu=158 unconfigured=126 "
-                    "headers_unassessed=258 producer=" + str(receipt["producer"]) + " routed=" + str(receipt["routed"])
-                    + " unique=" + str(receipt["unique"]) + " outside=" + str(receipt["outside"])
-                    + " vendor_or_external=" + str(receipt["scope_exclusions"]["vendor_or_external"])
-                    + " other_project=" + str(receipt["scope_exclusions"]["other_project"])
-                    + " compiler_or_system=" + str(receipt["scope_exclusions"]["compiler_or_system"])
-                    + " category=" + receipt["category"] + " bytes=" + str(receipt["sarif"]["bytes"])
-                    + " sha256=" + receipt["sarif"]["sha256"] + " source_repeat=YES report_repeat=YES repository_coverage=UNASSESSED")
-          except (AssertionError, OSError, ValueError, TypeError, KeyError, UnicodeError, IndexError, RuntimeError) as error:
-              print("FLITZ_FS_V29_FULL_CONFIGURED_UPLOAD_HOLD phase=" + phase + " class=" + type(error).__name__
-                    + " upload=NO repository_coverage=UNASSESSED", flush=True)
-              raise SystemExit(78) from None
+                  assert (len(body), hashlib.sha256(body).hexdigest(), native) == pin
+                  rejoin_ancestors()
+                  original_main = sys.modules["__main__"]
+                  actor = types.ModuleType("__main__")
+                  actor.__dict__.update({name: original_main.__dict__[name] for name in
+                      ("__file__", "__package__", "__loader__", "__spec__", "__cached__", "__builtins__")
+                      if name in original_main.__dict__})
+                  sys.modules["__main__"] = actor
+                  try:
+                      exec(compile(body, "<stdin>", "exec", dont_inherit=True, optimize=0), actor.__dict__)
+                  finally:
+                      sys.modules["__main__"] = original_main
+                      assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                      assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                      rejoin_ancestors()
+              assert mark(source.lstat()) == saved
+              rejoin_ancestors()
+
+          _exact_payload()
           PY
       - name: Upload the sole complete V29 configured first-party SARIF
         if: >-
@@ -1029,258 +1016,67 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B -S - <<'PY'
-          # Fixed read-only source gate plus local producer receipt only. This step does not upload.
-          import contextlib
           import hashlib
-          import io
-          import json
           import os
           from pathlib import Path
-          import re
           import stat
           import sys
           import types
-          import unittest
 
-          try:
+          def _exact_payload():
+              role = 'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py'
+              pin = (16284, '3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075', '8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2')
               assert sys.version_info[:3] == (3, 15, 3)
               assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
               assert not sys.flags.optimize and sys.platform == "linux" and os.geteuid() != 0
-              env = os.environ
-              assert env["GITHUB_REPOSITORY"] == "strmt7/FlitzFS" and env["GITHUB_REF"] == "refs/heads/main"
-              assert env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_JOB"] == "calibration"
-              assert env["GITHUB_ACTOR"] == env["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
-              assert env["GITHUB_RUN_ATTEMPT"] == "1" and env["RUNNER_ENVIRONMENT"] == "github-hosted"
-              assert env["RUNNER_OS"] == "Linux" and env["RUNNER_ARCH"] == "X64"
-              assert env["FLITZ_L0_PUBLIC"] == "public:false" and env["FLITZ_ANALYSIS_SELECTION"] == "pilot"
-              assert env["FLITZ_AUTOMATIC_SCOPED_SARIF"] == "FS_CONFIGURED_PILOT_R1"
-              assert env["GITHUB_WORKFLOW_REF"] == "strmt7/FlitzFS/.github/workflows/clang-fs-l0-configuration.yml@refs/heads/main"
-              head, before, run = env["GITHUB_SHA"], env["FLITZ_AUTO_EXPECTED_BEFORE"], env["GITHUB_RUN_ID"]
-              assert head == env["EXPECTED_HEAD"] == env["GITHUB_WORKFLOW_SHA"]
-              assert re.fullmatch(r"[a-f0-9]{40}", head) and head != "0" * 40
-              assert re.fullmatch(r"[a-f0-9]{40}", before) and before not in (head, "0" * 40)
-              assert re.fullmatch(r"[0-9]{1,32}", run)
-              assert not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(env) and not any(k.startswith("CODEQL_") for k in env)
-              workspace, temp = Path(env["GITHUB_WORKSPACE"]), Path(env["RUNNER_TEMP"])
-              assert workspace.is_absolute() and workspace.resolve(strict=True) == workspace == Path.cwd()
-              assert temp.is_absolute() and temp.resolve(strict=True) == temp
-              assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
-              assert not os.path.lexists(temp / "pr-diff-range.json")
-          except (AssertionError, KeyError, OSError, ValueError, TypeError) as error:
-              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_HOLD phase=START class=" + type(error).__name__ +
-                    " upload=NO repository_coverage=UNASSESSED", flush=True)
-              raise SystemExit(78) from None
-          roles = {
-              "tools/ci/clang_compile_admission.py": (11788, "dccbdfd5c37eb2b3ca9ae062a798a017219dbe01067303c1e2656a297a17e2cb", "10e082bd755db89074fbd677b1b3474d1a236fe7"),
-              "tools/ci/clang_fs_l0_analyzer.py": (78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6", "7cdb1813d96c3b43068a5970e6e502a5edf24452"),
-              "tools/ci/clang_fs_l0_configure.py": (37901, "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb", "7913bcf7eac60ff51a99e3f25e0b295f82252618"),
-              "tools/ci/clang_fs_l0_material.py": (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0"),
-              "tools/ci/clang_fs_l0_material_current.py": (32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3"),
-              "tools/ci/clang_fs_l0_material_enrollment.json": (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"),
-              "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_profile.py": (164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7"),
-              "tools/ci/clang_known_calibration.py": (47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29", "3ee3b15f6e49aeaca248a6973c865e56ecf76feb"),
-              "tools/ci/clang_l0_dependency_report.py": (15434, "9f24b16653b256d1b4f3b42c7bb5bdddd8dc40d433226f44a798b0c8789e6063", "3e8b4be2bd72e431fefbd2da51e3cf7e38050118"),
-              "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-              "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
-              "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
-              "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09", "d412c049e20985a0a86aba4f030583d9f720151e"),
-              "tools/ci/flitz_automatic_scoped_sarif.py": (16973, "73f69e2abc9deb01da184114fecf86ae874de2404ef0215e9ad56211e6df0241", "ae6d345d812e76073dd9b14b553134175a402d47"),
-              "tools/ci/flitz_selected_sarif.py": (39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb"),
-              "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
-              "tools/ci/test_flitz_automatic_scoped_sarif.py": (13087, "cd7620ee829a32973217ba91c8429afab0f5f158074a3f551b532124b51f1ba9", "c58cbede637c2603c037b95cca76ed441a153ae2"),
-              "tools/ci/test_flitz_fs_automatic_scoped_sarif.py": (14872, "0076562b2f15a1dcb2eea1ab2e141b0177bac87aea66cb135161c0fccbe2206d", "0bfbd99a8bf93b012362751af90f19bfb75b9670"),
-              "tools/ci/test_flitz_unreaped_direct_child.py": (7880, "2002058d850cd98953e62b86d7c66dda4ae9553e6ba16456df1934542da88058", "1643ee76022ea5372370fec2a6687b059f242eb5"),
-          }
-          assert len(roles) == 20
-
-          def stamp(info):
-              return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
-                      info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-
-          def held(path, maximum, expected=None):
-              assert path.is_absolute() and path.resolve(strict=True) == path
-              old = path.lstat()
-              assert stat.S_ISREG(old.st_mode) and old.st_nlink == 1 and old.st_uid == os.geteuid()
-              assert not old.st_mode & 0o022 and 0 < old.st_size <= maximum
-              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
-                  first = stream.read(old.st_size + 1)
-                  assert len(first) == old.st_size and stream.read(1) == b""
-                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
-                  assert stream.seek(0) == 0
-                  second = stream.read(old.st_size + 1)
-                  assert first == second and stream.read(1) == b""
-                  assert stamp(os.fstat(stream.fileno())) == stamp(old)
-              assert stamp(path.lstat()) == stamp(old)
-              if expected is not None:
-                  native = hashlib.sha1(b"blob " + str(len(first)).encode("ascii") + b"\0" + first,
+              workspace = Path(os.environ["GITHUB_WORKSPACE"])
+              assert workspace.is_absolute() and workspace == Path.cwd()
+              source = workspace / role
+              def mark(info):
+                  return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                          info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+              ancestors = {}
+              for directory in (workspace, workspace / "tools", workspace / "tools/ci"):
+                  info = directory.lstat()
+                  assert stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
+                  assert not info.st_mode & 0o022 and directory.resolve(strict=True) == directory
+                  ancestors[directory] = mark(info)
+              def rejoin_ancestors():
+                  for directory, expected in ancestors.items():
+                      assert mark(directory.lstat()) == expected and directory.resolve(strict=True) == directory
+              rejoin_ancestors()
+              initial = source.lstat()
+              assert stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1
+              assert initial.st_uid == os.geteuid() and not initial.st_mode & 0o022
+              assert initial.st_size == pin[0] and source.resolve(strict=True) == source
+              saved = mark(initial)
+              with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  body = stream.read(pin[0] + 1)
+                  assert len(body) == pin[0] and stream.read(1) == b""
+                  assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  native = hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
                                         usedforsecurity=False).hexdigest()
-                  assert (len(first), hashlib.sha256(first).hexdigest(), native) == expected
-              return first, stamp(old)
+                  assert (len(body), hashlib.sha256(body).hexdigest(), native) == pin
+                  rejoin_ancestors()
+                  original_main = sys.modules["__main__"]
+                  actor = types.ModuleType("__main__")
+                  actor.__dict__.update({name: original_main.__dict__[name] for name in
+                      ("__file__", "__package__", "__loader__", "__spec__", "__cached__", "__builtins__")
+                      if name in original_main.__dict__})
+                  sys.modules["__main__"] = actor
+                  try:
+                      exec(compile(body, "<stdin>", "exec", dont_inherit=True, optimize=0), actor.__dict__)
+                  finally:
+                      sys.modules["__main__"] = original_main
+                      assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                      assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                      rejoin_ancestors()
+              assert mark(source.lstat()) == saved
+              rejoin_ancestors()
 
-          class BoundedText(io.StringIO):
-              def write(self, text):
-                  assert self.tell() + len(text) <= 65536
-                  return super().write(text)
-
-          # No process, network or dynamic native library execution in this projection actor.
-          def deny(event, _):
-              if (event.startswith(("socket.", "subprocess.", "ctypes.")) or
-                  event in ("os.system", "os.fork", "os.forkpty", "os.posix_spawn", "os.posix_spawnp",
-                            "os.exec", "os.spawn", "os.kill", "os.killpg", "pty.spawn")):
-                  raise RuntimeError("projection actor audit refusal")
-
-          phase = "SOURCE"
-          try:
-              anchor = workspace / "__flitz_route_policy_fixture"
-              assert anchor.resolve(strict=True) == anchor and anchor.is_dir() and not anchor.is_symlink()
-              policy_role = "tools/ci/clang_public_push_route_policy.json"
-              def projection_role_path(name):
-                  return (anchor if name == policy_role else workspace) / name
-              original = {name: held(projection_role_path(name), pin[0], pin) for name, pin in roles.items()}
-              assert len({(mark[0], mark[1]) for _, mark in original.values()}) == 20
-              sys.addaudithook(deny)
-
-              def repeat():
-                  assert all(held(projection_role_path(name), pin[0], pin) == original[name] for name, pin in roles.items())
-                  assert not os.path.lexists(temp / "pr-diff-range.json")
-                  assert not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(env) and not any(k.startswith("CODEQL_") for k in env)
-
-              # Explicit owned in-memory namespace; no arbitrary checkout package discovery.
-              assert "tools" not in sys.modules and "tools.ci" not in sys.modules
-              root = types.ModuleType("tools")
-              root.__path__ = []
-              ci = types.ModuleType("tools.ci")
-              ci.__path__ = []
-              root.ci = ci
-              sys.modules[root.__name__], sys.modules[ci.__name__] = root, ci
-
-              def load(name):
-                  role = "tools/ci/" + name + ".py"
-                  assert role in original and "tools.ci." + name not in sys.modules
-                  module = types.ModuleType("tools.ci." + name)
-                  module.__package__ = "tools.ci"
-                  module.__file__ = str(workspace / role)
-                  sys.modules[module.__name__] = module
-                  setattr(ci, name, module)
-                  exec(compile(original[role][0], module.__file__, "exec", dont_inherit=True, optimize=0),
-                       module.__dict__)
-                  return module
-
-              phase = "PURE"
-              capture, errors = BoundedText(), BoundedText()
-              with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(errors):
-                  for name in ("flitz_automatic_scoped_sarif", "flitz_unreaped_direct_child", "clang_compile_admission", "clang_sarif_observation", "clang_l0_dependency_report", "clang_public_push_gate", "clang_public_push_route", "flitz_selected_sarif"):
-                      load(name)
-                  suite = unittest.TestSuite()
-                  for name, class_name, expected_methods in (
-              ("test_flitz_automatic_scoped_sarif", "TestAutomaticScopedSarif", (
-                  "test_complete_zero_not_repository_clean",
-                  "test_exact_multiplicity_and_outside_scope",
-                  "test_ordinary_current_edit_keeps_scope_category",
-                  "test_basis_or_dependency_change_different_category",
-                  "test_held_or_incomplete_unit_never_outputs",
-                  "test_count_truncation_or_bad_routed_part_never_outputs",
-                  "test_source_geometry_exact_crlf_tab_and_unicode_control",
-                  "test_non_bmp_and_tab_code_points_not_utf16_or_bytes",
-                  "test_exact_source_identity_and_roster",
-                  "test_closed_paths_roles_and_native_context",
-                  "test_zip_and_ram_native_formats_distinct_actual_profiles",
-                  "test_exact_zip_research_and_ram_role_boundaries",
-              )),
-              ("test_flitz_unreaped_direct_child", "TestKnownDirectChild", (
-                  "test_exact_unreaped_wait_then_one_known_reap",
-                  "test_wrong_event_no_reap_and_one_pidfd_close",
-                  "test_wrong_direct_identity_or_signal_no_reap",
-                  "test_reap_relation_failure_retains_original",
-                  "test_timeout_prior_to_terminal_no_reap",
-                  "test_post_reap_deadline_and_post_close_deadline_hold",
-                  "test_close_failure_no_retry_or_successor",
-                  "test_invalid_pidfd_is_not_a_known_close_owner",
-                  "test_scope_and_non_original_already_reaped",
-              )),
-              ("test_flitz_fs_automatic_scoped_sarif", "AutomaticFsAdapterTests", (
-                  "test_exact_complete_raw_multiplicity_and_vendor_withholding",
-                  "test_stable_scope_only_normalizes_reviewed_transient_paths",
-                  "test_refuse_exact_argv_owner_and_source_gaps",
-                  "test_raw_report_and_routes_are_not_self_asserted",
-                  "test_exact_same_job_push_authority_and_known_direct",
-              )),
-                  ):
-                      module = load(name)
-                      klass = getattr(module, class_name)
-                      assert tuple(sorted(unittest.defaultTestLoader.getTestCaseNames(klass))) == tuple(sorted(expected_methods))
-                      assert len(expected_methods) == len(set(expected_methods))
-                      suite.addTests(klass(method) for method in expected_methods)
-                  result = unittest.TextTestRunner(stream=errors, verbosity=0).run(suite)
-                  assert result.testsRun == 26 and result.wasSuccessful() and not result.skipped
-                  assert not result.expectedFailures and not result.unexpectedSuccesses
-              assert not capture.getvalue()
-              repeat()
-              phase = "PROJECT"
-              output = temp / ("flitz-clang-fs-l0-analysis-" + run) / "automatic-selected-first-party.sarif"
-              assert not os.path.lexists(output)
-              captured, failure = BoundedText(), BoundedText()
-              sys.argv = [str(workspace / "tools/ci/flitz_selected_sarif.py")]
-              with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(failure):
-                  ci.flitz_selected_sarif.main()
-              assert not failure.getvalue()
-              marker = captured.getvalue()
-              match = re.fullmatch(
-                  r"FLITZ_AUTOMATIC_SCOPED_SARIF_READY category=(flitz-clang-auto-v1-[a-z2-7]{52})"
-                  r" selected=3 results=([0-9]{1,3}) outside_scope=([0-9]{1,3}) bytes=([0-9]{1,7})"
-                  r" sha256=([a-f0-9]{64}) material_manifest_sha256=([a-f0-9]{64})"
-                  r" scope_sha256=([a-f0-9]{64}) repository_coverage=UNASSESSED\n", marker)
-              assert match is not None
-              category, result_count, outside, extent, digest, manifest, scope = match.groups()
-              result_count, outside, extent = map(int, (result_count, outside, extent))
-              assert 0 <= result_count <= 128 and 0 <= outside <= 192 and result_count + outside <= 192 and 0 < extent <= 1048576
-              phase = "REPORT"
-              observed = held(output, 1048576)
-              raw = observed[0]
-              assert len(raw) == extent and hashlib.sha256(raw).hexdigest() == digest
-              doc = ci.flitz_selected_sarif.json_body(raw)
-              assert doc["version"] == "2.1.0" and len(doc["runs"]) == 1
-              row = doc["runs"][0]
-              props = row["properties"]
-              assert row["automationDetails"] == {"id": category + "/"}
-              assert row["columnKind"] == "unicodeCodePoints" and row["defaultEncoding"] == "UTF-8"
-              assert row["newlineSequences"] == list(ci.flitz_automatic_scoped_sarif.NEWLINE_SEQUENCES)
-              assert props["selectedUnitCount"] == 3 and props["firstPartyResults"] == len(row["results"]) == result_count
-              assert props["outsideSelectedFirstPartyScope"] == outside and props["producerFindings"] == result_count + outside
-              assert props["sourceCommit"] == head and props["workflowRun"] == run
-              assert props["materialManifestSHA256"] == manifest and props["scopeSHA256"] == scope
-              assert props["repositoryCoverage"] == "UNASSESSED"
-              repeat()
-              assert held(output, 1048576) == observed
-              phase = "OUTPUT"
-              # Exact current step command file: only the validated literal category is published.
-              command_file = Path(env["GITHUB_OUTPUT"])
-              assert command_file.is_absolute() and command_file.is_relative_to(temp)
-              assert command_file.resolve(strict=True) == command_file
-              before_mark = command_file.lstat()
-              assert stat.S_ISREG(before_mark.st_mode) and before_mark.st_uid == os.geteuid()
-              assert before_mark.st_nlink == 1 and not before_mark.st_mode & 0o022 and before_mark.st_size == 0
-              output_raw = ("category=" + category + "\n").encode("ascii")
-              assert len(output_raw) <= 128
-              with os.fdopen(os.open(command_file, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW), "wb") as stream:
-                  assert stamp(os.fstat(stream.fileno())) == stamp(before_mark)
-                  assert stream.write(output_raw) == len(output_raw)
-                  stream.flush()
-                  after_mark = os.fstat(stream.fileno())
-                  assert stamp(after_mark)[:5] == stamp(before_mark)[:5]
-                  assert after_mark.st_size == len(output_raw) and stamp(command_file.lstat()) == stamp(after_mark)
-              assert held(command_file, 128) == (output_raw, stamp(after_mark))
-              repeat()
-              assert held(output, 1048576) == observed
-              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PURE tests=26 roles=20 source_repeat=YES scanner=NO upload=NO")
-              print(marker, end="")
-              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_PRODUCER_READY selected=3 known_source_repeat=YES category_output=YES upload=NOT_ATTEMPTED_BY_PRODUCER repository_coverage=UNASSESSED")
-          except (AssertionError, OSError, ValueError, TypeError, KeyError, UnicodeError, IndexError, RuntimeError) as error:
-              print("FLITZ_FS_AUTOMATIC_SCOPED_SARIF_HOLD phase=" + phase + " class=" + type(error).__name__ +
-                    " upload=NO repository_coverage=UNASSESSED", flush=True)
-              raise SystemExit(78) from None
+          _exact_payload()
           PY
       - name: Upload the sole completed automatic scoped first-party SARIF
         if: >-
@@ -1313,142 +1109,66 @@ jobs:
           set -euo pipefail
           python -I -B -S - <<'PY'
           import hashlib
-          import json
           import os
           from pathlib import Path
-          import re
-          import resource
           import stat
-          import subprocess
           import sys
+          import types
 
-          assert sys.version_info[:3] == (3, 15, 3)
-          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
-          assert os.environ["GITHUB_ACTOR"] == os.environ["GITHUB_TRIGGERING_ACTOR"] == "strmt7"
-          assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
-          assert os.environ["FLITZ_ANALYSIS_SELECTION"] == "pilot"
-          head = os.environ["GITHUB_SHA"]
-          run = os.environ["GITHUB_RUN_ID"]
-          assert re.fullmatch(r"[0-9a-f]{40}", head) and head == os.environ["EXPECTED_HEAD"]
-          assert re.fullmatch(r"[0-9]{1,32}", run)
-          workspace = Path(os.environ["GITHUB_WORKSPACE"])
-          temp = Path(os.environ["RUNNER_TEMP"])
-          assert workspace.resolve(strict=True) == workspace and temp.resolve(strict=True) == temp
-          assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
-          roles = {
-              "tools/ci/flitz_selected_sarif.py": (39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb"),
-              "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
-              "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-              "tools/ci/clang_fs_l0_analyzer.py": (78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6", "7cdb1813d96c3b43068a5970e6e502a5edf24452"),
-              "tools/ci/clang_fs_l0_profile.py": (164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7"),
-              "tools/ci/clang_fs_l0_material.py": (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0"),
-              "tools/ci/clang_fs_l0_material_current.py": (32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3"),
-              "tools/ci/clang_fs_l0_material_enrollment.json": (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"),
-          }
-          actor, test = tuple(roles)[:2]
-          tests = (
-              "test_closed_extent_and_json_refusals",
-              "test_complete_zero_is_real_selected_empty",
-              "test_exact_multiplicity_and_outside_scope",
-              "test_exact_source_and_geometry_before_result",
-              "test_exact_utf8_crlf_geometry_not_splitlines",
-              "test_fs_dynamic_current_manifest_receipt_binding",
-              "test_fs_exact_completed_actual_route_shape",
-              "test_never_upload_partial_or_held_route",
-          )
-
-          def stamp(info):
-              return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
-                      info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-
-          def read_role(path, maximum, expected=None):
-              assert path.is_absolute() and path.resolve(strict=True) == path
-              before = path.lstat()
-              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
-              assert 0 <= before.st_size <= maximum
-              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
-                  raw = stream.read(before.st_size + 1)
-                  assert stamp(os.fstat(stream.fileno())) == stamp(before)
-              assert len(raw) == before.st_size and stamp(path.lstat()) == stamp(before)
-              if expected is not None:
-                  native = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw,
+          def _exact_payload():
+              role = 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py'
+              pin = (7991, 'b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e', '6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683')
+              assert sys.version_info[:3] == (3, 15, 3)
+              assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+              assert not sys.flags.optimize and sys.platform == "linux" and os.geteuid() != 0
+              workspace = Path(os.environ["GITHUB_WORKSPACE"])
+              assert workspace.is_absolute() and workspace == Path.cwd()
+              source = workspace / role
+              def mark(info):
+                  return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                          info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+              ancestors = {}
+              for directory in (workspace, workspace / "tools", workspace / "tools/ci"):
+                  info = directory.lstat()
+                  assert stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
+                  assert not info.st_mode & 0o022 and directory.resolve(strict=True) == directory
+                  ancestors[directory] = mark(info)
+              def rejoin_ancestors():
+                  for directory, expected in ancestors.items():
+                      assert mark(directory.lstat()) == expected and directory.resolve(strict=True) == directory
+              rejoin_ancestors()
+              initial = source.lstat()
+              assert stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1
+              assert initial.st_uid == os.geteuid() and not initial.st_mode & 0o022
+              assert initial.st_size == pin[0] and source.resolve(strict=True) == source
+              saved = mark(initial)
+              with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  body = stream.read(pin[0] + 1)
+                  assert len(body) == pin[0] and stream.read(1) == b""
+                  assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                  assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                  native = hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
                                         usedforsecurity=False).hexdigest()
-                  assert (len(raw), hashlib.sha256(raw).hexdigest(), native) == expected
-              return raw, stamp(before)
+                  assert (len(body), hashlib.sha256(body).hexdigest(), native) == pin
+                  rejoin_ancestors()
+                  original_main = sys.modules["__main__"]
+                  actor = types.ModuleType("__main__")
+                  actor.__dict__.update({name: original_main.__dict__[name] for name in
+                      ("__file__", "__package__", "__loader__", "__spec__", "__cached__", "__builtins__")
+                      if name in original_main.__dict__})
+                  sys.modules["__main__"] = actor
+                  try:
+                      exec(compile(body, "<stdin>", "exec", dont_inherit=True, optimize=0), actor.__dict__)
+                  finally:
+                      sys.modules["__main__"] = original_main
+                      assert stream.seek(0) == 0 and stream.read(pin[0] + 1) == body and stream.read(1) == b""
+                      assert mark(os.fstat(stream.fileno())) == saved == mark(source.lstat())
+                      rejoin_ancestors()
+              assert mark(source.lstat()) == saved
+              rejoin_ancestors()
 
-          original = {name: read_role(workspace / name, pin[0], pin) for name, pin in roles.items()}
-          stage = temp / ("flitz-selected-first-party-sarif-" + run)
-          os.umask(0o077)
-          stage.mkdir(mode=0o700)
-          (stage / "tools/ci").mkdir(parents=True, mode=0o700)
-          for name in ("tools/__init__.py", "tools/ci/__init__.py", actor, test):
-              raw = original[name][0] if name in original else b""
-              with (stage / name).open("xb") as stream:
-                  assert stream.write(raw) == len(raw)
-          for name in ("home", "tmp"):
-              (stage / name).mkdir(mode=0o700)
-          private = {name: read_role(stage / name, len(raw), roles.get(name))
-                     for name, raw in (("tools/__init__.py", b""), ("tools/ci/__init__.py", b""),
-                                       (actor, original[actor][0]), (test, original[test][0]))}
-          assert all(private[name][0] == b"" for name in ("tools/__init__.py", "tools/ci/__init__.py"))
-          assert all(private[name][0] == original[name][0] for name in (actor, test))
-
-          def check_sources():
-              assert all(read_role(workspace / name, pin[0], pin) == original[name] for name, pin in roles.items())
-              assert all(read_role(stage / name, len(value[0]), roles.get(name)) == value
-                         for name, value in private.items())
-              assert not list((stage / "home").iterdir()) and not list((stage / "tmp").iterdir())
-              assert {p.relative_to(stage).as_posix() for p in (stage / "tools").rglob("*")} == {
-                  "tools/__init__.py", "tools/ci", "tools/ci/__init__.py", actor, test
-              }
-
-          required = ("PATH", "GITHUB_REPOSITORY", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR",
-                      "GITHUB_REF", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
-                      "GITHUB_EVENT_NAME", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA",
-                      "GITHUB_WORKSPACE", "RUNNER_ENVIRONMENT", "RUNNER_OS", "RUNNER_ARCH",
-                      "RUNNER_TEMP", "EXPECTED_HEAD", "FLITZ_L0_PUBLIC", "FLITZ_ANALYSIS_SELECTION")
-          env = {name: os.environ[name] for name in required}
-          if "LD_LIBRARY_PATH" in os.environ:
-              env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
-          env.update(HOME=str(stage / "home"), TMPDIR=str(stage / "tmp"), LC_ALL="C.UTF-8", LANG="C.UTF-8")
-          _, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
-          assert hard == resource.RLIM_INFINITY or hard >= 1024 * 1024
-          resource.setrlimit(resource.RLIMIT_FSIZE, (1024 * 1024, hard))
-          python = str(Path(sys.executable).resolve(strict=True))
-
-          def run_direct(label, suffix):
-              check_sources()
-              stdout, stderr = stage / (label + ".stdout"), stage / (label + ".stderr")
-              with stdout.open("xb") as out, stderr.open("xb") as err:
-                  result = subprocess.run([python, "-I", "-B", "-S", *suffix], stdin=subprocess.DEVNULL,
-                                          stdout=out, stderr=err, cwd=stage, env=env, check=False)
-              assert result.returncode == 0
-              check_sources()
-              return read_role(stdout, 65536)[0], read_role(stderr, 65536)[0]
-
-          out, err = run_direct("pure", ["-m", "unittest", "discover", "-v", "-s", str(stage / "tools/ci"),
-                                        "-p", Path(test).name, "-t", str(stage)])
-          assert not out
-          assert tuple(line.split(b" ", 1)[0].decode("ascii") for line in err.splitlines()
-                       if line.startswith(b"test_") and line.endswith(b" ... ok")) == tests
-          assert re.search(rb"(?m)^Ran 8 tests in [0-9.]+s$", err) and err.rstrip().endswith(b"OK")
-          out, err = run_direct("project", [str(stage / actor)])
-          assert not err
-          match = re.fullmatch(rb"FLITZ_SELECTED_FIRST_PARTY_SARIF_READY category=flitz-clang-fs-l0-pilot-first-party-v1 "
-                               rb"selected=3 results=([0-9]+) outside_scope=([0-9]+) bytes=([0-9]+) "
-                               rb"sha256=([0-9a-f]{64}) material_manifest_sha256=([0-9a-f]{64}) repository_coverage=UNASSESSED\n", out)
-          assert match
-          sarif = temp / ("flitz-clang-fs-l0-analysis-" + run) / "selected-first-party.sarif"
-          raw = read_role(sarif, 1024 * 1024)[0]
-          assert len(raw) == int(match[3]) and hashlib.sha256(raw).hexdigest().encode() == match[4]
-          doc = json.loads(raw)
-          assert len(doc["runs"]) == 1 and len(doc["runs"][0]["results"]) == int(match[1])
-          assert doc["runs"][0]["properties"]["materialManifestSHA256"] == match[5].decode("ascii")
-          assert doc["runs"][0]["properties"]["sourceCommit"] == head
-          check_sources()
-          print("FLITZ_SELECTED_FIRST_PARTY_SARIF_PURE tests=8 source_closure=EXACT")
-          print(out.decode("ascii").rstrip())
+          _exact_payload()
           PY
       - name: Upload the sole completed selected first-party third-party SARIF
         if: >-
