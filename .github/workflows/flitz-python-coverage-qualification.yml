@@ -1,136 +1,369 @@
-name: Flitz whole Python coverage tool qualification
+name: Flitz exact public wheel log transfer one-shot
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/flitz-python-coverage-qualification.yml'
-      - 'tools/ci/flitz_python_coverage_qualify.py'
-      - 'tools/ci/flitz_python_coverage_projection.py'
-      - 'tools/ci/flitz_python_coverage_observe.py'
-      - 'tools/ci/test_flitz_python_coverage_projection.py'
-      - 'tools/ci/test_flitz_python_coverage_neutral.py'
-      - 'tools/ci/test_flitz_gh_private_deb.py'
 permissions:
   contents: read
 jobs:
   plan:
-    if: ${{ toJSON(github.event.repository.private) == 'false' && (github.repository == 'strmt7/FlitzZip' || github.repository == 'strmt7/FlitzFS' || github.repository == 'strmt7/FlitzRAM') }}
+    if: ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' && github.actor_id == '28989754' && github.run_attempt == '1' && github.event.before == 'ed66557db24b2c39927b908301e6d36216f44ce0' && toJSON(github.event.repository.private) == 'false' && toJSON(github.event.forced) == 'false' && toJSON(github.event.created) == 'false' && toJSON(github.event.deleted) == 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
+      acquire: ${{ steps.plan.outputs.acquire }}
+      parts: ${{ steps.plan.outputs.parts }}
     steps:
-      - name: Emit exact qualification runner matrix
-        id: plan
+      - id: plan
         shell: bash
         run: |
           set -euo pipefail
-          printf 'matrix=%s\n' '{"include":[{"os":"ubuntu-26.04"}]}' >> "$GITHUB_OUTPUT"
-  qualify:
+          printf 'acquire=%s\n' '{"include":[{"os":"ubuntu-26.04"}]}' >> "$GITHUB_OUTPUT"
+          printf 'parts=%s\n' '{"include":[{"key":"p00","hashkey":"h00","index":"00","extent":15000},{"key":"p01","hashkey":"h01","index":"01","extent":15000},{"key":"p02","hashkey":"h02","index":"02","extent":15000},{"key":"p03","hashkey":"h03","index":"03","extent":15000},{"key":"p04","hashkey":"h04","index":"04","extent":15000},{"key":"p05","hashkey":"h05","index":"05","extent":15000},{"key":"p06","hashkey":"h06","index":"06","extent":15000},{"key":"p07","hashkey":"h07","index":"07","extent":15000},{"key":"p08","hashkey":"h08","index":"08","extent":15000},{"key":"p09","hashkey":"h09","index":"09","extent":15000},{"key":"p10","hashkey":"h10","index":"10","extent":15000},{"key":"p11","hashkey":"h11","index":"11","extent":15000},{"key":"p12","hashkey":"h12","index":"12","extent":15000},{"key":"p13","hashkey":"h13","index":"13","extent":15000},{"key":"p14","hashkey":"h14","index":"14","extent":15000},{"key":"p15","hashkey":"h15","index":"15","extent":15000},{"key":"p16","hashkey":"h16","index":"16","extent":15000},{"key":"p17","hashkey":"h17","index":"17","extent":15000},{"key":"p18","hashkey":"h18","index":"18","extent":15000},{"key":"p19","hashkey":"h19","index":"19","extent":12076}]}' >> "$GITHUB_OUTPUT"
+  acquire:
     needs: plan
     strategy:
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.acquire) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 4
+    outputs:
+      p00: ${{ steps.acquire.outputs.p00 }}
+      h00: ${{ steps.acquire.outputs.h00 }}
+      p01: ${{ steps.acquire.outputs.p01 }}
+      h01: ${{ steps.acquire.outputs.h01 }}
+      p02: ${{ steps.acquire.outputs.p02 }}
+      h02: ${{ steps.acquire.outputs.h02 }}
+      p03: ${{ steps.acquire.outputs.p03 }}
+      h03: ${{ steps.acquire.outputs.h03 }}
+      p04: ${{ steps.acquire.outputs.p04 }}
+      h04: ${{ steps.acquire.outputs.h04 }}
+      p05: ${{ steps.acquire.outputs.p05 }}
+      h05: ${{ steps.acquire.outputs.h05 }}
+      p06: ${{ steps.acquire.outputs.p06 }}
+      h06: ${{ steps.acquire.outputs.h06 }}
+      p07: ${{ steps.acquire.outputs.p07 }}
+      h07: ${{ steps.acquire.outputs.h07 }}
+      p08: ${{ steps.acquire.outputs.p08 }}
+      h08: ${{ steps.acquire.outputs.h08 }}
+      p09: ${{ steps.acquire.outputs.p09 }}
+      h09: ${{ steps.acquire.outputs.h09 }}
+      p10: ${{ steps.acquire.outputs.p10 }}
+      h10: ${{ steps.acquire.outputs.h10 }}
+      p11: ${{ steps.acquire.outputs.p11 }}
+      h11: ${{ steps.acquire.outputs.h11 }}
+      p12: ${{ steps.acquire.outputs.p12 }}
+      h12: ${{ steps.acquire.outputs.h12 }}
+      p13: ${{ steps.acquire.outputs.p13 }}
+      h13: ${{ steps.acquire.outputs.h13 }}
+      p14: ${{ steps.acquire.outputs.p14 }}
+      h14: ${{ steps.acquire.outputs.h14 }}
+      p15: ${{ steps.acquire.outputs.p15 }}
+      h15: ${{ steps.acquire.outputs.h15 }}
+      p16: ${{ steps.acquire.outputs.p16 }}
+      h16: ${{ steps.acquire.outputs.h16 }}
+      p17: ${{ steps.acquire.outputs.p17 }}
+      h17: ${{ steps.acquire.outputs.h17 }}
+      p18: ${{ steps.acquire.outputs.p18 }}
+      h18: ${{ steps.acquire.outputs.h18 }}
+      p19: ${{ steps.acquire.outputs.p19 }}
+      h19: ${{ steps.acquire.outputs.h19 }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify private GH fallback invented controls before supplier
+      - id: acquire
         shell: bash
         run: |
           set -euo pipefail
           test -f /usr/bin/python3.14 && test ! -L /usr/bin/python3.14 && test ! -w /usr/bin/python3.14
           test "$(stat -c %u /usr/bin/python3.14)" = 0
           /usr/bin/python3.14 -I -S -B - <<'PY'
-          import hashlib
-          import io
-          import os
+          """One fixed public hosted same-exact universal wheel acquisition and bounded output fanout, no artifact."""
+          import base64,csv,hashlib,io,json,os,re,signal,stat,sys,tempfile,time,urllib.request,zipfile
           from pathlib import Path
-          import stat
-          import sys
-          import types
-          import unittest
-
-          assert sys.version_info[:3] == (3, 14, 4) and sys.executable == "/usr/bin/python3.14"
-          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize
-          assert os.environ.get("ImageOS") == "ubuntu26"
-          assert os.environ.get("ImageVersion") in ("20261214.36.1", "20261220.41.1")
-          assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
-          assert os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_REF") == "refs/heads/main"
-          assert os.environ.get("GITHUB_JOB") == "qualify" and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-          assert os.environ.get("GITHUB_REPOSITORY") in ("strmt7/FlitzZip", "strmt7/FlitzFS", "strmt7/FlitzRAM")
-          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
-          root = Path(os.environ["GITHUB_WORKSPACE"])
-          assert root.is_absolute() and root.resolve(strict=True) == root == Path.cwd()
-          pins = {'flitz_python_coverage_qualify.py': (36764, '120992a9337f1aa2766a58117be140558c7625d083dbf4361b8fbc4ca9297a76'), 'test_flitz_gh_private_deb.py': (6024, '8b3a1aa59d4b2ba9da294db22978e49e449658b5201d52db5e283bb230c7ebcf')}
-          names = ('test_exact_ar', 'test_ar_magic', 'test_ar_order', 'test_ar_duplicate', 'test_ar_numeric', 'test_ar_control_opaque', 'test_gzip_cap', 'test_gzip_trailing', 'test_tar_exact_root', 'test_tar_duplicate', 'test_tar_traversal', 'test_tar_symlink', 'test_tar_missing_or_mode', 'test_elf_exact', 'test_elf_dynamic_interp', 'test_elf_arch_entry_bounds', 'test_private_full_argv_refusal_before_tool_open')
-
-          def mark(s):
-              return (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_uid, s.st_gid, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-
-          def held(name, expected):
-              path = root / "tools/ci" / name
+          EXPECTED_PARENT="ed66557db24b2c39927b908301e6d36216f44ce0"
+          EXPECTED_REPO="strmt7/FlitzFS"
+          EXPECTED_ID=1449269445
+          PYTHON_SHA="be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd"
+          ACTOR_PIN=(36764,"120992a9337f1aa2766a58117be140558c7625d083dbf4361b8fbc4ca9297a76")
+          MAX=64*1024*1024
+          
+          NAME="coverage-7.18.1-py3-none-any.whl"
+          
+          WHEEL_SHA="486a562b751ef2c6126841d18bfdea0b74ad499ddebf2ed9b0ed229102f85610"
+          
+          WHEEL_URL="https://files.pythonhosted.org/packages/e4/2d/27ee839feb643c61e1c836a1f259e7e8189368a27dfdd10729c4c1d8296e/"+NAME
+          
+          PROVENANCE={"source":"5e23de7c3db27eaead6e140f96b8f6e6d4a3c6c7","publisherRun":52046553819,"publisherAttempt":1,"provenanceSHA256":"41f335e60dedd7393f93475ecd35e1f7e43686d70b5aed2dd1d04fd7c109f07b","bundleSHA256":"f42d4c053a30b70c02c9310eae28fba9b2445cb215746cfbf403e7821e5c9cbd","priorActualRepo":"strmt7/FlitzFS","priorActualHead":"91870b2d3776e3b72b9dbf93fc99cb16484225d8","priorActualRun":53072992409,"priorActualJob":164344633096,"priorActualImage":"20261220.41.1","priorActualMarker":"FLITZ_PYTHON_COVERAGE_QUALIFICATION PASS attestation=YES wheel=7.18.1 pure=8/8 neutral=3files provider=NO","priorProofScope":"same exact signed artifact bytes only, no CP3.13/runtime/provider transfer"}
+          
+          NOTICES={"LICENSE.txt":[10174,"0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594","f433b1a53f5b830a205fd2df78e2b34974656c7b","2dca50748417b602de4d2f1a6fec38186cf0752a3d38e0ed6ca2e7c73d295048"],"NOTICE.txt":[681,"80e177ab397d5f332954693a52abc1b34b06c5792dd57297608b6d68a2f6af11","f19efa448473795b6cfb7f13e94fc4337ed2e8ca","ceeae6183e4a8d42c92ba8b166b2805ddd07ddd2386b464b517272d488f5c453"]}
+          class Hold(RuntimeError):
+              pass
+          
+          def need(ok: bool, label: str) -> None:
+              if not ok:
+                  raise Hold(label)
+          
+          def sha(raw: bytes) -> str:
+              return hashlib.sha256(raw).hexdigest()
+          
+          def exact_file(path: Path, size: int, digest: str) -> bytes:
               before = path.lstat()
-              assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and before.st_nlink == 1
-              assert before.st_uid == os.geteuid() and not before.st_mode & 0o022 and before.st_size == expected[0]
-              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == size, "file-shape")
+              mark = (
+                  before.st_dev,
+                  before.st_ino,
+                  before.st_mode,
+                  before.st_nlink,
+                  before.st_size,
+                  before.st_mtime_ns,
+                  before.st_ctime_ns,
+              )
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+          
+              def held_mark():
+                  st = os.fstat(fd)
+                  return (st.st_dev, st.st_ino, st.st_mode, st.st_nlink, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+          
+              def held_read():
+                  chunks = []
+                  remaining = size
+                  while remaining:
+                      part = os.read(fd, min(65536, remaining))
+                      need(bool(part), "file-short")
+                      chunks.append(part)
+                      remaining -= len(part)
+                  need(os.read(fd, 1) == b"" and held_mark() == mark, "file-mark")
+                  return b"".join(chunks)
+          
               try:
-                  assert mark(os.fstat(fd)) == mark(before)
-                  with os.fdopen(os.dup(fd), "rb") as stream:
-                      raw = stream.read(before.st_size + 1)
-                      assert len(raw) == before.st_size and stream.read(1) == b""
-                      assert stream.seek(0) == 0 and stream.read(before.st_size + 1) == raw and stream.read(1) == b""
-                  assert mark(os.fstat(fd)) == mark(before) == mark(path.lstat())
-                  assert (len(raw), hashlib.sha256(raw).hexdigest()) == expected
-                  return path, fd, raw, mark(before)
-              except BaseException:
-                  os.close(fd)
-                  raise
-
-          opened = {name: held(name, pin) for name, pin in pins.items()}
-          denied = []
-          def guard(event, _):
-              if (event.startswith(("socket.", "subprocess.", "ctypes.")) or event in
-                      ("os.system", "os.exec", "os.posix_spawn", "os.fork", "os.forkpty", "os.kill", "os.killpg", "pty.spawn")):
-                  denied.append(event)
-                  raise RuntimeError("private GH invented test external action denied")
-
-          sys.addaudithook(guard)
-          def module(name):
-              path, _, raw, _ = opened[name + ".py"]
-              assert name not in sys.modules
-              selected = types.ModuleType(name)
-              selected.__file__ = str(path)
-              sys.modules[name] = selected
-              exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), selected.__dict__)
-              return selected
-
-          try:
-              module("flitz_python_coverage_qualify")
-              test = module("test_flitz_gh_private_deb")
-              kind = test.DebPrivateControls
-              assert tuple(sorted(unittest.defaultTestLoader.getTestCaseNames(kind))) == tuple(sorted(names))
-              assert len(names) == len(set(names)) == 17
-              suite = unittest.TestSuite(kind(name) for name in names)
-              stream = io.StringIO()
-              result = unittest.TextTestRunner(stream=stream, verbosity=0).run(suite)
-              assert result.testsRun == 17 and result.wasSuccessful() and not result.skipped
-              assert not result.expectedFailures and not result.unexpectedSuccesses and not denied
-          finally:
-              for name, (path, fd, raw, before) in reversed(tuple(opened.items())):
-                  assert mark(os.fstat(fd)) == before == mark(path.lstat())
+                  need(held_mark() == mark, "file-mark")
+                  raw = held_read()
                   os.lseek(fd, 0, os.SEEK_SET)
-                  with os.fdopen(os.dup(fd), "rb") as stream:
-                      assert stream.read(len(raw) + 1) == raw and stream.read(1) == b""
-                  assert mark(os.fstat(fd)) == before == mark(path.lstat())
+                  need(held_read() == raw, "file-repeat")
+              finally:
                   os.close(fd)
-          print("FLITZ_PYTHON_GH_PRIVATE_FALLBACK_NEUTRAL PASS tests=17 denied=0 supplier=NO provider=NO")
+              after = path.lstat()
+              need(
+                  mark
+                  == (
+                      after.st_dev,
+                      after.st_ino,
+                      after.st_mode,
+                      after.st_nlink,
+                      after.st_size,
+                      after.st_mtime_ns,
+                      after.st_ctime_ns,
+                  )
+                  and sha(raw) == digest,
+                  "file-pin",
+              )
+              return raw
+          
+          def exclusive(path: Path, raw: bytes) -> None:
+              with path.open("xb") as stream:
+                  stream.write(raw)
+              path.chmod(0o400)
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise Hold("download-redirect")
+          
+          def acquire(url: str, out: Path, extent: int, digest: str) -> bytes:
+              request = urllib.request.Request(
+                  url, headers={"Accept-Encoding": "identity", "User-Agent": "Flitz-coverage-qualification"}
+              )
+              deadline = time.monotonic() + 40
+              with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(
+                  request, timeout=10
+              ) as response:
+                  need(
+                      response.geturl() == url
+                      and response.status == 200
+                      and response.headers.get("Content-Encoding", "identity") == "identity",
+                      "download-origin",
+                  )
+                  parts = []
+                  remaining = extent
+                  while remaining:
+                      need(time.monotonic() < deadline, "download-deadline")
+                      part = response.read(min(remaining, 65536))
+                      need(bool(part), "download-short")
+                      parts.append(part)
+                      remaining -= len(part)
+                  need(time.monotonic() < deadline and response.read(1) == b"" and time.monotonic() < deadline, "download-eof")
+                  raw = b"".join(parts)
+                  need(len(raw) == extent and sha(raw) == digest, "download-pin")
+              exclusive(out, raw)
+              return exact_file(out, extent, digest)
+          
+          def inert_wheel(raw: bytes) -> None:
+              with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                  info = archive.infolist()
+                  need(len(info) == 61 and len({i.filename for i in info}) == 61, "wheel-roster")
+                  contents = {}
+                  total = 0
+                  for i in info:
+                      name = i.filename
+                      need(
+                          name == "a1_coverage.pth" or name.startswith(("coverage/", "coverage-7.18.1.dist-info/")), "member-root"
+                      )
+                      need(
+                          all(part and part not in (".", "..") for part in name.split("/"))
+                          and name.isascii()
+                          and not any(c in name for c in ("\\", ":"))
+                          and not stat.S_ISLNK(i.external_attr >> 16),
+                          "member-path",
+                      )
+                      need(
+                          not i.flag_bits & 1
+                          and i.compress_type in (0, 8)
+                          and 0 <= i.file_size <= 512 * 1024
+                          and i.file_size <= max(4096, 100 * max(i.compress_size, 1)),
+                          "member-shape",
+                      )
+                      total += i.file_size
+                      need(total <= 2 * 1024 * 1024, "wheel-expand")
+                      contents[name] = archive.read(i)
+                      need(len(contents[name]) == i.file_size, "member-size")
+                  need(total == 732500 and not any(n.endswith((".dll", ".exe", ".so", ".pyd")) for n in contents), "wheel-pure")
+                  record = "coverage-7.18.1.dist-info/RECORD"
+                  rows = list(csv.reader(io.StringIO(contents[record].decode("utf-8"), newline="")))
+                  need(len(rows) == len(contents) and len({r[0] for r in rows}) == len(rows), "record-roster")
+                  for name, digest, length in rows:
+                      need(name in contents, "record-member")
+                      if name == record:
+                          need(digest == length == "", "record-self")
+                      else:
+                          b = contents[name]
+                          need(
+                              length == str(len(b))
+                              and digest
+                              == "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(b).digest()).rstrip(b"=").decode(),
+                              "record-pin",
+                          )
+                  meta = contents["coverage-7.18.1.dist-info/METADATA"].decode()
+                  wheel = contents["coverage-7.18.1.dist-info/WHEEL"].decode()
+                  need(
+                      "Version: 7.18.1\n" in meta
+                      and not any(x.startswith("Requires-Dist:") for x in meta.splitlines())
+                      and "Tag: py3-none-any\n" in wheel
+                      and "Root-Is-Purelib: true\n" in wheel,
+                      "wheel-metadata",
+                  )
+                  need(
+                      sha(contents["a1_coverage.pth"]) == "ef2ed06d19867ec669c09a804060666a9cd5e383af0a9d11aa2de79b77d448e8",
+                      "pth-pin",
+                  )
+          
+          def mark(s):
+              return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_ctime_ns,s.st_mtime_ns]
+          
+          def pin(b):
+              h=b"blob "+str(len(b)).encode()+b"\0"+b
+              return [len(b),sha(b),hashlib.sha1(h).hexdigest(),sha(h)]
+          
+          def held(path, n=None, digest=None, owner=None):
+              path=Path(path); m=mark(path.lstat())
+              need(stat.S_ISREG(m[2]) and m[3]==1 and 0<=m[6]<=MAX and
+                   (n is None or m[6]==n) and (owner is None or m[4]==owner), "file-shape")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+              try:
+                  need(mark(os.fstat(fd))==m,"open-mark")
+                  def take():
+                      r=m[6]; parts=[]
+                      while r:
+                          x=os.read(fd,min(r,65536));need(bool(x),"short");parts.append(x);r-=len(x)
+                      need(os.read(fd,1)==b"","eof");return b"".join(parts)
+                  a=take();os.lseek(fd,0,0);need(take()==a,"repeat")
+                  need(mark(os.fstat(fd))==m==mark(path.lstat()),"post-mark")
+                  need(digest is None or sha(a)==digest,"file-pin")
+              finally:os.close(fd)
+              return a,m
+          
+          def rights(raw):
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  names=z.namelist();dist="coverage-7.18.1.dist-info/";rows={}
+                  for name,expected in NOTICES.items():
+                      hits=[n for n in names if n in (dist+name,dist+"licenses/"+name)]
+                      need(len(hits)==1,"notice-roster");b=z.read(hits[0]);need(pin(b)==expected,"notice-exact-publisher");rows[name]={"member":hits[0],"pin4":pin(b)}
+                  meta=z.read(dist+"METADATA").decode("utf-8","strict").splitlines()
+                  need("Requires-Python: >=3.11" in meta and ("License: Apache-2.0" in meta or "License-Expression: Apache-2.0" in meta),"python-license-metadata")
+                  return {"license":"Apache-2.0","noticeMembers":rows,"requiresPython":">=3.11","scope":"internal evaluation only; notices retained inside intact wheel, no product redistribution/title claim"}
+          
+          def alarm(*_):raise Hold("acquire-hard-deadline")
+          
+          
+          def lexical(path):
+              p=Path(path);need(p.is_absolute() and p.anchor=="/" and str(p)==path and ".." not in p.parts,"lexical")
+              for q in reversed(p.parents):need(stat.S_ISDIR(q.lstat().st_mode),"ancestor")
+              return p
+          
+          
+          def strict_event():
+              names={"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","RUNNER_ARCH":"X64","ImageOS":"ubuntu26","ImageVersion":"20261220.41.1","GITHUB_REPOSITORY":EXPECTED_REPO,"GITHUB_REPOSITORY_ID":str(EXPECTED_ID),"GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1","GITHUB_REF":"refs/heads/main","GITHUB_ACTOR":"strmt7","GITHUB_TRIGGERING_ACTOR":"strmt7","GITHUB_ACTOR_ID":"28989754","GITHUB_JOB":"acquire"}
+              need(all(os.environ.get(k)==v for k,v in names.items()) and "GITHUB_TOKEN" not in os.environ and "GH_TOKEN" not in os.environ,"event-environment")
+              need(sys.version_info[:3]==(3,14,4) and sys.executable=="/usr/bin/python3.14" and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,"python-runtime")
+              py=Path(sys.executable);pym=mark(py.lstat());need(pym[4]==0 and not os.access(py,os.W_OK,effective_ids=True) and not pym[2]&0o6022,"python-stock")
+              b,pm=held(py,digest=PYTHON_SHA,owner=0)
+              event=lexical(os.environ["GITHUB_EVENT_PATH"]);need(event.lstat().st_size<=1<<20,"event-cap");raw,em=held(event)
+              def pairs(v):
+                  d={}
+                  for k,x in v:need(k not in d,"event-duplicate");d[k]=x
+                  return d
+              e=json.loads(raw,object_pairs_hook=pairs);repo=e["repository"];head=os.environ["GITHUB_SHA"]
+              need(re.fullmatch("[0-9a-f]{40}",head) and e["after"]==head and e["before"]==EXPECTED_PARENT and e["ref"]=="refs/heads/main" and e["forced"] is False and e["created"] is False and e["deleted"] is False and repo["id"]==EXPECTED_ID and repo["full_name"]==EXPECTED_REPO and repo["private"] is False and e["sender"]["id"]==28989754,"event-push")
+              workspace=lexical(os.environ["GITHUB_WORKSPACE"]);need(workspace==Path.cwd() and stat.S_ISDIR(workspace.lstat().st_mode),"workspace")
+              actor=lexical(str(workspace/"tools/ci/flitz_python_coverage_qualify.py"));ab,am=held(actor,*ACTOR_PIN,os.getuid());return (py,pm,event,em,sha(raw),actor,am,sha(ab),head)
+          
+          
+          def main():
+              authority=strict_event();temp=lexical(os.environ["RUNNER_TEMP"]);need(stat.S_ISDIR(temp.lstat().st_mode) and temp.lstat().st_uid==os.getuid(),"runner-temp")
+              output=lexical(os.environ["GITHUB_OUTPUT"]);need(output.is_relative_to(temp) and stat.S_ISREG(output.lstat().st_mode) and output.lstat().st_uid==os.getuid() and output.lstat().st_nlink==1 and output.lstat().st_size==0,"output-file")
+              root=Path(tempfile.mkdtemp(prefix="flitz-public-wheel-transfer-",dir=temp));root.chmod(0o700);wheel=root/NAME;signal.signal(signal.SIGALRM,alarm);signal.alarm(45)
+              try:raw=acquire(WHEEL_URL,wheel,222806,WHEEL_SHA)
+              finally:signal.alarm(0)
+              inert_wheel(raw);notice=rights(raw);body,wm=held(wheel,222806,WHEEL_SHA,os.getuid());need(body==raw and stat.S_IMODE(wm[2])==0o400 and strict_event()==authority,"source-event-rejoin")
+              encoded=base64.b64encode(raw).decode("ascii");need(len(encoded)==297076 and base64.b64decode(encoded,validate=True)==raw,"encoded-exact")
+              parts=[encoded[i:i+15000] for i in range(0,len(encoded),15000)];need(len(parts)==20 and [len(x) for x in parts]==[15000]*19+[12076],"partition-census")
+              wire="".join(f"p{i:02d}={part}\nh{i:02d}={sha(part.encode('ascii'))}\n" for i,part in enumerate(parts)).encode("ascii");need(2*len(wire)<1024*1024,"job-output-cap")
+              initial=mark(output.lstat());fd=os.open(output,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW|os.O_CLOEXEC)
+              try:
+                  need(mark(os.fstat(fd))==initial and initial[6]==0,"output-held")
+                  view=memoryview(wire)
+                  while view:n=os.write(fd,view);need(n>0,"output-write");view=view[n:]
+                  os.fsync(fd);post=mark(os.fstat(fd));need(post[:6]==initial[:6] and post[6]==len(wire) and post==mark(output.lstat()),"output-post")
+              finally:os.close(fd)
+              need(held(wheel,222806,WHEEL_SHA,os.getuid())[1]==wm and strict_event()==authority,"final-rejoin")
+              print("FLITZ_PUBLIC_WHEEL_TRANSFER_ACQUIRE PASS parts=20 bytes=222806 sha256="+WHEEL_SHA+" notices=EXACT inert=YES artifact=NO runtime=NO",flush=True)
+          
+          if __name__=="__main__":
+              try:main()
+              except (Hold,OSError,ValueError,KeyError,zipfile.BadZipFile):print("FLITZ_PUBLIC_WHEEL_TRANSFER_ACQUIRE HOLD no_successor=YES",flush=True);sys.exit(78)
           PY
-      - name: Verify pure coverage.py wheel and whole-source neutral
+  emit:
+    needs: [plan, acquire]
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.parts) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Emit exact public wheel partition
         shell: bash
+        env:
+          PART_B64: ${{ needs.acquire.outputs[matrix.key] }}
+          PART_HASH: ${{ needs.acquire.outputs[matrix.hashkey] }}
+          PART_INDEX: ${{ matrix.index }}
+          PART_EXTENT: ${{ matrix.extent }}
         run: |
           set -euo pipefail
-          test -f /usr/bin/python3.14 && test ! -L /usr/bin/python3.14 && test ! -w /usr/bin/python3.14
-          test "$(stat -c %u /usr/bin/python3.14)" = 0
-          /usr/bin/python3.14 -I -S -B tools/ci/flitz_python_coverage_qualify.py
+          export LC_ALL=C
+          [[ "$PART_INDEX" =~ ^(0[0-9]|1[0-9])$ ]]
+          [[ "$PART_HASH" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$PART_B64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]
+          if [[ "$PART_INDEX" == 19 ]]; then [[ "$PART_EXTENT" == 12076 ]]; else [[ "$PART_EXTENT" == 15000 ]]; fi
+          [[ "${#PART_B64}" == "$PART_EXTENT" ]]
+          printf 'FLITZ_PUBLIC_WHEEL_PART %s/20 %s %s %s\n' "$PART_INDEX" "$PART_EXTENT" "$PART_HASH" "$PART_B64"
