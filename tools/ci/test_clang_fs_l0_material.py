@@ -10,6 +10,25 @@ import unittest
 from pathlib import Path
 
 
+def historical_v59_from_live(raw):
+    """Exact inverse of the one standalone QA CMake role, only for frozen fixtures."""
+    if (len(raw), hashlib.sha256(raw).hexdigest()) != (122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636"):
+        raise ValueError("current v60 enrollment exact pin")
+    doc = json.loads(raw)
+    path = "tests/coverage_clean_portable/CMakeLists.txt"
+    if (doc["schema"] != "flitz-fs-clang-l0-material-enrollment-v60"
+            or doc["configuration"].pop("clean_portable_qa17_coverage_r0_additions") != [[path, "cmake"]]):
+        raise ValueError("current v60 enrollment authority")
+    doc["schema"] = "flitz-fs-clang-l0-material-enrollment-v59"
+    for ledger in ("material", "cmake"):
+        doc[ledger] = [row for row in doc[ledger] if row[0] != path]
+    prior = (json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    if (len(prior), hashlib.sha256(prior).hexdigest(), independent_native("blob", prior)) != (
+            122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"):
+        raise ValueError("historical v59 enrollment exact inverse")
+    return prior
+
+
 def historical_v58_from_live(raw):
     """Exact inverse of the two dormant controller material roles, only for frozen fixtures."""
     if (len(raw), hashlib.sha256(raw).hexdigest()) != (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df"):
@@ -895,7 +914,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v60", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v61", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -5183,6 +5202,66 @@ class MaterialTests(unittest.TestCase):
         refused += 1
         self.assertEqual(refused, 9)
 
+    def test_native_v60_portable_qa17_exact_inverse_and_closed_authority(self):
+        static = json.loads(CURRENT_STATIC)
+        path = "tests/coverage_clean_portable/CMakeLists.txt"
+        key = "clean_portable_qa17_coverage_r0_additions"
+        roles = [[path, "cmake"]]
+        self.assertEqual(M.CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS, roles)
+        self.assertEqual(static["configuration"][key], roles)
+        self.assertEqual(historical_v59_from_live(CURRENT_STATIC), LIVE_STATIC)
+        for malformed in (CURRENT_STATIC[:-1], LIVE_STATIC, CURRENT_STATIC + b" "):
+            with self.assertRaisesRegex(ValueError, "current v60 enrollment exact pin"):
+                historical_v59_from_live(malformed)
+        decoded = M.decode_static(CURRENT_STATIC)
+        self.assertEqual((len(decoded["material"]), len(decoded["conventional"]), len(decoded["cmake"])), (705, 669, 24))
+        self.assertEqual(decoded["material"][path], ("cmake", "100644", "current-native-body"))
+        self.assertEqual(decoded["cmake"][path], "100644")
+        self.assertNotIn(path, decoded["conventional"])
+        for ledger in ("material", "cmake"):
+            for change in ("missing", "mode"):
+                bad = copy.deepcopy(static)
+                if change == "missing":
+                    bad[ledger] = [row for row in bad[ledger] if row[0] != path]
+                else:
+                    next(row for row in bad[ledger] if row[0] == path)[2 if ledger == "material" else 1] = "100755"
+                with self.subTest(ledger=ledger, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+        for malformed in ([], roles + roles, [[path, "header"]], roles + [["tests/foreign/CMakeLists.txt", "cmake"]]):
+            bad = copy.deepcopy(static)
+            bad["configuration"][key] = malformed
+            with self.subTest(malformed=malformed), self.assertRaises(ValueError):
+                M.decode_static(json.dumps(bad).encode())
+        old = json.loads(LIVE_STATIC)
+        old["schema"] = "flitz-fs-clang-l0-material-enrollment-v60"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(old).encode())
+        relabel = copy.deepcopy(static)
+        relabel["schema"] = "flitz-fs-clang-l0-material-enrollment-v59"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(relabel).encode())
+        extra = json.loads(LIVE_STATIC)
+        for ledger in ("material", "cmake"):
+            extra[ledger] += [copy.deepcopy(row) for row in static[ledger] if row[0] == path]
+            extra[ledger].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, "static clean portable QA17 CMake addition"):
+            M.decode_static(json.dumps(extra).encode())
+
+    def test_native_v60_portable_qa17_cmake_only_graph_conservation(self):
+        previous = M.compose_current_policy(*self.compose_fixture(json.loads(LIVE_STATIC)))
+        current = M.compose_current_policy(*self.compose_fixture(json.loads(CURRENT_STATIC)))
+        path = "tests/coverage_clean_portable/CMakeLists.txt"
+        for key in ("configured", "options", "sourceCensus", "includes"):
+            self.assertEqual(current[key], previous[key])
+        self.assertEqual({row[0] for row in current["cmakeCensus"]} -
+                         {row[0] for row in previous["cmakeCensus"]}, {path})
+        self.assertNotIn(path, {row[1] for row in current["configured"]})
+        for key in ("material", "cmakeRoles", "stagedCmake"):
+            self.assertEqual(current["counts"][key], previous["counts"][key] + 1)
+        for key in ("sourceRoles", "potentialTU", "headers", "configuredRows",
+                    "configuredTargets", "configuredDistinctTU", "notConfiguredTU", "stagedConventional"):
+            self.assertEqual(current["counts"][key], previous["counts"][key])
+
     def test_native_v59_portable_controller_exact_inverse_and_refusals(self):
         static = json.loads(LIVE_STATIC)
         key = "clean_product_p2_native_ui_controller_r0_additions"
@@ -5782,7 +5861,8 @@ if __name__ == "__main__":
     if len(REAL_REFERENCE) != 166483 or hashlib.sha256(REAL_REFERENCE).hexdigest() != (
             "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"):
         raise SystemExit("historical reference exact pin")
-    LIVE_STATIC = Path(sys.argv.pop()).read_bytes()
+    CURRENT_STATIC = Path(sys.argv.pop()).read_bytes()
+    LIVE_STATIC = historical_v59_from_live(CURRENT_STATIC)
     REAL_STATIC = historical_v58_from_live(LIVE_STATIC)
     p = Path(sys.argv.pop())
     spec = importlib.util.spec_from_file_location("material_candidate", p)

@@ -2087,7 +2087,147 @@ def v59_sparse_material_controls(raw, inputs):
     print("CLANG_FS_V59_SPARSE_MATERIAL_SYNTHETIC positives=1 refused=8 patterns=174 material=704 gui_native=2 scanner=NO")
 
 
-def workflow_payload_extraction_join(raw, inputs):
+def v60_sparse_material_join(raw, inputs):
+    """Live checkout closure: exact positive non-cone roster, full material, native body pins."""
+    expected = {'clean_product/p2_clean_native_ui_controller.hpp': (10301, '30807a686d9a0602d6c60a0a3d06d40eacc60e69f47ac2d25c80145820956ccc', 'a11598d0fcd14081d95bde612f39a88b98aceca0'), 'clean_product/p2_clean_native_ui_controller_tests.cpp': (10600, '9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab', 'c49765daf351df737067d16078aacb9e6b345ab9'), 'tests/coverage_clean_portable/CMakeLists.txt': (5334, '5beeb2f5697fd91f4746d1e6b029ecf322369a05d69dac27ebde5dd086d6e2aa', '2d7c75be6c8558bbe2bc667485e26d2f561f01d2')}
+    need(type(inputs) is dict and set(inputs) == {"enrollment", "roles", "pins"})
+    enrollment = inputs["enrollment"]
+    need(type(enrollment) is bytes and (len(enrollment), hashlib.sha256(enrollment).hexdigest()) ==
+         (122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636"))
+    admitted = json.loads(enrollment)
+    need(admitted["schema"] == "flitz-fs-clang-l0-material-enrollment-v60"
+         and type(admitted["material"]) is list and len(admitted["material"]) == 705)
+    material = set()
+    for row in admitted["material"]:
+        need(type(row) is list and len(row) == 4 and type(row[0]) is str and row[0] not in material)
+        role = row[0]
+        need(role and not role.startswith("/") and all(part not in ("", ".", "..") for part in role.split("/")))
+        material.add(role)
+    need(set(expected) <= material and type(inputs["roles"]) is dict and set(inputs["roles"]) == set(expected)
+         and inputs["pins"] == expected)
+    for role, pin in expected.items():
+        body = inputs["roles"][role]
+        need(type(body) is bytes and (len(body), hashlib.sha256(body).hexdigest(),
+             hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
+                          usedforsecurity=False).hexdigest()) == pin)
+    start = b"      - name: Checkout reviewed public calibration and configuration source\n"
+    end = b"      - name: Require fresh immutable route-policy fixture path\n"
+    marker = b"          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n"
+    need(type(raw) is bytes and raw.count(start) == raw.count(end) == 1 and raw.index(start) < raw.index(end))
+    section = raw[raw.index(start):raw.index(end)]
+    need(section.count(marker) == 1)
+    scalar = section.split(marker, 1)[1]
+    need(scalar.endswith(b"\n") and all(line.startswith(b"            /") for line in scalar.splitlines()))
+    paths = [line[12:].decode("ascii", "strict") for line in scalar.splitlines()]
+    need(len(paths) == len(set(paths)) == 178 and all(
+        path.startswith("/") and all(c.isascii() and (c.isalnum() or c in "._/-") for c in path)
+        and all(part not in ("", ".", "..") for part in path.strip("/").split("/")) for path in paths))
+    directories = {path for path in paths if path.endswith("/")}
+    need(directories == {"/LICENSES/", "/cmake/", "/include/", "/src/", "/tests/", "/third_party/blake3/"})
+    need(all("/" + role in paths or any(("/" + role).startswith(prefix) for prefix in directories)
+             for role in material))
+    need(all("/" + role in paths for role in expected))
+    wire = ("\n".join(paths) + "\n").encode("ascii")
+    need(hashlib.sha256(wire).hexdigest() == "91daeb9526a2c466c95856eb2842a371498e65efa5d4392c568972d37512dba7")
+    return (len(paths), len(material), len(expected))
+
+
+def v60_sparse_material_controls(raw, inputs):
+    need(v60_sparse_material_join(raw, inputs) == (178, 705, 3))
+    roles = tuple(inputs["roles"])
+    patterns = [b"            /" + role.encode("ascii") + b"\n" for role in roles]
+    patterns.append(b"            /include/\n")
+    cases = [(raw.replace(line, b"", 1), inputs) for line in patterns]
+    cases.extend(((raw.replace(patterns[0], patterns[0] + b"            /clean_product/foreign.hpp\n", 1), inputs),
+                  (raw.replace(patterns[1], patterns[1] + patterns[1], 1), inputs)))
+    role = roles[0]
+    wrong_pins = dict(inputs["pins"])
+    wrong_pins[role] = (*wrong_pins[role][:2], "0" * 40)
+    cases.append((raw, {**inputs, "pins": wrong_pins}))
+    wrong_bodies = dict(inputs["roles"])
+    body = wrong_bodies[role]
+    wrong_bodies[role] = bytes([body[0] ^ 1]) + body[1:]
+    cases.append((raw, {**inputs, "roles": wrong_bodies}))
+    cases.append((raw, {**inputs, "enrollment": inputs["enrollment"] + b"x"}))
+    refused = 0
+    for candidate, source in cases:
+        try:
+            v60_sparse_material_join(candidate, source)
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == 9)
+    print("CLANG_FS_V60_SPARSE_MATERIAL_SYNTHETIC positives=1 refused=9 patterns=178 material=705 current_native=3 scanner=NO")
+
+
+def v60_current_workflow_inverse(raw, inputs, projections):
+    """Check current source and invert only the exact reviewed v60 deltas for historical pure fixtures."""
+    v60_sparse_material_controls(raw, inputs)
+    own = Path(__file__).read_bytes()
+    native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                          usedforsecurity=False).hexdigest()
+    live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
+                % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    wf_changes = ((b'(78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6")', b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e")', 1), (b'len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6"', b'len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e"', 1), (b'len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb"', b'len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "54a6992406f874c110a417899d12d957549ad5be672d051bae63c578ceeb7701"', 1), (b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0")', b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', 1), (b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c")', b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2")', 2), (b'(32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3")', b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', 1), (b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648")', b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', 1), (b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df")', b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636")', 1), (b'(164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7")', b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', 1), (b'(47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29", "3ee3b15f6e49aeaca248a6973c865e56ecf76feb")', b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8", "b298e65d65520118a0f53b8cae1d6c8e9b856996")', 1), (b'(47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29")', b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8")', 1), (b'len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29"', b'len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8"', 1), (b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb")', b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', 1), (b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b")', b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7")', 1), (b'(44395, "672962856cd1344ba5169e160c1c9797507a919b907d57c7a221bc8909590db6")', b'(44395, "7ed8f2671632412a72ceb5ca5956f4ef1a10b89f0a94277823ab1a2692a2e08e")', 1), (b'len(raw) == 1035571 and hashlib.sha256(raw).hexdigest() == "85be18a967f0e0684f5a046a1ed69604928c4f835996f2e43d9658121fb4552d"', b'len(raw) == 1036551 and hashlib.sha256(raw).hexdigest() == "7099ebc604449e259484ad522b371e29d83442c51cdcb91b1eaca7ec308339c2"', 1), (b'(23475, "0ccfdbf80f9b73f4a1a38b2ea78c0cba94055a6693d54d7186e5577dfcf5733c")', b'(23475, "b3b78138277abfb4b1ae89d4f9873b9c86a612f52fa09c42b93d539e15ab7d1a")', 1), (b'(378234, "13c238c4900cf87820e9a3649dee68447dbec1abaa345e0c7bd1671b0301f4e0", "d9970d55a6aca338ab666fd2e2cad27276bb5291")', b'(383482, "6882a53455ed822d34f15c3dd5dfb2fe5f998571af2dae8748745ca5b4c7f174", "a4776501025bfd0ca25ebf54d6c8c358e337f91b")', 1), (b'(378234, "13c238c4900cf87820e9a3649dee68447dbec1abaa345e0c7bd1671b0301f4e0")', b'(383482, "6882a53455ed822d34f15c3dd5dfb2fe5f998571af2dae8748745ca5b4c7f174")', 1), (b'(16284, "3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075", "8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2")', b'(16284, "542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d", "65a296ebf1e38dfe448b759b8d7a458c49ae6a10")', 1), (b"(16284, '3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075', '8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2')", b"(16284, '542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d', '65a296ebf1e38dfe448b759b8d7a458c49ae6a10')", 1), (b'(7991, "b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e", "6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683")', b'(7991, "0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f", "a2dcb03d45a42219915a486f6724db9e96e8c514")', 1), (b"(7991, 'b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e', '6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683')", b"(7991, '0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f', 'a2dcb03d45a42219915a486f6724db9e96e8c514')", 1), (b'            /tests/\n', b'            /tests/\n            /tests/coverage_clean_portable/CMakeLists.txt\n', 1), (b'            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),\n', b'            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),\n            "tests/coverage_clean_portable/CMakeLists.txt": (5334, "5beeb2f5697fd91f4746d1e6b029ecf322369a05d69dac27ebde5dd086d6e2aa", "2d7c75be6c8558bbe2bc667485e26d2f561f01d2"),\n', 1), (b'              "clean_product/p2_clean_native_ui_controller_tests.cpp")\n', b'              "clean_product/p2_clean_native_ui_controller_tests.cpp",\n              "tests/coverage_clean_portable/CMakeLists.txt")\n', 1), (b'          # live dispatch below still owns the complete current v59 material body.\n', b'          # live dispatch below still owns the complete current v60 material body.\n', 1), (b'          fixture.STATIC = fixture_material.historical_v58_from_live(bodies[enrollment])\n', b'          fixture.STATIC = fixture_material.historical_v58_from_live(\n              fixture_material.historical_v59_from_live(bodies[enrollment]))\n', 1), (b'          fixture.LIVE_STATIC = bodies[enrollment]\n          fixture.REAL_STATIC = fixture.historical_v58_from_live(fixture.LIVE_STATIC)\n', b'          fixture.CURRENT_STATIC = bodies[enrollment]\n          fixture.LIVE_STATIC = fixture.historical_v59_from_live(fixture.CURRENT_STATIC)\n          fixture.REAL_STATIC = fixture.historical_v58_from_live(fixture.LIVE_STATIC)\n', 1)) + ((b'            "tools/ci/test_clang_public_push_gate.py": (201007, "c602abdba9792b1c7158a667efd41393d63c457a755c0478c2322f3e6e3edee2", "5f8f283e58d44e2f575c7baaa0fa8e2a727870e0"),\n', live_pin, 1),)
+    payload_changes = {'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py': ((b'(78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6", "7cdb1813d96c3b43068a5970e6e502a5edf24452")', b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e", "46ad5ba047950de2967caddc6c8019881a95a2f9")', 1), (b'(37901, "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb", "7913bcf7eac60ff51a99e3f25e0b295f82252618")', b'(37901, "54a6992406f874c110a417899d12d957549ad5be672d051bae63c578ceeb7701", "bd9b51057793885fd8aef0481ac2db5fd176f3e1")', 1), (b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0")', b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', 1), (b'(32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3")', b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', 1), (b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648")', b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', 1), (b'(164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7")', b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', 1), (b'(47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29", "3ee3b15f6e49aeaca248a6973c865e56ecf76feb")', b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8", "b298e65d65520118a0f53b8cae1d6c8e9b856996")', 1), (b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb")', b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', 1)), 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py': ((b'(78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6", "7cdb1813d96c3b43068a5970e6e502a5edf24452")', b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e", "46ad5ba047950de2967caddc6c8019881a95a2f9")', 1), (b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0")', b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', 1), (b'(32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3")', b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', 1), (b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648")', b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', 1), (b'(164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7")', b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', 1), (b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb")', b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', 1))}
+    old_payload_pins = {'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py': [16284, '3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075', '8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2'], 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py': [7991, 'b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e', '6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683']}
+    new_payload_pins = {'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py': [16284, '542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d', '65a296ebf1e38dfe448b759b8d7a458c49ae6a10'], 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py': [7991, '0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f', 'a2dcb03d45a42219915a486f6724db9e96e8c514']}
+    old_wf_pin = [148951, '3b6d4acfc091dc9ce4629390ba73972b703d59e91c3da1e0560885b1c7f35dfd', '8098d8f083f2747ba407b715f3551be595e3144d']
+
+    def scalar(body):
+        return [len(body), hashlib.sha256(body).hexdigest(),
+                hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
+                             usedforsecurity=False).hexdigest()]
+
+    def inverse(selected, changes):
+        original = selected
+        for older, newer, copies in reversed(changes):
+            need(selected.count(newer) == copies)
+            selected = selected.replace(newer, older)
+        check = selected
+        for older, newer, copies in changes:
+            need(check.count(older) == copies)
+            check = check.replace(older, newer)
+        need(check == original)
+        return selected
+
+    previous = inverse(raw, wf_changes)
+    need(scalar(previous) == old_wf_pin)
+    old_projections = dict(projections)
+    for path, steps in payload_changes.items():
+        need(scalar(projections[path]) == new_payload_pins[path])
+        old_projections[path] = inverse(projections[path], steps)
+        need(scalar(old_projections[path]) == old_payload_pins[path])
+    # Build only the exact canonical old enrollment bytes from the current source.
+    doc = json.loads(inputs["enrollment"])
+    path = "tests/coverage_clean_portable/CMakeLists.txt"
+    need(doc["schema"] == "flitz-fs-clang-l0-material-enrollment-v60"
+         and doc["configuration"].pop("clean_portable_qa17_coverage_r0_additions") == [[path, "cmake"]])
+    doc["schema"] = "flitz-fs-clang-l0-material-enrollment-v59"
+    for ledger in ("material", "cmake"):
+        doc[ledger] = [row for row in doc[ledger] if row[0] != path]
+    prior_enrollment = (json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    need(scalar(prior_enrollment) == [122711, 'b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df', '56c9960aa4ea89b3047680f92d6d8f3b0cd24648'])
+
+    old_inputs = {"enrollment": prior_enrollment,
+                  "roles": {name: body for name, body in inputs["roles"].items() if name != path},
+                  "pins": {name: value for name, value in inputs["pins"].items() if name != path}}
+    # Tampered new live wrapper/payload refusals are separate from all inherited controls.
+    for _old, newest, _copies in wf_changes:
+        mutated = raw.replace(newest, newest + b"# invented mutation", 1)
+        need(mutated != raw)
+        try:
+            need(scalar(inverse(mutated, wf_changes)) == old_wf_pin)
+        except AssertionError:
+            pass
+        else:
+            need(False)
+    print("CLANG_FS_V60_WORKFLOW_INVERSE_SYNTHETIC current=YES historical_v59=EXACT payloads=2 scanner=NO")
+    return previous, old_inputs, old_projections
+
+
+def workflow_payload_extraction_join(raw, inputs, *, prior_fixture=False):
     """Prove exact guarded extraction, not arbitrary restoration or actor execution."""
     entries = (('tools/ci/clang_fs_l0_v29_merge_receipt_payload.py', (5112, '1e4c95c9a2809ee561d084f5f80aa1a1ee5c3fe5cbe90dbbf4259f907823f299', '49f44f222e070c9c96da4b28d9c62f903b9927c7'), 3874, '9f43833527e699731401778bbb50d4ade7150beef7f5644c136037b0165f9359', 'Admit exactly completed same-job V29 full configured first-party SARIF', 'Upload the sole complete V29 configured first-party SARIF'), ('tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py', (16284, '3e8d68dc36dd00d2a81bfe4eea8f23417124098cb97b0f0ad2dcba37ccf02075', '8e566de19d13b4d3e70693ef9fbbd8856f2d1ed2'), 3882, '966ce91e4efcd38e8497d2de9423d8794a6d72942c3ef4550d86fe48956745fa', 'Produce exact scoped automatic first-party SARIF receipt', 'Upload the sole completed automatic scoped first-party SARIF'), ('tools/ci/clang_fs_l0_manual_selected_receipt_payload.py', (7991, 'b3f919a19365a5bbf3e1409376be4be96ab4fc40a8e734a2d7f33672a0e6cc7e', '6c7451e17a0bdcaa10bb1e61eb3682c4aa34f683'), 3880, 'fb495220b2f904666eb44f344adacf3b6069eea2d112f309b041f9a0b6136e19', 'Project only completed owner manual pilot first-party findings', 'Upload the sole completed selected first-party third-party SARIF'))
     need(type(raw) is bytes and type(inputs) is dict and set(inputs) == {row[0] for row in entries})
@@ -2121,6 +2261,8 @@ def workflow_payload_extraction_join(raw, inputs):
                           usedforsecurity=False).hexdigest()
     live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
                 % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    if prior_fixture:
+        live_pin = b'            "tools/ci/test_clang_public_push_gate.py": (201007, "c602abdba9792b1c7158a667efd41393d63c457a755c0478c2322f3e6e3edee2", "5f8f283e58d44e2f575c7baaa0fa8e2a727870e0"),\n'
     changes.append((b'            "tools/ci/test_clang_public_push_gate.py": (192824, "d04823785cd1cefb10682fba26679f6ebf2cc7e7ab25d220fc87a69df244c083", "3062eb6be98864b50f2aeed3fb0c1f5aafb00637"),\n', live_pin))
     for before, after in reversed(changes):
         need(raw.count(after) == 1)
@@ -2136,8 +2278,8 @@ def workflow_payload_extraction_join(raw, inputs):
     return raw
 
 
-def workflow_payload_extraction_controls(raw, inputs):
-    previous = workflow_payload_extraction_join(raw, inputs)
+def workflow_payload_extraction_controls(raw, inputs, *, prior_fixture=False):
+    previous = workflow_payload_extraction_join(raw, inputs, prior_fixture=prior_fixture)
     cases = []
     for path in sorted(inputs):
         body = inputs[path]
@@ -2163,7 +2305,7 @@ def workflow_payload_extraction_controls(raw, inputs):
     refused = 0
     for changed, body_map in cases:
         try:
-            workflow_payload_extraction_join(changed, body_map)
+            workflow_payload_extraction_join(changed, body_map, prior_fixture=prior_fixture)
         except AssertionError:
             refused += 1
         else:
@@ -2537,8 +2679,9 @@ def main(sparse_inputs=None, projections=None):
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
     live_workflow = Path(sys.argv[2]).read_bytes()
-    previous_workflow = workflow_payload_extraction_controls(live_workflow, projections)
-    v59_sparse_material_controls(previous_workflow, sparse_inputs)
+    prior_v59_raw, prior_v59_sparse, prior_v59_payloads = v60_current_workflow_inverse(live_workflow, sparse_inputs, projections)
+    previous_workflow = workflow_payload_extraction_controls(prior_v59_raw, prior_v59_payloads, prior_fixture=True)
+    v59_sparse_material_controls(previous_workflow, prior_v59_sparse)
     prior_workflow = portable_ui_v59_workflow_controls(previous_workflow, prior_fixture=True)
     workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(prior_workflow, mod, projected_prior=True))))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)

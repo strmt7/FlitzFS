@@ -21,12 +21,12 @@ V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
 CALIBRATION_PIN = (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926")
 CONFIGURE_PIN = (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e")
-LIVE_GATE_PIN = (164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8")
-LIVE_MATERIAL_PIN = (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c")
-LIVE_OBSERVER_PIN = (32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77")
-LIVE_ENROLLMENT_PIN = (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df")
-LIVE_CALIBRATION_PIN = (47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29")
-LIVE_CONFIGURE_PIN = (37901, "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb")
+LIVE_GATE_PIN = (166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765")
+LIVE_MATERIAL_PIN = (127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2")
+LIVE_OBSERVER_PIN = (32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a")
+LIVE_ENROLLMENT_PIN = (122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636")
+LIVE_CALIBRATION_PIN = (47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8")
+LIVE_CONFIGURE_PIN = (37901, "54a6992406f874c110a417899d12d957549ad5be672d051bae63c578ceeb7701")
 
 
 def need(ok):
@@ -17414,7 +17414,7 @@ def live_v59_controller_controls(doc, static_raw, obs, material_gate):
     roles = {"clean_product/p2_clean_native_ui_controller.hpp": "header",
              "clean_product/p2_clean_native_ui_controller_tests.cpp": "potential-TU"}
     static = material_gate.decode_static(static_raw)
-    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v59"
+    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v60"
          and static["configuration"]["clean_product_p2_native_ui_controller_r0_additions"]
              == [[path, kind] for path, kind in roles.items()])
     census = {row[0]: row[1] for row in doc["sourceCensus"]}
@@ -17426,8 +17426,23 @@ def live_v59_controller_controls(doc, static_raw, obs, material_gate):
     counts = doc["counts"]
     need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
          "cmakeRoles", "configuredRows", "configuredTargets", "configuredDistinctTU",
-         "notConfiguredTU")) == (704, 669, 335, 334, 23, 166, 107, 158, 177))
+         "notConfiguredTU")) == (705, 669, 335, 334, 24, 166, 107, 158, 177))
     print("CLANG_FS_V59_DORMANT_UI_CONTROLLER_MATERIAL roles=2 header=1 potentialTU=1 configured=0 nativeGUI=NO")
+
+
+def live_v60_qa17_cmake_controls(doc, static_raw, obs, material_gate):
+    path = "tests/coverage_clean_portable/CMakeLists.txt"
+    static = material_gate.decode_static(static_raw)
+    need(static["configuration"]["clean_portable_qa17_coverage_r0_additions"] == [[path, "cmake"]]
+         and static["material"][path] == ("cmake", "100644", "current-native-body")
+         and static["cmake"][path] == "100644"
+         and path not in static["conventional"] and path in obs["bodies"])
+    need(path in {row[0] for row in doc["material"]}
+         and path in {row[0] for row in doc["cmakeCensus"]}
+         and path not in {row[0] for row in doc["sourceCensus"]}
+         and path not in {row[1] for row in doc["configured"]})
+    need(doc["counts"]["cmakeRoles"] == 24 and doc["counts"]["stagedCmake"] == 22)
+    print("CLANG_FS_V60_QA17_CMAKE_MATERIAL roles=1 cmake=1 configured=0 productActivation=NO")
 
 
 def ordinary_main():
@@ -17474,6 +17489,7 @@ def ordinary_main():
 
     doc = dynamic_current_controls(gate, raw, static_raw, obs, material_gate)
     live_v59_controller_controls(doc, static_raw, obs, material_gate)
+    live_v60_qa17_cmake_controls(doc, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"])

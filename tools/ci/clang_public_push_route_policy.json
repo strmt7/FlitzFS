@@ -8442,6 +8442,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tests/coverage_clean_portable/CMakeLists.txt",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "tests/dense_file_fixture.hpp",
       "100644",
       "MATERIAL"
@@ -11883,12 +11888,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "3b880b295b2ed11ba50fe8709e2b99e6b3d248bfb594e419492f0c3d5833756a",
-    "current_shape_sha256": "a0a2d55c953a1020b5cdf0d453eba4b3ea466734182a2330962b453bfcbbd798",
+    "before_shape_sha256": "a0a2d55c953a1020b5cdf0d453eba4b3ea466734182a2330962b453bfcbbd798",
+    "current_shape_sha256": "5e01bd161ae0adc144c3f124e78be2f4dbbc8f00b10857f1584b8beb681940e9",
     "added": [
-      "tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py",
-      "tools/ci/clang_fs_l0_manual_selected_receipt_payload.py",
-      "tools/ci/clang_fs_l0_v29_merge_receipt_payload.py"
+      "tests/coverage_clean_portable/CMakeLists.txt"
     ],
     "removed": [],
     "mode_changes": []

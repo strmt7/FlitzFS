@@ -208,6 +208,7 @@ _STATIC_SCHEMA_ADDITIONS = (
     ("flitz-fs-clang-l0-material-enrollment-v57", "clean_product_p1_ready_go_gateway_entry_r0_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v58", "native_grouped_mixed1024_r2_additions"),
     ("flitz-fs-clang-l0-material-enrollment-v59", "clean_product_p2_native_ui_controller_r0_additions"),
+    ("flitz-fs-clang-l0-material-enrollment-v60", "clean_portable_qa17_coverage_r0_additions"),
 )
 
 
@@ -400,6 +401,9 @@ def validate_static(doc: dict) -> dict:
     clean_product_p2_native_ui_controller_r0 = "clean_product_p2_native_ui_controller_r0_additions" in authority
     need(not clean_product_p2_native_ui_controller_r0 or native_grouped_mixed1024_r2,
          "static clean portable native UI controller R0 addition predecessor")
+    clean_portable_qa17_coverage_r0 = "clean_portable_qa17_coverage_r0_additions" in authority
+    need(not clean_portable_qa17_coverage_r0 or clean_product_p2_native_ui_controller_r0,
+         "static clean portable QA17 CMake addition predecessor")
     cfg = _exact_shape(doc["configuration"], pin_names | authority,
                        "static configuration authority")
     need(all(strong(cfg[k]) for k in pin_names), "static configuration pins")
@@ -1000,6 +1004,14 @@ def validate_static(doc: dict) -> dict:
     else:
         need(not any(path in material or path in conventional or path in cmake
                      for path, _ in CLEAN_PRODUCT_P2_NATIVE_UI_CONTROLLER_R0_ADDITIONS), "static clean portable native UI controller R0 addition")
+    if clean_portable_qa17_coverage_r0:
+        need(cfg["clean_portable_qa17_coverage_r0_additions"] == CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS
+             and all(material.get(path) == ("cmake", "100644", "current-native-body")
+                     and path not in conventional and cmake.get(path) == "100644"
+                     for path, _ in CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS), "static clean portable QA17 CMake addition")
+    else:
+        need(not any(path in material or path in conventional or path in cmake
+                     for path, _ in CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS), "static clean portable QA17 CMake addition")
     return {"material": material, "conventional": conventional, "cmake": cmake,
             "excluded": excluded, "fixed": fixed, "configuration": cfg}
 
@@ -1628,6 +1640,11 @@ CLEAN_PRODUCT_P2_NATIVE_UI_CONTROLLER_R0_ADDITIONS = [
     ["clean_product/p2_clean_native_ui_controller_tests.cpp", "potential-TU"],
 ]
 
+# Exact QA-only standalone CMake root; no new TU/header or product root option.
+CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS = [
+    ["tests/coverage_clean_portable/CMakeLists.txt", "cmake"],
+]
+
 def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: bytes,
                            commit_raw: bytes, tree_raw: bytes, head: str, tree: str,
                            bodies: dict[str, bytes]) -> dict:
@@ -1760,13 +1777,14 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
     clean_product_p1_ready_go_gateway_entry_r0 = static["configuration"].get("clean_product_p1_ready_go_gateway_entry_r0_additions", [])
     native_grouped_mixed1024_r2 = static["configuration"].get("native_grouped_mixed1024_r2_additions", [])
     clean_product_p2_native_ui_controller_r0 = static["configuration"].get("clean_product_p2_native_ui_controller_r0_additions", [])
+    clean_portable_qa17_coverage_r0 = static["configuration"].get("clean_portable_qa17_coverage_r0_additions", [])
     standalone_tu = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse + clean_product_p1_borrow_no_child + clean_product_p1_file_confirmation + clean_product_p1_fake_publication_models + clean_product_p1_cfapi_local_projection_r0 + clean_common_cpu_paid_record_lane_v1 + clean_store_entitlement_adapter_r0
                      + clean_store_product_operation_policy_r0 + clean_cfapi_failed_completion_r0 + clean_product_p1_ready_go_fixture17_gateway_r0 + clean_product_p1_ready_go_gateway_entry_r0
                      + native_grouped_mixed1024_r2 + clean_product_p2_native_ui_controller_r0 if k == "potential-TU"}
     standalone_headers = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_product_p1_ready_go_test + clean_product_p1_parent_capture_compile + clean_product_p1_clean_file_ui_fixture + clean_product_p1_clean_file_ui_receipt_bridge + clean_fs_fixed16_cow_reuse + clean_product_p1_borrow_no_child + clean_product_p1_file_confirmation + clean_product_p1_fake_publication_models + clean_product_p1_cfapi_local_projection_r0 + clean_common_cpu_paid_record_lane_v1 + clean_store_entitlement_adapter_r0
                      + clean_store_product_operation_policy_r0 + clean_cfapi_failed_completion_r0 + clean_product_p1_ready_go_fixture17_gateway_r0 + clean_product_p1_ready_go_gateway_entry_r0
                      + native_grouped_mixed1024_r2 + clean_product_p2_native_ui_controller_r0 if k == "header"}
-    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping if k == "cmake"}
+    standalone_cmake = {p for p, k in standalone + aead + h10 + h10b + h10b2 + h10c1 + h10c2 + h10c3 + h10c4b + h10c4c + h10c4d + h10c4e_a1 + h10c4e_b1 + cfapi_p1 + clean_generation + clean_recovery + clean_cfapi_range + clean_cold_reopen + clean_cold_ticket + clean_native_transport + clean_native_vault + clean_cfapi_request_ledger + store_feature_policy + clean_cfapi_emit + clean_persistent_vault_authority + clean_native_cold_ingest + clean_cfapi_emit_claim_bridge + clean_local_capacity + clean_native_persistent_vault + clean_native_writeback_metadata + clean_dirty_writeback_journal + clean_product_seed + clean_bounded_compression_research + clean_committed_readonly_snapshot + clean_native_snapshot_regression + clean_native_cancel_model + clean_native_snapshot_combined + clean_store_provider_owner + clean_native_caller_token_metadata + clean_product_windows_cli + clean_native_cancel_fixture + clean_product_p1_runtime_models + clean_common_cpu_block + clean_fs_fixed16_grouping + clean_portable_qa17_coverage_r0 if k == "cmake"}
     need(standalone in ([], STANDALONE_ADDITIONS)
          and aead in ([], AEAD_STRUCTURAL_ADDITIONS)
          and h10 in ([], H10_STAGE_A_ADDITIONS)
@@ -1871,6 +1889,8 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          and (not native_grouped_mixed1024_r2 or bool(clean_product_p1_ready_go_gateway_entry_r0))
          and clean_product_p2_native_ui_controller_r0 in ([], CLEAN_PRODUCT_P2_NATIVE_UI_CONTROLLER_R0_ADDITIONS)
          and (not clean_product_p2_native_ui_controller_r0 or bool(native_grouped_mixed1024_r2))
+         and clean_portable_qa17_coverage_r0 in ([], CLEAN_PORTABLE_QA17_COVERAGE_R0_ADDITIONS)
+         and (not clean_portable_qa17_coverage_r0 or bool(clean_product_p2_native_ui_controller_r0))
          and standalone_tu <= potential - selected and standalone_headers <= headers
          and standalone_cmake <= set(static["cmake"])
          and len(potential) == 245 + delta + len(standalone_tu)
@@ -1883,6 +1903,7 @@ def compose_current_policy(reference: dict, static_raw: bytes, manifest_raw: byt
          + len(clean_product_p1_ready_go_gateway_entry_r0)
          + len(native_grouped_mixed1024_r2)
          + len(clean_product_p2_native_ui_controller_r0)
+         + len(clean_portable_qa17_coverage_r0)
          and len(conventional) == 450 + delta + header_delta
              + len(standalone_tu) + len(standalone_headers)
          and len(cmake) == 7 + len(standalone_cmake),

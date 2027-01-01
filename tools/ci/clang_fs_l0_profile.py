@@ -858,6 +858,22 @@ def clean_v59_authority(static):
     return snapshot
 
 
+# Exact QA-only portable CMake root; no target added to the configured product roots.
+CLEAN_V60_AUTHORITY = (
+    ("tests/coverage_clean_portable/CMakeLists.txt", "cmake"),
+)
+
+
+def clean_v60_authority(static):
+    config = static["configuration"]
+    key = "clean_portable_qa17_coverage_r0_additions"
+    snapshot = tuple(tuple(row) for row in config.get(key, []))
+    present = key in config
+    need((not present and snapshot == ()) or (present and snapshot == CLEAN_V60_AUTHORITY),
+         "exact clean portable QA17 CMake source authority")
+    return snapshot
+
+
 # Exact original root portable optional targets; this separate configuration is never the default.
 EXTENDED_OPTIONS = (
     "FLITZFS_BUILD_FIXED_CARRIER_RESEARCH",
@@ -1220,6 +1236,7 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
     v57 = clean_v57_authority(static)
     v58 = native_grouped_mixed1024_r2_authority(static)
     v59 = clean_v59_authority(static)
+    v60 = clean_v60_authority(static)
     need(clean in ((), CLEAN_GENERATION_AUTHORITY) and (not clean or p1 == CFAPI_P1_AUTHORITY),
          "exact independent clean generation source authority")
     need(v22 in ((), CLEAN_V22_AUTHORITY) and (not v22 or clean == CLEAN_GENERATION_AUTHORITY),
@@ -1303,6 +1320,8 @@ def derive_current_policy(reference_raw, static_raw, observation, material_gate)
          "exact grouped mixed1024 root and source authority")
     need(v59 in ((), CLEAN_V59_AUTHORITY) and (not v59 or v58 == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY),
          "exact dormant portable native UI controller source authority")
+    need(v60 in ((), CLEAN_V60_AUTHORITY) and (not v60 or v59 == CLEAN_V59_AUTHORITY),
+         "exact clean portable QA17 CMake source authority")
     if v58:
         doc = {**doc, "options": {**doc["options"], GROUPED_MIXED_OPTION: "OFF"}}
     if receipt_root_observed(observation["bodies"]):
@@ -1361,13 +1380,14 @@ def extended_policy(doc):
                       (700, 665, 332, 333, 23, 166, 107, 158, 174),
                       (701, 666, 333, 333, 23, 166, 107, 158, 175),
                       (702, 667, 334, 333, 23, 166, 107, 158, 176),
-                      (704, 669, 335, 334, 23, 166, 107, 158, 177)), "extended base geometry")
+                      (704, 669, 335, 334, 23, 166, 107, 158, 177),
+                      (705, 669, 335, 334, 24, 166, 107, 158, 177)), "extended base geometry")
     options = dict(doc["options"])
-    need((geometry[0] in (702, 704) and options.get(GROUPED_MIXED_OPTION) == "OFF")
-         or (geometry[0] not in (702, 704) and GROUPED_MIXED_OPTION not in options),
+    need((geometry[0] in (702, 704, 705) and options.get(GROUPED_MIXED_OPTION) == "OFF")
+         or (geometry[0] not in (702, 704, 705) and GROUPED_MIXED_OPTION not in options),
          "extended exact grouped mixed OFF")
-    need((geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704) and options.get(PROJECTION_OPTION) == "OFF") or
-         (geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704) and PROJECTION_OPTION not in options), "extended local projection remains OFF")
+    need((geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704, 705) and options.get(PROJECTION_OPTION) == "OFF") or
+         (geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704, 705) and PROJECTION_OPTION not in options), "extended local projection remains OFF")
     need(all(options.get(key) == "OFF" for key in EXTENDED_OPTIONS)
          and all(options.get(key) == "OFF" for key in ("FLITZFS_WITH_ZSTD", "FLITZFS_REQUIRE_ZSTD",
                                                       "FLITZFS_WITH_LZ4", "FLITZFS_REQUIRE_LZ4",
@@ -1439,6 +1459,7 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
     v57 = clean_v57_authority(static)
     v58 = native_grouped_mixed1024_r2_authority(static)
     v59 = clean_v59_authority(static)
+    v60 = clean_v60_authority(static)
     need(h10c4d in ((), H10_STAGE_C4D_AUTHORITY) and h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_a1 or h10c4d == H10_STAGE_C4D_AUTHORITY)
@@ -1483,10 +1504,11 @@ def derive_extended_current_policy(reference_raw, static_raw, observation, mater
          and v56 in ((), CLEAN_V56_AUTHORITY) and (not v56 or v55 == CLEAN_V55_AUTHORITY)
          and v57 in ((), CLEAN_V57_AUTHORITY) and (not v57 or v56 == CLEAN_V56_AUTHORITY)
          and v58 in ((), NATIVE_GROUPED_MIXED1024_R2_AUTHORITY) and (not v58 or v57 == CLEAN_V57_AUTHORITY)
-         and v59 in ((), CLEAN_V59_AUTHORITY) and (not v59 or v58 == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY),
+         and v59 in ((), CLEAN_V59_AUTHORITY) and (not v59 or v58 == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY)
+         and v60 in ((), CLEAN_V60_AUTHORITY) and (not v60 or v59 == CLEAN_V59_AUTHORITY),
          "extended exact through standalone product operation policy source authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (704 if v59 else 702 if v58 else 701 if v57 else 700 if v56 else 697 if v55 else 695 if v54 else 693 if v53 else 688 if v52 else 684 if v51 else 680 if v50 else 678 if v49 else 669 if v48 else 667 if v47 else 665 if v46 else 663 if v45 else 653 if v44 else 649 if v43 else 646 if v42 else 608 if v41 else 604 if v40 else 600 if v39 else 599 if v38 else 598 if v37 else 596 if v36 else 594 if v35 else 592 if v34 else 590 if v33 else 588 if v32 else 581 if v31 else 576 if v30 else 574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
+    need(doc["counts"]["material"] == (705 if v60 else 704 if v59 else 702 if v58 else 701 if v57 else 700 if v56 else 697 if v55 else 695 if v54 else 693 if v53 else 688 if v52 else 684 if v51 else 680 if v50 else 678 if v49 else 669 if v48 else 667 if v47 else 665 if v46 else 663 if v45 else 653 if v44 else 649 if v43 else 646 if v42 else 608 if v41 else 604 if v40 else 600 if v39 else 599 if v38 else 598 if v37 else 596 if v36 else 594 if v35 else 592 if v34 else 590 if v33 else 588 if v32 else 581 if v31 else 576 if v30 else 574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520 if h10c4d else 513),
          "extended authority geometry")
     return extended_policy(doc)
 
@@ -1539,17 +1561,18 @@ def receipt_extended_policy(doc):
                       (700, 665, 332, 333, 23, 166, 107, 158, 174),
                       (701, 666, 333, 333, 23, 166, 107, 158, 175),
                       (702, 667, 334, 333, 23, 166, 107, 158, 176),
-                      (704, 669, 335, 334, 23, 166, 107, 158, 177)), "receipt base geometry")
+                      (704, 669, 335, 334, 23, 166, 107, 158, 177),
+                      (705, 669, 335, 334, 24, 166, 107, 158, 177)), "receipt base geometry")
     roots = [row for row in doc["material"] if row[0] == "CMakeLists.txt"]
     projection = roots in ([["CMakeLists.txt", *PROJECTION_ROOT_PIN]],
                            [["CMakeLists.txt", *GROUPED_OVERWRITE_RETENTION_ROOT_PIN]],
                            [["CMakeLists.txt", *GROUPED_MIXED_ROOT_PIN]])
     need((projection or roots == [["CMakeLists.txt", *RECEIPT_ROOT_PIN]])
          and doc["options"].get(RECEIPT_OPTION) == "OFF"
-         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704))
-              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704))),
+         and ((projection and doc["options"].get(PROJECTION_OPTION) == "OFF" and geometry[0] in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704, 705))
+              or (not projection and PROJECTION_OPTION not in doc["options"] and geometry[0] not in (530, 535, 539, 544, 554, 556, 558, 560, 568, 574, 576, 581, 588, 590, 592, 594, 596, 598, 599, 600, 604, 608, 646, 649, 653, 663, 665, 667, 669, 678, 680, 684, 688, 693, 695, 697, 700, 701, 702, 704, 705))),
          "receipt exact root option authority")
-    need((geometry[0] in (702, 704)) == (roots == [["CMakeLists.txt", *GROUPED_MIXED_ROOT_PIN]]),
+    need((geometry[0] in (702, 704, 705)) == (roots == [["CMakeLists.txt", *GROUPED_MIXED_ROOT_PIN]]),
          "receipt exact grouped mixed root")
     extended = extended_policy(doc)
     options = dict(extended["options"])
@@ -1621,6 +1644,7 @@ def derive_receipt_extended_current_policy(reference_raw, static_raw, observatio
     v57 = clean_v57_authority(static)
     v58 = native_grouped_mixed1024_r2_authority(static)
     v59 = clean_v59_authority(static)
+    v60 = clean_v60_authority(static)
     need(h10c4e_a1 in ((), H10_STAGE_C4E_A1_AUTHORITY)
          and h10c4e_b1 in ((), H10_STAGE_C4E_B1_AUTHORITY)
          and (not h10c4e_b1 or h10c4e_a1 == H10_STAGE_C4E_A1_AUTHORITY)
@@ -1664,10 +1688,11 @@ def derive_receipt_extended_current_policy(reference_raw, static_raw, observatio
          and v56 in ((), CLEAN_V56_AUTHORITY) and (not v56 or v55 == CLEAN_V55_AUTHORITY)
          and v57 in ((), CLEAN_V57_AUTHORITY) and (not v57 or v56 == CLEAN_V56_AUTHORITY)
          and v58 in ((), NATIVE_GROUPED_MIXED1024_R2_AUTHORITY) and (not v58 or v57 == CLEAN_V57_AUTHORITY)
-         and v59 in ((), CLEAN_V59_AUTHORITY) and (not v59 or v58 == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY),
+         and v59 in ((), CLEAN_V59_AUTHORITY) and (not v59 or v58 == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY)
+         and v60 in ((), CLEAN_V60_AUTHORITY) and (not v60 or v59 == CLEAN_V59_AUTHORITY),
          "receipt exact through standalone product operation policy source authority")
     doc = derive_current_policy(reference_raw, static_raw, observation, material_gate)
-    need(doc["counts"]["material"] == (704 if v59 else 702 if v58 else 701 if v57 else 700 if v56 else 697 if v55 else 695 if v54 else 693 if v53 else 688 if v52 else 684 if v51 else 680 if v50 else 678 if v49 else 669 if v48 else 667 if v47 else 665 if v46 else 663 if v45 else 653 if v44 else 649 if v43 else 646 if v42 else 608 if v41 else 604 if v40 else 600 if v39 else 599 if v38 else 598 if v37 else 596 if v36 else 594 if v35 else 592 if v34 else 590 if v33 else 588 if v32 else 581 if v31 else 576 if v30 else 574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
+    need(doc["counts"]["material"] == (705 if v60 else 704 if v59 else 702 if v58 else 701 if v57 else 700 if v56 else 697 if v55 else 695 if v54 else 693 if v53 else 688 if v52 else 684 if v51 else 680 if v50 else 678 if v49 else 669 if v48 else 667 if v47 else 665 if v46 else 663 if v45 else 653 if v44 else 649 if v43 else 646 if v42 else 608 if v41 else 604 if v40 else 600 if v39 else 599 if v38 else 598 if v37 else 596 if v36 else 594 if v35 else 592 if v34 else 590 if v33 else 588 if v32 else 581 if v31 else 576 if v30 else 574 if v29 else 568 if v28 else 560 if v27 else 558 if v26 else 556 if v25 else 554 if v24 else 544 if v23 else 539 if v22 else 535 if clean else 530 if cfapi_p1 else 527 if h10c4e_b1 else 522 if h10c4e_a1 else 520), "receipt authority geometry")
     need(receipt_root_observed(observation["bodies"]), "receipt exact current root body")
     return receipt_extended_policy(doc)
 
@@ -1752,16 +1777,17 @@ def _verify_current_profile(capture, reference_raw, static_raw, observation, mat
     v57 = clean_v57_authority(static)
     v58 = native_grouped_mixed1024_r2_authority(static)
     v59 = clean_v59_authority(static)
+    v60 = clean_v60_authority(static)
     return _verify_configured(capture, doc, cache, observation["bodies"], standalone, worker_transport,
                               aead, bridge, h10, h10b, h10b2, h10c1, h10c2, h10c3, h10c4b, h10c4c,
-                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, clean, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36, v37, v38, v39, v40, v41, v42, v43, v44, v45, v46, v47, v48, v49, v50, v51, v52, v53, v54, v55, v56, v57, v58, v59, extended=extended, receipts=receipts)
+                              h10c4d, h10c4e_a1, h10c4e_b1, cfapi_p1, clean, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36, v37, v38, v39, v40, v41, v42, v43, v44, v45, v46, v47, v48, v49, v50, v51, v52, v53, v54, v55, v56, v57, v58, v59, v60, extended=extended, receipts=receipts)
 
 
 def _verify_configured(capture, doc, cache, source_material, standalone_authority=(), worker_transport_authority=(),
                        aead_authority=(), bridge_authority=(), h10_authority=(), h10b_authority=(),
                        h10b2_authority=(), h10c1_authority=(), h10c2_authority=(), h10c3_authority=(),
                        h10c4b_authority=(), h10c4c_authority=(), h10c4d_authority=(), h10c4e_a1_authority=(),
-                       h10c4e_b1_authority=(), cfapi_p1_authority=(), clean_authority=(), v22_authority=(), v23_authority=(), v24_authority=(), v25_authority=(), v26_authority=(), v27_authority=(), v28_authority=(), v29_authority=(), v30_authority=(), v31_authority=(), v32_authority=(), v33_authority=(), v34_authority=(), v35_authority=(), v36_authority=(), v37_authority=(), v38_authority=(), v39_authority=(), v40_authority=(), v41_authority=(), v42_authority=(), v43_authority=(), v44_authority=(), v45_authority=(), v46_authority=(), v47_authority=(), v48_authority=(), v49_authority=(), v50_authority=(), v51_authority=(), v52_authority=(), v53_authority=(), v54_authority=(), v55_authority=(), v56_authority=(), v57_authority=(), v58_authority=(), v59_authority=(),
+                       h10c4e_b1_authority=(), cfapi_p1_authority=(), clean_authority=(), v22_authority=(), v23_authority=(), v24_authority=(), v25_authority=(), v26_authority=(), v27_authority=(), v28_authority=(), v29_authority=(), v30_authority=(), v31_authority=(), v32_authority=(), v33_authority=(), v34_authority=(), v35_authority=(), v36_authority=(), v37_authority=(), v38_authority=(), v39_authority=(), v40_authority=(), v41_authority=(), v42_authority=(), v43_authority=(), v44_authority=(), v45_authority=(), v46_authority=(), v47_authority=(), v48_authority=(), v49_authority=(), v50_authority=(), v51_authority=(), v52_authority=(), v53_authority=(), v54_authority=(), v55_authority=(), v56_authority=(), v57_authority=(), v58_authority=(), v59_authority=(), v60_authority=(),
                        *, extended=False, receipts=False):
     """Only compose the already qualified configuration/source proof.
     No report, compiler execution, dependency traversal, or clean inference.
@@ -2020,6 +2046,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     need(v59_authority in ((), CLEAN_V59_AUTHORITY)
          and (not v59_authority or v58_authority == NATIVE_GROUPED_MIXED1024_R2_AUTHORITY),
          "exact dormant portable native UI controller material authority")
+    need(v60_authority in ((), CLEAN_V60_AUTHORITY)
+         and (not v60_authority or v59_authority == CLEAN_V59_AUTHORITY),
+         "exact clean portable QA17 CMake material authority")
     expected_not_configured = (177 if v59_authority else 176 if v58_authority else 175 if v57_authority else 174 if v56_authority else 172 if v55_authority else 171 if v54_authority else 170 if v53_authority else 167 if v52_authority else 166 if v51_authority else 164 if v50_authority else 163 if v49_authority else 159 if v48_authority else 158 if v47_authority else 157 if v46_authority else 156 if v45_authority else 151 if v44_authority else 149 if v43_authority else 148 if v42_authority else 144 if v41_authority else 142 if v40_authority else 140 if v39_authority else 139 if v38_authority else 138 if v37_authority else 137 if v36_authority else 135 if v35_authority else 134 if v34_authority else 134 if v33_authority else 133 if v32_authority else 130 if v31_authority else 127 if v30_authority else 126 if v29_authority else 122 if v28_authority else 117 if v27_authority else 116 if v26_authority else 115 if v25_authority else 114 if v24_authority else 107 if v23_authority else 105 if v22_authority else 103 if clean_authority else 101 if cfapi_p1_authority else 99 if h10c4e_b1_authority else 98 if h10c4e_a1_authority else 97 if h10c4d_authority else 95 if h10c4b_authority
                                else 93 if h10b2_authority
                                else 92 if h10b_authority else 91 if h10_authority
@@ -2033,7 +2062,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
         cmake = {row[0] for row in doc["cmakeCensus"]}
         enrolled = {row[0] for row in doc["material"]}
         configured = {row[1] for row in doc["configured"]}
-        if v59_authority:
+        if v60_authority:
+            expected_geometry = (705, 669, 335, 334, 668, 24, 22)
+        elif v59_authority:
             expected_geometry = (704, 669, 335, 334, 668, 23, 21)
         elif v58_authority:
             expected_geometry = (702, 667, 334, 333, 666, 23, 21)
@@ -2343,6 +2374,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
             need(all(path in enrolled and path not in configured and path not in cmake
                      and conventional.get(path) == kind
                      for path, kind in v59_authority), "dormant portable native UI controller material geometry")
+        if v60_authority:
+            need(all(path in enrolled and path in cmake and path not in configured and path not in conventional
+                     for path, _ in v60_authority), "clean portable QA17 CMake material geometry")
     else:
         need(not any(path in source_material for path, _ in STANDALONE_AUTHORITY),
              "standalone material without exact authority")
@@ -2508,6 +2542,9 @@ def _verify_configured(capture, doc, cache, source_material, standalone_authorit
     if not v59_authority:
         need(not any(path in source_material for path, _ in CLEAN_V59_AUTHORITY),
              "dormant portable native UI controller material without exact authority")
+    if not v60_authority:
+        need(not any(path in source_material for path, _ in CLEAN_V60_AUTHORITY),
+             "clean portable QA17 CMake material without exact authority")
     mixed = root_observed(source_material, GROUPED_MIXED_ROOT_PIN)
     need(mixed == bool(v58_authority)
          and ((mixed and doc["options"].get(GROUPED_MIXED_OPTION) == "OFF")
