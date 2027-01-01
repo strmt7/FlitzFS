@@ -7,6 +7,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/codecov.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/dependabot.yml",
       "100644",
       "OTHER_SELECTED"
@@ -11888,10 +11893,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "a0a2d55c953a1020b5cdf0d453eba4b3ea466734182a2330962b453bfcbbd798",
-    "current_shape_sha256": "5e01bd161ae0adc144c3f124e78be2f4dbbc8f00b10857f1584b8beb681940e9",
+    "before_shape_sha256": "5e01bd161ae0adc144c3f124e78be2f4dbbc8f00b10857f1584b8beb681940e9",
+    "current_shape_sha256": "f76010d33bdf1923be6cde4063d9aa4f0f3e1bb421867536c91cd88dbcec6406",
     "added": [
-      "tests/coverage_clean_portable/CMakeLists.txt"
+      ".github/codecov.yml"
     ],
     "removed": [],
     "mode_changes": []

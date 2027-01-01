@@ -7172,6 +7172,46 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(result["roster"],[[self.other,"OTHER_SELECTED"]])
         self.assertEqual(result["decision"],"PILOT")
 
+    def test_codecov_other_selected_shape_repair_remains_fail_closed(self):
+        # A config-only push precedes the reviewed route-policy repair.
+        # Reproduce the exact route category without replacing any frozen fixture.
+        path = ".github/codecov.yml"
+        prior_doc = copy.deepcopy(self.coverage_doc)
+        previous = leaves_for(prior_doc, self.static)
+        self.assertNotIn(path, previous)
+        unregistered = dict(previous)
+        unregistered[path] = ("100644", "blob", M.native("blob", b"invented coverage policy"))
+        self.rejected("route-shape", lambda: self.classify(
+            unregistered, previous, prior_doc, require_automatic=True))
+
+        repaired = copy.deepcopy(prior_doc)
+        repaired["rows"] = sorted(repaired["rows"] + [[path, "100644", "OTHER_SELECTED"]])
+        repaired["transition"] = {
+            "before_shape_sha256": R.digest(R.shape_bytes(shape(previous))),
+            "current_shape_sha256": R.digest(R.shape_bytes(shape(unregistered))),
+            "added": [path], "removed": [], "mode_changes": [],
+        }
+        current = dict(unregistered)
+        changed_path(current, self.policy_role)
+        result = self.classify(current, unregistered, repaired, require_automatic=True)
+        self.assertEqual((result["decision"], result["roster"], result["shape_changed"]),
+                         ("PILOT", [[self.policy_role, "GATE_INPUT"]], False))
+        later = dict(current)
+        changed_path(later, path)
+        result = self.classify(later, current, repaired, require_automatic=True)
+        self.assertEqual((result["decision"], result["roster"], result["shape_changed"]),
+                         ("PILOT", [[path, "OTHER_SELECTED"]], False))
+        self.rejected("route-shape", lambda: self.classify(
+            current, unregistered, prior_doc, require_automatic=True))
+        tampered = copy.deepcopy(repaired)
+        next(row for row in tampered["rows"] if row[0] == path)[2] = "DOC_ONLY"
+        self.rejected("route-policy", lambda: self.classify(
+            current, unregistered, tampered, require_automatic=True))
+        tampered = copy.deepcopy(repaired)
+        tampered["transition"]["current_shape_sha256"] = "0" * 64
+        self.rejected("route-transition", lambda: self.classify(
+            current, unregistered, tampered, require_automatic=True))
+
     def test_mixed_docs_and_selected(self):
         result = self.classify(self.content_change("README.md", self.material))
         self.assertEqual((result["decision"],result["docs"],result["selected"]),("PILOT",1,1))
