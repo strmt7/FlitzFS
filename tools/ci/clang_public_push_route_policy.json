@@ -202,6 +202,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-python-coverage-qualification.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-ruff.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10392,6 +10397,21 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_python_coverage_observe.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_python_coverage_projection.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_python_coverage_qualify.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_retail_artifact_evidence.py",
       "100644",
       "OTHER_SELECTED"
@@ -10943,6 +10963,16 @@
     ],
     [
       "tools/ci/test_flitz_private_store_evidence.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_python_coverage_neutral.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/test_flitz_python_coverage_projection.py",
       "100644",
       "OTHER_SELECTED"
     ],
@@ -11808,11 +11838,15 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "55d7fd46c84dbaf7a41906fd1e2da561dc024c2cb0be2aece11773cebddaed71",
-    "current_shape_sha256": "acce0e35b7b131efa60ce38d28e611d6aa759ab6f5c66d071b282b826a8eab24",
+    "before_shape_sha256": "acce0e35b7b131efa60ce38d28e611d6aa759ab6f5c66d071b282b826a8eab24",
+    "current_shape_sha256": "a0d6825103eb173d41b7ff14401add5e50d33b79bbeeb5b0104d855bb8b2e770",
     "added": [
-      "tools/ci/flitz_coverage_summary.py",
-      "tools/ci/test_flitz_coverage_summary.py"
+      ".github/workflows/flitz-python-coverage-qualification.yml",
+      "tools/ci/flitz_python_coverage_observe.py",
+      "tools/ci/flitz_python_coverage_projection.py",
+      "tools/ci/flitz_python_coverage_qualify.py",
+      "tools/ci/test_flitz_python_coverage_neutral.py",
+      "tools/ci/test_flitz_python_coverage_projection.py"
     ],
     "removed": [],
     "mode_changes": []
