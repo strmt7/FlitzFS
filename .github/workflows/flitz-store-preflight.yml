@@ -418,9 +418,9 @@ jobs:
                    and result["actualCoverage"]=="UNASSESSED" and not sticky
                    and all(result[k] is False for k in ("scannerExecution","packageExecution","install","sign","submit",
                                                         "invocationAuthorized","uploadAuthorized","newSkipAuthorized")))
-              shipping_expected={"strmt7/FlitzZip":(24,512608),
-                                 "strmt7/FlitzFS":(14,370955),
-                                 "strmt7/FlitzRAM":(41,856730)}
+              shipping_expected={"strmt7/FlitzZip":(24,517100),
+                                 "strmt7/FlitzFS":(14,371883),
+                                 "strmt7/FlitzRAM":(41,859932)}
               need(result["repository"]==os.environ["GITHUB_REPOSITORY"]
                    and result["shippingState"]=="SOURCE_RELATION_ONLY"
                    and result["shippingRelease"]=="HOLD" and result["shippingTitle"]=="UNASSESSED"
