@@ -381,6 +381,25 @@ jobs:
             /src/
             /tests/
             /third_party/blake3/
+      - name: Require fresh immutable route-policy fixture path
+        if: github.job == 'calibration' && github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e __flitz_route_policy_fixture && test ! -L __flitz_route_policy_fixture
+      - name: Checkout immutable route policy for historical synthetic controls only
+        if: github.job == 'calibration' && github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 241e11dbdce26787172eae3fab1a1c0fa9472cea
+          path: __flitz_route_policy_fixture
+          fetch-depth: 1
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/clang_public_push_route_policy.json
       - name: Verify genuine approved singleton push before publisher acquisition
         id: route
         shell: bash
@@ -396,6 +415,7 @@ jobs:
           from pathlib import Path
           import stat
           import sys
+          import tempfile
           import types
           import unittest
 
@@ -417,7 +437,7 @@ jobs:
 
           paths = {
             "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-            "tools/ci/test_clang_public_push_gate.py": (166078, "2a1257d2bdea49b65ccb19e33b366fcd71127a37120664157c01e8ab2f6626f2", "5453a49751943c70c6c82ac6f0ade9f90a62f80e"),
+            "tools/ci/test_clang_public_push_gate.py": (177560, "1c4876982b54658883b674e7dfa04446d0248a512b88252e931b0a786089fedf", "02d1de0b4b4b182ff60951bc4f3b5fd83ffff7e1"),
             "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
             "tools/ci/test_clang_public_push_route.py": (479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27"),
             "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
@@ -455,7 +475,26 @@ jobs:
           stock_raw = read_role(stock, 128 * 1024 * 1024, 0, False)
           assert os.access(stock, os.X_OK) and not os.access(stock, os.W_OK)
           stock_sha = hashlib.sha256(stock_raw).hexdigest()
-          bodies = {name: read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)
+          ordinary = os.environ.get("GITHUB_JOB") == "calibration" and os.environ.get("GITHUB_EVENT_NAME") == "push"
+          anchor = workspace / "__flitz_route_policy_fixture"
+          policy_role = "tools/ci/clang_public_push_route_policy.json"
+          calibration_role = "tools/ci/clang_known_calibration.py"
+          if ordinary:
+            assert anchor.resolve(strict=True) == anchor and anchor.is_dir() and not anchor.is_symlink()
+            assert (anchor / ".git").is_dir() and (anchor / ".git").resolve(strict=True) == anchor / ".git"
+            paths[calibration_role] = (47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92", "eaa9e572a3799b3cd1e3863110f0411ef9338346")
+
+          def fixture_role_path(name):
+            return (anchor if ordinary and name == policy_role else workspace) / name
+
+          def frozen_policy_anchor_identity(mod, head_raw, commit_raw, leaf_raw):
+            assert head_raw == b"241e11dbdce26787172eae3fab1a1c0fa9472cea\n"
+            assert mod.native_commit(commit_raw) == "241e11dbdce26787172eae3fab1a1c0fa9472cea"
+            assert mod.commit_header(commit_raw) == ("d472423a900eee776fc5d5cff0c1510531185714",
+                ["a6eefed07d4f36b6c078a48d3b42f2053d7b72c9"])
+            assert leaf_raw == b"100644 blob 0b26f4ed3fec55e9913a0ded4f69e34c52551fd9\ttools/ci/clang_public_push_route_policy.json\0"
+
+          bodies = {name: read_role(fixture_role_path(name), 1024 * 1024, os.geteuid(), True, pin)
                 for name, pin in paths.items()}
           sarif_ast = ast.parse(bodies["tools/ci/flitz_selected_sarif.py"])
           matches = [node for node in sarif_ast.body if isinstance(node, ast.Assign)
@@ -494,6 +533,35 @@ jobs:
           mod = module("exact_first_party_public_push", gate)
           material = module("exact_first_party_route_material", material_name)
           route = module("exact_first_party_public_route", route_name)
+          live_state = None
+          dispatch_route, dispatch_bodies = route, bodies
+
+          def rejoin_frozen_anchor():
+            git = Path("/usr/bin/git")
+            git_sha = mod.tool(git)
+            work = Path(tempfile.mkdtemp(prefix="flitz-route-policy-anchor-", dir=temp))
+            home = work / "home"
+            home.mkdir(mode=0o700)
+            head = "241e11dbdce26787172eae3fab1a1c0fa9472cea"
+            def one(label, args):
+              raw, receipt = mod.git_command(git, args, anchor, home, work, label)
+              assert receipt["retired"] is True and receipt["rc"] == 0 and receipt["stderr_bytes"] == 0
+              return raw
+            frozen_policy_anchor_identity(mod, one("head", ["rev-parse", "--verify", "HEAD"]),
+                one("commit", ["cat-file", "commit", head]),
+                one("leaf", ["ls-tree", "-z", "--full-tree", head, "--", policy_role]))
+            assert mod.tool(git) == git_sha
+            assert read_role(fixture_role_path(policy_role), 1024 * 1024, os.geteuid(), True,
+                paths[policy_role]) == bodies[policy_role]
+
+          if ordinary:
+            rejoin_frozen_anchor()
+            cal = module("exact_first_party_current_route_calibration", calibration_role)
+            assert cal.ordinary_live_policy(os.environ)
+            live_state = cal.read_current_route_policy(workspace)
+            live_owner = cal.live_policy_route(material, route, mod, live_state)
+            dispatch_route = types.SimpleNamespace(classify=live_owner.classify, marker=route.marker)
+
           fixture = module("exact_first_party_public_route_test", route_test)
           fixture.G = mod
           fixture.M = material
@@ -533,8 +601,11 @@ jobs:
 
           def write_route(selection):
             assert selection in ("continue", "skip")
-            assert all(read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)
+            assert all(read_role(fixture_role_path(name), 1024 * 1024, os.geteuid(), True, pin)
                    == bodies[name] for name, pin in paths.items())
+            if ordinary:
+              rejoin_frozen_anchor()
+              cal.rejoin_current_route_policy(workspace, live_state)
             assert read_role(stock, 128 * 1024 * 1024, 0, False) == stock_raw
             output = Path(os.environ["GITHUB_OUTPUT"])
             assert output.is_absolute() and output.is_relative_to(temp)
@@ -553,7 +624,10 @@ jobs:
               assert after.st_size == len(raw) and stamp(output.lstat()) == stamp(after)
             print("CLANG_PUBLIC_PUSH_ROUTE_STOCK_PYTHON version=3.12.3 sha256=" + stock_sha)
 
-          mod.full8_r2_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route)
+          if ordinary:
+            dispatch_bodies = dict(bodies)
+            dispatch_bodies[route_policy] = live_state["body"]
+          mod.full8_r2_dispatch(mod, material, dispatch_route, dispatch_bodies, enrollment, route_policy, write_route)
           PY
       - name: Set exact Python runtime
         if: steps.route.outputs.selection == 'continue'
@@ -1044,12 +1118,17 @@ jobs:
 
           phase = "SOURCE"
           try:
-              original = {name: held(workspace / name, pin[0], pin) for name, pin in roles.items()}
+              anchor = workspace / "__flitz_route_policy_fixture"
+              assert anchor.resolve(strict=True) == anchor and anchor.is_dir() and not anchor.is_symlink()
+              policy_role = "tools/ci/clang_public_push_route_policy.json"
+              def projection_role_path(name):
+                  return (anchor if name == policy_role else workspace) / name
+              original = {name: held(projection_role_path(name), pin[0], pin) for name, pin in roles.items()}
               assert len({(mark[0], mark[1]) for _, mark in original.values()}) == 20
               sys.addaudithook(deny)
 
               def repeat():
-                  assert all(held(workspace / name, pin[0], pin) == original[name] for name, pin in roles.items())
+                  assert all(held(projection_role_path(name), pin[0], pin) == original[name] for name, pin in roles.items())
                   assert not os.path.lexists(temp / "pr-diff-range.json")
                   assert not {"GH_TOKEN", "GITHUB_TOKEN"}.intersection(env) and not any(k.startswith("CODEQL_") for k in env)
 

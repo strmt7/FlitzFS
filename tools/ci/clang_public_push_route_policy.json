@@ -222,6 +222,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-workflow-limit-guard.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-workflow-lint.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10537,6 +10542,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/flitz_workflow_size_guard.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_zizmor_scope.py",
       "100644",
       "OTHER_SELECTED"
@@ -11070,6 +11080,11 @@
       "tools/ci/test_flitz_unreaped_direct_child.py",
       "100644",
       "GATE_INPUT"
+    ],
+    [
+      "tools/ci/test_flitz_workflow_size_guard.py",
+      "100644",
+      "OTHER_SELECTED"
     ],
     [
       "tools/ci/test_flitz_zizmor_scope.py",
@@ -11838,15 +11853,12 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "acce0e35b7b131efa60ce38d28e611d6aa759ab6f5c66d071b282b826a8eab24",
-    "current_shape_sha256": "a0d6825103eb173d41b7ff14401add5e50d33b79bbeeb5b0104d855bb8b2e770",
+    "before_shape_sha256": "a0d6825103eb173d41b7ff14401add5e50d33b79bbeeb5b0104d855bb8b2e770",
+    "current_shape_sha256": "ad4a1c45fd7bec167388a67eed90a1e8ce6878c5be52b63b04fc9b8547aaeb48",
     "added": [
-      ".github/workflows/flitz-python-coverage-qualification.yml",
-      "tools/ci/flitz_python_coverage_observe.py",
-      "tools/ci/flitz_python_coverage_projection.py",
-      "tools/ci/flitz_python_coverage_qualify.py",
-      "tools/ci/test_flitz_python_coverage_neutral.py",
-      "tools/ci/test_flitz_python_coverage_projection.py"
+      ".github/workflows/flitz-workflow-limit-guard.yml",
+      "tools/ci/flitz_workflow_size_guard.py",
+      "tools/ci/test_flitz_workflow_size_guard.py"
     ],
     "removed": [],
     "mode_changes": []

@@ -2013,6 +2013,94 @@ class ClosedRosterTests(unittest.TestCase):
                                      verbosity=verbosity)
 
 
+def frozen_policy_anchor_workflow_controls(raw, mod):
+    """Keep the old literal workflow tests frozen and test the new ordinary boundary."""
+    own = Path(__file__).read_bytes()
+    native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                          usedforsecurity=False).hexdigest()
+    live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
+                % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    old_pin = b'            "tools/ci/test_clang_public_push_gate.py": (166078, "2a1257d2bdea49b65ccb19e33b366fcd71127a37120664157c01e8ab2f6626f2", "5453a49751943c70c6c82ac6f0ade9f90a62f80e"),\n'
+    changes = (
+        (b"      - name: Require fresh immutable route-policy fixture path\n        if: github.job == 'calibration' && github.event_name == 'push'\n        shell: bash\n        run: |\n          set -euo pipefail\n          test ! -e __flitz_route_policy_fixture && test ! -L __flitz_route_policy_fixture\n      - name: Checkout immutable route policy for historical synthetic controls only\n        if: github.job == 'calibration' && github.event_name == 'push'\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: 241e11dbdce26787172eae3fab1a1c0fa9472cea\n          path: __flitz_route_policy_fixture\n          fetch-depth: 1\n          persist-credentials: false\n          clean: false\n          set-safe-directory: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /tools/ci/clang_public_push_route_policy.json\n      - name: Verify genuine approved singleton push before publisher acquisition\n", b'      - name: Verify genuine approved singleton push before publisher acquisition\n'),
+        (b'          import tempfile\n          import types\n          import unittest\n\n          assert sys.version_info[:3] == (3, 12, 3)\n', b'          import types\n          import unittest\n\n          assert sys.version_info[:3] == (3, 12, 3)\n'),
+        (b'          stock_sha = hashlib.sha256(stock_raw).hexdigest()\n          ordinary = os.environ.get("GITHUB_JOB") == "calibration" and os.environ.get("GITHUB_EVENT_NAME") == "push"\n          anchor = workspace / "__flitz_route_policy_fixture"\n          policy_role = "tools/ci/clang_public_push_route_policy.json"\n          calibration_role = "tools/ci/clang_known_calibration.py"\n          if ordinary:\n            assert anchor.resolve(strict=True) == anchor and anchor.is_dir() and not anchor.is_symlink()\n            assert (anchor / ".git").is_dir() and (anchor / ".git").resolve(strict=True) == anchor / ".git"\n            paths[calibration_role] = (47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92", "eaa9e572a3799b3cd1e3863110f0411ef9338346")\n\n          def fixture_role_path(name):\n            return (anchor if ordinary and name == policy_role else workspace) / name\n\n          def frozen_policy_anchor_identity(mod, head_raw, commit_raw, leaf_raw):\n            assert head_raw == b"241e11dbdce26787172eae3fab1a1c0fa9472cea\\n"\n            assert mod.native_commit(commit_raw) == "241e11dbdce26787172eae3fab1a1c0fa9472cea"\n            assert mod.commit_header(commit_raw) == ("d472423a900eee776fc5d5cff0c1510531185714",\n                ["a6eefed07d4f36b6c078a48d3b42f2053d7b72c9"])\n            assert leaf_raw == b"100644 blob 0b26f4ed3fec55e9913a0ded4f69e34c52551fd9\\ttools/ci/clang_public_push_route_policy.json\\0"\n\n          bodies = {name: read_role(fixture_role_path(name), 1024 * 1024, os.geteuid(), True, pin)\n                for name, pin in paths.items()}\n', b'          stock_sha = hashlib.sha256(stock_raw).hexdigest()\n          bodies = {name: read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)\n                for name, pin in paths.items()}\n'),
+        (b'          route = module("exact_first_party_public_route", route_name)\n          live_state = None\n          dispatch_route, dispatch_bodies = route, bodies\n\n          def rejoin_frozen_anchor():\n            git = Path("/usr/bin/git")\n            git_sha = mod.tool(git)\n            work = Path(tempfile.mkdtemp(prefix="flitz-route-policy-anchor-", dir=temp))\n            home = work / "home"\n            home.mkdir(mode=0o700)\n            head = "241e11dbdce26787172eae3fab1a1c0fa9472cea"\n            def one(label, args):\n              raw, receipt = mod.git_command(git, args, anchor, home, work, label)\n              assert receipt["retired"] is True and receipt["rc"] == 0 and receipt["stderr_bytes"] == 0\n              return raw\n            frozen_policy_anchor_identity(mod, one("head", ["rev-parse", "--verify", "HEAD"]),\n                one("commit", ["cat-file", "commit", head]),\n                one("leaf", ["ls-tree", "-z", "--full-tree", head, "--", policy_role]))\n            assert mod.tool(git) == git_sha\n            assert read_role(fixture_role_path(policy_role), 1024 * 1024, os.geteuid(), True,\n                paths[policy_role]) == bodies[policy_role]\n\n          if ordinary:\n            rejoin_frozen_anchor()\n            cal = module("exact_first_party_current_route_calibration", calibration_role)\n            assert cal.ordinary_live_policy(os.environ)\n            live_state = cal.read_current_route_policy(workspace)\n            live_owner = cal.live_policy_route(material, route, mod, live_state)\n            dispatch_route = types.SimpleNamespace(classify=live_owner.classify, marker=route.marker)\n\n          fixture = module("exact_first_party_public_route_test", route_test)\n', b'          route = module("exact_first_party_public_route", route_name)\n          fixture = module("exact_first_party_public_route_test", route_test)\n'),
+        (b'            assert all(read_role(fixture_role_path(name), 1024 * 1024, os.geteuid(), True, pin)\n                   == bodies[name] for name, pin in paths.items())\n            if ordinary:\n              rejoin_frozen_anchor()\n              cal.rejoin_current_route_policy(workspace, live_state)\n            assert read_role(stock, 128 * 1024 * 1024, 0, False) == stock_raw\n', b'            assert all(read_role(workspace / name, 1024 * 1024, os.geteuid(), True, pin)\n                   == bodies[name] for name, pin in paths.items())\n            assert read_role(stock, 128 * 1024 * 1024, 0, False) == stock_raw\n'),
+        (b'          if ordinary:\n            dispatch_bodies = dict(bodies)\n            dispatch_bodies[route_policy] = live_state["body"]\n          mod.full8_r2_dispatch(mod, material, dispatch_route, dispatch_bodies, enrollment, route_policy, write_route)\n', b'          mod.full8_r2_dispatch(mod, material, route, bodies, enrollment, route_policy, write_route)\n'),
+        (b'          phase = "SOURCE"\n          try:\n              anchor = workspace / "__flitz_route_policy_fixture"\n              assert anchor.resolve(strict=True) == anchor and anchor.is_dir() and not anchor.is_symlink()\n              policy_role = "tools/ci/clang_public_push_route_policy.json"\n              def projection_role_path(name):\n                  return (anchor if name == policy_role else workspace) / name\n              original = {name: held(projection_role_path(name), pin[0], pin) for name, pin in roles.items()}\n', b'          phase = "SOURCE"\n          try:\n              original = {name: held(workspace / name, pin[0], pin) for name, pin in roles.items()}\n'),
+        (b'                  assert all(held(projection_role_path(name), pin[0], pin) == original[name] for name, pin in roles.items())\n', b'                  assert all(held(workspace / name, pin[0], pin) == original[name] for name, pin in roles.items())\n'),
+
+        (live_pin, old_pin),
+    )
+
+    def inverse(selected):
+        original = selected
+        for newer, older in reversed(changes):
+            need(selected.count(newer) == 1)
+            offset = selected.index(newer)
+            selected = selected[:offset] + older + selected[offset + len(newer):]
+        need((len(selected), hashlib.sha256(selected).hexdigest()) ==
+             (164294, "b77833ead5e0b01f48141a9c6e51659787551c925ce12f6919c536ecc1d6efca"))
+        check = selected
+        for newer, older in changes:
+            need(check.count(older) == 1)
+            offset = check.index(older)
+            check = check[:offset] + newer + check[offset + len(older):]
+        need(check == original)
+        return selected
+
+    previous = inverse(raw)
+    refused = 0
+    for new, _old in changes:
+        try:
+            inverse(raw.replace(new, new + b" ", 1))
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == len(changes))
+
+    start = b"          /usr/bin/python3 -I -B -S - <<'PY'\n"
+    section = raw.split(b"      - name: Verify genuine approved singleton push before publisher acquisition\n", 1)[1]
+    code = textwrap.dedent(section.split(start, 1)[1].split(b"          PY\n", 1)[0].decode("utf-8"))
+    seen = ast.parse(code)
+    names = {"fixture_role_path", "frozen_policy_anchor_identity"}
+    selected = [node for node in seen.body if isinstance(node, ast.FunctionDef) and node.name in names]
+    need(len(selected) == 2 and {node.name for node in selected} == names)
+    workspace = Path("/synthetic/current")
+    anchor = workspace / "__flitz_route_policy_fixture"
+    policy = "tools/ci/clang_public_push_route_policy.json"
+    scope = {"workspace": workspace, "anchor": anchor, "ordinary": True, "policy_role": policy}
+    # These two AST-extracted functions are pure. The fixture policy is not the live dispatch body.
+    exec(compile(ast.Module(body=selected, type_ignores=[]), "<frozen-policy-controls>", "exec",
+                 dont_inherit=True, optimize=0), scope)
+    path_owner, identity = scope["fixture_role_path"], scope["frozen_policy_anchor_identity"]
+    need(path_owner(policy) == anchor / policy and path_owner("tools/ci/other.py") == workspace / "tools/ci/other.py")
+    scope["ordinary"] = False
+    need(path_owner(policy) == workspace / policy)
+    head = b"241e11dbdce26787172eae3fab1a1c0fa9472cea\n"
+    leaf = b"100644 blob 0b26f4ed3fec55e9913a0ded4f69e34c52551fd9\ttools/ci/clang_public_push_route_policy.json\0"
+    commit = b'tree d472423a900eee776fc5d5cff0c1510531185714\nparent a6eefed07d4f36b6c078a48d3b42f2053d7b72c9\nauthor Stratos <28989754+strmt7@users.noreply.github.com> 1798762062 +0200\ncommitter Stratos <28989754+strmt7@users.noreply.github.com> 1798762062 +0200\n\nGroup LLVM coverage profiles by binary and restore quality workflow'
+    identity(mod, head, commit, leaf)
+    bad = 0
+    for h, c, l in ((b"7936f1537b80e1f089681378a5a08d5be713a87e\n", commit, leaf),
+                    (head, commit + b" ", leaf), (head, commit, leaf.replace(b"100644", b"100755")),
+                    (head, commit, leaf.replace(b"0b26f4ed3fec55e9913a0ded4f69e34c52551fd9",
+                                               b"5978321e5a4400b6c0f8e609be2b23af32de0bde")),
+                    (head, commit, leaf + b"foreign\0")):
+        try:
+            identity(mod, h, c, l)
+        except (AssertionError, mod.PushHold):
+            bad += 1
+        else:
+            need(False)
+    need(bad == 5)
+    print("CLANG_FS_FROZEN_ROUTE_POLICY_ANCHOR_SYNTHETIC positives=3 refusals=" + str(refused + bad)
+          + " historical_policy=SEPARATE current_dispatch=LIVE supplier=NO")
+    return previous
+
+
 def live_dynamic_policy_workflow_fixture(raw):
     """Restore only the prior b79 live supplier fixture; the f745 history remains fixed."""
     changes = (
@@ -2107,10 +2195,8 @@ def supplier_policy_workflow_controls(raw):
 
 def summary_workflow_fixture(raw):
     """Validate the live summary shape inputs, then restore only the frozen fixture spans."""
-    own = Path(__file__).read_bytes()
-    own_native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
-                              usedforsecurity=False).hexdigest()
-    own_pin = ('(' + str(len(own)) + ', "' + hashlib.sha256(own).hexdigest() + '", "' + own_native + '")').encode("ascii")
+    # The preceding fixture inverse independently verified the exact prior workflow.
+    own_pin = b'(166078, "2a1257d2bdea49b65ccb19e33b366fcd71127a37120664157c01e8ab2f6626f2", "5453a49751943c70c6c82ac6f0ade9f90a62f80e")'
     changes = (
         (b'(247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9")', b'(247757, "2191e563501d1ccf38d26d14cb16e9ce71589b569e8a3993e75bfced741f761a", "b7a81f6a525f8959c388b1d22e2cfd9a84688677")', 2),
         (b'(479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27")', b'(474327, "b44b38f02601d02f863dc067f05a214759d184fa9845e54b0bb9c510f21a893e", "620bda7c54842fe05035805d04e5eac96f335c52")', 1),
@@ -2216,7 +2302,7 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(Path(sys.argv[2]).read_bytes())))
+    workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(Path(sys.argv[2]).read_bytes(), mod))))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
     dynamic_workflow_controls(raw)
