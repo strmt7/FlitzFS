@@ -53,7 +53,7 @@ IMAGE = "20261129.29.1"
 GIT_VERSION = "2.56.1"
 SCHEDULE = "17 2 * * *"
 MIB = 1024**2
-REPOS = {"strmt7/FlitzZip": ("sha1", 40), "strmt7/FlitzFS": ("sha1", 40), "strmt7/FlitzRAM": ("sha256", 64)}
+REPOS = {"strmt7/FlitzZip": ("sha1", 40), "strmt7/FlitzFS": ("sha1", 40), "strmt7/FlitzRAM": ("sha1", 40)}
 FIELDS = (
     "GITHUB_REPOSITORY",
     "GITHUB_REPOSITORY_OWNER",
@@ -194,10 +194,10 @@ SHIPPING_REVIEWED = json.loads(r"""{
       "3b94e4b0cf7da392382a8f978c6ef81b951a86aa4649a6a9f9c68a70d3788684"
     ],
     "tools/ci/flitz_license_provenance.py": [
-      25352,
-      "37fb8c8e299e232d490df8adaaf0d679ac346088f4e73f4286426eafcba70377",
-      "b333af2bdb6a4f6207a1e821aaaff9a8bb1adf02",
-      "e7e32ed1be21159e0854fa18739209c0ce74d1164342206ab7402159ad71d4bc"
+      26280,
+      "f9484966a2efbe50d1d47323271cca65c64d74da741b3d02144c943682179893",
+      "f75d269c69b671fa0ee185677e64c1548b90227f",
+      "7706626f4ae8e600d769acc974fcd4cf49a120515244fac178b8411abadd4cfc"
     ]
   },
   "strmt7/FlitzZip": {
@@ -232,10 +232,10 @@ SHIPPING_REVIEWED = json.loads(r"""{
       "243d5c5e28f2e95678596d21cfaf97e1ad1f3815f7e75ee7257f690869b1336a"
     ],
     "LICENSING.md": [
-      277500,
-      "24d7494809e497eeb7a1844416924ad3705c2ee99cee3bea1c1387ccb97f05d1",
-      "941ca397b11d379abee89838d5cf4174457c10ce",
-      "32db25c5e231b6845c38525faac414de01fdbcf07c1337953585401daf721104"
+      281064,
+      "eef2ba4d9827d0b0d7b548e581f4ca6f5d94387753b5814d3216d946f9116028",
+      "09cc161cfa9f67d9327907255a31539058e05403",
+      "a82ef1702e285fac5ca2219cf17371ad7535a5348ba41cb70d8d1e20bd772285"
     ],
     "clean_product/CMakeLists.txt": [
       5179,
@@ -340,10 +340,10 @@ SHIPPING_REVIEWED = json.loads(r"""{
       "1f9831f6cdf8017a8d43fde1325a71f36af95539f9d4b77874f1923461596620"
     ],
     "tools/ci/flitz_license_provenance.py": [
-      25352,
-      "37fb8c8e299e232d490df8adaaf0d679ac346088f4e73f4286426eafcba70377",
-      "b333af2bdb6a4f6207a1e821aaaff9a8bb1adf02",
-      "e7e32ed1be21159e0854fa18739209c0ce74d1164342206ab7402159ad71d4bc"
+      26280,
+      "f9484966a2efbe50d1d47323271cca65c64d74da741b3d02144c943682179893",
+      "f75d269c69b671fa0ee185677e64c1548b90227f",
+      "7706626f4ae8e600d769acc974fcd4cf49a120515244fac178b8411abadd4cfc"
     ]
   },
   "strmt7/FlitzRAM": {
@@ -372,10 +372,10 @@ SHIPPING_REVIEWED = json.loads(r"""{
       "243d5c5e28f2e95678596d21cfaf97e1ad1f3815f7e75ee7257f690869b1336a"
     ],
     "LICENSING.md": [
-      235719,
-      "8ccf465f8b522d6ae0df02786280b4c13a21b36da8c288bff8606d16d800a2c8",
-      "96bb66edb452b55492ac442b08869b30a37bcd92",
-      "6c9fa7caf3504d9fa2afbb1c2b28f04b1afe6996297d3193882a5fc09b8c31d8"
+      237993,
+      "4ccc3cc960f05435929c2bdc7b89231c4c5af403b820b560b10a881aece0b02c",
+      "9325e8a5d8a7e06c04f5a29cb1e1196268a40a15",
+      "9d553188875cfb92c21e16dae125546a04f9668ff7bcc6bdd0882f825d53bf32"
     ],
     "RELEASE-DEPENDENCIES.md": [
       9542,
@@ -588,10 +588,10 @@ SHIPPING_REVIEWED = json.loads(r"""{
       "069c78fd712076b4b321217f4469be3bf1e06665f4a1de04cb2c3c55a806b28f"
     ],
     "tools/ci/flitz_license_provenance.py": [
-      25352,
-      "37fb8c8e299e232d490df8adaaf0d679ac346088f4e73f4286426eafcba70377",
-      "b333af2bdb6a4f6207a1e821aaaff9a8bb1adf02",
-      "e7e32ed1be21159e0854fa18739209c0ce74d1164342206ab7402159ad71d4bc"
+      26280,
+      "f9484966a2efbe50d1d47323271cca65c64d74da741b3d02144c943682179893",
+      "f75d269c69b671fa0ee185677e64c1548b90227f",
+      "7706626f4ae8e600d769acc974fcd4cf49a120515244fac178b8411abadd4cfc"
     ]
   }
 }""")
@@ -2163,7 +2163,7 @@ def observe_and_test(
         and result["nativeRelationSHA256"] == digest(relation_raw)
         and result["policySHA256"] == POLICY
         and result["sharedRoles"] == 18
-        and result["sharedBytes"] == 379950
+        and result["sharedBytes"] == 381024
         and result["physicalAuthority"] == result["sourceAuthority"] == "EXTERNAL_PRECONDITION"
         and result["graphState"] == "UNASSESSED_NO_CURRENT"
         and result["actualCoverage"] == "UNASSESSED"
