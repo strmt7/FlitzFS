@@ -323,6 +323,8 @@ jobs:
             /clean_product/p1_clean_file_ui_independent_confirmation_tests.cpp
             /clean_product/p1_clean_file_ui_presenter.hpp
             /clean_product/p1_clean_file_ui_presenter_tests.cpp
+            /clean_product/p2_clean_native_ui_controller.hpp
+            /clean_product/p2_clean_native_ui_controller_tests.cpp
             /clean_product/restore_publication_r0.hpp
             /clean_product/restore_publication_r0_tests.cpp
             /clean_product/windows_file_cli.cpp
@@ -437,13 +439,15 @@ jobs:
 
           paths = {
             "tools/ci/clang_public_push_gate.py": (57966, "ccdfbe0d2357b4528c43a341223b43043c84ff048ea2e8498061d5b057dd9274", "a055d9ff1ab5cdee1661c1f0b84aa42182a60c45"),
-            "tools/ci/test_clang_public_push_gate.py": (186109, "a25ce036c0b88d13db63896f7965c04b0939c1c3487a160480555d64485c9814", "bbd7a2f1533661349587e13ad56a897b27a38ca7"),
+            "tools/ci/test_clang_public_push_gate.py": (192824, "d04823785cd1cefb10682fba26679f6ebf2cc7e7ab25d220fc87a69df244c083", "3062eb6be98864b50f2aeed3fb0c1f5aafb00637"),
             "tools/ci/clang_public_push_route.py": (18676, "9adc5f39da8d8b7e91dcdfdf915810bb220eff6dc4bb61ca45f40515f51ded96", "38a995579fee50d4bc1ef2ccb1c4d855f8c49ae3"),
             "tools/ci/test_clang_public_push_route.py": (479535, "95b967be21a06704c71a635457c9b626cb9e81a3889d7fb2a635b3a1c60a2d3e", "cf581b65ab3cde2b80e8257a8cc282b348e40f27"),
             "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),
             "tools/ci/clang_fs_l0_material.py": (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0"),
             "tools/ci/test_clang_fs_l0_material.py": (378234, "13c238c4900cf87820e9a3649dee68447dbec1abaa345e0c7bd1671b0301f4e0", "d9970d55a6aca338ab666fd2e2cad27276bb5291"),
             "tools/ci/clang_fs_l0_material_enrollment.json": (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"),
+            "clean_product/p2_clean_native_ui_controller.hpp": (10301, "30807a686d9a0602d6c60a0a3d06d40eacc60e69f47ac2d25c80145820956ccc", "a11598d0fcd14081d95bde612f39a88b98aceca0"),
+            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),
             "tools/ci/flitz_source_historical_authority.json": (12447, "63b1da839d2aba360a35f8f78932ed1c935ca96b55d41cb4ad0ff410f782aa4b", "5a921c22642b930cf184931cd5b3d4793689313d"),
             "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff", "e82cef05711a28ea51be0502a1da26a99ae94987"),
             "LICENSING.md": (171923, "d632cce24027fce24bb09b62a84b9707d3e75e9ce6d09009b718c8cd7cc42c66", "95dfe464539c2352a537aead8c8604a691a6313a"),
@@ -519,8 +523,13 @@ jobs:
           enrollment = "tools/ci/clang_fs_l0_material_enrollment.json"
           original_argv = sys.argv
           sys.argv = [test, gate, ".github/workflows/clang-fs-l0-configuration.yml"]
+          sparse_roles = ("clean_product/p2_clean_native_ui_controller.hpp",
+              "clean_product/p2_clean_native_ui_controller_tests.cpp")
+          sparse_inputs = {"enrollment": bodies[enrollment],
+              "roles": {name: bodies[name] for name in sparse_roles},
+              "pins": {name: paths[name] for name in sparse_roles}}
           exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),
-             {"__name__": "__main__", "__file__": test})
+             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs})
           sys.argv = original_argv
 
           def module(name, role):

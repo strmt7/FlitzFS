@@ -2013,6 +2013,80 @@ class ClosedRosterTests(unittest.TestCase):
                                      verbosity=verbosity)
 
 
+def v59_sparse_material_join(raw, inputs):
+    """Live checkout closure: exact positive non-cone roster, full material, native body pins."""
+    expected = {'clean_product/p2_clean_native_ui_controller.hpp': (10301, '30807a686d9a0602d6c60a0a3d06d40eacc60e69f47ac2d25c80145820956ccc', 'a11598d0fcd14081d95bde612f39a88b98aceca0'), 'clean_product/p2_clean_native_ui_controller_tests.cpp': (10600, '9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab', 'c49765daf351df737067d16078aacb9e6b345ab9')}
+    need(type(inputs) is dict and set(inputs) == {"enrollment", "roles", "pins"})
+    enrollment = inputs["enrollment"]
+    need(type(enrollment) is bytes and (len(enrollment), hashlib.sha256(enrollment).hexdigest()) ==
+         (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df"))
+    admitted = json.loads(enrollment)
+    need(admitted["schema"] == "flitz-fs-clang-l0-material-enrollment-v59"
+         and type(admitted["material"]) is list and len(admitted["material"]) == 704)
+    material = set()
+    for row in admitted["material"]:
+        need(type(row) is list and len(row) == 4 and type(row[0]) is str and row[0] not in material)
+        role = row[0]
+        need(role and not role.startswith("/") and all(part not in ("", ".", "..") for part in role.split("/")))
+        material.add(role)
+    need(set(expected) <= material and type(inputs["roles"]) is dict and set(inputs["roles"]) == set(expected)
+         and inputs["pins"] == expected)
+    for role, pin in expected.items():
+        body = inputs["roles"][role]
+        need(type(body) is bytes and (len(body), hashlib.sha256(body).hexdigest(),
+             hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
+                          usedforsecurity=False).hexdigest()) == pin)
+    start = b"      - name: Checkout reviewed public calibration and configuration source\n"
+    end = b"      - name: Require fresh immutable route-policy fixture path\n"
+    marker = b"          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n"
+    need(type(raw) is bytes and raw.count(start) == raw.count(end) == 1 and raw.index(start) < raw.index(end))
+    section = raw[raw.index(start):raw.index(end)]
+    need(section.count(marker) == 1)
+    scalar = section.split(marker, 1)[1]
+    need(scalar.endswith(b"\n") and all(line.startswith(b"            /") for line in scalar.splitlines()))
+    paths = [line[12:].decode("ascii", "strict") for line in scalar.splitlines()]
+    need(len(paths) == len(set(paths)) == 174 and all(
+        path.startswith("/") and all(c.isascii() and (c.isalnum() or c in "._/-") for c in path)
+        and all(part not in ("", ".", "..") for part in path.strip("/").split("/")) for path in paths))
+    directories = {path for path in paths if path.endswith("/")}
+    need(directories == {"/LICENSES/", "/cmake/", "/include/", "/src/", "/tests/", "/third_party/blake3/"})
+    need(all("/" + role in paths or any(("/" + role).startswith(prefix) for prefix in directories)
+             for role in material))
+    need(all("/" + role in paths for role in expected))
+    wire = ("\n".join(paths) + "\n").encode("ascii")
+    need(hashlib.sha256(wire).hexdigest() == "95a598e3bf1c24661ebc36089bade538582202610adbfc3e9691f3a4e973e2c4")
+    return (len(paths), len(material), len(expected))
+
+
+def v59_sparse_material_controls(raw, inputs):
+    need(v59_sparse_material_join(raw, inputs) == (174, 704, 2))
+    roles = tuple(inputs["roles"])
+    patterns = [b"            /" + role.encode("ascii") + b"\n" for role in roles]
+    patterns.append(b"            /include/\n")
+    cases = [(raw.replace(line, b"", 1), inputs) for line in patterns]
+    cases.extend(((raw.replace(patterns[0], patterns[0] + b"            /clean_product/foreign.hpp\n", 1), inputs),
+                  (raw.replace(patterns[1], patterns[1] + patterns[1], 1), inputs)))
+    role = roles[0]
+    wrong_pins = dict(inputs["pins"])
+    wrong_pins[role] = (*wrong_pins[role][:2], "0" * 40)
+    cases.append((raw, {**inputs, "pins": wrong_pins}))
+    wrong_bodies = dict(inputs["roles"])
+    body = wrong_bodies[role]
+    wrong_bodies[role] = bytes([body[0] ^ 1]) + body[1:]
+    cases.append((raw, {**inputs, "roles": wrong_bodies}))
+    cases.append((raw, {**inputs, "enrollment": inputs["enrollment"] + b"x"}))
+    refused = 0
+    for candidate, source in cases:
+        try:
+            v59_sparse_material_join(candidate, source)
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == 8)
+    print("CLANG_FS_V59_SPARSE_MATERIAL_SYNTHETIC positives=1 refused=8 patterns=174 material=704 gui_native=2 scanner=NO")
+
+
 def portable_ui_v59_workflow_controls(raw):
     """Prove the exact current pin cascade and historical v58 fixture-only inverse."""
     own = Path(__file__).read_bytes()
@@ -2045,6 +2119,9 @@ def portable_ui_v59_workflow_controls(raw):
         (b'          fixture.STATIC = bodies[enrollment]\n', b'          # Pure historical route fixtures retain their exact prior enrollment;\n          # live dispatch below still owns the complete current v59 material body.\n          fixture_material = module("exact_first_party_historical_material_fixture",\n              "tools/ci/test_clang_fs_l0_material.py")\n          fixture.STATIC = fixture_material.historical_v58_from_live(bodies[enrollment])\n', 1),
         (b'          fixture.REAL_STATIC = bodies[enrollment]\n', b'          fixture.LIVE_STATIC = bodies[enrollment]\n          fixture.REAL_STATIC = fixture.historical_v58_from_live(fixture.LIVE_STATIC)\n', 1),
         (b'            "tools/ci/test_clang_public_push_gate.py": (177560, "1c4876982b54658883b674e7dfa04446d0248a512b88252e931b0a786089fedf", "02d1de0b4b4b182ff60951bc4f3b5fd83ffff7e1"),\n', live_pin, 1),
+        (b'            /clean_product/p1_clean_file_ui_presenter_tests.cpp\n', b'            /clean_product/p1_clean_file_ui_presenter_tests.cpp\n            /clean_product/p2_clean_native_ui_controller.hpp\n            /clean_product/p2_clean_native_ui_controller_tests.cpp\n', 1),
+        (b'            "tools/ci/clang_fs_l0_material_enrollment.json": (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"),\n            "tools/ci/flitz_source_historical_authority.json": ', b'            "tools/ci/clang_fs_l0_material_enrollment.json": (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648"),\n            "clean_product/p2_clean_native_ui_controller.hpp": (10301, "30807a686d9a0602d6c60a0a3d06d40eacc60e69f47ac2d25c80145820956ccc", "a11598d0fcd14081d95bde612f39a88b98aceca0"),\n            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),\n            "tools/ci/flitz_source_historical_authority.json": ', 1),
+        (b'          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),\n             {"__name__": "__main__", "__file__": test})\n', b'          sparse_roles = ("clean_product/p2_clean_native_ui_controller.hpp",\n              "clean_product/p2_clean_native_ui_controller_tests.cpp")\n          sparse_inputs = {"enrollment": bodies[enrollment],\n              "roles": {name: bodies[name] for name in sparse_roles},\n              "pins": {name: paths[name] for name in sparse_roles}}\n          exec(compile(bodies[test], test, "exec", dont_inherit=True, optimize=0),\n             {"__name__": "__main__", "__file__": test, "SPARSE_MATERIAL_INPUTS": sparse_inputs})\n', 1),
     )
 
     def inverse(selected):
@@ -2283,7 +2360,7 @@ def summary_workflow_fixture(raw):
     return raw
 
 
-def main():
+def main(sparse_inputs=None):
     need(len(sys.argv)==3 and sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.no_site)
     file=Path(sys.argv[1])
     raw=file.read_bytes()
@@ -2370,7 +2447,9 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    prior_workflow = portable_ui_v59_workflow_controls(Path(sys.argv[2]).read_bytes())
+    live_workflow = Path(sys.argv[2]).read_bytes()
+    v59_sparse_material_controls(live_workflow, sparse_inputs)
+    prior_workflow = portable_ui_v59_workflow_controls(live_workflow)
     workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(prior_workflow, mod, projected_prior=True))))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
@@ -2935,4 +3014,4 @@ def main():
           + " invented_fixture=YES git=NO scanner=NO upload=NO")
 
 if __name__=="__main__":
-    main()
+    main(globals().get("SPARSE_MATERIAL_INPUTS"))
