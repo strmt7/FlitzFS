@@ -101,10 +101,14 @@ jobs:
           # is used only for these two exact B2a workflows; no ignore/glob.
           known_label_path='.github/workflows/p0-fixed-carrier-preparation-stock-metadata-c4e-b2a.yml'
           known_managed_label_path='.github/workflows/p0-fixed-carrier-preparation-managed-stock-c4e-b2a.yml'
+          # Official Ubuntu 26.04 hosted label is newer than Actionlint 1.7.12.
+          # This exact temporary CI carrier stays fully linted under the documented label extension.
+          known_ubuntu_label_path='.github/workflows/ci.yml'
           split_lint_roster() {
-            local name old_count=0 managed_count=0
+            local name old_count=0 managed_count=0 ubuntu_count=0
             ordinary_files=()
             label_files=()
+            ubuntu_files=()
             for name in "${files[@]}"; do
               if [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_label_path" ]]; then
                 label_files+=("$name")
@@ -112,13 +116,16 @@ jobs:
               elif [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_managed_label_path" ]]; then
                 label_files+=("$name")
                 managed_count=$((managed_count + 1))
+              elif [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_ubuntu_label_path" ]]; then
+                ubuntu_files+=("$name")
+                ubuntu_count=$((ubuntu_count + 1))
               else
                 ordinary_files+=("$name")
               fi
             done
             (( old_count <= 1 && managed_count <= 1 && ${#label_files[@]} <= 2 &&
-               ${#ordinary_files[@]} > 0 &&
-               ${#ordinary_files[@]} + ${#label_files[@]} == ${#files[@]} ))
+               ubuntu_count <= 1 && ${#ubuntu_files[@]} == ubuntu_count && ${#ordinary_files[@]} > 0 &&
+               ${#ordinary_files[@]} + ${#label_files[@]} + ${#ubuntu_files[@]} == ${#files[@]} ))
           }
           label_tuple() {
             case "$1" in
@@ -126,13 +133,15 @@ jobs:
                 printf '%s\n' '100644 65ea008d64460ba725026d2c8aa3acfb8bffaf76 26425 c344beeb85ff30ddb943a818cc38ee8e9c13a0a4587b00be546a7e997f4f44ba' ;;
               "$known_managed_label_path")
                 printf '%s\n' '100644 a9d2e4175e4ae0ef60ffc993311d64ebe2ef1369 45239 862a6961e0c36575f464e2b2889a92dd77d498711440dc75368f695c9f528f3c' ;;
+              "$known_ubuntu_label_path")
+                printf '%s\n' '100644 fe4aa4b6436ca9b96a5e15ab8ba08858e221f245 177444 f5536469154885820291d46285c22c530dbc3ba5645d600ca5f551efabf414e5' ;;
               *) return 78 ;;
             esac
           }
           split_lint_roster || exit 78
           # Each admitted ARM label path is still fully linted and independently
           # byte/native pinned. The old owner-event pulse remains expired.
-          for label_path in "${label_files[@]}"; do
+          for label_path in "${label_files[@]}" "${ubuntu_files[@]}"; do
             tuple=$(label_tuple "$label_path") || exit 78
             IFS=' ' read -r label_mode label_native label_size label_sha <<< "$tuple"
             test "$(git ls-files --stage -- "$label_path")" = \
@@ -192,6 +201,25 @@ jobs:
             printf 'actionlint_official_label_extension=windows-11-vs2026-arm workflows=%s exit=%s\n' "${#label_files[@]}" "$label_rc"
             if [[ "$rc" == 78 || "$label_rc" == 78 ]]; then rc=78
             elif test "$rc" -eq 0; then rc=$label_rc; fi
+          fi
+          if (( ${#ubuntu_files[@]} > 0 )); then
+            case "$rc" in 0|1) ;; *) rc=78 ;; esac
+            # Documented custom-label namespace admits the exact official new
+            # hosted label; it does not change the runner or filter diagnostics.
+            printf '%s\n' 'self-hosted-runner:' '  labels:' \
+              '    - ubuntu-26.04' > "$scratch/cfg.yml"
+            ubuntu_rc=0
+            (
+              ulimit -f 2048
+              env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$scratch" "$scratch/actionlint" \
+                -shellcheck= -pyflakes= -no-color -config-file "$scratch/cfg.yml" \
+                -format "$report" -- "${ubuntu_files[@]}"
+            ) >> "$scratch/out" 2> "$scratch/stderr" || ubuntu_rc=$?
+            test ! -s "$scratch/stderr" || { printf '%s\n' 'HOLD: linter produced operational diagnostics.' >&2; exit 78; }
+            case "$ubuntu_rc" in 0|1) ;; *) ubuntu_rc=78 ;; esac
+            printf 'actionlint_official_label_extension=ubuntu-26.04 workflows=%s exit=%s\n' "${#ubuntu_files[@]}" "$ubuntu_rc"
+            if [[ "$rc" == 78 || "$ubuntu_rc" == 78 ]]; then rc=78
+            elif test "$rc" -eq 0; then rc=$ubuntu_rc; fi
           fi
           count=0
           row_re='^[.]github/workflows/[A-Za-z0-9._-]+[.]ya?ml:[0-9]+:[0-9]+ \[[a-z0-9-]+\]$'
