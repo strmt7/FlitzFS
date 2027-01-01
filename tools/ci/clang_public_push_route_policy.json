@@ -10947,6 +10947,11 @@
       "GATE_INPUT"
     ],
     [
+      "tools/ci/test_flitz_gh_private_deb.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/test_flitz_gitleaks_boundary.py",
       "100644",
       "OTHER_SELECTED"
@@ -11853,12 +11858,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "a0d6825103eb173d41b7ff14401add5e50d33b79bbeeb5b0104d855bb8b2e770",
-    "current_shape_sha256": "ad4a1c45fd7bec167388a67eed90a1e8ce6878c5be52b63b04fc9b8547aaeb48",
+    "before_shape_sha256": "ad4a1c45fd7bec167388a67eed90a1e8ce6878c5be52b63b04fc9b8547aaeb48",
+    "current_shape_sha256": "273438d7611d1a0d95c1f9e81cb93c7ed0afbb6a4886abcab256a3cb42fc1c5a",
     "added": [
-      ".github/workflows/flitz-workflow-limit-guard.yml",
-      "tools/ci/flitz_workflow_size_guard.py",
-      "tools/ci/test_flitz_workflow_size_guard.py"
+      "tools/ci/test_flitz_gh_private_deb.py"
     ],
     "removed": [],
     "mode_changes": []

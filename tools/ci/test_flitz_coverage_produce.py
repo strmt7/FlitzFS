@@ -3,6 +3,7 @@
 import copy
 import errno
 import hashlib
+import os
 import struct
 import subprocess
 import tempfile
@@ -27,12 +28,18 @@ from flitz_coverage_produce import (
     exclusive,
     export_diagnostic,
     graph,
+    group_executable_roles,
+    group_export_diagnostic,
+    group_project_lcov,
+    grouped_documents,
+    held_artifact_pin4,
     held_elf_build_id,
     junit_results,
     ninja_default_inputs,
     observed_version,
     os_diagnostic,
     parse_attributes,
+    parse_git_committed_roster,
     profdata_single_binary_id,
     safe_name,
     source_inventory,
@@ -92,6 +99,90 @@ class ProducerControls(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
         return p
+
+    def test_group_profile_mode_explicit_linux_cmake_only(self):
+        value = config()
+        opt = value["native_lanes"]["linux-direct"]
+        opt.update({"kind": "cmake", "direct_targets": [], "profile_mode": "binary-id-groups"})
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "config.json"
+            path.write_bytes(wire(value))
+            self.assertEqual(config_read(path)[0], value)
+            for updates in ({"platform": "win32"}, {"compiler": "clang-cl"}, {"profile_mode": "legacy"}):
+                bad = copy.deepcopy(value)
+                bad["native_lanes"]["linux-direct"].update(updates)
+                path.write_bytes(wire(bad))
+                with self.assertRaisesRegex(Hold, "group-profile-mode"):
+                    config_read(path)
+
+    def test_full_committed_index_universe_refuses_silent_omission(self):
+        oid = "a" * 40
+        second = "b" * 40
+        tree = ("100644 blob " + oid + "\tsrc/a.cpp\x00100755 blob " + second + "\tREADME.md\x00").encode()
+        index = ("100755 " + second + " 0\tREADME.md\x00100644 " + oid + " 0\tsrc/a.cpp\x00").encode()
+        self.assertEqual(
+            parse_git_committed_roster(tree, index), {"README.md": ("100755", second), "src/a.cpp": ("100644", oid)}
+        )
+        for bad in (
+            index.split(b"\x00", 1)[0] + b"\x00",
+            index.replace(b" 0\t", b" 1\t", 1),
+            index.replace(oid.encode(), second.encode()),
+            index + index,
+            index.replace(b"100755", b"120000", 1),
+        ):
+            with self.assertRaisesRegex(Hold, "git-committed-universe"):
+                parse_git_committed_roster(tree, bad)
+
+    def test_group_documents_exact_static_complement_and_lane_only(self):
+        item = {"path": "src/a.cpp", "sha256": "a" * 64, "bytes": 7, "lines": 2, "class": "maintained"}
+        inventory = {"src/a.cpp": item}
+        a = [10, "b" * 64, "c" * 40, "d" * 64]
+        z = [5, "a" * 64, "b" * 40, "c" * 64]
+        objects = {
+            "app": {"path": "app", "bytes": 10, "sha256": "b" * 64},
+            "static.a": {"path": "static.a", "bytes": 3, "sha256": "d" * 64},
+        }
+        pre = [{"path": "app", "pin4": a, "mark": [], "binary_id": "e" * 40}]
+        group = {
+            "binary_path": "app",
+            "binary_pin4": a,
+            "build_id": "e" * 40,
+            "raw_profiles": [{"path": "profiles/raw.profraw", "pin4": z, "build_id": "e" * 40}],
+            "merged_profile": {"path": "profile-groups/group-000/merged.profdata", "pin4": z},
+            "empty_lcov": {"path": "profile-groups/group-000/empty.lcov", "pin4": z},
+            "measured_lcov": {"path": "profile-groups/group-000/measured.lcov", "pin4": z},
+            "source_whitelist": [{"path": "src/a.cpp", "sha256": "a" * 64}],
+        }
+        capture = {"groups": [group], "profile_count": 1, "profile_bytes": 5, "capture_bytes": 40}
+        args = (
+            config(),
+            "lane",
+            "a" * 40,
+            {"id": "1", "attempt": 1, "job": "build"},
+            {"id": "clang"},
+            "a" * 64,
+            {},
+            inventory,
+            {},
+            ["src/a.cpp"],
+            ["src/a.cpp"],
+            objects,
+            pre,
+            {"one": False},
+            ["one"],
+            [],
+            None,
+        )
+        scope, inv, prod = grouped_documents(*args, capture)
+        self.assertEqual(scope["static_objects"], ["static.a"])
+        self.assertEqual(scope["test_attribution"], "LANE_ONLY_NOT_PER_TEST")
+        self.assertEqual(prod["test_attribution"], scope["test_attribution"])
+        self.assertEqual(prod["inventory_sha256"], hashlib.sha256(wire(inv)).hexdigest())
+        self.assertEqual(prod["scope_sha256"], hashlib.sha256(wire(scope)).hexdigest())
+        self.assertNotIn("profile_inputs", scope)
+        for bad in ({**capture, "groups": []}, {**capture, "profile_count": 2}, {**capture, "capture_bytes": 10}):
+            with self.assertRaises(Hold):
+                grouped_documents(*args, bad)
 
     def test_exact_schema_and_per_tu_config(self):
         with tempfile.TemporaryDirectory() as td:
@@ -802,6 +893,81 @@ class ProducerControls(unittest.TestCase):
         ):
             with self.subTest(reason=reason), self.assertRaisesRegex(Hold, reason):
                 binary_profile_partition(executables, profiles, expected)
+
+    def test_exact_group_artifact_pin_and_preserved_identity(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = self.write(root, "invented.profraw", b"owned-group-profile\n")
+            expected = [
+                20,
+                "39ae21289ff2f9fb84e639a4d5f021c842dc4a533a8874049ba68372ca7cbbca",
+                "fb5538446c0aa839b9d75b8433c369ec61c5fcd8",
+                "c4e62ddffb96f8e391962548b3c4237fcebb256f786083c108b0e4d97c8a4621",
+            ]
+            self.assertEqual(held_artifact_pin4(path, 64), expected)
+            with self.assertRaisesRegex(Hold, "group-artifact-shape"):
+                held_artifact_pin4(path, 64, expected_identity=(0,) * 7)
+            empty = self.write(root, "empty.lcov", b"")
+            self.assertEqual(
+                held_artifact_pin4(empty, 0, minimum=0),
+                [
+                    0,
+                    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                    "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813",
+                ],
+            )
+            with self.assertRaisesRegex(Hold, "group-artifact-shape"):
+                held_artifact_pin4(empty, 64)
+            alias = root / "alias"
+            alias.symlink_to(path)
+            with self.assertRaisesRegex(Hold, "group-artifact-shape"):
+                held_artifact_pin4(alias, 64)
+
+    def test_exact_default_executable_group_roster_and_unadmitted_shared(self):
+        a = {"type": "EXECUTABLE", "artifacts": ["bin/a"]}
+        b = {"type": "EXECUTABLE", "artifacts": ["bin/b"]}
+        c = {"type": "STATIC_LIBRARY", "artifacts": ["lib/core.a"]}
+        d = {"type": "EXECUTABLE", "artifacts": ["bin/nondefault"]}
+        objects = {"bin/a": {}, "bin/b": {}, "lib/core.a": {}}
+        self.assertEqual(group_executable_roles([d, b, c, a], objects), ["bin/a", "bin/b"])
+        for rows, reason in (
+            ([a, b, {**c, "type": "SHARED_LIBRARY"}], "group-object-kind"),
+            ([a, b, {**c, "type": "MODULE_LIBRARY"}], "group-object-kind"),
+            ([a, b], "group-object-roster"),
+            ([a, b, c, a], "group-object-roster"),
+            ([a, b, {**c, "artifacts": ["lib/core.a", "lib/extra.a"]}], "group-object-kind"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(Hold, reason):
+                group_executable_roles(rows, objects)
+
+    def test_group_export_diagnostic_uses_closed_existing_labels(self):
+        raw = b"warning: 7 functions have mismatched data\n"
+        for phase, label in (("export-empty", "empty"), ("export-measured", "coverage.raw")):
+            with self.subTest(phase=phase):
+                expected = export_diagnostic(raw, label)
+                actual = group_export_diagnostic(raw, phase)
+                self.assertEqual(actual, expected)
+                self.assertEqual(actual["mismatched_functions_in_classified_rows"], 7)
+                self.assertEqual(actual["categories"]["mismatched-functions"], 1)
+        for phase in ("measured", "coverage.raw", "export", ""):
+            with self.subTest(phase=phase), self.assertRaisesRegex(Hold, "response-argument"):
+                group_export_diagnostic(raw, phase)
+
+    def test_exact_group_lcov_projection_and_explicit_empty_mapping(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            source = self.write(root, "src/owned.cpp", b"int x;\n")
+            absolute = b"SF:" + os.fsencode(source) + b"\nDA:1,0\nLF:1\nLH:0\nend_of_record\n"
+            normalized = b"SF:src/owned.cpp\nDA:1,0\nLF:1\nLH:0\nend_of_record\n"
+            self.assertEqual(group_project_lcov(absolute, root, ["src/owned.cpp"]), normalized)
+            self.assertEqual(group_project_lcov(normalized, root, ["src/owned.cpp"]), normalized)
+            self.assertEqual(group_project_lcov(b"", root, ["src/owned.cpp"]), b"")
+            with self.assertRaisesRegex(Hold, "lcov-unbound-source"):
+                group_project_lcov(normalized.replace(b"owned.cpp", b"foreign.cpp"), root, ["src/owned.cpp"])
+            for changed in (normalized[:-1], normalized.replace(b"\n", b"\r\n"), normalized + b"\0\n"):
+                with self.assertRaisesRegex(Hold, "lcov-lines"):
+                    group_project_lcov(changed, root, ["src/owned.cpp"])
 
 
 if __name__ == "__main__":

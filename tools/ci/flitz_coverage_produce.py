@@ -11,6 +11,7 @@ import stat
 import struct
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 
@@ -130,6 +131,16 @@ SAFE_HOLD_REASONS = frozenset(
         "profile-id-wire",
         "profile-probe-diagnostic",
         "profile-probe-map",
+        "group-artifact-shape",
+        "group-artifact-changed",
+        "group-object-roster",
+        "group-object-kind",
+        "group-profile-platform",
+        "group-profile-mode",
+        "git-committed-universe",
+        "group-export-arguments",
+        "group-profile-diagnostic",
+        "group-empty-map-pair",
         "file-api-index",
         "file-changed",
         "file-shape",
@@ -871,11 +882,21 @@ def config_read(path, admitted_raw=None):
     enabled_flags = set()
     for lane, options in cfg["native_lanes"].items():
         require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", lane) is not None, "lane")
+        require(type(options) is dict, "schema-fields")
         keyset(
             options,
             "platform enabled kind compiler llvm_version cmake_version ninja_version tools definitions "
-            "source_dir expected_skip_patterns min_free_gib timeout_seconds direct_targets",
+            "source_dir expected_skip_patterns min_free_gib timeout_seconds direct_targets"
+            + (" profile_mode" if "profile_mode" in options else ""),
         )
+        if "profile_mode" in options:
+            require(
+                options["profile_mode"] == "binary-id-groups"
+                and options["platform"] == "linux"
+                and options["kind"] == "cmake"
+                and options["compiler"] == "clang",
+                "group-profile-mode",
+            )
         require(options["platform"] in ("linux", "win32") and type(options["enabled"]) is bool, "lane-platform")
         if options["enabled"]:
             flag = lane if lane.endswith("-line-only") else lane + "-line-only"
@@ -1609,17 +1630,533 @@ def hosted_binary_id_probe(work, names, env, gate):
     print("COVERAGE_BINARY_PARTITION_PROBE " + wire(receipt).decode("ascii").strip(), flush=True)
 
 
+def held_artifact_pin4(path, cap, *, minimum=1, expected_identity=None):
+    """Two complete held passes of one regular output, for private group evidence."""
+    before = path.lstat()
+    require(
+        stat.S_ISREG(before.st_mode)
+        and before.st_nlink == 1
+        and minimum <= before.st_size <= cap
+        and (expected_identity is None or identity(before) == tuple(expected_identity)),
+        "group-artifact-shape",
+    )
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        require(identity(before) == identity(os.fstat(fd)), "group-artifact-changed")
+
+        def once():
+            head = f"blob {before.st_size}\0".encode("ascii")
+            sha = hashlib.sha256()
+            git1 = hashlib.new("sha1", head, usedforsecurity=False)
+            git256 = hashlib.sha256(head)
+            offset = 0
+            while offset < before.st_size:
+                count = min(MIB, before.st_size - offset)
+                block = os.pread(fd, count, offset)
+                require(len(block) == count, "group-artifact-changed")
+                sha.update(block)
+                git1.update(block)
+                git256.update(block)
+                offset += count
+            require(os.pread(fd, 1, offset) == b"", "group-artifact-changed")
+            require(identity(before) == identity(os.fstat(fd)), "group-artifact-changed")
+            return [offset, sha.hexdigest(), git1.hexdigest(), git256.hexdigest()]
+
+        result = once()
+        require(once() == result, "group-artifact-changed")
+    finally:
+        os.close(fd)
+    require(identity(before) == identity(path.lstat()), "group-artifact-changed")
+    return result
+
+
+def group_executable_roles(targets, objects):
+    """Use only the already default-compiled artifact roster, not configured-only names."""
+    require(type(targets) is list and type(objects) is dict and objects, "group-object-roster")
+    assigned = {}
+    executables = []
+    for target in targets:
+        keyset(target, "type artifacts")
+        kind, artifacts = target["type"], target["artifacts"]
+        string_list(artifacts, 512)
+        hits = [path for path in artifacts if path in objects]
+        if not hits:
+            continue
+        require(
+            kind in ("EXECUTABLE", "STATIC_LIBRARY") and len(artifacts) == len(set(artifacts)) == 1,
+            "group-object-kind",
+        )
+        path = hits[0]
+        require(path not in assigned, "group-object-roster")
+        assigned[path] = kind
+        if kind == "EXECUTABLE":
+            executables.append(path)
+    require(set(assigned) == set(objects) and 0 < len(executables) <= 128, "group-object-roster")
+    return sorted(executables)
+
+
+def cmake_group_executables(build, objects):
+    """Join the exact fresh CMake configuration to the earlier default graph output."""
+    reply = build / ".cmake" / "api" / "v1" / "reply"
+    indexes = sorted(reply.glob("index-*.json"))
+    require(len(indexes) == 1, "file-api-index")
+    index = decode(immutable_file(indexes[0]))
+    model = decode(immutable_file(inside(reply, index["reply"]["codemodel-v2"]["jsonFile"])))
+    configs = model["configurations"]
+    require(len(configs) == 1 and configs[0]["name"] == "Release", "configuration")
+    require(Path(model["paths"]["build"]).resolve(strict=True) == build, "model-root")
+    rows = []
+    for row in configs[0]["targets"]:
+        target = decode(immutable_file(inside(reply, row["jsonFile"])))
+        rows.append({"type": target["type"], "artifacts": [safe_name(a["path"]) for a in target.get("artifacts", [])]})
+    return group_executable_roles(rows, objects)
+
+
+def group_project_lcov(raw, root, compiled):
+    """Normalize exactly approved source spellings, retaining all other raw LCOV bytes."""
+    require(type(raw) is bytes, "lcov-lines")
+    if raw == b"":
+        return b""
+    require(raw.endswith(b"\n") and b"\r" not in raw and b"\0" not in raw, "lcov-lines")
+    names = {}
+    for path in compiled:
+        actual = inside(root, path)
+        for spelling in {path, str(actual), actual.as_posix()}:
+            require(names.setdefault(spelling, path) == path, "lcov-alias-collision")
+    projected = []
+    for line in raw.split(b"\n")[:-1]:
+        if line.startswith(b"SF:"):
+            key = line[3:].decode("utf-8", "strict")
+            require(key in names, "lcov-unbound-source")
+            line = b"SF:" + names[key].encode("ascii")
+        projected.append(line)
+    return b"\n".join(projected) + b"\n"
+
+
+def pre_cmake_binary_groups(build, objects):
+    """Freeze each default-built executable before the real global CTest invocation."""
+    rows = []
+    for path in cmake_group_executables(build, objects):
+        exe = inside(build, path)
+        mark = identity(exe.lstat())
+        full = held_artifact_pin4(exe, 2 * GIB, expected_identity=mark)
+        previous = objects[path]
+        require(full[:2] == [previous["bytes"], previous["sha256"]], "group-artifact-changed")
+        expected = {"bytes": full[0], "sha256": full[1]}
+        binary_id = held_elf_build_id(exe, expected)
+        require(identity(exe.lstat()) == mark, "group-artifact-changed")
+        rows.append({"path": path, "pin4": full, "mark": list(mark), "binary_id": binary_id})
+    require(len({row["binary_id"] for row in rows}) == len(rows), "profile-id-roster")
+    return rows
+
+
+def group_export_diagnostic(raw, phase):
+    """Reuse the closed original diagnostic parser; nonempty diagnostics remain refused."""
+    require(phase in ("export-empty", "export-measured"), "response-argument")
+    return export_diagnostic(raw, "empty" if phase == "export-empty" else "coverage.raw")
+
+
+def capture_binary_groups(root, work, build, names, env, gate, deadline, objects, pre_executables, compiled, inventory):
+    """Actual per-binary capture helper. The caller must own full CTest and source/graph rechecks."""
+    require(sys.platform == "linux" and type(deadline) is int and 0 < deadline <= 1800, "group-profile-platform")
+    executables = [row["path"] for row in pre_executables]
+    require(executables == cmake_group_executables(build, objects), "group-object-roster")
+    require(env.get("DEBUGINFOD_URLS") == "", "group-profile-platform")
+    require(compiled == sorted(set(compiled)) and compiled, "maintained-compiled-empty")
+    files = [str(inside(root, p)) for p in compiled]
+    require(sum(len(x.encode("utf-8")) + 1 for x in files) <= MIB, "group-export-arguments")
+    whitelist = [{"path": p, "sha256": inventory[p]["sha256"]} for p in compiled]
+    allowed = work / "profile-groups"
+    allowed.mkdir(mode=0o700)
+    cutoff = time.monotonic() + deadline
+    used = sum(o["bytes"] for o in objects.values())
+    require(0 < used <= 2 * GIB, "object-profile-byte-cap")
+
+    def budget(maximum):
+        require(0 <= maximum <= 2 * GIB - used, "object-profile-byte-cap")
+
+    def consume(extent):
+        nonlocal used
+        budget(extent)
+        used += extent
+
+    def launch(argv, out, err, phase, seconds=90):
+        budget(160 * MIB)
+        left = int(cutoff - time.monotonic())
+        require(left > 0, "deadline")
+        command_file(argv, root, env, out, err, min(seconds, left), gate, phase)
+        consume(out.stat().st_size + err.stat().st_size)
+        diagnostic = immutable_file(err, 32 * MIB)
+        if diagnostic and phase in ("export-empty", "export-measured"):
+            print(
+                "COVERAGE_EXPORT_DIAGNOSTIC "
+                + wire(group_export_diagnostic(diagnostic, phase)).decode("ascii").strip(),
+                flush=True,
+            )
+        require(not diagnostic, "group-profile-diagnostic")
+
+    def profile_id(path, label):
+        output, error = allowed / (label + ".out"), allowed / (label + ".err")
+        launch([names["profdata"], "show", "--binary-ids", str(path)], output, error, "profdata")
+        return profdata_single_binary_id(immutable_file(output, 64 * 1024))
+
+    executable_rows = []
+    full_pins = {}
+    binary_marks = {}
+    for pre in pre_executables:
+        keyset(pre, "path pin4 mark binary_id")
+        path = pre["path"]
+        exe = inside(build, path)
+        full = held_artifact_pin4(exe, 2 * GIB, expected_identity=pre["mark"])
+        previous = objects[path]
+        require(full == pre["pin4"] and full[:2] == [previous["bytes"], previous["sha256"]], "group-artifact-changed")
+        expected = {"bytes": full[0], "sha256": full[1]}
+        binary_id = held_elf_build_id(exe, expected)
+        require(binary_id == pre["binary_id"] and identity(exe.lstat()) == tuple(pre["mark"]), "profile-id-roster")
+        executable_rows.append({"path": path, **expected, "binary_id": binary_id})
+        full_pins[path] = full
+        binary_marks[path] = pre["mark"]
+    profiles = inside(work, "profiles")
+    raw_paths = sorted(profiles.iterdir())
+    require(0 < len(raw_paths) <= 4000, "profile-count")
+    raw_rows = []
+    raw_pins = {}
+    raw_marks = {}
+    total_raw = 0
+    for i, raw in enumerate(raw_paths):
+        require(raw.name == safe_name(raw.name) and raw.resolve(strict=True) == raw, "profile-name")
+        mark = identity(raw.lstat())
+        full = held_artifact_pin4(raw, 64 * MIB, expected_identity=mark)
+        total_raw += full[0]
+        require(total_raw <= 512 * MIB, "profile-byte-cap")
+        consume(full[0])
+        value = profile_id(raw, f"raw-id-{i:04d}")
+        require(held_artifact_pin4(raw, 64 * MIB, expected_identity=mark) == full, "profile-post")
+        raw_rows.append({"path": raw.name, "bytes": full[0], "sha256": full[1], "binary_id": value})
+        raw_pins[raw.name] = full
+        raw_marks[raw.name] = mark
+    partition = binary_profile_partition(executable_rows, raw_rows, [])
+    missing = sum(not g["raw_profiles"] for g in partition)
+    print(
+        f"COVERAGE_BINARY_GROUP_ROSTER executables={len(executables)} raw_profiles={len(raw_rows)} "
+        f"groups={len(partition)} no_profile={missing}",
+        flush=True,
+    )
+    require(missing == 0, "profile-id-missing")
+    result = []
+    for i, group in enumerate(partition):
+        group_dir = allowed / f"group-{i:03d}"
+        group_dir.mkdir(mode=0o700)
+        binary = group["executable"]
+        binary_path = binary["path"]
+        binary_id = binary["binary_id"]
+        exe = inside(build, binary_path)
+        raw_names = [r["path"] for r in group["raw_profiles"]]
+        raw_list = group_dir / "profiles.list"
+        raw_list_bytes = ("\n".join(str(inside(profiles, n)) for n in raw_names) + "\n").encode("utf-8")
+        exclusive(raw_list, raw_list_bytes)
+        consume(len(raw_list_bytes))
+        merged = group_dir / "merged.profdata"
+        budget(672 * MIB)
+        launch(
+            [
+                names["profdata"],
+                "merge",
+                "-sparse",
+                "-num-threads=1",
+                "-failure-mode=any",
+                "-f",
+                str(raw_list),
+                "-o",
+                str(merged),
+            ],
+            group_dir / "merge.out",
+            group_dir / "merge.err",
+            "profdata",
+            180,
+        )
+        merged_mark = identity(merged.lstat())
+        merged_pin = held_artifact_pin4(merged, 512 * MIB, expected_identity=merged_mark)
+        consume(merged_pin[0])
+        require(profile_id(merged, f"merged-id-{i:03d}") == binary_id, "profile-id-roster")
+        common = [
+            names["cov"],
+            "export",
+            "-format=lcov",
+            "-num-threads=1",
+            "-debuginfod=false",
+            str(exe),
+            "-sources",
+            *files,
+        ]
+        captures = {}
+        for label, args in (
+            ("empty", ["-empty-profile"]),
+            ("measured", ["-instr-profile=" + str(merged), "-check-binary-ids"]),
+        ):
+            absolute = group_dir / (label + ".absolute.lcov")
+            launch(common[:3] + args + common[3:], absolute, group_dir / (label + ".err"), "export-" + label, 180)
+            data = immutable_file(absolute, 128 * MIB)
+            projected = group_project_lcov(data, root, compiled)
+            consume(len(projected))
+            final = group_dir / (label + ".lcov")
+            exclusive(final, projected)
+            captures[label] = {
+                "path": final.relative_to(work).as_posix(),
+                "pin4": held_artifact_pin4(final, 128 * MIB, minimum=0),
+            }
+        require((captures["empty"]["pin4"][0] == 0) == (captures["measured"]["pin4"][0] == 0), "group-empty-map-pair")
+        require(
+            held_artifact_pin4(exe, 2 * GIB, expected_identity=binary_marks[binary_path]) == full_pins[binary_path],
+            "group-artifact-changed",
+        )
+        require(
+            held_elf_build_id(exe, {"bytes": binary["bytes"], "sha256": binary["sha256"]}) == binary_id,
+            "profile-id-roster",
+        )
+        require(identity(exe.lstat()) == tuple(binary_marks[binary_path]), "group-artifact-changed")
+        require(held_artifact_pin4(merged, 512 * MIB, expected_identity=merged_mark) == merged_pin, "profile-post")
+        for raw in raw_names:
+            require(
+                held_artifact_pin4(inside(profiles, raw), 64 * MIB, expected_identity=raw_marks[raw]) == raw_pins[raw],
+                "profile-post",
+            )
+        result.append(
+            {
+                "binary_path": binary_path,
+                "binary_pin4": full_pins[binary_path],
+                "build_id": binary_id,
+                "raw_profiles": [
+                    {
+                        "path": (profiles / raw).relative_to(work).as_posix(),
+                        "pin4": raw_pins[raw],
+                        "build_id": binary_id,
+                    }
+                    for raw in raw_names
+                ],
+                "merged_profile": {"path": merged.relative_to(work).as_posix(), "pin4": merged_pin},
+                "empty_lcov": captures["empty"],
+                "measured_lcov": captures["measured"],
+                "source_whitelist": whitelist,
+            }
+        )
+    require(sorted(profiles.iterdir()) == raw_paths, "profile-post")
+    return {"groups": result, "profile_count": len(raw_rows), "profile_bytes": total_raw, "capture_bytes": used}
+
+
+def parse_git_committed_roster(tree_raw, index_raw):
+    """Complete regular Git HEAD/index join, including suffix-exempt metadata."""
+    require(type(tree_raw) is bytes and type(index_raw) is bytes, "git-committed-universe")
+    require(
+        0 < len(tree_raw) <= 16 * MIB
+        and 0 < len(index_raw) <= 16 * MIB
+        and tree_raw.endswith(b"\x00")
+        and index_raw.endswith(b"\x00"),
+        "git-committed-universe",
+    )
+    committed = {}
+    staged = {}
+    for raw, out, tree in ((tree_raw, committed, True), (index_raw, staged, False)):
+        for record in raw[:-1].split(b"\x00"):
+            fields = record.split(b"\t", 1)
+            require(len(fields) == 2, "git-committed-universe")
+            attr, path = fields
+            words = attr.decode("ascii", "strict").split(" ")
+            require(len(words) == 3, "git-committed-universe")
+            mode, kind, oid = words if tree else (words[0], words[2], words[1])
+            name = safe_name(path.decode("utf-8", "strict"))
+            require(
+                mode in ("100644", "100755")
+                and kind == ("blob" if tree else "0")
+                and re.fullmatch(r"[a-f0-9]{40}", oid) is not None
+                and name not in out
+                and len(out) < MAX_FILES,
+                "git-committed-universe",
+            )
+            out[name] = (mode, oid)
+    require(committed and committed == staged, "git-committed-universe")
+    require(len({p.lower() for p in committed}) == len(committed), "git-committed-universe")
+    return committed
+
+
+def committed_source_universe(root, cfg, env, head, inventory):
+    """No body reads for suffix-exempt, vendor or generated roles."""
+    git = tool("git")
+    observed = command_capture([git, "rev-parse", "HEAD"], root, env).decode("ascii").strip()
+    tree = command_capture([git, "rev-parse", "HEAD^{tree}"], root, env).decode("ascii").strip()
+    require(observed == head and re.fullmatch(r"[a-f0-9]{40}", tree) is not None, "git-committed-universe")
+    tree_raw = command_capture([git, "ls-tree", "-r", "--full-tree", "-z", head], root, env, max_bytes=16 * MIB)
+    index_raw = command_capture([git, "ls-files", "--stage", "-z"], root, env, max_bytes=16 * MIB)
+    joined = parse_git_committed_roster(tree_raw, index_raw)
+    rows = []
+    code = set()
+    for path, (mode, oid) in sorted(joined.items()):
+        role = classify(path, cfg)
+        if role is None:
+            rows.append({"path": path, "mode": mode, "git": oid, "language": None, "class": "suffix-exempt"})
+        else:
+            require(path in inventory, "git-committed-universe")
+            row = inventory[path]
+            require((row["language"], row["class"]) == role and row["git"] == oid, "git-committed-universe")
+            code.add(path)
+            rows.append({"path": path, "mode": mode, "git": oid, "language": role[0], "class": role[1]})
+    require(code == set(inventory), "git-committed-universe")
+    return {
+        "schema": "flitz-tracked-source-universe-v1",
+        "head": head,
+        "tree": tree,
+        "tree_roster_sha256": hashlib.sha256(tree_raw).hexdigest(),
+        "index_roster_sha256": hashlib.sha256(index_raw).hexdigest(),
+        "tracked": len(rows),
+        "classified": len(code),
+        "suffix_exempt": len(rows) - len(code),
+        "rows": rows,
+        "all_tracked_head_index_exact": True,
+    }
+
+
+def grouped_documents(
+    cfg,
+    lane,
+    head,
+    run,
+    compiler,
+    config_pin,
+    versions,
+    inventory,
+    universe,
+    maintained,
+    compiled,
+    objects,
+    pre_executables,
+    roster,
+    passed,
+    skipped,
+    default_graph_evidence,
+    capture,
+):
+    """Typed grouped artifact metadata. The independent validator owns line union/branch details."""
+    require(compiled == sorted(set(compiled)) and set(compiled) <= set(maintained), "group-object-roster")
+    groups = capture["groups"]
+    group_roster = [
+        {"binary_path": p["path"], "binary_pin4": p["pin4"], "build_id": p["binary_id"]} for p in pre_executables
+    ]
+    require(
+        group_roster
+        and group_roster == sorted(group_roster, key=lambda x: x["binary_path"])
+        and len({p["binary_path"] for p in group_roster}) == len(group_roster)
+        and len({p["build_id"] for p in group_roster}) == len(group_roster)
+        and group_roster == [{k: g[k] for k in ("binary_path", "binary_pin4", "build_id")} for g in groups],
+        "group-object-roster",
+    )
+    binaries = {p["binary_path"] for p in group_roster}
+    require(binaries <= set(objects), "group-object-roster")
+    for p in group_roster:
+        row = objects[p["binary_path"]]
+        require(p["binary_pin4"][:2] == [row["bytes"], row["sha256"]], "group-artifact-changed")
+    static_objects = sorted(set(objects) - binaries)
+    raw_profiles = [raw for g in groups for raw in g["raw_profiles"]]
+    require(
+        all(g["raw_profiles"] for g in groups)
+        and len({p["path"] for p in raw_profiles}) == len(raw_profiles)
+        and capture["profile_count"] == len(raw_profiles)
+        and capture["profile_bytes"] == sum(p["pin4"][0] for p in raw_profiles),
+        "profile-id-roster",
+    )
+    require(
+        set(passed).isdisjoint(skipped)
+        and set(passed) | set(skipped) == set(roster)
+        and len(passed) == len(set(passed))
+        and len(skipped) == len(set(skipped)),
+        "junit-roster",
+    )
+    lower = sum(r["bytes"] for r in objects.values()) + capture["profile_bytes"]
+    for g in groups:
+        require(
+            g["source_whitelist"] == [{"path": p, "sha256": inventory[p]["sha256"]} for p in compiled],
+            "group-object-roster",
+        )
+        lower += sum(g[k]["pin4"][0] for k in ("merged_profile", "empty_lcov", "measured_lcov"))
+    require(0 < lower <= capture["capture_bytes"] <= 2 * GIB, "object-profile-byte-cap")
+    attribution = "LANE_ONLY_NOT_PER_TEST"
+    scope = {
+        "schema": "flitz-native-coverage-scope-v2",
+        "repo": cfg["repo"],
+        "head": head,
+        "lane": lane,
+        "run": run,
+        "compiler": compiler,
+        "source_files": [
+            {k: inventory[p][k] for k in ("path", "sha256", "bytes", "lines", "class")} for p in maintained
+        ],
+        "compiled_sources": compiled,
+        "uncompiled_sources": sorted(set(maintained) - set(compiled)),
+        "objects": [objects[p] for p in sorted(objects)],
+        "group_roster": group_roster,
+        "static_objects": static_objects,
+        "test_attribution": attribution,
+        "registered_tests": sorted(roster),
+        "passed_tests": sorted(passed),
+        "skipped_tests": sorted(skipped),
+    }
+    source_inventory_doc = {
+        "schema": "flitz-coverage-source-inventory-v2",
+        "repo": cfg["repo"],
+        "head": head,
+        "lane": lane,
+        "run": run,
+        "files": [inventory[p] for p in sorted(inventory)],
+        "compiled_maintained_native": compiled,
+        "uncompiled_maintained_native": scope["uncompiled_sources"],
+        "default_build_graph": default_graph_evidence,
+        "tracked_source_universe": universe,
+        "all_other_languages_and_platforms_not_counted": True,
+    }
+    producer = {
+        "schema": "flitz-native-coverage-producer-v2",
+        "state": "CAPTURE_COMPLETE",
+        "repo": cfg["repo"],
+        "head": head,
+        "lane": lane,
+        "run": run,
+        "compiler": compiler,
+        "config_sha256": config_pin,
+        "tools": versions,
+        "profile_count": capture["profile_count"],
+        "profile_bytes": capture["profile_bytes"],
+        "guard_accounted_bytes": capture["capture_bytes"],
+        "scope_sha256": hashlib.sha256(wire(scope)).hexdigest(),
+        "inventory_sha256": hashlib.sha256(wire(source_inventory_doc)).hexdigest(),
+        "groups": groups,
+        "tests": {"registered": len(roster), "passed": len(passed), "skipped": len(skipped)},
+        "actual_mount": False,
+        "physical_gpu": False,
+        "upload": False,
+        "test_attribution": attribution,
+    }
+    return scope, source_inventory_doc, producer
+
+
 def native(root, work, cfg, lane, config_pin, env):
     require(lane in cfg["native_lanes"], "lane-missing")
     opt = cfg["native_lanes"][lane]
+    grouped = opt.get("profile_mode") == "binary-id-groups"
     require(opt["enabled"] and sys.platform == opt["platform"], "lane-not-admitted")
+    require(
+        not grouped or (sys.platform == "linux" and opt["kind"] == "cmake" and opt["compiler"] == "clang"),
+        "group-profile-mode",
+    )
     gate = opt["min_free_gib"] * GIB
     require(shutil.disk_usage(work).free >= gate, "fresh-disk")
     names, versions = phase_call("stock", stock_preflight, opt, root, env)
     if opt["kind"] == "cmake" and sys.platform == "linux":
         hosted_binary_id_probe(work, names, env, gate)
     head, inventory = phase_call("source-inventory", source_inventory, root, cfg, env)
+    universe = (
+        phase_call("source-inventory", committed_source_universe, root, cfg, env, head, inventory) if grouped else None
+    )
     default_graph_evidence = None
+    pre_executables = None
     build = work / "build"
     build.mkdir()
     if opt["kind"] == "cmake":
@@ -1640,11 +2177,12 @@ def native(root, work, cfg, lane, config_pin, env):
     else:
         flags = "-fprofile-instr-generate -fcoverage-mapping"
         release = "-O1"
-        link = "-fprofile-instr-generate"
+        link = "-fprofile-instr-generate" + (" -Wl,--build-id=sha1" if grouped else "")
     deadline = opt["timeout_seconds"]
     profiles = work / "profiles"
     profiles.mkdir()
-    testenv = dict(env, LLVM_PROFILE_FILE=str(profiles / "%m-%p.profraw"))
+    pattern = "%b-%m-%p.profraw" if grouped else "%m-%p.profraw"
+    testenv = dict(env, LLVM_PROFILE_FILE=str(profiles / pattern))
     if opt["kind"] == "cmake":
         configure = [
             names["cmake"],
@@ -1717,6 +2255,8 @@ def native(root, work, cfg, lane, config_pin, env):
             max_bytes=64 * MIB,
         )
         compiled = phase_call("ninja-deps", dependency_closure, deps, build, root, inventory, compiled, default_inputs)
+        if grouped:
+            pre_executables = phase_call("profile-inventory", pre_cmake_binary_groups, build, objects)
         junit = work / "junit.xml"
         phase_call(
             "test",
@@ -1750,6 +2290,33 @@ def native(root, work, cfg, lane, config_pin, env):
             after_inputs == default_inputs and all(default_graph_evidence[k] == v for k, v in after_graph.items()),
             "graph-post",
         )
+        if grouped:
+            post_roster, post_refs = phase_call(
+                "ctest-roster", test_roster, names["ctest"], build, env, opt["expected_skip_patterns"]
+            )
+            after_compiled, after_objects, after_rows = phase_call(
+                "cmake-graph", graph, build, inventory, root, after_inputs, post_refs
+            )
+            after_deps = phase_call(
+                "ninja-deps",
+                command_capture,
+                [names["ninja"], "-C", str(build), "-t", "deps"],
+                build,
+                env,
+                timeout=120,
+                max_bytes=64 * MIB,
+            )
+            after_compiled = phase_call(
+                "ninja-deps", dependency_closure, after_deps, build, root, inventory, after_compiled, after_inputs
+            )
+            require(
+                post_roster == roster
+                and post_refs == registered_refs
+                and after_objects == objects
+                and after_rows == graph_rows
+                and after_compiled == compiled,
+                "graph-post",
+            )
     else:
         require(sys.platform == "linux" and opt["compiler"] == "clang", "direct-platform")
         objects = {}
@@ -1834,6 +2401,85 @@ def native(root, work, cfg, lane, config_pin, env):
                 passed.append(case)
         require(objects and compiled_set and passed, "direct-empty")
         compiled = sorted(compiled_set)
+    if grouped:
+        maintained, compiled = coverage_source_lists(inventory, compiled)
+        require(pre_executables is not None and universe is not None, "group-object-roster")
+        capture = phase_call(
+            "profile-inventory",
+            capture_binary_groups,
+            root,
+            work,
+            build,
+            names,
+            env,
+            gate,
+            min(deadline, 1800),
+            objects,
+            pre_executables,
+            compiled,
+            inventory,
+        )
+        after_head, after_source = phase_call("source-post", source_inventory, root, cfg, env)
+        require(after_head == head and after_source == inventory, "source-post")
+        require(
+            phase_call("source-post", committed_source_universe, root, cfg, env, head, after_source) == universe,
+            "source-post",
+        )
+        require(
+            hashlib.sha256(
+                phase_call("config-post", tracked_config, root, "tools/ci/flitz_coverage_config.json", env)
+            ).hexdigest()
+            == config_pin,
+            "config-post",
+        )
+        require(
+            phase_call("profile-inventory", pre_cmake_binary_groups, build, objects) == pre_executables,
+            "group-artifact-changed",
+        )
+        for path, obj in objects.items():
+            require(file_digest(inside(build, path)) == {"bytes": obj["bytes"], "sha256": obj["sha256"]}, "object-post")
+        run = {
+            "id": env.get("GITHUB_RUN_ID"),
+            "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "0")),
+            "job": env.get("GITHUB_JOB"),
+        }
+        require(
+            type(run["id"]) is str and run["id"].isdigit() and run["attempt"] > 0 and type(run["job"]) is str,
+            "run-bind",
+        )
+        compiler = {
+            "id": opt["compiler"],
+            "version": opt["llvm_version"],
+            "flags_sha256": hashlib.sha256(
+                wire({"flags": flags, "release": release, "link": link, "lane": opt})
+            ).hexdigest(),
+            "toolchain_sha256": hashlib.sha256(wire(versions)).hexdigest(),
+        }
+        scope, source_doc, detail = grouped_documents(
+            cfg,
+            lane,
+            head,
+            run,
+            compiler,
+            config_pin,
+            versions,
+            inventory,
+            universe,
+            maintained,
+            compiled,
+            objects,
+            pre_executables,
+            roster,
+            passed,
+            skipped,
+            default_graph_evidence,
+            capture,
+        )
+        exclusive(work / "scope.json", wire(scope))
+        exclusive(work / "coverage-inventory.json", wire(source_doc))
+        exclusive(work / "producer.json", wire(detail))
+        print("COVERAGE_PRODUCER_GROUPED CAPTURE_COMPLETE", flush=True)
+        return
     raws = phase_call("profile-inventory", lambda: sorted(profiles.iterdir()))
     require(0 < len(raws) <= 4000, "profile-count")
     profile_pins = {}

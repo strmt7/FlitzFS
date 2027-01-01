@@ -9,6 +9,7 @@ on:
       - 'tools/ci/flitz_python_coverage_observe.py'
       - 'tools/ci/test_flitz_python_coverage_projection.py'
       - 'tools/ci/test_flitz_python_coverage_neutral.py'
+      - 'tools/ci/test_flitz_gh_private_deb.py'
 permissions:
   contents: read
 jobs:
@@ -35,6 +36,97 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify private GH fallback invented controls before supplier
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /usr/bin/python3.14 && test ! -L /usr/bin/python3.14 && test ! -w /usr/bin/python3.14
+          test "$(stat -c %u /usr/bin/python3.14)" = 0
+          /usr/bin/python3.14 -I -S -B - <<'PY'
+          import hashlib
+          import io
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import types
+          import unittest
+
+          assert sys.version_info[:3] == (3, 14, 4) and sys.executable == "/usr/bin/python3.14"
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize
+          assert os.environ.get("ImageOS") == "ubuntu26"
+          assert os.environ.get("ImageVersion") in ("20261214.36.1", "20261220.41.1")
+          assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+          assert os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_REF") == "refs/heads/main"
+          assert os.environ.get("GITHUB_JOB") == "qualify" and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+          assert os.environ.get("GITHUB_REPOSITORY") in ("strmt7/FlitzZip", "strmt7/FlitzFS", "strmt7/FlitzRAM")
+          assert "GH_TOKEN" not in os.environ and "GITHUB_TOKEN" not in os.environ
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          assert root.is_absolute() and root.resolve(strict=True) == root == Path.cwd()
+          pins = {'flitz_python_coverage_qualify.py': (36764, '120992a9337f1aa2766a58117be140558c7625d083dbf4361b8fbc4ca9297a76'), 'test_flitz_gh_private_deb.py': (6024, '8b3a1aa59d4b2ba9da294db22978e49e449658b5201d52db5e283bb230c7ebcf')}
+          names = ('test_exact_ar', 'test_ar_magic', 'test_ar_order', 'test_ar_duplicate', 'test_ar_numeric', 'test_ar_control_opaque', 'test_gzip_cap', 'test_gzip_trailing', 'test_tar_exact_root', 'test_tar_duplicate', 'test_tar_traversal', 'test_tar_symlink', 'test_tar_missing_or_mode', 'test_elf_exact', 'test_elf_dynamic_interp', 'test_elf_arch_entry_bounds', 'test_private_full_argv_refusal_before_tool_open')
+
+          def mark(s):
+              return (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_uid, s.st_gid, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+
+          def held(name, expected):
+              path = root / "tools/ci" / name
+              before = path.lstat()
+              assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+              assert before.st_uid == os.geteuid() and not before.st_mode & 0o022 and before.st_size == expected[0]
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+              try:
+                  assert mark(os.fstat(fd)) == mark(before)
+                  with os.fdopen(os.dup(fd), "rb") as stream:
+                      raw = stream.read(before.st_size + 1)
+                      assert len(raw) == before.st_size and stream.read(1) == b""
+                      assert stream.seek(0) == 0 and stream.read(before.st_size + 1) == raw and stream.read(1) == b""
+                  assert mark(os.fstat(fd)) == mark(before) == mark(path.lstat())
+                  assert (len(raw), hashlib.sha256(raw).hexdigest()) == expected
+                  return path, fd, raw, mark(before)
+              except BaseException:
+                  os.close(fd)
+                  raise
+
+          opened = {name: held(name, pin) for name, pin in pins.items()}
+          denied = []
+          def guard(event, _):
+              if (event.startswith(("socket.", "subprocess.", "ctypes.")) or event in
+                      ("os.system", "os.exec", "os.posix_spawn", "os.fork", "os.forkpty", "os.kill", "os.killpg", "pty.spawn")):
+                  denied.append(event)
+                  raise RuntimeError("private GH invented test external action denied")
+
+          sys.addaudithook(guard)
+          def module(name):
+              path, _, raw, _ = opened[name + ".py"]
+              assert name not in sys.modules
+              selected = types.ModuleType(name)
+              selected.__file__ = str(path)
+              sys.modules[name] = selected
+              exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), selected.__dict__)
+              return selected
+
+          try:
+              module("flitz_python_coverage_qualify")
+              test = module("test_flitz_gh_private_deb")
+              kind = test.DebPrivateControls
+              assert tuple(sorted(unittest.defaultTestLoader.getTestCaseNames(kind))) == tuple(sorted(names))
+              assert len(names) == len(set(names)) == 17
+              suite = unittest.TestSuite(kind(name) for name in names)
+              stream = io.StringIO()
+              result = unittest.TextTestRunner(stream=stream, verbosity=0).run(suite)
+              assert result.testsRun == 17 and result.wasSuccessful() and not result.skipped
+              assert not result.expectedFailures and not result.unexpectedSuccesses and not denied
+          finally:
+              for name, (path, fd, raw, before) in reversed(tuple(opened.items())):
+                  assert mark(os.fstat(fd)) == before == mark(path.lstat())
+                  os.lseek(fd, 0, os.SEEK_SET)
+                  with os.fdopen(os.dup(fd), "rb") as stream:
+                      assert stream.read(len(raw) + 1) == raw and stream.read(1) == b""
+                  assert mark(os.fstat(fd)) == before == mark(path.lstat())
+                  os.close(fd)
+          print("FLITZ_PYTHON_GH_PRIVATE_FALLBACK_NEUTRAL PASS tests=17 denied=0 supplier=NO provider=NO")
+          PY
       - name: Verify pure coverage.py wheel and whole-source neutral
         shell: bash
         run: |

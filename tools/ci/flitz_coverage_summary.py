@@ -134,7 +134,13 @@ def context(env):
     need(actual == head, "context-checkout")
     maintained = {p: row for p, row in inv.items() if row["class"] == "maintained" and row["language"] == "native"}
     need(maintained, "context-maintained")
-    return ctx, config_hash, enabled, disabled, inv, maintained
+    group_lanes = {name for name in enabled if cfg["native_lanes"][name].get("profile_mode") == "binary-id-groups"}
+    group_universe = None
+    if group_lanes:
+        from flitz_coverage_produce import committed_source_universe
+
+        group_universe = committed_source_universe(root, cfg, env, head, inv)
+    return ctx, config_hash, enabled, disabled, inv, maintained, group_lanes, group_universe
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -349,11 +355,403 @@ def paths(values, allowed):
     return set(values)
 
 
-def verify_bundle(ctx, config_hash, lane, inv, maintained, bundle):
+def group_counts(value, physical_lines, empty=False):
+    exact_keys(value, "LF LH BRF BRH")
+    need(
+        all(type(n) is int and 0 <= n <= LINE_CAP for n in value.values())
+        and value["LH"] <= value["LF"]
+        and value["BRH"] <= value["BRF"]
+        and (physical_lines is None or value["LF"] <= physical_lines)
+        and (not empty or value["LH"] == value["BRH"] == 0),
+        "bundle-group-counts",
+    )
+    return value
+
+
+def group_file_evidence(group, compiled_rows):
+    evidence = group["native_and_detail_files"]
+    need(type(evidence) is list and len(evidence) <= len(compiled_rows), "bundle-group-evidence")
+    names = [row["path"] for row in evidence]
+    paths(names, compiled_rows)
+    mapped, line_mapped, discrepancies = set(), set(), set()
+    record_counts = [0, 0]
+    line_denominators = {}
+    for row in evidence:
+        exact_keys(
+            row,
+            "path empty_records measured_records empty_unique measured_unique summary_discrepancy",
+        )
+        path = row["path"]
+        extent = compiled_rows[path]["lines"]
+        denominators = []
+        mismatch = False
+        for index, (phase, empty) in enumerate((("empty", True), ("measured", False))):
+            unique = group_counts(row[phase + "_unique"], extent, empty)
+            records = row[phase + "_records"]
+            need(type(records) is list and records, "bundle-group-records")
+            record_counts[index] += len(records)
+            need(record_counts[index] <= LINE_CAP, "bundle-group-record-cap")
+            details = []
+            for rec in records:
+                exact_keys(rec, "native detail")
+                native = group_counts(rec["native"], None, empty)
+                detail = group_counts(rec["detail"], extent, empty)
+                denominators.append((native["LF"], native["BRF"]))
+                need((detail["LF"], detail["BRF"]) == (unique["LF"], unique["BRF"]), "bundle-group-geometry")
+                mismatch |= native != detail
+                details.append(detail)
+            for key in ("LH", "BRH"):
+                need(
+                    max(d[key] for d in details) <= unique[key] <= sum(d[key] for d in details),
+                    "bundle-group-unique",
+                )
+        before, after = row["empty_unique"], row["measured_unique"]
+        need(
+            len(set(denominators)) == 1
+            and (before["LF"], before["BRF"]) == (after["LF"], after["BRF"])
+            and row["summary_discrepancy"] is mismatch,
+            "bundle-group-pair",
+        )
+        if after["LF"] or after["BRF"] or any(denominators[0]):
+            mapped.add(path)
+        if after["LF"]:
+            line_mapped.add(path)
+            line_denominators[path] = (after["LF"], after["LH"])
+        if mismatch:
+            discrepancies.add(path)
+    need(
+        group["mapped_paths"] == sorted(mapped)
+        and group["line_mapped_paths"] == sorted(line_mapped)
+        and group["summary_discrepancy_paths"] == sorted(discrepancies)
+        and all(
+            type(group[key]) is int and group[key] == n
+            for key, n in zip(("empty_records", "measured_records"), record_counts, strict=True)
+        ),
+        "bundle-group-evidence-roster",
+    )
+    return mapped, discrepancies, line_denominators
+
+
+def grouped_scope(receipt, inventory, producer, compiled_rows):
+    # Recheck the retained metadata join only. The original scope, executable
+    # bodies, profiles and raw LCOV are NOT members of the summary artifact.
+    # Their contents were checked by the independent build-job validator.
+    from flitz_coverage_validate import (
+        GROUP_LIMIT,
+        GROUP_PROFILE_CAP,
+        GROUP_RAW_CAP,
+        GROUP_RAW_LIMIT,
+        GROUP_RAW_NAME,
+        OBJECT_CAP,
+        REPORT_CAP,
+        ROLE_CAP,
+        group_id,
+        group_pin4,
+        relative_name,
+    )
+    from flitz_coverage_validate import number as group_number
+
+    groups = producer["groups"]
+    observed = receipt["groups"]
+    need(
+        type(groups) is list and type(observed) is list and 0 < len(groups) == len(observed) <= GROUP_LIMIT,
+        "bundle-group-roster",
+    )
+    base_keys = "binary_path binary_pin4 build_id raw_profiles merged_profile empty_lcov measured_lcov source_whitelist"
+    extra_keys = (
+        " empty_records measured_records native_and_detail_files summary_discrepancy_paths "
+        "mapped_paths line_mapped_paths"
+    )
+    whitelist = [{"path": p, "sha256": r["sha256"]} for p, r in sorted(compiled_rows.items())]
+    roster, seen_paths, binary_names, group_ids = [], set(), set(), set()
+    raw_count = raw_bytes = lower = 0
+    mapped, discrepancies, line_bounds = set(), set(), {}
+    graph = inventory["default_build_graph"]
+    exact_keys(graph, "input_count input_sha256 build_ninja_sha256 instrumented_targets counts")
+    need(
+        positive(graph["input_count"])
+        and graph["input_count"] <= 200_000
+        and all(type(graph[k]) is str and SHA.fullmatch(graph[k]) for k in ("input_sha256", "build_ninja_sha256")),
+        "bundle-group-build-graph",
+    )
+    targets = graph["instrumented_targets"]
+    states = ("default-built", "configured-not-default", "object-library-deps-only")
+    counts = dict.fromkeys(states, 0)
+    target_hashes, built = [], 0
+    code_roles = {r["path"] for r in inventory["files"] if r["class"] in ("maintained", "test")}
+    need(type(targets) is list and 0 < len(targets) <= ROLE_CAP, "bundle-group-targets")
+    for row in targets:
+        exact_keys(row, "target_sha256 source_roles artifact_count status")
+        need(
+            type(row["target_sha256"]) is str
+            and SHA.fullmatch(row["target_sha256"])
+            and bool(paths(row["source_roles"], code_roles))
+            and row["status"] in states
+            and count(row["artifact_count"])
+            and row["artifact_count"] <= ROLE_CAP
+            and (row["artifact_count"] == 0) == (row["status"] == "object-library-deps-only"),
+            "bundle-group-target",
+        )
+        target_hashes.append(row["target_sha256"])
+        counts[row["status"]] += 1
+        if row["status"] == "default-built":
+            built += row["artifact_count"]
+    exact_keys(graph["counts"], " ".join(states))
+    need(
+        target_hashes == sorted(set(target_hashes))
+        and all(type(graph["counts"][key]) is int for key in states)
+        and graph["counts"] == counts
+        and len(groups) <= ROLE_CAP
+        and len(groups) <= built <= ROLE_CAP,
+        "bundle-group-target-roster",
+    )
+
+    def add_ref(ref, expected, cap, minimum=1):
+        exact_keys(ref, "path pin4")
+        name = relative_name(ref["path"])
+        need(name == expected and name.casefold() not in seen_paths, "bundle-group-path")
+        seen_paths.add(name.casefold())
+        return group_pin4(ref["pin4"], cap, minimum)[0]
+
+    for index, (group, evidence) in enumerate(zip(groups, observed, strict=True)):
+        exact_keys(group, base_keys)
+        exact_keys(evidence, base_keys + extra_keys)
+        need(wire({k: evidence[k] for k in group}) == wire(group), "bundle-group-producer")
+        name = relative_name(group["binary_path"])
+        bid = group_id(group["build_id"])
+        need(
+            name.casefold() not in binary_names
+            and (not roster or roster[-1]["binary_path"] < name)
+            and bid not in group_ids
+            and wire(group["source_whitelist"]) == wire(whitelist),
+            "bundle-group-binary",
+        )
+        binary_names.add(name.casefold())
+        group_ids.add(bid)
+        lower += group_pin4(group["binary_pin4"], OBJECT_CAP)[0]
+        roster.append({k: group[k] for k in ("binary_path", "binary_pin4", "build_id")})
+        profiles = group["raw_profiles"]
+        need(type(profiles) is list and 0 < len(profiles) <= GROUP_RAW_LIMIT, "bundle-group-profiles")
+        raw_names = []
+        for profile in profiles:
+            exact_keys(profile, "path pin4 build_id")
+            name = relative_name(profile["path"])
+            parts = name.split("/")
+            need(len(parts) == 2 and parts[0] == "profiles", "bundle-group-profile-path")
+            match = GROUP_RAW_NAME.fullmatch(parts[1])
+            need(match is not None and match[1] == bid == profile["build_id"], "bundle-group-profile-id")
+            group_number(match[2])
+            need(group_number(match[3], (1 << 31) - 1) > 0, "bundle-group-profile-pid")
+            raw_bytes += add_ref({"path": name, "pin4": profile["pin4"]}, name, GROUP_RAW_CAP)
+            raw_count += 1
+            need(raw_count <= GROUP_RAW_LIMIT and raw_bytes <= GROUP_PROFILE_CAP, "bundle-group-profile-cap")
+            raw_names.append(name)
+        need(raw_names == sorted(set(raw_names)), "bundle-group-profile-roster")
+        folder = f"profile-groups/group-{index:03d}/"
+        lower += add_ref(group["merged_profile"], folder + "merged.profdata", GROUP_PROFILE_CAP)
+        empty = add_ref(group["empty_lcov"], folder + "empty.lcov", REPORT_CAP, 0)
+        measured = add_ref(group["measured_lcov"], folder + "measured.lcov", REPORT_CAP, 0)
+        need((empty == 0) == (measured == 0), "bundle-group-report-pair")
+        lower += empty + measured
+        gm, gd, bounds = group_file_evidence(evidence, compiled_rows)
+        need(bool(evidence["native_and_detail_files"]) == bool(empty), "bundle-group-report-evidence")
+        mapped |= gm
+        discrepancies |= gd
+        for path, pair in bounds.items():
+            line_bounds.setdefault(path, []).append(pair)
+    need(
+        digest(wire(roster)) == receipt["group_roster_sha256"]
+        and all(
+            type(producer[key]) is int
+            and producer[key] == expected
+            and type(receipt[key]) is int
+            and receipt[key] == expected
+            for key, expected in (("profile_count", raw_count), ("profile_bytes", raw_bytes))
+        )
+        and 0 < lower + raw_bytes <= producer["guard_accounted_bytes"] <= OBJECT_CAP
+        and type(producer["guard_accounted_bytes"]) is type(receipt["guard_accounted_bytes"]) is int
+        and producer["guard_accounted_bytes"] == receipt["guard_accounted_bytes"],
+        "bundle-group-profile-totals",
+    )
+    return mapped, discrepancies, line_bounds
+
+
+def verify_group_bundle(ctx, config_hash, lane, inv, maintained, bundle, receipt, inventory, producer, universe):
+    from flitz_coverage_validate import GROUP_ATTRIBUTION, GROUP_INVENTORY_SCHEMA, GROUP_PRODUCER_SCHEMA
+
+    exact_keys(
+        receipt,
+        (
+            "schema repo head lane run compiler profile_sha256 group_roster_sha256 scope_sha256 producer_sha256 "
+            "inventory_sha256 report_sha256 report_bytes coverage_mode branches_uploaded summary_discrepancy_paths "
+            "groups files totals compiled_without_mapping mapped_without_uploaded_lines uncompiled_sources "
+            "source_inventory_count compiled_source_count registered_tests passed_tests skipped_tests profile_count "
+            "profile_bytes guard_accounted_bytes counts_scoped_to_one_profile group_scope test_attribution "
+            "carryforward_allowed freshness_verified_here functions_uploaded build_execution_verified_here "
+            "upload_performed"
+        ),
+    )
+    exact_keys(
+        inventory,
+        (
+            "schema repo head lane run files compiled_maintained_native uncompiled_maintained_native "
+            "default_build_graph tracked_source_universe all_other_languages_and_platforms_not_counted"
+        ),
+    )
+    exact_keys(
+        producer,
+        (
+            "schema state repo head lane run compiler config_sha256 tools profile_count profile_bytes "
+            "guard_accounted_bytes scope_sha256 inventory_sha256 groups tests actual_mount physical_gpu upload "
+            "test_attribution"
+        ),
+    )
+    repo = ctx["repo"].split("/")[-1]
+    run = {"id": str(ctx["run"]), "attempt": ctx["attempt"], "job": "build"}
+    for obj in (receipt, inventory, producer):
+        need(
+            obj["repo"] == repo
+            and obj["head"] == ctx["head"]
+            and obj["lane"] == lane
+            and wire(obj["run"]) == wire(run),
+            "bundle-group-identity",
+        )
+    exact_keys(receipt["compiler"], "id version flags_sha256 toolchain_sha256")
+    report = bundle["coverage.lcov"]
+    need(
+        inventory["schema"] == GROUP_INVENTORY_SCHEMA
+        and producer["schema"] == GROUP_PRODUCER_SCHEMA
+        and wire(inventory["tracked_source_universe"]) == wire(universe)
+        and wire(inventory["files"]) == wire([inv[p] for p in sorted(inv)])
+        and inventory["all_other_languages_and_platforms_not_counted"] is True
+        and producer["state"] == "CAPTURE_COMPLETE"
+        and producer["config_sha256"] == config_hash
+        and receipt["producer_sha256"] == digest(bundle["producer.json"])
+        and receipt["inventory_sha256"] == producer["inventory_sha256"] == digest(bundle["coverage-inventory.json"])
+        and receipt["scope_sha256"] == producer["scope_sha256"]
+        and all(
+            type(receipt[k]) is str and SHA.fullmatch(receipt[k])
+            for k in ("scope_sha256", "profile_sha256", "group_roster_sha256")
+        )
+        and wire(receipt["compiler"]) == wire(producer["compiler"])
+        and receipt["compiler"]["id"] == "clang"
+        and type(receipt["compiler"]["version"]) is str
+        and 0 < len(receipt["compiler"]["version"]) <= 128
+        and SHA.fullmatch(receipt["compiler"]["flags_sha256"])
+        and type(producer["tools"]) is dict
+        and bool(producer["tools"])
+        and receipt["compiler"]["toolchain_sha256"] == digest(wire(producer["tools"]))
+        and receipt["group_scope"] == "per-binary-id-paired-unique-da"
+        and receipt["test_attribution"] == producer["test_attribution"] == GROUP_ATTRIBUTION
+        and receipt["coverage_mode"] == "line-only-unique-da"
+        and all(
+            receipt[k] is False
+            for k in (
+                "branches_uploaded",
+                "functions_uploaded",
+                "counts_scoped_to_one_profile",
+                "carryforward_allowed",
+                "freshness_verified_here",
+                "build_execution_verified_here",
+                "upload_performed",
+            )
+        )
+        and producer["upload"] is producer["actual_mount"] is producer["physical_gpu"] is False
+        and type(receipt["report_bytes"]) is int
+        and receipt["report_bytes"] == len(report)
+        and receipt["report_sha256"] == digest(report),
+        "bundle-group-receipt",
+    )
+    compiled = paths(inventory["compiled_maintained_native"], maintained)
+    uncompiled = paths(inventory["uncompiled_maintained_native"], maintained)
+    need(
+        compiled
+        and compiled.isdisjoint(uncompiled)
+        and compiled | uncompiled == set(maintained)
+        and type(receipt["source_inventory_count"]) is int
+        and receipt["source_inventory_count"] == len(maintained)
+        and type(receipt["compiled_source_count"]) is int
+        and receipt["compiled_source_count"] == len(compiled)
+        and receipt["uncompiled_sources"] == sorted(uncompiled),
+        "bundle-group-source-partition",
+    )
+    compiled_rows = {p: maintained[p] for p in compiled}
+    testsets = {}
+    exact_keys(producer["tests"], "registered passed skipped")
+    for key in ("registered", "passed", "skipped"):
+        values = receipt[key + "_tests"]
+        need(
+            type(values) is list
+            and all(type(x) is str and 0 < len(x) <= 512 for x in values)
+            and values == sorted(set(values))
+            and type(producer["tests"][key]) is int
+            and producer["tests"][key] == len(values),
+            "bundle-group-tests",
+        )
+        testsets[key] = set(values)
+    need(
+        testsets["passed"]
+        and testsets["passed"].isdisjoint(testsets["skipped"])
+        and testsets["passed"] | testsets["skipped"] == testsets["registered"],
+        "bundle-group-tests",
+    )
+    mapped, discrepancies, bounds = grouped_scope(receipt, inventory, producer, compiled_rows)
+    data = report_lines(report, compiled_rows)
+    need(
+        set(data) == set(bounds)
+        and receipt["compiled_without_mapping"] == sorted(compiled - mapped)
+        and receipt["mapped_without_uploaded_lines"] == sorted(mapped - set(data))
+        and receipt["summary_discrepancy_paths"] == sorted(discrepancies),
+        "bundle-group-mapped-partition",
+    )
+    need(type(receipt["files"]) is list and len(receipt["files"]) == len(data), "bundle-group-files")
+    metrics = "lines lines_hit branches branches_hit function_rows function_rows_hit"
+    for row, (path, lines) in zip(receipt["files"], data.items(), strict=True):
+        exact_keys(row, "path " + metrics)
+        lf, lh = len(lines), sum(value > 0 for value in lines.values())
+        per_group = bounds[path]
+        need(
+            row["path"] == path
+            and type(row["lines"]) is type(row["lines_hit"]) is int
+            and row["lines"] == lf
+            and row["lines_hit"] == lh
+            and max(x[0] for x in per_group) <= lf <= sum(x[0] for x in per_group)
+            and max(x[1] for x in per_group) <= lh <= sum(x[1] for x in per_group)
+            and all(row[k] is None for k in metrics.split()[2:]),
+            "bundle-group-file-scalar",
+        )
+    totals = receipt["totals"]
+    exact_keys(totals, metrics)
+    need(
+        all(
+            type(totals[k]) is int and totals[k] == sum(row[k] for row in receipt["files"])
+            for k in ("lines", "lines_hit")
+        )
+        and all(totals[k] is None for k in metrics.split()[2:]),
+        "bundle-group-totals",
+    )
+    return {
+        "data": data,
+        "compiled": compiled,
+        "mapped": mapped,
+        "discrepancies": len(discrepancies),
+        "passed": len(testsets["passed"]),
+        "skipped": len(testsets["skipped"]),
+        "groups": len(producer["groups"]),
+    }
+
+
+def verify_bundle(ctx, config_hash, lane, inv, maintained, bundle, group_universe=None):
     need(set(bundle) == set(CAPS), "bundle-roster")
     receipt = decode(bundle["coverage.receipt.json"], canonical=True)
     inventory = decode(bundle["coverage-inventory.json"], canonical=True)
     producer = decode(bundle["producer.json"], canonical=True)
+    grouped = receipt["schema"] == "flitz-native-coverage-receipt-v3"
+    need(grouped == (group_universe is not None), "bundle-config-profile-mode")
+    if grouped:
+        return verify_group_bundle(
+            ctx, config_hash, lane, inv, maintained, bundle, receipt, inventory, producer, group_universe
+        )
     report = bundle["coverage.lcov"]
     repo = ctx["repo"].split("/")[-1]
     run = {"id": str(ctx["run"]), "attempt": ctx["attempt"], "job": "build"}
@@ -513,8 +911,9 @@ def render(ctx, enabled, disabled, maintained, results):
             continue
         row = results[lane]
         hits, lines = fraction(row["data"])
+        evidence = f"VALIDATED ({row['groups']} binary groups)" if "groups" in row else "VALIDATED"
         rows.append(
-            f"| {lane} | VALIDATED | {chart(hits, lines)} | {len(row['compiled'])} | "
+            f"| {lane} | {evidence} | {chart(hits, lines)} | {len(row['compiled'])} | "
             f"{row['passed']}/{row['skipped']} | {row['discrepancies']} |"
         )
         compiled |= row["compiled"]
@@ -538,6 +937,11 @@ def render(ctx, enabled, disabled, maintained, results):
         "- Counts are unioned by exact current source path and line, taking max hits, never adding overlapping lanes.",
         "- Native branch/detail receipts are separate; no cross-profile branch merge or branch percentage is claimed. "
         "Provider upload and processing are not asserted by this summary.",
+        *(
+            ["- Grouped lanes retain separate per-binary native receipts; tests are attributed to the lane only."]
+            if any("groups" in row for row in results.values())
+            else []
+        ),
         "",
         "| Scope | Evidence | Unique measured lines | Compiled roles | Tests passed/skipped | "
         "Native/detail mismatches |",
@@ -558,7 +962,7 @@ def main():
     args = parser.parse_args()
     env = dict(os.environ)
     try:
-        ctx, config_hash, enabled, disabled, inv, maintained = context(env)
+        ctx, config_hash, enabled, disabled, inv, maintained, group_lanes, group_universe = context(env)
         temp = Path(env["RUNNER_TEMP"]).resolve(strict=True)
         work = temp / "flitz-coverage-summary"
         target = work / "index.json"
@@ -587,7 +991,9 @@ def main():
             total_details = 0
             for lane, bundle in raw_archives(work / "archives", exact["artifacts"]):
                 need(lane not in results, "bundle-duplicate")
-                row = verify_bundle(ctx, config_hash, lane, inv, maintained, bundle)
+                row = verify_bundle(
+                    ctx, config_hash, lane, inv, maintained, bundle, group_universe if lane in group_lanes else None
+                )
                 total_details += fraction(row["data"])[1]
                 need(total_details <= LINE_CAP, "summary-total-detail-cap")
                 results[lane] = row

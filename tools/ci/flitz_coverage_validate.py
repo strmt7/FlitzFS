@@ -694,13 +694,814 @@ def run(args):
     return result["coverage_mode"], len(result["summary_discrepancy_paths"])
 
 
+# Opt-in grouped Linux LLVM route. No cross-binary branch/function fusion.
+GROUP_SCOPE_SCHEMA = "flitz-native-coverage-scope-v2"
+GROUP_PRODUCER_SCHEMA = "flitz-native-coverage-producer-v2"
+GROUP_INVENTORY_SCHEMA = "flitz-coverage-source-inventory-v2"
+GROUP_RECEIPT_SCHEMA = "flitz-native-coverage-receipt-v3"
+GROUP_ATTRIBUTION = "LANE_ONLY_NOT_PER_TEST"
+GROUP_LIMIT = 128
+GROUP_RAW_LIMIT = 4000
+GROUP_RAW_CAP = 64 * 1024 * 1024
+GROUP_PROFILE_CAP = 512 * 1024 * 1024
+GROUP_ID = re.compile(r"[0-9a-f]{40}\Z")
+GROUP_RAW_NAME = re.compile(r"([0-9a-f]{40})-([0-9]{1,20})_0-([0-9]{1,20})\.profraw\Z")
+
+
+def group_json(raw, cap, reason):
+    require(type(raw) is bytes and 0 < len(raw) <= cap, reason)
+    try:
+        value = json.loads(
+            raw.decode("ascii"),
+            object_pairs_hook=unique_object,
+            parse_constant=reject_constant,
+            parse_float=reject_constant,
+        )
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise Refusal(reason) from exc
+    require(raw == canonical(value), reason)
+    return value
+
+
+def group_id(value):
+    require(type(value) is str and GROUP_ID.fullmatch(value) and value != "0" * 40, "group-build-id")
+    return value
+
+
+def group_pin4(value, cap, minimum=1):
+    require(type(value) is list and len(value) == 4, "group-pin4")
+    require(uint(value[0], cap) >= minimum, "group-pin4-extent")
+    sha(value[1])
+    require(type(value[2]) is str and GROUP_ID.fullmatch(value[2]) is not None, "group-native-git-pin")
+    sha(value[3])
+    return value
+
+
+def group_data_pin4(data):
+    """Git digests are compatibility identifiers, not security authenticators."""
+    prefix = f"blob {len(data)}\0".encode("ascii")
+    return [
+        len(data),
+        digest(data),
+        hashlib.new("sha1", prefix + data, usedforsecurity=False).hexdigest(),
+        digest(prefix + data),
+    ]
+
+
+def parse_group_scope(raw):
+    scope = group_json(raw, SCOPE_CAP, "group-scope-json")
+    keys(
+        scope,
+        (
+            "schema",
+            "repo",
+            "head",
+            "lane",
+            "run",
+            "compiler",
+            "source_files",
+            "compiled_sources",
+            "uncompiled_sources",
+            "objects",
+            "group_roster",
+            "static_objects",
+            "test_attribution",
+            "registered_tests",
+            "passed_tests",
+            "skipped_tests",
+        ),
+    )
+    require(scope["schema"] == GROUP_SCOPE_SCHEMA and scope["test_attribution"] == GROUP_ATTRIBUTION, "group-schema")
+    require(scope["repo"] in ("FlitzZip", "FlitzFS", "FlitzRAM"), "repo")
+    require(type(scope["head"]) is str and GROUP_ID.fullmatch(scope["head"]) is not None, "head-native-width")
+    label(scope["lane"])
+    run = scope["run"]
+    keys(run, ("id", "attempt", "job"))
+    label(run["id"])
+    require(uint(run["attempt"], (1 << 31) - 1) > 0, "run-attempt")
+    label(run["job"])
+    compiler = scope["compiler"]
+    keys(compiler, ("id", "version", "flags_sha256", "toolchain_sha256"))
+    require(compiler["id"] == "clang", "group-compiler")
+    safe_text(compiler["version"], 128)
+    sha(compiler["flags_sha256"])
+    sha(compiler["toolchain_sha256"])
+    sources, objects = scope["source_files"], scope["objects"]
+    require(type(sources) is list and 0 < len(sources) <= ROLE_CAP, "sources")
+    require(type(objects) is list and 0 < len(objects) <= ROLE_CAP, "objects")
+    for row in sources:
+        keys(row, ("path", "sha256", "bytes", "lines", "class"))
+        relative_name(row["path"])
+        sha(row["sha256"])
+        uint(row["bytes"], SOURCE_CAP)
+        uint(row["lines"], ROW_CAP)
+        require(row["class"] == "maintained", "source-class")
+    for row in objects:
+        keys(row, ("path", "sha256", "bytes"))
+        relative_name(row["path"])
+        sha(row["sha256"])
+        require(uint(row["bytes"], OBJECT_CAP) > 0, "empty-object")
+    all_sources = sorted_paths([r["path"] for r in sources])
+    object_paths = sorted_paths([r["path"] for r in objects])
+    require(sum(r["bytes"] for r in sources) <= SOURCE_CAP, "source-cap")
+    require(sum(r["bytes"] for r in objects) <= OBJECT_CAP, "object-profile-cap")
+    compiled = sorted_paths(scope["compiled_sources"])
+    uncompiled = sorted_paths(scope["uncompiled_sources"])
+    require(
+        bool(compiled) and not set(compiled) & set(uncompiled) and set(compiled) | set(uncompiled) == set(all_sources),
+        "source-partition",
+    )
+    registered = sorted_unique(scope["registered_tests"], lambda x: safe_text(x, 512))
+    passed = sorted_unique(scope["passed_tests"], lambda x: safe_text(x, 512))
+    skipped = sorted_unique(scope["skipped_tests"], lambda x: safe_text(x, 512))
+    require(
+        bool(passed) and not set(passed) & set(skipped) and set(passed) | set(skipped) == set(registered),
+        "test-partition",
+    )
+    roster = scope["group_roster"]
+    require(type(roster) is list and 0 < len(roster) <= GROUP_LIMIT, "group-roster")
+    object_map = {r["path"]: r for r in objects}
+    for row in roster:
+        keys(row, ("binary_path", "binary_pin4", "build_id"))
+        name = relative_name(row["binary_path"])
+        group_id(row["build_id"])
+        pin = group_pin4(row["binary_pin4"], OBJECT_CAP)
+        require(
+            name in object_map and pin[:2] == [object_map[name]["bytes"], object_map[name]["sha256"]],
+            "group-binary-object",
+        )
+    binaries = sorted_paths([r["binary_path"] for r in roster])
+    require(len({r["build_id"] for r in roster}) == len(roster), "group-id-duplicate")
+    static = sorted_paths(scope["static_objects"])
+    require(
+        not set(binaries) & set(static) and set(binaries) | set(static) == set(object_paths), "group-object-partition"
+    )
+    return scope
+
+
+def group_inventory_name(value):
+    # Full Git metadata includes suffix-exempt internal spaces. The stricter
+    # relative_name convention still applies to every actual measured source.
+    require(
+        type(value) is str and 0 < len(value) <= 1024 and re.fullmatch(r"[A-Za-z0-9._ +/@-]+", value) is not None,
+        "group-inventory-path",
+    )
+    require(
+        all(
+            p not in ("", ".", "..") and p.casefold() != ".git" and not p.endswith((" ", ".")) for p in value.split("/")
+        ),
+        "group-inventory-path",
+    )
+    return value
+
+
+def verify_group_inventory(scope, raw):
+    inventory = group_json(raw, SCOPE_CAP, "group-inventory-json")
+    keys(
+        inventory,
+        (
+            "schema",
+            "repo",
+            "head",
+            "lane",
+            "run",
+            "files",
+            "compiled_maintained_native",
+            "uncompiled_maintained_native",
+            "default_build_graph",
+            "tracked_source_universe",
+            "all_other_languages_and_platforms_not_counted",
+        ),
+    )
+    require(
+        inventory["schema"] == GROUP_INVENTORY_SCHEMA
+        and inventory["all_other_languages_and_platforms_not_counted"] is True
+        and all(inventory[k] == scope[k] for k in ("repo", "head", "lane", "run")),
+        "group-inventory-scope",
+    )
+    require(
+        inventory["compiled_maintained_native"] == scope["compiled_sources"]
+        and inventory["uncompiled_maintained_native"] == scope["uncompiled_sources"],
+        "group-inventory-partition",
+    )
+    universe = inventory["tracked_source_universe"]
+    keys(
+        universe,
+        (
+            "schema",
+            "head",
+            "tree",
+            "tree_roster_sha256",
+            "index_roster_sha256",
+            "tracked",
+            "classified",
+            "suffix_exempt",
+            "rows",
+            "all_tracked_head_index_exact",
+        ),
+    )
+    require(
+        universe["schema"] == "flitz-tracked-source-universe-v1"
+        and universe["head"] == scope["head"]
+        and universe["all_tracked_head_index_exact"] is True,
+        "group-tracked-universe",
+    )
+    group_id(universe["tree"])
+    sha(universe["tree_roster_sha256"])
+    sha(universe["index_roster_sha256"])
+    rows = universe["rows"]
+    require(type(rows) is list and 0 < len(rows) <= ROLE_CAP, "group-universe-roster")
+    tracked = {}
+    for row in rows:
+        keys(row, ("path", "mode", "git", "language", "class"))
+        path = group_inventory_name(row["path"])
+        require(
+            path not in tracked
+            and row["mode"] in ("100644", "100755")
+            and type(row["git"]) is str
+            and GROUP_ID.fullmatch(row["git"]) is not None,
+            "group-universe-row",
+        )
+        require(
+            (row["language"] is None and row["class"] == "suffix-exempt")
+            or (
+                row["language"] in ("native", "python", "other")
+                and row["class"] in ("maintained", "test", "vendor", "generated", "other")
+            ),
+            "group-universe-class",
+        )
+        tracked[path] = row
+    require(
+        list(tracked) == sorted(tracked) and len({p.casefold() for p in tracked}) == len(tracked),
+        "group-universe-alias",
+    )
+    code = {p: r for p, r in tracked.items() if r["language"] is not None}
+    require(
+        uint(universe["tracked"], ROLE_CAP) == len(tracked)
+        and uint(universe["classified"], ROLE_CAP) == len(code)
+        and uint(universe["suffix_exempt"], ROLE_CAP) == len(tracked) - len(code),
+        "group-universe-counts",
+    )
+    files = inventory["files"]
+    require(type(files) is list and len(files) == len(code), "group-inventory-count")
+    got = {}
+    maintained = []
+    for row in files:
+        keys(
+            row,
+            (
+                "path",
+                "git",
+                "class",
+                "language",
+                "sha256",
+                "bytes",
+                "lines",
+                "git_attributes",
+                "normalization",
+                "native_sha256",
+                "native_bytes",
+            ),
+        )
+        path = group_inventory_name(row["path"])
+        require(
+            path in code and path not in got and all(row[k] == code[path][k] for k in ("git", "class", "language")),
+            "group-inventory-row",
+        )
+        attrs = row["git_attributes"]
+        keys(attrs, ("text", "eol"))
+        require(
+            attrs["text"] in ("set", "unset", "auto", "unspecified")
+            and attrs["eol"] in ("lf", "crlf", "unset", "unspecified"),
+            "group-inventory-attrs",
+        )
+        if row["class"] in ("vendor", "generated"):
+            require(
+                all(
+                    row[k] is None
+                    for k in ("sha256", "bytes", "lines", "normalization", "native_sha256", "native_bytes")
+                ),
+                "group-opaque-role",
+            )
+        else:
+            sha(row["sha256"])
+            sha(row["native_sha256"])
+            uint(row["bytes"], SOURCE_CAP)
+            uint(row["native_bytes"], SOURCE_CAP)
+            uint(row["lines"], ROW_CAP)
+            if row["normalization"] == "raw":
+                require(
+                    [row["native_bytes"], row["native_sha256"]] == [row["bytes"], row["sha256"]], "group-source-native"
+                )
+            else:
+                require(
+                    row["normalization"] == "explicit-crlf"
+                    and attrs["text"] in ("set", "auto")
+                    and attrs["eol"] == "crlf"
+                    and row["native_bytes"] < row["bytes"],
+                    "group-source-native",
+                )
+        got[path] = row
+        if row["class"] == "maintained" and row["language"] == "native":
+            maintained.append({k: row[k] for k in ("path", "sha256", "bytes", "lines", "class")})
+    require(list(got) == sorted(code) and maintained == scope["source_files"], "group-inventory-maintained-roster")
+    graph = inventory["default_build_graph"]
+    keys(graph, ("input_count", "input_sha256", "build_ninja_sha256", "instrumented_targets", "counts"))
+    require(uint(graph["input_count"], 200000) > 0, "group-default-graph")
+    sha(graph["input_sha256"])
+    sha(graph["build_ninja_sha256"])
+    targets = graph["instrumented_targets"]
+    require(type(targets) is list and 0 < len(targets) <= ROLE_CAP, "group-default-graph")
+    states = ("default-built", "configured-not-default", "object-library-deps-only")
+    counts = dict.fromkeys(states, 0)
+    digests = []
+    built = 0
+    for row in targets:
+        keys(row, ("target_sha256", "source_roles", "artifact_count", "status"))
+        digests.append(sha(row["target_sha256"]))
+        names = sorted_unique(row["source_roles"], group_inventory_name)
+        require(
+            names and all(n in got and got[n]["class"] in ("maintained", "test") for n in names), "group-graph-role"
+        )
+        require(row["status"] in states, "group-graph-state")
+        count = uint(row["artifact_count"], ROLE_CAP)
+        require((count == 0) == (row["status"] == "object-library-deps-only"), "group-graph-artifact")
+        counts[row["status"]] += 1
+        if row["status"] == "default-built":
+            built += count
+    keys(graph["counts"], states)
+    for state in states:
+        uint(graph["counts"][state], ROLE_CAP)
+    require(
+        digests == sorted(set(digests)) and graph["counts"] == counts and built == len(scope["objects"]),
+        "group-graph-roster",
+    )
+    return inventory
+
+
+def verify_group_producer(scope, raw, inventory_raw):
+    producer = group_json(raw, SCOPE_CAP, "group-producer-json")
+    keys(
+        producer,
+        (
+            "schema",
+            "state",
+            "repo",
+            "head",
+            "lane",
+            "run",
+            "compiler",
+            "config_sha256",
+            "tools",
+            "profile_count",
+            "profile_bytes",
+            "guard_accounted_bytes",
+            "scope_sha256",
+            "inventory_sha256",
+            "groups",
+            "tests",
+            "actual_mount",
+            "physical_gpu",
+            "upload",
+            "test_attribution",
+        ),
+    )
+    require(
+        producer["schema"] == GROUP_PRODUCER_SCHEMA
+        and producer["state"] == "CAPTURE_COMPLETE"
+        and producer["actual_mount"] is False
+        and producer["physical_gpu"] is False
+        and producer["upload"] is False
+        and producer["test_attribution"] == GROUP_ATTRIBUTION,
+        "group-producer-state",
+    )
+    require(all(producer[k] == scope[k] for k in ("repo", "head", "lane", "run", "compiler")), "group-producer-scope")
+    require(
+        producer["scope_sha256"] == digest(canonical(scope)) and producer["inventory_sha256"] == digest(inventory_raw),
+        "group-producer-pin",
+    )
+    sha(producer["config_sha256"])
+    require(
+        type(producer["tools"]) is dict
+        and bool(producer["tools"])
+        and digest(canonical(producer["tools"])) == scope["compiler"]["toolchain_sha256"],
+        "producer-toolchain",
+    )
+    keys(producer["tests"], ("registered", "passed", "skipped"))
+    for name in ("registered", "passed", "skipped"):
+        require(uint(producer["tests"][name], ROLE_CAP) == len(scope[name + "_tests"]), "producer-test-count")
+    groups = producer["groups"]
+    require(type(groups) is list and len(groups) == len(scope["group_roster"]), "group-producer-roster")
+    compiled = set(scope["compiled_sources"])
+    whitelist = [
+        {"path": row["path"], "sha256": row["sha256"]} for row in scope["source_files"] if row["path"] in compiled
+    ]
+    work_paths = set()
+    raw_count = raw_bytes = 0
+    lower = sum(r["bytes"] for r in scope["objects"])
+
+    def admit_ref(ref, expected_path, cap, minimum=1):
+        keys(ref, ("path", "pin4"))
+        path = relative_name(ref["path"])
+        require(path == expected_path and path.casefold() not in work_paths, "group-private-path")
+        work_paths.add(path.casefold())
+        return group_pin4(ref["pin4"], cap, minimum)[0]
+
+    for index, (group, role) in enumerate(zip(groups, scope["group_roster"], strict=True)):
+        keys(
+            group,
+            (
+                "binary_path",
+                "binary_pin4",
+                "build_id",
+                "raw_profiles",
+                "merged_profile",
+                "empty_lcov",
+                "measured_lcov",
+                "source_whitelist",
+            ),
+        )
+        require({k: group[k] for k in role} == role and group["source_whitelist"] == whitelist, "group-producer-role")
+        raw_profiles = group["raw_profiles"]
+        require(type(raw_profiles) is list and 0 < len(raw_profiles) <= GROUP_RAW_LIMIT, "group-profile-missing")
+        raw_names = []
+        for profile in raw_profiles:
+            keys(profile, ("path", "pin4", "build_id"))
+            path = relative_name(profile["path"])
+            parts = path.split("/")
+            require(len(parts) == 2 and parts[0] == "profiles", "group-private-path")
+            match = GROUP_RAW_NAME.fullmatch(parts[1])
+            require(match is not None and match[1] == group["build_id"] == profile["build_id"], "group-profile-id")
+            number(match[2])
+            require(number(match[3], (1 << 31) - 1) > 0, "group-profile-pid")
+            size = admit_ref({"path": path, "pin4": profile["pin4"]}, path, GROUP_RAW_CAP)
+            raw_names.append(path)
+            raw_count += 1
+            raw_bytes += size
+        require(raw_names == sorted(set(raw_names)), "group-profile-order")
+        folder = f"profile-groups/group-{index:03d}/"
+        lower += admit_ref(group["merged_profile"], folder + "merged.profdata", GROUP_PROFILE_CAP)
+        empty_size = admit_ref(group["empty_lcov"], folder + "empty.lcov", REPORT_CAP, 0)
+        measured_size = admit_ref(group["measured_lcov"], folder + "measured.lcov", REPORT_CAP, 0)
+        require((empty_size == 0) == (measured_size == 0), "group-empty-map-pair")
+        lower += empty_size + measured_size
+    require(
+        0 < raw_count <= GROUP_RAW_LIMIT
+        and 0 < raw_bytes <= GROUP_PROFILE_CAP
+        and uint(producer["profile_count"], GROUP_RAW_LIMIT) == raw_count
+        and uint(producer["profile_bytes"], GROUP_PROFILE_CAP) == raw_bytes,
+        "group-profile-totals",
+    )
+    require(0 < lower + raw_bytes <= uint(producer["guard_accounted_bytes"], OBJECT_CAP), "group-accounted-bytes")
+    return producer
+
+
+def group_elf_id(read_at, size):
+    """Independently join a Linux x64 executable's GNU build ID to its group."""
+    require(type(size) is int and 64 <= size <= OBJECT_CAP, "group-elf-extent")
+
+    def get(offset, extent):
+        require(0 <= offset <= size and 0 <= extent <= size - offset, "group-elf-range")
+        raw = read_at(offset, extent)
+        require(type(raw) is bytes and len(raw) == extent, "group-elf-short")
+        return raw
+
+    def le(raw, start, extent):
+        return int.from_bytes(raw[start : start + extent], "little")
+
+    header = get(0, 64)
+    require(
+        header[:7] == b"\x7fELF\x02\x01\x01"
+        and le(header, 16, 2) in (2, 3)
+        and le(header, 18, 2) == 62
+        and le(header, 20, 4) == 1
+        and le(header, 52, 2) == 64
+        and le(header, 54, 2) == 56,
+        "group-elf-header",
+    )
+    phoff, phnum = le(header, 32, 8), le(header, 56, 2)
+    require(phoff >= 64 and 0 < phnum <= 128, "group-elf-program-table")
+    table = get(phoff, phnum * 56)
+    notes = []
+    for i in range(phnum):
+        ph = table[i * 56 : (i + 1) * 56]
+        if le(ph, 0, 4) != 4:
+            continue
+        off, extent, align = le(ph, 8, 8), le(ph, 32, 8), le(ph, 48, 8)
+        require(
+            phoff + len(table) <= off
+            and 0 < extent <= 1024 * 1024
+            and align in (4, 8)
+            and off % align == 0
+            and extent <= size - off,
+            "group-elf-note",
+        )
+        notes.append((off, extent, align))
+    notes.sort()
+    require(
+        bool(notes)
+        and sum(x[1] for x in notes) <= 1024 * 1024
+        and all(a[0] + a[1] <= b[0] for a, b in zip(notes[:-1], notes[1:], strict=True)),
+        "group-elf-note-roster",
+    )
+    build_ids = []
+    for off, extent, align in notes:
+        segment = get(off, extent)
+        pos = 0
+        while pos < extent:
+            require(extent - pos >= 12, "group-elf-note-header")
+            namesize, descsize, kind = (le(segment, pos + k, 4) for k in (0, 4, 8))
+            ns = pos + 12
+            ds = (ns + namesize + align - 1) // align * align
+            end = (ds + descsize + align - 1) // align * align
+            require(ns + namesize <= ds <= end <= extent and ds + descsize <= end, "group-elf-note-extent")
+            if kind == 3 and segment[ns : ns + namesize] == b"GNU\0":
+                require(descsize == 20, "group-elf-build-id-size")
+                build_ids.append(group_id(segment[ds : ds + descsize].hex()))
+            pos = end
+    require(len(build_ids) == 1, "group-elf-build-id-roster")
+    return build_ids[0]
+
+
+def group_read(path, expected, cap, retain=False, binary_id=None, minimum=1):
+    """Read an exact private group role twice, with Git compatibility pins."""
+    group_pin4(expected, cap, minimum)
+    path, initial = regular(path)
+    require(initial.st_nlink == 1 and initial.st_size == expected[0], "group-file-extent")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    fd = os.open(path, flags)
+    result = None
+    try:
+        require(mark(initial) == mark(os.fstat(fd)), "group-file-identity")
+        prefix = f"blob {initial.st_size}\0".encode("ascii")
+        for attempt in range(2):
+            h, g = hashlib.sha256(), hashlib.sha256(prefix)
+            native = hashlib.new("sha1", prefix, usedforsecurity=False)
+            offset = 0
+            data = bytearray() if retain and not attempt else None
+            while offset < initial.st_size:
+                part = os.pread(fd, min(65536, initial.st_size - offset), offset)
+                require(bool(part), "group-file-short")
+                h.update(part)
+                g.update(part)
+                native.update(part)
+                offset += len(part)
+                if data is not None:
+                    data.extend(part)
+            require(os.pread(fd, 1, offset) == b"", "group-file-extra")
+            require([offset, h.hexdigest(), native.hexdigest(), g.hexdigest()] == expected, "group-file-pin")
+            require(mark(initial) == mark(os.fstat(fd)) == mark(regular(path)[1]), "group-file-change")
+            if data is not None:
+                result = bytes(data)
+            if binary_id is not None and not attempt:
+                require(
+                    group_elf_id(lambda off, n: os.pread(fd, n, off), initial.st_size) == binary_id,
+                    "group-file-build-id",
+                )
+    finally:
+        os.close(fd)
+    return result, mark(initial)
+
+
+def validate_group_reports(scope, producer_raw, inventory_raw, read_report):
+    verify_group_inventory(scope, inventory_raw)
+    producer = verify_group_producer(scope, producer_raw, inventory_raw)
+    groups = []
+    lines = {}
+    mapped = set()
+    discrepancies = set()
+    line_rows = 0
+    evidence_bytes = 0
+    for group in producer["groups"]:
+        raw = [read_report(group[key]) for key in ("empty_lcov", "measured_lcov")]
+        for data, key in zip(raw, ("empty_lcov", "measured_lcov"), strict=True):
+            require(
+                type(data) is bytes and len(data) <= REPORT_CAP and group_data_pin4(data) == group[key]["pin4"],
+                "group-report-pin",
+            )
+        if not raw[0] and not raw[1]:
+            empty, measured, empty_records, measured_records = {}, {}, 0, 0
+        else:
+            empty, empty_records = parse_lcov(raw[0], scope, True)
+            measured, measured_records = parse_lcov(raw[1], scope, False)
+        require(empty.keys() == measured.keys(), "group-profile-source-roster")
+        evidence = []
+        group_mapped = set()
+        group_discrepancies = []
+        group_lines = set()
+        for path in sorted(empty):
+            before, after = empty[path], measured[path]
+            require(before.geometry() == after.geometry(), "group-profile-geometry")
+            require(native_denominator(before) == native_denominator(after), "group-profile-native-denominator")
+            mismatch = any(row["native"] != row["detail"] for rec in (before, after) for row in rec.raw_records)
+            if mismatch:
+                group_discrepancies.append(path)
+            eu, mu = detail_counts(before), detail_counts(after)
+            if mu["LF"] or mu["BRF"] or any(native_denominator(after)):
+                group_mapped.add(path)
+            row = {
+                "path": path,
+                "empty_records": before.raw_records,
+                "measured_records": after.raw_records,
+                "empty_unique": eu,
+                "measured_unique": mu,
+                "summary_discrepancy": mismatch,
+            }
+            evidence_bytes += len(canonical(row))
+            require(evidence_bytes <= SCOPE_CAP, "group-receipt-cap")
+            evidence.append(row)
+            if after.lines:
+                group_lines.add(path)
+                union = lines.setdefault(path, {})
+                for line, count in after.lines.items():
+                    if line not in union:
+                        line_rows += 1
+                        require(line_rows <= ROW_CAP, "group-line-union-cap")
+                    union[line] = max(union.get(line, 0), count)
+        mapped.update(group_mapped)
+        discrepancies.update(group_discrepancies)
+        groups.append(
+            {
+                **group,
+                "empty_records": empty_records,
+                "measured_records": measured_records,
+                "native_and_detail_files": evidence,
+                "summary_discrepancy_paths": group_discrepancies,
+                "mapped_paths": sorted(group_mapped),
+                "line_mapped_paths": sorted(group_lines),
+            }
+        )
+    per_file = []
+    output = []
+    for path in sorted(lines):
+        lf, lh = len(lines[path]), sum(map(hit, lines[path].values()))
+        output.append(f"SF:{path}")
+        output.extend(f"DA:{line},{count}" for line, count in sorted(lines[path].items()))
+        output.extend((f"LF:{lf}", f"LH:{lh}", "end_of_record"))
+        per_file.append(
+            {
+                "path": path,
+                "lines": lf,
+                "lines_hit": lh,
+                "branches": None,
+                "branches_hit": None,
+                "function_rows": None,
+                "function_rows_hit": None,
+            }
+        )
+    totals = {key: sum(row[key] for row in per_file) for key in ("lines", "lines_hit")}
+    totals.update(branches=None, branches_hit=None, function_rows=None, function_rows_hit=None)
+    require(totals["lines"] > 0 and totals["lines_hit"] > 0, "no-executed-lines")
+    contents = ("\n".join(output) + "\n").encode("ascii")
+    require(len(contents) <= REPORT_CAP, "canonical-report-cap")
+    profile = {k: v for k, v in scope.items() if k not in ("registered_tests", "passed_tests", "skipped_tests")}
+    receipt = {
+        "schema": GROUP_RECEIPT_SCHEMA,
+        **{k: scope[k] for k in ("repo", "head", "lane", "run", "compiler")},
+        "profile_sha256": digest(canonical(profile)),
+        "group_roster_sha256": digest(canonical(scope["group_roster"])),
+        "scope_sha256": digest(canonical(scope)),
+        "producer_sha256": digest(producer_raw),
+        "inventory_sha256": digest(inventory_raw),
+        "report_sha256": digest(contents),
+        "report_bytes": len(contents),
+        "coverage_mode": "line-only-unique-da",
+        "branches_uploaded": False,
+        "summary_discrepancy_paths": sorted(discrepancies),
+        "groups": groups,
+        "files": per_file,
+        "totals": totals,
+        "compiled_without_mapping": sorted(set(scope["compiled_sources"]) - mapped),
+        "mapped_without_uploaded_lines": sorted(mapped - set(lines)),
+        "uncompiled_sources": scope["uncompiled_sources"],
+        "source_inventory_count": len(scope["source_files"]),
+        "compiled_source_count": len(scope["compiled_sources"]),
+        **{k: scope[k] for k in ("registered_tests", "passed_tests", "skipped_tests")},
+        **{k: producer[k] for k in ("profile_count", "profile_bytes", "guard_accounted_bytes")},
+        "counts_scoped_to_one_profile": False,
+        "group_scope": "per-binary-id-paired-unique-da",
+        "test_attribution": GROUP_ATTRIBUTION,
+        "carryforward_allowed": False,
+        "freshness_verified_here": False,
+        "functions_uploaded": False,
+        "build_execution_verified_here": False,
+        "upload_performed": False,
+    }
+    receipt_raw = canonical(receipt)
+    require(len(receipt_raw) <= SCOPE_CAP, "receipt-cap")
+    return contents, receipt_raw
+
+
+def run_group(args):
+    require(sys.platform == "linux", "group-platform")
+    work, source, build = (directory(getattr(args, name)) for name in ("work_root", "source_root", "build_root"))
+    require(
+        build == work / "build" and source != work and source not in work.parents and work not in source.parents,
+        "group-roots",
+    )
+    for option, name in (
+        ("scope", "scope.json"),
+        ("producer", "producer.json"),
+        ("inventory", "coverage-inventory.json"),
+        ("output", "coverage.lcov"),
+        ("receipt", "coverage.receipt.json"),
+    ):
+        require(Path(getattr(args, option)).absolute() == work / name, "group-document-path")
+    identities = {}
+    used_ids = set()
+
+    def hold(path, cap, retain=False):
+        path, info = regular(path)
+        key = (info.st_dev, info.st_ino)
+        require(info.st_nlink == 1 and key not in used_ids, "group-role-alias")
+        require(path not in identities, "group-role-duplicate")
+        result = regular_read(path, cap, retain)
+        require(mark(info) == mark(regular(path)[1]), "group-role-change")
+        identities[path] = mark(info)
+        used_ids.add(key)
+        return result
+
+    def hold_pin(path, pin, cap, retain=False, binary_id=None, minimum=1):
+        path, info = regular(path)
+        key = (info.st_dev, info.st_ino)
+        require(info.st_nlink == 1 and key not in used_ids and path not in identities, "group-role-alias")
+        data, observed = group_read(path, pin, cap, retain, binary_id, minimum)
+        require(observed == mark(info), "group-role-change")
+        identities[path] = observed
+        used_ids.add(key)
+        return data
+
+    scope_raw = hold(args.scope, SCOPE_CAP, True)[3]
+    inventory_raw = hold(args.inventory, SCOPE_CAP, True)[3]
+    producer_raw = hold(args.producer, SCOPE_CAP, True)[3]
+    scope = parse_group_scope(scope_raw)
+    verify_group_inventory(scope, inventory_raw)
+    producer = verify_group_producer(scope, producer_raw, inventory_raw)
+    for row in scope["source_files"]:
+        n, observed, count_lines, _ = hold(source / row["path"], row["bytes"])
+        require([n, observed, count_lines] == [row["bytes"], row["sha256"], row["lines"]], "group-source-content")
+    binaries = {g["binary_path"]: g for g in producer["groups"]}
+    for row in scope["objects"]:
+        if row["path"] in binaries:
+            g = binaries[row["path"]]
+            hold_pin(build / row["path"], g["binary_pin4"], OBJECT_CAP, binary_id=g["build_id"])
+        else:
+            n, observed, _, _ = hold(build / row["path"], row["bytes"])
+            require([n, observed] == [row["bytes"], row["sha256"]], "group-object-content")
+    raw_paths = set()
+    for group in producer["groups"]:
+        for raw in group["raw_profiles"]:
+            raw_paths.add(work / raw["path"])
+            hold_pin(work / raw["path"], raw["pin4"], GROUP_RAW_CAP)
+        ref = group["merged_profile"]
+        hold_pin(work / ref["path"], ref["pin4"], GROUP_PROFILE_CAP)
+    profiles = directory(work / "profiles")
+    require(set(profiles.iterdir()) == raw_paths, "group-profile-roster")
+    groups_dir = directory(work / "profile-groups")
+    expected_dirs = {groups_dir / f"group-{i:03d}" for i in range(len(producer["groups"]))}
+    require(
+        {p for p in groups_dir.iterdir() if stat.S_ISDIR(p.lstat().st_mode)} == expected_dirs, "group-directory-roster"
+    )
+    for path in expected_dirs:
+        directory(path)
+
+    def read_report(ref):
+        return hold_pin(work / ref["path"], ref["pin4"], REPORT_CAP, True, minimum=0)
+
+    contents, receipt = validate_group_reports(scope, producer_raw, inventory_raw, read_report)
+    require(set(profiles.iterdir()) == raw_paths, "group-profile-roster")
+    for path, expected in identities.items():
+        require(mark(regular(path)[1]) == expected, "group-role-post")
+    for name, previous in (
+        ("scope.json", scope_raw),
+        ("producer.json", producer_raw),
+        ("coverage-inventory.json", inventory_raw),
+    ):
+        require(regular_read(work / name, SCOPE_CAP, True)[3] == previous, "group-document-post")
+    out, evidence = work / "coverage.lcov", work / "coverage.receipt.json"
+    require(not os.path.lexists(out) and not os.path.lexists(evidence), "output-exists")
+    write_new(evidence, receipt)
+    write_new(out, contents)
+    result = json.loads(receipt)
+    return result["coverage_mode"], len(result["summary_discrepancy_paths"])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("scope", "source-root", "build-root", "empty", "measured", "producer", "output", "receipt"):
+    for name in ("scope", "source-root", "build-root", "producer", "output", "receipt"):
         parser.add_argument("--" + name, required=True)
+    for name in ("empty", "measured", "work-root", "inventory"):
+        parser.add_argument("--" + name)
     args = parser.parse_args(argv)
     try:
-        mode, discrepant = run(args)
+        direct = (
+            args.empty is not None and args.measured is not None and args.work_root is None and args.inventory is None
+        )
+        grouped = (
+            args.empty is None and args.measured is None and args.work_root is not None and args.inventory is not None
+        )
+        require(direct or grouped, "coverage-route")
+        mode, discrepant = run_group(args) if grouped else run(args)
     except Refusal as exc:
         print("FLITZ_NATIVE_COVERAGE HOLD " + str(exc), file=sys.stderr)
         return 2

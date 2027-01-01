@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -444,6 +446,370 @@ class PhysicalControls(unittest.TestCase):
             with mock.patch.object(cv, "regular", side_effect=simulated), self.assertRaises(cv.Refusal):
                 cv.run(args)
             self.assertFalse(Path(args.output).exists())
+
+
+def invented_elf(build_id, duplicate=False):
+    """Metadata-only ELF note fixture, never executed or claimed as a binary."""
+    note = struct.pack("<III", 4, 20, 3) + b"GNU\0" + bytes.fromhex(build_id)
+    if duplicate:
+        note += note
+    ident = b"\x7fELF\x02\x01\x01" + bytes(9)
+    header = struct.pack("<16sHHIQQQIHHHHHH", ident, 3, 62, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    phdr = struct.pack("<IIQQQQQQ", 4, 4, 120, 0, 0, len(note), len(note), 4)
+    return header + phdr + note
+
+
+def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
+    scope = fixture()
+    del scope["profile_inputs"]
+    ids = ("12" * 20, "34" * 20)
+    binaries = {"bin/a": invented_elf(ids[0]), "bin/b": invented_elf(ids[1]), "lib/static.a": OBJECT}
+    scope.update(
+        schema=cv.GROUP_SCOPE_SCHEMA,
+        test_attribution=cv.GROUP_ATTRIBUTION,
+        static_objects=["lib/static.a"],
+        objects=[{"path": path, "bytes": len(body), "sha256": SHA(body)} for path, body in binaries.items()],
+        group_roster=[
+            {"binary_path": path, "binary_pin4": cv.group_data_pin4(binaries[path]), "build_id": bid}
+            for path, bid in zip(("bin/a", "bin/b"), ids, strict=True)
+        ],
+    )
+    files = []
+    attrs = {"text": "set", "eol": "lf"}
+    source_data = {"src/a.cpp": A, "src/b.hpp": B, "src/c.cpp": C}
+    for row in scope["source_files"]:
+        body = source_data[row["path"]]
+        files.append(
+            {
+                **row,
+                "git": cv.group_data_pin4(body)[2],
+                "language": "native",
+                "git_attributes": attrs,
+                "normalization": "raw",
+                "native_sha256": row["sha256"],
+                "native_bytes": row["bytes"],
+            }
+        )
+    files.append(
+        {
+            "path": "vendor/opaque.cpp",
+            "git": "5" * 40,
+            "language": "native",
+            "class": "vendor",
+            "sha256": None,
+            "bytes": None,
+            "lines": None,
+            "git_attributes": {"text": "unset", "eol": "unset"},
+            "normalization": None,
+            "native_sha256": None,
+            "native_bytes": None,
+        }
+    )
+    tracked = [{k: row[k] for k in ("path", "git", "language", "class")} | {"mode": "100644"} for row in files]
+    tracked.append(
+        {"path": "docs/read me.md", "git": "6" * 40, "language": None, "class": "suffix-exempt", "mode": "100644"}
+    )
+    tracked.sort(key=lambda row: row["path"])
+    graph = {
+        "input_count": 4,
+        "input_sha256": "7" * 64,
+        "build_ninja_sha256": "8" * 64,
+        "instrumented_targets": [
+            {"target_sha256": digit * 64, "source_roles": ["src/a.cpp"], "artifact_count": 1, "status": "default-built"}
+            for digit in "123"
+        ],
+        "counts": {"default-built": 3, "configured-not-default": 0, "object-library-deps-only": 0},
+    }
+    inventory = {
+        **{k: scope[k] for k in ("repo", "head", "lane", "run")},
+        "schema": cv.GROUP_INVENTORY_SCHEMA,
+        "files": files,
+        "compiled_maintained_native": scope["compiled_sources"],
+        "uncompiled_maintained_native": scope["uncompiled_sources"],
+        "default_build_graph": graph,
+        "tracked_source_universe": {
+            "schema": "flitz-tracked-source-universe-v1",
+            "head": scope["head"],
+            "tree": "9" * 40,
+            "tree_roster_sha256": "a" * 64,
+            "index_roster_sha256": "b" * 64,
+            "tracked": len(tracked),
+            "classified": len(files),
+            "suffix_exempt": 1,
+            "rows": tracked,
+            "all_tracked_head_index_exact": True,
+        },
+        "all_other_languages_and_platforms_not_counted": True,
+    }
+    payload = {}
+    groups = []
+    whitelist = [{"path": row["path"], "sha256": row["sha256"]} for row in scope["source_files"][:2]]
+
+    def reference(path, data):
+        payload[path] = data
+        return {"path": path, "pin4": cv.group_data_pin4(data)}
+
+    for index, (role, (empty, measured)) in enumerate(zip(scope["group_roster"], pairs, strict=True)):
+        bid = role["build_id"]
+        raw = reference(f"profiles/{bid}-{index + 1}_0-{index + 100}.profraw", PROFILE + bytes((index,)))
+        folder = f"profile-groups/group-{index:03d}/"
+        groups.append(
+            {
+                **role,
+                "raw_profiles": [{**raw, "build_id": bid}],
+                "merged_profile": reference(folder + "merged.profdata", PROFILE + bytes((index + 2,))),
+                "empty_lcov": reference(folder + "empty.lcov", empty),
+                "measured_lcov": reference(folder + "measured.lcov", measured),
+                "source_whitelist": whitelist,
+            }
+        )
+    producer = {
+        **{k: scope[k] for k in ("repo", "head", "lane", "run", "compiler")},
+        "schema": cv.GROUP_PRODUCER_SCHEMA,
+        "state": "CAPTURE_COMPLETE",
+        "config_sha256": "4" * 64,
+        "tools": TOOLS,
+        "profile_count": 2,
+        "profile_bytes": sum(len(payload[g["raw_profiles"][0]["path"]]) for g in groups),
+        "guard_accounted_bytes": sum(map(len, binaries.values())) + sum(map(len, payload.values())),
+        "scope_sha256": SHA(cv.canonical(scope)),
+        "inventory_sha256": SHA(cv.canonical(inventory)),
+        "groups": groups,
+        "tests": {"registered": 2, "passed": 1, "skipped": 1},
+        "actual_mount": False,
+        "physical_gpu": False,
+        "upload": False,
+        "test_attribution": cv.GROUP_ATTRIBUTION,
+    }
+    return scope, inventory, producer, payload, binaries, source_data
+
+
+def grouped_validated(scope, inventory, producer, payload):
+    parsed = cv.parse_group_scope(cv.canonical(scope))
+    return cv.validate_group_reports(
+        parsed, cv.canonical(producer), cv.canonical(inventory), lambda ref: payload[ref["path"]]
+    )
+
+
+def line_record(rows, path="src/a.cpp"):
+    return (
+        f"SF:{path}\n"
+        + "".join(f"DA:{line},{count}\n" for line, count in rows)
+        + f"BRF:0\nBRH:0\nLF:{len(rows)}\nLH:{sum(count > 0 for _, count in rows)}\nend_of_record\n"
+    ).encode()
+
+
+class GroupedCoverageTests(unittest.TestCase):
+    def test_exact_max_union_not_sum_or_branch_fusion(self):
+        scope, inventory, producer, payload, _, _ = grouped_fixture()
+        report, raw = grouped_validated(scope, inventory, producer, payload)
+        receipt = json.loads(raw)
+        self.assertEqual(report, MERGED)
+        self.assertEqual(receipt["schema"], "flitz-native-coverage-receipt-v3")
+        self.assertEqual(
+            receipt["totals"],
+            {
+                "lines": 2,
+                "lines_hit": 2,
+                "branches": None,
+                "branches_hit": None,
+                "function_rows": None,
+                "function_rows_hit": None,
+            },
+        )
+        self.assertEqual(receipt["compiled_without_mapping"], ["src/b.hpp"])
+        self.assertEqual(receipt["uncompiled_sources"], ["src/c.cpp"])
+        self.assertEqual(receipt["group_roster_sha256"], SHA(cv.canonical(scope["group_roster"])))
+        self.assertFalse(receipt["counts_scoped_to_one_profile"])
+        self.assertFalse(receipt["branches_uploaded"])
+        self.assertEqual(receipt["test_attribution"], "LANE_ONLY_NOT_PER_TEST")
+        self.assertEqual(
+            [g["native_and_detail_files"][0]["measured_unique"] for g in receipt["groups"]],
+            [{"LF": 2, "LH": 1, "BRF": 2, "BRH": 1}, {"LF": 2, "LH": 2, "BRF": 2, "BRH": 1}],
+        )
+
+    def test_distinct_group_geometry_and_native_discrepancy(self):
+        pairs = (
+            (line_record([(1, 0), (2, 0)]), line_record([(1, 4), (2, 0)])),
+            (
+                line_record([(2, 0), (3, 0)]).replace(b"LF:2", b"LF:3"),
+                line_record([(2, 7), (3, 0)]).replace(b"LF:2", b"LF:3"),
+            ),
+        )
+        scope, inventory, producer, payload, _, _ = grouped_fixture(pairs)
+        report, raw = grouped_validated(scope, inventory, producer, payload)
+        self.assertEqual(report, b"SF:src/a.cpp\nDA:1,4\nDA:2,7\nDA:3,0\nLF:3\nLH:2\nend_of_record\n")
+        receipt = json.loads(raw)
+        self.assertEqual(receipt["summary_discrepancy_paths"], ["src/a.cpp"])
+        self.assertEqual(receipt["groups"][1]["native_and_detail_files"][0]["measured_records"][0]["native"]["LF"], 3)
+        self.assertEqual(receipt["groups"][1]["native_and_detail_files"][0]["measured_unique"]["LF"], 2)
+
+    def test_explicit_empty_group_and_branch_only_complement(self):
+        for other in (b"", b"SF:src/b.hpp\nBRDA:1,0,0,-\nBRDA:1,0,1,-\nBRF:2\nBRH:0\nLF:0\nLH:0\nend_of_record\n"):
+            with self.subTest(empty=not other):
+                scope, inventory, producer, payload, _, _ = grouped_fixture(((BASE, FIRST), (other, other)))
+                report, raw = grouped_validated(scope, inventory, producer, payload)
+                receipt = json.loads(raw)
+                self.assertEqual(report, b"SF:src/a.cpp\nDA:1,3\nDA:2,0\nLF:2\nLH:1\nend_of_record\n")
+                self.assertEqual(receipt["groups"][1]["empty_records"], int(bool(other)))
+                self.assertEqual(receipt["groups"][1]["raw_profiles"], producer["groups"][1]["raw_profiles"])
+                self.assertEqual(receipt["mapped_without_uploaded_lines"], ["src/b.hpp"] if other else [])
+                self.assertEqual(receipt["compiled_without_mapping"], [] if other else ["src/b.hpp"])
+
+    def test_group_scope_identity_and_static_partition_refusals(self):
+        for mutate in (
+            lambda s: s["group_roster"][1].update(build_id=s["group_roster"][0]["build_id"]),
+            lambda s: s["group_roster"][1].update(binary_path="bin/a"),
+            lambda s: s["group_roster"][0].update(binary_pin4=s["group_roster"][1]["binary_pin4"]),
+            lambda s: s.update(static_objects=[]),
+            lambda s: s.update(static_objects=["bin/a", "lib/static.a"]),
+            lambda s: s.update(test_attribution="PER_TEST"),
+            lambda s: s["compiler"].update(id="gcc"),
+        ):
+            scope, _, _, _, _, _ = grouped_fixture()
+            mutate(scope)
+            with self.assertRaises(cv.Refusal):
+                cv.parse_group_scope(cv.canonical(scope))
+
+    def test_group_producer_orphan_alias_and_budget_refusals(self):
+        for mutate in (
+            lambda p: p["groups"][0].update(raw_profiles=[]),
+            lambda p: p["groups"][0]["raw_profiles"][0].update(build_id="34" * 20),
+            lambda p: p["groups"][1]["raw_profiles"][0].update(path=p["groups"][0]["raw_profiles"][0]["path"]),
+            lambda p: p["groups"][0]["raw_profiles"].append(dict(p["groups"][0]["raw_profiles"][0])),
+            lambda p: p["groups"][0].update(source_whitelist=[]),
+            lambda p: p["groups"][0]["merged_profile"].update(path="profile-groups/group-001/merged.profdata"),
+            lambda p: p["groups"][0]["binary_pin4"].__setitem__(1, "f" * 64),
+            lambda p: p.update(profile_count=True),
+            lambda p: p.update(profile_bytes=0),
+            lambda p: p.update(guard_accounted_bytes=1),
+            lambda p: p.update(scope_sha256="f" * 64),
+            lambda p: p.update(inventory_sha256="f" * 64),
+        ):
+            scope, inventory, producer, payload, _, _ = grouped_fixture()
+            mutate(producer)
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
+
+    def test_full_inventory_and_exact_graph_refusals(self):
+        for mutate in (
+            lambda i: i["files"].pop(0),
+            lambda i: i["files"][-1].update(sha256="f" * 64),
+            lambda i: i["tracked_source_universe"]["rows"][0].update(path=".git/config"),
+            lambda i: i["tracked_source_universe"].update(suffix_exempt=0),
+            lambda i: i["tracked_source_universe"].update(all_tracked_head_index_exact=False),
+            lambda i: i["default_build_graph"]["counts"].update(**{"configured-not-default": False}),
+            lambda i: i["default_build_graph"]["counts"].update(**{"default-built": 2}),
+            lambda i: i["default_build_graph"]["instrumented_targets"][0].update(source_roles=["vendor/opaque.cpp"]),
+        ):
+            scope, inventory, producer, payload, _, _ = grouped_fixture()
+            mutate(inventory)
+            producer["inventory_sha256"] = SHA(cv.canonical(inventory))
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
+
+    def test_unpaired_maps_nonzero_baseline_and_geometry_refusals(self):
+        for bad_pair in (
+            (b"", FIRST),
+            (FIRST, FIRST),
+            (BASE, FIRST.replace(b"DA:2,0", b"DA:3,0")),
+            (BASE, FIRST.replace(b"BRF:2", b"BRF:1")),
+            (BASE, FIRST.replace(b"src/a.cpp", b"src/c.cpp")),
+        ):
+            scope, inventory, producer, payload, _, _ = grouped_fixture((bad_pair, (BASE, SECOND)))
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
+        scope, inventory, producer, payload, _, _ = grouped_fixture()
+        ref = producer["groups"][0]["measured_lcov"]
+        payload[ref["path"]] += b"\n"
+        with self.assertRaises(cv.Refusal):
+            grouped_validated(scope, inventory, producer, payload)
+
+    def test_elf_note_identity_and_shape(self):
+        bid = "12" * 20
+        good = invented_elf(bid)
+        self.assertEqual(cv.group_elf_id(lambda off, n: good[off : off + n], len(good)), bid)
+        for bad in (
+            good[:-1],
+            b"\0" + good[1:],
+            invented_elf(bid, True),
+            invented_elf("00" * 20),
+            good[:124] + b"\xff\xff\xff\xff" + good[128:],
+        ):
+            with self.assertRaises(cv.Refusal):
+                cv.group_elf_id(lambda off, n, data=bad: data[off : off + n], len(bad))
+
+    @unittest.skipUnless(sys.platform == "linux", "group file custody is Linux-specific")
+    def test_group_read_known_git_identity_and_zero_extent(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name).resolve() / "data"
+            data = b"hello\n"
+            path.write_bytes(data)
+            expected = cv.group_data_pin4(data)
+            self.assertEqual(expected[2], "ce013625030ba8dba906f756967f9e9ca394464a")
+            self.assertEqual(expected[:2], [6, SHA(data)])
+            observed, _ = cv.group_read(path, expected, 6, True)
+            self.assertEqual(observed, data)
+            wrong = list(expected)
+            wrong[2] = "f" * 40
+            with self.assertRaises(cv.Refusal):
+                cv.group_read(path, wrong, 6, True)
+            path.write_bytes(b"")
+            self.assertEqual(cv.group_read(path, cv.group_data_pin4(b""), 0, True, minimum=0)[0], b"")
+
+    @unittest.skipUnless(sys.platform == "linux", "group file custody is Linux-specific")
+    def test_physical_group_pair_and_refuse_changed_or_extra_role(self):
+        for mutation in ("none", "raw", "binary", "source", "extra", "alias", "report"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as name:
+                root = Path(name).resolve()
+                scope, inventory, producer, payload, binaries, sources = grouped_fixture()
+                source, work = root / "source", root / "work"
+                build = work / "build"
+                for base, rows in ((source, sources), (build, binaries), (work, payload)):
+                    for path, body in rows.items():
+                        role = base / path
+                        role.parent.mkdir(parents=True, exist_ok=True)
+                        role.write_bytes(body)
+                for doc, value in (
+                    ("scope.json", scope),
+                    ("producer.json", producer),
+                    ("coverage-inventory.json", inventory),
+                ):
+                    (work / doc).write_bytes(cv.canonical(value))
+                args = argparse.Namespace(
+                    scope=str(work / "scope.json"),
+                    source_root=str(source),
+                    build_root=str(build),
+                    work_root=str(work),
+                    inventory=str(work / "coverage-inventory.json"),
+                    producer=str(work / "producer.json"),
+                    output=str(work / "coverage.lcov"),
+                    receipt=str(work / "coverage.receipt.json"),
+                )
+                raw = work / producer["groups"][0]["raw_profiles"][0]["path"]
+                if mutation == "raw":
+                    raw.write_bytes(b"changed")
+                elif mutation == "binary":
+                    (build / "bin/a").write_bytes(invented_elf("56" * 20))
+                elif mutation == "source":
+                    (source / "src/c.cpp").write_bytes(b"changed")
+                elif mutation == "extra":
+                    (work / "profiles/extra.profraw").write_bytes(b"extra")
+                elif mutation == "alias":
+                    (work / "profiles/alias.profraw").hardlink_to(raw)
+                elif mutation == "report":
+                    (work / producer["groups"][1]["measured_lcov"]["path"]).write_bytes(FIRST)
+                if mutation == "none":
+                    self.assertEqual(cv.run_group(args), ("line-only-unique-da", 0))
+                    self.assertEqual(Path(args.output).read_bytes(), MERGED)
+                    with self.assertRaises(cv.Refusal):
+                        cv.run_group(args)
+                    self.assertEqual(Path(args.output).read_bytes(), MERGED)
+                else:
+                    with self.assertRaises(cv.Refusal):
+                        cv.run_group(args)
+                    self.assertFalse(Path(args.output).exists())
+                    self.assertFalse(Path(args.receipt).exists())
 
 
 if __name__ == "__main__":
