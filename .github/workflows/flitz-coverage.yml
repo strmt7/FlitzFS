@@ -689,3 +689,178 @@ jobs:
         env:
           FLITZ_COVERAGE_MANIFEST_SHA256: ${{ steps.artifact_index.outputs.manifest_sha256 }}
         run: python -B tools/ci/flitz_coverage_summary.py --mode render
+  research-object-zero-baseline:
+    if: >-
+      ${{ github.repository == 'strmt7/FlitzFS' && github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' &&
+          github.event.before == 'b787c076854b9c011d5f7c593727f81e29769859' && github.event.after == github.sha &&
+          github.event.forced == false && github.run_attempt == 1 }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      FLITZ_PUBLIC: ${{ github.event.repository.visibility }}
+      FLITZ_PUSH_BEFORE: ${{ github.event.before }}
+      FLITZ_PUSH_AFTER: ${{ github.event.after }}
+      FLITZ_PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+    steps:
+      - name: Retain checkout bytes on disposable runner
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Qualify nine exact existing research object compiler maps
+        shell: bash
+        env:
+          FLITZ_RESEARCH_ACTOR_Z: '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'
+          FLITZ_RESEARCH_PLAN_Z: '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'
+        run: |
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, re, resource, shutil, signal, stat, subprocess, sys, zlib
+          from pathlib import Path
+          MIB=1024**2
+          HOLD=78
+          UNKNOWN=79
+          mutated=False
+          def need(ok):
+              if not ok: raise ValueError("fixed-carrier-authority")
+          def mark(s):
+              return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_ctime_ns,s.st_mtime_ns)
+          def pin(b):
+              wire=b"blob "+str(len(b)).encode()+b"\0"+b
+              return [len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(wire,usedforsecurity=False).hexdigest(),hashlib.sha256(wire).hexdigest()]
+          def capacity(root):
+              m=[x for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")]
+              need(len(m)==1 and re.fullmatch(r"MemAvailable:\s+[0-9]+ kB",m[0]) is not None)
+              need(int(m[0].split()[1])>=4*1024*1024 and shutil.disk_usage(root).free>=8*1024*MIB and os.getloadavg()[0]<=8)
+          def inflate(encoded,want):
+              need(type(encoded) is str and encoded.isascii() and len(encoded)<=16000)
+              packed=base64.b64decode(encoded,validate=True)
+              obj=zlib.decompressobj();raw=obj.decompress(packed,want[0]+1)
+              need(len(raw)==want[0] and obj.eof and obj.unused_data==obj.unconsumed_tail==b"" and pin(raw)==want)
+              return raw
+          def safe_read(path,fd,expected):
+              need(mark(os.fstat(fd))==expected==mark(path.lstat()))
+              body=os.pread(fd,expected[6]+1,0)
+              need(len(body)==expected[6] and os.pread(fd,expected[6]+1,0)==body and not os.pread(fd,1,expected[6]))
+              need(mark(os.fstat(fd))==expected==mark(path.lstat()))
+              return body
+          def held_read(path,cap):
+              need(path.resolve(strict=True)==path)
+              s=mark(path.lstat())
+              need(stat.S_ISREG(s[2]) and s[3]==1 and 0<s[6]<=cap)
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+              raw=safe_read(path,fd,s)
+              os.close(fd);need(mark(path.lstat())==s);return raw
+          def exclusive(path,body):
+              fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400)
+              old=mark(os.fstat(fd));need(old==mark(path.lstat()) and stat.S_ISREG(old[2]) and stat.S_IMODE(old[2])==0o400 and old[3]==1 and old[4]==os.geteuid() and old[6]==0)
+              need(os.write(fd,body)==len(body));os.fsync(fd)
+              now=mark(os.fstat(fd));need(now[:6]==old[:6] and safe_read(path,fd,now)==body)
+              return (path,fd,now,body)
+          def capture(path):
+              fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400)
+              m=mark(os.fstat(fd));need(m==mark(path.lstat()) and stat.S_ISREG(m[2]) and stat.S_IMODE(m[2])==0o400 and m[3]==1 and m[4]==os.geteuid() and m[6]==0)
+              return (path,fd,m)
+          def main():
+              global mutated
+              env=dict(os.environ)
+              need(sys.version_info[:3]==(3,14,4) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and sys.flags.optimize==0)
+              need(env.get("CI")==env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted" and env.get("RUNNER_OS")=="Linux" and env.get("RUNNER_ARCH")=="X64")
+              need(env.get("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and env.get("GITHUB_REF")=="refs/heads/main" and env.get("GITHUB_EVENT_NAME")=="push" and env.get("GITHUB_RUN_ATTEMPT")=="1")
+              need(env.get("GITHUB_ACTOR")==env.get("GITHUB_TRIGGERING_ACTOR")=="strmt7" and env.get("GITHUB_WORKFLOW_SHA")==env.get("GITHUB_SHA") and re.fullmatch(r"[a-f0-9]{40}",env.get("GITHUB_SHA","")) is not None and re.fullmatch(r"[1-9][0-9]{0,19}",env.get("GITHUB_RUN_ID","")) is not None)
+              need(env.get("FLITZ_PUBLIC")=="public" and env.get("FLITZ_PUSH_BEFORE")=="b787c076854b9c011d5f7c593727f81e29769859" and env.get("FLITZ_PUSH_AFTER")==env.get("GITHUB_SHA") and env.get("FLITZ_PUSH_FORCED")=="false")
+              workspace=Path(env["GITHUB_WORKSPACE"]).resolve(strict=True);base=Path(env["RUNNER_TEMP"]).resolve(strict=True)
+              need(base!=workspace and base not in workspace.parents and workspace not in base.parents)
+              event_path=Path(env["GITHUB_EVENT_PATH"]);event=json.loads(held_read(event_path,16*MIB))
+              need(event["before"]=="b787c076854b9c011d5f7c593727f81e29769859" and event["after"]==env["GITHUB_SHA"] and event["ref"]=="refs/heads/main" and event["forced"] is False and event["repository"]["private"] is False and event["repository"]["full_name"]=="strmt7/FlitzFS")
+              need(not any(env.get(k) for k in ("GH_TOKEN","GITHUB_TOKEN","CODECOV_TOKEN","ACTIONS_ID_TOKEN_REQUEST_TOKEN","ACTIONS_ID_TOKEN_REQUEST_URL")))
+              actor=inflate(env.pop("FLITZ_RESEARCH_ACTOR_Z"),[17011, 'b83d6564cac38e074c0cf55642b668f02950cfae4ef6f39626ac700fb135bc97', 'bae49ab76ee8364b7b2d99ec9ec209a45f4c679b', '5400812e548a3153b2de0ac8af84dcd2f9f4ed59740a6779707dbad8ac8bf4f4']);plan=inflate(env.pop("FLITZ_RESEARCH_PLAN_Z"),[25649, '5d0ce4aa22e80c5b86e3a1fe021a9c4f1261a4309f3dfafbdbc1c91a5585f869', '405312692ce3659cdc923d14e4d121448b0ee190', '491f81ce2824df20b65c0c8c3d0f44e829de709adcf890debeccf45a4f2b3cc9'])
+              spec=json.loads(plan);need(spec["parent"]=="b787c076854b9c011d5f7c593727f81e29769859" and spec["parentTree"]=="67536cdb6af2ac9d1026d1499cf9718b947717c0" and len(spec["roles"])==44 and len(spec["maintained"])==38 and len(spec["variants"])==9)
+              names=[v["id"] for v in spec["variants"]]
+              need(len(names)==len(set(names))==9 and all(re.fullmatch(r"[a-z0-9-]+",x) is not None for x in names))
+              # Keep only the runner's documented orphan-cleanup identifier, never its credentials.
+              need(re.fullmatch(r"github_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",env.get("RUNNER_TRACKING_ID","")) is not None)
+              need(env.get("GITHUB_JOB")=="research-object-zero-baseline")
+              capacity(base);root=base/("flitz-research-zero-source-"+env["GITHUB_RUN_ID"]);need(not root.exists() and not root.is_symlink())
+              mutated=True;root.mkdir(mode=0o700);parent_id=mark(root.lstat())[:3]
+              sources=(exclusive(root/"actor.py",actor),exclusive(root/"plan.json",plan))
+              out,err=capture(root/"stdout"),capture(root/"stderr")
+              need(out[2][:2]!=err[2][:2])
+              capacity(base)
+              child_env={k:env[k] for k in ("CI","GITHUB_ACTIONS","RUNNER_ENVIRONMENT","RUNNER_OS","RUNNER_ARCH",
+                  "GITHUB_REPOSITORY","GITHUB_EVENT_NAME","GITHUB_RUN_ATTEMPT","GITHUB_REF","GITHUB_SHA","GITHUB_WORKFLOW_SHA",
+                  "GITHUB_WORKSPACE","RUNNER_TEMP","GITHUB_RUN_ID","GITHUB_JOB","FLITZ_PUBLIC","FLITZ_PUSH_BEFORE","FLITZ_PUSH_AFTER",
+                  "FLITZ_PUSH_FORCED","RUNNER_TRACKING_ID")}
+              child_env.update({"PATH":"/usr/bin:/bin","HOME":str(root),"TMPDIR":str(root),"LANG":"C.UTF-8","LC_ALL":"C.UTF-8",
+                  "DEBUGINFOD_URLS":"","FLITZ_COVERAGE_HEAD":env["GITHUB_SHA"],"GIT_CONFIG_NOSYSTEM":"1",
+                  "GIT_CONFIG_GLOBAL":"/dev/null","GIT_CONFIG_SYSTEM":"/dev/null","GIT_OPTIONAL_LOCKS":"0",
+                  "GIT_NO_REPLACE_OBJECTS":"1","GIT_NO_LAZY_FETCH":"1","GIT_TERMINAL_PROMPT":"0"})
+              resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+              proc=subprocess.Popen(["/usr/bin/python3","-I","-S","-B",str(sources[0][0]),str(sources[1][0]),pin(plan)[1]],cwd=workspace,env=child_env,stdin=subprocess.DEVNULL,stdout=out[1],stderr=err[1],close_fds=True,start_new_session=True)
+              try:
+                  rc=proc.wait(timeout=2520)
+              except subprocess.TimeoutExpired:
+                  # Original direct process, positively observed live and not reaped.
+                  # This group stop is not proof of closure for separately sessioned descendants.
+                  if proc.poll() is None:
+                      try:
+                          os.killpg(proc.pid,signal.SIGTERM)
+                          proc.wait(timeout=5)
+                      except (OSError,subprocess.TimeoutExpired):
+                          pass
+                  raise ValueError("owned-process-timeout")
+              need(type(rc) is int and rc in (0,HOLD))
+              try: os.killpg(proc.pid,0)
+              except ProcessLookupError: pass
+              else: raise ValueError("active-group")
+              # Both original terminal capture identities must be admitted before either read.
+              terminal=[]
+              for path,fd,m in (out,err):
+                  t=mark(os.fstat(fd));need(t==mark(path.lstat()) and t[:6]==m[:6] and 0<=t[6]<=2*MIB);terminal.append(t)
+              need(terminal[0][:2]!=terminal[1][:2])
+              values=[safe_read(path,fd,t) for (path,fd,m),t in zip((out,err),terminal,strict=True)]
+              for (path,fd,m),t in zip((out,err),terminal,strict=True):need(mark(os.fstat(fd))==t==mark(path.lstat()))
+              for (path,fd,m),t in zip((out,err),terminal,strict=True):os.close(fd);need(mark(path.lstat())==t)
+              for path,fd,m,raw in sources:need(safe_read(path,fd,m)==raw)
+              for path,fd,m,raw in reversed(sources):os.close(fd);need(mark(path.lstat())==m)
+              need(mark(root.lstat())[:3]==parent_id)
+              stdout,stderr=values
+              if rc==HOLD:
+                  stock_hold=rb"COVERAGE_STOCK role=(?:cc|cxx|cov|profdata|clang) state=HOLD reason=(?:stock-tool-missing|stock-tool-shape|stock-version|tool-name|hold-unclassified|stdlib-timeout|stdlib-os|stdlib-value|stdlib-type|stdlib-key|stdlib-index|unknown) observed=(?:unassessed|[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})"
+                  for line in stdout.splitlines():
+                      if re.fullmatch(rb"FS_RESEARCH_ZERO_(?:KNOWN_HOLD phase=(?:compile|export) rc=[0-9]+|HOLD category=[A-Za-z]+)",line) or re.fullmatch(stock_hold,line):
+                          print(line.decode("ascii"),flush=True)
+                  print("FS_RESEARCH_ZERO_CARRIER_KNOWN_HOLD raw_output=NO successor=NO",flush=True);return HOLD
+              need(stderr==b"" and stdout.endswith(b"\n"));lines=stdout.splitlines()
+              stock_roles=("cc","cxx","cov","profdata","clang")
+              need(len(lines)==15 and lines[:5]==[("COVERAGE_STOCK role="+role+" state=PASS observed=22.1.2").encode("ascii") for role in stock_roles])
+              for name,line in zip(names,lines[5:-1],strict=True):
+                  need(re.fullmatch(rb"FS_RESEARCH_ZERO_OBJECT id="+name.encode()+rb" dependencies=[0-9]+ mapped=[0-9]+ native=NO runtime=NO",line) is not None)
+              final=re.fullmatch(rb"FS_RESEARCH_ZERO_BASELINE PASS objects=9 maintained=38 mapped=([0-9]+) lines=([0-9]+) hits=0 execution=NO provider=NO receipt=([a-f0-9]{64})",lines[-1]);need(final is not None)
+              receipt=base/("flitz-research-zero-"+env["GITHUB_RUN_ID"])/"baseline-receipt.json"
+              body=held_read(receipt,16*MIB);need(hashlib.sha256(body).hexdigest().encode()==final[3])
+              doc=json.loads(body);need(doc["schema"]=="flitz-FS-research-native-compiler-object-zero-profile-actual-v1" and doc["head"]==env["GITHUB_SHA"] and doc["parent"]=="b787c076854b9c011d5f7c593727f81e29769859" and doc["roles"]==44 and doc["objectVariants"]==9 and len(doc["objects"])==9 and len(doc["maintained"])==38 and doc["objectOnly"] is doc["noLink"] is doc["noRuntime"] is doc["noProviderUpload"] is doc["noFabricatedZero"] is True)
+              need(doc["mappedFiles"]==int(final[1]) and doc["mappedLines"]==int(final[2]) and 0<=doc["mappedFiles"]<=38)
+              for line in lines:print(line.decode("ascii"),flush=True)
+              print("FS_RESEARCH_ZERO_CARRIER PASS captureClosed=YES sourceClosed=YES artifact=receipt-only",flush=True);return 0
+          try: rc=main()
+          except BaseException:
+              if mutated:
+                  try: print("FS_RESEARCH_ZERO_CARRIER_UNKNOWN phase=owned-stage successor=NO",flush=True)
+                  finally: os._exit(UNKNOWN)
+              print("FS_RESEARCH_ZERO_CARRIER_HOLD phase=preflight successor=NO",flush=True);rc=HOLD
+          raise SystemExit(rc)
+          PY
+      - name: Retain exact compiler-derived baseline receipt only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fs-research-object-zero-baseline-${{ github.run_id }}
+          path: ${{ runner.temp }}/flitz-research-zero-${{ github.run_id }}/baseline-receipt.json
+          if-no-files-found: error
+          retention-days: 1
