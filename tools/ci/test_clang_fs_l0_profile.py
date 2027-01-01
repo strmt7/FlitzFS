@@ -21,8 +21,12 @@ V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
 CALIBRATION_PIN = (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926")
 CONFIGURE_PIN = (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e")
-LIVE_CALIBRATION_PIN = (47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92")
-LIVE_CONFIGURE_PIN = (37901, "969425161f4b1214d84f06c24249b54589cd1b272e5d5c76c21f4ad3b05920c1")
+LIVE_GATE_PIN = (164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8")
+LIVE_MATERIAL_PIN = (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c")
+LIVE_OBSERVER_PIN = (32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77")
+LIVE_ENROLLMENT_PIN = (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df")
+LIVE_CALIBRATION_PIN = (47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29")
+LIVE_CONFIGURE_PIN = (37901, "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb")
 
 
 def need(ok):
@@ -17406,6 +17410,26 @@ def dynamic_current_controls(gate, raw, static_raw, obs, material_gate):
     return doc
 
 
+def live_v59_controller_controls(doc, static_raw, obs, material_gate):
+    roles = {"clean_product/p2_clean_native_ui_controller.hpp": "header",
+             "clean_product/p2_clean_native_ui_controller_tests.cpp": "potential-TU"}
+    static = material_gate.decode_static(static_raw)
+    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v59"
+         and static["configuration"]["clean_product_p2_native_ui_controller_r0_additions"]
+             == [[path, kind] for path, kind in roles.items()])
+    census = {row[0]: row[1] for row in doc["sourceCensus"]}
+    need(all(static["material"][path] == (kind, "100644", "current-native-body")
+             and static["conventional"][path] == (kind, "100644")
+             and census.get(path) == kind and path in obs["bodies"] and path not in static["cmake"]
+             for path, kind in roles.items()))
+    need(not set(roles) & {row[1] for row in doc["configured"]})
+    counts = doc["counts"]
+    need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
+         "cmakeRoles", "configuredRows", "configuredTargets", "configuredDistinctTU",
+         "notConfiguredTU")) == (704, 669, 335, 334, 23, 166, 107, 158, 177))
+    print("CLANG_FS_V59_DORMANT_UI_CONTROLLER_MATERIAL roles=2 header=1 potentialTU=1 configured=0 nativeGUI=NO")
+
+
 def ordinary_main():
     job = os.environ.get("GITHUB_JOB")
     event = os.environ.get("GITHUB_EVENT_NAME")
@@ -17434,9 +17458,9 @@ def ordinary_main():
          and source.is_absolute() and source.resolve(strict=True) == source
          and str(source) == os.environ.get("GITHUB_WORKSPACE"))
     temp = pathlib.Path(os.environ.get("RUNNER_TEMP", ""))
-    gate = load_gate(module, (GATE_BYTES, GATE_SHA), "flitz_clang_fs_l0_gate")
-    material_gate = load_gate(material_module, MATERIAL_PIN, "flitz_material_pure")
-    observer = load_gate(observer_module, OBSERVER_PIN, "flitz_material_observer")
+    gate = load_gate(module, LIVE_GATE_PIN, "flitz_clang_fs_l0_gate")
+    material_gate = load_gate(material_module, LIVE_MATERIAL_PIN, "flitz_material_pure")
+    observer = load_gate(observer_module, LIVE_OBSERVER_PIN, "flitz_material_observer")
     cal = load_gate(calibration_module, LIVE_CALIBRATION_PIN, "flitz_material_calibration")
     configure = load_gate(configure_module, LIVE_CONFIGURE_PIN, "flitz_extended_configure_mode")
     extended_selection_controls(configure)
@@ -17444,11 +17468,12 @@ def ordinary_main():
     receipt_dashboard_selection_controls(configure)
     raw = policy.read_bytes()
     gate.load_policy(raw)
-    static_raw = exact_source(enrollment, ENROLLMENT_PIN)
+    static_raw = exact_source(enrollment, LIVE_ENROLLMENT_PIN)
     obs, first_receipt = observer.prepare_initial(
         cal, material_gate, static_raw, source, temp, head, run, os.environ.get("RUNNER_TRACKING_ID"))
 
     doc = dynamic_current_controls(gate, raw, static_raw, obs, material_gate)
+    live_v59_controller_controls(doc, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"])

@@ -10,6 +10,27 @@ import unittest
 from pathlib import Path
 
 
+def historical_v58_from_live(raw):
+    """Exact inverse of the two dormant controller material roles, only for frozen fixtures."""
+    if (len(raw), hashlib.sha256(raw).hexdigest()) != (122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df"):
+        raise ValueError("current v59 enrollment exact pin")
+    doc = json.loads(raw)
+    roles = [["clean_product/p2_clean_native_ui_controller.hpp", "header"],
+             ["clean_product/p2_clean_native_ui_controller_tests.cpp", "potential-TU"]]
+    if (doc["schema"] != "flitz-fs-clang-l0-material-enrollment-v59"
+            or doc["configuration"].pop("clean_product_p2_native_ui_controller_r0_additions") != roles):
+        raise ValueError("current v59 enrollment authority")
+    paths = {path for path, _ in roles}
+    doc["schema"] = "flitz-fs-clang-l0-material-enrollment-v58"
+    for ledger in ("material", "conventional"):
+        doc[ledger] = [row for row in doc[ledger] if row[0] not in paths]
+    prior = (json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    if (len(prior), hashlib.sha256(prior).hexdigest(), independent_native("blob", prior)) != (
+            122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba", "e31d6859f887a4d99f505d0fd9e029fad853420d"):
+        raise ValueError("historical v58 enrollment exact inverse")
+    return prior
+
+
 def independent_native(kind, raw):
     return hashlib.sha1(kind.encode() + b" " + str(len(raw)).encode() + b"\0" + raw,
                         usedforsecurity=False).hexdigest()
@@ -874,7 +895,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v59", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v60", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -5162,6 +5183,61 @@ class MaterialTests(unittest.TestCase):
         refused += 1
         self.assertEqual(refused, 9)
 
+    def test_native_v59_portable_controller_exact_inverse_and_refusals(self):
+        static = json.loads(LIVE_STATIC)
+        key = "clean_product_p2_native_ui_controller_r0_additions"
+        roles = [["clean_product/p2_clean_native_ui_controller.hpp", "header"],
+                 ["clean_product/p2_clean_native_ui_controller_tests.cpp", "potential-TU"]]
+        self.assertEqual(M.CLEAN_PRODUCT_P2_NATIVE_UI_CONTROLLER_R0_ADDITIONS, roles)
+        self.assertEqual(static["configuration"][key], roles)
+        self.assertEqual(historical_v58_from_live(LIVE_STATIC), REAL_STATIC)
+        for malformed in (LIVE_STATIC[:-1], REAL_STATIC, LIVE_STATIC + b" "):
+            with self.assertRaisesRegex(ValueError, "current v59 enrollment exact pin"):
+                historical_v58_from_live(malformed)
+        decoded = M.decode_static(LIVE_STATIC)
+        self.assertEqual((len(decoded["material"]), len(decoded["conventional"])), (704, 669))
+        for path, kind in roles:
+            self.assertEqual(decoded["material"][path], (kind, "100644", "current-native-body"))
+            self.assertEqual(decoded["conventional"][path], (kind, "100644"))
+            for change in ("missing", "mode", "kind"):
+                bad = copy.deepcopy(static)
+                if change == "missing":
+                    for ledger in ("material", "conventional"):
+                        bad[ledger] = [row for row in bad[ledger] if row[0] != path]
+                else:
+                    value = "100755" if change == "mode" else ("header" if kind == "potential-TU" else "potential-TU")
+                    position = 2 if change == "mode" else 1
+                    for ledger in ("material", "conventional"):
+                        next(row for row in bad[ledger] if row[0] == path)[position] = value
+                with self.subTest(path=path, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+        for malformed in ([], roles[::-1], roles + roles[:1], roles + [["src/foreign.cpp", "potential-TU"]]):
+            bad = copy.deepcopy(static)
+            bad["configuration"][key] = malformed
+            with self.subTest(malformed=malformed), self.assertRaisesRegex(ValueError, "static clean portable native UI controller R0 addition"):
+                M.decode_static(json.dumps(bad).encode())
+        old = json.loads(REAL_STATIC)
+        old["schema"] = "flitz-fs-clang-l0-material-enrollment-v59"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(old).encode())
+        relabel = copy.deepcopy(static)
+        relabel["schema"] = "flitz-fs-clang-l0-material-enrollment-v58"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(relabel).encode())
+
+    def test_native_v59_portable_controller_dormant_graph_conservation(self):
+        previous = M.compose_current_policy(*self.compose_fixture())
+        current = M.compose_current_policy(*self.compose_fixture(json.loads(LIVE_STATIC)))
+        roles = {"clean_product/p2_clean_native_ui_controller.hpp",
+                 "clean_product/p2_clean_native_ui_controller_tests.cpp"}
+        self.assertEqual(current["configured"], previous["configured"])
+        self.assertEqual(current["options"], previous["options"])
+        self.assertEqual({row[0] for row in current["sourceCensus"]} -
+                         {row[0] for row in previous["sourceCensus"]}, roles)
+        self.assertFalse(roles & {row[1] for row in current["configured"]})
+        self.assertEqual(current["counts"]["material"], previous["counts"]["material"] + 2)
+        self.assertEqual(current["counts"]["notConfiguredTU"], previous["counts"]["notConfiguredTU"] + 1)
+
     def test_native_v58_grouped_mixed1024_explicit_standalone_authority(self):
         static = json.loads(REAL_STATIC)
         key = "native_grouped_mixed1024_r2_additions"
@@ -5706,7 +5782,8 @@ if __name__ == "__main__":
     if len(REAL_REFERENCE) != 166483 or hashlib.sha256(REAL_REFERENCE).hexdigest() != (
             "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"):
         raise SystemExit("historical reference exact pin")
-    REAL_STATIC = Path(sys.argv.pop()).read_bytes()
+    LIVE_STATIC = Path(sys.argv.pop()).read_bytes()
+    REAL_STATIC = historical_v58_from_live(LIVE_STATIC)
     p = Path(sys.argv.pop())
     spec = importlib.util.spec_from_file_location("material_candidate", p)
     if spec is None or spec.loader is None:

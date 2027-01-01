@@ -2013,7 +2013,72 @@ class ClosedRosterTests(unittest.TestCase):
                                      verbosity=verbosity)
 
 
-def frozen_policy_anchor_workflow_controls(raw, mod):
+def portable_ui_v59_workflow_controls(raw):
+    """Prove the exact current pin cascade and historical v58 fixture-only inverse."""
+    own = Path(__file__).read_bytes()
+    native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                          usedforsecurity=False).hexdigest()
+    live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
+                % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    changes = (
+        (b'(123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa", "80ab3171870acb881cd97d304ce61827e7fea2a1")', b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0")', 3),
+        (b'(123510, "16b9218336d80c033f2d7ecebe3096baec65afd392ff90f5d5446f71128753aa")', b'(125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c")', 2),
+        (b'(31590, "f1d1dfda56ecc42f60f1ed2930c8cd4371df75b9ac2a06b44266bb32e6f1d355", "9301a9c5395895662c76296fabbb4fcb601dde81")', b'(32005, "ed20d9a6c4d0781a1654adc215c5c3391f75f9abdc082f465aab0151ce42fb77", "86c47a635ffcc069717878ea4a4fc020e070bff3")', 3),
+        (b'(162406, "9ebba58dd7c3b8f606c52bf9866a3db47ee20ff54ee7fb30239da95a3012c64f", "3d30c83a9ad881e2530df1ed3423377b1e972c32")', b'(164722, "c81c44239e5a07c39109c06dcc0da20a9463eb97c5c9c0283d17168bd3f0c8e8", "a98e1828ca60349e81aeb1c796da5923f79251a7")', 3),
+        (b'(47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92", "eaa9e572a3799b3cd1e3863110f0411ef9338346")', b'(47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29", "3ee3b15f6e49aeaca248a6973c865e56ecf76feb")', 2),
+        (b'(47348, "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92")', b'(47348, "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29")', 1),
+        (b'assert len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "6a4803348666bc08127d3d1cf587321fedf17b0fa090d054502bc3360362df92"', b'assert len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "8a27999e7ecfa5164bb74258c5654e303f723b6abc55d951562438add57a5f29"', 1),
+        (b'(37901, "969425161f4b1214d84f06c24249b54589cd1b272e5d5c76c21f4ad3b05920c1", "62b948b45d853b74ae33f254728f7e9186eebffa")', b'(37901, "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb", "7913bcf7eac60ff51a99e3f25e0b295f82252618")', 1),
+        (b'assert len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "969425161f4b1214d84f06c24249b54589cd1b272e5d5c76c21f4ad3b05920c1"', b'assert len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "fe37dfefe052dbea2fef8bc5c961464e6e668c212a4619258c16197b83d59eeb"', 1),
+        (b'(78110, "2dfeebdd2ddd4360548819e5fbb95c1b67889f212ef5d652c989690f60670e14", "b333ac9e190ea9be627a777bb09d048decb43850")', b'(78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6", "7cdb1813d96c3b43068a5970e6e502a5edf24452")', 2),
+        (b'(78110, "2dfeebdd2ddd4360548819e5fbb95c1b67889f212ef5d652c989690f60670e14")', b'(78110, "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6")', 1),
+        (b'assert len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "2dfeebdd2ddd4360548819e5fbb95c1b67889f212ef5d652c989690f60670e14"', b'assert len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "22eda1db1599bf6247eb90daaf6ca87608a22423e18ce83f0d696eb85ff690d6"', 1),
+        (b'(39939, "38da4035ff48705ada3ef56803176c9911bd83ae58f409990d6598e92e3bb403", "c3de1c68f5954ef00045a9223a972f56079f6588")', b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b", "2ff327d0353c284f4cfb58b54f054db6b93011eb")', 3),
+        (b'(39939, "38da4035ff48705ada3ef56803176c9911bd83ae58f409990d6598e92e3bb403")', b'(39939, "4a456932963fa42be6ae02a7f702d6168947e0cb9f389a952388947c0a807e5b")', 1),
+        (b'(373008, "2e811cc24df134a177e56df2b6edd51cd4f763478b89e6ddeb5c879b22fc43e3")', b'(378234, "13c238c4900cf87820e9a3649dee68447dbec1abaa345e0c7bd1671b0301f4e0")', 1),
+        (b'(23475, "8cfeb430733872cf0e189ace77b5b66d3e6644134a9888559e3ca23dfbaa047e")', b'(23475, "0ccfdbf80f9b73f4a1a38b2ea78c0cba94055a6693d54d7186e5577dfcf5733c")', 1),
+        (b'(44395, "28fc4b1a7fa04c85076c3b62adde4836d2abc8d617b2a94e2619f3564fbc2a21")', b'(44395, "672962856cd1344ba5169e160c1c9797507a919b907d57c7a221bc8909590db6")', 1),
+        (b'assert len(raw) == 1033763 and hashlib.sha256(raw).hexdigest() == "f430df5f95f39c50069aa2b07643ee4d104887e2670e4c94a48759a17677e78b"', b'assert len(raw) == 1035571 and hashlib.sha256(raw).hexdigest() == "85be18a967f0e0684f5a046a1ed69604928c4f835996f2e43d9658121fb4552d"', 1),
+        (b'(122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba", "e31d6859f887a4d99f505d0fd9e029fad853420d")', b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df", "56c9960aa4ea89b3047680f92d6d8f3b0cd24648")', 3),
+        (b'(122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")', b'(122711, "b5f2cfe8f9e3f21b07cf16190ad3af59043261f40d6cc018f67bb197ff96f4df")', 1),
+        (b'            "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),\n            "tools/ci/clang_fs_l0_material.py": (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0"),\n', b'            "tools/ci/clang_public_push_route_policy.json": (247768, "962302036bd514f7485bd45b9cd41e37ac5be4f4224403da8393039d052eba30", "0b26f4ed3fec55e9913a0ded4f69e34c52551fd9"),\n            "tools/ci/clang_fs_l0_material.py": (125422, "2585c3c7ac8586d4e6d8744670c66c44fda682494d355b8b53273b0114c59a3c", "32b125c550e93dba95705783f9276f763e3df3c0"),\n            "tools/ci/test_clang_fs_l0_material.py": (378234, "13c238c4900cf87820e9a3649dee68447dbec1abaa345e0c7bd1671b0301f4e0", "d9970d55a6aca338ab666fd2e2cad27276bb5291"),\n', 1),
+        (b'          fixture.STATIC = bodies[enrollment]\n', b'          # Pure historical route fixtures retain their exact prior enrollment;\n          # live dispatch below still owns the complete current v59 material body.\n          fixture_material = module("exact_first_party_historical_material_fixture",\n              "tools/ci/test_clang_fs_l0_material.py")\n          fixture.STATIC = fixture_material.historical_v58_from_live(bodies[enrollment])\n', 1),
+        (b'          fixture.REAL_STATIC = bodies[enrollment]\n', b'          fixture.LIVE_STATIC = bodies[enrollment]\n          fixture.REAL_STATIC = fixture.historical_v58_from_live(fixture.LIVE_STATIC)\n', 1),
+        (b'            "tools/ci/test_clang_public_push_gate.py": (177560, "1c4876982b54658883b674e7dfa04446d0248a512b88252e931b0a786089fedf", "02d1de0b4b4b182ff60951bc4f3b5fd83ffff7e1"),\n', live_pin, 1),
+    )
+
+    def inverse(selected):
+        original = selected
+        for older, newer, copies in reversed(changes):
+            need(selected.count(newer) == copies)
+            selected = selected.replace(newer, older)
+        need((len(selected), hashlib.sha256(selected).hexdigest()) ==
+             (168845, "633fc2518863bd40ddef9fdcaab32ca9a511f7f99a95d5f68a097759d3306735"))
+        check = selected
+        for older, newer, copies in changes:
+            need(check.count(older) == copies)
+            check = check.replace(older, newer)
+        need(check == original)
+        return selected
+
+    previous = inverse(raw)
+    refused = 0
+    for _old, newest, _copies in changes:
+        mutated = raw.replace(newest, newest + b"# invented mutation", 1)
+        need(mutated != raw)
+        try:
+            inverse(mutated)
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == len(changes))
+    print("CLANG_FS_V59_UI_MATERIAL_WORKFLOW_SYNTHETIC positives=1 refused=" + str(refused)
+          + " old_enrollment=EXACT historical_only=YES configured=NO")
+    return previous
+
+
+def frozen_policy_anchor_workflow_controls(raw, mod, projected_prior=False):
     """Keep the old literal workflow tests frozen and test the new ordinary boundary."""
     own = Path(__file__).read_bytes()
     native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
@@ -2021,6 +2086,9 @@ def frozen_policy_anchor_workflow_controls(raw, mod):
     live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
                 % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
     old_pin = b'            "tools/ci/test_clang_public_push_gate.py": (166078, "2a1257d2bdea49b65ccb19e33b366fcd71127a37120664157c01e8ab2f6626f2", "5453a49751943c70c6c82ac6f0ade9f90a62f80e"),\n'
+    if projected_prior:
+        need((len(raw), hashlib.sha256(raw).hexdigest()) == (168845, "633fc2518863bd40ddef9fdcaab32ca9a511f7f99a95d5f68a097759d3306735"))
+        live_pin = b'            "tools/ci/test_clang_public_push_gate.py": (177560, "1c4876982b54658883b674e7dfa04446d0248a512b88252e931b0a786089fedf", "02d1de0b4b4b182ff60951bc4f3b5fd83ffff7e1"),\n'
     changes = (
         (b"      - name: Require fresh immutable route-policy fixture path\n        if: github.job == 'calibration' && github.event_name == 'push'\n        shell: bash\n        run: |\n          set -euo pipefail\n          test ! -e __flitz_route_policy_fixture && test ! -L __flitz_route_policy_fixture\n      - name: Checkout immutable route policy for historical synthetic controls only\n        if: github.job == 'calibration' && github.event_name == 'push'\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: 241e11dbdce26787172eae3fab1a1c0fa9472cea\n          path: __flitz_route_policy_fixture\n          fetch-depth: 1\n          persist-credentials: false\n          clean: false\n          set-safe-directory: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /tools/ci/clang_public_push_route_policy.json\n      - name: Verify genuine approved singleton push before publisher acquisition\n", b'      - name: Verify genuine approved singleton push before publisher acquisition\n'),
         (b'          import tempfile\n          import types\n          import unittest\n\n          assert sys.version_info[:3] == (3, 12, 3)\n', b'          import types\n          import unittest\n\n          assert sys.version_info[:3] == (3, 12, 3)\n'),
@@ -2302,7 +2370,8 @@ def main():
     need(observed==36)
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
-    workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(Path(sys.argv[2]).read_bytes(), mod))))
+    prior_workflow = portable_ui_v59_workflow_controls(Path(sys.argv[2]).read_bytes())
+    workflow_raw=summary_workflow_fixture(supplier_policy_workflow_controls(live_dynamic_policy_workflow_controls(frozen_policy_anchor_workflow_controls(prior_workflow, mod, projected_prior=True))))
     raw=full8_r2_legacy_fixture(workflow_raw, gate_raw, mod)
     inline_join(raw)
     dynamic_workflow_controls(raw)
