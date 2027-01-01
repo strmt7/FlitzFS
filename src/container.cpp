@@ -275,9 +275,10 @@ ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem
 
   // Check worst-case raw payload + index before exclusive creation.
   // Compression will never increase stored payload size because raw fallback is used.
-  detail::ensure_capacity_for_new_file(output, logical + count * kIndexEntryBytes + kHeaderBytes + kFooterBytes);
+  const auto maximum_output_bytes=logical + count * kIndexEntryBytes + kHeaderBytes + kFooterBytes;
+  detail::ensure_capacity_for_new_file(output, maximum_output_bytes);
   // Exclusive creation happens after validation; no path is replaced or deleted.
-  detail::NewFileWriter target(output);
+  detail::NewFileWriter target(output,maximum_output_bytes);
   const auto header = make_header(options.chunk_bytes, logical, count);
   target.write(header.data(), header.size());
   Bytes index;
@@ -497,7 +498,7 @@ void Reader::extract_new(const std::filesystem::path& output, std::uint64_t max_
   // Verify first: on known corruption, refuse before creating any output.
   // Concurrent modification of the backing file remains outside this preview's guarantees.
   verify_all();
-  detail::NewFileWriter target(output);
+  detail::NewFileWriter target(output,info_.logical_bytes);
   for (std::size_t i = 0; i < entries_.size(); ++i) {
     read_chunk(i);
     target.write(cached_chunk_.data(), cached_chunk_.size());

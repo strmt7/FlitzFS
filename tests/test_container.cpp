@@ -411,6 +411,37 @@ int main() {
     fs::create_symlink(sentinel, output_link);
     expect_failure([&] { (void)flitzfs::pack_new(source, output_link); }, "symbolic output never overwritten");
     require(load(sentinel) == std::vector<unsigned char>({1, 2, 3, 4}), "symbolic output target unchanged");
+    // Two sibling private test roots. The directory symlink points only to
+    // the other owned root; no user path, device or external namespace.
+    {
+      TempScope alias_target;
+      require(alias_target.dir.parent_path() == tmp.dir.parent_path(), "owned sibling fixture roots");
+      const auto target_witness=alias_target.name("witness.bin");
+      const auto pack_elsewhere=alias_target.name("alias-pack.flfs");
+      const auto extract_elsewhere=alias_target.name("alias-restore.bin");
+      const auto traversal_elsewhere=alias_target.name("traversal-pack.flfs");
+      put(target_witness,{7,11,13,17});
+      const auto parent_alias=tmp.name("output-parent-symlink");
+      fs::create_directory_symlink(alias_target.dir,parent_alias);
+      require(fs::is_symlink(fs::symlink_status(parent_alias)), "symbolic parent fixture");
+      expect_failure([&] { (void)flitzfs::pack_new(source,parent_alias/pack_elsewhere.filename()); },
+                     "output parent symlink must not create elsewhere");
+      require(!fs::exists(pack_elsewhere), "parent-symlink pack refusal creates no output");
+      auto alias_reader=flitzfs::Reader::open(archive);
+      expect_failure([&] { alias_reader.extract_new(parent_alias/extract_elsewhere.filename()); },
+                     "restore parent symlink must not create elsewhere");
+      require(!fs::exists(extract_elsewhere), "parent-symlink restore refusal creates no output");
+      const auto traversed=tmp.dir/".."/alias_target.dir.filename()/traversal_elsewhere.filename();
+      expect_failure([&] { (void)flitzfs::pack_new(source,traversed); }, "explicit parent traversal rejected");
+      require(!fs::exists(traversal_elsewhere), "parent traversal pack refusal creates no output");
+      const auto ordinary_pack=alias_target.name("ordinary-pack.flfs");
+      const auto ordinary_restore=alias_target.name("ordinary-restore.bin");
+      (void)flitzfs::pack_new(source,alias_target.dir/"."/ordinary_pack.filename());
+      auto ordinary_reader=flitzfs::Reader::open(ordinary_pack);
+      ordinary_reader.extract_new(ordinary_restore);
+      require(load(ordinary_restore)==load(source), "ordinary sibling path roundtrip preserved");
+      require(load(target_witness)==std::vector<unsigned char>({7,11,13,17}), "owned external sibling witness unchanged");
+    }
 #endif
 
     const auto incomplete = tmp.name("incomplete.flfs");
@@ -423,10 +454,13 @@ int main() {
     alter_byte(fake_count, 26);
     expect_failure([&] { (void)flitzfs::Reader::open(fake_count); }, "tampered count rejected before allocation");
 
-    for (int j = 0; j < 12; ++j) {
+    for (std::uint64_t j = 0; j < 12u; ++j) {
       auto mutation = tmp.name("mutated-" + std::to_string(j) + ".flfs");
       fs::copy_file(archive, mutation, fs::copy_options::none);
-      alter_byte(mutation, static_cast<std::uint64_t>((j % 2 == 0) ? j : fs::file_size(mutation) - 1u - j));
+      const auto extent = fs::file_size(mutation);
+      require(std::in_range<std::uint64_t>(extent) && extent > j, "metadata mutation offset extent");
+      const auto offset = j % 2u == 0u ? j : static_cast<std::uint64_t>(extent) - 1u - j;
+      alter_byte(mutation, offset);
       expect_failure([&] { (void)flitzfs::Reader::open(mutation); }, "damaged metadata rejection");
     }
 

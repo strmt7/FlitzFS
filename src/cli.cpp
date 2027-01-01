@@ -342,7 +342,7 @@ void extract_native_file(const std::filesystem::path& volume, std::string_view f
                                           : "native file exceeds extraction size cap");
   const auto end = range.offset + range.length;
   flitzfs::detail::ensure_capacity_for_new_file(output, range.length);
-  flitzfs::detail::NewFileWriter target(output);
+  flitzfs::detail::NewFileWriter target(output,range.length);
   // This writer owns a NEW output. A failed operation retains that output as
   // today, but an acknowledged write count does not prove verified completion.
   auto phase = NativeExportPhase::read_source;
