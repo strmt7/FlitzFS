@@ -212,6 +212,11 @@
       "OTHER_SELECTED"
     ],
     [
+      ".github/workflows/flitz-python-static-denominator.yml",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       ".github/workflows/flitz-ruff.yml",
       "100644",
       "OTHER_SELECTED"
@@ -10452,6 +10457,26 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/flitz_python_static_analyzer.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_python_static_coverage.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_python_static_roles.json",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/flitz_python_static_wheel.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/flitz_retail_artifact_evidence.py",
       "100644",
       "OTHER_SELECTED"
@@ -11893,10 +11918,14 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "5e01bd161ae0adc144c3f124e78be2f4dbbc8f00b10857f1584b8beb681940e9",
-    "current_shape_sha256": "f76010d33bdf1923be6cde4063d9aa4f0f3e1bb421867536c91cd88dbcec6406",
+    "before_shape_sha256": "f76010d33bdf1923be6cde4063d9aa4f0f3e1bb421867536c91cd88dbcec6406",
+    "current_shape_sha256": "3a0320a63a40c5e3f5523fd85ba5cc0fa1793364598dce2f6c816c84bd6b833e",
     "added": [
-      ".github/codecov.yml"
+      ".github/workflows/flitz-python-static-denominator.yml",
+      "tools/ci/flitz_python_static_analyzer.py",
+      "tools/ci/flitz_python_static_coverage.py",
+      "tools/ci/flitz_python_static_roles.json",
+      "tools/ci/flitz_python_static_wheel.py"
     ],
     "removed": [],
     "mode_changes": []

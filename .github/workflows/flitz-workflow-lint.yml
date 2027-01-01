@@ -104,8 +104,9 @@ jobs:
           # Official Ubuntu 26.04 hosted label is newer than Actionlint 1.7.12.
           # This exact temporary CI carrier stays fully linted under the documented label extension.
           known_ubuntu_label_path='.github/workflows/ci.yml'
+          known_ubuntu_static_python_path='.github/workflows/flitz-python-static-denominator.yml'
           split_lint_roster() {
-            local name old_count=0 managed_count=0 ubuntu_count=0
+            local name old_count=0 managed_count=0 ubuntu_count=0 ubuntu_static_python_count=0
             ordinary_files=()
             label_files=()
             ubuntu_files=()
@@ -119,12 +120,15 @@ jobs:
               elif [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_ubuntu_label_path" ]]; then
                 ubuntu_files+=("$name")
                 ubuntu_count=$((ubuntu_count + 1))
+              elif [[ "$GITHUB_REPOSITORY" == strmt7/FlitzFS && "$name" == "$known_ubuntu_static_python_path" ]]; then
+                ubuntu_files+=("$name")
+                ubuntu_static_python_count=$((ubuntu_static_python_count + 1))
               else
                 ordinary_files+=("$name")
               fi
             done
             (( old_count <= 1 && managed_count <= 1 && ${#label_files[@]} <= 2 &&
-               ubuntu_count <= 1 && ${#ubuntu_files[@]} == ubuntu_count && ${#ordinary_files[@]} > 0 &&
+               ubuntu_count <= 1 && ubuntu_static_python_count <= 1 && ${#ubuntu_files[@]} == ubuntu_count + ubuntu_static_python_count && ${#ordinary_files[@]} > 0 &&
                ${#ordinary_files[@]} + ${#label_files[@]} + ${#ubuntu_files[@]} == ${#files[@]} ))
           }
           label_tuple() {
@@ -135,6 +139,8 @@ jobs:
                 printf '%s\n' '100644 a9d2e4175e4ae0ef60ffc993311d64ebe2ef1369 45239 862a6961e0c36575f464e2b2889a92dd77d498711440dc75368f695c9f528f3c' ;;
               "$known_ubuntu_label_path")
                 printf '%s\n' '100644 7398aacac9f76ba9b91c014ab02687d753440b04 328838 bd6794d700c17467f053348b8939fcd573e38f35d0ce0303c7114b4eef186978' ;;
+              "$known_ubuntu_static_python_path")
+                printf '%s\n' '100644 42ae1541a0746f366911788c4796a63876631925 12205 665b7129f61e0938ddb285a151d9de780429bf8585b5168c1a3532579df538ca' ;;
               *) return 78 ;;
             esac
           }
