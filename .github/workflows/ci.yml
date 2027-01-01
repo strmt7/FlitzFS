@@ -1592,19 +1592,19 @@ jobs:
           exec(compile(actor,sys.argv[0],'exec',dont_inherit=True,optimize=0),{'__name__':'__main__','__file__':sys.argv[0]})
           PY
 
-  flitz-cfapi-hosted-stock-eligibility-observation:
-    name: CFAPI hosted effective-admin and stock-only observation
+  flitz-cfapi-hosted-eligibility-diagnostic:
+    name: CFAPI hosted effective-admin diagnostic only
     if: >-
       ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' &&
           github.repository_owner_id == '28989754' && github.event.repository.id == 1449269445 &&
           github.ref == 'refs/heads/main' && github.event_name == 'push' &&
-          github.event.before == '497a93e6b2eca8dab4f7a3b35bf1e6a21258bfcb' &&
+          github.event.before == 'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' &&
           github.event.after == github.sha && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.run_attempt == '1' && github.workflow_sha == github.sha &&
           toJSON(github.event.repository.private) == 'false' && toJSON(github.event.created) == 'false' &&
           toJSON(github.event.forced) == 'false' && toJSON(github.event.deleted) == 'false' }}
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 3
     permissions: {}
     steps:
       - name: Observe effective administrator and fixed C volume metadata only
@@ -1624,7 +1624,7 @@ jobs:
           Set-StrictMode -Version Latest
           $ErrorActionPreference='Stop'
           $ProgressPreference='SilentlyContinue'
-          $script:phase='EVENT'
+          $script:phase='EVENT';$script:detail='NOT_STARTED';$script:requireFailure='NONE'
           $script:held=[Collections.Generic.List[object]]::new()
           $script:owned=[Collections.Generic.List[object]]::new()
           $script:paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -1634,7 +1634,7 @@ jobs:
           $script:identity=$null;$script:identityBirthKnown=$true;$script:identityClosed=$false
           $script:closeAttempted=$false;$script:closedCount=0;$script:completeObserved=$false
           $script:metadata=$null
-          function Require([bool]$good,[string]$reason){if(-not $good){throw $reason}}
+          function Require([bool]$good,[string]$reason){if(-not $good){$script:requireFailure=$reason;throw $reason}}
           function Sha([byte[]]$bytes){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
           function Path-MarkRaw([string]$path,[bool]$directory){
               $f=Get-Item -LiteralPath $path -ErrorAction Stop
@@ -1758,14 +1758,24 @@ jobs:
               foreach($r in $script:held){Require ((Held-Digest $r) -ceq $r.sha) 'ROLE_REPEAT'}
           }
           function Effective-Metadata($identity){
+              $script:detail='IDENTITY_TYPE'
               Require ($null-ne$identity -and $identity-is[Security.Principal.WindowsIdentity]) 'IDENTITY_TYPE'
+              $script:detail='PRINCIPAL_CONSTRUCT'
               $principal=[Security.Principal.WindowsPrincipal]::new($identity)
+              $script:detail='PRINCIPAL_ADMIN'
               $admin=[bool]$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+              $script:detail='IDENTITY_IMPERSONATION'
               $level=[int]$identity.ImpersonationLevel
               Require ($level-ge0 -and $level-le4) 'IDENTITY_LEVEL'
+              $script:detail='IDENTITY_AUTHENTICATED'
+              $authenticated=[bool]$identity.IsAuthenticated
+              $script:detail='IDENTITY_SYSTEM'
+              $system=[bool]$identity.IsSystem
+              $script:detail='IDENTITY_ANONYMOUS'
+              $anonymous=[bool]$identity.IsAnonymous
               return [pscustomobject]@{
-                  admin=$admin;authenticated=[bool]$identity.IsAuthenticated
-                  system=[bool]$identity.IsSystem;anonymous=[bool]$identity.IsAnonymous
+                  admin=$admin;authenticated=$authenticated
+                  system=$system;anonymous=$anonymous
                   impersonation=$level
               }
           }
@@ -1776,15 +1786,21 @@ jobs:
           }
           function Coarse-CVolume{
               # Fixed local C: only. Never follow a caller-provided temporary path.
+              $script:detail='VOLUME_CONSTRUCT'
               $drive=[IO.DriveInfo]::new('C:\')
+              $script:detail='VOLUME_DRIVETYPE'
               $fixed=$drive.DriveType-eq[IO.DriveType]::Fixed
+              $script:detail='VOLUME_FORMAT'
               $ntfs=$fixed -and $drive.DriveFormat-ceq'NTFS'
               $name='C:\Users\runneradmin\AppData\Local\Temp\'
+              $script:detail='VOLUME_TEMP_NAME'
               $actual=[IO.Path]::GetTempPath()
               $tempExact=[string]::Equals($actual,$name,[StringComparison]::OrdinalIgnoreCase)
               $chain=$null
               if($fixed -and $ntfs -and $tempExact){
+                  $script:detail='VOLUME_TEMP_CHAIN'
                   $chain=Dir-Chain ($name.TrimEnd([char]92))
+                  $script:detail='VOLUME_TEMP_REPEAT'
                   Repeat-Chains $chain
               }
               return [pscustomobject]@{fixed=[bool]$fixed;ntfs=[bool]$ntfs;tempExact=[bool]$tempExact;chain=$chain}
@@ -1834,7 +1850,7 @@ jobs:
                   $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
                   $env:FLITZ_PUSH_PRIVATE-ceq'false' -and $env:FLITZ_PUSH_CREATED-ceq'false' -and
                   $env:FLITZ_PUSH_DELETED-ceq'false' -and $env:FLITZ_PUSH_FORCED-ceq'false' -and
-                  $env:FLITZ_PUSH_BEFORE-ceq'497a93e6b2eca8dab4f7a3b35bf1e6a21258bfcb' -and
+                  $env:FLITZ_PUSH_BEFORE-ceq'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' -and
                   $env:FLITZ_PUSH_AFTER-ceq$env:GITHUB_SHA -and $env:GITHUB_SHA-ceq$env:GITHUB_WORKFLOW_SHA -and
                   $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cnotmatch'\A0{40}\z' -and
                   $env:GITHUB_RUN_ID-cmatch'\A[1-9][0-9]{0,31}\z' -and
@@ -1861,41 +1877,76 @@ jobs:
                   Require ($r-is[pscustomobject]) 'ROLE_RESULT';$roles.Add($v[0],$r)
               }
               Require ($roles.Count-eq2 -and $script:held.Count-eq2) 'SHELL_ROLE_ROSTER'
-              $script:phase='ELIGIBILITY'
+              $script:phase='ELIGIBILITY';$script:detail='IDENTITY_BIRTH'
               $script:identityBirthKnown=$false
               $script:identity=[Security.Principal.WindowsIdentity]::GetCurrent()
               Require ($null-ne$script:identity) 'IDENTITY_BIRTH'
               $script:identityBirthKnown=$true
               $script:metadata=Effective-Metadata $script:identity
               $volume=Coarse-CVolume
+              $script:detail='ELIGIBILITY_CLASS'
               $eligibility=if($script:metadata.admin){'HOLD_ADMIN'}else{'UNASSESSED_MEDIUM'}
-              $script:phase='REJOIN'
+              $script:phase='REJOIN';$script:detail='SHELL_REJOIN'
               Repeat-Roles
               Require ($script:held.Count-eq2 -and $script:firstBytes-eq19976280L -and
                   $script:hashes-eq4 -and $script:hashBytes-eq39952560L) 'OBSERVE_SHELL_CLOSE_BUDGET'
               Require (Same-Effective $script:metadata (Effective-Metadata $script:identity)) 'OBSERVE_EFFECTIVE_REPEAT'
               Require (Same-CVolume $volume (Coarse-CVolume)) 'OBSERVE_VOLUME_REPEAT'
-              $script:phase='CLOSE'
+              $script:phase='CLOSE';$script:detail='OBSERVATION_CLOSE'
               Close-Observation $true
               Require ($script:closedCount-eq2 -and $script:identityClosed) 'OBSERVE_TERMINAL'
-              $script:completeObserved=$true
+              $script:completeObserved=$true;$script:detail='FINAL_MARKER'
               # Successful observation does NOT mean standard-token admission.
-              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V1 observation=COMPLETE effectiveAdmin={0} authenticated={1} system={2} anonymous={3} impersonation={4} cFixed={5} cNtfs={6} cTempExact={7} standardEligibility={8} nativeToken=UNASSESSED volumeId=UNASSESSED stockClose=2 identityClose=1 compiler=NO cfapi=NO successor=NO" -f
+              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V2 observation=COMPLETE effectiveAdmin={0} authenticated={1} system={2} anonymous={3} impersonation={4} cFixed={5} cNtfs={6} cTempExact={7} standardEligibility={8} nativeToken=UNASSESSED volumeId=UNASSESSED stockClose=2 identityClose=1 compiler=NO cfapi=NO successor=NO" -f
                   [int]$script:metadata.admin,[int]$script:metadata.authenticated,[int]$script:metadata.system,
                   [int]$script:metadata.anonymous,$script:metadata.impersonation,[int]$volume.fixed,[int]$volume.ntfs,
                   [int]$volume.tempExact,$eligibility)
               exit 0
           }catch{
+              # Closed category only. No raw exception text, identity, path, or stack.
+              $original=$_.Exception
+              $category='OTHER'
+              if($script:requireFailure-cne'NONE'){$category='EXACT_REQUIRE'}
+              elseif($original-is[Management.Automation.ItemNotFoundException]){$category='ITEM_NOT_FOUND'}
+              else{
+                  $inner=$original
+                  for($depth=0;$depth-lt2 -and $null-ne$inner.InnerException;$depth++){$inner=$inner.InnerException}
+                  if($inner-is[UnauthorizedAccessException]){$category='ACCESS'}
+                  elseif($inner-is[Security.SecurityException]){$category='SECURITY'}
+                  elseif($inner-is[IO.FileNotFoundException] -or $inner-is[IO.DirectoryNotFoundException]){$category='ITEM_NOT_FOUND'}
+                  elseif($inner-is[IO.IOException]){$category='IO'}
+                  elseif($inner-is[ArgumentException]){$category='ARGUMENT'}
+                  elseif($inner-is[InvalidOperationException]){$category='INVALID_OPERATION'}
+                  elseif($original-is[Management.Automation.MethodInvocationException]){$category='METHOD_INVOCATION'}
+                  elseif($original-is[Management.Automation.RuntimeException]){$category='RUNTIME'}
+              }
+              $failedPhase=$script:phase;$failedDetail=$script:detail;$failedRequire=$script:requireFailure
               $unknown=(-not$script:openKnown -or -not$script:auxClosed -or -not$script:identityBirthKnown)
               if(-not$unknown -and -not$script:closeAttempted){
                   try{Close-Observation $false}catch{$unknown=$true}
               }elseif($script:closeAttempted -and -not$script:completeObserved){$unknown=$true}
               $label=if($unknown){'UNKNOWN'}else{'HOLD'}
-              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V1 {0} phase={1} roles={2} stockClose={3} identityClose={4} compiler=NO cfapi=NO successor=NO" -f
-                  $label,$script:phase,$script:held.Count,$script:closedCount,[int]$script:identityClosed)
+              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V2 {0} phase={1} detail={2} category={3} require={4} roles={5} stockClose={6} identityClose={7} compiler=NO cfapi=NO successor=NO" -f
+                  $label,$failedPhase,$failedDetail,$category,$failedRequire,$script:held.Count,$script:closedCount,[int]$script:identityClosed)
               if($unknown){exit 79}
               exit 78
           }
+
+  flitz-cfapi-hosted-stock31-observation:
+    name: CFAPI hosted exact candidate stock31 observation
+    if: >-
+      ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' &&
+          github.repository_owner_id == '28989754' && github.event.repository.id == 1449269445 &&
+          github.ref == 'refs/heads/main' && github.event_name == 'push' &&
+          github.event.before == 'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' &&
+          github.event.after == github.sha && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
+          github.run_attempt == '1' && github.workflow_sha == github.sha &&
+          toJSON(github.event.repository.private) == 'false' && toJSON(github.event.created) == 'false' &&
+          toJSON(github.event.forced) == 'false' && toJSON(github.event.deleted) == 'false' }}
+    runs-on: windows-2025
+    timeout-minutes: 6
+    permissions: {}
+    steps:
       - name: Observe exact historical candidate stock31 bytes only
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         timeout-minutes: 5
@@ -2159,7 +2210,7 @@ jobs:
                   $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
                   $env:FLITZ_PUSH_PRIVATE-ceq'false' -and $env:FLITZ_PUSH_CREATED-ceq'false' -and
                   $env:FLITZ_PUSH_DELETED-ceq'false' -and $env:FLITZ_PUSH_FORCED-ceq'false' -and
-                  $env:FLITZ_PUSH_BEFORE-ceq'497a93e6b2eca8dab4f7a3b35bf1e6a21258bfcb' -and
+                  $env:FLITZ_PUSH_BEFORE-ceq'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' -and
                   $env:FLITZ_PUSH_AFTER-ceq$env:GITHUB_SHA -and $env:GITHUB_SHA-ceq$env:GITHUB_WORKFLOW_SHA -and
                   $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cnotmatch'\A0{40}\z' -and
                   $env:GITHUB_RUN_ID-cmatch'\A[1-9][0-9]{0,31}\z' -and
