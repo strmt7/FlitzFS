@@ -8,6 +8,7 @@ import hashlib
 import json
 import unittest
 from dataclasses import replace
+from types import MappingProxyType, SimpleNamespace
 
 import flitz_source_policy_v2 as subject
 
@@ -81,7 +82,7 @@ def notice(paths):
 
 
 class Fixture:
-    def __init__(self, fmt, other_execution=False):
+    def __init__(self, fmt, other_execution=False, repository=None):
         self.fmt = fmt
         self.lic = b"Immutable historic grants.\n"
         self.files = {
@@ -100,7 +101,7 @@ class Fixture:
             fixed.append((helper, *pins(self.files[helper], fmt)))
         self.base = snapshot(self.files, self.held, fmt)
         self.anchor = subject.Anchor(
-            "strmt7/FlitzRAM" if fmt == "sha256" else "strmt7/FlitzFS",
+            repository if repository is not None else ("strmt7/FlitzRAM" if fmt == "sha256" else "strmt7/FlitzFS"),
             fmt,
             self.base.head,
             self.base.tree,
@@ -205,6 +206,48 @@ class Fixture:
     def verify(self, *chain):
         return subject.check_shadow(self.anchor, self.base, chain)
 
+    def verify_historical(self, *chain):
+        # The extinct RAM SHA-256 controls are synthetic historical fixtures,
+        # not admission under the active post-migration repository profiles.
+        # Use a distinct test-only view of the same pure route primitives;
+        # never mutate the active production PROFILES map.
+        if self.fmt != "sha256" or self.anchor.repository != "strmt7/FlitzRAM":
+            raise AssertionError("historical fixture identity")
+        current = subject.route
+        active = {
+            "strmt7/FlitzZip": ("sha1", 40),
+            "strmt7/FlitzFS": ("sha1", 40),
+            "strmt7/FlitzRAM": ("sha1", 40),
+        }
+        if active != current.PROFILES:
+            raise AssertionError("current canonical profile")
+        frozen = {**active, "strmt7/FlitzRAM": ("sha256", 64)}
+        primitive_names = (
+            "Hold",
+            "MAX_PATH",
+            "MAX_ROWS",
+            "ORDINARY",
+            "POLICY_NAMES",
+            "canonical",
+            "census_rows",
+            "oid",
+            "row_value",
+            "safe_path",
+            "strong",
+            "suffix",
+        )
+        historical = SimpleNamespace(
+            PROFILES=MappingProxyType(frozen),
+            **{name: getattr(current, name) for name in primitive_names},
+        )
+        subject.route = historical
+        try:
+            return subject.check_shadow(self.anchor, self.base, chain)
+        finally:
+            subject.route = current
+            if subject.route is not current or active != current.PROFILES:
+                raise AssertionError("historical fixture escaped current profile")
+
 
 class ShadowTests(unittest.TestCase):
     def assert_hold(self, reason, call, *args):
@@ -217,8 +260,9 @@ class ShadowTests(unittest.TestCase):
             doc, files, v = f.append()
             self.assertEqual(subject.render_notice([f.new]), notice([f.new]))
             self.assertEqual(subject.pin(files[f.new], fmt), pins(files[f.new], fmt))
-            a = f.verify(f.first)
-            b = f.verify(f.first, v)
+            verify = f.verify_historical if fmt == "sha256" else f.verify
+            a = verify(f.first)
+            b = verify(f.first, v)
             self.assertEqual((a["generation"], b["generation"], b["lastDiff"]), (1, 2, 3))
             self.assertEqual(
                 b["counts"], {"DOC_ONLY": 1, "GATE_INPUT": 2, "LOCKED": 0, "MATERIAL": 1, "OTHER_SELECTED": 3}
@@ -233,6 +277,31 @@ class ShadowTests(unittest.TestCase):
                 )
             )
             self.assertEqual(doc["notices"][0]["sourcePins"][0][1:], pins(f.new_bytes, fmt))
+
+    def test_current_ram_sha1_accepts_only_current_native_and_refuses_other_execution(self):
+        current = subject.route
+        expected = {
+            "strmt7/FlitzZip": ("sha1", 40),
+            "strmt7/FlitzFS": ("sha1", 40),
+            "strmt7/FlitzRAM": ("sha1", 40),
+        }
+        self.assertEqual(current.PROFILES, expected)
+        ram = Fixture("sha1", repository="strmt7/FlitzRAM")
+        _, _, selected = ram.append()
+        positive = ram.verify(ram.first, selected)
+        self.assertEqual(positive["generation"], 2)
+        self.assertEqual(len(selected.head), 40)
+        self.assertFalse(positive["invocationAuthorized"])
+        self.assertFalse(positive["historicalRearm"])
+
+        historical = Fixture("sha256")
+        self.assert_hold("ANCHOR_NATIVE", historical.verify, historical.first)
+        denied = Fixture("sha1", other_execution=True, repository="strmt7/FlitzRAM")
+        self.assert_hold("ANCHOR_EXECUTION", denied.verify, denied.first)
+        self.assertEqual(historical.verify_historical(historical.first)["generation"], 1)
+        self.assertIs(subject.route, current)
+        self.assertEqual(current.PROFILES, expected)
+        self.assert_hold("ANCHOR_NATIVE", historical.verify, historical.first)
 
     def test_zip_native_identity_same_profile_not_reused(self):
         f = Fixture("sha1")
@@ -293,16 +362,16 @@ class ShadowTests(unittest.TestCase):
             doc = copy.deepcopy(f.doc)
             doc[group][key] = value
             v = f.candidate(doc, f.first_files, f.base, f.held | {subject.MANIFEST})
-            self.assert_hold(reason, f.verify, v)
+            self.assert_hold(reason, f.verify_historical, v)
 
     def test_native_tree_commit_and_held_body_mismatch(self):
         f = Fixture("sha256")
         _, _, v = f.append()
-        self.assert_hold("TREE_NATIVE", f.verify, f.first, replace(v, tree="1" * 64))
-        self.assert_hold("COMMIT_BODY", f.verify, f.first, replace(v, head="2" * 64))
+        self.assert_hold("TREE_NATIVE", f.verify_historical, f.first, replace(v, tree="1" * 64))
+        self.assert_hold("COMMIT_BODY", f.verify_historical, f.first, replace(v, head="2" * 64))
         rows = list(v.held_bodies)
         rows[0] = (rows[0][0], rows[0][1] + b"bad")
-        self.assert_hold("BODY_NATIVE", f.verify, f.first, replace(v, held_bodies=tuple(rows)))
+        self.assert_hold("BODY_NATIVE", f.verify_historical, f.first, replace(v, held_bodies=tuple(rows)))
 
     def test_chain_parent_and_multi_parent_refusal(self):
         f = Fixture("sha1")
@@ -359,7 +428,7 @@ class ShadowTests(unittest.TestCase):
         ):
             _, _, v = f.append(path=p)
             reason = "FIXED_EXECUTION_PIN" if p == "tools/ci/old.py" else "NOTICE_PATHS"
-            self.assert_hold(reason, f.verify, f.first, v)
+            self.assert_hold(reason, f.verify_historical, f.first, v)
 
     def test_new_path_and_existing_diff_only(self):
         f = Fixture("sha1")
@@ -443,7 +512,7 @@ class ShadowTests(unittest.TestCase):
             (f.first,),
         )
         ram = Fixture("sha256", other_execution=True)
-        self.assert_hold("ANCHOR_EXECUTION", ram.verify, ram.first)
+        self.assert_hold("ANCHOR_EXECUTION", ram.verify_historical, ram.first)
 
     def test_alias_mode_and_roster_fail_closed(self):
         f = Fixture("sha1")
@@ -466,17 +535,17 @@ class ShadowTests(unittest.TestCase):
         doc, files, v = f.append()
         changed = copy.deepcopy(doc)
         changed["generation"] = 3
-        self.assert_hold("GENERATION_SEQUENCE", f.verify, f.first, f.candidate(changed, files))
+        self.assert_hold("GENERATION_SEQUENCE", f.verify_historical, f.first, f.candidate(changed, files))
         changed = copy.deepcopy(doc)
         changed["previous"]["blob"] = "f" * 64
-        self.assert_hold("PREVIOUS_MANIFEST", f.verify, f.first, f.candidate(changed, files))
+        self.assert_hold("PREVIOUS_MANIFEST", f.verify_historical, f.first, f.candidate(changed, files))
         changed = copy.deepcopy(doc)
         changed["retained"]["executionPins"] = []
-        self.assert_hold("IMMUTABLE_POLICY", f.verify, f.first, f.candidate(changed, files))
-        self.assertEqual(f.verify(f.first, v)["historicalRearm"], False)
+        self.assert_hold("IMMUTABLE_POLICY", f.verify_historical, f.first, f.candidate(changed, files))
+        self.assertEqual(f.verify_historical(f.first, v)["historicalRearm"], False)
         # Reverting manifest and notice after an accepted transition is not legacy fallback.
         revert = snapshot(f.first_files, f.held | {subject.MANIFEST}, f.fmt, (v.head,))
-        self.assert_hold("GENERATION_SEQUENCE", f.verify, f.first, v, revert)
+        self.assert_hold("GENERATION_SEQUENCE", f.verify_historical, f.first, v, revert)
 
     def test_caps_and_closed_external_inputs(self):
         f = Fixture("sha1")

@@ -254,9 +254,9 @@ jobs:
           import unittest
 
           PINS = {
-              "flitz_security_route.py": (20753, "ce73c9cf5decc002100120b613c58de775a9496a694bade541348b4df928d551", "831cd27452f15f906626b6b01c2728dc0746bbf8", "7e41451f5d8b780b9bbf3af308c3c92a8f332fffefc2a9ea9f087fbbc65f65ab"),
+              "flitz_security_route.py": (20751, "0f14e3a523981586bff9521ff94a4410f9b34041bbf21e7817c963e500617a7a", "6d5790a1a17a72bcf1a235d5d82b57841f585cef", "68e67c2cf6564f9987b8b1681444a243b205cb04cde3ad12212892f80084c23e"),
               "flitz_source_policy_v2.py": (95784, "7b31becb3f810ab172c54413751fba55266c69e5a965a19ff1dfb7645c1050d7", "78dda03609d0fefd1cecf6e44c473c6b4ee1e9b5", "8076f19b4a2a51df2b9876f23e7f5e21a8ddf269158618fde51207352dd92c8c"),
-              "test_flitz_source_policy_v2.py": (90752, "7bebac19bdbd040147c2951baa3c85f3b8efb26d948ccd42ff4bc294a64293bc", "b1b14d75c3ec4c0a8e6f6b55ce0a250c3b06abfb", "69d7f2a2b34896d64cc846a5ef23f94dd3174f767349310613e98796e70f2a8a"),
+              "test_flitz_source_policy_v2.py": (93965, "c5f42764e4f70ffe0d9559c7e400791e5017297e1463bdbac07df7bb16249801", "9c8bf21833cf906aba2bf2b33cc95502e7415275", "184e932011de3fbc452eee74ce83c8d01f22379536fc1acdb385c556778eb8b0"),
           }
           EXPECTED = (
               "FsC1ContinuationTests.test_append_after_rebind_and_explicit_rebind_of_enrolled_source",
@@ -305,6 +305,7 @@ jobs:
               "ShadowTests.test_canonical_json_duplicate_float_bool_and_unknown",
               "ShadowTests.test_caps_and_closed_external_inputs",
               "ShadowTests.test_chain_parent_and_multi_parent_refusal",
+              "ShadowTests.test_current_ram_sha1_accepts_only_current_native_and_refuses_other_execution",
               "ShadowTests.test_exact_existing_other_execution_pin_remains_other",
               "ShadowTests.test_exact_native_both_formats_genesis_and_append",
               "ShadowTests.test_existing_special_and_material_enrollment_refused",
@@ -423,7 +424,7 @@ jobs:
                           ids = tuple(sorted(test.id() for test in flatten(suite)))
                           need(ids == tuple(names[2] + "." + name for name in EXPECTED))
                           result = unittest.TextTestRunner(stream=err, verbosity=2).run(suite)
-                          need(result.testsRun == len(EXPECTED) == 58 and result.wasSuccessful()
+                          need(result.testsRun == len(EXPECTED) == 59 and result.wasSuccessful()
                                and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses)
                       out_bytes = out.getvalue().encode("utf-8")
                       err_bytes = err.getvalue().encode("utf-8")
@@ -433,8 +434,8 @@ jobs:
                           sys.modules.pop(name, None)
               need(all(exact(path, PINS[name]) == held[name] for name, path in paths.items()))
               need(runtime() == (root, runtime_mark))
-              print("FLITZ_FS_C2_CURRENT_SOURCE_PURE state=PASS tests=58 exact_roles=3 "
-                    "native_sha1=YES native_sha256=YES held_repeat=YES synthetic_only=YES "
+              print("FLITZ_FS_C2_CURRENT_SOURCE_PURE state=PASS tests=59 exact_roles=3 "
+                    "current_native_sha1=YES historical_sha256_shadow=YES active_ram_sha256=NO held_repeat=YES synthetic_only=YES "
                     "actual_continuation=NO active_v2=NO scanner=NO upload=NO git_execution=NO",
                     flush=True)
 

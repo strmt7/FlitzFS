@@ -44,8 +44,7 @@ jobs:
           set -euo pipefail
           umask 077
           case "${GITHUB_REPOSITORY:-}" in
-            strmt7/FlitzZip|strmt7/FlitzFS) native='^[0-9a-f]{40}$' ;;
-            strmt7/FlitzRAM) native='^[0-9a-f]{64}$' ;;
+            strmt7/FlitzZip|strmt7/FlitzFS|strmt7/FlitzRAM) native='^[0-9a-f]{40}$' ;;
             *) exit 78 ;;
           esac
           test "${GITHUB_REPOSITORY_OWNER:-}" = strmt7
@@ -134,14 +133,14 @@ jobs:
           "0059f2169de58a448700b6219b8e375eaf77659e74689d436fb9e45a766c139b","4e8bc47164a9a6df78b7fd11c7d5d04769db2264",
           "97db6ba06c249a17d6614576d7721c00977f89f06187ac04327ae8150442e019"],
           "tools/ci/flitz_store_preflight_hosted.py":[89748,
-          "3fb09b93aacf06a793955c9043b7962438d6febc7e373b9bca8e7a44f17ec043","1c7ffd901270dcb4a1e49316df7668a45e8f7870",
-          "7ce621943a82d117c9b1c842f46b6e815f07193dd4d6301fd8c130e3d05a90d4"],
+          "9c9bbe60cbc94809882ea8d17201254fe91f329bba5963759c2ba208d7642310","bc293a7e8371a8c98affddeb8a9fe8b4075f6f04",
+          "ad95501f179721439f5372facd21b7f4913100d042530e09f448b24c70debbb0"],
           "tools/ci/flitz_store_preflight_native_route.py":[10117,
           "2b21fef741f5e632ec18a7233b0235bf00b069c874de4929539d0fea332dbe2d","cf814a5ffa5d210682f5e8ba195f21aad6e0a5ad",
           "10dddf3dea7793a0ceed175f107ac6766ee6378258b91aab727b78bbf415809a"],
           "tools/ci/flitz_store_preflight.py":[21525,
-          "b763f8a4ce3315ced518fc7458a0b319e3888300f0df81e446bde9e6b1b9f576","88c0c099a2c8497b61ae584aa687af17291a3e9b",
-          "f124b6be899b134021966bfb9ae03f457465e1bf21313f893a28d7e703b7212c"],
+          "6c3596069834323d0efa0fa8de23a1aa2df74adfe86526ea17e0258eaae82ef3","1152e97ab36891b2e62b0f3d716b79bcc4d873f5",
+          "e246364d824cbadc95beb75f606b5002f98eb56a9da421d3bb94a3445e83900e"],
           "tools/ci/test_flitz_configured_route_adapter.py":[24950,
           "64c61a265b1aa0d2127216925b3bad098a0b6adeb79d1ca4c9b4347df9fdca5b","1b40af632d05f475eaca2da3e18fa648ddcace71",
           "b16ed8493e6d8d917aea90dd0ee798faeab714863028c29845a88fe75be196bb"],
@@ -166,12 +165,12 @@ jobs:
           "tools/ci/test_flitz_store_preflight_hosted.py":[25624,
           "ebecc7b9fbdf1a283bad885a0a3ef79011cae01a4422a7ee82318efe308a060b","8f1673d2ace61f196c4e0ca44af5949170af9e53",
           "6dab547b346eb504212328d88ee6aa0064630aedda4292d1ba8390123f9a9190"],
-          "tools/ci/test_flitz_store_preflight_native_route.py":[12737,
-          "8b8627e8b405df406fe3b94e99f49ea9c6180203fa0d3005fea5b5e8848846e5","b00f2ab376e62289d79b4a138723dc5fd1183b45",
-          "ad4e2bf873e87617db3c4c1953265b66aaed7c9bb6731991c7451d59b7f0e0fb"],
+          "tools/ci/test_flitz_store_preflight_native_route.py":[12936,
+          "d1f6cf0517cd0ad5f19c079a90f691845839fcb547ee5ef45dd1b54cb201eec9","323521188de58dc0d83e69869bbd476aa8b54599",
+          "030915e5ba0b5b08386ca394af977cb3ac966f8532adcc9264b6cc61ce8f3ce8"],
           "tools/ci/test_flitz_store_preflight.py":[20236,
-          "968e7ced01dceec94f6fdb16b8c24ce403ea4404a94f7cd94a973be7bc7ec1ea","27aee671d88a9455b294bc6a3870b6abe1e8ee56",
-          "7f133344f5b74bf8bdef2a90ac3c74789f27938f85423ed4e66b510d5f284340"],
+          "e4830a6f45f91caee1f0360e7c5151a5437051cfc56ce8dd7ba351bda60d5e4d","a1e6ced4e6496f506b6aca1f9ee3eb7f48fcb2e7",
+          "e8425a438e4744284058be3d3f2362ea9a34627e97898d6c3d912e41e2b89ca3"],
           "tools/ci/flitz_store_ui_selector.py":[16558,
           "fa8e2527f1ef5df39e55152c0a6e5dc120d490986b4627bb9df00a31c3bbb19e","b76991c734a45495759617ae57e922dfaed5d666",
           "267388a60de9f5ea7958ad8153695ed78e0ca5e44e4b47559395366aea1f0ec2"],
