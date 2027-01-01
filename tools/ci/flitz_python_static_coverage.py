@@ -1153,6 +1153,234 @@ def verify(identity, workspace, temp, work, artifact):
     )
 
 
+class PrivateMetadataDiagnosticStop(Exception):
+    pass
+
+
+def private_metadata_access(path, mark, directory):
+    # Refuse the wrong lstat type without following a normal or dangling symlink.
+    need(type(directory) is bool and type(mark) is tuple and len(mark) == 9)
+    type_ok = stat.S_ISDIR(mark[2]) if directory else stat.S_ISREG(mark[2])
+    if not type_ok:
+        return True
+    need(os.access in os.supports_follow_symlinks and os.access in os.supports_effective_ids)
+    return os.access(path, os.W_OK, effective_ids=True, follow_symlinks=False)
+
+
+def private_metadata_shape(mark, directory, cap, expected_extent, writable):
+    need(type(mark) is tuple and len(mark) == 9 and all(type(n) is int for n in mark))
+    need(type(directory) is bool and type(writable) is bool)
+    need(type(cap) is int and cap >= 0 and (expected_extent is None or type(expected_extent) is int))
+    return {
+        "type_ok": stat.S_ISDIR(mark[2]) if directory else stat.S_ISREG(mark[2]),
+        "owner_ok": mark[4] == mark[5] == 0,
+        "mode_ok": not bool(mark[2] & 0o7022),
+        "nonwrite": not writable,
+        "link_ok": directory or mark[3] == 1,
+        "extent_ok": directory or (0 < mark[6] <= cap and (expected_extent is None or mark[6] == expected_extent)),
+    }
+
+
+def private_metadata_diagnostic(work):
+    # This one-shot source diagnostic never reads a CA/resolver body, starts a child, or loads a certificate.
+    # A refused ancestor is not traversed. Only the two exact documented resolver alias targets are considered.
+    need(os.environ.get(IMAGE_VERSION_ENV) == IMAGE_PRIVATE and image36_profile_admitted())
+    held_roles = {}
+    observed_rows = []
+    alias = None
+
+    def emit(role, checks, mark=None):
+        row = {"role": role, "checks": checks}
+        if mark is not None:
+            row.update(
+                mode=stat.S_IMODE(mark[2]),
+                uid=mark[4] if 0 <= mark[4] < 1000 else "NON_SYSTEM",
+                gid=mark[5] if 0 <= mark[5] < 1000 else "NON_SYSTEM",
+                links=mark[3],
+                extent=mark[6] if not stat.S_ISDIR(mark[2]) else None,
+            )
+        observed_rows.append(row)
+        print("FLITZ_PRIVATE_METADATA_ROW " + wire(row).decode("ascii").rstrip("\n"), flush=True)
+        return all(checks.values())
+
+    def observe(role, path, directory, cap=0, expected_extent=None):
+        if not path.is_absolute():
+            raise ValueError("metadata-path")
+        try:
+            mark = tool.identity(path.lstat())
+        except FileNotFoundError:
+            emit(role, {"present": False})
+            raise PrivateMetadataDiagnosticStop() from None
+        except OSError:
+            emit(role, {"metadata_read": False})
+            raise
+        flags = private_metadata_shape(
+            mark, directory, cap, expected_extent, private_metadata_access(path, mark, directory)
+        )
+        # Never resolve an unadmitted symlink or an unadmitted ancestor.
+        flags["canonical"] = (
+            flags["type_ok"]
+            and flags["owner_ok"]
+            and flags["mode_ok"]
+            and flags["nonwrite"]
+            and path.resolve(strict=True) == path
+        )
+        if not emit(role, flags, mark):
+            raise PrivateMetadataDiagnosticStop()
+        if path in held_roles:
+            fd, first = held_roles[path]
+            need(mark == first == tool.identity(os.fstat(fd)))
+            return
+        flags_open = os.O_DIRECTORY if directory else os.O_NONBLOCK
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | flags_open)
+        except OSError:
+            emit(role, {"held_open": False})
+            raise
+        held_roles[path] = (fd, mark)
+        need(tool.identity(os.fstat(fd)) == mark == tool.identity(path.lstat()))
+
+    def rejoin():
+        for path, (fd, before) in held_roles.items():
+            need(tool.identity(path.lstat()) == before == tool.identity(os.fstat(fd)))
+        if alias is not None:
+            before, link, target = alias
+            need(tool.identity(tool.RESOLVER_ALIAS.lstat()) == before and os.readlink(tool.RESOLVER_ALIAS) == link)
+            need(tool.RESOLVER_ALIAS.resolve(strict=True) == target)
+
+    def retire(known):
+        uncertain = False
+        for path in reversed(tuple(held_roles)):
+            fd, before = held_roles.pop(path)
+            try:
+                os.close(fd)
+            except OSError:
+                uncertain = True
+            if known and not uncertain:
+                try:
+                    need(tool.identity(path.lstat()) == before)
+                except (OSError, ValueError):
+                    uncertain = True
+        need(not uncertain)
+
+    known = False
+    try:
+        # Exact same owned directory shape as the production entry, no CA staging file.
+        wheel = work / "wheel"
+        wheel.mkdir(mode=0o700)
+        work_mark = tool.identity(wheel.lstat())
+        parent_mark = tool.identity(work.lstat())
+        owners = all(
+            stat.S_ISDIR(mark[2]) and mark[4] == os.geteuid() and stat.S_IMODE(mark[2]) == 0o700
+            for mark in (work_mark, parent_mark)
+        )
+        if not emit(
+            "owned-work",
+            {
+                "owner_mode": owners,
+                "canonical": wheel.resolve(strict=True) == wheel,
+                "empty": not any(wheel.iterdir()),
+                "name": wheel.name == "wheel" and work.name.startswith("flitz-python-static-produce-"),
+            },
+        ):
+            raise PrivateMetadataDiagnosticStop()
+        for role, path in (
+            ("root", Path("/")),
+            ("etc", Path("/etc")),
+            ("ssl", Path("/etc/ssl")),
+            ("certs", Path("/etc/ssl/certs")),
+        ):
+            observe(role, path, True)
+        observe("ca", tool.CA_PATH, False, 2 * 1024**2, IMAGE36_CA_PIN[0])
+        observe("hosts", Path("/etc/hosts"), False, 65536)
+        observe("nsswitch", Path("/etc/nsswitch.conf"), False, 65536)
+        try:
+            alias_mark = tool.identity(tool.RESOLVER_ALIAS.lstat())
+        except FileNotFoundError:
+            emit("resolver-alias", {"present": False})
+            raise PrivateMetadataDiagnosticStop() from None
+        except OSError:
+            emit("resolver-alias", {"metadata_read": False})
+            raise
+        if stat.S_ISLNK(alias_mark[2]):
+            checks = {"owner_ok": alias_mark[4] == alias_mark[5] == 0, "link_ok": alias_mark[3] == 1}
+            if not all(checks.values()):
+                emit("resolver-alias", checks, alias_mark)
+                raise PrivateMetadataDiagnosticStop()
+            link = os.readlink(tool.RESOLVER_ALIAS)
+            try:
+                target = tool.resolver_target(link)
+            except tool.Hold:
+                emit("resolver-alias", checks | {"lexical_target": False}, alias_mark)
+                raise PrivateMetadataDiagnosticStop() from None
+            target_role = "stub" if target == tool.RESOLVER_TARGETS[0] else "uplink"
+            if not emit("resolver-alias-" + target_role, checks | {"lexical_target": True}, alias_mark):
+                raise PrivateMetadataDiagnosticStop()
+            for role, path in (
+                ("run", Path("/run")),
+                ("run-systemd", Path("/run/systemd")),
+                ("run-resolve", Path("/run/systemd/resolve")),
+            ):
+                observe(role, path, True)
+            need(tool.identity(tool.RESOLVER_ALIAS.lstat()) == alias_mark and os.readlink(tool.RESOLVER_ALIAS) == link)
+            if not emit(
+                "resolver-target-" + target_role, {"canonical": tool.RESOLVER_ALIAS.resolve(strict=True) == target}
+            ):
+                raise PrivateMetadataDiagnosticStop()
+            alias = (alias_mark, link, target)
+            observe("resolver-" + target_role + "-file", target, False, 65536)
+        else:
+            observe("resolver-file", tool.RESOLVER_ALIAS, False, 65536)
+        rejoin()
+        child = wheel / "private-gh-tls"
+        child.mkdir(mode=0o700)
+        try:
+            tool.check_work_birth(
+                work_mark,
+                tool.identity(wheel.lstat()),
+                parent_mark,
+                tool.identity(work.lstat()),
+                set(),
+                {p.name for p in wheel.iterdir()},
+            )
+            stage_ok = True
+        except tool.Hold:
+            stage_ok = False
+        if not emit("owned-stage-birth", {"exact_change": stage_ok}):
+            raise PrivateMetadataDiagnosticStop()
+        known = True
+    except PrivateMetadataDiagnosticStop:
+        known = True
+    finally:
+        if known:
+            try:
+                rejoin()
+            except BaseException:
+                retire(False)
+                raise
+            retire(True)
+        else:
+            retire(False)
+    print(
+        "FLITZ_PRIVATE_METADATA_COMPLETE "
+        + wire(
+            {
+                "rows": len(observed_rows),
+                "all_shape_checks": all(all(r["checks"].values()) for r in observed_rows),
+                "body": False,
+                "crypto": False,
+                "cli": False,
+                "network": False,
+                "provider": False,
+            }
+        )
+        .decode("ascii")
+        .rstrip("\n"),
+        flush=True,
+    )
+    raise PrivateMetadataDiagnosticStop()
+
+
 def main():
     global PHASE
     PHASE = "EVENT"
@@ -1165,6 +1393,9 @@ def main():
         "flitz-python-static-" + ("upload-" if mode == "produce" else "download-") + ident["run_id"] + "-1"
     )
     if mode == "produce":
+        if os.environ.get(IMAGE_VERSION_ENV) == IMAGE_PRIVATE:
+            PHASE = "PRIVATE_METADATA_DIAGNOSTIC"
+            private_metadata_diagnostic(work)
         produce(ident, workspace, temp, work, artifact)
     else:
         verify(ident, workspace, temp, work, artifact)
@@ -1173,6 +1404,9 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except PrivateMetadataDiagnosticStop:
+        print("FLITZ_PRIVATE_METADATA_STOP provider=NO successor=NO", flush=True)
+        raise SystemExit(78) from None
     except tool.ChildTerminalHold as error:
         print(
             "FLITZ_HOSTED_PYTHON_STATIC STOP phase="
