@@ -1592,13 +1592,13 @@ jobs:
           exec(compile(actor,sys.argv[0],'exec',dont_inherit=True,optimize=0),{'__name__':'__main__','__file__':sys.argv[0]})
           PY
 
-  flitz-cfapi-hosted-eligibility-diagnostic:
-    name: CFAPI hosted effective-admin diagnostic only
+  flitz-cfapi-hosted-effective-admin-only:
+    name: CFAPI hosted effective-admin independent observation
     if: >-
       ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' &&
           github.repository_owner_id == '28989754' && github.event.repository.id == 1449269445 &&
           github.ref == 'refs/heads/main' && github.event_name == 'push' &&
-          github.event.before == 'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' &&
+          github.event.before == '16dc33fe877a8879de6d8bc7fae7c80a745f7e11' &&
           github.event.after == github.sha && github.actor == 'strmt7' && github.triggering_actor == 'strmt7' &&
           github.run_attempt == '1' && github.workflow_sha == github.sha &&
           toJSON(github.event.repository.private) == 'false' && toJSON(github.event.created) == 'false' &&
@@ -1607,7 +1607,7 @@ jobs:
     timeout-minutes: 3
     permissions: {}
     steps:
-      - name: Observe effective administrator and fixed C volume metadata only
+      - name: Observe effective administrator metadata only
         shell: pwsh -NoLogo -NoProfile -NonInteractive -File {0}
         timeout-minutes: 2
         env:
@@ -1618,7 +1618,7 @@ jobs:
           FLITZ_PUSH_BEFORE: ${{ github.event.before }}
           FLITZ_PUSH_AFTER: ${{ github.event.after }}
         run: |
-          # Distinct hosted stock and effective-admin observation only.
+          # Distinct hosted exact shell2 and effective-admin observation only.
           # No compiler, native CFAPI call, token/account/UAC change, download, write,
           # registration, fixture, or product/volume/rights admission.
           Set-StrictMode -Version Latest
@@ -1784,37 +1784,8 @@ jobs:
                   $a.admin-eq$b.admin -and $a.authenticated-eq$b.authenticated -and
                   $a.system-eq$b.system -and $a.anonymous-eq$b.anonymous -and $a.impersonation-eq$b.impersonation)
           }
-          function Coarse-CVolume{
-              # Fixed local C: only. Never follow a caller-provided temporary path.
-              $script:detail='VOLUME_CONSTRUCT'
-              $drive=[IO.DriveInfo]::new('C:\')
-              $script:detail='VOLUME_DRIVETYPE'
-              $fixed=$drive.DriveType-eq[IO.DriveType]::Fixed
-              $script:detail='VOLUME_FORMAT'
-              $ntfs=$fixed -and $drive.DriveFormat-ceq'NTFS'
-              $name='C:\Users\runneradmin\AppData\Local\Temp\'
-              $script:detail='VOLUME_TEMP_NAME'
-              $actual=[IO.Path]::GetTempPath()
-              $tempExact=[string]::Equals($actual,$name,[StringComparison]::OrdinalIgnoreCase)
-              $chain=$null
-              if($fixed -and $ntfs -and $tempExact){
-                  $script:detail='VOLUME_TEMP_CHAIN'
-                  $chain=Dir-Chain ($name.TrimEnd([char]92))
-                  $script:detail='VOLUME_TEMP_REPEAT'
-                  Repeat-Chains $chain
-              }
-              return [pscustomobject]@{fixed=[bool]$fixed;ntfs=[bool]$ntfs;tempExact=[bool]$tempExact;chain=$chain}
-          }
-          function Same-CVolume($before,$after){
-              if(-not($before.fixed-eq$after.fixed -and $before.ntfs-eq$after.ntfs -and $before.tempExact-eq$after.tempExact)){return $false}
-              if($null-eq$before.chain -or $null-eq$after.chain){return ($null-eq$before.chain -and $null-eq$after.chain)}
-              if($before.chain.Count-ne$after.chain.Count){return $false}
-              for($i=0;$i-lt$before.chain.Count;$i++){
-                  if(-not([string]::Equals($before.chain[$i].path,$after.chain[$i].path,[StringComparison]::OrdinalIgnoreCase) -and
-                       (Same-Mark $before.chain[$i].mark $after.chain[$i].mark))){return $false}
-              }
-              return $true
-          }
+          # The prior volume/temp diagnostic is intentionally not called or retained here.
+
           function Close-OneStock($r){
               Require ($null-ne$r.stream) 'OBSERVE_CLOSE_OWNER'
               $script:openKnown=$false
@@ -1850,7 +1821,7 @@ jobs:
                   $env:GITHUB_ACTOR-ceq'strmt7' -and $env:GITHUB_TRIGGERING_ACTOR-ceq'strmt7' -and
                   $env:FLITZ_PUSH_PRIVATE-ceq'false' -and $env:FLITZ_PUSH_CREATED-ceq'false' -and
                   $env:FLITZ_PUSH_DELETED-ceq'false' -and $env:FLITZ_PUSH_FORCED-ceq'false' -and
-                  $env:FLITZ_PUSH_BEFORE-ceq'c453ed31654c1f5dfedc9661e7e1b2ab4031e904' -and
+                  $env:FLITZ_PUSH_BEFORE-ceq'16dc33fe877a8879de6d8bc7fae7c80a745f7e11' -and
                   $env:FLITZ_PUSH_AFTER-ceq$env:GITHUB_SHA -and $env:GITHUB_SHA-ceq$env:GITHUB_WORKFLOW_SHA -and
                   $env:GITHUB_SHA-cmatch'\A[0-9a-f]{40}\z' -and $env:GITHUB_SHA-cnotmatch'\A0{40}\z' -and
                   $env:GITHUB_RUN_ID-cmatch'\A[1-9][0-9]{0,31}\z' -and
@@ -1883,7 +1854,7 @@ jobs:
               Require ($null-ne$script:identity) 'IDENTITY_BIRTH'
               $script:identityBirthKnown=$true
               $script:metadata=Effective-Metadata $script:identity
-              $volume=Coarse-CVolume
+              # Independent identity observation has no volume prerequisite.
               $script:detail='ELIGIBILITY_CLASS'
               $eligibility=if($script:metadata.admin){'HOLD_ADMIN'}else{'UNASSESSED_MEDIUM'}
               $script:phase='REJOIN';$script:detail='SHELL_REJOIN'
@@ -1891,16 +1862,15 @@ jobs:
               Require ($script:held.Count-eq2 -and $script:firstBytes-eq19976280L -and
                   $script:hashes-eq4 -and $script:hashBytes-eq39952560L) 'OBSERVE_SHELL_CLOSE_BUDGET'
               Require (Same-Effective $script:metadata (Effective-Metadata $script:identity)) 'OBSERVE_EFFECTIVE_REPEAT'
-              Require (Same-CVolume $volume (Coarse-CVolume)) 'OBSERVE_VOLUME_REPEAT'
+              # No volume result is observed or compared by this identity-only job.
               $script:phase='CLOSE';$script:detail='OBSERVATION_CLOSE'
               Close-Observation $true
               Require ($script:closedCount-eq2 -and $script:identityClosed) 'OBSERVE_TERMINAL'
               $script:completeObserved=$true;$script:detail='FINAL_MARKER'
               # Successful observation does NOT mean standard-token admission.
-              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V2 observation=COMPLETE effectiveAdmin={0} authenticated={1} system={2} anonymous={3} impersonation={4} cFixed={5} cNtfs={6} cTempExact={7} standardEligibility={8} nativeToken=UNASSESSED volumeId=UNASSESSED stockClose=2 identityClose=1 compiler=NO cfapi=NO successor=NO" -f
+              Write-Host ("FLITZ_CFAPI_HOSTED_EFFECTIVE_ADMIN_V1 observation=COMPLETE effectiveAdmin={0} authenticated={1} system={2} anonymous={3} impersonation={4} standardEligibility={5} cVolume=UNASSESSED tempChain=UNASSESSED nativeToken=UNASSESSED volumeId=UNASSESSED stockClose=2 identityClose=1 compiler=NO cfapi=NO successor=NO" -f
                   [int]$script:metadata.admin,[int]$script:metadata.authenticated,[int]$script:metadata.system,
-                  [int]$script:metadata.anonymous,$script:metadata.impersonation,[int]$volume.fixed,[int]$volume.ntfs,
-                  [int]$volume.tempExact,$eligibility)
+                  [int]$script:metadata.anonymous,$script:metadata.impersonation,$eligibility)
               exit 0
           }catch{
               # Closed category only. No raw exception text, identity, path, or stack.
@@ -1926,7 +1896,7 @@ jobs:
                   try{Close-Observation $false}catch{$unknown=$true}
               }elseif($script:closeAttempted -and -not$script:completeObserved){$unknown=$true}
               $label=if($unknown){'UNKNOWN'}else{'HOLD'}
-              Write-Host ("FLITZ_CFAPI_HOSTED_COARSE_ELIGIBILITY_V2 {0} phase={1} detail={2} category={3} require={4} roles={5} stockClose={6} identityClose={7} compiler=NO cfapi=NO successor=NO" -f
+              Write-Host ("FLITZ_CFAPI_HOSTED_EFFECTIVE_ADMIN_V1 {0} phase={1} detail={2} category={3} require={4} roles={5} stockClose={6} identityClose={7} compiler=NO cfapi=NO successor=NO" -f
                   $label,$failedPhase,$failedDetail,$category,$failedRequire,$script:held.Count,$script:closedCount,[int]$script:identityClosed)
               if($unknown){exit 79}
               exit 78

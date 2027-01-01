@@ -18,6 +18,15 @@ DESKTOP = "http://schemas.microsoft.com/appx/manifest/desktop/windows10"
 RESCAP = BASE + "/restrictedcapabilities"
 ASM1 = "urn:schemas-microsoft-com:asm.v1"
 ASM3 = "urn:schemas-microsoft-com:asm.v3"
+COMPAT = "urn:schemas-microsoft-com:compatibility.v1"
+WINDOWS_SETTINGS_2016 = "http://schemas.microsoft.com/SMI/2016/WindowsSettings"
+SUPPORTED_OS = frozenset({
+    "{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}",
+    "{1f676c76-80e1-4239-95bb-83d0f6d0da78}",
+    "{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}",
+    "{35138b9a-5d96-4fbd-8e2d-a2440225f93a}",
+    "{e2011457-1546-43c5-a5fe-008deee3d3f0}",
+})
 NS = {"": BASE, "uap": UAP, "uap3": UAP3, "uap10": UAP10, "desktop": DESKTOP, "rescap": RESCAP}
 SHA = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){3}")
@@ -123,7 +132,9 @@ def manifest(raw, profile):
         need(type(profile[key]) is str and NAME.fullmatch(profile[key]), "bounded identity name")
     need(type(profile["publisher"]) is str and 0 < len(profile["publisher"]) <= 256
          and profile["publisher"] == profile["publisher"].strip(), "bounded publisher")
-    version(profile["version"])
+    package_version = version(profile["version"])
+    # Store package numbering differs from OS and embedded Win32 versions.
+    need(package_version[0] != 0 and package_version[3] == 0, "Store package version numbering")
     need(version(profile["min_version"]) <= version(profile["max_version"]), "device version order")
     need(profile["arch"] in ("x64", "arm64") and executable_role(profile["exe"]),
          "exact desktop executable profile")
@@ -200,6 +211,59 @@ def manifest(raw, profile):
             "profile": "CLOSED_DESKTOP_MEDIUM_IL", "manifest_service_driver_elevation_roles": 0}
 
 
+def closed_win32_desktop_roles(root):
+    """Admit only the inert optional roles reviewed for this package profile.
+
+    Win32 side-by-side dependencies and private files have their own binding
+    consequences, even when the outer package declares no dependencies. They
+    need a separate explicit prerequisite/rights policy, not implicit admission.
+    This is not a general application manifest schema validator.
+    """
+    allowed = {
+        tag(ASM1, "noInherit"), tag(ASM1, "assemblyIdentity"),
+        tag(ASM1, "description"), tag(ASM3, "trustInfo"),
+        tag(ASM3, "application"), tag(COMPAT, "compatibility"),
+    }
+    direct = [node.tag for node in root]
+    need(set(direct) <= allowed and len(direct) == len(set(direct)), "closed embedded desktop roles")
+    description = root.find(tag(ASM1, "description"))
+    if description is not None:
+        text_leaf(description)
+    application = root.find(tag(ASM3, "application"))
+    if application is not None:
+        attrs(application, {})
+        settings, = children(application, [tag(ASM3, "windowsSettings")])
+        attrs(settings, {})
+        dpi = tag(WINDOWS_SETTINGS_2016, "dpiAwareness")
+        long_path = tag(WINDOWS_SETTINGS_2016, "longPathAware")
+        roles = [node.tag for node in settings]
+        need(bool(roles) and len(roles) == len(set(roles)) and set(roles) <= {dpi, long_path},
+             "closed desktop window settings")
+        for node in children(settings, roles):
+            text_leaf(node)
+            if node.tag == dpi:
+                values = [value.strip().casefold() for value in node.text.split(",")]
+                need(len(values) == len(set(values)) and all(value in {
+                    "system", "permonitor", "permonitorv2", "unaware"
+                } for value in values), "reviewed DPI awareness values")
+            else:
+                need(node.text in ("true", "false"), "reviewed long-path awareness value")
+    compatibility = root.find(tag(COMPAT, "compatibility"))
+    if compatibility is not None:
+        attrs(compatibility, {})
+        compatibility_app, = children(compatibility, [tag(COMPAT, "application")])
+        attrs(compatibility_app, {})
+        count = len(compatibility_app)
+        need(0 < count <= len(SUPPORTED_OS), "bounded compatibility roster")
+        seen = set()
+        for node in children(compatibility_app, [tag(COMPAT, "supportedOS")] * count):
+            identifier = node.attrib.get("Id")
+            need(type(identifier) is str and identifier.casefold() in SUPPORTED_OS
+                 and identifier.casefold() not in seen, "reviewed compatibility identifier")
+            leaf(node, {"Id": identifier})
+            seen.add(identifier.casefold())
+
+
 def win32_manifest(raw, arch):
     root, _ = xml(raw)
     need(root.tag == tag(ASM1, "assembly"), "Win32 assembly manifest root")
@@ -248,6 +312,7 @@ def win32_manifest(raw, arch):
     leaf(execution, {"level": "asInvoker", "uiAccess": "false"})
     need(not any(node.tag.rsplit("}", 1)[-1].casefold() == "autoelevate" for node in root.iter()),
          "no auto-elevation declaration")
+    closed_win32_desktop_roles(root)
     return sha(raw)
 
 

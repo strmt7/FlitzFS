@@ -154,6 +154,52 @@ class StoreManifestEligibilityTests(unittest.TestCase):
         with self.assertRaises(guard.StoreHold):
             self.observe(profile=profile)
 
+    def test_store_package_version_distinct_from_win32_and_os_versions(self):
+        for value in ("0.1.0.0", "1.0.0.1", "65536.0.0.0"):
+            with self.subTest(value=value), self.assertRaises(guard.StoreHold):
+                raw = PACKAGE.replace(b'Version="1.0.0.0"', f'Version="{value}"'.encode(), 1)
+                self.observe(raw, dict(PROFILE, version=value))
+        value = "65535.65535.65535.0"
+        raw = PACKAGE.replace(b'Version="1.0.0.0"', f'Version="{value}"'.encode(), 1)
+        self.assertFalse(self.observe(raw, dict(PROFILE, version=value))["package_ready"])
+        # Win32 assembly revisions and development versions are independent.
+        embedded = WIN32.replace(b'version="1.0.0.0"', b'version="0.1.0.7"')
+        self.assertEqual(len(self.observe(executable={PROFILE["exe"]: embedded, PROFILE["cli"]: WIN32})
+                             ["executable_manifest_sha256"]), 2)
+
+    def test_embedded_unreviewed_activation_roles_hold(self):
+        # Embedded Win32 manifests can independently declare assembly binding,
+        # private files and COM activation despite a closed package manifest.
+        for role in (
+            b'<dependency><dependentAssembly><assemblyIdentity type="win32" name="Unreviewed.Runtime" version="1.0.0.0"/></dependentAssembly></dependency>',
+            b'<file name="unreviewed.dll"/>',
+            b'<file name="unreviewed.dll"><comClass clsid="{00000000-0000-0000-0000-000000000001}"/></file>',
+            b'<Unknown/>',
+            b'<description>One</description><description>Two</description>',
+            b'<application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings><Unknown/></windowsSettings></application>',
+            b'<compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"><application><Unknown/></application></compatibility>',
+        ):
+            with self.subTest(role=role), self.assertRaises(guard.StoreHold):
+                changed = WIN32.replace(b"</assembly>", role + b"</assembly>")
+                self.observe(executable={PROFILE["exe"]: changed, PROFILE["cli"]: WIN32})
+
+    def test_embedded_known_desktop_settings_remain_supported(self):
+        extensions = (b'<description>Fixture description</description>'
+                      b'<application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>'
+                      b'<dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>'
+                      b'<longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>'
+                      b'</windowsSettings></application>'
+                      b'<compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"><application>'
+                      b'<supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>'
+                      b'</application></compatibility>')
+        changed = WIN32.replace(b"</assembly>", extensions + b"</assembly>")
+        self.assertFalse(self.observe(executable={PROFILE["exe"]: changed, PROFILE["cli"]: WIN32})["package_ready"])
+        for bad in (changed.replace(b'PerMonitorV2', b'Unknown'),
+                    changed.replace(b'>true</longPathAware>', b'>maybe</longPathAware>'),
+                    changed.replace(b'<supportedOS', b'<unsupportedOS').replace(b'8e0f7a12', b'bad00000')):
+            with self.subTest(bad=bad), self.assertRaises(guard.StoreHold):
+                self.observe(executable={PROFILE["exe"]: bad, PROFILE["cli"]: WIN32})
+
 
 if __name__ == "__main__":
     unittest.main()
