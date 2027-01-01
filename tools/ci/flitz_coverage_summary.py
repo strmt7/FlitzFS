@@ -368,12 +368,61 @@ def group_counts(value, physical_lines, empty=False):
     return value
 
 
-def group_file_evidence(group, compiled_rows):
+def group_native_partition(group, compiled_rows, tracked):
+    # The raw paired LLVM summary-only JSON stays in the build-job custody.
+    # This retained summary verifies its bounded compact representation and
+    # the current independently joined tracked role roster; it does not
+    # reparse raw reports or claim a native branch metric for the union.
+    from flitz_coverage_validate import GROUP_NATIVE_FILES, GROUP_NATIVE_METRICS
+
+    partition = group["native_source_partition"]
+    need(type(partition) is list and len(partition) <= GROUP_NATIVE_FILES, "bundle-group-native-partition")
+    observed = {}
+    mapped = {}
+    for row in partition:
+        exact_keys(row, "path git class language empty measured")
+        path = row["path"]
+        need(
+            type(path) is str
+            and path in tracked
+            and path not in observed
+            and all(row[k] == tracked[path][k] for k in ("git", "class", "language"))
+            and row["language"] == "native"
+            and row["class"] in ("maintained", "test", "vendor", "generated"),
+            "bundle-group-native-role",
+        )
+        for phase in ("empty", "measured"):
+            exact_keys(row[phase], " ".join(GROUP_NATIVE_METRICS))
+        for metric in GROUP_NATIVE_METRICS:
+            before, after = row["empty"][metric], row["measured"][metric]
+            need(
+                type(before) is type(after) is list
+                and len(before) == len(after) == 2
+                and all(type(value) is int and 0 <= value < 2**63 for value in (*before, *after))
+                and before[0] == after[0]
+                and before[1] == 0
+                and after[1] <= after[0],
+                "bundle-group-native-pair",
+            )
+        observed[path] = row
+        if row["class"] == "maintained":
+            need(path in compiled_rows and row["git"] == compiled_rows[path]["git"], "bundle-group-native-maintained")
+            mapped[path] = row
+    need(
+        list(observed) == sorted(observed)
+        and group["mapped_maintained_sources"] == sorted(mapped)
+        and group["no_maintained_mapping"] is (not mapped),
+        "bundle-group-native-mapped-roster",
+    )
+    return mapped
+
+
+def group_file_evidence(group, compiled_rows, native_partition):
     evidence = group["native_and_detail_files"]
     need(type(evidence) is list and len(evidence) <= len(compiled_rows), "bundle-group-evidence")
     names = [row["path"] for row in evidence]
-    paths(names, compiled_rows)
-    mapped, line_mapped, discrepancies = set(), set(), set()
+    need(paths(names, compiled_rows) == set(native_partition), "bundle-group-native-lcov-roster")
+    mapped, line_mapped, discrepancies = set(native_partition), set(), set()
     record_counts = [0, 0]
     line_denominators = {}
     for row in evidence:
@@ -395,6 +444,14 @@ def group_file_evidence(group, compiled_rows):
             for rec in records:
                 exact_keys(rec, "native detail")
                 native = group_counts(rec["native"], None, empty)
+                authoritative = native_partition[path][phase]
+                expected_native = {
+                    "LF": authoritative["lines"][0],
+                    "LH": authoritative["lines"][1],
+                    "BRF": authoritative["branches"][0],
+                    "BRH": authoritative["branches"][1],
+                }
+                need(native == expected_native, "bundle-group-native-lcov-summary")
                 detail = group_counts(rec["detail"], extent, empty)
                 denominators.append((native["LF"], native["BRF"]))
                 need((detail["LF"], detail["BRF"]) == (unique["LF"], unique["BRF"]), "bundle-group-geometry")
@@ -412,8 +469,6 @@ def group_file_evidence(group, compiled_rows):
             and row["summary_discrepancy"] is mismatch,
             "bundle-group-pair",
         )
-        if after["LF"] or after["BRF"] or any(denominators[0]):
-            mapped.add(path)
         if after["LF"]:
             line_mapped.add(path)
             line_denominators[path] = (after["LF"], after["LH"])
@@ -438,6 +493,7 @@ def grouped_scope(receipt, inventory, producer, compiled_rows):
     # Their contents were checked by the independent build-job validator.
     from flitz_coverage_validate import (
         GROUP_LIMIT,
+        GROUP_NATIVE_CAP,
         GROUP_PROFILE_CAP,
         GROUP_RAW_CAP,
         GROUP_RAW_LIMIT,
@@ -457,12 +513,21 @@ def grouped_scope(receipt, inventory, producer, compiled_rows):
         type(groups) is list and type(observed) is list and 0 < len(groups) == len(observed) <= GROUP_LIMIT,
         "bundle-group-roster",
     )
-    base_keys = "binary_path binary_pin4 build_id raw_profiles merged_profile empty_lcov measured_lcov source_whitelist"
+    base_keys = (
+        "binary_path binary_pin4 build_id raw_profiles merged_profile empty_lcov measured_lcov source_whitelist "
+        "native_summary_empty native_summary_measured native_source_partition mapped_maintained_sources "
+        "no_maintained_mapping"
+    )
     extra_keys = (
         " empty_records measured_records native_and_detail_files summary_discrepancy_paths "
         "mapped_paths line_mapped_paths"
     )
     whitelist = [{"path": p, "sha256": r["sha256"]} for p, r in sorted(compiled_rows.items())]
+    # verify_group_bundle already requires exact independently derived
+    # tracked_source_universe wire, not only the classified/native subset.
+    tracked_rows = inventory["tracked_source_universe"]["rows"]
+    tracked = {r["path"]: r for r in tracked_rows}
+    need(len(tracked) == len(tracked_rows), "bundle-group-tracked-roster")
     roster, seen_paths, binary_names, group_ids = [], set(), set(), set()
     raw_count = raw_bytes = lower = 0
     mapped, discrepancies, line_bounds = set(), set(), {}
@@ -551,10 +616,13 @@ def grouped_scope(receipt, inventory, producer, compiled_rows):
         lower += add_ref(group["merged_profile"], folder + "merged.profdata", GROUP_PROFILE_CAP)
         empty = add_ref(group["empty_lcov"], folder + "empty.lcov", REPORT_CAP, 0)
         measured = add_ref(group["measured_lcov"], folder + "measured.lcov", REPORT_CAP, 0)
-        need((empty == 0) == (measured == 0), "bundle-group-report-pair")
+        native = group_native_partition(group, compiled_rows, tracked)
+        need((empty == 0) == (measured == 0) == (not native), "bundle-group-report-pair")
         lower += empty + measured
-        gm, gd, bounds = group_file_evidence(evidence, compiled_rows)
-        need(bool(evidence["native_and_detail_files"]) == bool(empty), "bundle-group-report-evidence")
+        lower += add_ref(group["native_summary_empty"], folder + "empty.native.json", GROUP_NATIVE_CAP)
+        lower += add_ref(group["native_summary_measured"], folder + "measured.native.json", GROUP_NATIVE_CAP)
+        gm, gd, bounds = group_file_evidence(evidence, compiled_rows, native)
+        need(bool(evidence["native_and_detail_files"]) == bool(native), "bundle-group-report-evidence")
         mapped |= gm
         discrepancies |= gd
         for path, pair in bounds.items():

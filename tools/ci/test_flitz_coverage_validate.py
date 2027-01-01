@@ -459,6 +459,62 @@ def invented_elf(build_id, duplicate=False):
     return header + phdr + note
 
 
+NATIVE_METRICS = ("branches", "functions", "instantiations", "lines", "mcdc", "regions")
+
+
+def native_fixture_counts(lcov, measured):
+    # Invented independent fixture summaries from the LCOV scalar tags, not
+    # its unique DA/branch detail. Add genuinely separate excluded test/vendor/
+    # generated map rows even when the maintained LCOV is empty.
+    result = {}
+    name = None
+    tags = {}
+    for line in lcov.decode().splitlines():
+        if line.startswith("SF:"):
+            name = line[3:]
+            tags = {}
+        elif line == "end_of_record" and name is not None:
+            functions = [tags.get("FNF", 0), tags.get("FNH", 0)]
+            lines = [tags.get("LF", 0), tags.get("LH", 0)]
+            result[name] = {
+                "branches": [tags.get("BRF", 0), tags.get("BRH", 0)],
+                "functions": functions,
+                "instantiations": functions.copy(),
+                "lines": lines,
+                "mcdc": [0, 0],
+                "regions": lines.copy(),
+            }
+            name = None
+        elif ":" in line:
+            tag, value = line.split(":", 1)
+            if tag in ("FNF", "FNH", "LF", "LH", "BRF", "BRH"):
+                tags[tag] = int(value)
+    for path in ("generated/opaque.hpp", "tests/only.cpp", "vendor/opaque.cpp"):
+        result[path] = {k: [0, 0] if k in ("branches", "mcdc") else [1, int(measured)] for k in NATIVE_METRICS}
+    return result
+
+
+def native_fixture_document(rows):
+    def summary(counts):
+        out = {}
+        for kind in NATIVE_METRICS:
+            count, covered = counts[kind]
+            value = {"count": count, "covered": covered, "percent": 100.0 * covered / count if count else 100}
+            if kind in ("branches", "mcdc", "regions"):
+                value["notcovered"] = count - covered
+            out[kind] = value
+        return out
+
+    totals = {k: [sum(r[k][i] for r in rows.values()) for i in (0, 1)] for k in NATIVE_METRICS}
+    return {
+        "data": [
+            {"files": [{"filename": p, "summary": summary(rows[p])} for p in sorted(rows)], "totals": summary(totals)}
+        ],
+        "type": "llvm.coverage.json.export",
+        "version": "3.1.0",
+    }
+
+
 def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
     scope = fixture()
     del scope["profile_inputs"]
@@ -476,7 +532,14 @@ def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
     )
     files = []
     attrs = {"text": "set", "eol": "lf"}
-    source_data = {"src/a.cpp": A, "src/b.hpp": B, "src/c.cpp": C}
+    source_data = {
+        "src/a.cpp": A,
+        "src/b.hpp": B,
+        "src/c.cpp": C,
+        "tests/only.cpp": b"test\n",
+        "vendor/opaque.cpp": b"opaque\n",
+        "generated/opaque.hpp": b"generated\n",
+    }
     for row in scope["source_files"]:
         body = source_data[row["path"]]
         files.append(
@@ -505,6 +568,24 @@ def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
             "native_bytes": None,
         }
     )
+    files.append({**files[-1], "path": "generated/opaque.hpp", "git": "7" * 40, "class": "generated"})
+    test_body = source_data["tests/only.cpp"]
+    files.append(
+        {
+            "path": "tests/only.cpp",
+            "git": cv.group_data_pin4(test_body)[2],
+            "language": "native",
+            "class": "test",
+            "sha256": SHA(test_body),
+            "bytes": len(test_body),
+            "lines": 1,
+            "git_attributes": attrs,
+            "normalization": "raw",
+            "native_sha256": SHA(test_body),
+            "native_bytes": len(test_body),
+        }
+    )
+    files.sort(key=lambda row: row["path"])
     tracked = [{k: row[k] for k in ("path", "git", "language", "class")} | {"mode": "100644"} for row in files]
     tracked.append(
         {"path": "docs/read me.md", "git": "6" * 40, "language": None, "class": "suffix-exempt", "mode": "100644"}
@@ -549,10 +630,20 @@ def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
         payload[path] = data
         return {"path": path, "pin4": cv.group_data_pin4(data)}
 
+    inventory_by_path = {r["path"]: r for r in files}
     for index, (role, (empty, measured)) in enumerate(zip(scope["group_roster"], pairs, strict=True)):
         bid = role["build_id"]
         raw = reference(f"profiles/{bid}-{index + 1}_0-{index + 100}.profraw", PROFILE + bytes((index,)))
         folder = f"profile-groups/group-{index:03d}/"
+        before, after = native_fixture_counts(empty, False), native_fixture_counts(measured, True)
+        names = sorted(before.keys() | after.keys())
+        zero = {k: [0, 0] for k in NATIVE_METRICS}
+        partition = [
+            {k: inventory_by_path[p][k] for k in ("path", "git", "class", "language")}
+            | {"empty": before.get(p, zero), "measured": after.get(p, zero)}
+            for p in names
+        ]
+        mapped = [r["path"] for r in partition if r["class"] == "maintained"]
         groups.append(
             {
                 **role,
@@ -561,6 +652,15 @@ def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
                 "empty_lcov": reference(folder + "empty.lcov", empty),
                 "measured_lcov": reference(folder + "measured.lcov", measured),
                 "source_whitelist": whitelist,
+                "native_summary_empty": reference(
+                    folder + "empty.native.json", cv.canonical(native_fixture_document(before))
+                ),
+                "native_summary_measured": reference(
+                    folder + "measured.native.json", cv.canonical(native_fixture_document(after))
+                ),
+                "native_source_partition": partition,
+                "mapped_maintained_sources": mapped,
+                "no_maintained_mapping": not mapped,
             }
         )
     producer = {
@@ -587,7 +687,11 @@ def grouped_fixture(pairs=((BASE, FIRST), (BASE, SECOND))):
 def grouped_validated(scope, inventory, producer, payload):
     parsed = cv.parse_group_scope(cv.canonical(scope))
     return cv.validate_group_reports(
-        parsed, cv.canonical(producer), cv.canonical(inventory), lambda ref: payload[ref["path"]]
+        parsed,
+        cv.canonical(producer),
+        cv.canonical(inventory),
+        lambda ref, cap, minimum: payload[ref["path"]],
+        Path("/fixture-source"),
     )
 
 
@@ -645,7 +749,11 @@ class GroupedCoverageTests(unittest.TestCase):
         self.assertEqual(receipt["groups"][1]["native_and_detail_files"][0]["measured_unique"]["LF"], 2)
 
     def test_explicit_empty_group_and_branch_only_complement(self):
-        for other in (b"", b"SF:src/b.hpp\nBRDA:1,0,0,-\nBRDA:1,0,1,-\nBRF:2\nBRH:0\nLF:0\nLH:0\nend_of_record\n"):
+        for other in (
+            b"",
+            b"SF:src/b.hpp\nBRDA:1,0,0,-\nBRDA:1,0,1,-\nBRF:2\nBRH:0\nLF:0\nLH:0\nend_of_record\n",
+            b"SF:src/b.hpp\nBRF:0\nBRH:0\nLF:0\nLH:0\nend_of_record\n",
+        ):
             with self.subTest(empty=not other):
                 scope, inventory, producer, payload, _, _ = grouped_fixture(((BASE, FIRST), (other, other)))
                 report, raw = grouped_validated(scope, inventory, producer, payload)
@@ -653,8 +761,143 @@ class GroupedCoverageTests(unittest.TestCase):
                 self.assertEqual(report, b"SF:src/a.cpp\nDA:1,3\nDA:2,0\nLF:2\nLH:1\nend_of_record\n")
                 self.assertEqual(receipt["groups"][1]["empty_records"], int(bool(other)))
                 self.assertEqual(receipt["groups"][1]["raw_profiles"], producer["groups"][1]["raw_profiles"])
+                self.assertIs(receipt["groups"][1]["no_maintained_mapping"], not other)
+                self.assertEqual(
+                    [r["path"] for r in receipt["groups"][1]["native_source_partition"] if r["class"] != "maintained"],
+                    ["generated/opaque.hpp", "tests/only.cpp", "vendor/opaque.cpp"],
+                )
                 self.assertEqual(receipt["mapped_without_uploaded_lines"], ["src/b.hpp"] if other else [])
                 self.assertEqual(receipt["compiled_without_mapping"], [] if other else ["src/b.hpp"])
+
+    @staticmethod
+    def repin_native(producer, payload, group_index, key, body):
+        ref = producer["groups"][group_index][key]
+        path = ref["path"]
+        producer["guard_accounted_bytes"] += len(body) - len(payload[path])
+        payload[path] = body
+        ref["pin4"] = cv.group_data_pin4(body)
+
+    def test_native_absolute_spelling_and_exact_excluded_roster(self):
+        scope, inventory, producer, payload, _, _ = grouped_fixture()
+        for key in ("native_summary_empty", "native_summary_measured"):
+            ref = producer["groups"][0][key]
+            value = json.loads(payload[ref["path"]])
+            for row in value["data"][0]["files"]:
+                row["filename"] = "/fixture-source/" + row["filename"]
+            self.repin_native(producer, payload, 0, key, cv.canonical(value))
+        report, raw = grouped_validated(scope, inventory, producer, payload)
+        receipt = json.loads(raw)
+        self.assertEqual(report, MERGED)
+        self.assertEqual(receipt["groups"][0]["mapped_paths"], ["src/a.cpp"])
+        self.assertEqual(
+            receipt["groups"][0]["native_source_partition"], producer["groups"][0]["native_source_partition"]
+        )
+        self.assertEqual(
+            [r["class"] for r in receipt["groups"][0]["native_source_partition"]],
+            ["generated", "maintained", "test", "vendor"],
+        )
+        self.assertIsNone(receipt["totals"]["branches"])
+
+    def test_native_unbound_alias_and_non_native_never_ignored(self):
+        for replacement in ("/outside/a.cpp", "unknown/x.cpp", "./src/a.cpp", "src/c.cpp", "docs/read me.md"):
+            scope, inventory, producer, payload, _, _ = grouped_fixture()
+            for key, measured in (("native_summary_empty", False), ("native_summary_measured", True)):
+                rows = native_fixture_counts(FIRST if measured else BASE, measured)
+                rows[replacement] = rows.pop("src/a.cpp")
+                self.repin_native(producer, payload, 0, key, cv.canonical(native_fixture_document(rows)))
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
+        scope, inventory, producer, payload, _, _ = grouped_fixture()
+        for key, measured in (("native_summary_empty", False), ("native_summary_measured", True)):
+            rows = native_fixture_counts(FIRST if measured else BASE, measured)
+            rows["/fixture-source/src/a.cpp"] = rows["src/a.cpp"]
+            self.repin_native(producer, payload, 0, key, cv.canonical(native_fixture_document(rows)))
+        with self.assertRaisesRegex(cv.Refusal, "group-native-source-alias"):
+            grouped_validated(scope, inventory, producer, payload)
+
+    def test_native_summary_lcov_join_not_unique_detail_or_mutable_claim(self):
+        scope, inventory, producer, payload, _, _ = grouped_fixture()
+        group = producer["groups"][0]
+        for key, measured, field in (
+            ("native_summary_empty", False, "empty"),
+            ("native_summary_measured", True, "measured"),
+        ):
+            rows = native_fixture_counts(FIRST if measured else BASE, measured)
+            rows["src/a.cpp"]["lines"][0] += 1
+            r = next(x for x in group["native_source_partition"] if x["path"] == "src/a.cpp")
+            r[field]["lines"][0] += 1
+            self.repin_native(producer, payload, 0, key, cv.canonical(native_fixture_document(rows)))
+        with self.assertRaisesRegex(cv.Refusal, "group-native-lcov-summary"):
+            grouped_validated(scope, inventory, producer, payload)
+
+    def test_native_invalid_wire_identity_and_compact_claim_refusals(self):
+        for mutation in (
+            "version",
+            "denominator",
+            "total",
+            "boolean",
+            "nonzero",
+            "percent",
+            "extra",
+            "duplicate",
+            "pin",
+        ):
+            scope, inventory, producer, payload, _, _ = grouped_fixture()
+            key = "native_summary_empty"
+            ref = producer["groups"][0][key]
+            value = json.loads(payload[ref["path"]])
+            row = value["data"][0]["files"][0]["summary"]["lines"]
+            if mutation == "version":
+                value["version"] = "2.0.0"
+            elif mutation == "denominator":
+                row["count"] += 1
+            elif mutation == "total":
+                value["data"][0]["totals"]["lines"]["count"] += 1
+            elif mutation == "boolean":
+                row["count"] = True
+            elif mutation == "nonzero":
+                rows = native_fixture_counts(BASE, False)
+                rows["tests/only.cpp"]["lines"][1] = 1
+                value = native_fixture_document(rows)
+            elif mutation == "percent":
+                row["percent"] = -1
+            elif mutation == "extra":
+                row["unexpected"] = 0
+            elif mutation == "duplicate":
+                self.repin_native(
+                    producer,
+                    payload,
+                    0,
+                    key,
+                    cv.canonical(value).replace(b'"version":', b'"version":"3.1.0","version":'),
+                )
+                with self.assertRaises(cv.Refusal):
+                    grouped_validated(scope, inventory, producer, payload)
+                continue
+            elif mutation == "pin":
+                payload[ref["path"]] += b" "
+                with self.assertRaises(cv.Refusal):
+                    grouped_validated(scope, inventory, producer, payload)
+                continue
+            self.repin_native(producer, payload, 0, key, cv.canonical(value))
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
+        for mutation in ("omit", "class", "git", "flag", "bool-count"):
+            scope, inventory, producer, payload, _, _ = grouped_fixture()
+            group = producer["groups"][0]
+            row = group["native_source_partition"][0]
+            if mutation == "omit":
+                group["native_source_partition"].pop(0)
+            elif mutation == "class":
+                row["class"] = "vendor"
+            elif mutation == "git":
+                row["git"] = "f" * 40
+            elif mutation == "flag":
+                group["no_maintained_mapping"] = True
+            else:
+                row["empty"]["lines"][0] = True
+            with self.assertRaises(cv.Refusal):
+                grouped_validated(scope, inventory, producer, payload)
 
     def test_group_scope_identity_and_static_partition_refusals(self):
         for mutate in (
@@ -759,7 +1002,19 @@ class GroupedCoverageTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "linux", "group file custody is Linux-specific")
     def test_physical_group_pair_and_refuse_changed_or_extra_role(self):
-        for mutation in ("none", "raw", "binary", "source", "extra", "alias", "report"):
+        for mutation in (
+            "none",
+            "raw",
+            "binary",
+            "source",
+            "extra",
+            "alias",
+            "report",
+            "native",
+            "test-source",
+            "missing-vendor",
+            "vendor-alias",
+        ):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as name:
                 root = Path(name).resolve()
                 scope, inventory, producer, payload, binaries, sources = grouped_fixture()
@@ -799,6 +1054,16 @@ class GroupedCoverageTests(unittest.TestCase):
                     (work / "profiles/alias.profraw").hardlink_to(raw)
                 elif mutation == "report":
                     (work / producer["groups"][1]["measured_lcov"]["path"]).write_bytes(FIRST)
+                elif mutation == "native":
+                    p = work / producer["groups"][0]["native_summary_measured"]["path"]
+                    p.write_bytes(p.read_bytes() + b" ")
+                elif mutation == "test-source":
+                    (source / "tests/only.cpp").write_bytes(b"changed")
+                elif mutation == "missing-vendor":
+                    (source / "vendor/opaque.cpp").unlink()
+                elif mutation == "vendor-alias":
+                    (source / "vendor/opaque.cpp").unlink()
+                    (source / "vendor/opaque.cpp").hardlink_to(source / "generated/opaque.hpp")
                 if mutation == "none":
                     self.assertEqual(cv.run_group(args), ("line-only-unique-da", 0))
                     self.assertEqual(Path(args.output).read_bytes(), MERGED)

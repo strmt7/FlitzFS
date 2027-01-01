@@ -169,6 +169,12 @@ SAFE_HOLD_REASONS = frozenset(
         "lcov-alias-collision",
         "lcov-lines",
         "lcov-unbound-source",
+        "group-native-summary-wire",
+        "group-native-summary-count",
+        "group-native-summary-pair",
+        "group-native-source-authority",
+        "group-native-source-unbound",
+        "group-native-lcov-roster",
         "maintained-compiled-empty",
         "matrix-options",
         "merge-diagnostic",
@@ -1733,6 +1739,246 @@ def group_project_lcov(raw, root, compiled):
     return b"\n".join(projected) + b"\n"
 
 
+GROUP_NATIVE_METRICS = (
+    "branches",
+    "functions",
+    "instantiations",
+    "lines",
+    "mcdc",
+    "regions",
+)
+
+
+def group_native_counts(summary):
+    """Exact LLVM 22.1.2 summary-only JSON count grammar, not DA detail."""
+    keyset(summary, " ".join(GROUP_NATIVE_METRICS))
+    result = {}
+    for kind in GROUP_NATIVE_METRICS:
+        row = summary[kind]
+        extra = kind in ("branches", "mcdc", "regions")
+        keyset(row, "count covered percent" + (" notcovered" if extra else ""))
+        count, covered, percent = row["count"], row["covered"], row["percent"]
+        require(
+            type(count) is int
+            and type(covered) is int
+            and 0 <= covered <= count < 2**63
+            and type(percent) in (int, float)
+            and 0 <= percent <= 100,
+            "group-native-summary-count",
+        )
+        if extra:
+            require(
+                type(row["notcovered"]) is int and row["notcovered"] == count - covered, "group-native-summary-count"
+            )
+        result[kind] = [count, covered]
+    return result
+
+
+def group_native_summary(raw):
+    """Every native mapped filename, before asking llvm-cov to filter sources."""
+    require(type(raw) is bytes and 0 < len(raw) <= 16 * MIB, "group-native-summary-wire")
+    doc = decode(raw)
+    keyset(doc, "data type version")
+    require(
+        doc["type"] == "llvm.coverage.json.export"
+        and doc["version"] == "3.1.0"
+        and type(doc["data"]) is list
+        and len(doc["data"]) == 1,
+        "group-native-summary-wire",
+    )
+    export = doc["data"][0]
+    keyset(export, "files totals")
+    require(type(export["files"]) is list and len(export["files"]) <= MAX_FILES, "group-native-summary-wire")
+    files = {}
+    for item in export["files"]:
+        keyset(item, "filename summary")
+        name = item["filename"]
+        require(
+            type(name) is str
+            and 0 < len(name.encode("utf-8")) <= 4096
+            and all(c not in name for c in ("\0", "\n", "\r"))
+            and name not in files,
+            "group-native-summary-wire",
+        )
+        files[name] = group_native_counts(item["summary"])
+    require(list(files) == sorted(files), "group-native-summary-wire")
+    totals = group_native_counts(export["totals"])
+    require(
+        all(totals[k] == [sum(row[k][i] for row in files.values()) for i in (0, 1)] for k in GROUP_NATIVE_METRICS),
+        "group-native-summary-count",
+    )
+    return files, totals
+
+
+def group_source_authority(root, universe, inventory, compiled):
+    """Build only exact HEAD/index tracked spellings; never open unbound or foreign paths."""
+    require(
+        type(universe) is dict
+        and universe.get("all_tracked_head_index_exact") is True
+        and type(universe.get("rows")) is list,
+        "group-native-source-authority",
+    )
+    rows = {}
+    names = {}
+    for row in universe["rows"]:
+        keyset(row, "path mode git language class")
+        path = safe_name(row["path"])
+        require(
+            path not in rows
+            and row["mode"] in ("100644", "100755")
+            and re.fullmatch(r"[a-f0-9]{40}", row["git"]) is not None,
+            "group-native-source-authority",
+        )
+        rows[path] = row
+        if row["class"] != "suffix-exempt":
+            source = inventory.get(path)
+            require(
+                isinstance(source, dict)
+                and source["path"] == path
+                and source["git"] == row["git"]
+                and source["class"] == row["class"]
+                and source["language"] == row["language"],
+                "group-native-source-authority",
+            )
+        else:
+            require(row["language"] is None and path not in inventory, "group-native-source-authority")
+        for spelling in (path, (root / path).as_posix()):
+            require(names.setdefault(spelling, path) == path, "group-native-source-authority")
+    require(
+        set(inventory) == {path for path, row in rows.items() if row["class"] != "suffix-exempt"}
+        and compiled == sorted(set(compiled))
+        and set(compiled) <= set(inventory),
+        "group-native-source-authority",
+    )
+    for path in compiled:
+        row = inventory[path]
+        require(
+            row["class"] == "maintained"
+            and row["language"] == "native"
+            and type(row["sha256"]) is str
+            and re.fullmatch(r"[a-f0-9]{64}", row["sha256"]) is not None,
+            "group-native-source-authority",
+        )
+    return rows, names, set(compiled)
+
+
+def group_unbound_category(raw_name, root):
+    """Only finite category and raw name digest; no normalization or foreign filesystem lookup."""
+    prefix = root.as_posix() + "/"
+    name = raw_name[len(prefix) :] if raw_name.startswith(prefix) else raw_name
+    if raw_name.startswith("/") and not raw_name.startswith(prefix):
+        return "outside-checkout"
+    try:
+        safe_name(name)
+    except Hold:
+        return "unadmitted-spelling"
+    return "unknown-checkout" if raw_name.startswith(prefix) else "unknown-relative"
+
+
+def group_native_partition(empty_raw, measured_raw, root, authority, group_index):
+    """Join both native source rosters to exact current identity, then choose the maintained intersection."""
+    require(type(group_index) is int and 0 <= group_index < 128, "group-native-source-authority")
+    before, before_totals = group_native_summary(empty_raw)
+    after, after_totals = group_native_summary(measured_raw)
+    require(set(before) == set(after), "group-native-summary-pair")
+    for a, b in [(before_totals, after_totals), *((before[n], after[n]) for n in before)]:
+        require(all(a[k][0] == b[k][0] and a[k][1] == 0 for k in GROUP_NATIVE_METRICS), "group-native-summary-pair")
+    rows, names, compiled = authority
+    seen = set()
+    part = []
+    issues = {}
+    samples = []
+    for spelling in sorted(before):
+        path = names.get(spelling)
+        row = rows[path] if path is not None else None
+        problem = None
+        if row is None:
+            problem = group_unbound_category(spelling, root)
+        elif path in seen:
+            problem = "duplicate-tracked-alias"
+        elif row["language"] != "native" or row["class"] not in ("maintained", "test", "vendor", "generated"):
+            problem = "tracked-unadmitted-class"
+        elif row["class"] == "maintained" and path not in compiled:
+            problem = "maintained-uncompiled"
+        else:
+            # Current committed/index authority and pre/post full source inventory
+            # bind maintained/test bytes; vendor/generated are native metadata only.
+            try:
+                entry = inside(root, path).lstat()
+                if not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1:
+                    problem = "tracked-physical-shape"
+            except (Hold, OSError):
+                problem = "tracked-physical-shape"
+        if problem is not None:
+            issues[problem] = issues.get(problem, 0) + 1
+            if len(samples) < 16:
+                raw_name = spelling.encode("utf-8")
+                item = {"category": problem, "bytes": len(raw_name), "sha256": hashlib.sha256(raw_name).hexdigest()}
+                if row is not None:
+                    item.update({"path": path, "class": row["class"], "language": row["language"], "git": row["git"]})
+                samples.append(item)
+            continue
+        seen.add(path)
+        part.append(
+            {
+                "path": path,
+                "git": row["git"],
+                "class": row["class"],
+                "language": row["language"],
+                "empty": before[spelling],
+                "measured": after[spelling],
+            }
+        )
+    if issues:
+        print(
+            "COVERAGE_NATIVE_SOURCE_DIAGNOSTIC "
+            + wire(
+                {
+                    "group": group_index,
+                    "native_paths": len(before),
+                    "classified": len(part),
+                    "issues": issues,
+                    "samples": samples,
+                }
+            )
+            .decode("ascii")
+            .strip(),
+            flush=True,
+        )
+    require(not issues and len(part) == len(before), "group-native-source-unbound")
+    part.sort(key=lambda row: row["path"])
+    mapped = [row["path"] for row in part if row["class"] == "maintained"]
+    classes = {
+        kind: sum(row["class"] == kind for row in part) for kind in ("maintained", "test", "vendor", "generated")
+    }
+    print(
+        "COVERAGE_NATIVE_SOURCE_PARTITION "
+        + wire(
+            {
+                "group": group_index,
+                "native_paths": len(part),
+                "classes": classes,
+                "no_maintained_mapping": not mapped,
+            }
+        )
+        .decode("ascii")
+        .strip(),
+        flush=True,
+    )
+    return part, mapped
+
+
+def group_lcov_projection(raw, root, mapped):
+    """No fallback to all sources: the independent paired native map fixes the exact SF roster."""
+    require(mapped == sorted(set(mapped)), "group-native-lcov-roster")
+    if not mapped:
+        require(raw == b"", "group-native-lcov-roster")
+    projected = group_project_lcov(raw, root, mapped)
+    seen = {line[3:].decode("ascii") for line in projected.split(b"\n") if line.startswith(b"SF:")}
+    require(seen == set(mapped), "group-native-lcov-roster")
+    return projected
+
+
 def pre_cmake_binary_groups(build, objects):
     """Freeze each default-built executable before the real global CTest invocation."""
     rows = []
@@ -1756,15 +2002,16 @@ def group_export_diagnostic(raw, phase):
     return export_diagnostic(raw, "empty" if phase == "export-empty" else "coverage.raw")
 
 
-def capture_binary_groups(root, work, build, names, env, gate, deadline, objects, pre_executables, compiled, inventory):
+def capture_binary_groups(
+    root, work, build, names, env, gate, deadline, objects, pre_executables, compiled, inventory, universe
+):
     """Actual per-binary capture helper. The caller must own full CTest and source/graph rechecks."""
     require(sys.platform == "linux" and type(deadline) is int and 0 < deadline <= 1800, "group-profile-platform")
     executables = [row["path"] for row in pre_executables]
     require(executables == cmake_group_executables(build, objects), "group-object-roster")
     require(env.get("DEBUGINFOD_URLS") == "", "group-profile-platform")
     require(compiled == sorted(set(compiled)) and compiled, "maintained-compiled-empty")
-    files = [str(inside(root, p)) for p in compiled]
-    require(sum(len(x.encode("utf-8")) + 1 for x in files) <= MIB, "group-export-arguments")
+    authority = group_source_authority(root, universe, inventory, compiled)
     whitelist = [{"path": p, "sha256": inventory[p]["sha256"]} for p in compiled]
     allowed = work / "profile-groups"
     allowed.mkdir(mode=0o700)
@@ -1879,32 +2126,65 @@ def capture_binary_groups(root, work, build, names, env, gate, deadline, objects
         merged_pin = held_artifact_pin4(merged, 512 * MIB, expected_identity=merged_mark)
         consume(merged_pin[0])
         require(profile_id(merged, f"merged-id-{i:03d}") == binary_id, "profile-id-roster")
+        phases = (
+            ("empty", ["-empty-profile"]),
+            ("measured", ["-instr-profile=" + str(merged), "-check-binary-ids"]),
+        )
         common = [
             names["cov"],
             "export",
-            "-format=lcov",
             "-num-threads=1",
             "-debuginfod=false",
             str(exe),
-            "-sources",
-            *files,
         ]
+        native = {}
+        native_raw = {}
+        for label, args in phases:
+            target = group_dir / (label + ".native.json")
+            launch(
+                common[:2] + ["-format=text", "-summary-only"] + args + common[2:],
+                target,
+                group_dir / (label + ".native.err"),
+                "export-" + label,
+                180,
+            )
+            data = immutable_file(target, 16 * MIB)
+            full = held_artifact_pin4(target, 16 * MIB)
+            require(full[:2] == [len(data), hashlib.sha256(data).hexdigest()], "group-artifact-changed")
+            native[label] = {"path": target.relative_to(work).as_posix(), "pin4": full}
+            native_raw[label] = data
+        partitioned, mapped = group_native_partition(native_raw["empty"], native_raw["measured"], root, authority, i)
+        files = [str(inside(root, p)) for p in mapped]
+        # LLVM export 22.1.2 treats a filtered-to-empty -sources list as all sources.
+        # Never invoke that filtered path with an empty independently observed intersection.
+        require(sum(len(x.encode("utf-8")) + 1 for x in files) <= MIB, "group-export-arguments")
         captures = {}
-        for label, args in (
-            ("empty", ["-empty-profile"]),
-            ("measured", ["-instr-profile=" + str(merged), "-check-binary-ids"]),
-        ):
-            absolute = group_dir / (label + ".absolute.lcov")
-            launch(common[:3] + args + common[3:], absolute, group_dir / (label + ".err"), "export-" + label, 180)
-            data = immutable_file(absolute, 128 * MIB)
-            projected = group_project_lcov(data, root, compiled)
+        for label, args in phases:
+            if mapped:
+                absolute = group_dir / (label + ".absolute.lcov")
+                launch(
+                    common[:2] + ["-format=lcov"] + args + common[2:] + ["-sources", *files],
+                    absolute,
+                    group_dir / (label + ".err"),
+                    "export-" + label,
+                    180,
+                )
+                data = immutable_file(absolute, 64 * MIB)
+            else:
+                data = b""
+            projected = group_lcov_projection(data, root, mapped)
             consume(len(projected))
             final = group_dir / (label + ".lcov")
             exclusive(final, projected)
             captures[label] = {
                 "path": final.relative_to(work).as_posix(),
-                "pin4": held_artifact_pin4(final, 128 * MIB, minimum=0),
+                "pin4": held_artifact_pin4(final, 64 * MIB, minimum=0),
             }
+        for label in ("empty", "measured"):
+            require(
+                held_artifact_pin4(work / native[label]["path"], 16 * MIB) == native[label]["pin4"],
+                "group-artifact-changed",
+            )
         require((captures["empty"]["pin4"][0] == 0) == (captures["measured"]["pin4"][0] == 0), "group-empty-map-pair")
         require(
             held_artifact_pin4(exe, 2 * GIB, expected_identity=binary_marks[binary_path]) == full_pins[binary_path],
@@ -1938,6 +2218,11 @@ def capture_binary_groups(root, work, build, names, env, gate, deadline, objects
                 "empty_lcov": captures["empty"],
                 "measured_lcov": captures["measured"],
                 "source_whitelist": whitelist,
+                "native_summary_empty": native["empty"],
+                "native_summary_measured": native["measured"],
+                "native_source_partition": partitioned,
+                "mapped_maintained_sources": mapped,
+                "no_maintained_mapping": not mapped,
             }
         )
     require(sorted(profiles.iterdir()) == raw_paths, "profile-post")
@@ -2076,7 +2361,34 @@ def grouped_documents(
             g["source_whitelist"] == [{"path": p, "sha256": inventory[p]["sha256"]} for p in compiled],
             "group-object-roster",
         )
-        lower += sum(g[k]["pin4"][0] for k in ("merged_profile", "empty_lcov", "measured_lcov"))
+        mapped = g["mapped_maintained_sources"]
+        partitioned = g["native_source_partition"]
+        require(
+            mapped == sorted(set(mapped))
+            and mapped == [r["path"] for r in partitioned if r["class"] == "maintained"]
+            and set(mapped) <= set(compiled)
+            and g["no_maintained_mapping"] is (not mapped)
+            and (
+                (g["empty_lcov"]["pin4"][0] == g["measured_lcov"]["pin4"][0] == 0)
+                if not mapped
+                else min(g["empty_lcov"]["pin4"][0], g["measured_lcov"]["pin4"][0]) > 0
+            ),
+            "group-native-lcov-roster",
+        )
+        require(
+            all(0 < g[k]["pin4"][0] <= 16 * MIB for k in ("native_summary_empty", "native_summary_measured")),
+            "group-native-summary-wire",
+        )
+        lower += sum(
+            g[k]["pin4"][0]
+            for k in (
+                "merged_profile",
+                "empty_lcov",
+                "measured_lcov",
+                "native_summary_empty",
+                "native_summary_measured",
+            )
+        )
     require(0 < lower <= capture["capture_bytes"] <= 2 * GIB, "object-profile-byte-cap")
     attribution = "LANE_ONLY_NOT_PER_TEST"
     scope = {
@@ -2418,6 +2730,7 @@ def native(root, work, cfg, lane, config_pin, env):
             pre_executables,
             compiled,
             inventory,
+            universe,
         )
         after_head, after_source = phase_call("source-post", source_inventory, root, cfg, env)
         require(after_head == head and after_source == inventory, "source-post")

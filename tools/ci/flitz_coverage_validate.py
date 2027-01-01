@@ -704,6 +704,9 @@ GROUP_LIMIT = 128
 GROUP_RAW_LIMIT = 4000
 GROUP_RAW_CAP = 64 * 1024 * 1024
 GROUP_PROFILE_CAP = 512 * 1024 * 1024
+GROUP_NATIVE_CAP = 16 * 1024 * 1024
+GROUP_NATIVE_FILES = 12000
+GROUP_NATIVE_METRICS = ("branches", "functions", "instantiations", "lines", "mcdc", "regions")
 GROUP_ID = re.compile(r"[0-9a-f]{40}\Z")
 GROUP_RAW_NAME = re.compile(r"([0-9a-f]{40})-([0-9]{1,20})_0-([0-9]{1,20})\.profraw\Z")
 
@@ -1039,7 +1042,158 @@ def verify_group_inventory(scope, raw):
     return inventory
 
 
-def verify_group_producer(scope, raw, inventory_raw):
+def group_native_counts(summary):
+    keys(summary, GROUP_NATIVE_METRICS)
+    counts = {}
+    for kind in GROUP_NATIVE_METRICS:
+        row = summary[kind]
+        extra = kind in ("branches", "mcdc", "regions")
+        keys(row, ("count", "covered", "percent", "notcovered") if extra else ("count", "covered", "percent"))
+        count = uint(row["count"], (1 << 63) - 1)
+        covered = uint(row["covered"], count)
+        require(type(row["percent"]) in (int, float) and 0 <= row["percent"] <= 100, "group-native-percent")
+        if extra:
+            require(uint(row["notcovered"], count) == count - covered, "group-native-notcovered")
+        counts[kind] = [count, covered]
+    return counts
+
+
+def group_native_summary(raw):
+    # This is the actual LLVM summary-only JSON wire (not our canonical JSON).
+    # Integers are checked separately; no float or bool may enter denominators.
+    require(type(raw) is bytes and 0 < len(raw) <= GROUP_NATIVE_CAP, "group-native-summary-wire")
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise Refusal("group-native-summary-wire") from exc
+    keys(value, ("data", "type", "version"))
+    require(
+        value["type"] == "llvm.coverage.json.export"
+        and value["version"] == "3.1.0"
+        and type(value["data"]) is list
+        and len(value["data"]) == 1,
+        "group-native-summary-schema",
+    )
+    export = value["data"][0]
+    keys(export, ("files", "totals"))
+    files = export["files"]
+    require(type(files) is list and len(files) <= GROUP_NATIVE_FILES, "group-native-summary-roster")
+    names = {}
+    for row in files:
+        keys(row, ("filename", "summary"))
+        name = row["filename"]
+        require(
+            type(name) is str
+            and 0 < len(name.encode("utf-8")) <= 4096
+            and all(c not in name for c in ("\0", "\r", "\n"))
+            and name not in names,
+            "group-native-summary-roster",
+        )
+        names[name] = group_native_counts(row["summary"])
+    require(list(names) == sorted(names), "group-native-summary-roster")
+    totals = group_native_counts(export["totals"])
+    require(
+        all(totals[k] == [sum(row[k][i] for row in names.values()) for i in (0, 1)] for k in GROUP_NATIVE_METRICS),
+        "group-native-totals",
+    )
+    return names, totals
+
+
+def group_native_pair(before, after):
+    keys(before, GROUP_NATIVE_METRICS)
+    keys(after, GROUP_NATIVE_METRICS)
+    for metric in GROUP_NATIVE_METRICS:
+        a, b = before[metric], after[metric]
+        require(type(a) is list and type(b) is list and len(a) == len(b) == 2, "group-native-count-shape")
+        denominator = uint(a[0], (1 << 63) - 1)
+        require(uint(a[1], denominator) == 0 and uint(b[0], (1 << 63) - 1) == denominator, "group-native-summary-pair")
+        uint(b[1], denominator)
+
+
+def group_native_roles(scope, inventory, group):
+    # Validate the producer's compact role claim before any source filesystem
+    # access. The raw native summaries must independently reproduce it later.
+    tracked = {r["path"]: r for r in inventory["tracked_source_universe"]["rows"]}
+    compiled = set(scope["compiled_sources"])
+    partition = group["native_source_partition"]
+    require(type(partition) is list and len(partition) <= GROUP_NATIVE_FILES, "group-native-partition-roster")
+    paths = []
+    mapped = []
+    for row in partition:
+        keys(row, ("path", "git", "class", "language", "empty", "measured"))
+        path = group_inventory_name(row["path"])
+        require(
+            path in tracked and all(row[k] == tracked[path][k] for k in ("git", "class", "language")),
+            "group-native-partition-identity",
+        )
+        require(
+            row["language"] == "native" and row["class"] in ("maintained", "test", "vendor", "generated"),
+            "group-native-source-class",
+        )
+        if row["class"] == "maintained":
+            require(path in compiled, "group-native-maintained-uncompiled")
+            mapped.append(path)
+        group_native_pair(row["empty"], row["measured"])
+        paths.append(path)
+    require(paths == sorted(set(paths)), "group-native-partition-roster")
+    require(
+        group["mapped_maintained_sources"] == mapped and group["no_maintained_mapping"] is (not mapped),
+        "group-native-maintained-roster",
+    )
+    return mapped
+
+
+def group_reparse_native(scope, inventory, source_root, group, read_report):
+    # Accept only the exact tracked spelling or its exact current source-root
+    # absolute counterpart; no Path.resolve, glob, suffix match or external lookup.
+    source = Path(source_root)
+    require(source.is_absolute() and source.as_posix() != "/" and ".." not in source.parts, "group-native-root")
+    tracked = {r["path"]: r for r in inventory["tracked_source_universe"]["rows"]}
+    compiled = set(scope["compiled_sources"])
+    names = {}
+    for path in tracked:
+        for spelling in (path, source.as_posix() + "/" + path):
+            require(names.setdefault(spelling, path) == path, "group-native-source-alias")
+    raw = []
+    for key in ("native_summary_empty", "native_summary_measured"):
+        ref = group[key]
+        body = read_report(ref, GROUP_NATIVE_CAP, 1)
+        require(
+            type(body) is bytes and 0 < len(body) <= GROUP_NATIVE_CAP and group_data_pin4(body) == ref["pin4"],
+            "group-native-summary-pin",
+        )
+        raw.append(group_native_summary(body))
+    (before, before_totals), (after, after_totals) = raw
+    require(before.keys() == after.keys(), "group-native-summary-pair-roster")
+    group_native_pair(before_totals, after_totals)
+    joined = {}
+    for spelling in before:
+        require(spelling in names, "group-native-source-unbound")
+        path = names[spelling]
+        require(path not in joined, "group-native-source-alias")
+        row = tracked[path]
+        require(
+            row["language"] == "native" and row["class"] in ("maintained", "test", "vendor", "generated"),
+            "group-native-source-class",
+        )
+        if row["class"] == "maintained":
+            require(path in compiled, "group-native-maintained-uncompiled")
+        group_native_pair(before[spelling], after[spelling])
+        joined[path] = {k: row[k] for k in ("path", "git", "class", "language")} | {
+            "empty": before[spelling],
+            "measured": after[spelling],
+        }
+    partition = [joined[path] for path in sorted(joined)]
+    require(partition == group["native_source_partition"], "group-native-partition-reparse")
+    mapped = [path for path in sorted(joined) if joined[path]["class"] == "maintained"]
+    require(
+        mapped == group["mapped_maintained_sources"] and group["no_maintained_mapping"] is (not mapped),
+        "group-native-maintained-roster",
+    )
+    return joined, mapped
+
+
+def verify_group_producer(scope, raw, inventory_raw, inventory):
     producer = group_json(raw, SCOPE_CAP, "group-producer-json")
     keys(
         producer,
@@ -1119,6 +1273,11 @@ def verify_group_producer(scope, raw, inventory_raw):
                 "empty_lcov",
                 "measured_lcov",
                 "source_whitelist",
+                "native_summary_empty",
+                "native_summary_measured",
+                "native_source_partition",
+                "mapped_maintained_sources",
+                "no_maintained_mapping",
             ),
         )
         require({k: group[k] for k in role} == role and group["source_whitelist"] == whitelist, "group-producer-role")
@@ -1143,8 +1302,11 @@ def verify_group_producer(scope, raw, inventory_raw):
         lower += admit_ref(group["merged_profile"], folder + "merged.profdata", GROUP_PROFILE_CAP)
         empty_size = admit_ref(group["empty_lcov"], folder + "empty.lcov", REPORT_CAP, 0)
         measured_size = admit_ref(group["measured_lcov"], folder + "measured.lcov", REPORT_CAP, 0)
-        require((empty_size == 0) == (measured_size == 0), "group-empty-map-pair")
+        mapped = group_native_roles(scope, inventory, group)
+        require((empty_size == 0) == (measured_size == 0) == (not mapped), "group-empty-map-pair")
         lower += empty_size + measured_size
+        lower += admit_ref(group["native_summary_empty"], folder + "empty.native.json", GROUP_NATIVE_CAP)
+        lower += admit_ref(group["native_summary_measured"], folder + "measured.native.json", GROUP_NATIVE_CAP)
     require(
         0 < raw_count <= GROUP_RAW_LIMIT
         and 0 < raw_bytes <= GROUP_PROFILE_CAP
@@ -1263,9 +1425,9 @@ def group_read(path, expected, cap, retain=False, binary_id=None, minimum=1):
     return result, mark(initial)
 
 
-def validate_group_reports(scope, producer_raw, inventory_raw, read_report):
-    verify_group_inventory(scope, inventory_raw)
-    producer = verify_group_producer(scope, producer_raw, inventory_raw)
+def validate_group_reports(scope, producer_raw, inventory_raw, read_report, source_root):
+    inventory = verify_group_inventory(scope, inventory_raw)
+    producer = verify_group_producer(scope, producer_raw, inventory_raw, inventory)
     groups = []
     lines = {}
     mapped = set()
@@ -1273,7 +1435,10 @@ def validate_group_reports(scope, producer_raw, inventory_raw, read_report):
     line_rows = 0
     evidence_bytes = 0
     for group in producer["groups"]:
-        raw = [read_report(group[key]) for key in ("empty_lcov", "measured_lcov")]
+        native, declared = group_reparse_native(scope, inventory, source_root, group, read_report)
+        evidence_bytes += len(canonical(group["native_source_partition"]))
+        require(evidence_bytes <= SCOPE_CAP, "group-receipt-cap")
+        raw = [read_report(group[key], REPORT_CAP, 0) for key in ("empty_lcov", "measured_lcov")]
         for data, key in zip(raw, ("empty_lcov", "measured_lcov"), strict=True):
             require(
                 type(data) is bytes and len(data) <= REPORT_CAP and group_data_pin4(data) == group[key]["pin4"],
@@ -1284,9 +1449,11 @@ def validate_group_reports(scope, producer_raw, inventory_raw, read_report):
         else:
             empty, empty_records = parse_lcov(raw[0], scope, True)
             measured, measured_records = parse_lcov(raw[1], scope, False)
-        require(empty.keys() == measured.keys(), "group-profile-source-roster")
+        require(empty.keys() == measured.keys() == set(declared), "group-native-lcov-roster")
         evidence = []
-        group_mapped = set()
+        # An actual native map with no DA is not an unmapped compiled path.
+        # Preserve its native zero/branch/function summary and explicit complement.
+        group_mapped = set(declared)
         group_discrepancies = []
         group_lines = set()
         for path in sorted(empty):
@@ -1297,8 +1464,15 @@ def validate_group_reports(scope, producer_raw, inventory_raw, read_report):
             if mismatch:
                 group_discrepancies.append(path)
             eu, mu = detail_counts(before), detail_counts(after)
-            if mu["LF"] or mu["BRF"] or any(native_denominator(after)):
-                group_mapped.add(path)
+            for rec, name in ((before, "empty"), (after, "measured")):
+                authority = native[path][name]
+                expected = {
+                    "LF": authority["lines"][0],
+                    "LH": authority["lines"][1],
+                    "BRF": authority["branches"][0],
+                    "BRH": authority["branches"][1],
+                }
+                require(all(item["native"] == expected for item in rec.raw_records), "group-native-lcov-summary")
             row = {
                 "path": path,
                 "empty_records": before.raw_records,
@@ -1435,11 +1609,36 @@ def run_group(args):
     inventory_raw = hold(args.inventory, SCOPE_CAP, True)[3]
     producer_raw = hold(args.producer, SCOPE_CAP, True)[3]
     scope = parse_group_scope(scope_raw)
-    verify_group_inventory(scope, inventory_raw)
-    producer = verify_group_producer(scope, producer_raw, inventory_raw)
+    inventory = verify_group_inventory(scope, inventory_raw)
+    producer = verify_group_producer(scope, producer_raw, inventory_raw, inventory)
     for row in scope["source_files"]:
         n, observed, count_lines, _ = hold(source / row["path"], row["bytes"])
         require([n, observed, count_lines] == [row["bytes"], row["sha256"], row["lines"]], "group-source-content")
+    # Independently join mapped excluded role identities too. Test bytes are
+    # current known physical source; vendor/generated are metadata-only.
+    inventory_files = {r["path"]: r for r in inventory["files"]}
+    excluded = {
+        r["path"]: r["class"]
+        for g in producer["groups"]
+        for r in g["native_source_partition"]
+        if r["class"] != "maintained"
+    }
+    for name in sorted(excluded):
+        row = inventory_files[name]
+        if excluded[name] == "test":
+            n, observed, count_lines, _ = hold(source / name, row["bytes"])
+            require(
+                [n, observed, count_lines] == [row["bytes"], row["sha256"], row["lines"]], "group-native-test-content"
+            )
+        else:
+            try:
+                path, info = regular(source / name)
+            except OSError as exc:
+                raise Refusal("group-native-source-shape") from exc
+            key = (info.st_dev, info.st_ino)
+            require(info.st_nlink == 1 and key not in used_ids and path not in identities, "group-role-alias")
+            identities[path] = mark(info)
+            used_ids.add(key)
     binaries = {g["binary_path"]: g for g in producer["groups"]}
     for row in scope["objects"]:
         if row["path"] in binaries:
@@ -1465,10 +1664,10 @@ def run_group(args):
     for path in expected_dirs:
         directory(path)
 
-    def read_report(ref):
-        return hold_pin(work / ref["path"], ref["pin4"], REPORT_CAP, True, minimum=0)
+    def read_report(ref, cap, minimum):
+        return hold_pin(work / ref["path"], ref["pin4"], cap, True, minimum=minimum)
 
-    contents, receipt = validate_group_reports(scope, producer_raw, inventory_raw, read_report)
+    contents, receipt = validate_group_reports(scope, producer_raw, inventory_raw, read_report, source)
     require(set(profiles.iterdir()) == raw_paths, "group-profile-roster")
     for path, expected in identities.items():
         require(mark(regular(path)[1]) == expected, "group-role-post")

@@ -30,7 +30,11 @@ from flitz_coverage_produce import (
     graph,
     group_executable_roles,
     group_export_diagnostic,
+    group_lcov_projection,
+    group_native_partition,
+    group_native_summary,
     group_project_lcov,
+    group_source_authority,
     grouped_documents,
     held_artifact_pin4,
     held_elf_build_id,
@@ -152,8 +156,13 @@ class ProducerControls(unittest.TestCase):
             "empty_lcov": {"path": "profile-groups/group-000/empty.lcov", "pin4": z},
             "measured_lcov": {"path": "profile-groups/group-000/measured.lcov", "pin4": z},
             "source_whitelist": [{"path": "src/a.cpp", "sha256": "a" * 64}],
+            "native_summary_empty": {"path": "profile-groups/group-000/empty.native.json", "pin4": z},
+            "native_summary_measured": {"path": "profile-groups/group-000/measured.native.json", "pin4": z},
+            "native_source_partition": [{"path": "src/a.cpp", "class": "maintained"}],
+            "mapped_maintained_sources": ["src/a.cpp"],
+            "no_maintained_mapping": False,
         }
-        capture = {"groups": [group], "profile_count": 1, "profile_bytes": 5, "capture_bytes": 40}
+        capture = {"groups": [group], "profile_count": 1, "profile_bytes": 5, "capture_bytes": 50}
         args = (
             config(),
             "lane",
@@ -968,6 +977,169 @@ class ProducerControls(unittest.TestCase):
             for changed in (normalized[:-1], normalized.replace(b"\n", b"\r\n"), normalized + b"\0\n"):
                 with self.assertRaisesRegex(Hold, "lcov-lines"):
                     group_project_lcov(changed, root, ["src/owned.cpp"])
+
+    def native_fixture(self, root):
+        kinds = {
+            "src/owned.cpp": "maintained",
+            "src/not-compiled.cpp": "maintained",
+            "tests/only.cpp": "test",
+            "src/vendor/dep.hpp": "vendor",
+            "src/generated/table.hpp": "generated",
+            "README.md": "suffix-exempt",
+        }
+        inventory = {}
+        rows = []
+        for i, (path, role) in enumerate(sorted(kinds.items())):
+            language = None if role == "suffix-exempt" else "native"
+            git = str(i + 1) * 40
+            body = b"int x;\n"
+            self.write(root, path, body)
+            rows.append({"path": path, "mode": "100644", "git": git, "language": language, "class": role})
+            if language:
+                inventory[path] = {
+                    "path": path,
+                    "git": git,
+                    "language": language,
+                    "class": role,
+                    "sha256": hashlib.sha256(body).hexdigest() if role in ("maintained", "test") else None,
+                }
+        universe = {"rows": rows, "all_tracked_head_index_exact": True}
+        authority = group_source_authority(root, universe, inventory, ["src/owned.cpp"])
+        return universe, inventory, authority
+
+    def native_summary_fixture(self, filenames, hit=0, count=2):
+        metrics = {}
+        for kind in ("lines", "branches", "functions", "instantiations", "regions", "mcdc"):
+            metrics[kind] = {"count": count, "covered": hit, "percent": 100 * hit / count}
+            if kind in ("regions", "branches", "mcdc"):
+                metrics[kind]["notcovered"] = count - hit
+        total = copy.deepcopy(metrics)
+        for row in total.values():
+            for key in ("count", "covered", "notcovered"):
+                if key in row:
+                    row[key] *= len(filenames)
+        return {
+            "version": "3.1.0",
+            "type": "llvm.coverage.json.export",
+            "data": [
+                {
+                    "files": [{"filename": name, "summary": copy.deepcopy(metrics)} for name in sorted(filenames)],
+                    "totals": total,
+                }
+            ],
+        }
+
+    def test_group_native_summary_strict_wire_and_all_six_native_metrics(self):
+        fixture = self.native_summary_fixture(["src/owned.cpp"])
+        records, totals = group_native_summary(wire(fixture))
+        self.assertEqual(len(totals), 6)
+        self.assertEqual(records["src/owned.cpp"], totals)
+        self.assertEqual(totals["lines"], [2, 0])
+        for bad in (
+            {**fixture, "version": "4.0.0"},
+            {**fixture, "type": "other"},
+            {**fixture, "data": []},
+        ):
+            with self.assertRaises(Hold):
+                group_native_summary(wire(bad))
+        for key, value in (("count", True), ("count", -1), ("covered", 3), ("notcovered", 0), ("percent", 101)):
+            bad = copy.deepcopy(fixture)
+            bad["data"][0]["files"][0]["summary"]["branches"][key] = value
+            with self.assertRaises(Hold):
+                group_native_summary(wire(bad))
+        bad = copy.deepcopy(fixture)
+        bad["data"][0]["files"] *= 2
+        with self.assertRaisesRegex(Hold, "group-native-summary-wire"):
+            group_native_summary(wire(bad))
+
+    def test_group_native_partition_explicit_classes_and_test_only_group(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            _, _, authority = self.native_fixture(root)
+            filenames = [
+                str(root / p)
+                for p in ("src/owned.cpp", "tests/only.cpp", "src/vendor/dep.hpp", "src/generated/table.hpp")
+            ]
+            with mock.patch("builtins.print") as output:
+                part, mapped = group_native_partition(
+                    wire(self.native_summary_fixture(filenames)),
+                    wire(self.native_summary_fixture(filenames, 1)),
+                    root,
+                    authority,
+                    0,
+                )
+                self.assertEqual(mapped, ["src/owned.cpp"])
+                self.assertEqual({row["class"] for row in part}, {"maintained", "test", "vendor", "generated"})
+                self.assertEqual(part[0]["empty"]["branches"], [2, 0])
+                self.assertEqual(len(output.call_args_list), 1)
+            only = ["tests/only.cpp"]
+            with mock.patch("builtins.print"):
+                part, mapped = group_native_partition(
+                    wire(self.native_summary_fixture(only)),
+                    wire(self.native_summary_fixture(only, 2)),
+                    root,
+                    authority,
+                    1,
+                )
+            self.assertEqual(mapped, [])
+            self.assertEqual(part[0]["class"], "test")
+            self.assertEqual(group_lcov_projection(b"", root, mapped), b"")
+            with self.assertRaisesRegex(Hold, "group-native-lcov-roster"):
+                group_lcov_projection(b"SF:tests/only.cpp\nend_of_record\n", root, mapped)
+
+    def test_group_native_partition_pairs_and_refuses_unbound_without_secret(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            _, _, authority = self.native_fixture(root)
+            owned = ["src/owned.cpp"]
+            good = wire(self.native_summary_fixture(owned))
+            with mock.patch("builtins.print"):
+                for bad in (
+                    wire(self.native_summary_fixture(["tests/only.cpp"], 1)),
+                    wire(self.native_summary_fixture(owned, 1, 3)),
+                ):
+                    with self.assertRaisesRegex(Hold, "group-native-summary-pair"):
+                        group_native_partition(good, bad, root, authority, 0)
+                with self.assertRaisesRegex(Hold, "group-native-summary-pair"):
+                    group_native_partition(wire(self.native_summary_fixture(owned, 1)), good, root, authority, 0)
+            for spelling, reason in (
+                ("/unknown/private-secret.cpp", "outside-checkout"),
+                ("untracked-secret.cpp", "unknown-relative"),
+                (str(root / "unknown-private-secret.cpp"), "unknown-checkout"),
+                ("src/./owned.cpp", "unadmitted-spelling"),
+                ("src/not-compiled.cpp", "maintained-uncompiled"),
+                ("README.md", "tracked-unadmitted-class"),
+                (str(root / "src/owned.cpp"), "duplicate-tracked-alias"),
+            ):
+                fixture = wire(self.native_summary_fixture(owned + [spelling]))
+                with mock.patch("builtins.print") as output:
+                    with self.assertRaisesRegex(Hold, "group-native-source-unbound"):
+                        group_native_partition(fixture, fixture, root, authority, 0)
+                    message = output.call_args.args[0]
+                    self.assertIn(reason, message)
+                    self.assertNotIn("private-secret", message)
+                    self.assertNotIn("untracked-secret", message)
+                    self.assertNotIn(str(root), message)
+
+    def test_group_native_authority_and_exact_lcov_roster(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            universe, inventory, authority = self.native_fixture(root)
+            for changed in (
+                {**universe, "all_tracked_head_index_exact": False},
+                {**universe, "rows": universe["rows"][:-1]},
+                {**universe, "rows": universe["rows"] + [universe["rows"][0]]},
+            ):
+                with self.assertRaises(Hold):
+                    group_source_authority(root, changed, inventory, ["src/owned.cpp"])
+            self.assertTrue(authority[0]["src/owned.cpp"]["git"])
+            mapped = ["src/owned.cpp"]
+            raw = b"SF:" + os.fsencode(root / mapped[0]) + b"\nDA:1,0\nLF:1\nLH:0\nend_of_record\n"
+            self.assertEqual(group_lcov_projection(raw, root, mapped), group_project_lcov(raw, root, mapped))
+            with self.assertRaisesRegex(Hold, "group-native-lcov-roster"):
+                group_lcov_projection(b"", root, mapped)
+            with self.assertRaisesRegex(Hold, "lcov-unbound-source"):
+                group_lcov_projection(raw.replace(b"owned.cpp", b"not-compiled.cpp"), root, mapped)
 
 
 if __name__ == "__main__":

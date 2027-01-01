@@ -284,7 +284,13 @@ class SummaryControls(unittest.TestCase):
         from test_flitz_coverage_validate import FIRST as GROUP_FIRST
 
         branch_only = b"SF:src/b.hpp\nBRDA:1,0,0,-\nBRDA:1,0,1,-\nBRF:2\nBRH:0\nLF:0\nLH:0\nend_of_record\n"
-        for pairs in (None, ((BASE, GROUP_FIRST), (b"", b"")), ((BASE, GROUP_FIRST), (branch_only, branch_only))):
+        zero_mapped = b"SF:src/b.hpp\nBRF:0\nBRH:0\nLF:0\nLH:0\nend_of_record\n"
+        for pairs in (
+            None,
+            ((BASE, GROUP_FIRST), (b"", b"")),
+            ((BASE, GROUP_FIRST), (branch_only, branch_only)),
+            ((BASE, GROUP_FIRST), (zero_mapped, zero_mapped)),
+        ):
             with self.subTest(pairs=pairs is not None, branch_only=pairs and bool(pairs[1][0])):
                 inv, maintained, artifact, universe = self.grouped_bundle(pairs)
                 grouped = cs.verify_bundle(CTX, "d" * 64, "one", inv, maintained, artifact, universe)
@@ -294,6 +300,10 @@ class SummaryControls(unittest.TestCase):
                 self.assertEqual(
                     grouped["mapped"], {"src/a.cpp", "src/b.hpp"} if pairs and pairs[1][0] else {"src/a.cpp"}
                 )
+                if pairs and pairs[1][0]:
+                    self.assertEqual(receipt["mapped_without_uploaded_lines"], ["src/b.hpp"])
+                    self.assertEqual(receipt["compiled_without_mapping"], [])
+                    self.assertNotIn("src/b.hpp", grouped["data"])
                 _, direct = bundle("two", SECOND)
                 direct_inventory = cs.decode(direct["coverage-inventory.json"], canonical=True)
                 direct_receipt = cs.decode(direct["coverage.receipt.json"], canonical=True)
@@ -360,6 +370,40 @@ class SummaryControls(unittest.TestCase):
             changed["coverage.receipt.json"] = wire(receipt)
             with self.assertRaises(cs.Refusal):
                 cs.verify_bundle(CTX, "d" * 64, "one", inv, maintained, changed, universe)
+
+    def test_grouped_native_pair_role_and_lcov_join_refusals(self):
+        inv, maintained, artifact, universe = self.grouped_bundle()
+
+        def rewrite_both(change):
+            changed = copy.deepcopy(artifact)
+            producer = cs.decode(changed["producer.json"], canonical=True)
+            receipt = cs.decode(changed["coverage.receipt.json"], canonical=True)
+            change(producer["groups"][0])
+            change(receipt["groups"][0])
+            changed["producer.json"] = wire(producer)
+            receipt["producer_sha256"] = cs.digest(changed["producer.json"])
+            changed["coverage.receipt.json"] = wire(receipt)
+            return changed
+
+        def maintained_row(group):
+            return next(row for row in group["native_source_partition"] if row["class"] == "maintained")
+
+        for mutation in (
+            lambda g: g.pop("native_summary_empty"),
+            lambda g: g["native_summary_empty"].update(path=g["native_summary_measured"]["path"]),
+            lambda g: g["native_summary_empty"]["pin4"].__setitem__(0, 0),
+            lambda g: g["native_source_partition"].append(copy.deepcopy(g["native_source_partition"][0])),
+            lambda g: maintained_row(g).update(git="f" * 40),
+            lambda g: maintained_row(g).update(language="python"),
+            lambda g: maintained_row(g).update({"class": "test"}),
+            lambda g: maintained_row(g)["empty"]["functions"].__setitem__(1, 1),
+            lambda g: maintained_row(g)["measured"]["regions"].__setitem__(0, True),
+            lambda g: maintained_row(g)["measured"]["lines"].__setitem__(1, 0),
+            lambda g: g.update(mapped_maintained_sources=[]),
+            lambda g: g.update(no_maintained_mapping=True),
+        ):
+            with self.assertRaises((cs.Refusal, cs.ValidatorRefusal)):
+                cs.verify_bundle(CTX, "d" * 64, "one", inv, maintained, rewrite_both(mutation), universe)
 
 
 if __name__ == "__main__":

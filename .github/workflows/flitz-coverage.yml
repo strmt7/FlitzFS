@@ -431,10 +431,10 @@ jobs:
               assert mark(st) == mark(os.fstat(fd)) == mark(path.lstat())
           finally:
               os.close(fd)
-          suffix = sys.stdin.buffer.read(12005)
-          assert len(suffix) == 12004 and hashlib.sha256(suffix).hexdigest() == "1b0d40f02810ceb6ac52f7b3835642078765b343b3340a9afb75727ec6335802"
+          suffix = sys.stdin.buffer.read(14219)
+          assert len(suffix) == 14218 and hashlib.sha256(suffix).hexdigest() == "cf2ddd993240f474b52e6aba3fd0312df41626179f6734800b3f5361608e9733"
           program = prefix + suffix
-          assert len(program) == 28241 and hashlib.sha256(program).hexdigest() == "0d3d2c89c615e2913175db41499504eec2b5634cb74fd9fa4e341780060ebb08"
+          assert len(program) == 30455 and hashlib.sha256(program).hexdigest() == "d7d952224c9bead1b6558179b0b45031e3f38a19a95df457633854704f7985d0"
           exec(compile(program, "<flitz-inline-coverage-v3>", "exec"), {"__name__": "__main__"})' <<'FLITZ_COVERAGE_SUFFIX'
           def counts(value):
               assert set(value)=={"LF","LH","BRF","BRH"}
@@ -444,7 +444,10 @@ jobs:
           if grouped:
               producer_groups=producer["groups"];receipt_groups=receipt["groups"]
               assert type(producer_groups) is type(receipt_groups) is list and 0<len(producer_groups)==len(receipt_groups)<=128
-              group_keys={"binary_path","binary_pin4","build_id","raw_profiles","merged_profile","empty_lcov","measured_lcov","source_whitelist"}
+              group_keys={"binary_path","binary_pin4","build_id","raw_profiles","merged_profile","empty_lcov","measured_lcov","source_whitelist",
+                          "native_summary_empty","native_summary_measured","native_source_partition","mapped_maintained_sources","no_maintained_mapping"}
+              native_authority={row["path"]:row for row in projected}
+              native_metrics={"branches","functions","instantiations","lines","mcdc","regions"}
               detail_keys={"empty_records","measured_records","native_and_detail_files","summary_discrepancy_paths","mapped_paths","line_mapped_paths"}
               group_roster=[];ids=set();binary_paths=set();raw_paths=set();artifact_paths=set()
               raw_bytes=0;accounted=0;mapped=set();line_evidence={};discrepancy_set=set()
@@ -470,18 +473,44 @@ jobs:
                       assert path not in raw_paths and path not in artifact_paths
                       raw_paths.add(path);n=pin4(raw["pin4"],1,64*1024*1024);raw_bytes+=n;accounted+=n
                   for key,suffix,minimum,maximum in (("merged_profile","merged.profdata",1,512*1024*1024),
-                          ("empty_lcov","empty.lcov",0,64*1024*1024),("measured_lcov","measured.lcov",0,64*1024*1024)):
+                          ("empty_lcov","empty.lcov",0,64*1024*1024),("measured_lcov","measured.lcov",0,64*1024*1024),
+                          ("native_summary_empty","empty.native.json",1,16*1024*1024),
+                          ("native_summary_measured","measured.native.json",1,16*1024*1024)):
                       ref=pg[key];assert set(ref)=={"path","pin4"}
                       path=safe(ref["path"].encode("ascii"))
                       assert path==("profile-groups/group-"+str(index).zfill(3)+"/"+suffix).encode("ascii")
                       assert path not in artifact_paths and path not in raw_paths
                       artifact_paths.add(path);accounted+=pin4(ref["pin4"],minimum,maximum)
                   assert (pg["empty_lcov"]["pin4"][0]==0)==(pg["measured_lcov"]["pin4"][0]==0)
-                  evidence={};group_mapped=set();group_lines=set();group_discrepancies=[];record_counts={"empty":0,"measured":0}
+                  partition=pg["native_source_partition"];assert type(partition) is list and len(partition)<=12000
+                  native_rows={};native_maintained=[]
+                  for row in partition:
+                      assert set(row)=={"path","git","class","language","empty","measured"}
+                      path=safe(row["path"].encode("ascii"));assert path not in native_rows
+                      assert row["path"] in native_authority
+                      source=native_authority[row["path"]]
+                      assert source["git"]==row["git"] and source["class"]==row["class"] and source["language"]==row["language"]=="native"
+                      assert row["class"] in ("maintained","test","vendor","generated")
+                      if row["class"]=="maintained":
+                          assert path in compiled
+                          native_maintained.append(row["path"])
+                      for phase in ("empty","measured"):
+                          metric=row[phase];assert set(metric)==native_metrics
+                          for k,v in metric.items():
+                              assert type(v) is list and len(v)==2 and all(type(x) is int for x in v) and 0<=v[1]<=v[0]<2**63
+                              if phase=="empty":assert v[1]==0
+                              else:assert v[0]==row["empty"][k][0]
+                      native_rows[path]=row
+                  assert list(native_rows)==sorted(native_rows)
+                  assert pg["mapped_maintained_sources"]==native_maintained==sorted(set(native_maintained))
+                  assert pg["no_maintained_mapping"] is (not native_maintained)
+                  assert (not native_maintained)==(pg["empty_lcov"]["pin4"][0]==0)
+                  maintained_paths={p.encode("ascii") for p in native_maintained}
+                  evidence={};group_mapped=set(maintained_paths);group_lines=set();group_discrepancies=[];record_counts={"empty":0,"measured":0}
                   for row in rg["native_and_detail_files"]:
                       assert set(row)=={"path","empty_records","measured_records","empty_unique","measured_unique","summary_discrepancy"}
                       path=safe(row["path"].encode("ascii"))
-                      assert path in compiled and path not in evidence
+                      assert path in maintained_paths and path not in evidence
                       evidence[path]=row;native_denominators=set();detail_denominators=set();mismatch=False
                       for phase in ("empty","measured"):
                           union=counts(row[phase+"_unique"]);assert union["LF"]<=allowed[path]
@@ -491,6 +520,9 @@ jobs:
                           for record in records:
                               assert set(record)=={"native","detail"}
                               native_counts=counts(record["native"]);detail=counts(record["detail"]);assert detail["LF"]<=allowed[path]
+                              native_summary=native_rows[path][phase]
+                              assert [native_counts["LF"],native_counts["LH"]]==native_summary["lines"]
+                              assert [native_counts["BRF"],native_counts["BRH"]]==native_summary["branches"]
                               if phase=="empty":assert native_counts["LH"]==native_counts["BRH"]==detail["LH"]==detail["BRH"]==0
                               native_denominators.add((native_counts["LF"],native_counts["BRF"]));detail_denominators.add((detail["LF"],detail["BRF"]))
                               assert (union["LF"],union["BRF"])==(detail["LF"],detail["BRF"])
@@ -500,10 +532,9 @@ jobs:
                       assert len(native_denominators)==len(detail_denominators)==1 and row["summary_discrepancy"] is mismatch
                       if mismatch:group_discrepancies.append(path)
                       unique_detail=row["measured_unique"]
-                      if unique_detail["LF"] or unique_detail["BRF"] or any(next(iter(native_denominators))):group_mapped.add(path)
                       if unique_detail["LF"]:
                           group_lines.add(path);line_evidence.setdefault(path,[]).append((unique_detail["LF"],unique_detail["LH"]))
-                  assert list(evidence)==sorted(evidence)
+                  assert list(evidence)==sorted(evidence) and set(evidence)==maintained_paths
                   assert [safe(p.encode("ascii")) for p in rg["summary_discrepancy_paths"]]==group_discrepancies
                   assert [safe(p.encode("ascii")) for p in rg["mapped_paths"]]==sorted(group_mapped)
                   assert [safe(p.encode("ascii")) for p in rg["line_mapped_paths"]]==sorted(group_lines)
