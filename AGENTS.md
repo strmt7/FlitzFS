@@ -182,6 +182,30 @@ Pin and audit dependencies and support safe private installation of missing
 user-mode tools where appropriate. Dependency setup never changes GPU or
 unrelated drivers; qualified FlitzFS driver deployment follows the condition above.
 
+## Canonical checkout lifecycle
+
+Maintain one canonical checkout per Flitz repository per host, with durable Windows data
+on E:. Prefer read-only access or isolated build directories; use short-lived, explicitly
+owned linked worktrees only when genuinely needed for concurrent changes. Do not create
+redundant clones or backup repositories by default. Before cleanup, prove identity,
+ownership, inactivity, commit reachability, and preservation of staged, untracked, ignored
+and recovery data. Use non-force Git operations; never blindly delete or prune unique or
+active work. Keep main protected; retire merged topic branches after verification,
+preserve open PRs and provenance. Base decisions on current official sources and actual
+repository evidence.
+
+On Windows, reserve NVMe for genuinely necessary bounded temporary performance
+scratch. Record the canonical checkout's root, common Git directory, SHA-1
+object format, origin, exact main identity and active task/host lease. An
+exact immutable source artifact is not a checkout or a history backup.
+Disposable hosted CI checkouts are separate from persistent-host development.
+
+Retirement requires a fresh exact inventory of worktrees, refs, reflogs,
+staged and unstaged changes, untracked and ignored data, and alternate object
+dependencies. Preserve any unique or unclassified item; no blanket force,
+prune, GC, reset or clean. Use an explicitly authorized exact non-force
+operation only after known terminal ownership and verification.
+
 ## Shared development tools (mandatory)
 
 FlitzZip, FlitzFS and FlitzRAM use the same mandatory development tool roles.
@@ -241,10 +265,14 @@ owner's pause and resume decisions.
    select verified paths for publication. When selecting a clean baseline, verify
    the full current official main commit independently and run
    `python -B tools/dev/repo_context.py --check-checkout EXPECTED_FULL_COMMIT`.
-   If the registered checkout is divergent or dirty, leave it alone and use a new
-   isolated checkout of that verified commit through the approved repository route.
-   Do not fetch, reset or clean the existing checkout for this check. Continue
-   relevant checks on an intentional task-owned diff.
+   Reuse the registered primary checkout. Keep the preflight read-only and
+   preserve divergent, dirty or uncertain state; do not automatically clone,
+   fetch, reset, stash or clean it. Continue unaffected work from an admitted
+   immutable source export or an existing disposable runner when suitable.
+   A verified clean older primary may be advanced only with separately
+   authorized exact canonical-origin fetch without tags, prune or automatic
+   maintenance, followed by verified ancestry and a fast-forward-only merge.
+   Continue relevant checks on an intentional task-owned diff.
 2. Review the diff locally and validate the actual changed source with the
    smallest applicable isolated local build and relevant tests as soon as the
    authorized checkout, required tool versions and host checks are ready.

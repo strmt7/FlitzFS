@@ -17,6 +17,13 @@ Start with the [developer guide](docs/development/README.md) and the affected
 canonical contract in the [reference index](docs/reference/README.md).
 AI agents must follow [AGENTS.md](AGENTS.md) and the required skills.
 
+Follow the [canonical checkout lifecycle](AGENTS.md#canonical-checkout-lifecycle)
+for one primary checkout per Flitz repository and persistent host. Keep durable
+Windows project work on E:, reuse an existing checkout, and prefer read-only
+source access or isolated build/output directories. Do not automatically create
+another clone or retire unique, dirty, ignored or active data. Disposable
+hosted CI checkout is separate from persistent-host development.
+
 ## Prepare a contribution
 
 Keep each change focused. Use the existing source and verification checks

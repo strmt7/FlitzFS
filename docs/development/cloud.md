@@ -4,11 +4,16 @@ Select `strmt7/FlitzFS` on `main` in the cloud environment. Read
 [AGENTS.md](../../AGENTS.md) and independently verify the full current
 official main commit. From the task checkout run
 `python -B tools/dev/repo_context.py --check-checkout EXPECTED_FULL_COMMIT`
-with that commit ID. A clean detached checkout at the exact commit is valid.
-The check reports only the result, does not fetch or update the index, and
-ignores Git-ignored development outputs. Preserve a divergent or dirty
-checkout and use a new isolated checkout through the approved route. This
-preflight does not replace the changed-source checks or prove remote freshness.
+with that commit ID. A clean detached checkout at the exact commit is valid
+for a disposable runner or a specifically admitted read-only source task;
+it is not a second persistent primary checkout. The check reports only the
+result, does not fetch or update the index, and ignores Git-ignored development
+outputs. Follow the [canonical checkout lifecycle](../../AGENTS.md#canonical-checkout-lifecycle):
+reuse the registered primary, preserve divergent or dirty state and prefer
+admitted immutable source access or separate build/output directories.
+Do not automatically create another clone or linked worktree. This preflight
+does not replace changed-source checks or prove remote freshness, canonical
+host ownership, or full retirement safety (including ignored data).
 [Codex Cloud setup](https://help.openai.com/en/articles/20001545-using-codex-cloud)
 
 ## Choose the next change
