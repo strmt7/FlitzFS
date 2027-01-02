@@ -2782,7 +2782,7 @@ jobs:
       github.repository_owner_id == '28989754' && toJSON(github.event.repository.private) == 'false' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
       github.workflow_sha == github.sha && toJSON(github.event.forced) == 'false' &&
-      github.event.before == '7a5d3718c392515f6c6033d1cc8263276c7de47f' && github.event.after == github.sha && needs.plan.result == 'success' }}
+      github.event.before == 'f2004a78b13817b1cd2da6e6ea36b4b0686e0d9c' && github.event.after == github.sha && needs.plan.result == 'success' }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -2818,7 +2818,7 @@ jobs:
           fi
           test "$GITHUB_REPOSITORY" = strmt7/FlitzFS
           test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
-          test "$FLITZ_PUSH_BEFORE" = 7a5d3718c392515f6c6033d1cc8263276c7de47f
+          test "$FLITZ_PUSH_BEFORE" = f2004a78b13817b1cd2da6e6ea36b4b0686e0d9c
           unset GH_TOKEN GITHUB_TOKEN CODECOV_TOKEN CC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN SYSTEM_ACCESSTOKEN
           hold_profile() {
             printf 'FS_NATIVE_PLAN_SOURCE_PREBOOTSTRAP HOLD role=%s predicate=%s successor=NO\n' "$1" "$2"
@@ -2828,21 +2828,32 @@ jobs:
             printf 'FS_NATIVE_PLAN_SOURCE_PREBOOTSTRAP UNKNOWN predicate=%s successor=NO\n' "$1" || :
             exit 79
           }
-          # Fixed named hosted shell utilities, same-job source trust only (not a
-          # supplier/complete binary dependency proof). No stock body published.
-          declare -A STOCK_PARENT_MARKS=() STOCK_LEAF_MARKS=()
+          # Exact Ubuntu26 GNU direct-path candidate. The same-job root-owned
+          # nonwritable hosted image remains the trust boundary for this
+          # first fixed metadata primitive, not an independent binary pin.
+          # The ordinary names are diagnostic only; never resolve or run them.
+          declare -A STOCK_PARENT_MARKS=() STOCK_LEAF_MARKS=() STOCK_UTIL_MARKS=() STOCK_UTIL_FDS=()
+          STOCK_SHELL_PID=$BASHPID
+          [[ "$STOCK_SHELL_PID" =~ ^[1-9][0-9]{0,12}$ ]] || hold_profile stock fixed-shell-pid
+          for parent in / /usr /usr/bin; do
+            test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" ||
+              hold_profile stock fixed-parent-precontact
+          done
+          test ! -L /usr/bin/gnustat && test -f /usr/bin/gnustat &&
+            test ! -w /usr/bin/gnustat && test -x /usr/bin/gnustat ||
+            hold_profile stat direct-metadata-primitive
           check_stock_parent() {
             local parent="$1" meta
             test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" &&
-              test "$(/usr/bin/stat -c %u -- "$parent" 2>/dev/null)" = 0 || return 1
-            meta=$(/usr/bin/stat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null) || return 1
+              test "$(/usr/bin/gnustat -c %u -- "$parent" 2>/dev/null)" = 0 || return 1
+            meta=$(/usr/bin/gnustat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null) || return 1
             if [[ -v "STOCK_PARENT_MARKS[$parent]" ]]; then
               [[ "$meta" == "${STOCK_PARENT_MARKS[$parent]}" ]] || return 1
             else
               STOCK_PARENT_MARKS["$parent"]="$meta"
             fi
-            test ! -L "$parent" && test -d "$parent" &&
-              test "$(/usr/bin/stat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null)" = "$meta"
+            test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" &&
+              test "$(/usr/bin/gnustat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null)" = "$meta"
           }
           for parent in / /usr /usr/bin; do
             for earlier in / /usr /usr/bin; do
@@ -2856,15 +2867,100 @@ jobs:
               [[ -v "STOCK_PARENT_MARKS[$parent]" ]] && check_stock_parent "$parent" || return 1
             done
           }
-          for utility in /usr/bin/stat /usr/bin/head /usr/bin/tee /usr/bin/wc /usr/bin/sha256sum; do
-            join_stock_parents && test ! -L "$utility" && test -f "$utility" && test ! -w "$utility" && test -x "$utility" &&
-              test "$(/usr/bin/stat -c %u -- "$utility" 2>/dev/null)" = 0 || hold_profile stock fixed-utility
-          done
+          utility_path() {
+            case "$1" in
+              stat) printf '%s\n' /usr/bin/gnustat ;;
+              head) printf '%s\n' /usr/bin/gnuhead ;;
+              tee) printf '%s\n' /usr/bin/gnutee ;;
+              wc) printf '%s\n' /usr/bin/gnuwc ;;
+              sha256sum) printf '%s\n' /usr/bin/gnusha256sum ;;
+              *) return 1 ;;
+            esac
+          }
+          utility_named() {
+            local role="$1" path
+            path=$(utility_path "$role") || return 1
+            join_stock_parents && test ! -L "$path" && test -f "$path" &&
+              test ! -w "$path" && test -x "$path" || return 1
+            /usr/bin/gnustat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$path" 2>/dev/null
+          }
+          admit_utility() {
+            local role="$1" path ordinary shape prior mode extent links fd
+            path=$(utility_path "$role") || hold_profile stock fixed-role
+            case "$role" in
+              stat) ordinary=/usr/bin/stat ;; head) ordinary=/usr/bin/head ;;
+              tee) ordinary=/usr/bin/tee ;; wc) ordinary=/usr/bin/wc ;;
+              sha256sum) ordinary=/usr/bin/sha256sum ;; *) hold_profile stock fixed-role ;;
+            esac
+            join_stock_parents || hold_profile "$role" parent
+            if [[ -L "$ordinary" ]]; then shape=alias
+            elif [[ -f "$ordinary" ]]; then shape=regular
+            else shape=other
+            fi
+            printf 'FS_NATIVE_PLAN_SOURCE_UTILITY_SHAPE role=%s ordinary_name=%s\n' "$role" "$shape"
+            prior=$(utility_named "$role") || hold_profile "$role" direct-shape
+            test "$(/usr/bin/gnustat -c %u -- "$path" 2>/dev/null)" = 0 ||
+              hold_profile "$role" direct-owner
+            mode=$(/usr/bin/gnustat -c %a -- "$path" 2>/dev/null) || hold_profile "$role" direct-mode
+            [[ "$mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$mode & 07022) == 0 )) ||
+              hold_profile "$role" direct-mode
+            extent=$(/usr/bin/gnustat -c %s -- "$path" 2>/dev/null) || hold_profile "$role" direct-extent
+            links=$(/usr/bin/gnustat -c %h -- "$path" 2>/dev/null) || hold_profile "$role" direct-link
+            [[ "$extent" =~ ^[1-9][0-9]{0,8}$ && "$links" =~ ^[1-9][0-9]{0,8}$ ]] &&
+              (( extent<=16777216 )) || hold_profile "$role" direct-extent-link
+            [[ "$(utility_named "$role")" == "$prior" ]] || hold_profile "$role" original-mark
+            # Open descriptor only, never read utility bytes. Bash does not
+            # give O_NOFOLLOW here; root nonwritable original named parents
+            # and before/after full marks are the scope, not atomic exec.
+            exec {fd}<"$path" || unknown_profile "UTILITY_${role}_OPEN"
+            [[ "$fd" =~ ^[1-9][0-9]{0,3}$ ]] && (( fd>=10 )) ||
+              unknown_profile "UTILITY_${role}_FD"
+            [[ "$(/usr/bin/gnustat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$STOCK_SHELL_PID/fd/$fd" 2>/dev/null)" == "$prior" &&
+              "$(utility_named "$role")" == "$prior" ]] || unknown_profile "UTILITY_${role}_ORIGINAL"
+            STOCK_UTIL_MARKS["$role"]="$prior"
+            STOCK_UTIL_FDS["$role"]="$fd"
+          }
+          utility_named_join() {
+            local role
+            join_stock_parents || return 1
+            for role in stat head tee wc sha256sum; do
+              [[ -v "STOCK_UTIL_MARKS[$role]" &&
+                "$(utility_named "$role")" == "${STOCK_UTIL_MARKS[$role]}" ]] || return 1
+            done
+          }
+          utility_join() {
+            local role fd
+            local -A seen=()
+            utility_named_join || return 1
+            for role in stat head tee wc sha256sum; do
+              [[ -v "STOCK_UTIL_FDS[$role]" ]] || return 1
+              fd="${STOCK_UTIL_FDS[$role]}"
+              [[ "$fd" =~ ^[1-9][0-9]{0,3}$ ]] && (( fd>=10 )) && [[ ! -v "seen[$fd]" ]] || return 1
+              seen["$fd"]=1
+              [[ "$(/usr/bin/gnustat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$STOCK_SHELL_PID/fd/$fd" 2>/dev/null)" == "${STOCK_UTIL_MARKS[$role]}" && "$(utility_named "$role")" == "${STOCK_UTIL_MARKS[$role]}" ]] || return 1
+            done
+          }
+          retire_utilities() {
+            local role fd closed
+            utility_join || unknown_profile UTILITY_FINAL_ORIGINAL
+            for role in stat head tee wc sha256sum; do
+              fd="${STOCK_UTIL_FDS[$role]}"
+              closed="$fd"
+              exec {fd}<&- || unknown_profile "UTILITY_${role}_CLOSE"
+              [[ ! -e "/proc/$STOCK_SHELL_PID/fd/$closed" && ! -L "/proc/$STOCK_SHELL_PID/fd/$closed" ]] ||
+                unknown_profile "UTILITY_${role}_STILL_OPEN"
+              [[ "$(utility_named "$role")" == "${STOCK_UTIL_MARKS[$role]}" ]] ||
+                unknown_profile "UTILITY_${role}_POSTCLOSE"
+            done
+            utility_named_join || unknown_profile UTILITY_POSTCLOSE_ROSTER
+          }
+          for role in stat head tee wc sha256sum; do admit_utility "$role"; done
+          utility_join || unknown_profile UTILITY_ROSTER
           stock_named() {
             local p="$1"
             case "$p" in /usr/bin/python3.14) ;; *) return 1 ;; esac
             join_stock_parents && test ! -L "$p" && test -f "$p" || return 1
-            /usr/bin/stat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$p"
+            /usr/bin/gnustat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$p"
           }
           # The original named mark is checked before opening the descriptor, and
           # the opened mark before the extent-plus-one bounded stream. Bash open
@@ -2877,16 +2973,16 @@ jobs:
            # Use a private auxiliary pipe only; both children get no pathname for
            # original stock. Source descriptor opened once in caller and inherited.
            exec 3>&1 || return 79
-           exec {sink}> >(/usr/bin/wc -c >&3 2>/dev/null) || return 79
+           exec {sink}> >(/usr/bin/gnuwc -c >&3 2>/dev/null) || return 79
            wc_pid=$!
            [[ "$sink" =~ ^[1-9][0-9]{0,3}$ && "$wc_pid" =~ ^[1-9][0-9]{0,12}$ ]] || return 79
            (( sink>=10 && sink!=fd )) || return 79
            [[ -p "/proc/$BASHPID/fd/$sink" ]] || return 79
            # We deliberately collect all three statuses before explicit sink close and
            # wait. Never publish/continue from an unknown pipeline or wc status.
-           /usr/bin/head -c "$((extent+1))" <&"$fd" 2>/dev/null |
-             /usr/bin/tee -- "/proc/self/fd/$sink" 2>/dev/null |
-             /usr/bin/sha256sum 2>/dev/null
+           /usr/bin/gnuhead -c "$((extent+1))" <&"$fd" 2>/dev/null |
+             /usr/bin/gnutee -- "/proc/self/fd/$sink" 2>/dev/null |
+             /usr/bin/gnusha256sum 2>/dev/null
            codes=("${PIPESTATUS[@]}")
            exec {sink}>&- || return 79
            wait "$wc_pid";wait_rc=$?
@@ -2900,18 +2996,24 @@ jobs:
            [[ "$(stock_named "$p")" == "$original" ]] || return 1
            pid=$BASHPID
            exec {fd}<"$p" || return 1
-           if ! [[ "$(/usr/bin/stat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
+           if ! [[ "$(/usr/bin/gnustat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
             exec {fd}<&- || unknown_profile FD_CLOSE
             return 1
+           fi
+           if ! utility_join; then
+            exec {fd}<&- || unknown_profile FD_CLOSE
+            unknown_profile UTILITY_PRESTREAM_ORIGINAL
            fi
            rc=0;got="$(set +e; bounded_stream "$fd" "$extent")" || rc=$?
            if [[ "$rc" != 0 ]]; then
             # The source FD is original, but an ambiguous subordinate process/pipe
             # result is sticky unknown: do not rejoin names or read a successor.
             if [[ "$rc" != 78 ]]; then unknown_profile STREAM_CLOSURE; fi
+            utility_join || unknown_profile UTILITY_POSTSTREAM_ORIGINAL
             exec {fd}<&- || unknown_profile FD_CLOSE
             return 1
            fi
+           utility_join || unknown_profile UTILITY_POSTSTREAM_ORIGINAL
            mapfile -t lines <<< "$got"
            if [[ "${#lines[@]}" != 2 ]]; then exec {fd}<&- || unknown_profile FD_CLOSE; return 1;fi
            for line in "${lines[@]}"; do
@@ -2921,7 +3023,7 @@ jobs:
             fi
            done
            if ! [[ "$count" == "$extent" && "$digest" =~ ^[0-9a-f]{64}$ &&
-           "$(/usr/bin/stat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
+           "$(/usr/bin/gnustat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
             exec {fd}<&- || unknown_profile FD_CLOSE
             return 1
            fi
@@ -2938,11 +3040,11 @@ jobs:
             prior=$(stock_named "$path") || hold_profile "$role" prior-mark
             test ! -L "$path" && test -f "$path" && test ! -w "$path" && test -x "$path" ||
               hold_profile "$role" ordinary-executable
-            test "$(/usr/bin/stat -c %u -- "$path" 2>/dev/null)" = 0 &&
-            test "$(/usr/bin/stat -c %h -- "$path" 2>/dev/null)" = 1 &&
-            test "$(/usr/bin/stat -c %s -- "$path" 2>/dev/null)" = "$extent" ||
+            test "$(/usr/bin/gnustat -c %u -- "$path" 2>/dev/null)" = 0 &&
+            test "$(/usr/bin/gnustat -c %h -- "$path" 2>/dev/null)" = 1 &&
+            test "$(/usr/bin/gnustat -c %s -- "$path" 2>/dev/null)" = "$extent" ||
               hold_profile "$role" owner-extent
-            mode=$(/usr/bin/stat -c %a -- "$path" 2>/dev/null) || hold_profile "$role" mode
+            mode=$(/usr/bin/gnustat -c %a -- "$path" 2>/dev/null) || hold_profile "$role" mode
             [[ "$mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$mode & 07022) == 0 )) ||
               hold_profile "$role" mode
             test "$(stock_named "$path")" = "$prior" || hold_profile "$role" original-mark
@@ -2952,18 +3054,21 @@ jobs:
             STOCK_LEAF_MARKS["$role"]="$prior"
           }
           check_named_stock python
+          retire_utilities
           # Root-owned nonwritable path observation, not an atomic exec-FD
           # guarantee. Full original Python and Git held stock is repeated in
           # the new Python owner. No earlier receipt transfers.
           [[ -v 'STOCK_LEAF_MARKS[python]' ]] || hold_profile stock original-roster
           test "$(stock_named /usr/bin/python3.14)" = "${STOCK_LEAF_MARKS[python]}" ||
             hold_profile python final-original-mark
+          utility_named_join || unknown_profile UTILITY_PRELAUNCH_ORIGINAL
+          printf '%s\n' 'FS_NATIVE_PLAN_SOURCE_PREBOOTSTRAP PASS utility_profile=gnu-direct-five utility_roles=5 utility_metadata_only=YES'
           /usr/bin/python3.14 -I -S -B - <<'PY'
           # Fixed original-held bootstrap only; all substantive host logic is tracked.
           import hashlib,importlib.machinery,importlib.util,os,re,stat,sys,types
           from pathlib import Path
-          EXPECTED_PARENT='7a5d3718c392515f6c6033d1cc8263276c7de47f'
-          P=[42183, '440eec9441eb6ee0b7ad63876f61427e0be032566f8f933ab475042c96ca6f2d', '06709b8573064cce3d1596cfbd1f0f81ac07d5b6', '8cf171695675caee192259ecf6ed0c4d60d40ca84645db8204fa2cbb3d02f2c7']
+          EXPECTED_PARENT='f2004a78b13817b1cd2da6e6ea36b4b0686e0d9c'
+          P=[42183, 'b3d881fa33981fc9511cf25c44f5002d196e4d3027a28ba5b78562674866b07d', '33bc54738b3b7f457f0e5deb0ff7c9fffe3f4708', '3ee971d74f1505e1c9bde248ea696b3086da730d373863f9566b133122ee7a26']
           NAME="host_plan_source"
           ROLE="tools/ci/native_plan_evidence/host_plan_source.py"
           active=False

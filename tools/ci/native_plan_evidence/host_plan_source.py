@@ -4,7 +4,7 @@ from pathlib import Path
 MIB=1024**2
 HOLD=78
 UNKNOWN=79
-EXPECTED_PARENT='7a5d3718c392515f6c6033d1cc8263276c7de47f'
+EXPECTED_PARENT='f2004a78b13817b1cd2da6e6ea36b4b0686e0d9c'
 PY=Path("/usr/bin/python3.14")
 GIT=Path("/usr/bin/git")
 STOCK={str(PY):(7468968,"be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd"),
