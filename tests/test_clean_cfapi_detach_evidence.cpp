@@ -526,12 +526,66 @@ void handle_retirement_geometry() {
     std::cout<<"FLITZ_CFAPI_HANDLE_RETIREMENT_GEOMETRY_R0 PASS cases=11 synthetic=YES native=NO\n";
 }
 
+// Exact non-pinned fixture intent is not actual on-disk hydration,
+// dirty-state or native API evidence. Unknown/other states are refused.
+void pin_state_geometry() {
+    namespace dp=flitz::clean_cfapi::directory_path;
+    unsigned admitted=0,refused=0;
+    for(auto state:std::array<std::uint32_t,2>{dp::pin_unspecified,dp::pin_unpinned}){
+        require(dp::known_nonpinned_fixture_state(state),"PIN_STATE_KNOWN_NONPINNED");++admitted;
+    }
+    for(auto state:std::array<std::uint32_t,6>{dp::pin_pinned,dp::pin_excluded,
+            dp::pin_inherit,5u,0x80000000u,0xffffffffu}){
+        require(!dp::known_nonpinned_fixture_state(state),"PIN_STATE_REFUSED");++refused;
+    }
+    require(admitted==2U&&refused==6U,"PIN_STATE_GEOMETRY_COUNTS");
+    std::cout<<"FLITZ_CFAPI_PIN_STATE_GEOMETRY_R0 PASS admitted=2 refused=6 synthetic=YES native=NO\n";
+}
+
+// Same positive, signed per-file USN geometry used by the native fixture.
+// Exact within one held read; a lower bound across admitted transitions.
+// This does not observe a journal ID, native file, or actual mutation.
+void fixture_usn_geometry() {
+    namespace dp=flitz::clean_cfapi::directory_path;
+    using Relation=dp::FixtureUsnRelation;
+    constexpr auto max=dp::fixture_usn_max;
+    static_assert(max==static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()));
+    struct Case { std::uint64_t prior,observed; Relation relation; bool allowed; };
+    const std::array<Case,15> cases{{
+        {1u,1u,Relation::exact,true},
+        {max,max,Relation::exact,true},
+        {17u,17u,Relation::at_least,true},
+        {17u,18u,Relation::at_least,true},
+        {max-1u,max,Relation::at_least,true},
+        {17u,18u,Relation::exact,false},
+        {18u,17u,Relation::exact,false},
+        {18u,17u,Relation::at_least,false},
+        {0u,17u,Relation::at_least,false},
+        {17u,0u,Relation::at_least,false},
+        {0u,0u,Relation::exact,false},
+        {max+1u,max,Relation::at_least,false},
+        {max,max+1u,Relation::at_least,false},
+        {max+1u,max+1u,Relation::exact,false},
+        {17u,17u,static_cast<Relation>(255u),false}
+    }};
+    unsigned admitted=0,refused=0;
+    for(const auto& item:cases){
+        require(dp::fixture_usn_matches(item.prior,item.observed,item.relation)==item.allowed,
+                "FIXTURE_USN_RELATION");
+        if(item.allowed)++admitted;else ++refused;
+    }
+    require(admitted==5U&&refused==10U,"FIXTURE_USN_GEOMETRY_COUNTS");
+    std::cout<<"FLITZ_CFAPI_FIXTURE_USN_GEOMETRY_R0 PASS admitted=5 refused=10 synthetic=YES native=NO\n";
+}
+
 } // namespace
 int main(){
     try{
         directory_path_geometry();
         ordinary_metadata_geometry();
         handle_retirement_geometry();
+        pin_state_geometry();
+        fixture_usn_geometry();
         stop_and_prepare();original_root_and_roster();dirty_and_body_proof();disconnect_rejoin_and_survivors();
         std::cout<<"FLITZ_CFAPI_DETACH_EVIDENCE_R0 PASS groups=4 syntheticFiles=3 logicalBytes=4114 native=NO mutation=NO provider=NO\n";
         return 0;

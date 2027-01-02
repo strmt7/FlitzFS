@@ -242,7 +242,7 @@ function PVA-ReceiptKat{
 function PVA-TraceKat{
     V-Need ($script:sourceCustodyMode-ceq'PERSIST' -and $script:hostMode-ceq'PERSIST') 'PVA_TRACE_MODE'
     $roles=V-ExactTable
-    V-Need ($roles.Length-eq16 -and (V-Profile).total-eq195229L) 'PVA_TRACE_TABLE'
+    V-Need ($roles.Length-eq16 -and (V-Profile).total-eq197249L) 'PVA_TRACE_TABLE'
     $fake=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach($r in $roles){$fake.Add($r.path,[pscustomobject]@{path=('X:\stage\'+$r.path.Replace('/','\'))})}
     $roots=@('X:\stock\vc','X:\stock\ucrt','X:\stock\shared','X:\stock\um')

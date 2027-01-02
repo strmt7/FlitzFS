@@ -113,6 +113,10 @@ void acquire(Authority& auth, std::size_t role, const FILE_ID_INFO& id) {
     checked(value.QuadPart > 0, "INGEST_TIMESTAMP");
     return static_cast<std::uint64_t>(value.QuadPart);
 }
+using UsnRelation = nt::directory_path::FixtureUsnRelation;
+static_assert(std::numeric_limits<USN>::is_signed &&
+              static_cast<std::uint64_t>((std::numeric_limits<USN>::max)()) ==
+                  nt::directory_path::fixture_usn_max);
 [[nodiscard]] std::uint64_t observed_usn(HANDLE h, const FILE_ID_INFO& expected, std::uint64_t legacy) {
     checked(nt::same(nt::id(h), expected) && legacy_id(h, expected) == legacy, "INGEST_USN_ID_BEFORE");
     READ_FILE_USN_DATA request{2, 3};
@@ -463,7 +467,7 @@ void ordinary_repeat(Scope& scope, HANDLE held, const nt::Mark& mark, std::uint6
             static_cast<std::uint64_t>(info.FileId.QuadPart) == scope.auth.values[1] &&
             static_cast<std::uint64_t>(info.SyncRootFileId.QuadPart) == scope.auth.values[0] &&
             info.InSyncState == CF_IN_SYNC_STATE_IN_SYNC && info.ModifiedDataSize.QuadPart == 0 &&
-            info.OnDiskDataSize.QuadPart == extent && info.PinState != CF_PIN_STATE_PINNED &&
+            info.OnDiskDataSize.QuadPart == extent && nt::known_nonpinned_fixture_state(info.PinState) &&
             range_total(h, CF_PLACEHOLDER_RANGE_INFO_ONDISK, true) == extent &&
             range_total(h, CF_PLACEHOLDER_RANGE_INFO_MODIFIED, false) == 0,
             "INGEST_PLACEHOLDER_CLEAN_FULL");
@@ -471,16 +475,20 @@ void ordinary_repeat(Scope& scope, HANDLE held, const nt::Mark& mark, std::uint6
     checked(nt::stable(mark, final_mark), "INGEST_PLACEHOLDER_MARK");
     return final_mark;
 }
-void clean_repeat(Scope& scope, HANDLE held, std::uint64_t wanted_usn,
-                  cg::View expected, Receipt& result) {
+[[nodiscard]] std::uint64_t clean_repeat(Scope& scope, HANDLE held, std::uint64_t wanted_usn,
+                                      UsnRelation relation, cg::View expected, Receipt& result) {
     const auto mark = clean_placeholder(scope, held);
     const auto usn = observed_usn(held, mark.key, scope.auth.values[1]);
-    checked(wanted_usn == 0 || wanted_usn == usn, "INGEST_POST_CONVERT_USN");
+    checked(nt::directory_path::fixture_usn_matches(wanted_usn, usn, relation),
+            "INGEST_POST_CONVERT_USN");
     cg::Bytes buffer(logical_extent);
     read_logical(held, cg::Mut(buffer), expected, result);
     checked(nt::stable(mark, clean_placeholder(scope, held)) &&
-            observed_usn(held, mark.key, scope.auth.values[1]) == usn, "INGEST_CLEAN_REPEAT");
+            nt::directory_path::fixture_usn_matches(usn,
+                observed_usn(held, mark.key, scope.auth.values[1]), UsnRelation::exact),
+            "INGEST_CLEAN_REPEAT");
     result.projected_allocation = allocation(held);
+    return usn;
 }
 [[nodiscard]] HANDLE create_file(const std::wstring& path, Scope& scope) {
     auto descriptor = nt::descriptor(scope.principal, false);
@@ -953,12 +961,15 @@ Receipt convert(const Authority& input) {
     const auto post_usn = observed_usn(held, post_mark.key, scope.auth.values[1]);
     // Equality is permitted (journal changes can coalesce); reverse,
     // nonpositive/unknown, wrong identity, or a later repeat mismatch HOLD.
-    checked(nt::same(original.key, post_mark.key) && post_usn >= usn, "INGEST_CONVERT_USN");
+    checked(nt::same(original.key, post_mark.key) &&
+            nt::directory_path::fixture_usn_matches(usn, post_usn, UsnRelation::at_least),
+            "INGEST_CONVERT_USN");
     scope.auth.values[6] = post_usn;
     scope.auth.stage = 3;
     validate(scope.auth, 3);
     scope.repeat(1, 3, true);
-    clean_repeat(scope, held, scope.auth.values[6], cg::View(captured), result);
+    static_cast<void>(clean_repeat(scope, held, scope.auth.values[6], UsnRelation::exact,
+                                   cg::View(captured), result));
     held_denials(scope, 3, true, result);
     guards.reader(scope, true, result);
     scope.repeat(1, 3, true);
@@ -988,7 +999,10 @@ Receipt ordinary_read(const Authority& input) {
     // decompression. No child write, mapping, reclaim or forced hydration.
     HANDLE reader = nt::opened(scope.file(), GENERIC_READ | READ_CONTROL, FILE_SHARE_READ,
                                 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL);
-    clean_repeat(scope, reader, 0, cg::View(expected), result);
+    // The authenticated post-convert USN is a positive lower bound across
+    // stages. A close can advance it; a reversed or zero observation HOLDs.
+    static_cast<void>(clean_repeat(scope, reader, scope.auth.values[6], UsnRelation::at_least,
+                                   cg::View(expected), result));
     nt::close(reader);
     scope.retire(1, 3, true);
     scope.auth.stage = 4;
@@ -1011,14 +1025,17 @@ Receipt finish(const Authority& input) {
     guards.reader(scope, true, result);
     scope.repeat(1, 3, true);
     HANDLE clean = nt::opened(scope.file(), capture_rights, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL);
-    clean_repeat(scope, clean, 0, cg::View(expected), result);
+    const auto clean_usn = clean_repeat(scope, clean, scope.auth.values[6], UsnRelation::at_least,
+                                        cg::View(expected), result);
     held_denials(scope, 3, true, result);
     // Keep source exclusion through the independent full vault repeat.
     guards.repeat(scope, 3, true, result);
     const auto last = clean_placeholder(scope, clean);
     const auto usn = observed_usn(clean, last.key, scope.auth.values[1]);
-    checked(nt::stable(last, clean_placeholder(scope, clean)) &&
-            observed_usn(clean, last.key, scope.auth.values[1]) == usn,
+    checked(nt::directory_path::fixture_usn_matches(clean_usn, usn, UsnRelation::at_least) &&
+            nt::stable(last, clean_placeholder(scope, clean)) &&
+            nt::directory_path::fixture_usn_matches(usn,
+                observed_usn(clean, last.key, scope.auth.values[1]), UsnRelation::exact),
             "INGEST_PREUNREGISTER");
     nt::close(clean);
     scope.repeat(1, 3, true);
@@ -1030,6 +1047,8 @@ Receipt finish(const Authority& input) {
                                   OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL);
     const auto mark = ordinary_mark(scope, survivor);
     const auto survivor_usn = observed_usn(survivor, mark.key, scope.auth.values[1]);
+    checked(nt::directory_path::fixture_usn_matches(usn, survivor_usn, UsnRelation::at_least),
+            "INGEST_SURVIVOR_USN_ORDER");
     ordinary_repeat(scope, survivor, mark, survivor_usn, cg::View(expected), result);
     result.projected_allocation = allocation(survivor);
     nt::close(survivor);

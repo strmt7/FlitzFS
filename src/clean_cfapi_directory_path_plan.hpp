@@ -13,6 +13,31 @@ namespace flitz::clean_cfapi::directory_path {
 
 inline constexpr std::size_t directory_handle_cap=32;
 inline constexpr std::uint32_t file_type_disk=0x00000001u;
+// Exact observed non-pinned state for the original disposable clean
+// placeholder fixture. An unpin request is not proof of dehydration;
+// hydration/range/content/USN/retirement authority remains separate.
+inline constexpr std::uint32_t pin_unspecified=0u;
+inline constexpr std::uint32_t pin_pinned=1u;
+inline constexpr std::uint32_t pin_unpinned=2u;
+inline constexpr std::uint32_t pin_excluded=3u;
+inline constexpr std::uint32_t pin_inherit=4u;
+[[nodiscard]] constexpr bool known_nonpinned_fixture_state(std::uint32_t state) noexcept {
+    return state==pin_unspecified||state==pin_unpinned;
+}
+// Positive per-file USN relation only. A floor permits normal journal
+// advancement across handle close/registration transitions; it is not an
+// equality substitute within one held read or a change-journal epoch proof.
+enum class FixtureUsnRelation : std::uint8_t { exact, at_least };
+inline constexpr std::uint64_t fixture_usn_max=0x7fffffffffffffffULL;
+[[nodiscard]] constexpr bool fixture_usn_matches(std::uint64_t prior,std::uint64_t observed,
+    FixtureUsnRelation relation) noexcept {
+    if(prior==0||observed==0||prior>fixture_usn_max||observed>fixture_usn_max)return false;
+    switch(relation) {
+    case FixtureUsnRelation::exact:return prior==observed;
+    case FixtureUsnRelation::at_least:return prior<=observed;
+    }
+    return false;
+}
 inline constexpr std::uint32_t attr_directory=0x00000010u;
 inline constexpr std::uint32_t attr_device=0x00000040u;
 inline constexpr std::uint32_t attr_normal=0x00000080u;

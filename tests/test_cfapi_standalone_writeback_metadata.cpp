@@ -240,7 +240,7 @@ Observed observe_for(HANDLE h,State& q,unsigned g,bool clean) {
         std::memcmp(b.data()+off,ident.data(),ident.size())==0&&
         info.FileId.QuadPart!=0&&info.SyncRootFileId.QuadPart!=0&&
         info.InSyncState==(clean?CF_IN_SYNC_STATE_IN_SYNC:CF_IN_SYNC_STATE_NOT_IN_SYNC)&&
-        info.PinState!=CF_PIN_STATE_PINNED,"PLACEHOLDER_IDENTITY");
+        known_nonpinned_fixture_state(info.PinState),"PLACEHOLDER_IDENTITY");
     o.fileid=info.FileId.QuadPart;o.rootid=info.SyncRootFileId.QuadPart;o.disk=info.OnDiskDataSize.QuadPart;
     o.range_bytes=range_bytes(h,CF_PLACEHOLDER_RANGE_INFO_ONDISK,o.ranges,&o.probe_cover);
     o.modified=range_bytes(h,CF_PLACEHOLDER_RANGE_INFO_MODIFIED,o.modified_ranges,&o.modified_cover);

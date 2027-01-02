@@ -34,6 +34,14 @@ inline constexpr DWORD bad_attrs = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE
 namespace directory_path=::flitz::clean_cfapi::directory_path;
 static_assert(sizeof(DWORD)==sizeof(std::uint32_t));
 static_assert(directory_path::file_type_disk==FILE_TYPE_DISK);
+static_assert(directory_path::pin_unspecified==static_cast<std::uint32_t>(CF_PIN_STATE_UNSPECIFIED));
+static_assert(directory_path::pin_pinned==static_cast<std::uint32_t>(CF_PIN_STATE_PINNED));
+static_assert(directory_path::pin_unpinned==static_cast<std::uint32_t>(CF_PIN_STATE_UNPINNED));
+static_assert(directory_path::pin_excluded==static_cast<std::uint32_t>(CF_PIN_STATE_EXCLUDED));
+static_assert(directory_path::pin_inherit==static_cast<std::uint32_t>(CF_PIN_STATE_INHERIT));
+[[nodiscard]] constexpr bool known_nonpinned_fixture_state(CF_PIN_STATE state) noexcept {
+    return directory_path::known_nonpinned_fixture_state(static_cast<std::uint32_t>(state));
+}
 static_assert(directory_path::attr_directory==FILE_ATTRIBUTE_DIRECTORY);
 static_assert(directory_path::attr_device==FILE_ATTRIBUTE_DEVICE);
 static_assert(directory_path::attr_normal==FILE_ATTRIBUTE_NORMAL);
