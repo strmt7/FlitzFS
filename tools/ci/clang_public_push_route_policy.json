@@ -11222,6 +11222,11 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/test_release_osv_inputs.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/test_retirement_reference.py",
       "100644",
       "OTHER_SELECTED"
@@ -11923,10 +11928,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "3a0320a63a40c5e3f5523fd85ba5cc0fa1793364598dce2f6c816c84bd6b833e",
-    "current_shape_sha256": "7a69910d4f01401cb1955788ae3d0cae1328ee04dfe4f69faf50ea79d2b5b962",
+    "before_shape_sha256": "7a69910d4f01401cb1955788ae3d0cae1328ee04dfe4f69faf50ea79d2b5b962",
+    "current_shape_sha256": "26e0f5b7f7d2d203e29c04cc8e710e64811e3a99a2c1d14aab5d87868fd5c96d",
     "added": [
-      ".github/workflows/flitz-native-global-zero-supplement.yml"
+      "tools/ci/test_release_osv_inputs.py"
     ],
     "removed": [],
     "mode_changes": []

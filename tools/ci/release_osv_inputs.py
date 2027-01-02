@@ -13,7 +13,7 @@ import subprocess
 import time
 from pathlib import Path
 
-PROFILES={"FlitzFS":"sha1","FlitzRAM":"sha256"}
+PROFILES={"FlitzFS":"sha1","FlitzRAM":"sha1"}
 DOC_LOCKS={
     "conan.lock":"Conan", "package_config.json":"Dart", "pubspec.lock":"Dart",
     "mix.lock":"Hex", "go.mod":"Go", "cabal.project.freeze":"Haskell",

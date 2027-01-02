@@ -151,3 +151,189 @@ jobs:
           printf "%s\n" "schema=flitz-tracked-dependency-inputs-v1 result=INVENTORY_ONLY advisories=NOT_QUERIED coverage=UNASSESSED"
           printf "repo=%s commit_git_oid=%s tree_git_oid=%s object_format=%s roster_sha256=%s workflows=%s updater=1 native=%s tool_locks=%s release_docs=%s\n" \
             "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$tree" "$format" "$roster" "$workflows" "$native" "$locks" "$release"
+
+      - name: Current SHA-1 OSV input reader invented regression controls (no scanner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = strmt7/FlitzFS
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0
+          cd "$GITHUB_WORKSPACE"
+          git_bin=/usr/bin/git
+          tree_join() {
+            test "$("$git_bin" rev-parse --verify HEAD)" = "$GITHUB_SHA"
+            test "$("$git_bin" rev-parse --show-object-format=storage)" = sha1
+            local role oid native index
+            for role in tools/ci/release_osv_inputs.py tools/ci/test_release_osv_inputs.py; do
+              case "$role" in
+                tools/ci/release_osv_inputs.py) oid=6e1b3b1aa0a4bf9f38c47798bb9e63bb3986311c ;;
+                tools/ci/test_release_osv_inputs.py) oid=d4ba992be2dd32f228e5be3593ccfc7d3ad732fa ;;
+                *) exit 78 ;;
+              esac
+              native=$("$git_bin" --literal-pathspecs ls-tree HEAD -- "$role")
+              index=$("$git_bin" --literal-pathspecs ls-files --stage -- "$role")
+              test "$native" = "$(printf '100644 blob %s\t%s' "$oid" "$role")"
+              test "$index" = "$(printf '100644 %s 0\t%s' "$oid" "$role")"
+            done
+          }
+          tree_join
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import argparse, hashlib, io, json, os, pathlib, re, selectors, stat
+          import importlib.machinery, importlib.util
+          import subprocess, sys, time, types, unittest
+          
+          def require(value):
+              if not value:
+                  raise SystemExit(78)
+          
+          require(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode)
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          require(root.is_absolute() and ".." not in root.parts and pathlib.Path.cwd() == root)
+          pins = {'tools/ci/release_osv_inputs.py': [12467, 'bd5a7b5e6d4ce8dc6d07b7f0aafecf24de6fae57b23673af9d6e07ae24a15bdd', '6e1b3b1aa0a4bf9f38c47798bb9e63bb3986311c', 'd45d7b7f6d1ef6a4c09cc5ecf7381d313c6d92180bc26aa627fc4afb08be3a21'], 'tools/ci/test_release_osv_inputs.py': [7618, '0c967fc6f6f0cacd76b25907da903558cbb995d1186ba31548c38dd356759176', 'd4ba992be2dd32f228e5be3593ccfc7d3ad732fa', 'a2a8da7c3693e3e0eb3dd852191a98d15037f385fa0971af1386784bb0ddd24a']}
+          ids = ['test_duplicate_and_unsafe_paths_refuse', 'test_exact_capture_uses_current_immutable_tree', 'test_fs_existing_sha1_scope', 'test_invalid_tree_identity_rejected', 'test_legacy_blob_width_rejected_even_with_current_head', 'test_legacy_or_invalid_head_rejected', 'test_manifest_and_native_roles_not_reported_as_findings', 'test_old_expected_sha_rejects_before_any_git_operation', 'test_old_ram_address_format_rejected', 'test_ram_current_sha1_scope', 'test_required_profile_must_be_present', 'test_scope_and_exit_contradiction_never_authorize', 'test_wrong_actual_format_stops_before_tree_read']
+          def mark(metadata):
+              return (metadata.st_dev, metadata.st_ino, metadata.st_mode, metadata.st_nlink,
+                      metadata.st_uid, metadata.st_gid, metadata.st_size,
+                      metadata.st_ctime_ns, metadata.st_mtime_ns)
+          
+          def chain(path, expected=None):
+              parts = tuple(reversed(path.parents))
+              require(expected is None or tuple(p for p, _ in expected) == parts)
+              observed = []
+              for i, p in enumerate(parts):
+                  m = mark(p.lstat())
+                  require(stat.S_ISDIR(m[2]))
+                  require(expected is None or (p, m) == expected[i])
+                  observed.append((p, m))
+              return tuple(observed)
+          
+          def pin4(raw):
+              frame = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+              return [len(raw), hashlib.sha256(raw).hexdigest(),
+                      hashlib.sha1(frame, usedforsecurity=False).hexdigest(),
+                      hashlib.sha256(frame).hexdigest()]
+          
+          def held(role, expected=None):
+              require(role in pins)
+              path = root / role
+              parents = chain(path, expected[1] if expected else None)
+              m = mark(path.lstat())
+              require(stat.S_ISREG(m[2]) and m[3] == 1 and m[4] == os.geteuid()
+                      and not m[2] & 0o022 and m[6] == pins[role][0])
+              owner = (m, parents)
+              require(expected is None or expected == owner)
+              require(path.resolve(strict=True) == path)
+              chain(path, parents)
+              require(mark(path.lstat()) == m)
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+              try:
+                  chain(path, parents)
+                  require(mark(os.fstat(fd)) == mark(path.lstat()) == m)
+                  raw = os.pread(fd, m[6] + 1, 0)
+                  require(len(raw) == m[6] and os.pread(fd, m[6] + 1, 0) == raw
+                          and os.pread(fd, 1, m[6]) == b"" and mark(os.fstat(fd)) == m)
+                  chain(path, parents)
+                  require(mark(path.lstat()) == m)
+              finally:
+                  os.close(fd)
+              chain(path, parents)
+              require(mark(path.lstat()) == m and pin4(raw) == pins[role])
+              return raw, owner
+          
+          source = {role: held(role) for role in pins}
+          WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+          TMPFILE = getattr(os, "O_TMPFILE", 0)
+          denied = frozenset({"subprocess.Popen", "os.exec", "os.spawn", "os.posix_spawn",
+              "os.fork", "os.forkpty", "os.system", "pty.spawn", "os.kill", "os.killpg",
+              "os.startfile", "os.remove", "os.rename", "os.rmdir", "os.mkdir", "os.chmod",
+              "os.chown", "os.link", "os.symlink", "os.truncate", "os.utime", "os.chdir",
+              "os.putenv", "os.unsetenv"})
+          def audit(event, args):
+              if event in denied or event.startswith("socket.") or event.startswith("ctypes."):
+                  raise PermissionError("neutral-source operation refused")
+              if event == "open" and (len(args) != 3 or type(args[2]) is not int
+                      or args[2] & WRITE_FLAGS or (TMPFILE and args[2] & TMPFILE == TMPFILE)):
+                  raise PermissionError("neutral-source write refused")
+          
+          sys.addaudithook(audit)
+          controls = (("subprocess.Popen", ("invented",)), ("os.exec", ("/invented",)),
+              ("os.posix_spawn", ("/invented",)), ("os.fork", ()), ("os.system", ("invented",)),
+              ("os.remove", ("/invented",)), ("socket.__new__", (None,)),
+              ("ctypes.dlopen", ("/invented",)), ("open", ("/invented", "w", os.O_WRONLY | os.O_CREAT)))
+          for event, args in controls:
+              try:
+                  sys.audit(event, *args)
+              except PermissionError:
+                  pass
+              else:
+                  raise SystemExit(78)
+          sys.audit("open", str(root / "tools/ci/release_osv_inputs.py"), "r", os.O_RDONLY)
+          
+          # Precisely two fixed first-party modules, not a generic importer or an
+          # arbitrary read/kernel sandbox. The audit guard refuses Python process,
+          # socket and write operations; the separately pinned sources define scope.
+          NAMES = {
+              "release_osv_inputs": "tools/ci/release_osv_inputs.py",
+              "test_release_osv_inputs": "tools/ci/test_release_osv_inputs.py",
+          }
+          class ExactPinnedSource(importlib.machinery.SourceFileLoader):
+              def __init__(self, fullname):
+                  require(type(fullname) is str and fullname in NAMES)
+                  self.role = NAMES[fullname]
+                  self.calls = 0
+                  super().__init__(fullname, str(root / self.role))
+          
+              def get_data(self, path):
+                  raise PermissionError("loader filesystem fallback refused")
+          
+              def get_code(self, fullname):
+                  require(self.calls == 0 and fullname == self.name and NAMES.get(fullname) == self.role
+                          and self.path == str(root / self.role))
+                  raw, owner = held(self.role, source[self.role][1])
+                  require((raw, owner) == source[self.role])
+                  code = self.source_to_code(raw, self.path, _optimize=0)
+                  require(type(code) is types.CodeType and code.co_filename == self.path)
+                  self.calls += 1
+                  return code
+          
+          def load_fixed(name):
+              require(type(name) is str and name in NAMES and name not in sys.modules)
+              loader = ExactPinnedSource(name)
+              path = str(root / NAMES[name])
+              spec = importlib.util.spec_from_file_location(name, path, loader=loader)
+              require(spec is not None and type(loader) is ExactPinnedSource
+                      and spec.name == name and spec.origin == path and spec.loader is loader
+                      and spec.has_location and spec.submodule_search_locations is None)
+              m = importlib.util.module_from_spec(spec)
+              require(m.__name__ == name and m.__spec__ is spec and m.__loader__ is loader
+                      and m.__file__ == path and name not in sys.modules)
+              sys.modules[name] = m
+              loader.exec_module(m)
+              require(loader.calls == 1 and sys.modules[name] is m and m.__spec__ is spec
+                      and m.__loader__ is loader and m.__file__ == path and m.__name__ == name
+                      and held(NAMES[name], source[NAMES[name]][1]) == source[NAMES[name]])
+              return m
+          
+          subject = load_fixed("release_osv_inputs")
+          tests = load_fixed("test_release_osv_inputs")
+          require(tests.subject is subject)
+          suite = unittest.defaultTestLoader.loadTestsFromTestCase(tests.CurrentObjectFormat)
+          require(suite.countTestCases() == 13 and sorted(t._testMethodName for t in suite) == ids)
+          result = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)
+          require(result.wasSuccessful() and result.testsRun == 13 and not result.failures
+                  and not result.errors and not result.skipped and not result.expectedFailures
+                  and not result.unexpectedSuccesses)
+          require(sys.modules["release_osv_inputs"] is subject and sys.modules["test_release_osv_inputs"] is tests)
+          require(all(held(role, source[role][1]) == source[role] for role in pins))
+          print(json.dumps({"state": "FLITZ_OSV_CURRENT_SHA1_NEUTRAL13_PASS",
+              "tests": 13, "audit_refusals": len(controls), "projects": ["FlitzFS", "FlitzRAM"],
+              "scope": "invented-evidence-controls", "git_actual": False, "scanner": False,
+              "provider": False, "release_authorized": False}, sort_keys=True,
+              separators=(",", ":"), allow_nan=False), flush=True)
+          PY
+          tree_join
+          printf '%s\n' 'FLITZ_OSV_NEUTRAL_CURRENT SOURCE_REJOIN PASS tests=13 scanner=NO provider=NO'
