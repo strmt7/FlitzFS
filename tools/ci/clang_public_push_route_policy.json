@@ -10197,6 +10197,51 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/conditional_dev_denominator/conditional_object_db.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/conditional_target_only_config.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/dev_object_db.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/host_neutral.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/test_conditional_object_db.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/test_dev_object_db.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/test_host_neutral.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/test_wrapper.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/conditional_dev_denominator/wrapper.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/dependency_audit.py",
       "100644",
       "OTHER_SELECTED"
@@ -11938,11 +11983,18 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "26e0f5b7f7d2d203e29c04cc8e710e64811e3a99a2c1d14aab5d87868fd5c96d",
-    "current_shape_sha256": "1d896fb131edef89bd4d1b50cc95ddedd6dbec8c35ed2c9241a20fe693434262",
+    "before_shape_sha256": "1d896fb131edef89bd4d1b50cc95ddedd6dbec8c35ed2c9241a20fe693434262",
+    "current_shape_sha256": "f817a1e41afe6e70b558b093e7c491f74cdea6c8f695731a267e0206eb37669e",
     "added": [
-      "src/clean_cfapi_detach_evidence.hpp",
-      "tests/test_clean_cfapi_detach_evidence.cpp"
+      "tools/ci/conditional_dev_denominator/conditional_object_db.py",
+      "tools/ci/conditional_dev_denominator/conditional_target_only_config.py",
+      "tools/ci/conditional_dev_denominator/dev_object_db.py",
+      "tools/ci/conditional_dev_denominator/host_neutral.py",
+      "tools/ci/conditional_dev_denominator/test_conditional_object_db.py",
+      "tools/ci/conditional_dev_denominator/test_dev_object_db.py",
+      "tools/ci/conditional_dev_denominator/test_host_neutral.py",
+      "tools/ci/conditional_dev_denominator/test_wrapper.py",
+      "tools/ci/conditional_dev_denominator/wrapper.py"
     ],
     "removed": [],
     "mode_changes": []

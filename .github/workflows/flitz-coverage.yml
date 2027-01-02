@@ -2606,3 +2606,134 @@ jobs:
     uses: ./.github/workflows/flitz-native-global-zero-supplement.yml
     with:
       clean_receipt_sha256: ${{ needs.clean-generation-object-zero-baseline.outputs.receipt_sha256 }}
+
+  conditional-dev-owner-pure59:
+    if: >-
+      ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' &&
+      github.repository_owner_id == '28989754' && toJSON(github.event.repository.private) == 'false' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.workflow_sha == github.sha && toJSON(github.event.forced) == 'false' &&
+      github.event.before == 'df0653b2bca6893cabe09e0e2055a4ebd7d4d158' && github.event.after == github.sha }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Current exact original conditional and developer owner invented controls (no compiler)
+        shell: bash
+        env:
+          FLITZ_PUSH_BEFORE: ${{ github.event.before }}
+          FLITZ_PUSH_AFTER: ${{ github.event.after }}
+          FLITZ_PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$ImageOS" = ubuntu26
+          test "$ImageVersion" = 20261220.41.1
+          test "$GITHUB_REPOSITORY" = strmt7/FlitzFS
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$FLITZ_PUSH_BEFORE" = df0653b2bca6893cabe09e0e2055a4ebd7d4d158
+          unset GH_TOKEN GITHUB_TOKEN CODECOV_TOKEN CC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN SYSTEM_ACCESSTOKEN
+          test -f /usr/bin/python3.14
+          test ! -L /usr/bin/python3.14
+          test ! -w /usr/bin/python3.14
+          test "$(/usr/bin/stat -c %u -- /usr/bin/python3.14)" = 0
+          test "$(/usr/bin/stat -c %s -- /usr/bin/python3.14)" = 7468968
+          test "$(/usr/bin/sha256sum -- /usr/bin/python3.14)" = "be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd  /usr/bin/python3.14"
+          /usr/bin/python3.14 -I -S -B - <<'PY'
+          # Fixed original-held bootstrap only; all substantive host logic is tracked.
+          import hashlib,importlib.machinery,importlib.util,os,re,stat,sys,types
+          from pathlib import Path
+          EXPECTED_PARENT="df0653b2bca6893cabe09e0e2055a4ebd7d4d158"
+          P=[41855, '0682abe1ff0bcd13c77c5517ac6720488ce90af910e3f903b897c9262e04ef18', '64160f5215994728fe78a205f1f2f30d472861e7', '6607648b352392d1ead358367d1102ed300e943f20500027367e76f0f7fd9953']
+          NAME="host_neutral"
+          ROLE="tools/ci/conditional_dev_denominator/host_neutral.py"
+          active=False
+          def need(ok):
+              if not ok:raise ValueError("fixed-bootstrap-refusal")
+          def mark(x):return (x.st_dev,x.st_ino,x.st_mode,x.st_nlink,x.st_uid,x.st_gid,x.st_size,x.st_ctime_ns,x.st_mtime_ns)
+          def pin(b):
+              frame=b"blob "+str(len(b)).encode("ascii")+b"\0"+b
+              return [len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(frame,usedforsecurity=False).hexdigest(),hashlib.sha256(frame).hexdigest()]
+          try:
+              e=os.environ
+              # Inert parent literal must fail before any named source or stock contact.
+              need(re.fullmatch(r"[a-f0-9]{40}",EXPECTED_PARENT) and EXPECTED_PARENT!="0"*40
+                  and e.get("FLITZ_PUSH_BEFORE")==EXPECTED_PARENT and e.get("FLITZ_PUSH_FORCED")=="false"
+                  and e.get("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and e.get("GITHUB_EVENT_NAME")=="push"
+                  and e.get("GITHUB_REF")=="refs/heads/main" and e.get("GITHUB_RUN_ATTEMPT")=="1"
+                  and e.get("GITHUB_SHA")==e.get("GITHUB_WORKFLOW_SHA")==e.get("FLITZ_PUSH_AFTER")
+                  and sys.executable=="/usr/bin/python3.14" and sys.version_info[:3]==(3,14,4)
+                  and sys.flags.isolated==sys.flags.no_site==sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0)
+              need(NAME not in sys.modules)
+              root=Path(e["GITHUB_WORKSPACE"])
+              need(root.is_absolute() and ".." not in root.parts and str(root)==e["GITHUB_WORKSPACE"]
+                  and root==Path.cwd() and root.name==root.parent.name=="FlitzFS" and os.getuid()==os.geteuid()>0)
+              path=root/ROLE;parents=[]
+              for parent in reversed(path.parents):
+                  for admitted,original_mark in parents:need(mark(admitted.lstat())==original_mark)
+                  m=mark(parent.lstat())
+                  need(stat.S_ISDIR(m[2]) and m[4] in (0,os.geteuid()) and not m[2]&0o7022)
+                  parents.append((parent,m))
+              def named():
+                  for parent,m in parents:need(mark(parent.lstat())==m)
+                  return mark(path.lstat())
+              original=named()
+              need(stat.S_ISREG(original[2]) and original[3]==1 and original[4]==os.geteuid()
+                  and not original[2]&0o7022 and original[2]&stat.S_IRUSR and original[6]==P[0])
+              active=True
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+              def join():need(mark(os.fstat(fd))==original==named())
+              join();body=os.pread(fd,original[6]+1,0)
+              need(pin(body)==P and os.pread(fd,original[6]+1,0)==body and os.pread(fd,1,original[6])==b"")
+              join()
+              class Owner(importlib.machinery.SourceFileLoader):
+                  used=False
+                  code=None
+                  def get_data(self,_):raise ValueError("fixed-bootstrap-no-reopen")
+                  def get_code(self,fullname):
+                      need(fullname==NAME==self.name and not self.used and self.code is None)
+                      self.used=True;join()
+                      code=compile(body,str(path),"exec",dont_inherit=True,optimize=0)
+                      need(type(code) is types.CodeType and code.co_filename==str(path))
+                      join();self.code=code;return code
+              need(NAME not in sys.modules)
+              loader=Owner(NAME,str(path))
+              spec=importlib.util.spec_from_file_location(NAME,str(path),loader=loader)
+              need(type(spec) is importlib.machinery.ModuleSpec and spec.name==NAME and spec.origin==str(path)
+                  and spec.loader is loader and spec.has_location and spec.submodule_search_locations is None)
+              obj=importlib.util.module_from_spec(spec)
+              need(type(obj) is types.ModuleType and obj.__spec__ is spec and obj.__loader__ is loader
+                  and obj.__name__==NAME and obj.__file__==str(path))
+              sys.modules[NAME]=obj;loader.exec_module(obj)
+              need(loader.used is True and type(loader.code) is types.CodeType and sys.modules.get(NAME) is obj
+                  and obj.__spec__ is spec and obj.__loader__ is loader and obj.__name__==NAME and obj.__file__==str(path))
+              join()
+              # Host accepts ownership of the exact FD and proves close before its result.
+              rc=obj.entry([path,tuple(parents),original,fd,body],P,loader.code)
+              need(type(rc) is int and rc in (0,78))
+              try:os.fstat(fd)
+              except OSError as exc:need(exc.errno==9)
+              else:need(False)
+              need(named()==original);active=False
+          except BaseException:
+              if active:
+                  try:print("FS_CONDITIONAL_DEV_BOOTSTRAP UNKNOWN successor=NO",flush=True)
+                  finally:os._exit(79)
+              print("FS_CONDITIONAL_DEV_BOOTSTRAP HOLD successor=NO",flush=True);rc=78
+          raise SystemExit(rc)
+          PY
+      - name: Retain only exact positive Python line-event receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fs-conditional-dev-pure59-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/flitz-conditional-dev-pure59-${{ github.run_id }}/trace-receipt.json
+          if-no-files-found: error
+          retention-days: 1
