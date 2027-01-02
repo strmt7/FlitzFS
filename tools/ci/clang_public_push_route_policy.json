@@ -10707,6 +10707,46 @@
       "OTHER_SELECTED"
     ],
     [
+      "tools/ci/native_plan_evidence/flitz_fs_native_adjudication_plan.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/flitz_fs_native_plan_source.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/flitz_workflow_evidence_gate.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/host_plan_source.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/test_flitz_fs_native_adjudication_plan.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/test_flitz_fs_native_plan_source.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/test_flitz_workflow_evidence_gate.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
+      "tools/ci/native_plan_evidence/test_host_plan_source.py",
+      "100644",
+      "OTHER_SELECTED"
+    ],
+    [
       "tools/ci/p0_dokan_fixed_vhd.ps1",
       "100644",
       "OTHER_SELECTED"
@@ -11983,18 +12023,17 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "1d896fb131edef89bd4d1b50cc95ddedd6dbec8c35ed2c9241a20fe693434262",
-    "current_shape_sha256": "f817a1e41afe6e70b558b093e7c491f74cdea6c8f695731a267e0206eb37669e",
+    "before_shape_sha256": "f817a1e41afe6e70b558b093e7c491f74cdea6c8f695731a267e0206eb37669e",
+    "current_shape_sha256": "5bf97f1ddcf08c50507b0b5d4b69fa1e732f641979ebf17b11732720d7049320",
     "added": [
-      "tools/ci/conditional_dev_denominator/conditional_object_db.py",
-      "tools/ci/conditional_dev_denominator/conditional_target_only_config.py",
-      "tools/ci/conditional_dev_denominator/dev_object_db.py",
-      "tools/ci/conditional_dev_denominator/host_neutral.py",
-      "tools/ci/conditional_dev_denominator/test_conditional_object_db.py",
-      "tools/ci/conditional_dev_denominator/test_dev_object_db.py",
-      "tools/ci/conditional_dev_denominator/test_host_neutral.py",
-      "tools/ci/conditional_dev_denominator/test_wrapper.py",
-      "tools/ci/conditional_dev_denominator/wrapper.py"
+      "tools/ci/native_plan_evidence/flitz_fs_native_adjudication_plan.py",
+      "tools/ci/native_plan_evidence/flitz_fs_native_plan_source.py",
+      "tools/ci/native_plan_evidence/flitz_workflow_evidence_gate.py",
+      "tools/ci/native_plan_evidence/host_plan_source.py",
+      "tools/ci/native_plan_evidence/test_flitz_fs_native_adjudication_plan.py",
+      "tools/ci/native_plan_evidence/test_flitz_fs_native_plan_source.py",
+      "tools/ci/native_plan_evidence/test_flitz_workflow_evidence_gate.py",
+      "tools/ci/native_plan_evidence/test_host_plan_source.py"
     ],
     "removed": [],
     "mode_changes": []

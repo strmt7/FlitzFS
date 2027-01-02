@@ -2774,3 +2774,270 @@ jobs:
           path: ${{ runner.temp }}/flitz-conditional-dev-pure59-${{ github.run_id }}/trace-receipt.json
           if-no-files-found: error
           retention-days: 1
+
+  native-plan-source-evidence:
+    needs: [plan]
+    if: >-
+      ${{ github.repository == 'strmt7/FlitzFS' && github.repository_id == '1449269445' &&
+      github.repository_owner_id == '28989754' && toJSON(github.event.repository.private) == 'false' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.workflow_sha == github.sha && toJSON(github.event.forced) == 'false' &&
+      github.event.before == '7a5d3718c392515f6c6033d1cc8263276c7de47f' && github.event.after == github.sha && needs.plan.result == 'success' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      plan_source_b64: ${{ steps.source.outputs.plan_source_b64 }}
+      plan_source_sha256: ${{ steps.source.outputs.plan_source_sha256 }}
+      plan_source_authority_b64: ${{ steps.source.outputs.plan_source_authority_b64 }}
+      plan_source_authority_sha256: ${{ steps.source.outputs.plan_source_authority_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Retain exact native16 PLAN source and matrix evidence
+        id: source
+        shell: bash
+        env:
+          FLITZ_PUSH_BEFORE: ${{ github.event.before }}
+          FLITZ_PUSH_AFTER: ${{ github.event.after }}
+          FLITZ_PUSH_FORCED: ${{ toJSON(github.event.forced) }}
+          FLITZ_PLAN_RESULT: ${{ needs.plan.result }}
+          FLITZ_PLAN_MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ "${ImageOS:-}" != ubuntu26 || "${ImageVersion:-}" != 20261220.41.1 ]]; then
+            printf '%s\n' 'FS_NATIVE_PLAN_SOURCE HOLD phase=stock-image successor=NO'
+            exit 78
+          fi
+          test "$GITHUB_REPOSITORY" = strmt7/FlitzFS
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$FLITZ_PUSH_BEFORE" = 7a5d3718c392515f6c6033d1cc8263276c7de47f
+          unset GH_TOKEN GITHUB_TOKEN CODECOV_TOKEN CC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN SYSTEM_ACCESSTOKEN
+          hold_profile() {
+            printf 'FS_NATIVE_PLAN_SOURCE_PREBOOTSTRAP HOLD role=%s predicate=%s successor=NO\n' "$1" "$2"
+            exit 78
+          }
+          unknown_profile() {
+            printf 'FS_NATIVE_PLAN_SOURCE_PREBOOTSTRAP UNKNOWN predicate=%s successor=NO\n' "$1" || :
+            exit 79
+          }
+          # Fixed named hosted shell utilities, same-job source trust only (not a
+          # supplier/complete binary dependency proof). No stock body published.
+          declare -A STOCK_PARENT_MARKS=() STOCK_LEAF_MARKS=()
+          check_stock_parent() {
+            local parent="$1" meta
+            test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" &&
+              test "$(/usr/bin/stat -c %u -- "$parent" 2>/dev/null)" = 0 || return 1
+            meta=$(/usr/bin/stat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null) || return 1
+            if [[ -v "STOCK_PARENT_MARKS[$parent]" ]]; then
+              [[ "$meta" == "${STOCK_PARENT_MARKS[$parent]}" ]] || return 1
+            else
+              STOCK_PARENT_MARKS["$parent"]="$meta"
+            fi
+            test ! -L "$parent" && test -d "$parent" &&
+              test "$(/usr/bin/stat -c '%d:%i:%f:%u:%g' -- "$parent" 2>/dev/null)" = "$meta"
+          }
+          for parent in / /usr /usr/bin; do
+            for earlier in / /usr /usr/bin; do
+              check_stock_parent "$earlier" || hold_profile stock fixed-parent
+              [[ "$earlier" == "$parent" ]] && break
+            done
+          done
+          join_stock_parents() {
+            local parent
+            for parent in / /usr /usr/bin; do
+              [[ -v "STOCK_PARENT_MARKS[$parent]" ]] && check_stock_parent "$parent" || return 1
+            done
+          }
+          for utility in /usr/bin/stat /usr/bin/head /usr/bin/tee /usr/bin/wc /usr/bin/sha256sum; do
+            join_stock_parents && test ! -L "$utility" && test -f "$utility" && test ! -w "$utility" && test -x "$utility" &&
+              test "$(/usr/bin/stat -c %u -- "$utility" 2>/dev/null)" = 0 || hold_profile stock fixed-utility
+          done
+          stock_named() {
+            local p="$1"
+            case "$p" in /usr/bin/python3.14) ;; *) return 1 ;; esac
+            join_stock_parents && test ! -L "$p" && test -f "$p" || return 1
+            /usr/bin/stat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$p"
+          }
+          # The original named mark is checked before opening the descriptor, and
+          # the opened mark before the extent-plus-one bounded stream. Bash open
+          # is not O_NOFOLLOW; root-owned nonwritable parents are the trust boundary.
+          bounded_stream(){
+           local fd="$1" extent="$2" sink wc_pid wait_rc line
+           local -a codes
+           [[ "$fd" =~ ^[1-9][0-9]{0,3}$ && "$extent" =~ ^[1-9][0-9]{0,8}$ ]] || return 78
+           (( fd>=10 && extent<=67108864 )) || return 78
+           # Use a private auxiliary pipe only; both children get no pathname for
+           # original stock. Source descriptor opened once in caller and inherited.
+           exec 3>&1 || return 79
+           exec {sink}> >(/usr/bin/wc -c >&3 2>/dev/null) || return 79
+           wc_pid=$!
+           [[ "$sink" =~ ^[1-9][0-9]{0,3}$ && "$wc_pid" =~ ^[1-9][0-9]{0,12}$ ]] || return 79
+           (( sink>=10 && sink!=fd )) || return 79
+           [[ -p "/proc/$BASHPID/fd/$sink" ]] || return 79
+           # We deliberately collect all three statuses before explicit sink close and
+           # wait. Never publish/continue from an unknown pipeline or wc status.
+           /usr/bin/head -c "$((extent+1))" <&"$fd" 2>/dev/null |
+             /usr/bin/tee -- "/proc/self/fd/$sink" 2>/dev/null |
+             /usr/bin/sha256sum 2>/dev/null
+           codes=("${PIPESTATUS[@]}")
+           exec {sink}>&- || return 79
+           wait "$wc_pid";wait_rc=$?
+           [[ "${#codes[@]}" == 3 && "$wait_rc" =~ ^[0-9]+$ && "$wait_rc" -lt 126 ]] || return 79
+           for line in "${codes[@]}"; do [[ "$line" =~ ^[0-9]+$ && "$line" -lt 126 ]] || return 79; done
+           [[ "$wait_rc" == 0 && "${codes[*]}" == "0 0 0" ]] || return 78
+          }
+          hash_once(){
+           local p="$1" original="$2" extent="$3" fd pid actual got rc count="" digest="" line
+           local -a lines
+           [[ "$(stock_named "$p")" == "$original" ]] || return 1
+           pid=$BASHPID
+           exec {fd}<"$p" || return 1
+           if ! [[ "$(/usr/bin/stat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
+            exec {fd}<&- || unknown_profile FD_CLOSE
+            return 1
+           fi
+           rc=0;got="$(set +e; bounded_stream "$fd" "$extent")" || rc=$?
+           if [[ "$rc" != 0 ]]; then
+            # The source FD is original, but an ambiguous subordinate process/pipe
+            # result is sticky unknown: do not rejoin names or read a successor.
+            if [[ "$rc" != 78 ]]; then unknown_profile STREAM_CLOSURE; fi
+            exec {fd}<&- || unknown_profile FD_CLOSE
+            return 1
+           fi
+           mapfile -t lines <<< "$got"
+           if [[ "${#lines[@]}" != 2 ]]; then exec {fd}<&- || unknown_profile FD_CLOSE; return 1;fi
+           for line in "${lines[@]}"; do
+            if [[ "$line" =~ ^[0-9a-f]{64}[[:space:]][[:space:]]-$ && -z "$digest" ]]; then digest="${line:0:64}"
+            elif [[ "$line" =~ ^[[:space:]]*([0-9]+)[[:space:]]*$ && -z "$count" ]]; then count="${BASH_REMATCH[1]}"
+            else exec {fd}<&- || unknown_profile FD_CLOSE;return 1
+            fi
+           done
+           if ! [[ "$count" == "$extent" && "$digest" =~ ^[0-9a-f]{64}$ &&
+           "$(/usr/bin/stat -Lc '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "/proc/$pid/fd/$fd")" == "$original" && "$(stock_named "$p")" == "$original" ]]; then
+            exec {fd}<&- || unknown_profile FD_CLOSE
+            return 1
+           fi
+           exec {fd}<&- || unknown_profile FD_CLOSE
+           [[ "$(stock_named "$p")" == "$original" ]] || return 1
+           OBSERVED="$digest"
+          }
+          check_named_stock() {
+            local role=$1 path extent identity prior mode
+            case "$role" in
+              python) path=/usr/bin/python3.14; extent=7468968; identity=be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd ;;
+              *) hold_profile stock fixed-role ;;
+            esac
+            prior=$(stock_named "$path") || hold_profile "$role" prior-mark
+            test ! -L "$path" && test -f "$path" && test ! -w "$path" && test -x "$path" ||
+              hold_profile "$role" ordinary-executable
+            test "$(/usr/bin/stat -c %u -- "$path" 2>/dev/null)" = 0 &&
+            test "$(/usr/bin/stat -c %h -- "$path" 2>/dev/null)" = 1 &&
+            test "$(/usr/bin/stat -c %s -- "$path" 2>/dev/null)" = "$extent" ||
+              hold_profile "$role" owner-extent
+            mode=$(/usr/bin/stat -c %a -- "$path" 2>/dev/null) || hold_profile "$role" mode
+            [[ "$mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$mode & 07022) == 0 )) ||
+              hold_profile "$role" mode
+            test "$(stock_named "$path")" = "$prior" || hold_profile "$role" original-mark
+            OBSERVED=
+            hash_once "$path" "$prior" "$extent" || hold_profile "$role" bounded-digest
+            test "$OBSERVED" = "$identity" || hold_profile "$role" exact-digest
+            STOCK_LEAF_MARKS["$role"]="$prior"
+          }
+          check_named_stock python
+          # Root-owned nonwritable path observation, not an atomic exec-FD
+          # guarantee. Full original Python and Git held stock is repeated in
+          # the new Python owner. No earlier receipt transfers.
+          [[ -v 'STOCK_LEAF_MARKS[python]' ]] || hold_profile stock original-roster
+          test "$(stock_named /usr/bin/python3.14)" = "${STOCK_LEAF_MARKS[python]}" ||
+            hold_profile python final-original-mark
+          /usr/bin/python3.14 -I -S -B - <<'PY'
+          # Fixed original-held bootstrap only; all substantive host logic is tracked.
+          import hashlib,importlib.machinery,importlib.util,os,re,stat,sys,types
+          from pathlib import Path
+          EXPECTED_PARENT='7a5d3718c392515f6c6033d1cc8263276c7de47f'
+          P=[42183, '440eec9441eb6ee0b7ad63876f61427e0be032566f8f933ab475042c96ca6f2d', '06709b8573064cce3d1596cfbd1f0f81ac07d5b6', '8cf171695675caee192259ecf6ed0c4d60d40ca84645db8204fa2cbb3d02f2c7']
+          NAME="host_plan_source"
+          ROLE="tools/ci/native_plan_evidence/host_plan_source.py"
+          active=False
+          def need(ok):
+              if not ok:raise ValueError("fixed-bootstrap-refusal")
+          def mark(x):return (x.st_dev,x.st_ino,x.st_mode,x.st_nlink,x.st_uid,x.st_gid,x.st_size,x.st_ctime_ns,x.st_mtime_ns)
+          def pin(b):
+              frame=b"blob "+str(len(b)).encode("ascii")+b"\0"+b
+              return [len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(frame,usedforsecurity=False).hexdigest(),hashlib.sha256(frame).hexdigest()]
+          try:
+              e=os.environ
+              # Exact one-shot parent must join before any named source or stock contact.
+              need(re.fullmatch(r"[a-f0-9]{40}",EXPECTED_PARENT) and EXPECTED_PARENT!="0"*40
+                  and e.get("FLITZ_PUSH_BEFORE")==EXPECTED_PARENT and e.get("FLITZ_PUSH_FORCED")=="false"
+                  and e.get("GITHUB_REPOSITORY")=="strmt7/FlitzFS" and e.get("GITHUB_EVENT_NAME")=="push"
+                  and e.get("GITHUB_REF")=="refs/heads/main" and e.get("GITHUB_RUN_ATTEMPT")=="1"
+                  and e.get("GITHUB_SHA")==e.get("GITHUB_WORKFLOW_SHA")==e.get("FLITZ_PUSH_AFTER")
+                  and sys.executable=="/usr/bin/python3.14" and sys.version_info[:3]==(3,14,4)
+                  and sys.flags.isolated==sys.flags.no_site==sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0)
+              need(NAME not in sys.modules)
+              root=Path(e["GITHUB_WORKSPACE"])
+              need(root.is_absolute() and ".." not in root.parts and str(root)==e["GITHUB_WORKSPACE"]
+                  and root==Path.cwd() and root.name==root.parent.name=="FlitzFS" and os.getuid()==os.geteuid()>0)
+              path=root/ROLE;parents=[]
+              for parent in reversed(path.parents):
+                  for admitted,original_mark in parents:need(mark(admitted.lstat())==original_mark)
+                  m=mark(parent.lstat())
+                  need(stat.S_ISDIR(m[2]) and m[4] in (0,os.geteuid()) and not m[2]&0o7022)
+                  parents.append((parent,m))
+              def named():
+                  for parent,m in parents:need(mark(parent.lstat())==m)
+                  return mark(path.lstat())
+              original=named()
+              need(stat.S_ISREG(original[2]) and original[3]==1 and original[4]==os.geteuid()
+                  and not original[2]&0o7022 and original[2]&stat.S_IRUSR and original[6]==P[0])
+              active=True
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+              def join():need(mark(os.fstat(fd))==original==named())
+              join();body=os.pread(fd,original[6]+1,0)
+              need(pin(body)==P and os.pread(fd,original[6]+1,0)==body and os.pread(fd,1,original[6])==b"")
+              join()
+              class Owner(importlib.machinery.SourceFileLoader):
+                  used=False
+                  code=None
+                  def get_data(self,_):raise ValueError("fixed-bootstrap-no-reopen")
+                  def get_code(self,fullname):
+                      need(fullname==NAME==self.name and not self.used and self.code is None)
+                      self.used=True;join()
+                      code=compile(body,str(path),"exec",dont_inherit=True,optimize=0)
+                      need(type(code) is types.CodeType and code.co_filename==str(path))
+                      join();self.code=code;return code
+              need(NAME not in sys.modules)
+              loader=Owner(NAME,str(path))
+              spec=importlib.util.spec_from_file_location(NAME,str(path),loader=loader)
+              need(type(spec) is importlib.machinery.ModuleSpec and spec.name==NAME and spec.origin==str(path)
+                  and spec.loader is loader and spec.has_location and spec.submodule_search_locations is None)
+              obj=importlib.util.module_from_spec(spec)
+              need(type(obj) is types.ModuleType and obj.__spec__ is spec and obj.__loader__ is loader
+                  and obj.__name__==NAME and obj.__file__==str(path))
+              sys.modules[NAME]=obj;loader.exec_module(obj)
+              need(loader.used is True and type(loader.code) is types.CodeType and sys.modules.get(NAME) is obj
+                  and obj.__spec__ is spec and obj.__loader__ is loader and obj.__name__==NAME and obj.__file__==str(path))
+              join()
+              # Host accepts ownership of the exact FD and proves close before its result.
+              rc=obj.entry([path,tuple(parents),original,fd,body],P,loader.code)
+              need(type(rc) is int and rc in (0,78))
+              try:os.fstat(fd)
+              except OSError as exc:need(exc.errno==9)
+              else:need(False)
+              need(named()==original);active=False
+          except BaseException:
+              if active:
+                  try:print("FS_NATIVE_PLAN_SOURCE_BOOTSTRAP UNKNOWN successor=NO",flush=True)
+                  finally:os._exit(79)
+              print("FS_NATIVE_PLAN_SOURCE_BOOTSTRAP HOLD successor=NO",flush=True);rc=78
+          raise SystemExit(rc)
+          PY
