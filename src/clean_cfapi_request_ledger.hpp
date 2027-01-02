@@ -215,6 +215,7 @@ class BoundedRequestLedger {
         LedgerInterval original{};
         LedgerNeed live{};
         LedgerClaim owner{};
+        bool original_required_to_eof{};
         bool cancel_during_submit{};
     };
 
@@ -294,6 +295,7 @@ public:
         candidate.key = key;
         candidate.state = LedgerState::ready;
         candidate.original = {plan.required_offset, plan.required_offset + plan.required_length};
+        candidate.original_required_to_eof = plan.required_to_eof;
         if (!ledger_detail::append(candidate.live, candidate.original) ||
             !ledger_detail::valid_need(candidate.live, authority_.logical_extent)) {
             return LedgerStatus::internal_geometry;
@@ -323,14 +325,22 @@ public:
         if (slot == nullptr) {
             return LedgerStatus::invalid_key;
         }
-        if (offset < 0 || length <= 0 ||
-            offset < static_cast<std::int64_t>(slot->original.begin) ||
-            offset >= static_cast<std::int64_t>(slot->original.end) ||
-            length > static_cast<std::int64_t>(slot->original.end) - offset) {
+        if (offset < 0 || offset < static_cast<std::int64_t>(slot->original.begin) ||
+            offset >= static_cast<std::int64_t>(slot->original.end)) {
+            return LedgerStatus::invalid_geometry;
+        }
+        // CF_EOF is admitted only as an exact echo of the original raw
+        // to-EOF fetch's entire request. A finite fetch ending at EOF or
+        // a subset offset does not authorize a sentinel cancellation.
+        const auto remaining = static_cast<std::int64_t>(slot->original.end) - offset;
+        const bool exact_original_eof = length == -1 && slot->original_required_to_eof &&
+            offset == static_cast<std::int64_t>(slot->original.begin);
+        const auto cancel_length = exact_original_eof ? remaining : length;
+        if (cancel_length <= 0 || cancel_length > remaining) {
             return LedgerStatus::invalid_geometry;
         }
         const LedgerInterval cut{static_cast<std::uint32_t>(offset),
-                                 static_cast<std::uint32_t>(offset + length)};
+                                 static_cast<std::uint32_t>(offset + cancel_length)};
         LedgerNeed candidate{};
         const auto difference = ledger_detail::subtract(slot->live, authority_.logical_extent,
                                                          cut, candidate);

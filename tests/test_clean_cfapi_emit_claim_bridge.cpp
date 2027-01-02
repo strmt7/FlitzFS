@@ -124,6 +124,86 @@ void partial_and_stale(){
          observation.retained_bytes==135173u-4096u,"PARTIAL_COUNT");
     retire(bridge);
 }
+void eof_cancel_sentinel(){
+    // The bridge uses the same admitted original request authority and raw
+    // sentinel; no fabricated native receipt or platform callback.
+    constexpr std::uint32_t logical=8193;
+    constexpr std::int64_t start=4096;
+    const auto f=make_fixture(logical);
+    const auto request=key(31);
+    constexpr auto none=LedgerCancel::unspecified;
+    {
+        EmitClaimBridge bridge(f.authority,f.generation);
+        need(bridge.admit(f.authority,request,{logical,start,-1},LedgerFetch::normal),
+             "EOF_CANCEL_BRIDGE_READY_ADMIT");
+        need(bridge.cancel(f.authority,request,start,-1,none)&&
+             bridge.cancel(f.authority,request,start,-1,none)&&
+             bridge.next(f.authority,request).kind==ClaimNextKind::terminal,
+             "EOF_CANCEL_BRIDGE_READY_TERMINAL");
+        const auto state=bridge.observe();
+        need(!state.fatal&&state.retained==0&&state.ledger.claims_issued==0&&
+             state.ledger.cancel_changes==1&&state.ledger.outstanding_owners==0,
+             "EOF_CANCEL_BRIDGE_READY_NO_CALL");
+        retire(bridge);
+    }
+    {
+        EmitClaimBridge bridge(f.authority,f.generation);
+        need(bridge.admit(f.authority,request,{logical,start,-1},LedgerFetch::normal),
+             "EOF_CANCEL_BRIDGE_PREPARED_ADMIT");
+        const auto stale=next_ready(bridge,f.authority,request);
+        need(stale.range==TransferRange{4096,4097}&&
+             bridge.cancel(f.authority,request,start,-1,LedgerCancel::io_timeout),
+             "EOF_CANCEL_BRIDGE_PREPARED_ECHO");
+        Positive sink{};
+        need(bridge.emit(f.authority,request,stale,sink,live).kind==ClaimEmitKind::stale_discarded&&
+             sink.ranges.empty()&&bridge.next(f.authority,request).kind==ClaimNextKind::terminal,
+             "EOF_CANCEL_BRIDGE_PREPARED_DISCARD");
+        const auto state=bridge.observe();
+        need(state.retained==0&&!state.fatal&&state.ledger.outstanding_owners==0,
+             "EOF_CANCEL_BRIDGE_PREPARED_NO_CALL");
+        retire(bridge);
+    }
+    {
+        const auto large=make_fixture(135173);
+        EmitClaimBridge bridge(large.authority,large.generation);
+        need(bridge.admit(large.authority,request,{135173,start,-1},LedgerFetch::normal),
+             "EOF_CANCEL_BRIDGE_SUBMIT_ADMIT");
+        const auto owner=next_ready(bridge,large.authority,request);
+        need(owner.range==TransferRange{4096,65536},"EOF_CANCEL_BRIDGE_SUBMIT_OWNER");
+        Positive sink{};
+        auto racing=[&](TransferRange range,TransferPayload payload){
+            need(bridge.cancel(large.authority,request,start,-1,none)&&
+                 bridge.cancel(large.authority,request,start,-1,none),
+                 "EOF_CANCEL_BRIDGE_SUBMIT_ECHO");
+            need(bridge.observe().ledger.outstanding_owners==1,
+                 "EOF_CANCEL_BRIDGE_SUBMIT_STILL_OWNED");
+            return sink(range,std::move(payload));
+        };
+        const auto result=bridge.emit(large.authority,request,owner,racing,live);
+        const auto state=bridge.observe();
+        need(result.kind==ClaimEmitKind::positive&&result.credited_bytes==owner.range.length&&
+             sink.ranges.size()==1&&sink.ranges[0]==owner.range&&
+             bridge.next(large.authority,request).kind==ClaimNextKind::terminal&&
+             !state.fatal&&state.retained==1&&state.known_positive==1&&
+             state.retained_bytes==owner.range.length&&state.ledger.cancel_changes==1&&
+             state.ledger.outstanding_owners==0,"EOF_CANCEL_BRIDGE_SUBMIT_NO_REPLAY");
+        retire(bridge);need(sink.last.expired(),"EOF_CANCEL_BRIDGE_SUBMIT_RETIRE");
+    }
+    for (const bool finite : {false,true}) {
+        EmitClaimBridge bridge(f.authority,f.generation);
+        need(bridge.admit(f.authority,request,
+             {logical,start,finite?4097:-1},LedgerFetch::normal),"EOF_CANCEL_BRIDGE_NEGATIVE_ADMIT");
+        const auto offset=finite?start:start+1;
+        need(!bridge.cancel(f.authority,request,offset,-1,none),
+             "EOF_CANCEL_BRIDGE_NEGATIVE_FENCE");
+        const auto state=bridge.observe();
+        need(state.fatal&&state.retained==0&&state.ledger.cancel_changes==0&&
+             state.ledger.claims_issued==0&&state.ledger.outstanding_owners==0&&
+             bridge.next(f.authority,request).kind==ClaimNextKind::hold&&
+             !bridge.retire_payloads(true,true),"EOF_CANCEL_BRIDGE_NEGATIVE_NO_SUCCESSOR");
+    }
+}
+
 void full_cancel(){
     const auto f=make_fixture(8192);
     EmitClaimBridge bridge(f.authority,f.generation);
@@ -462,7 +542,7 @@ void distinct_overlap(){
 }
 int main(){
     try{
-        full_and_eof();partial_and_stale();full_cancel();cancel_inside_direct();
+        full_and_eof();partial_and_stale();full_cancel();cancel_inside_direct();eof_cancel_sentinel();
         fatal_before_arm();fatal_inside_known_direct();
         disconnect_inside_known_direct(false);disconnect_inside_known_direct(true);
         threaded_prearm_fatal();threaded_cancel_during_direct();threaded_fatal_during_direct();

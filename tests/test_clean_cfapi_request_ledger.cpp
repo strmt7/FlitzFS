@@ -320,6 +320,113 @@ void scope_controls(Counts& counts) {
          "SCOPE_LATE_CANCEL");
 }
 
+void eof_cancel_sentinel_controls() {
+    // An exact raw CF_EOF echo means the original requested extent, not
+    // an inferred sentinel permission from a finite range ending at EOF.
+    constexpr std::uint32_t logical = 8193;
+    constexpr std::int64_t start = 4096;
+    constexpr std::int64_t finite = 4097;
+    const auto a = authority(logical);
+    const auto k = key(1);
+    const auto other_key = key(2);
+    constexpr auto none = LedgerCancel::unspecified;
+    std::uint32_t controls = 0;
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k, {logical, start, -1}, LedgerFetch::normal) == LedgerStatus::accepted &&
+             ledger.admit(a, other_key, {logical, start, finite}, LedgerFetch::normal) ==
+                 LedgerStatus::accepted, "EOF_CANCEL_READY_ADMIT");
+        const auto other = observed(ledger, a, other_key);
+        const auto initial = observed(ledger, a, k);
+        const auto aggregate = ledger.observe();
+        // Same normalized interval, different original raw request:
+        // ordinary positive range admission must not grant a -1 echo.
+        need(ledger.cancel(a, other_key, start, -1, none) == LedgerStatus::invalid_geometry &&
+             observed(ledger, a, other_key) == other && ledger.observe() == aggregate,
+             "EOF_CANCEL_FINITE_REFUSAL");
+        constexpr std::array<std::array<std::int64_t, 2>, 6> bad{{
+            {start + 1, -1}, {start, -2}, {start, 0}, {logical, -1},
+            {-1, -1}, {(std::numeric_limits<std::int64_t>::min)(), -1}
+        }};
+        for (const auto& range : bad) {
+            need(ledger.cancel(a, k, range[0], range[1], none) == LedgerStatus::invalid_geometry &&
+                 observed(ledger, a, k) == initial && ledger.observe() == aggregate,
+                 "EOF_CANCEL_NONEXACT_REFUSAL");
+        }
+        need(ledger.cancel(a, k, 6144, 1024, LedgerCancel::io_aborted) == LedgerStatus::accepted &&
+             observed(ledger, a, k).live.count == 2, "EOF_CANCEL_PARTIAL_BEFORE_ECHO");
+        need(ledger.cancel(a, k, start, -1, none) == LedgerStatus::accepted,
+             "EOF_CANCEL_EXACT_READY");
+        const auto ended = observed(ledger, a, k);
+        const auto final_aggregate = ledger.observe();
+        need(ended.state == LedgerState::terminal_cancelled && ended.live.count == 0 &&
+             observed(ledger, a, other_key) == other && final_aggregate.cancel_changes == 2 &&
+             final_aggregate.outstanding_owners == 0 && !final_aggregate.fenced &&
+             ledger.cancel(a, k, start, -1, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k) == ended && ledger.observe() == final_aggregate,
+             "EOF_CANCEL_READY_TOMBSTONE");
+        LedgerClaim untouched{919, {1, 2}};
+        need(ledger.claim(a, k, untouched) == LedgerStatus::invalid_state &&
+             untouched == LedgerClaim{919, {1, 2}}, "EOF_CANCEL_READY_NO_SUCCESSOR");
+        ++controls;
+    }
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k, {logical, start, -1}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "EOF_CANCEL_PREPARED_ADMIT");
+        const auto owner = claim_ok(ledger, a, k);
+        need(owner.range == TransferRange{4096, 4097} &&
+             ledger.cancel(a, k, start, -1, LedgerCancel::io_timeout) == LedgerStatus::accepted,
+             "EOF_CANCEL_PREPARED_ECHO");
+        const auto stale = observed(ledger, a, k);
+        need(stale.state == LedgerState::prepared_stale && stale.live.count == 0 &&
+             stale.owner == owner && ledger.observe().outstanding_owners == 1 &&
+             ledger.cancel(a, k, start, -1, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k) == stale &&
+             ledger.begin_submit(a, k, owner) == LedgerStatus::invalid_state,
+             "EOF_CANCEL_PREPARED_STALE");
+        need(ledger.discard(a, k, owner, true) == LedgerStatus::accepted &&
+             observed(ledger, a, k).state == LedgerState::terminal_cancelled &&
+             ledger.observe().outstanding_owners == 0 && !ledger.observe().fenced,
+             "EOF_CANCEL_PREPARED_KNOWN_RETIRE");
+        LedgerClaim untouched{919, {1, 2}};
+        need(ledger.claim(a, k, untouched) == LedgerStatus::invalid_state &&
+             untouched == LedgerClaim{919, {1, 2}}, "EOF_CANCEL_PREPARED_NO_SUCCESSOR");
+        ++controls;
+    }
+    for (const auto outcome : {LedgerCompletion::known_positive, LedgerCompletion::unknown}) {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k, {logical, start, -1}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "EOF_CANCEL_SUBMIT_ADMIT");
+        const auto owner = claim_ok(ledger, a, k);
+        submit_ok(ledger, a, k, owner);
+        need(ledger.cancel(a, k, start, -1, none) == LedgerStatus::accepted,
+             "EOF_CANCEL_SUBMIT_ECHO");
+        const auto pending = observed(ledger, a, k);
+        need(pending.state == LedgerState::submitting && pending.owner == owner &&
+             pending.cancel_during_submit && pending.live.count == 0 &&
+             ledger.observe().outstanding_owners == 1 &&
+             ledger.cancel(a, k, start, -1, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k) == pending, "EOF_CANCEL_SUBMIT_STILL_OWNED");
+        const auto completion = ledger.complete(a, k, owner, outcome);
+        const auto ended = observed(ledger, a, k);
+        if (outcome == LedgerCompletion::known_positive) {
+            need(completion == LedgerStatus::accepted && ended.state == LedgerState::terminal_done &&
+                 ended.owner == LedgerClaim{} && ledger.observe().outstanding_owners == 0 &&
+                 !ledger.observe().fenced, "EOF_CANCEL_SUBMIT_KNOWN_POSITIVE");
+        } else {
+            need(completion == LedgerStatus::owner_unknown && ended.state == LedgerState::unknown &&
+                 ended.owner == owner && ledger.observe().outstanding_owners == 1 &&
+                 ledger.observe().fenced, "EOF_CANCEL_SUBMIT_UNKNOWN_RETAIN");
+        }
+        LedgerClaim untouched{919, {1, 2}};
+        need(ledger.claim(a, k, untouched) != LedgerStatus::accepted &&
+             untouched == LedgerClaim{919, {1, 2}}, "EOF_CANCEL_SUBMIT_NO_SUCCESSOR");
+        ++controls;
+    }
+    need(controls == 4, "EOF_CANCEL_CONTROL_COUNT");
+}
+
 void unspecified_cancel_controls() {
     // CF_CALLBACK_CANCEL_FLAG_NONE is a documented no-special-reason cancellation,
     // not a missing request. Its range/key/authority/owner semantics are identical.
@@ -776,6 +883,7 @@ int main() {
         exhaustive(counts);
         scope_controls(counts);
         unspecified_cancel_controls();
+        eof_cancel_sentinel_controls();
         overlap_and_recover(counts);
         owner_controls(counts);
         caps_and_geometry(counts);
