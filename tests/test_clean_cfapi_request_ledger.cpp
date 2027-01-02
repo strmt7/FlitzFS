@@ -320,6 +320,114 @@ void scope_controls(Counts& counts) {
          "SCOPE_LATE_CANCEL");
 }
 
+void unspecified_cancel_controls() {
+    // CF_CALLBACK_CANCEL_FLAG_NONE is a documented no-special-reason cancellation,
+    // not a missing request. Its range/key/authority/owner semantics are identical.
+    constexpr std::uint32_t logical = 8192;
+    const auto a = authority(logical);
+    const auto k1 = key(1);
+    const auto k2 = key(2);
+    constexpr auto none = LedgerCancel::unspecified;
+    static_assert(static_cast<std::uint8_t>(LedgerCancel::io_timeout) == 0);
+    static_assert(static_cast<std::uint8_t>(LedgerCancel::io_aborted) == 1);
+    static_assert(static_cast<std::uint8_t>(none) == 2);
+    std::uint32_t controls = 0;
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k1, {logical, 0, -1}, LedgerFetch::normal) == LedgerStatus::accepted &&
+             ledger.admit(a, k2, {logical, 4096, 4096}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "NONE_PARTIAL_ADMIT");
+        const auto other = observed(ledger, a, k2);
+        need(ledger.cancel(a, k1, 4096, 4096, none) == LedgerStatus::accepted,
+             "NONE_PARTIAL_CANCEL");
+        const auto after = observed(ledger, a, k1);
+        const auto changes = ledger.observe().cancel_changes;
+        need(after.state == LedgerState::ready && after.live.count == 1 &&
+             after.live.intervals[0] == LedgerInterval{0, 4096} &&
+             observed(ledger, a, k2) == other && changes == 1, "NONE_PARTIAL_EXACT_OTHER");
+        need(ledger.cancel(a, k1, 4096, 4096, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k1) == after && observed(ledger, a, k2) == other &&
+             ledger.observe().cancel_changes == changes, "NONE_PARTIAL_DUPLICATE");
+        const auto owner = claim_ok(ledger, a, k1);
+        need(owner.range == TransferRange{0, 4096}, "NONE_PARTIAL_LIVE_CLAIM");
+        submit_ok(ledger, a, k1, owner);
+        complete_ok(ledger, a, k1, owner);
+        need(observed(ledger, a, k1).state == LedgerState::terminal_done &&
+             observed(ledger, a, k2) == other && ledger.observe().outstanding_owners == 0,
+             "NONE_PARTIAL_KNOWN_RETURN");
+        ++controls;
+    }
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k1, {logical, 0, -1}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "NONE_PREPARED_ADMIT");
+        const auto owner = claim_ok(ledger, a, k1);
+        need(owner.range == TransferRange{0, 8192} &&
+             ledger.cancel(a, k1, 0, 4096, none) == LedgerStatus::accepted &&
+             observed(ledger, a, k1).state == LedgerState::prepared_stale &&
+             observed(ledger, a, k1).owner == owner &&
+             ledger.begin_submit(a, k1, owner) == LedgerStatus::invalid_state,
+             "NONE_PREPARED_STALE_OWNER");
+        need(ledger.discard(a, k1, owner, true) == LedgerStatus::accepted, "NONE_PREPARED_DISCARD");
+        const auto next = claim_ok(ledger, a, k1);
+        need(next.token > owner.token && next.range == TransferRange{4096, 4096},
+             "NONE_PREPARED_NEW_EXACT_CLAIM");
+        submit_ok(ledger, a, k1, next);
+        complete_ok(ledger, a, k1, next);
+        need(observed(ledger, a, k1).state == LedgerState::terminal_done &&
+             ledger.observe().outstanding_owners == 0, "NONE_PREPARED_TERMINAL");
+        ++controls;
+    }
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k1, {logical, 0, -1}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "NONE_SUBMIT_ADMIT");
+        const auto owner = claim_ok(ledger, a, k1);
+        need(owner.range == TransferRange{0, 8192}, "NONE_SUBMIT_ORIGINAL");
+        submit_ok(ledger, a, k1, owner);
+        need(ledger.cancel(a, k1, 0, 4096, none) == LedgerStatus::accepted,
+             "NONE_SUBMIT_CANCEL");
+        auto during = observed(ledger, a, k1);
+        need(during.cancel_during_submit && during.owner == owner && during.live.count == 1 &&
+             during.live.intervals[0] == LedgerInterval{4096, 8192} &&
+             ledger.observe().outstanding_owners == 1, "NONE_SUBMIT_RACE");
+        need(ledger.cancel(a, k1, 0, 4096, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k1) == during, "NONE_SUBMIT_DUPLICATE");
+        complete_ok(ledger, a, k1, owner);
+        need(observed(ledger, a, k1).state == LedgerState::terminal_done &&
+             ledger.observe().outstanding_owners == 0 && !ledger.observe().fenced,
+             "NONE_SUBMIT_EXACT_RETURN");
+        LedgerClaim untouched{919, {1, 2}};
+        need(ledger.claim(a, k1, untouched) == LedgerStatus::invalid_state &&
+             untouched == LedgerClaim{919, {1, 2}}, "NONE_SUBMIT_NO_SUCCESSOR");
+        ++controls;
+    }
+    {
+        RequestLedger ledger(a, LedgerRecovery::ordinary_only);
+        need(ledger.admit(a, k1, {logical, 0, -1}, LedgerFetch::normal) == LedgerStatus::accepted,
+             "NONE_COMPLETE_ADMIT");
+        const auto before = observed(ledger, a, k1);
+        need(ledger.cancel(a, k1, -1, 1, none) == LedgerStatus::invalid_geometry &&
+             ledger.cancel(a, k1, 0, 1, static_cast<LedgerCancel>(3)) ==
+                 LedgerStatus::invalid_kind &&
+             ledger.cancel(a, k1, 0, 1, static_cast<LedgerCancel>(255)) ==
+                 LedgerStatus::invalid_kind && observed(ledger, a, k1) == before,
+             "NONE_INVALID_OR_COMBINED_UNCHANGED");
+        need(ledger.cancel(a, k1, 0, logical, none) == LedgerStatus::accepted,
+             "NONE_COMPLETE_CANCEL");
+        const auto ended = observed(ledger, a, k1);
+        need(ended.state == LedgerState::terminal_cancelled && ended.live.count == 0 &&
+             ledger.observe().outstanding_owners == 0 &&
+             ledger.cancel(a, k1, 0, logical, none) == LedgerStatus::idempotent &&
+             observed(ledger, a, k1) == ended, "NONE_COMPLETE_TOMBSTONE");
+        LedgerClaim untouched{919, {1, 2}};
+        need(ledger.claim(a, k1, untouched) == LedgerStatus::invalid_state &&
+             untouched == LedgerClaim{919, {1, 2}}, "NONE_COMPLETE_NO_SUCCESSOR");
+        ++controls;
+    }
+    need(controls == 4, "NONE_CONTROL_COUNT");
+}
+
 void overlap_and_recover(Counts& counts) {
     constexpr std::uint32_t logical = 135173;
     const auto a = authority(logical);
@@ -667,6 +775,7 @@ int main() {
     try {
         exhaustive(counts);
         scope_controls(counts);
+        unspecified_cancel_controls();
         overlap_and_recover(counts);
         owner_controls(counts);
         caps_and_geometry(counts);

@@ -42,7 +42,7 @@ struct LedgerRequestKey {
 };
 
 enum class LedgerFetch : std::uint8_t { normal, explicit_hydration, recover };
-enum class LedgerCancel : std::uint8_t { io_timeout, io_aborted };
+enum class LedgerCancel : std::uint8_t { io_timeout, io_aborted, unspecified };
 enum class LedgerRecovery : std::uint8_t { ordinary_only, exact_cold_external };
 enum class LedgerCompletion : std::uint8_t { known_positive, known_failure, unknown };
 enum class LedgerFence : std::uint8_t { invalid_native_relation, uncertain_adapter, disconnecting };
@@ -315,7 +315,8 @@ public:
         if (fenced_) {
             return LedgerStatus::fenced;
         }
-        if (reason != LedgerCancel::io_timeout && reason != LedgerCancel::io_aborted) {
+        if (reason != LedgerCancel::io_timeout && reason != LedgerCancel::io_aborted &&
+            reason != LedgerCancel::unspecified) {
             return LedgerStatus::invalid_kind;
         }
         auto* slot = find(key);

@@ -252,7 +252,8 @@ public:
         if (!roster_mutations_allowed()) {
             return Code::no_successor;
         }
-        if (reason != LedgerCancel::io_timeout && reason != LedgerCancel::io_aborted) {
+        if (reason != LedgerCancel::io_timeout && reason != LedgerCancel::io_aborted &&
+            reason != LedgerCancel::unspecified) {
             return Code::invalid_context;
         }
         const auto i = find(key);

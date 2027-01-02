@@ -457,6 +457,102 @@ void unknown_result(fc::Model& model, const fc::Owner& seen, const fc::Result& r
     refuse_exact(model, evidence(), fc::Code::no_successor);
 }
 
+void unspecified_cancel_cases() {
+    // The documented no-special-reason cancel obeys the same exact range,
+    // positive owner and reserved failure owner continuity rules.
+    constexpr auto none = cf::LedgerCancel::unspecified;
+    unsigned controls = 0u;
+    {
+        fc::Model model(base);
+        births(model, {a, b, c});
+        const auto before = model.observe();
+        require(model.cancel(base, key_a, 0, 4096, none) == fc::Code::accepted);
+        const auto after = model.observe();
+        live(after, 0u, {{4096u, 8192u}});
+        require(after.slots[0].state == cf::LedgerState::ready &&
+                after.slots[1] == before.slots[1] && after.slots[2] == before.slots[2] &&
+                after.roster_version == before.roster_version + 1u &&
+                after.cancel_changes == before.cancel_changes + 1u &&
+                model.cancel(base, key_a, 0, 4096, none) == fc::Code::idempotent &&
+                model.observe() == after);
+        direct_known(model, evidence(), {1u, 2u});
+        ++controls;
+    }
+    {
+        fc::Model model(base);
+        births(model, {a, b, c});
+        const auto before = model.observe();
+        require(model.cancel(base, key_a, -1, 1, none) == fc::Code::invalid_geometry &&
+                model.cancel(base, key_a, 0, 1, static_cast<cf::LedgerCancel>(3)) ==
+                    fc::Code::invalid_context &&
+                model.cancel(base, key_a, 0, 1, static_cast<cf::LedgerCancel>(255)) ==
+                    fc::Code::invalid_context &&
+                model.observe() == before);
+        require(model.cancel(base, key_a, 0, 8192, none) == fc::Code::accepted);
+        const auto after = model.observe();
+        live(after, 0u, {});
+        require(after.slots[0].state == cf::LedgerState::terminal_cancelled &&
+                after.slots[1] == before.slots[1] && after.slots[2] == before.slots[2] &&
+                after.cancel_changes == before.cancel_changes + 1u &&
+                after.roster_version == before.roster_version + 1u &&
+                model.cancel(base, key_a, 0, 8192, none) == fc::Code::idempotent &&
+                model.observe() == after);
+        refuse_exact(model, evidence(), fc::Code::residual_refused);
+        ++controls;
+    }
+    {
+        fc::Model model(base);
+        births(model, {a, b, c});
+        const auto positive = prepare(model, key_b, {4096u, 8192u});
+        const auto before = model.observe();
+        require(model.cancel(base, key_b, 4096, 4096, none) == fc::Code::accepted);
+        const auto after = model.observe();
+        live(after, 1u, {{8192u, 12288u}});
+        require(after.slots[1].state == cf::LedgerState::prepared_stale &&
+                after.slots[1].positive == positive &&
+                after.slots[0] == before.slots[0] && after.slots[2] == before.slots[2] &&
+                after.positive_owners() == 1u &&
+                after.roster_version == before.roster_version + 1u &&
+                model.cancel(base, key_b, 4096, 4096, none) == fc::Code::idempotent &&
+                model.observe() == after);
+        owner_refusal(model, 1u, cf::LedgerState::prepared_stale, positive);
+        ++controls;
+    }
+    {
+        fc::Model model(base);
+        births(model, {a, b, c});
+        fc::Owner seen{};
+        fc::Snapshot after{};
+        unsigned calls = 0u;
+        // fail reserves its exact owner and releases the mutex before calling
+        // this bounded fake sink. No extra thread or scheduling assumption.
+        auto sink = [&](const fc::Owner& reserved) {
+            ++calls;
+            seen = reserved;
+            const auto before = model.observe();
+            require(before.phase == fc::Phase::pending && before.owner == reserved &&
+                    before.failure_attempts == 1u && !before.dirty &&
+                    before.roster_version == reserved.roster_version &&
+                    !before.successor_allowed() && !before.quiet());
+            require(model.cancel(base, key_b, 6144, 2048, none) == fc::Code::accepted);
+            after = model.observe();
+            live(after, 1u, {{4096u, 6144u}, {8192u, 12288u}});
+            require(after.phase == fc::Phase::pending && after.owner == reserved &&
+                    after.dirty && after.roster_version == reserved.roster_version + 1u &&
+                    after.cancel_changes == before.cancel_changes + 1u &&
+                    after.slots[0] == before.slots[0] && after.slots[2] == before.slots[2] &&
+                    model.cancel(base, key_b, 6144, 2048, none) == fc::Code::idempotent &&
+                    model.observe() == after);
+            return fc::Direct::known_accepted_failure;
+        };
+        const auto result = model.fail(evidence(), sink);
+        require(calls == 1u);
+        unknown_result(model, seen, result, after, true, fc::Code::roster_changed_unknown_sticky);
+        ++controls;
+    }
+    require(controls == 4u);
+}
+
 struct GateSink {
     std::mutex mutex;
     std::condition_variable cv;
@@ -616,6 +712,7 @@ int main() {
     prior_refusals();
     additional_owner_refusals();
     unknown_cases();
+    unspecified_cancel_cases();
     thread_cases();
     std::puts("FLITZ_FS_CFAPI_FAILED_COMPLETION_R0_PURE PASS known=6 refused=35 unknown=4 threads=4 "
               "prior_refused=30 owner_refused=5 positive_increment=0 pending_positive=BLOCKED "

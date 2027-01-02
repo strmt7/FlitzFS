@@ -342,7 +342,8 @@ class CallbackEpoch final {
                              offsetof(decltype(p->Cancel), FetchData) + sizeof(p->Cancel.FetchData) ||
             p->ParamSize > sizeof(CF_CALLBACK_PARAMETERS)) { fail(CallbackFault::cancel_shape); return; }
         cc::LedgerCancel reason{};
-        if (p->Cancel.Flags == CF_CALLBACK_CANCEL_FLAG_IO_TIMEOUT) reason = cc::LedgerCancel::io_timeout;
+        if (p->Cancel.Flags == CF_CALLBACK_CANCEL_FLAG_NONE) reason = cc::LedgerCancel::unspecified;
+        else if (p->Cancel.Flags == CF_CALLBACK_CANCEL_FLAG_IO_TIMEOUT) reason = cc::LedgerCancel::io_timeout;
         else if (p->Cancel.Flags == CF_CALLBACK_CANCEL_FLAG_IO_ABORTED) reason = cc::LedgerCancel::io_aborted;
         else { fail(CallbackFault::cancel_shape); return; }
         const cc::LedgerRequestKey key{key_bytes(i->TransferKey), key_bytes(i->RequestKey)};
