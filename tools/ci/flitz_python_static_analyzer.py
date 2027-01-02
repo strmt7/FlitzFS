@@ -434,6 +434,83 @@ def role_prefixes(paths):
             prefixes[folded] = logical
 
 
+def python_native_paths(rows):
+    # Deliberately admit only the known canonical lower-case Python suffix.
+    # Unclassified mixed-case or alternate forms cannot silently shrink the denominator.
+    if any(
+        p.lower().endswith(b".py") and not p.endswith(b".py")
+        for p, (_, k, _) in rows.items()
+        if k != b"tree"
+    ):
+        raise ValueError("noncanonical-python-suffix")
+    if any(
+        p.lower().endswith((b".pyw", b".pyi", b".pyx", b".pyd", b".ipynb"))
+        for p, (_, k, _) in rows.items()
+        if k != b"tree"
+    ):
+        raise ValueError("alternate-python-suffix")
+    return {
+        p.decode("utf-8")
+        for p, (_, k, _) in rows.items()
+        if k != b"tree" and p.endswith(b".py")
+    }
+
+
+def native_python_suffix_controls():
+    # Full invented native Git tree including exact real tree-entry hashes, no
+    # current source, artifact, reporter or coverage observation in these cases.
+    def fixture(extra):
+        leaves = {b"tools/ci/safe.py": b"pass\n", b"README.md": b"invented\n"}
+        if extra is not None:
+            leaves[b"tools/ci/hidden" + extra] = b"pass\n"
+        rows = {p: (b"100644", b"blob", blob_pin(b)[2].encode("ascii")) for p, b in leaves.items()}
+        for parent in (b"tools/ci", b"tools", b""):
+            children = []
+            for path, (mode, kind, oid) in rows.items():
+                d, _, n = path.rpartition(b"/")
+                if d == parent:
+                    children.append((n, mode, kind, oid))
+            body = b"".join(
+                m.lstrip(b"0") + b" " + n + b"\0" + bytes.fromhex(h.decode("ascii"))
+                for n, m, k, h in sorted(
+                    children, key=lambda x: x[0] + (b"/" if x[2] == b"tree" else b"")
+                )
+            )
+            # Git SHA-1 object addressing only, not a cryptographic security decision.
+            h = hashlib.sha1(
+                b"tree " + str(len(body)).encode("ascii") + b"\0" + body, usedforsecurity=False
+            ).hexdigest()
+            if parent:
+                rows[parent] = (b"040000", b"tree", h.encode("ascii"))
+        raw = b"".join(
+            m + b" " + k + b" " + oid + b"\t" + p + b"\0"
+            for p, (m, k, oid) in sorted(rows.items())
+        )
+        return native_rows(raw, h)
+
+    need(python_native_paths(fixture(None)) == {"tools/ci/safe.py"})
+    need(python_native_paths(fixture(b".py")) == {"tools/ci/safe.py", "tools/ci/hidden.py"})
+    for suffix, reason in (
+        (b".PY", "noncanonical-python-suffix"),
+        (b".Py", "noncanonical-python-suffix"),
+        (b".pY", "noncanonical-python-suffix"),
+        (b".pyw", "alternate-python-suffix"),
+        (b".PYI", "alternate-python-suffix"),
+        (b".pyx", "alternate-python-suffix"),
+        (b".pYd", "alternate-python-suffix"),
+        (b".ipynb", "alternate-python-suffix"),
+    ):
+        rows = fixture(suffix)
+        need(b"tools/ci/hidden" + suffix in rows and len(rows) == 5)
+        try:
+            python_native_paths(rows)
+        except ValueError as exc:
+            need(str(exc) == reason)
+        else:
+            raise ValueError("invented-suffix-false-accept")
+    return 10
+
+
 def verify_contract(doc, native):
     need(
         type(doc) is dict
@@ -477,7 +554,7 @@ def verify_contract(doc, native):
         }
     )
     rows = native_rows(native, doc["tree"])
-    all_python = {p.decode("utf-8") for p, (m, k, oid) in rows.items() if k != b"tree" and p.endswith(b".py")}
+    all_python = python_native_paths(rows)
     need(
         type(doc["roles"]) is list
         and 0 < len(doc["roles"]) <= MAX_ROLES
@@ -708,7 +785,7 @@ def neutral_contract_controls(doc, native):
         seen.add(identity)
     need(len(seen) == 5)
     refuse(role_prefixes, ["a/sample.py", "A/other.py"])
-    return 6
+    return 6 + native_python_suffix_controls()
 
 
 def neutral_report_controls(doc, inventory, results, report):

@@ -197,7 +197,7 @@ def verify_report(doc, result):
         and result["mapped_maintained_test_roles"] == len(doc["roles"])
         and result["metadata_only_nonmaintained_roles"] == len(doc["metadata_only"])
         and type(result["neutral_only_controls"]) is int
-        and result["neutral_only_controls"] == (22 if doc["scope"] == "INVENTED_NEUTRAL" else 0)
+        and result["neutral_only_controls"] == (32 if doc["scope"] == "INVENTED_NEUTRAL" else 0)
         and all(
             result[k] is False
             for k in (
@@ -694,6 +694,7 @@ def current(workspace, work, label, head):
 
 def authority(identity, workspace, tree, native, copy_root=None):
     rows = analyzer.native_rows(native, tree)
+    actual = analyzer.python_native_paths(rows)
     raw = owned(workspace / MANIFEST, 1024 * 1024)
     manifest = analyzer.parse(raw)
     need(
@@ -710,15 +711,6 @@ def authority(identity, workspace, tree, native, copy_root=None):
         type(manifest["roles"]) is list
         and 0 < len(manifest["roles"]) <= 4096
         and type(manifest["metadata_only"]) is list
-    )
-    actual = {p.decode("utf-8") for p, (m, k, oid) in rows.items() if k != b"tree" and p.endswith(b".py")}
-    # Known current Python suffix is .py; future additional source formats must be deliberately classified.
-    need(
-        not any(
-            p.lower().endswith((b".pyw", b".pyi", b".pyx", b".pyd", b".ipynb"))
-            for p, (m, k, oid) in rows.items()
-            if k != b"tree"
-        )
     )
     roles = []
     meta = []
@@ -937,7 +929,7 @@ def produce(identity, workspace, temp, work, artifact):
     )
     PHASE = "NEUTRAL_RESULT"
     need(
-        neutral_report["neutral_only_controls"] == 22
+        neutral_report["neutral_only_controls"] == 32
         and neutral_report["totals"]["maintained"]["roles"] == 4
         and neutral_report["totals"]["maintained"]["statements"] == 11
         and neutral_report["totals"]["maintained"]["possible_branch_arcs"] == 4
@@ -986,7 +978,7 @@ def produce(identity, workspace, temp, work, artifact):
         "baseline_pin4": pin(report_raw),
         "lcov_pin4": pin(lcov),
         "neutral_pin4": pin(neutral_raw),
-        "neutral_controls": 22,
+        "neutral_controls": 32,
         "environment_controls": 6,
         "bounds_controls": 10,
         "totals": report["totals"],
@@ -1175,7 +1167,7 @@ def verify(identity, workspace, temp, work, artifact):
         and receipt["lcov_pin4"] == pin(raw["coverage.lcov"])
         and analyzer.pin_ok(receipt["neutral_pin4"])
         and type(receipt["neutral_controls"]) is int
-        and receipt["neutral_controls"] == 22
+        and receipt["neutral_controls"] == 32
         and type(receipt["environment_controls"]) is int
         and receipt["environment_controls"] == 6
         and type(receipt["bounds_controls"]) is int
