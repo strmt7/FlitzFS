@@ -355,3 +355,23 @@ class TraceOwner(unittest.TestCase):
             t.begin_test("second",["first","second"]);t.end_test("second")
             with self.assertRaises(ValueError):t.begin_test("second",["first","second"])
         self.assertEqual(t.started,t.stopped)
+
+
+    def test_exact_image_profile_known_36_and_41(self):
+        for image,profile in (("20261214.36.1","ubuntu26-cp3144-git-36.1"),
+                              ("20261220.41.1","ubuntu26-cp3144-git-41.1")):
+            with mock.patch.object(host.Path,"cwd") as cwd, mock.patch.object(host,"stock") as stock:
+                self.assertEqual(host.image_profile("ubuntu26",image,profile),(image,profile))
+                cwd.assert_not_called();stock.assert_not_called()
+
+    def test_image_profile_mismatch_unknown_and_nonstring_refused_preio(self):
+        for osname,image,profile in (("ubuntu24","20261214.36.1","ubuntu26-cp3144-git-36.1"),
+            ("ubuntu26","20261214.36.1","ubuntu26-cp3144-git-41.1"),
+            ("ubuntu26","20261220.41.1","ubuntu26-cp3144-git-36.1"),
+            ("ubuntu26","20261214.36.2","ubuntu26-cp3144-git-36.1"),
+            ("ubuntu26","latest","ubuntu26-cp3144-git-36.1"),
+            ("ubuntu26",None,"ubuntu26-cp3144-git-36.1"),
+            ("ubuntu26","20261214.36.1",True)):
+            with mock.patch.object(host.Path,"cwd") as cwd, mock.patch.object(host,"stock") as stock:
+                with self.assertRaises(ValueError):host.image_profile(osname,image,profile)
+                cwd.assert_not_called();stock.assert_not_called()

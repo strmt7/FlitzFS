@@ -2235,14 +2235,86 @@ def v61_sparse_material_controls(raw, inputs):
     print("CLANG_FS_V61_SPARSE_MATERIAL_SYNTHETIC positives=1 refused=11 patterns=180 material=707 current_native=5 scanner=NO")
 
 
-def v61_current_workflow_inverse(raw, inputs, projections):
-    """Prove prospective v61 source and invert exactly to the current frozen v60 fixture."""
+def v62_post_unregister_continuity_inverse(raw, inputs, projections):
+    """Admit current test continuity additions, then reconstruct exact frozen v61 source."""
+    selected_path = 'tests/test_clean_cfapi_detach_evidence.cpp'
+    old_test_pin = (17297, '51f7c536b17938a2e3b9f21310f4ce24fb293d652754b470bf7720288f1fc163', '2f624ddf72118177188b0e44fcbb72c1e757cb1a')
+    selected_test_pin = (18875, '3a387141f28a3b693b6be1074cbba1396dfe437f0f46a70a0305e1dd50f8c37e', '731526e082710c3e7fcefef52bc20fcaad76b2a4')
+    old_gate_pin = (244559, '4e92995c785c4f2366e3fcc3b2596903754685f1b0a744a28fa85eb8102a89d8', 'c33d512841a5612e02b0698495fbbe1fe5765c33')
+    old_workflow_pin = (150116, '4572ef4726ced7192019b466a107463b2d5f841d41c5b562cb4779627ed60edb', '74fc93a2e09a6d3e0c8e6ecce69c7100de09ab11')
+    old_span = b'    rows=f.survivor;rows[0].kind=de::ViewKind::placeholder;\n    no(de::after_unregister(a,before,after,f.snap(rows,unregistered),detach,de::UnregisterResult::known_success),de::Reason::view);\n'
+    selected_span = b'    rows=f.survivor;rows[0].kind=de::ViewKind::placeholder;\n    no(de::after_unregister(a,before,after,f.snap(rows,unregistered),detach,de::UnregisterResult::known_success),de::Reason::view);\n    // A surviving plain view and matching hashes are insufficient if the\n    // external durable object or export owner relationship changed after\n    // disconnect. Each replacement is otherwise independently admissible:\n    // same volume, fresh nonalias ID, same bytes and generation.\n    std::size_t changed_index=0;\n    while(changed_index<f.survivor.size()&&f.survivor[changed_index].extent==0)++changed_index;\n    require(changed_index<f.survivor.size(),"DETACH_CONTINUITY_NONEMPTY");\n    const auto refuses_survivor_substitution=[&](const Rows& candidate){\n        const auto snapshot=f.snap(candidate,unregistered);\n        std::uint64_t bytes{};\n        require(de::base(a,snapshot,unregistered,true,bytes)==de::Reason::none&&bytes==4114ULL,\n            "DETACH_CONTINUITY_BASE");\n        require(de::complete_export(a,snapshot,de::ViewProof::fresh_full)==de::Reason::none,\n            "DETACH_CONTINUITY_EXPORT");\n        require(de::directory_evidence(a,snapshot,de::DirectoryProof::ordinary_survivors)==de::Reason::none,\n            "DETACH_CONTINUITY_DIRECTORY");\n        no(de::after_unregister(a,before,after,snapshot,detach,de::UnregisterResult::known_success),\n            de::Reason::continuity);\n    };\n    rows=f.survivor;rows[changed_index].export_copy=native(3,44U);\n    refuses_survivor_substitution(rows);\n    rows=f.survivor;rows[changed_index].backing_object=native(2,45U);\n    refuses_survivor_substitution(rows);\n    result(de::after_unregister(a,before,after,end,detach,de::UnregisterResult::known_success),\n        de::State::survivor_relation);\n'
+
+    def scalar(body):
+        return (len(body), hashlib.sha256(body).hexdigest(),
+                hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body,
+                             usedforsecurity=False).hexdigest())
+
+    def line(path, pin):
+        return ('            "%s": (%d, "%s", "%s"),\n' % (path, *pin)).encode("ascii")
+
+    live_gate_pin = scalar(Path(__file__).read_bytes())
+    transitions = ((line(selected_path, old_test_pin), line(selected_path, selected_test_pin)),
+                   (line("tools/ci/test_clang_public_push_gate.py", old_gate_pin),
+                    line("tools/ci/test_clang_public_push_gate.py", live_gate_pin)))
+
+    def verified(live, source):
+        need(type(live) is bytes and type(source) is dict and set(source) == {"enrollment", "roles", "pins"}
+             and type(source["roles"]) is type(source["pins"]) is dict
+             and selected_path in source["roles"] and selected_path in source["pins"])
+        body = source["roles"][selected_path]
+        need(type(body) is bytes and source["pins"][selected_path] == selected_test_pin
+             and scalar(body) == selected_test_pin and body.count(selected_span) == 1)
+        previous_body = body.replace(selected_span, old_span, 1)
+        need(scalar(previous_body) == old_test_pin and previous_body.count(old_span) == 1
+             and previous_body.replace(old_span, selected_span, 1) == body)
+        previous = live
+        for older, newer in reversed(transitions):
+            need(previous.count(newer) == 1)
+            previous = previous.replace(newer, older, 1)
+        need(scalar(previous) == old_workflow_pin)
+        check = previous
+        for older, newer in transitions:
+            need(check.count(older) == 1)
+            check = check.replace(older, newer, 1)
+        need(check == live)
+        old_inputs = {"enrollment": source["enrollment"], "roles": {**source["roles"], selected_path: previous_body},
+                      "pins": {**source["pins"], selected_path: old_test_pin}}
+        return previous, old_inputs
+
+    previous, old_inputs = verified(raw, inputs)
+    wrong_pins = {**inputs["pins"], selected_path: old_test_pin}
+    wrong_roles = {**inputs["roles"], selected_path: inputs["roles"][selected_path] + b"x"}
+    missing_roles = {p: b for p, b in inputs["roles"].items() if p != selected_path}
+    cases = ((raw, {**inputs, "pins": wrong_pins}), (raw, {**inputs, "roles": wrong_roles}),
+             (raw, {**inputs, "roles": missing_roles}),
+             (raw.replace(transitions[0][1], transitions[0][0], 1), inputs),
+             (raw.replace(transitions[1][1], transitions[1][1] + transitions[1][1], 1), inputs))
+    refused = 0
+    for candidate, source in cases:
+        try:
+            verified(candidate, source)
+        except AssertionError:
+            refused += 1
+        else:
+            need(False)
+    need(refused == 5)
+    print("CLANG_FS_V62_CONTINUITY_SOURCE_INVERSE_SYNTHETIC positives=1 refused=5 current=YES historical_v61=EXACT scanner=NO")
+    return previous, old_inputs, projections
+
+
+def v61_current_workflow_inverse(raw, inputs, projections, *, prior_fixture=False):
+    """Prove exact v61 fixture and invert to the frozen v60 source."""
+    need(type(prior_fixture) is bool)
     v61_sparse_material_controls(raw, inputs)
-    own = Path(__file__).read_bytes()
-    native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
-                          usedforsecurity=False).hexdigest()
-    live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
-                % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
+    if prior_fixture:
+        live_pin = b'            "tools/ci/test_clang_public_push_gate.py": (244559, "4e92995c785c4f2366e3fcc3b2596903754685f1b0a744a28fa85eb8102a89d8", "c33d512841a5612e02b0698495fbbe1fe5765c33"),\n'
+    else:
+        own = Path(__file__).read_bytes()
+        native = hashlib.sha1(b"blob " + str(len(own)).encode("ascii") + b"\0" + own,
+                              usedforsecurity=False).hexdigest()
+        live_pin = ('            "tools/ci/test_clang_public_push_gate.py": (%d, "%s", "%s"),\n'
+                    % (len(own), hashlib.sha256(own).hexdigest(), native)).encode("ascii")
     wf_changes = ((b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e")', b'(78110, "49a64c2206da199e84ff7fd40c3c7d4d46c25dd97dc4e4dd9af19c2935ffb04b")', 1), (b'len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e"', b'len(raw) == 78110 and hashlib.sha256(raw).hexdigest() == "49a64c2206da199e84ff7fd40c3c7d4d46c25dd97dc4e4dd9af19c2935ffb04b"', 1), (b'len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "54a6992406f874c110a417899d12d957549ad5be672d051bae63c578ceeb7701"', b'len(raw) == 37901 and hashlib.sha256(raw).hexdigest() == "682daf007777b14a7f3d42ff0af0423f74d8e86803c07c76b987b9c1df589092"', 1), (b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', b'(128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990", "01761c3ee17242d37461888706334731a5851160")', 1), (b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2")', b'(128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990")', 2), (b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', b'(32744, "f98e2c1ab2d1ebd65ca1b88d4a4336567721e70001968e0b85b0b0a4dd32f1e8", "355d95d483084d13024d61236138e96524c29eb6")', 1), (b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', b'(123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716", "0ece9b5387c9561722d6ee9306eb04baa276c0c5")', 1), (b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636")', b'(123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716")', 1), (b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', b'(168828, "1253f1b9d84992870d4eab2521d169eb438b25c072f3f1b88627b32de0128e55", "9f046e849f5882fdff628687106f6a538c513b34")', 1), (b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8", "b298e65d65520118a0f53b8cae1d6c8e9b856996")', b'(47348, "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8", "65d2727d04adc754f094406bc3ba6d195fe9ecbe")', 1), (b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8")', b'(47348, "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8")', 1), (b'len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8"', b'len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8"', 1), (b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', b'(39939, "af2859e30b177e075ad02b5168bfbdc2fb28cac55f7b0cf82a00a49f4f105e69", "0211ec9779d6984f4e64872d9300ee92195ba375")', 1), (b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7")', b'(39939, "af2859e30b177e075ad02b5168bfbdc2fb28cac55f7b0cf82a00a49f4f105e69")', 1), (b'(44395, "7ed8f2671632412a72ceb5ca5956f4ef1a10b89f0a94277823ab1a2692a2e08e")', b'(44395, "626f2681e2268f43bbd87b86261f00b506d62c815f06112864ab65cf348ba70c")', 1), (b'len(raw) == 1036551 and hashlib.sha256(raw).hexdigest() == "7099ebc604449e259484ad522b371e29d83442c51cdcb91b1eaca7ec308339c2"', b'len(raw) == 1037938 and hashlib.sha256(raw).hexdigest() == "4f13b656b6341c98e9a6bff8bff9256869386595815806b9f336923fad2a479e"', 1), (b'(23475, "b3b78138277abfb4b1ae89d4f9873b9c86a612f52fa09c42b93d539e15ab7d1a")', b'(23475, "f14b9570206c51d99dc7a0dc19d2ad313c6af339572995d460e72c29f2bde902")', 1), (b'(383482, "6882a53455ed822d34f15c3dd5dfb2fe5f998571af2dae8748745ca5b4c7f174", "a4776501025bfd0ca25ebf54d6c8c358e337f91b")', b'(389517, "217cabc239ab883eaad50dadeee516cfdf7f23a78b3388c247ea907c5c40761c", "1090e9163547fb43a6d797dc0246486cad38533e")', 1), (b'(383482, "6882a53455ed822d34f15c3dd5dfb2fe5f998571af2dae8748745ca5b4c7f174")', b'(389517, "217cabc239ab883eaad50dadeee516cfdf7f23a78b3388c247ea907c5c40761c")', 1), (b'(16284, "542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d", "65a296ebf1e38dfe448b759b8d7a458c49ae6a10")', b'(16284, "ae64739d3854dc47ff9de12f34ef1798986a9e3da44e95096f80ffb43d14ed22", "10c6d6645230408e2c2cbc777dbde02eaa23b3d4")', 1), (b"(16284, '542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d', '65a296ebf1e38dfe448b759b8d7a458c49ae6a10')", b"(16284, 'ae64739d3854dc47ff9de12f34ef1798986a9e3da44e95096f80ffb43d14ed22', '10c6d6645230408e2c2cbc777dbde02eaa23b3d4')", 1), (b'(7991, "0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f", "a2dcb03d45a42219915a486f6724db9e96e8c514")', b'(7991, "f8af912b56a962ec1b21303d6e71c5acc84df153806c5ad05ef80ffe34a7c784", "b959d403f9e90b280ce792eabb5d9d3315dfef44")', 1), (b"(7991, '0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f', 'a2dcb03d45a42219915a486f6724db9e96e8c514')", b"(7991, 'f8af912b56a962ec1b21303d6e71c5acc84df153806c5ad05ef80ffe34a7c784', 'b959d403f9e90b280ce792eabb5d9d3315dfef44')", 1), (b'            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),\n            "tests/coverage_clean_portable/CMakeLists.txt": (5334, "5beeb2f5697fd91f4746d1e6b029ecf322369a05d69dac27ebde5dd086d6e2aa", "2d7c75be6c8558bbe2bc667485e26d2f561f01d2"),\n', b'            "clean_product/p2_clean_native_ui_controller_tests.cpp": (10600, "9fea0f40f9e3c8e77ffdc4a5bf339e5ee1805e7e6f940a7483c11e2ea1afa1ab", "c49765daf351df737067d16078aacb9e6b345ab9"),\n            "tests/coverage_clean_portable/CMakeLists.txt": (5564, "e86ca0cafec6c702e84c99ce51881ed13db440f6b54d2ad2ea4545bf12f35290", "a14fc1a355500737c269f95086a0e176f30f9421"),\n', 1), (b'            /src/\n', b'            /src/\n            /src/clean_cfapi_detach_evidence.hpp\n', 1), (b'            /tests/coverage_clean_portable/CMakeLists.txt\n', b'            /tests/coverage_clean_portable/CMakeLists.txt\n            /tests/test_clean_cfapi_detach_evidence.cpp\n', 1), (b'            "tests/coverage_clean_portable/CMakeLists.txt": (5564, "e86ca0cafec6c702e84c99ce51881ed13db440f6b54d2ad2ea4545bf12f35290", "a14fc1a355500737c269f95086a0e176f30f9421"),\n', b'            "tests/coverage_clean_portable/CMakeLists.txt": (5564, "e86ca0cafec6c702e84c99ce51881ed13db440f6b54d2ad2ea4545bf12f35290", "a14fc1a355500737c269f95086a0e176f30f9421"),\n            "src/clean_cfapi_detach_evidence.hpp": (17527, "6f24265b36da21890f08fb49a5c627e7e0c7c9478a410bb91cb6268dfeeda6b2", "f8c4d02f8d1f190b87e449c9706d8ffc4ce55ff4"),\n            "tests/test_clean_cfapi_detach_evidence.cpp": (17297, "51f7c536b17938a2e3b9f21310f4ce24fb293d652754b470bf7720288f1fc163", "2f624ddf72118177188b0e44fcbb72c1e757cb1a"),\n', 1), (b'              "tests/coverage_clean_portable/CMakeLists.txt")\n', b'              "tests/coverage_clean_portable/CMakeLists.txt",\n              "src/clean_cfapi_detach_evidence.hpp",\n              "tests/test_clean_cfapi_detach_evidence.cpp")\n', 1), (b'          # live dispatch below still owns the complete current v60 material body.\n', b'          # live dispatch below still owns the complete current v61 material body.\n', 1), (b'          fixture.STATIC = fixture_material.historical_v58_from_live(\n              fixture_material.historical_v59_from_live(bodies[enrollment]))\n', b'          fixture.STATIC = fixture_material.historical_v58_from_live(\n              fixture_material.historical_v59_from_live(\n                  fixture_material.historical_v60_from_live(bodies[enrollment])))\n', 1), (b'          fixture.CURRENT_STATIC = bodies[enrollment]\n          fixture.LIVE_STATIC = fixture.historical_v59_from_live(fixture.CURRENT_STATIC)\n', b'          fixture.V61_STATIC = bodies[enrollment]\n          fixture.CURRENT_STATIC = fixture.historical_v60_from_live(fixture.V61_STATIC)\n          fixture.LIVE_STATIC = fixture.historical_v59_from_live(fixture.CURRENT_STATIC)\n', 1)) + ((b'            "tools/ci/test_clang_public_push_gate.py": (221674, "6ba2878250e3f9653c247426b2734b759385607b23cb701caaca7f98b941376c", "7afb439e7c5f9ab29756153588c75667eeca7b40"),\n', live_pin, 1),)
     payload_changes = {'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py': ((b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e", "46ad5ba047950de2967caddc6c8019881a95a2f9")', b'(78110, "49a64c2206da199e84ff7fd40c3c7d4d46c25dd97dc4e4dd9af19c2935ffb04b", "f6afc50c0c5a8b123640b26e829017122301b4a4")', 1), (b'(37901, "54a6992406f874c110a417899d12d957549ad5be672d051bae63c578ceeb7701", "bd9b51057793885fd8aef0481ac2db5fd176f3e1")', b'(37901, "682daf007777b14a7f3d42ff0af0423f74d8e86803c07c76b987b9c1df589092", "48aec691cc9512c7773e75f62ccee04ee2502dd7")', 1), (b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', b'(128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990", "01761c3ee17242d37461888706334731a5851160")', 1), (b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', b'(32744, "f98e2c1ab2d1ebd65ca1b88d4a4336567721e70001968e0b85b0b0a4dd32f1e8", "355d95d483084d13024d61236138e96524c29eb6")', 1), (b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', b'(123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716", "0ece9b5387c9561722d6ee9306eb04baa276c0c5")', 1), (b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', b'(168828, "1253f1b9d84992870d4eab2521d169eb438b25c072f3f1b88627b32de0128e55", "9f046e849f5882fdff628687106f6a538c513b34")', 1), (b'(47348, "90d8217fe7eb42045b160b93820f4f8fc3dc60cbb495fa48a166a2f69ee02dc8", "b298e65d65520118a0f53b8cae1d6c8e9b856996")', b'(47348, "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8", "65d2727d04adc754f094406bc3ba6d195fe9ecbe")', 1), (b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', b'(39939, "af2859e30b177e075ad02b5168bfbdc2fb28cac55f7b0cf82a00a49f4f105e69", "0211ec9779d6984f4e64872d9300ee92195ba375")', 1)), 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py': ((b'(78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e", "46ad5ba047950de2967caddc6c8019881a95a2f9")', b'(78110, "49a64c2206da199e84ff7fd40c3c7d4d46c25dd97dc4e4dd9af19c2935ffb04b", "f6afc50c0c5a8b123640b26e829017122301b4a4")', 1), (b'(127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af")', b'(128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990", "01761c3ee17242d37461888706334731a5851160")', 1), (b'(32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe")', b'(32744, "f98e2c1ab2d1ebd65ca1b88d4a4336567721e70001968e0b85b0b0a4dd32f1e8", "355d95d483084d13024d61236138e96524c29eb6")', 1), (b'(122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507")', b'(123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716", "0ece9b5387c9561722d6ee9306eb04baa276c0c5")', 1), (b'(166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3")', b'(168828, "1253f1b9d84992870d4eab2521d169eb438b25c072f3f1b88627b32de0128e55", "9f046e849f5882fdff628687106f6a538c513b34")', 1), (b'(39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b")', b'(39939, "af2859e30b177e075ad02b5168bfbdc2fb28cac55f7b0cf82a00a49f4f105e69", "0211ec9779d6984f4e64872d9300ee92195ba375")', 1))}
     old_payload_pins = {'tools/ci/clang_fs_l0_automatic_scoped_receipt_payload.py': [16284, '542b90030b2f07198295dda7423a5a1536972fb3d31f2aaf1c8defaa0c07764d', '65a296ebf1e38dfe448b759b8d7a458c49ae6a10'], 'tools/ci/clang_fs_l0_manual_selected_receipt_payload.py': [7991, '0005a69e87a1e2f946920ba479e00e4a891adfbd18f80700fdee7ef19204478f', 'a2dcb03d45a42219915a486f6724db9e96e8c514']}
@@ -2302,7 +2374,7 @@ def v61_current_workflow_inverse(raw, inputs, projections):
             pass
         else:
             need(False)
-    print("CLANG_FS_V61_WORKFLOW_INVERSE_SYNTHETIC current=YES historical_v60=EXACT payloads=2 scanner=NO")
+    print("CLANG_FS_V61_WORKFLOW_INVERSE_SYNTHETIC current="+("NO" if prior_fixture else "YES")+" historical_v60=EXACT payloads=2 scanner=NO")
     return previous, old_inputs, old_projections
 
 
@@ -2831,7 +2903,10 @@ def main(sparse_inputs=None, projections=None):
     print("CLANG_PUBLIC_PUSH_GATE_SYNTHETIC positives=4 refusals="+str(observed)+" git=NO workflow=NO scanner=NO")
     # Exercise exact marker and actual launcher AST, including prior stale 10.
     live_workflow = Path(sys.argv[2]).read_bytes()
-    prior_v60_raw, prior_v60_sparse, prior_v60_payloads = v61_current_workflow_inverse(live_workflow, sparse_inputs, projections)
+    prior_v61_raw, prior_v61_sparse, prior_v61_payloads = v62_post_unregister_continuity_inverse(
+        live_workflow, sparse_inputs, projections)
+    prior_v60_raw, prior_v60_sparse, prior_v60_payloads = v61_current_workflow_inverse(
+        prior_v61_raw, prior_v61_sparse, prior_v61_payloads, prior_fixture=True)
     prior_v59_raw, prior_v59_sparse, prior_v59_payloads = v60_current_workflow_inverse(
         prior_v60_raw, prior_v60_sparse, prior_v60_payloads, prior_fixture=True)
     previous_workflow = workflow_payload_extraction_controls(prior_v59_raw, prior_v59_payloads, prior_fixture=True)

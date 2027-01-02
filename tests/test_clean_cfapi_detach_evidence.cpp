@@ -241,6 +241,31 @@ void disconnect_rejoin_and_survivors(){
     no(de::after_unregister(a,before,after,f.snap(rows,unregistered),detach,de::UnregisterResult::known_success),de::Reason::view);
     rows=f.survivor;rows[0].kind=de::ViewKind::placeholder;
     no(de::after_unregister(a,before,after,f.snap(rows,unregistered),detach,de::UnregisterResult::known_success),de::Reason::view);
+    // A surviving plain view and matching hashes are insufficient if the
+    // external durable object or export owner relationship changed after
+    // disconnect. Each replacement is otherwise independently admissible:
+    // same volume, fresh nonalias ID, same bytes and generation.
+    std::size_t changed_index=0;
+    while(changed_index<f.survivor.size()&&f.survivor[changed_index].extent==0)++changed_index;
+    require(changed_index<f.survivor.size(),"DETACH_CONTINUITY_NONEMPTY");
+    const auto refuses_survivor_substitution=[&](const Rows& candidate){
+        const auto snapshot=f.snap(candidate,unregistered);
+        std::uint64_t bytes{};
+        require(de::base(a,snapshot,unregistered,true,bytes)==de::Reason::none&&bytes==4114ULL,
+            "DETACH_CONTINUITY_BASE");
+        require(de::complete_export(a,snapshot,de::ViewProof::fresh_full)==de::Reason::none,
+            "DETACH_CONTINUITY_EXPORT");
+        require(de::directory_evidence(a,snapshot,de::DirectoryProof::ordinary_survivors)==de::Reason::none,
+            "DETACH_CONTINUITY_DIRECTORY");
+        no(de::after_unregister(a,before,after,snapshot,detach,de::UnregisterResult::known_success),
+            de::Reason::continuity);
+    };
+    rows=f.survivor;rows[changed_index].export_copy=native(3,44U);
+    refuses_survivor_substitution(rows);
+    rows=f.survivor;rows[changed_index].backing_object=native(2,45U);
+    refuses_survivor_substitution(rows);
+    result(de::after_unregister(a,before,after,end,detach,de::UnregisterResult::known_success),
+        de::State::survivor_relation);
     a2.files={};auto em=f.snap({},unregistered); // externally proven empty roster is not fabricated by partial results
     no(de::after_unregister(a2,before,after,em,detach,de::UnregisterResult::known_success),de::Reason::roster);
 }

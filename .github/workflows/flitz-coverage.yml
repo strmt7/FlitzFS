@@ -2613,7 +2613,7 @@ jobs:
       github.repository_owner_id == '28989754' && toJSON(github.event.repository.private) == 'false' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
       github.workflow_sha == github.sha && toJSON(github.event.forced) == 'false' &&
-      github.event.before == 'df0653b2bca6893cabe09e0e2055a4ebd7d4d158' && github.event.after == github.sha }}
+      github.event.before == 'cac1df8b1e77be70811bb22c4f890a817830e067' && github.event.after == github.sha }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -2635,24 +2635,58 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$ImageOS" = ubuntu26
-          test "$ImageVersion" = 20261220.41.1
-          test "$GITHUB_REPOSITORY" = strmt7/FlitzFS
-          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
-          test "$FLITZ_PUSH_BEFORE" = df0653b2bca6893cabe09e0e2055a4ebd7d4d158
+          hold_profile() {
+            printf 'FS_CONDITIONAL_DEV_PREBOOTSTRAP HOLD role=%s predicate=%s successor=NO\n' "$1" "$2"
+            exit 78
+          }
+          case "${ImageOS-}:${ImageVersion-}" in
+            ubuntu26:20261214.36.1) FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE=ubuntu26-cp3144-git-36.1 ;;
+            ubuntu26:20261220.41.1) FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE=ubuntu26-cp3144-git-41.1 ;;
+            *) hold_profile image exact-profile ;;
+          esac
+          export FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE
+          test "${GITHUB_REPOSITORY-}" = strmt7/FlitzFS &&
+          test "${GITHUB_WORKFLOW_SHA-}" = "${GITHUB_SHA-}" &&
+          test "${FLITZ_PUSH_BEFORE-}" = cac1df8b1e77be70811bb22c4f890a817830e067 || hold_profile event exact-parent
           unset GH_TOKEN GITHUB_TOKEN CODECOV_TOKEN CC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN SYSTEM_ACCESSTOKEN
-          test -f /usr/bin/python3.14
-          test ! -L /usr/bin/python3.14
-          test ! -w /usr/bin/python3.14
-          test "$(/usr/bin/stat -c %u -- /usr/bin/python3.14)" = 0
-          test "$(/usr/bin/stat -c %s -- /usr/bin/python3.14)" = 7468968
-          test "$(/usr/bin/sha256sum -- /usr/bin/python3.14)" = "be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd  /usr/bin/python3.14"
+          for parent in / /usr /usr/bin; do
+            test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" &&
+            test "$(/usr/bin/stat -c %u -- "$parent" 2>/dev/null)" = 0 ||
+            hold_profile stock fixed-parent
+          done
+          check_named_stock() {
+            local role=$1 path extent identity prior after mode
+            case "$role" in
+              python) path=/usr/bin/python3.14; extent=7468968; identity=be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd ;;
+              git) path=/usr/bin/git; extent=4771424; identity=8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd ;;
+              *) hold_profile stock fixed-role ;;
+            esac
+            test ! -L "$path" && test -f "$path" && test ! -w "$path" && test -x "$path" ||
+              hold_profile "$role" ordinary-executable
+            test "$(/usr/bin/stat -c %u -- "$path" 2>/dev/null)" = 0 &&
+            test "$(/usr/bin/stat -c %h -- "$path" 2>/dev/null)" = 1 &&
+            test "$(/usr/bin/stat -c %s -- "$path" 2>/dev/null)" = "$extent" ||
+              hold_profile "$role" owner-extent
+            mode=$(/usr/bin/stat -c %a -- "$path" 2>/dev/null) || hold_profile "$role" mode
+            [[ "$mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$mode & 07022) == 0 )) ||
+              hold_profile "$role" mode
+            prior=$(/usr/bin/stat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$path" 2>/dev/null) ||
+              hold_profile "$role" prior-mark
+            test "$(/usr/bin/sha256sum -- "$path" 2>/dev/null)" = "$identity  $path" ||
+              hold_profile "$role" exact-digest
+            after=$(/usr/bin/stat -c '%d:%i:%f:%h:%u:%g:%s:%y:%z' -- "$path" 2>/dev/null) ||
+              hold_profile "$role" final-mark
+            test "$prior" = "$after" || hold_profile "$role" final-mark
+          }
+          check_named_stock python
+          check_named_stock git
+          printf 'FS_CONDITIONAL_DEV_PREBOOTSTRAP PASS image=%s imageProfile=%s namedStockPreflight=2 trace=NO\n' "$ImageVersion" "$FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE"
           /usr/bin/python3.14 -I -S -B - <<'PY'
           # Fixed original-held bootstrap only; all substantive host logic is tracked.
           import hashlib,importlib.machinery,importlib.util,os,re,stat,sys,types
           from pathlib import Path
-          EXPECTED_PARENT="df0653b2bca6893cabe09e0e2055a4ebd7d4d158"
-          P=[41855, '0682abe1ff0bcd13c77c5517ac6720488ce90af910e3f903b897c9262e04ef18', '64160f5215994728fe78a205f1f2f30d472861e7', '6607648b352392d1ead358367d1102ed300e943f20500027367e76f0f7fd9953']
+          EXPECTED_PARENT="cac1df8b1e77be70811bb22c4f890a817830e067"
+          P=[43329, '4b4a2c105482066a64391fc6c2ba6a0754ee6e75ab8fa385da39a682d6a0822c', '334b465d5b396f138b5bd66446d758bd6a2d560c', 'de5a272860c7c4c5cfd6039f3e7139f624f0792027ccd642ac8273853208ea1a']
           NAME="host_neutral"
           ROLE="tools/ci/conditional_dev_denominator/host_neutral.py"
           active=False
@@ -2672,6 +2706,9 @@ jobs:
                   and e.get("GITHUB_SHA")==e.get("GITHUB_WORKFLOW_SHA")==e.get("FLITZ_PUSH_AFTER")
                   and sys.executable=="/usr/bin/python3.14" and sys.version_info[:3]==(3,14,4)
                   and sys.flags.isolated==sys.flags.no_site==sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0)
+              profiles={"20261214.36.1":"ubuntu26-cp3144-git-36.1","20261220.41.1":"ubuntu26-cp3144-git-41.1"}
+              image=e.get("ImageVersion");profile=e.get("FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE")
+              need(e.get("ImageOS")=="ubuntu26" and image in profiles and profile==profiles[image])
               need(NAME not in sys.modules)
               root=Path(e["GITHUB_WORKSPACE"])
               need(root.is_absolute() and ".." not in root.parts and str(root)==e["GITHUB_WORKSPACE"]
