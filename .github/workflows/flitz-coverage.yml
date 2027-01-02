@@ -2613,7 +2613,7 @@ jobs:
       github.repository_owner_id == '28989754' && toJSON(github.event.repository.private) == 'false' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
       github.workflow_sha == github.sha && toJSON(github.event.forced) == 'false' &&
-      github.event.before == 'cac1df8b1e77be70811bb22c4f890a817830e067' && github.event.after == github.sha }}
+      github.event.before == 'ba04210d036767adba0d6d4c6b94a3a46366259c' && github.event.after == github.sha }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -2647,7 +2647,7 @@ jobs:
           export FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE
           test "${GITHUB_REPOSITORY-}" = strmt7/FlitzFS &&
           test "${GITHUB_WORKFLOW_SHA-}" = "${GITHUB_SHA-}" &&
-          test "${FLITZ_PUSH_BEFORE-}" = cac1df8b1e77be70811bb22c4f890a817830e067 || hold_profile event exact-parent
+          test "${FLITZ_PUSH_BEFORE-}" = ba04210d036767adba0d6d4c6b94a3a46366259c || hold_profile event exact-parent
           unset GH_TOKEN GITHUB_TOKEN CODECOV_TOKEN CC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN SYSTEM_ACCESSTOKEN
           for parent in / /usr /usr/bin; do
             test ! -L "$parent" && test -d "$parent" && test ! -w "$parent" &&
@@ -2685,8 +2685,8 @@ jobs:
           # Fixed original-held bootstrap only; all substantive host logic is tracked.
           import hashlib,importlib.machinery,importlib.util,os,re,stat,sys,types
           from pathlib import Path
-          EXPECTED_PARENT="cac1df8b1e77be70811bb22c4f890a817830e067"
-          P=[43329, '4b4a2c105482066a64391fc6c2ba6a0754ee6e75ab8fa385da39a682d6a0822c', '334b465d5b396f138b5bd66446d758bd6a2d560c', 'de5a272860c7c4c5cfd6039f3e7139f624f0792027ccd642ac8273853208ea1a']
+          EXPECTED_PARENT="ba04210d036767adba0d6d4c6b94a3a46366259c"
+          P=[47549, 'aa8556dd63597c040a33d2424201687447a2b95a226d7b0fae549ecf7602630b', '026c5e6453a4cb968fc441d0cd4e6ffad5cdb188', '08c314e17af24000d9a865e4914f83eaf3d12af404f0fb991df02645096b078b']
           NAME="host_neutral"
           ROLE="tools/ci/conditional_dev_denominator/host_neutral.py"
           active=False

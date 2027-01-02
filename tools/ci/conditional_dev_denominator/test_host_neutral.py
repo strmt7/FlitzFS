@@ -232,6 +232,82 @@ class HostOwner(unittest.TestCase):
             flush.assert_called_once_with(7);finish.assert_called_once_with(7)
         self.assertTrue(state["closed"])
 
+    def test_checkout_disabled_worktree_optional_exact_and_drift(self):
+        git=Path("/invented/FlitzFS/FlitzFS/.git");p=git/"config.worktree";parents=()
+        raw=b"[core]\n\tsparseCheckout = false\n\tsparseCheckoutCone = false\n[index]\n\tsparse = false\n"
+        self.assertEqual(host.WORKTREE_DISABLED,raw)
+        with mock.patch.object(host,"chain"), mock.patch.object(host,"named",side_effect=FileNotFoundError) as named, \
+                mock.patch.object(host,"read_held") as read, mock.patch.object(host,"close") as close:
+            own=host.worktree_admission(git,parents)
+            self.assertEqual(own,(p,parents,None))
+            self.assertEqual(host.worktree_retire(own),{"state":"absent","pin4":None})
+            self.assertGreaterEqual(named.call_count,4);read.assert_not_called();close.assert_not_called()
+        original=(3,7,stat.S_IFREG|0o400,1,host.os.geteuid(),host.os.getegid(),len(raw),1,1)
+        row=[p,parents,original,7,raw]
+        with mock.patch.object(host,"chain"),mock.patch.object(host,"named",return_value=original), \
+                mock.patch.object(host,"read_held",return_value=row) as read, mock.patch.object(host,"rejoin") as join, mock.patch.object(host,"close") as close:
+            own=host.worktree_admission(git,parents);read.assert_called_once_with(p,parents,host.os.geteuid(),len(raw),original)
+            self.assertEqual(host.worktree_retire(own),{"state":"disabled-exact","pin4":host.pin(raw)})
+            self.assertEqual(join.call_count,2);close.assert_called_once_with(row)
+        for bad in (raw.replace(b"false",b"true ",1),raw+b"[include]\npath=x\n",raw.replace(b"index",b"other")):
+            wrong=original[:6]+(len(bad),)+original[7:]
+            with mock.patch.object(host,"chain"),mock.patch.object(host,"named",return_value=wrong), \
+                    mock.patch.object(host,"read_held",return_value=[p,parents,wrong,7,bad]) as read,mock.patch.object(host,"rejoin") as join:
+                with self.assertRaises(ValueError):host.worktree_admission(git,parents)
+                join.assert_not_called()
+                if len(bad)!=len(raw):read.assert_not_called()
+        with mock.patch.object(host,"chain"),mock.patch.object(host,"named",return_value=original),mock.patch.object(host,"read_held") as read:
+            with self.assertRaises(ValueError):host.worktree_rejoin((p,parents,None))
+            read.assert_not_called()
+        with mock.patch.object(host,"chain"),mock.patch.object(host,"rejoin",side_effect=ValueError("invented drift")),mock.patch.object(host,"close") as close:
+            with self.assertRaises(ValueError):host.worktree_retire((p,parents,row))
+            close.assert_not_called()
+        for bad in ({"state":"absent","pin4":host.pin(raw)},{"state":"disabled-exact","pin4":host.pin(b"wrong")},{"state":"other","pin4":None}):
+            with self.assertRaises(ValueError):host.worktree_summary_valid(bad)
+
+    def test_checkout_config_extension_and_roster_refused_finitely(self):
+        base=(b"core.repositoryformatversion\n0\0core.bare\nfalse\0"
+              b"remote.origin.url\nhttps://github.com/strmt7/FlitzFS\0"
+              b"remote.origin.fetch\n+refs/heads/*:refs/remotes/origin/*\0")
+        with mock.patch.object(host,"PHASE","invented"):
+            host.config_admission(base);self.assertEqual(host.PHASE,"git-config-required")
+            for bad,phase in ((base+b"extensions.worktreeconfig\ntrue\0","git-config-extension"),
+                              (base+b"extensions.worktreeconfig\nfalse\0","git-config-extension"),
+                              (base+b"include.path\n/invented\0","git-config-value"),
+                              (base+b"core.bare\nfalse\0","git-config-key"),
+                              (base+b"core.filemode\nmaybe\0","git-config-value"),
+                              (base[:-1],"git-config-wire"),
+                              (base+b"unpaired\0","git-config-record")):
+                with self.assertRaises(ValueError):host.config_admission(bad)
+                self.assertEqual(host.PHASE,phase)
+
+    def test_git_native_checkpoints_original_worktree_before_after_and_no_successor(self):
+        root=Path("/invented/FlitzFS/FlitzFS");head="b"*40
+        roles={**host.PINS,host.HOST_PATH:host.pin(b"invented host role")}
+        paths=sorted(roles)
+        tree=b"".join(("100644 blob "+roles[p][2]+"\t"+p+"\0").encode() for p in paths)
+        index=b"".join(("100644 "+roles[p][2]+" 0\t"+p+"\0").encode() for p in paths)
+        proof=object();trace=[]
+        def use_worktree(own):
+            self.assertIs(own,proof);trace.append(("join",host.PHASE))
+        def execute(args,cwd,gitrow):
+            trace.append(("child",host.PHASE))
+            return replies.pop(0)
+        for fault in (False,True):
+            trace.clear();replies=[head.encode()+b"\n",b"sha1\n",b"wrong" if fault else tree,index]
+            with mock.patch.object(host,"PHASE","invented"),mock.patch.object(host,"chain"),mock.patch.object(host,"rejoin"), \
+                    mock.patch.object(host,"worktree_rejoin",side_effect=use_worktree),mock.patch.object(host,"direct_git",side_effect=execute):
+                if fault:
+                    with self.assertRaises(ValueError):host.verify_native(root,head,object(),(),object(),roles,proof)
+                    self.assertEqual(host.PHASE,"git-native-tree")
+                else:
+                    host.verify_native(root,head,object(),(),object(),roles,proof);self.assertEqual(host.PHASE,"git-native-final")
+            stages=["git-native-head","git-native-format","git-native-tree"]+([] if fault else ["git-native-index"])
+            self.assertEqual([phase for k,phase in trace if k=="child"],stages)
+            for phase in stages:
+                i=trace.index(("child",phase));self.assertEqual(trace[i-1:i+2],[("join",phase),("child",phase),("join",phase)])
+
+
 
 class TraceOwner(unittest.TestCase):
     def fixture(self):

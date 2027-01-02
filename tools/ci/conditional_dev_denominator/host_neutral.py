@@ -4,15 +4,15 @@ from pathlib import Path
 MIB=1024**2
 HOLD=78
 UNKNOWN=79
-EXPECTED_PARENT="cac1df8b1e77be70811bb22c4f890a817830e067"
+EXPECTED_PARENT="ba04210d036767adba0d6d4c6b94a3a46366259c"
 REPO="strmt7/FlitzFS"
 PY=Path("/usr/bin/python3.14")
 GIT=Path("/usr/bin/git")
 STOCK={str(PY):(7468968,"be9a2a5eada8c89c1c399fdfb8397179e877c20d8db0739c802f726d4d0e69fd"),
        str(GIT):(4771424,"8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd")}
-PINS={'tools/ci/conditional_dev_denominator/conditional_object_db.py': [8172, 'dac333392b387bfff64ed7df83459774e1c69046e45f744855ba249c4616c01a', '9ef46f3571898b336561b277f46482c777816430', '31019e3ed57bb1d46e61aa2582f390683d6abcfe50f0ad34a6c1c136cb0d6241'], 'tools/ci/conditional_dev_denominator/conditional_target_only_config.py': [1870, '0d272c334ae3e458b548a3641b52d1068a89a3ba7ba9dc740825bb7023699ca9', '1c1a7d6202d2fdae7bbf6c8c0ccc1e564cffdd29', 'a0b6b0604e31cd1f2fefb48b03eded736977a78da8de7d318a7324c9a6ebee3b'], 'tools/ci/conditional_dev_denominator/dev_object_db.py': [5468, '34a2b006dc96708b1d39af13544e288c3f6ee7790c9d6468486ccf50775b1e50', '1ec69d29825ebc36f8f096660db2c023da8c1f81', '94ee687ba42e51dafe8c683ad2c605bf4cee7695b1a529961a9b5ca94a016d3c'], 'tools/ci/conditional_dev_denominator/test_conditional_object_db.py': [8074, '27682c68bb4174f68f80506de83059fdc0fa51e3d495dd6c2188d0d75d674bb6', 'e556bf67dfaaa46d7eea9da36e6eca13f6c3cbcb', 'cdf9d6fa34943f5563d530a5813ddf5859451f49e6c8a9f3c6d4bad8ababfbbb'], 'tools/ci/conditional_dev_denominator/test_dev_object_db.py': [4214, '760ac71e8914ab34d6949b7047c9f1b12f03e80acd2496b574b9ecdc15d1be7e', 'bf3a8631455eac5172e1977469885feb845bf734', '99e89af07bbc783c2323aa33397209c659f17c3daec98921f812a504d440f802'], 'tools/ci/conditional_dev_denominator/test_host_neutral.py': [22745, '934a3b22900d932f10ee37480fdcbba782d1ebaa58b8e4da2c0a440c34fe58b5', '4882073850314c7d21fddd0543a78b843b8c38b9', 'ecbdbd0d42d0c3bd123d49b8a1c791860cef0b905bddb84e5bfe5c5f37653037'], 'tools/ci/conditional_dev_denominator/test_wrapper.py': [23087, '825f965cf1ac033e57bf5efd1bdd0e9fd22dca9d70997a099e7d646877aec3e7', 'c94d808ff1375ed5739ba35c70cf40acbef31c84', 'a262b9647a896237800f7911dc19583946be9da1d4e49554eace0e83dc790385'], 'tools/ci/conditional_dev_denominator/wrapper.py': [47899, '2237b9fd6d626db11bf27301ee81dd881d313e31a3c244c60699a1ad486dff55', 'ef9ff93dd686794bcb910da770dad7c096cfec16', 'fe4a2567ea9688ed9d6803b4e9347aac90c2cb4de606c14d0088e56baf2597bc']}
+PINS={'tools/ci/conditional_dev_denominator/conditional_object_db.py': [8172, 'dac333392b387bfff64ed7df83459774e1c69046e45f744855ba249c4616c01a', '9ef46f3571898b336561b277f46482c777816430', '31019e3ed57bb1d46e61aa2582f390683d6abcfe50f0ad34a6c1c136cb0d6241'], 'tools/ci/conditional_dev_denominator/conditional_target_only_config.py': [1870, '0d272c334ae3e458b548a3641b52d1068a89a3ba7ba9dc740825bb7023699ca9', '1c1a7d6202d2fdae7bbf6c8c0ccc1e564cffdd29', 'a0b6b0604e31cd1f2fefb48b03eded736977a78da8de7d318a7324c9a6ebee3b'], 'tools/ci/conditional_dev_denominator/dev_object_db.py': [5468, '34a2b006dc96708b1d39af13544e288c3f6ee7790c9d6468486ccf50775b1e50', '1ec69d29825ebc36f8f096660db2c023da8c1f81', '94ee687ba42e51dafe8c683ad2c605bf4cee7695b1a529961a9b5ca94a016d3c'], 'tools/ci/conditional_dev_denominator/test_conditional_object_db.py': [8074, '27682c68bb4174f68f80506de83059fdc0fa51e3d495dd6c2188d0d75d674bb6', 'e556bf67dfaaa46d7eea9da36e6eca13f6c3cbcb', 'cdf9d6fa34943f5563d530a5813ddf5859451f49e6c8a9f3c6d4bad8ababfbbb'], 'tools/ci/conditional_dev_denominator/test_dev_object_db.py': [4214, '760ac71e8914ab34d6949b7047c9f1b12f03e80acd2496b574b9ecdc15d1be7e', 'bf3a8631455eac5172e1977469885feb845bf734', '99e89af07bbc783c2323aa33397209c659f17c3daec98921f812a504d440f802'], 'tools/ci/conditional_dev_denominator/test_host_neutral.py': [28639, '5e7e2a55f8513ed9a5c1007a1e51ac9773f80b5f6b28eef59256a5f0c66d81d5', 'c52544bbba0fd6ff797aa29639aaa2e1bb16f45b', 'e01498f16ed3f8841f13729e663bac2409c115744b29695306d68cf7e133f46b'], 'tools/ci/conditional_dev_denominator/test_wrapper.py': [23087, '825f965cf1ac033e57bf5efd1bdd0e9fd22dca9d70997a099e7d646877aec3e7', 'c94d808ff1375ed5739ba35c70cf40acbef31c84', 'a262b9647a896237800f7911dc19583946be9da1d4e49554eace0e83dc790385'], 'tools/ci/conditional_dev_denominator/wrapper.py': [47899, '2237b9fd6d626db11bf27301ee81dd881d313e31a3c244c60699a1ad486dff55', 'ef9ff93dd686794bcb910da770dad7c096cfec16', 'fe4a2567ea9688ed9d6803b4e9347aac90c2cb4de606c14d0088e56baf2597bc']}
 HOST_PATH = "tools/ci/conditional_dev_denominator/host_neutral.py"
-HOST_IDS = ['test_host_neutral.HostOwner.test_capture_both_pre_admitted_repeat_eof_and_close', 'test_host_neutral.HostOwner.test_capture_original_identity_drift_refuses_before_body', 'test_host_neutral.HostOwner.test_capture_second_extent_rejected_before_first_body', 'test_host_neutral.HostOwner.test_fixed_git_vectors_and_wrong_cap_reject_before_stock_or_child', 'test_host_neutral.HostOwner.test_fixed_loader_one_use_code_identity_no_data_fallback', 'test_host_neutral.HostOwner.test_loader_role_and_existing_module_collision_refused_prebody', 'test_host_neutral.HostOwner.test_preterminal_only_positive_owned_cleanup', 'test_host_neutral.HostOwner.test_private_config_birth_foreign_or_nonempty_refuses_before_write', 'test_host_neutral.HostOwner.test_private_config_exact_birth_body_eof_and_close', 'test_host_neutral.HostOwner.test_terminal_reserved_untyped_and_live_never_repoll_or_body', 'test_host_neutral.HostOwner.test_timeout_changed_original_pid_refuses_without_poll', 'test_host_neutral.HostOwner.test_unbound_host_context_refuses_before_paths', 'test_host_neutral.HostOwner.test_unexpected_wait_never_polls_or_captures']
+HOST_IDS = ['test_host_neutral.HostOwner.test_capture_both_pre_admitted_repeat_eof_and_close', 'test_host_neutral.HostOwner.test_capture_original_identity_drift_refuses_before_body', 'test_host_neutral.HostOwner.test_capture_second_extent_rejected_before_first_body', 'test_host_neutral.HostOwner.test_checkout_config_extension_and_roster_refused_finitely', 'test_host_neutral.HostOwner.test_checkout_disabled_worktree_optional_exact_and_drift', 'test_host_neutral.HostOwner.test_fixed_git_vectors_and_wrong_cap_reject_before_stock_or_child', 'test_host_neutral.HostOwner.test_fixed_loader_one_use_code_identity_no_data_fallback', 'test_host_neutral.HostOwner.test_git_native_checkpoints_original_worktree_before_after_and_no_successor', 'test_host_neutral.HostOwner.test_loader_role_and_existing_module_collision_refused_prebody', 'test_host_neutral.HostOwner.test_preterminal_only_positive_owned_cleanup', 'test_host_neutral.HostOwner.test_private_config_birth_foreign_or_nonempty_refuses_before_write', 'test_host_neutral.HostOwner.test_private_config_exact_birth_body_eof_and_close', 'test_host_neutral.HostOwner.test_terminal_reserved_untyped_and_live_never_repoll_or_body', 'test_host_neutral.HostOwner.test_timeout_changed_original_pid_refuses_without_poll', 'test_host_neutral.HostOwner.test_unbound_host_context_refuses_before_paths', 'test_host_neutral.HostOwner.test_unexpected_wait_never_polls_or_captures']
 TRACE_IDS = ['test_host_neutral.TraceOwner.test_code_objects_nested_exact_identity_and_positive_lines', 'test_host_neutral.TraceOwner.test_exact_image_profile_known_36_and_41', 'test_host_neutral.TraceOwner.test_foreign_same_filename_and_wrong_globals_never_credit', 'test_host_neutral.TraceOwner.test_image_profile_mismatch_unknown_and_nonstring_refused_preio', 'test_host_neutral.TraceOwner.test_receipt_birth_refuses_nonempty_or_foreign_before_body', 'test_host_neutral.TraceOwner.test_receipt_rejoin_exact_write_close_and_empty_refusal_no_write', 'test_host_neutral.TraceOwner.test_role_pin_duplicate_and_line_bounds_refused', 'test_host_neutral.TraceOwner.test_start_never_replaces_existing_trace_or_profile', 'test_host_neutral.TraceOwner.test_test_sequence_requires_exact_begin_and_end', 'test_host_neutral.TraceOwner.test_trace_guard_requires_exact_callback_and_main_thread']
 
 
@@ -273,16 +273,74 @@ ORDINARY_KEYS={
     "core.autocrlf":{"false","input"},"core.sparsecheckout":{"false"},"core.sparsecheckoutcone":{"false"},
     "gc.auto":{"0"},"remote.origin.fetch":{"+refs/heads/*:refs/remotes/origin/*"},
     "branch.main.remote":{"origin"},"branch.main.merge":{"refs/heads/main"}}
+WORKTREE_DISABLED = b"[core]\n\tsparseCheckout = false\n\tsparseCheckoutCone = false\n[index]\n\tsparse = false\n"
+GIT_PHASES = ('git-config-parents', 'git-config-forbidden-path', 'git-worktree-disabled', 'git-config-original', 'git-config-stage', 'git-config-write', 'git-config-copy', 'git-config-child', 'git-config-wire', 'git-config-record', 'git-config-key', 'git-config-extension', 'git-config-value', 'git-config-required', 'git-config-final', 'git-head-index-held', 'git-native-head', 'git-native-format', 'git-native-tree', 'git-native-index', 'git-native-final', 'git-worktree-final')
+
+def git_phase(code):
+    global PHASE
+    need(type(code) is str and code in GIT_PHASES)
+    PHASE=code
+
+def worktree_rejoin(owner):
+    need(type(owner) is tuple and len(owner)==3)
+    path,parents,row=owner
+    need(type(path) is type(Path("/")) and path.name=="config.worktree" and path.parent.name==".git" and type(parents) is tuple)
+    chain(path.parent,parents)
+    if row is None:
+        try:named(path,parents)
+        except FileNotFoundError:pass
+        else:need(False)
+        chain(path.parent,parents)
+    else:
+        need(type(row) is list and len(row)==5 and row[0]==path and row[1]==parents and row[4]==WORKTREE_DISABLED)
+        rejoin(row)
+    return owner
+
+def worktree_admission(git,parents):
+    # The exact pinned checkout disables sparse mode, then removes the enabling extension.
+    # Do not let Git parse this inactive file: admit the one pristine disabled wire, or absence.
+    path=git/"config.worktree"
+    chain(git,parents)
+    try:original=named(path,parents)
+    except FileNotFoundError:
+        return worktree_rejoin((path,parents,None))
+    need(original[6]==len(WORKTREE_DISABLED))
+    row=read_held(path,parents,os.geteuid(),len(WORKTREE_DISABLED),original)
+    need(row[4]==WORKTREE_DISABLED)
+    return worktree_rejoin((path,parents,row))
+
+def worktree_summary_valid(value):
+    need(type(value) is dict and set(value)=={"state","pin4"})
+    need((value["state"]=="absent" and type(value["state"]) is str and value["pin4"] is None)
+        or (value["state"]=="disabled-exact" and type(value["state"]) is str and type(value["pin4"]) is list and value["pin4"]==pin(WORKTREE_DISABLED)))
+
+def worktree_retire(owner):
+    _,_,row=worktree_rejoin(owner)
+    result={"state":"absent","pin4":None}
+    if row is not None:
+        result={"state":"disabled-exact","pin4":pin(row[4])}
+        close(row)
+    else:worktree_rejoin(owner)
+    worktree_summary_valid(result)
+    return result
+
 def config_admission(raw):
+    git_phase("git-config-wire")
     need(type(raw) is bytes and 0<len(raw)<=128*1024 and raw.endswith(b"\0"))
     rows={}
     for record in raw[:-1].split(b"\0"):
+        git_phase("git-config-record")
         key,sep,value=record.partition(b"\n")
         need(sep==b"\n" and 0<len(key)<=256 and len(value)<=4096 and not any(c<32 or c>126 for c in key+value))
         k=key.decode("ascii");v=value.decode("ascii")
+        git_phase("git-config-key")
         need(re.fullmatch(r"[a-z0-9]+(?:\.[A-Za-z0-9][A-Za-z0-9._/-]*)+",k) and k==k.lower() and k not in rows)
+        if k=="extensions.worktreeconfig":
+            git_phase("git-config-extension");need(False)
+        git_phase("git-config-value")
         allowed={"https://github.com/"+REPO,"https://github.com/"+REPO+".git"} if k=="remote.origin.url" else ORDINARY_KEYS.get(k)
         need(allowed is not None and v in allowed);rows[k]=v
+    git_phase("git-config-required")
     need(rows.get("core.repositoryformatversion")=="0" and rows.get("core.bare")=="false"
         and "remote.origin.url" in rows and "remote.origin.fetch" in rows
         and (("branch.main.remote" in rows)==("branch.main.merge" in rows)))
@@ -310,13 +368,19 @@ def write_private_config(base,stage,body):
 
 
 def private_config(root,root_rows,temp,temp_rows,run,gitrow):
+    git_phase("git-config-parents")
     git=root/".git";git_rows=chain(git,root_rows)
-    for leaf in ("commondir","gitdir","config.worktree","objects/info/alternates","objects/info/http-alternates"):
+    git_phase("git-config-forbidden-path")
+    for leaf in ("commondir","gitdir","objects/info/alternates","objects/info/http-alternates"):
         p=git/leaf;chain(p.parent,git_rows)
         try:p.lstat()
         except FileNotFoundError:pass
         else:need(False)
+    git_phase("git-worktree-disabled")
+    wt=worktree_admission(git,git_rows)
+    git_phase("git-config-original")
     row=read_held(git/"config",git_rows,os.geteuid(),128*1024)
+    git_phase("git-config-stage")
     base=temp/("flitz-conditional-dev-pure59-"+run)
     chain(temp,temp_rows)
     try:base.lstat()
@@ -325,29 +389,41 @@ def private_config(root,root_rows,temp,temp_rows,run,gitrow):
     base.mkdir(mode=0o700)
     newtemp=chain(temp,temp_rows,mutable=temp);stage=chain(base,newtemp)
     need(stat.S_IMODE(stage[-1][1][2])==0o700 and stage[-1][1][4]==os.geteuid())
+    git_phase("git-config-write")
     config=base/"config.ini";stage,m=write_private_config(base,stage,row[4])
+    git_phase("git-config-copy")
     copyrow=read_held(config,stage,os.geteuid(),128*1024,m)
     need(copyrow[4]==row[4])
+    git_phase("git-config-child")
+    worktree_rejoin(wt)
     raw=direct_git(["config","--file",str(config),"--no-includes","--null","--list"],base,gitrow,128*1024)
-    rejoin(row);rejoin(copyrow);config_admission(raw);close(copyrow)
-    return git_rows,row,base,stage
-def verify_native(root,head,gitrow,git_rows,configrow,proof_pins):
-    chain(root/".git",git_rows);rejoin(configrow)
+    worktree_rejoin(wt);rejoin(row);rejoin(copyrow)
+    # This command reads only the private explicit --file with --no-includes.
+    # The base exact allowlist rejects extensions.worktreeConfig before any Git sees the repository.
+    config_admission(raw)
+    git_phase("git-config-final")
+    close(copyrow);worktree_rejoin(wt)
+    return git_rows,row,base,stage,wt
+def verify_native(root,head,gitrow,git_rows,configrow,proof_pins,wt):
+    git_phase("git-native-head")
+    chain(root/".git",git_rows);rejoin(configrow);worktree_rejoin(wt)
     prefix=["--git-dir="+str(root/".git"),"--work-tree="+str(root),"--literal-pathspecs"]
-    def run(args):
-        chain(root/".git",git_rows);rejoin(configrow)
+    def run(phase,args):
+        git_phase(phase)
+        chain(root/".git",git_rows);rejoin(configrow);worktree_rejoin(wt)
         raw=direct_git(prefix+args,root,gitrow)
-        chain(root/".git",git_rows);rejoin(configrow)
+        chain(root/".git",git_rows);rejoin(configrow);worktree_rejoin(wt)
         return raw
-    need(run(["rev-parse","--verify","HEAD"])==head.encode()+b"\n"
-        and run(["rev-parse","--show-object-format=storage"])==b"sha1\n")
+    need(run("git-native-head",["rev-parse","--verify","HEAD"])==head.encode()+b"\n")
+    need(run("git-native-format",["rev-parse","--show-object-format=storage"])==b"sha1\n")
     need(set(proof_pins)==set(PINS)|{HOST_PATH})
     paths=sorted(proof_pins)
     expected_tree=b"".join(("100644 blob "+proof_pins[p][2]+"\t"+p+"\0").encode() for p in paths)
     expected_index=b"".join(("100644 "+proof_pins[p][2]+" 0\t"+p+"\0").encode() for p in paths)
-    need(run(["ls-tree","-r","-z","--full-tree","HEAD","--",*paths])==expected_tree
-        and run(["ls-files","--stage","-z","--",*paths])==expected_index)
-    chain(root/".git",git_rows);rejoin(configrow)
+    need(run("git-native-tree",["ls-tree","-r","-z","--full-tree","HEAD","--",*paths])==expected_tree)
+    need(run("git-native-index",["ls-files","--stage","-z","--",*paths])==expected_index)
+    git_phase("git-native-final")
+    chain(root/".git",git_rows);rejoin(configrow);worktree_rejoin(wt)
 
 # Exact positive line-event scope. Test bodies are deliberately not registered.
 TRACE_ROLES=tuple(sorted((Role.CONDITIONAL_DB.value[1],Role.CONDITIONAL_CONFIG.value[1],
@@ -473,20 +549,21 @@ def retire_trace_receipt(row,body):
     need(named(p,parents)==final)
     return final[6]
 
-def trace_receipt(head,run,image,profile,rows,stockpins):
+def trace_receipt(head,run,image,profile,rows,stockpins,worktree):
+    worktree_summary_valid(worktree)
     need(type(rows) is list and [row["path"] for row in rows]==list(TRACE_ROLES))
     need(image_profile("ubuntu26",image,profile)==(image,profile))
     need(type(stockpins) is dict and set(stockpins)=={"python","git"})
     for key,path in (("python",PY),("git",GIT)):
         w=stockpins[key];need(type(w) is list and len(w)==4 and w[:2]==list(STOCK[str(path)])
             and re.fullmatch(r"[a-f0-9]{40}",w[2]) and re.fullmatch(r"[a-f0-9]{64}",w[3]))
-    r={"schema":"flitz-hosted-python-positive-line-events-v2","repo":REPO,"head":head,
+    r={"schema":"flitz-hosted-python-positive-line-events-v3","repo":REPO,"head":head,
         "parent":EXPECTED_PARENT,"run":{"id":run,"attempt":1,"job":"conditional-dev-owner-pure59"},
         "image":image,"imageProfile":profile,"runtime":"CPython-3.14.4-isolated-no-site-no-bytecode","toolPin4":stockpins,
         "toolPins":{"python":list(STOCK[str(PY)]),"git":list(STOCK[str(GIT)])},
         "sourceRoles":9,"maintainedRoles":5,"originalMethods":48,"originalControls":59,
-        "configureAccepted":2,"configureRefused":9,"hostMethods":13,"traceOwnerMethods":len(TRACE_IDS),
-        "testIDs":IDS+HOST_IDS+TRACE_IDS,"auditDenials":0,"sourceAndStockKnownClosed":True,
+        "configureAccepted":2,"configureRefused":9,"hostMethods":16,"traceOwnerMethods":len(TRACE_IDS),
+        "testIDs":IDS+HOST_IDS+TRACE_IDS,"worktreeConfig":worktree,"auditDenials":0,"sourceAndStockKnownClosed":True,
         "originalCodeAndModuleGlobalsIdentity":True,"singleMainThreadObserved":True,
         "measurement":"positive-observed-CPython-line-events-only","lineEvents":rows,
         "staticStatementJoin":False,"branchOrFunctionMeasurement":False,"providerUpload":False,
@@ -517,10 +594,10 @@ def execute(roles,trace):
     host_suite=unittest.defaultTestLoader.loadTestsFromTestCase(H.HostOwner)
     trace_suite=unittest.defaultTestLoader.loadTestsFromTestCase(H.TraceOwner)
     need([t.id() for t in suite]==IDS and len(set(IDS))==48)
-    need([t.id() for t in host_suite]==HOST_IDS and len(set(HOST_IDS))==13)
+    need([t.id() for t in host_suite]==HOST_IDS and len(set(HOST_IDS))==16)
     need([t.id() for t in trace_suite]==TRACE_IDS and len(set(TRACE_IDS))==10)
     expected=IDS+HOST_IDS+TRACE_IDS
-    need(len(expected)==len(set(expected))==71)
+    need(len(expected)==len(set(expected))==74)
     class CheckedResult(unittest.TextTestResult):
         def startTest(self,test):
             trace.begin_test(test.id(),expected)
@@ -541,7 +618,7 @@ def execute(roles,trace):
     results=(result,host_result,trace_result)
     failed=[t.id() for r in results for t,_ in r.failures+r.errors]
     need(all(x in expected for x in failed))
-    known=result.testsRun==48 and host_result.testsRun==13 and trace_result.testsRun==10 and config_ok and not denied
+    known=result.testsRun==48 and host_result.testsRun==16 and trace_result.testsRun==10 and config_ok and not denied
     known=known and all(not r.skipped and not r.expectedFailures and not r.unexpectedSuccesses for r in results)
     return (known and all(r.wasSuccessful() for r in results)),result.testsRun,host_result.testsRun,trace_result.testsRun,failed,len(denied),rows
 def main(hostrow,hostpin,hostcode):
@@ -564,10 +641,11 @@ def main(hostrow,hostpin,hostcode):
     close(eventrow);rejoin(hostrow)
     PHASE="host-stock-python";py=stock(PY)
     PHASE="host-stock-git";git=stock(GIT)
-    PHASE="git-source";git_rows,configrow,base,stage=private_config(root,root_rows,temp,temp_rows,run,git)
+    PHASE="git-source";git_rows,configrow,base,stage,wt=private_config(root,root_rows,temp,temp_rows,run,git)
+    git_phase("git-head-index-held");worktree_rejoin(wt)
     headrow=read_held(root/".git"/"HEAD",git_rows,os.geteuid(),4096)
     indexrow=read_held(root/".git"/"index",git_rows,os.geteuid(),16*MIB)
-    verify_native(root,head,git,git_rows,configrow,proof_pins);rejoin(headrow);rejoin(indexrow);rejoin(hostrow)
+    verify_native(root,head,git,git_rows,configrow,proof_pins,wt);rejoin(headrow);rejoin(indexrow);rejoin(hostrow)
     PHASE="held-source";roles={}
     for p,want in sorted(PINS.items()):
         path=root/p;parent=chain(path.parent,root_rows)
@@ -578,7 +656,7 @@ def main(hostrow,hostpin,hostcode):
     need(len(roles)==8)
     # Complete current native/Git source proof and known direct child closure before audit forbids all further children.
     # Hold the exact original HEAD/index/config and stock marks through the pure test process; no Git child after audit.
-    verify_native(root,head,git,git_rows,configrow,proof_pins);rejoin(headrow);rejoin(indexrow);rejoin(hostrow)
+    verify_native(root,head,git,git_rows,configrow,proof_pins,wt);rejoin(headrow);rejoin(indexrow);rejoin(hostrow)
     for kind,lim in ((resource.RLIMIT_AS,(2<<30,2<<30)),(resource.RLIMIT_FSIZE,(16<<20,16<<20)),(resource.RLIMIT_CPU,(60,60)),(resource.RLIMIT_CORE,(0,0))):resource.setrlimit(kind,lim)
     PHASE="trace-receipt-birth";out=birth_trace_receipt(base,stage)
     ok,count,host_count,trace_count,failed,denied,rows=execute(roles,trace)
@@ -587,18 +665,20 @@ def main(hostrow,hostpin,hostcode):
         rejoin(row);need(pin(row[4])==PINS[p]);close(row)
     chain(root,root_rows);chain(root/".git",git_rows)
     stockpins={"python":pin(py[4]),"git":pin(git[4])}
+    git_phase("git-worktree-final");worktree=worktree_retire(wt)
+    PHASE="final-rejoin"
     for row in (indexrow,headrow,configrow,git,py):close(row)
     rejoin(hostrow);need(pin(hostrow[4])==hostpin);close(hostrow)
     PHASE="trace-receipt-final"
     need(image_profile(os.environ.get("ImageOS"),os.environ.get("ImageVersion"),os.environ.get("FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE"))==(image,profile))
-    body=trace_receipt(head,run,image,profile,rows,stockpins) if ok else None
+    body=trace_receipt(head,run,image,profile,rows,stockpins,worktree) if ok else None
     extent=retire_trace_receipt(out,body);STICKY=False
     if not ok:
         need(extent==0)
         print("FS_CONDITIONAL_DEV_HOSTED_PURE HOLD methods="+str(count)+" hostMethods="+str(host_count)+" traceOwnerMethods="+str(trace_count)+" failedIDs="+",".join(failed)+" audit_denied="+str(denied)+" compiler=NO provider=NO successor=NO",flush=True)
         return HOLD
     need(body is not None and extent==len(body))
-    print("FS_CONDITIONAL_DEV_HOSTED_PURE PASS methods="+str(count)+" configureAccepted=2 configureRefused=9 originalControls=59 hostMethods="+str(host_count)+" traceOwnerMethods="+str(trace_count)+" sourceRoles=9 observedLineIDs="+str(sum(len(row["observedLineIDs"]) for row in rows))+" traceReceiptBytes="+str(extent)+" traceReceiptSHA256="+hashlib.sha256(body).hexdigest()+" image="+image+" imageProfile="+profile+" audit_denied=0 cp=3.14.4 compiler=NO provider=NO native=NO bwrap=NO",flush=True)
+    print("FS_CONDITIONAL_DEV_HOSTED_PURE PASS methods="+str(count)+" configureAccepted=2 configureRefused=9 originalControls=59 hostMethods="+str(host_count)+" traceOwnerMethods="+str(trace_count)+" sourceRoles=9 observedLineIDs="+str(sum(len(row["observedLineIDs"]) for row in rows))+" traceReceiptBytes="+str(extent)+" traceReceiptSHA256="+hashlib.sha256(body).hexdigest()+" image="+image+" imageProfile="+profile+" worktreeConfig="+worktree["state"]+" audit_denied=0 cp=3.14.4 compiler=NO provider=NO native=NO bwrap=NO",flush=True)
     return 0
 def entry(hostrow,hostpin,hostcode):
     global STICKY
