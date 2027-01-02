@@ -197,15 +197,17 @@ function CI-TraceKat{
     $transport='src/cfapi_standalone_transport.cpp'
     $t=@('cfapi_standalone_transport.cpp',
         'Note: including file: X:\stage\src\cfapi_standalone_transport.hpp',
-        'Note: including file:  X:\stock\um\windows.h') -join $nl
+        'Note: including file:  X:\stock\um\windows.h',
+        'Note: including file:  X:\stage\src\clean_cfapi_directory_path_plan.hpp') -join $nl
     if($script:sourceCustodyMode-ceq'COLD'){
         $unit='src/clean_native_cold_process.cpp';$test='tests/test_clean_native_cold_process.cpp'
         $implementation='clean_native_cold_process.cpp';$testName='test_clean_native_cold_process.cpp'
-        $project=8;$duplicateDepth=5
+        $project=9;$duplicateDepth=5
         $v=@('clean_native_cold_process.cpp',
             'Note: including file: X:\stage\src\clean_native_cold_process.hpp',
             'Note: including file:  X:\stage\src\cfapi_standalone_transport.hpp',
             'Note: including file:   X:\stock\um\windows.h',
+            'Note: including file:   X:\stage\src\clean_cfapi_directory_path_plan.hpp',
             'Note: including file:  X:\stage\src\clean_cold_ticket.hpp',
             'Note: including file:   X:\stage\src\clean_cold_reopen.hpp',
             'Note: including file:    X:\stage\src\clean_generation_recovery.hpp',
@@ -216,11 +218,12 @@ function CI-TraceKat{
     }else{
         $unit='src/clean_ordinary_ingest.cpp';$test='tests/test_cfapi_clean_ordinary_ingest.cpp'
         $implementation='clean_ordinary_ingest.cpp';$testName='test_cfapi_clean_ordinary_ingest.cpp'
-        $project=6;$duplicateDepth=3
+        $project=7;$duplicateDepth=3
         $v=@('clean_ordinary_ingest.cpp',
             'Note: including file: X:\stage\src\clean_ordinary_ingest.hpp',
             'Note: including file:  X:\stage\src\cfapi_standalone_transport.hpp',
             'Note: including file:   X:\stock\um\windows.h',
+            'Note: including file:   X:\stage\src\clean_cfapi_directory_path_plan.hpp',
             'Note: including file:  X:\stage\src\clean_generation_recovery.hpp',
             'Note: including file:   X:\stage\src\clean_generation.hpp',
             'Note: including file:    X:\stage\src\framed_prefix_block_research.hpp',
@@ -231,7 +234,7 @@ function CI-TraceKat{
     $a=V-Trace $t $transport $fake $roots
     $b=V-Trace $v $unit $fake $roots
     $c=V-Trace $w $test $fake $roots
-    V-Need ($a.project-eq1 -and $a.stock-eq1 -and $b.project-eq$project -and $b.stock-eq2 -and
+    V-Need ($a.project-eq2 -and $a.stock-eq1 -and $b.project-eq$project -and $b.stock-eq2 -and
         $c.project-eq$project -and $c.stock-eq2) 'CI_TRACE_KAT_POSITIVE'
     # Exact first-open graph: the already included pragma-once generation
     # edge from logical_digest is not a second opened header. A differing
@@ -239,6 +242,8 @@ function CI-TraceKat{
     $duplicate=$v+$nl+'Note: including file:'+(' '*$duplicateDepth)+'X:\stage\src\clean_generation.hpp'
     $missing=($v -split '\n' | Where-Object {$_ -cnotmatch 'clean_logical_digest\.hpp$'}) -join $nl
     $bad=@(
+        [pscustomobject]@{text=(($t -split '\n' | Where-Object {$_ -cnotmatch 'clean_cfapi_directory_path_plan\.hpp$'}) -join $nl);tu=$transport;roots=$roots;reason='V_TRACE_COUNTS'},
+        [pscustomobject]@{text=$t.Replace('file:  X:\stage\src\clean_cfapi_directory_path_plan.hpp','file: X:\stage\src\clean_cfapi_directory_path_plan.hpp');tu=$transport;roots=$roots;reason='V_TRACE_EDGE'},
         [pscustomobject]@{text=$t.Replace('X:\stage\src\','X:\foreign\src\');tu=$transport;roots=$roots;reason='V_TRACE_OUTSIDE'},
         [pscustomobject]@{text=$t.Replace('X:\stage\src\','X:\stage\src\..\src\');tu=$transport;roots=$roots;reason='V_TRACE_OUTSIDE'},
         [pscustomobject]@{text=$t.Replace('file: X:\stage','file:   X:\stage');tu=$transport;roots=$roots;reason='V_TRACE_DEPTH'},
@@ -263,11 +268,15 @@ function CI-TraceKat{
         }
         V-Need $okay 'CI_TRACE_KAT_REFUSED';$refused++
     }
-    V-Need ($refused-eq14) 'CI_TRACE_KAT_TOTAL'
+    V-Need ($refused-eq16) 'CI_TRACE_KAT_TOTAL'
     # Exercise exact structural role-table grammar separately from actual
     # strong table pin. No script table or host mode is ever changed.
     $text=$profile.text
+    $headerRows=@($text.Split([char]10) | Where-Object {$_.StartsWith('src/clean_cfapi_directory_path_plan.hpp|',[StringComparison]::Ordinal)})
+    V-Need ($headerRows.Count-eq1) 'V_TABLE_PATH_PLAN_KAT_ROW'
     $tableCases=@(
+        [pscustomobject]@{text=$text.Replace($headerRows[0]+$nl,'');reason='V_TABLE_LINES'},
+        [pscustomobject]@{text=$text.Replace($headerRows[0]+$nl,$headerRows[0]+$nl+$headerRows[0]+$nl);reason='V_TABLE_LINES'},
         [pscustomobject]@{text=$text.TrimEnd([char]10);reason='V_TABLE_LINES'},
         [pscustomobject]@{text=$text.Replace('src/cfapi_standalone_transport.cpp','src/foreign.cpp');reason='V_TABLE_ROLE'},
         [pscustomobject]@{text=$text.Replace('|CXX|0','|CXX|1');reason='V_TABLE_ROLE'},
@@ -281,7 +290,7 @@ function CI-TraceKat{
         }
         V-Need $okay 'CI_TABLE_KAT_REFUSED';$tableRefused++
     }
-    V-Need ($tableRefused-eq4) 'CI_TABLE_KAT_TOTAL'
+    V-Need ($tableRefused-eq6) 'CI_TABLE_KAT_TOTAL'
     if($script:sourceCustodyMode-ceq'INGEST'){
         # Closed fixed 362-character stage authority grammar; no actual
         # native USN or file identity is published or read.
@@ -311,8 +320,8 @@ function CI-TraceKat{
         V-Need ($usnRefused-eq3) 'CI_INGEST_USN_KAT_TOTAL'
         Write-Host 'FLITZ_INGEST_USN_KAT positive=2 refused=3 api_output=NOT_REQUESTED raw=0'
     }
-    Write-Host ("FLITZ_{0}_TRACE_KAT positive=3 refused=14 table_refused=4 project_edges={1} stock_lexical=5 raw=0 first_open=1" -f
-        $script:sourceCustodyMode,(1+2*$project))
+    Write-Host ("FLITZ_{0}_TRACE_KAT positive=3 refused=16 table_refused=6 project_edges={1} stock_lexical=5 raw=0 first_open=1" -f
+        $script:sourceCustodyMode,(2+2*$project))
 }
 function CI-RepeatAll($stageChains,$chains){
     Repeat-Chains $stageChains;Repeat-Chains $chains;Repeat-Roles;Repeat-Chains $stageChains;Repeat-Chains $chains
@@ -567,7 +576,7 @@ function CI-BuildImage($sources,$stock,[string]$stage,[string]$out,[string]$scra
             }
             V-Need ($run.code-is[int] -and $run.code-ne0 -and $run.outBytes-is[int] -and $run.errBytes-is[int] -and
                 $run.stdout-is[string] -and $run.stderr-is[string] -and $script:ordinal-eq1 -and $script:directCount-eq2 -and
-                $objects.Count-eq1 -and $script:held.Count-eq35 -and -not $script:unknownDirect -and
+                $objects.Count-eq1 -and $script:held.Count-eq36 -and -not $script:unknownDirect -and
                 $script:openKnown -and $script:auxClosed -and $script:localRetired -and $script:eventClose) 'META_DIAG_ROSTER'
             Write-Host ("CFAPI_STANDALONE_DIRECT kind=COMPILE role=TEST ordinal=1 code={0} stdout_bytes={1} stderr_bytes={2} natural=1 dual_eof=1 managed_dispose=1 caller_readers_closed=1" -f
                 $run.code,$run.outBytes,$run.errBytes)
@@ -646,7 +655,7 @@ function CI-ReadNative($run,[string]$mode,[int]$ordinal){
 }
 function CI-RunCold($image,[string]$out,[string]$scratch,[hashtable]$native,$stageChains,$chains){
     V-Need ($script:sourceCustodyMode-ceq'COLD' -and $script:hostMode-ceq'COLD' -and
-        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq46) 'CI_COLD_SCOPE'
+        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq47) 'CI_COLD_SCOPE'
     $prior=$null;$private=$null;$again=$null;$argv=$null;$run=$null;$producer=$null
     $arraysKnown=$true;$phaseComplete=$false
     try{
@@ -690,12 +699,12 @@ function CI-RunCold($image,[string]$out,[string]$scratch,[hashtable]$native,$sta
         $argv=$null;$private=$null;$again=$null;$producer=$null;$prior=$null;$run=$null
     }
     V-Need ($arraysKnown -and $phaseComplete) 'CI_COLD_ARRAY_RETIRE'
-    V-Need ($script:directCount-eq6 -and $script:ordinal-eq5 -and $script:held.Count-eq46) 'CI_COLD_COMPLETE'
+    V-Need ($script:directCount-eq6 -and $script:ordinal-eq5 -and $script:held.Count-eq47) 'CI_COLD_COMPLETE'
     Write-Host 'FLITZ_COLD_PHASES_COMPLETE producer=1 fresh_direct_reader=1 private_relay=1 raw_authority=0 no_retry=1 no_owner_data=1'
 }
 function CI-RunIngest($image,[string]$out,[string]$scratch,[hashtable]$native,$stageChains,$chains){
     V-Need ($script:sourceCustodyMode-ceq'INGEST' -and $script:hostMode-ceq'INGEST' -and
-        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq44) 'CI_INGEST_SCOPE'
+        $script:ordinal-eq3 -and $script:directCount-eq4 -and $script:held.Count-eq45) 'CI_INGEST_SCOPE'
     $modes=@('--prepare','--ordinary-write','--convert','--ordinary-read','--finish')
     $phases=@('INGEST_PREPARE','INGEST_WRITE','INGEST_CONVERT','INGEST_READ','INGEST_FINISH')
     $prior=$null
@@ -724,7 +733,7 @@ function CI-RunIngest($image,[string]$out,[string]$scratch,[hashtable]$native,$s
         Write-Host $receipt.publicLine;$receipt=$null
         CI-OutputRoster $out $stageChains;CI-RepeatAll $stageChains $chains
     }
-    V-Need ($null-eq$prior -and $script:directCount-eq9 -and $script:ordinal-eq8 -and $script:held.Count-eq44) 'CI_INGEST_COMPLETE'
+    V-Need ($null-eq$prior -and $script:directCount-eq9 -and $script:ordinal-eq8 -and $script:held.Count-eq45) 'CI_INGEST_COMPLETE'
     Write-Host 'FLITZ_INGEST_PHASES_COMPLETE prepare=1 ordinary_write=1 convert=1 ordinary_read=1 finish=1 private_relay=4 raw_authority=0 no_retry=1 no_owner_data=1'
 }
 function CI-MetadataTraceKat{
@@ -739,11 +748,14 @@ function CI-MetadataTraceKat{
     $test='tests/test_cfapi_standalone_writeback_metadata.cpp'
     $nl=[string][char]10
     $t=@('cfapi_standalone_transport.cpp','Note: including file: X:\stage\src\cfapi_standalone_transport.hpp',
-        'Note: including file:  X:\stock\um\windows.h') -join $nl
+        'Note: including file:  X:\stock\um\windows.h',
+        'Note: including file:  X:\stage\src\clean_cfapi_directory_path_plan.hpp') -join $nl
     $w=$t.Replace('cfapi_standalone_transport.cpp','test_cfapi_standalone_writeback_metadata.cpp').Replace('X:\stage\src\','X:\stage\src/')
     $a=V-Trace $t $transport $fake $roots;$b=V-Trace $w $test $fake $roots
-    V-Need ($a.project-eq1 -and $a.stock-eq1 -and $b.project-eq1 -and $b.stock-eq1) 'CI_META_TRACE_KAT_POSITIVE'
+    V-Need ($a.project-eq2 -and $a.stock-eq1 -and $b.project-eq2 -and $b.stock-eq1) 'CI_META_TRACE_KAT_POSITIVE'
     $bad=@(
+        [pscustomobject]@{text=(($t -split '\n' | Where-Object {$_ -cnotmatch 'clean_cfapi_directory_path_plan\.hpp$'}) -join $nl);tu=$transport;roots=$roots;reason='V_TRACE_COUNTS'},
+        [pscustomobject]@{text=$t.Replace('file:  X:\stage\src\clean_cfapi_directory_path_plan.hpp','file: X:\stage\src\clean_cfapi_directory_path_plan.hpp');tu=$transport;roots=$roots;reason='V_TRACE_EDGE'},
         [pscustomobject]@{text=$t.Replace('X:\stage\src\','X:\foreign\src\');tu=$transport;roots=$roots;reason='V_TRACE_OUTSIDE'},
         [pscustomobject]@{text=$t.Replace('X:\stage\src\','X:\stage\tests\..\src\');tu=$transport;roots=$roots;reason='V_TRACE_OUTSIDE'},
         [pscustomobject]@{text=$t.Replace('file: X:\stage','file:   X:\stage');tu=$transport;roots=$roots;reason='V_TRACE_DEPTH'},
@@ -765,8 +777,8 @@ function CI-MetadataTraceKat{
         }
         V-Need $okay 'CI_META_TRACE_KAT_REFUSED';$refused++
     }
-    V-Need ($refused-eq12) 'CI_META_TRACE_KAT_TOTAL'
-    Write-Host 'FLITZ_WRITEBACK_METADATA_TRACE_KAT positive=2 refused=12 project_edges=2 stock_lexical=2 raw=0'
+    V-Need ($refused-eq14) 'CI_META_TRACE_KAT_TOTAL'
+    Write-Host 'FLITZ_WRITEBACK_METADATA_TRACE_KAT positive=2 refused=14 project_edges=4 stock_lexical=2 raw=0'
 }
 # Bounded exact finite receipt of the single metadata writeback image. This
 # is not a new process runner: the existing direct owner is already retired.
@@ -1185,7 +1197,7 @@ FLITZ_CFAPI_LOCAL_WRITEBACK_LEASE_B_METADATA PASS logical=65536 encoded_each=200
 }
 function CI-RunMetadata($image,[string]$out,[string]$scratch,[hashtable]$native,$stageChains,$chains){
     V-Need ($script:sourceCustodyMode-ceq'WRITEBACK_METADATA' -and $script:hostMode-ceq'WRITEBACK_METADATA' -and
-        $script:ordinal-eq2 -and $script:directCount-eq3 -and $script:held.Count-eq37 -and
+        $script:ordinal-eq2 -and $script:directCount-eq3 -and $script:held.Count-eq38 -and
         $image.path-ceq[IO.Path]::Combine($out,'cfapi-writeback-metadata.exe')) 'CI_META_NATIVE_SCOPE'
     $script:phase='WRITEBACK_METADATA_NATIVE';$script:ordinal++
     # The only direct outer image argv is empty; its exact C++ source owns the
@@ -1199,8 +1211,8 @@ function CI-RunMetadata($image,[string]$out,[string]$scratch,[hashtable]$native,
     V-Need $receipt.positive 'CI_META_NATIVE_HOLD'
     $receipt=$null
     CI-OutputRoster $out $stageChains;CI-RepeatAll $stageChains $chains
-    V-Need ($script:directCount-eq4 -and $script:ordinal-eq3 -and $script:held.Count-eq37) 'CI_META_NATIVE_COMPLETE'
-    Write-Host 'FLITZ_WRITEBACK_METADATA_PHASE_COMPLETE source=3 compile=2 link=1 outer_native=1 nested_child=1 exact_owner_retire=1 raw=0 no_retry=1 no_owner_data=1'
+    V-Need ($script:directCount-eq4 -and $script:ordinal-eq3 -and $script:held.Count-eq38) 'CI_META_NATIVE_COMPLETE'
+    Write-Host 'FLITZ_WRITEBACK_METADATA_PHASE_COMPLETE source=4 compile=2 link=1 outer_native=1 nested_child=1 exact_owner_retire=1 raw=0 no_retry=1 no_owner_data=1'
 }
 function CI-BuildAndRun($sources,$stock,[string]$stage,[string]$out,[string]$scratch,
         [string[]]$stockRoots,[string[]]$libraryRoots,[hashtable]$compiler,[hashtable]$native,

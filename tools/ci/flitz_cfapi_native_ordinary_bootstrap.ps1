@@ -95,8 +95,11 @@ $script:ordinaryTriggers=@(
     '.github/workflows/flitz-clean-native-continuations.yml',
     'src/cfapi_standalone_transport.cpp',
     'src/cfapi_standalone_transport.hpp',
+    'src/clean_cfapi_directory_path_plan.hpp',
     'src/clean_cold_reopen.hpp',
     'src/clean_cold_ticket.hpp',
+    'src/clean_committed_readonly_snapshot.hpp',
+    'src/clean_dirty_writeback_journal.hpp',
     'src/clean_generation.hpp',
     'src/clean_generation_recovery.hpp',
     'src/clean_logical_digest.hpp',
@@ -479,6 +482,15 @@ function E-Kat{
     Require ((E-Validate $e $e.Length 'EVENT' $scope)-ceq'DOCUMENTED_PATH_ARRAY_ABSENCE_REQUIRES_REST_PROOF') 'EVENT_KAT_POSITIVE'
     $p=E-Validate $r $r.Length 'COMMIT' $scope
     Require ($p.tree-ceq$scope.tree -and $p.paths-eq2 -and $p.triggered-eq1 -and $p.changes-eq10) 'EVENT_KAT_POSITIVE'
+    # These three dependency-only commits must independently trigger this continuation.
+    foreach($trigger in @('src/clean_cfapi_directory_path_plan.hpp','src/clean_committed_readonly_snapshot.hpp','src/clean_dirty_writeback_journal.hpp')){
+        $rest.files[0].filename=$trigger
+        try{
+            $triggerBytes=E-KatBytes $rest
+            $triggerProof=E-Validate $triggerBytes $triggerBytes.Length 'COMMIT' $scope
+            Require ($triggerProof.paths-eq2 -and $triggerProof.triggered-eq1 -and $triggerProof.changes-eq10) 'EVENT_KAT_DEPENDENCY_TRIGGER'
+        }finally{$rest.files[0].filename='src/clean_ordinary_ingest.cpp'}
+    }
     $proof=E-Validate $t $t.Length 'TREE' $scope
     Require ($proof.tree-ceq$scope.tree -and $proof.rows.Count-eq2 -and $proof.directories-eq2) 'EVENT_KAT_POSITIVE'
     E-CurrentRole $proof 'src/clean_ordinary_ingest.cpp' 18 $leaf
@@ -519,6 +531,16 @@ function E-Kat{
         Require ($_.Exception.Message-ceq'REST_CURRENT_ROLE') 'EVENT_KAT_REASON';$no=$true
     }
     Require $no 'EVENT_KAT_REFUSAL';$refused++
+    $no=$false
+    try{E-CurrentRole $proof 'src/clean_ordinary_ingest.cpp' 18 ('5'*40)}catch{
+        Require ($_.Exception.Message-ceq'REST_CURRENT_ROLE') 'EVENT_KAT_REASON';$no=$true
+    }
+    Require $no 'EVENT_KAT_STALE_GIT';$refused++
+    $no=$false
+    try{E-CurrentRole $proof 'src/clean_cfapi_directory_path_plan.hpp' 5556 ('6'*40)}catch{
+        Require ($_.Exception.Message-ceq'REST_CURRENT_ROLE') 'EVENT_KAT_REASON';$no=$true
+    }
+    Require $no 'EVENT_KAT_MISSING_ROLE';$refused++
     foreach($kind in @('COMMIT','TREE')){
         $no=$false
         try{E-Metadata $scope $kind 200 (E-Url $scope $kind) 'application/json' $null $true}catch{
@@ -526,8 +548,8 @@ function E-Kat{
         }
         Require $no 'EVENT_KAT_REFUSAL';$refused++
     }
-    Require ($refused-eq13 -and $script:eventClose) 'EVENT_KAT_COUNT'
-    Write-Host 'FLITZ_ORDINARY_NATIVE_CURRENT_TREE_KAT positive=6 refused=13 native_tree_nodes=2 network=0 raw=0'
+    Require ($refused-eq15 -and $script:eventClose) 'EVENT_KAT_COUNT'
+    Write-Host 'FLITZ_ORDINARY_NATIVE_CURRENT_TREE_KAT positive=9 refused=15 native_tree_nodes=2 network=0 raw=0'
 }
 $script:phase='START';$script:ordinal=-1
 $script:held=[Collections.Generic.List[object]]::new()
@@ -545,11 +567,11 @@ $script:bootstrapRequests=0;$script:bootstrapBytes=0L
 # Fixed literal role table inserted only after exact current publication.
 $script:bootstrapActorRoles=@(
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=27692;sha='ed8a72642abed44fda61053fbfed617432c68fbc759fad3174f38cfc936a4f0e';git='0ff0a072aa5cb2cc3c9099afc5296eb9d557ba7f';git256='6cb545df2357a685298a3da4829177f76219bcefb5fc10daef2facf734ff1f01'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=57564;sha='b9dd2d9d6927f8b03835b331d678eaf06d717e49ff3011347605a44c5d632806';git='ec7d78e0ff3431e812160530f6ceaa16adb2e579';git256='1be6b602d83e88549236f3b116717a9e13c2c1d1f8145718b60ecb6fff5be46d'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=106581;sha='e227d0e2d8ad6f923915a26d9389db71e1cf1a013ff398555ce72c89c5fb6881';git='914f2e1e3291b5a798125bd72e091acfe8e5fe81';git256='cfd093d51c1813dc301d3068b6d044c56e7cd2d20b7a1ae82e369eafc0c45c6f'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=30507;sha='e357000b4ccb8d17ac41bcdeefdb927d98cc7afdd0695740477e6c839507c2cb';git='c1103e06cd1c31e98aeab220c1251113676993a6';git256='1e4933c147f04ded12e5cd17957b6a672c7962413642109c575ef6f9ee6fb906'}
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=59727;sha='1047e81a3f57ac1d38e5f19065f97404d7deadb307adb92a28c33e47e9dbb326';git='35a3c581c45481dc86c626cb469eaff317c97472';git256='887e550d852c85b7ecd9f9f589d3abf2ac12bfd75a0eb9ff29a6f6b47324acfa'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=108137;sha='28d81f0849cded298e90d626a8bcac2f66a96b867cb99329f87d16a315f2a36e';git='f478f939f0a516867e9192fe7f585a95cc0a0885';git256='151619c2e293da4cf69a4dae0d5782c1e1c2f74edfaa8ccd021a29cf8199612a'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=31576;sha='adde2aef337589fe348afe67b4c5c98cdb4f405737e8321bb39c6cfc52337558';git='f4a530d9cb9cc751652e1bbef3af614b535ef4ef';git256='d51d0d1dff40770bd04e64a5faf690e393fefce327117c0f4776cc657a44a972'}
 )
-$script:bootstrapActorBytes=222344
+$script:bootstrapActorBytes=227132
 function Held-Digest($r){
     $stream=$r.stream;$extent=$r.mark.bytes
     Repeat-Chains $r.parents
@@ -607,7 +629,7 @@ function Repeat-Roles{
 }
 function B-ActorExtent([int]$index,$role){
     $paths=@('tools/ci/flitz_cfapi_native_host.ps1','tools/ci/flitz_cfapi_native_vault.ps1','tools/ci/flitz_cfapi_native_cold_ingest.ps1','tools/ci/flitz_cfapi_native_persistent_receipt.ps1')
-    $extents=@(27692,57564,106581,30507)
+    $extents=@(27692,59727,108137,31576)
     Require ($index-ge0 -and $index-lt4 -and $role-is[pscustomobject] -and
         $role.path-ceq$paths[$index] -and $role.bytes-eq$extents[$index]) 'B_ACTOR_ROLE_EXTENT'
 }
@@ -722,13 +744,13 @@ $decision=78;$token=$null;$continuationLoaded=$false;$vaultLoaded=$false;$phaseL
 try{
     Require ($script:hostMode-cin@('COLD','INGEST','PERSIST','WRITEBACK_METADATA')) 'ORDINARY_MODE'
     $script:modeProfile=if($script:hostMode-ceq'COLD'){
-        [pscustomobject]@{source=11;held=42;finalHeld=46;hashes=525;direct=6;compile=3;native=2;stage='flitz-cfapi-clean-cold-host-r1';fixture='flitz-clean-cold-process-r1';freshReader=1;handoffs=1}
+        [pscustomobject]@{source=12;held=43;finalHeld=47;hashes=536;direct=6;compile=3;native=2;stage='flitz-cfapi-clean-cold-host-r1';fixture='flitz-clean-cold-process-r1';freshReader=1;handoffs=1}
     }elseif($script:hostMode-ceq'INGEST'){
-        [pscustomobject]@{source=9;held=40;finalHeld=44;hashes=635;direct=9;compile=3;native=5;stage='flitz-cfapi-clean-ingest-host-r1';fixture='flitz-clean-ordinary-ingest-r1';freshReader=0;handoffs=4}
+        [pscustomobject]@{source=10;held=41;finalHeld=45;hashes=649;direct=9;compile=3;native=5;stage='flitz-cfapi-clean-ingest-host-r1';fixture='flitz-clean-ordinary-ingest-r1';freshReader=0;handoffs=4}
     }elseif($script:hostMode-ceq'PERSIST'){
-        [pscustomobject]@{source=15;held=46;finalHeld=50;hashes=669;direct=8;compile=3;native=4;stage='flitz-cfapi-clean-persistent-native-host-r1';fixture='flitz-clean-persistent-native-r1';freshReader=0;handoffs=3}
+        [pscustomobject]@{source=16;held=47;finalHeld=51;hashes=682;direct=8;compile=3;native=4;stage='flitz-cfapi-clean-persistent-native-host-r1';fixture='flitz-clean-persistent-native-r1';freshReader=0;handoffs=3}
     }else{
-        [pscustomobject]@{source=3;held=34;finalHeld=37;hashes=358;direct=4;compile=2;native=1;stage='flitz-cfapi-clean-writeback-metadata-host-r1';fixture='flitz-cfapi-writeback-lease-b-metadata';freshReader=0;handoffs=0}
+        [pscustomobject]@{source=4;held=35;finalHeld=38;hashes=367;direct=4;compile=2;native=1;stage='flitz-cfapi-clean-writeback-metadata-host-r1';fixture='flitz-cfapi-writeback-lease-b-metadata';freshReader=0;handoffs=0}
     }
     Require ($env:GITHUB_REPOSITORY -ceq 'strmt7/FlitzFS' -and $env:GITHUB_REF -ceq 'refs/heads/main' -and
         $env:GITHUB_ACTIONS -ceq 'true' -and $env:GITHUB_EVENT_NAME -ceq 'push' -and
