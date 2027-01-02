@@ -162,11 +162,18 @@ class Wire(unittest.TestCase):
                  lambda x:x["objects"][0]["mappedMaintained"][0].update(lines=[True]),
                  lambda x:x["objects"][0]["actualDependencies"].append("src/foreign.hpp"),
                  lambda x:x["objects"][0]["recordPaths"].append("src/header02.hpp"),
-                 lambda x:x["objects"][0].update(actualDependencies=x["objects"][0]["actualDependencies"][:-1]),
+                 lambda x:x["objects"][0].update(actualDependencies=[a for a in x["objects"][0]["actualDependencies"] if a!="src/header01.hpp"]),
+                  lambda x:x["objects"][0].update(actualDependencies=x["objects"][0]["actualDependencies"][1:]),
                  lambda x:x["objects"][0].update(branchFunctionIdentity="GLOBAL"))
         for mutate in actions:
             q=copy.deepcopy(d);mutate(q)
             with self.assertRaises(ValueError):parse(p,q)
+        q=copy.deepcopy(d)
+        # A conservative source quote closure is not an exact dependency list.
+        # Header02 remains compiled by other variants and has no compiler record.
+        q["objects"][0]["actualDependencies"].remove("src/header02.hpp")
+        files,lines,rows=parse(p,q)
+        self.assertEqual((files,lines,rows[0]),(2,3,(p["variants"][0]["target"],3,2)))
     def test_receipt_identity_exact_schema_no_payload_or_policy(self):
         p=plan("compat-read");d=receipt(p)
         actions=(lambda x:x.update(extraOpaque="not admitted"),lambda x:x["objects"][0].update(extra="not admitted"),

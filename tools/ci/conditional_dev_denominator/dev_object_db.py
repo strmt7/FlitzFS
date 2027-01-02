@@ -32,6 +32,15 @@ def load(raw):
 def abs_ok(path):
     return (type(path) is str and path.isascii() and 1<len(path)<=4096 and path.startswith("/")
             and all(_PART.fullmatch(x) is not None and x not in (".","..") for x in path[1:].split("/")))
+def compiler_path_ok(path):
+    # Only the two original C++ driver basenames may contain '+'. The
+    # remainder still uses the strict unchanged ordinary absolute grammar.
+    if abs_ok(path):
+        return True
+    if type(path) is not str or len(path)>4096 or not path.isascii():
+        return False
+    parent,sep,basename=path.rpartition("/")
+    return sep=="/" and basename in ("clang++","clang++-22") and abs_ok(parent)
 def distinct(root,build):
     need(abs_ok(root) and abs_ok(build) and root!=build and
          not root.startswith(build+"/") and not build.startswith(root+"/"),"db-roots")
@@ -55,7 +64,7 @@ def selected(mode,root,build):
     need(len(build+"/"+out)<=512,"db-output-cap")
     return {"target":target,"tu":tu,"src":src,"output":out,"source_dir":source_dir,"includes":includes,"flags":flags}
 def vectors(argv,r,cxx_paths,build):
-    need(type(cxx_paths) is tuple and 1<=len(cxx_paths)<=2 and all(abs_ok(x) for x in cxx_paths)
+    need(type(cxx_paths) is tuple and 1<=len(cxx_paths)<=2 and all(compiler_path_ok(x) for x in cxx_paths)
          and len(set(cxx_paths))==len(cxx_paths),"db-compiler")
     need(type(argv) is list and 6<=len(argv)<=64 and all(type(x) is str and 0<len(x)<=16384 for x in argv) and
          argv[0] in cxx_paths and argv[-4:]==["-o",r["output"],"-c",r["src"]],"db-argv")
