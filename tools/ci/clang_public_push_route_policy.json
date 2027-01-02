@@ -7212,6 +7212,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cfapi_directory_path_plan.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_emit.hpp",
       "100644",
       "MATERIAL"
@@ -12023,17 +12028,10 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "f817a1e41afe6e70b558b093e7c491f74cdea6c8f695731a267e0206eb37669e",
-    "current_shape_sha256": "5bf97f1ddcf08c50507b0b5d4b69fa1e732f641979ebf17b11732720d7049320",
+    "before_shape_sha256": "5bf97f1ddcf08c50507b0b5d4b69fa1e732f641979ebf17b11732720d7049320",
+    "current_shape_sha256": "9d82c21ae805f23c0c6a9e066c5f9f8f7e69ed95c264d2406fe09ad270b3f2bd",
     "added": [
-      "tools/ci/native_plan_evidence/flitz_fs_native_adjudication_plan.py",
-      "tools/ci/native_plan_evidence/flitz_fs_native_plan_source.py",
-      "tools/ci/native_plan_evidence/flitz_workflow_evidence_gate.py",
-      "tools/ci/native_plan_evidence/host_plan_source.py",
-      "tools/ci/native_plan_evidence/test_flitz_fs_native_adjudication_plan.py",
-      "tools/ci/native_plan_evidence/test_flitz_fs_native_plan_source.py",
-      "tools/ci/native_plan_evidence/test_flitz_workflow_evidence_gate.py",
-      "tools/ci/native_plan_evidence/test_host_plan_source.py"
+      "src/clean_cfapi_directory_path_plan.hpp"
     ],
     "removed": [],
     "mode_changes": []

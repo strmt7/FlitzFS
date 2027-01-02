@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cwchar>
+#include <utility>
 
 namespace flitz::standalone_cfapi {
 [[noreturn]] void stop(const char* phase, DWORD code) {
@@ -78,56 +79,85 @@ std::wstring env(const wchar_t* name) {
     need(n>0&&n<b.size(),"ENV_VALUE");return {b.data(),n};
 }
 bool local_name(const std::wstring& p) {
-    if(p.size()<4||p.size()>180||p[1]!=L':'||p[2]!=L'\\'||
-        !((p[0]>=L'A'&&p[0]<=L'Z')||(p[0]>=L'a'&&p[0]<=L'z'))) return false;
-    std::size_t begin=3;
-    while(begin<p.size()){
-        auto end=p.find(L'\\',begin);if(end==std::wstring::npos)end=p.size();
-        if(end==begin||p[end-1]==L'.'||p[end-1]==L' ')return false;
-        for(auto j=begin;j<end;++j){
-            wchar_t c=p[j];if(!((c>=L'A'&&c<=L'Z')||(c>=L'a'&&c<=L'z')||
-                (c>=L'0'&&c<=L'9')||c==L'_'||c==L'-'||c==L'.'||c==L' '))return false;
-        }
-        begin=end+1;
-    }
-    return p.back()!=L'\\';
+    return directory_path::local_name(p);
+}
+namespace {
+struct DirectoryObservation {
+    FILE_ID_INFO key{};
+    DWORD attrs{},tag{},state{};
+    DirectoryKind kind{DirectoryKind::refused};
+};
+DirectoryObservation observe_directory(HANDLE h,bool cloud) {
+    need(GetFileType(h)==FILE_TYPE_DISK,"DIR_FILE_TYPE");
+    const auto key=id(h);
+    const auto s=standard(h);
+    FILE_ATTRIBUTE_TAG_INFO tag{};
+    win(GetFileInformationByHandleEx(h,FileAttributeTagInfo,&tag,sizeof(tag)),"DIR_ATTRIBUTE_TAG");
+    const auto b=basic(h);
+    need(s.Directory!=FALSE&&b.FileAttributes==tag.FileAttributes,"DIR_TYPE");
+    const bool reparse=(tag.FileAttributes&FILE_ATTRIBUTE_REPARSE_POINT)!=0;
+    const DWORD actual_tag=reparse?tag.ReparseTag:0;
+    DWORD state=0;
+    if(cloud&&reparse&&cloud_directory_tag(actual_tag))
+        state=static_cast<DWORD>(CfGetPlaceholderStateFromAttributeTag(tag.FileAttributes,actual_tag));
+    const auto kind=classify_directory_metadata(tag.FileAttributes,actual_tag,state,cloud);
+    need(kind!=DirectoryKind::refused,"DIR_ATTR");
+    need(same(id(h),key),"DIR_ID_REPEAT");
+    return {key,tag.FileAttributes,actual_tag,state,kind};
+}
+bool same_directory_observation(const DirectoryObservation& a,const DirectoryObservation& b) {
+    return same(a.key,b.key)&&a.attrs==b.attrs&&a.tag==b.tag&&a.state==b.state&&a.kind==b.kind;
+}
 }
 Dir hold_dir(const std::wstring& p,bool cloud) {
+    need((p.size()==3&&directory_path::local_drive_prefix(p))||local_name(p),"DIR_PATH_LEXICAL");
     HANDLE h=opened(p,FILE_READ_ATTRIBUTES|READ_CONTROL|FILE_LIST_DIRECTORY,
         FILE_SHARE_READ|FILE_SHARE_WRITE,OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT);
-    auto b=basic(h);need(standard(h).Directory!=FALSE,"DIR_TYPE");
-    const DWORD m=cloud?(bad_attrs&~FILE_ATTRIBUTE_REPARSE_POINT):bad_attrs;
-    need((b.FileAttributes&m)==0,"DIR_ATTR");
-    return {h,id(h),p};
+    const auto first=observe_directory(h,cloud);
+    need(same_directory_observation(first,observe_directory(h,cloud)),"DIR_OPEN_REPEAT");
+    return {h,first.key,p};
 }
 void repeat_dir(const Dir& d,bool cloud) {
-    need(same(id(d.h),d.key),"DIR_HELD");
+    const auto original=observe_directory(d.h,cloud);
+    need(same(original.key,d.key),"DIR_HELD");
     Dir again=hold_dir(d.name,cloud);
-    need(same(again.key,d.key),"DIR_NAMED");
+    need(same(again.key,d.key)&&same_directory_observation(original,observe_directory(again.h,cloud)),"DIR_NAMED");
     close(again.h);
+    need(same_directory_observation(original,observe_directory(d.h,cloud)),"DIR_CLOSE_REPEAT");
 }
 std::vector<Dir> hold_chain(const std::wstring& p) {
     need(local_name(p),"ROOT_LEXICAL");
-    std::array<wchar_t,256> vol{};win(GetVolumePathNameW(p.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
-    std::wstring drive=p.substr(0,3);
-    need(_wcsicmp(vol.data(),drive.c_str())==0 && GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
+    const std::wstring drive=p.substr(0,3);
+    need(GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
+    std::array<wchar_t,256> vol{};
+    // Only the literal drive root can be contacted before original held names.
+    win(GetVolumePathNameW(drive.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
+    need(_wcsicmp(vol.data(),drive.c_str())==0,"LOCAL_FIXED");
     std::array<wchar_t,32> fs{};
     win(GetVolumeInformationW(drive.c_str(),nullptr,0,nullptr,nullptr,nullptr,fs.data(),static_cast<DWORD>(fs.size())),"VOLUME_FS");
     need(std::wcscmp(fs.data(),L"NTFS")==0,"NTFS_ONLY");
     std::vector<Dir> ds;ds.reserve(32);ds.push_back(hold_dir(drive));
-    std::size_t at=3;
-    while(at<p.size()){
-        auto end=p.find(L'\\',at);if(end==std::wstring::npos)end=p.size();
-        need(ds.size()<32,"DIR_CAP");ds.push_back(hold_dir(p.substr(0,end)));
-        for(std::size_t i=0;i+1<ds.size();++i) {
-            need(ds[i].key.VolumeSerialNumber==ds.back().key.VolumeSerialNumber&&!same(ds[i].key,ds.back().key),"DIR_DISTINCT");
-        }
-        at=end+1;
-    }
+    auto rejoin=[&](){for(const auto& parent:ds)repeat_dir(parent);};
+    auto append=[&](const std::wstring& name){
+        need(ds.size()<32,"DIR_CAP");
+        auto child=hold_dir(name);
+        for(const auto& parent:ds)
+            need(parent.key.VolumeSerialNumber==child.key.VolumeSerialNumber&&!same(parent.key,child.key),"DIR_DISTINCT");
+        ds.push_back(std::move(child));
+    };
+    walk_local_directory_prefixes(p,rejoin,append);
+    // Preserve the original full volume-path relation, but only after every
+    // component has been accepted and its original held/name identity joined.
+    rejoin();
+    vol.fill(0);
+    win(GetVolumePathNameW(p.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
+    need(_wcsicmp(vol.data(),drive.c_str())==0&&GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
+    rejoin();
     return ds;
 }
 void members(const std::wstring& p,const wchar_t* expected_leaf) {
+    need(local_name(p),"MEMBER_PATH_LEXICAL");
     WIN32_FIND_DATAW f{};HANDLE search=FindFirstFileW((p+L"\\*").c_str(),&f);
     if(search==INVALID_HANDLE_VALUE){
         const DWORD e=GetLastError();
@@ -278,6 +308,7 @@ void repeat_owned_dir(const Dir& d,Token& t,bool cloud) {
     Dir named=hold_dir(d.name,cloud);need(same(named.key,d.key),"OWN_DIR_NAMED");own_acl(named.h,t,true);close(named.h);
 }
 Dir create_dir(const std::wstring& p,Token& t) {
+    need(local_name(p),"DIR_PATH_LEXICAL");
     auto d=descriptor(t,true);SECURITY_ATTRIBUTES sa{sizeof(sa),d,FALSE};
     const BOOL good=CreateDirectoryW(p.c_str(),&sa);DWORD failure=good?ERROR_SUCCESS:GetLastError();
     need(LocalFree(d)==nullptr,"DESCRIPTOR_FREE");if(!good)stop("DIR_CREATE",failure);

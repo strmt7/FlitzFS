@@ -10,6 +10,26 @@ import unittest
 from pathlib import Path
 
 
+def historical_v61_from_live(raw):
+    """Exact inverse of one reviewed portable CFAPI directory path header."""
+    if type(raw) is not bytes or (len(raw), hashlib.sha256(raw).hexdigest()) != (123667, "fcb739b0cc3de49b8a592702393789cb3a50170d0fd53f6c0254d35cbcb020e6"):
+        raise ValueError("current v62 enrollment exact pin")
+    doc = json.loads(raw)
+    roles = [["src/clean_cfapi_directory_path_plan.hpp", "header"]]
+    if (doc["schema"] != "flitz-fs-clang-l0-material-enrollment-v62"
+            or doc["configuration"].pop("clean_cfapi_directory_path_plan_r0_additions") != roles):
+        raise ValueError("current v62 enrollment authority")
+    paths = {path for path, _ in roles}
+    doc["schema"] = "flitz-fs-clang-l0-material-enrollment-v61"
+    for ledger in ("material", "conventional"):
+        doc[ledger] = [row for row in doc[ledger] if row[0] not in paths]
+    prior = (json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    if (len(prior), hashlib.sha256(prior).hexdigest(), independent_native("blob", prior)) != (
+            123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716", "0ece9b5387c9561722d6ee9306eb04baa276c0c5"):
+        raise ValueError("historical v61 enrollment exact inverse")
+    return prior
+
+
 def historical_v60_from_live(raw):
     """Exact inverse of the two reviewed portable CFAPI detach evidence roles."""
     if type(raw) is not bytes or (len(raw), hashlib.sha256(raw).hexdigest()) != (123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716"):
@@ -935,7 +955,7 @@ def closed_schema_refusals(latest, fixtures):
         relabel["schema"] = schema
         yield (schema, "relabel-current", ""), relabel, "static configuration authority"
     invalid_schemas = ("flitz-fs-clang-l0-material-enrollment-v0", "flitz-fs-clang-l0-material-enrollment-v1",
-                       "flitz-fs-clang-l0-material-enrollment-v62", "flitz-fs-clang-l0-material-enrollment-v019",
+                       "flitz-fs-clang-l0-material-enrollment-v63", "flitz-fs-clang-l0-material-enrollment-v019",
                        "flitz-fs-clang-l0-material-enrollment-v19.0", "FLITZ-fs-clang-l0-material-enrollment-v19",
                        " flitz-fs-clang-l0-material-enrollment-v19", "flitz-fs-clang-l0-material-enrollment-v19 ",
                        "flitz-fs-clang-l0-material-enrollment-v020",
@@ -5351,6 +5371,72 @@ class MaterialTests(unittest.TestCase):
         for ledger in ("configuredRows", "configuredTargets", "configuredDistinctTU"):
             self.assertEqual(current["counts"][ledger], previous["counts"][ledger])
 
+    def test_native_v62_cfapi_directory_path_exact_inverse_and_refusals(self):
+        static = json.loads(V62_STATIC)
+        key = "clean_cfapi_directory_path_plan_r0_additions"
+        roles = [["src/clean_cfapi_directory_path_plan.hpp", "header"]]
+        self.assertEqual(M.CLEAN_CFAPI_DIRECTORY_PATH_PLAN_R0_ADDITIONS, roles)
+        self.assertEqual(static["configuration"][key], roles)
+        self.assertEqual(historical_v61_from_live(V62_STATIC), V61_STATIC)
+        for malformed in (V62_STATIC[:-1], V61_STATIC, V62_STATIC + b" "):
+            with self.assertRaisesRegex(ValueError, "current v62 enrollment exact pin"):
+                historical_v61_from_live(malformed)
+        decoded = M.decode_static(V62_STATIC)
+        self.assertEqual((len(decoded["material"]), len(decoded["conventional"])), (708, 672))
+        for path, kind in roles:
+            self.assertEqual(decoded["material"][path], (kind, "100644", "current-native-body"))
+            self.assertEqual(decoded["conventional"][path], (kind, "100644"))
+            for change in ("missing", "mode", "kind"):
+                bad = copy.deepcopy(static)
+                if change == "missing":
+                    for ledger in ("material", "conventional"):
+                        bad[ledger] = [row for row in bad[ledger] if row[0] != path]
+                else:
+                    value = "100755" if change == "mode" else ("header" if kind == "potential-TU" else "potential-TU")
+                    position = 2 if change == "mode" else 1
+                    for ledger in ("material", "conventional"):
+                        next(row for row in bad[ledger] if row[0] == path)[position] = value
+                with self.subTest(path=path, change=change), self.assertRaises(ValueError):
+                    M.decode_static(json.dumps(bad).encode())
+        for malformed in ([], roles + roles[:1], roles + [["src/foreign.cpp", "potential-TU"]], [["src/clean_cfapi_directory_path_plan.hpp", "potential-TU"]]):
+            bad = copy.deepcopy(static)
+            bad["configuration"][key] = malformed
+            with self.subTest(malformed=malformed), self.assertRaisesRegex(ValueError, "static portable CFAPI directory path addition"):
+                M.decode_static(json.dumps(bad).encode())
+        old = json.loads(V61_STATIC)
+        old["schema"] = "flitz-fs-clang-l0-material-enrollment-v62"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(old).encode())
+        relabel = copy.deepcopy(static)
+        relabel["schema"] = "flitz-fs-clang-l0-material-enrollment-v61"
+        with self.assertRaisesRegex(ValueError, "static configuration authority"):
+            M.decode_static(json.dumps(relabel).encode())
+
+        extra = json.loads(V61_STATIC)
+        paths = {path for path, _ in roles}
+        for ledger in ("material", "conventional"):
+            extra[ledger] += [copy.deepcopy(row) for row in static[ledger] if row[0] in paths]
+            extra[ledger].sort(key=lambda row: row[0])
+        with self.assertRaisesRegex(ValueError, "static portable CFAPI directory path addition"):
+            M.decode_static(json.dumps(extra).encode())
+
+    def test_native_v62_cfapi_directory_path_graph_conservation(self):
+        previous = M.compose_current_policy(*self.compose_fixture(json.loads(V61_STATIC)))
+        current = M.compose_current_policy(*self.compose_fixture(json.loads(V62_STATIC)))
+        roles = {"src/clean_cfapi_directory_path_plan.hpp"}
+        self.assertEqual(current["configured"], previous["configured"])
+        self.assertEqual(current["options"], previous["options"])
+        self.assertEqual({row[0] for row in current["sourceCensus"]} -
+                         {row[0] for row in previous["sourceCensus"]}, roles)
+        self.assertFalse(roles & {row[1] for row in current["configured"]})
+        self.assertEqual(current["counts"]["material"], previous["counts"]["material"] + 1)
+        self.assertEqual(current["counts"]["notConfiguredTU"], previous["counts"]["notConfiguredTU"])
+        self.assertEqual(current["counts"]["potentialTU"], previous["counts"]["potentialTU"])
+        self.assertEqual(current["counts"]["headers"], previous["counts"]["headers"] + 1)
+        self.assertEqual(current["counts"]["cmakeRoles"], previous["counts"]["cmakeRoles"])
+        for ledger in ("configuredRows", "configuredTargets", "configuredDistinctTU"):
+            self.assertEqual(current["counts"][ledger], previous["counts"][ledger])
+
     def test_native_v59_portable_controller_exact_inverse_and_refusals(self):
         static = json.loads(LIVE_STATIC)
         key = "clean_product_p2_native_ui_controller_r0_additions"
@@ -5950,7 +6036,8 @@ if __name__ == "__main__":
     if len(REAL_REFERENCE) != 166483 or hashlib.sha256(REAL_REFERENCE).hexdigest() != (
             "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2"):
         raise SystemExit("historical reference exact pin")
-    V61_STATIC = Path(sys.argv.pop()).read_bytes()
+    V62_STATIC = Path(sys.argv.pop()).read_bytes()
+    V61_STATIC = historical_v61_from_live(V62_STATIC)
     CURRENT_STATIC = historical_v60_from_live(V61_STATIC)
     LIVE_STATIC = historical_v59_from_live(CURRENT_STATIC)
     REAL_STATIC = historical_v58_from_live(LIVE_STATIC)

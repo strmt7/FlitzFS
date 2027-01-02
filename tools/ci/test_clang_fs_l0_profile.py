@@ -21,12 +21,12 @@ V57_ENROLLMENT_PIN = (121894, "090ffda7b84dde7d65b344ceec674a2a66599f4779db2f11b
 ENROLLMENT_PIN = (122174, "43b2e462ce30f550747933e5814118167da2f3ec2e8778f80e2157efd6aab6ba")
 CALIBRATION_PIN = (42450, "87cf7266db0d59e3d91a83ee3ab91c542fb77ed9b3f8322e5851b80df26d4926")
 CONFIGURE_PIN = (37371, "8c35946ee91d8d46f6203ee6a8493d75ac4b893c3958df91db5839b48d9b7b7e")
-LIVE_GATE_PIN = (168828, "1253f1b9d84992870d4eab2521d169eb438b25c072f3f1b88627b32de0128e55")
-LIVE_MATERIAL_PIN = (128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990")
-LIVE_OBSERVER_PIN = (32744, "f98e2c1ab2d1ebd65ca1b88d4a4336567721e70001968e0b85b0b0a4dd32f1e8")
-LIVE_ENROLLMENT_PIN = (123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716")
-LIVE_CALIBRATION_PIN = (47348, "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8")
-LIVE_CONFIGURE_PIN = (37901, "682daf007777b14a7f3d42ff0af0423f74d8e86803c07c76b987b9c1df589092")
+LIVE_GATE_PIN = (170860, "79f0020204363e69fe226e5f54d4b17d02ebc075b0ad49937fa4cae00bf23fa1")
+LIVE_MATERIAL_PIN = (130335, "4c5acab017fbaa3fd2edba8563426b7156d3ae1a2d1131b52fc9999dd09d87e8")
+LIVE_OBSERVER_PIN = (33127, "6515d0c33c7b61a1708bafc85daea8149c116f6e0ab4e2880d5eba9e8dfa2f6c")
+LIVE_ENROLLMENT_PIN = (123667, "fcb739b0cc3de49b8a592702393789cb3a50170d0fd53f6c0254d35cbcb020e6")
+LIVE_CALIBRATION_PIN = (47348, "a065f8f18731ccfd96f6428058f96759eb384fe84bffc03d8bee56208c15498c")
+LIVE_CONFIGURE_PIN = (37901, "20d11e4ff0898831fd2efb34901c635f62d423c35ca4c0f8603f6aec310e0e03")
 
 
 def need(ok):
@@ -17414,7 +17414,7 @@ def live_v59_controller_controls(doc, static_raw, obs, material_gate):
     roles = {"clean_product/p2_clean_native_ui_controller.hpp": "header",
              "clean_product/p2_clean_native_ui_controller_tests.cpp": "potential-TU"}
     static = material_gate.decode_static(static_raw)
-    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v61"
+    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v62"
          and static["configuration"]["clean_product_p2_native_ui_controller_r0_additions"]
              == [[path, kind] for path, kind in roles.items()])
     census = {row[0]: row[1] for row in doc["sourceCensus"]}
@@ -17426,7 +17426,7 @@ def live_v59_controller_controls(doc, static_raw, obs, material_gate):
     counts = doc["counts"]
     need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
          "cmakeRoles", "configuredRows", "configuredTargets", "configuredDistinctTU",
-         "notConfiguredTU")) == (707, 671, 336, 335, 24, 166, 107, 158, 178))
+         "notConfiguredTU")) == (708, 672, 336, 336, 24, 166, 107, 158, 178))
     print("CLANG_FS_V59_DORMANT_UI_CONTROLLER_MATERIAL roles=2 header=1 potentialTU=1 configured=0 nativeGUI=NO")
 
 
@@ -17434,7 +17434,7 @@ def live_v61_cfapi_detach_controls(doc, static_raw, obs, material_gate):
     roles = {"src/clean_cfapi_detach_evidence.hpp": "header",
              "tests/test_clean_cfapi_detach_evidence.cpp": "potential-TU"}
     static = material_gate.decode_static(static_raw)
-    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v61"
+    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v62"
          and static["configuration"]["clean_cfapi_detach_evidence_r0a_additions"]
              == [[path, kind] for path, kind in roles.items()])
     census = {row[0]: row[1] for row in doc["sourceCensus"]}
@@ -17446,8 +17446,25 @@ def live_v61_cfapi_detach_controls(doc, static_raw, obs, material_gate):
     counts = doc["counts"]
     need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
          "cmakeRoles", "configuredRows", "configuredTargets", "configuredDistinctTU",
-         "notConfiguredTU")) == (707, 671, 336, 335, 24, 166, 107, 158, 178))
+         "notConfiguredTU")) == (708, 672, 336, 336, 24, 166, 107, 158, 178))
     print("CLANG_FS_V61_CFAPI_DETACH_MATERIAL roles=2 header=1 potentialTU=1 rootConfigured=0 nativeDetach=NO")
+
+
+def live_v62_directory_path_controls(doc, static_raw, obs, material_gate):
+    path = "src/clean_cfapi_directory_path_plan.hpp"
+    static = material_gate.decode_static(static_raw)
+    census = {row[0]: row[1] for row in doc["sourceCensus"]}
+    need(json.loads(static_raw)["schema"] == "flitz-fs-clang-l0-material-enrollment-v62"
+         and static["configuration"]["clean_cfapi_directory_path_plan_r0_additions"] == [[path, "header"]]
+         and static["material"][path] == ("header", "100644", "current-native-body")
+         and static["conventional"][path] == ("header", "100644")
+         and census.get(path) == "header" and path in obs["bodies"] and path not in static["cmake"]
+         and path not in {row[1] for row in doc["configured"]})
+    counts = doc["counts"]
+    need(tuple(counts[key] for key in ("material", "sourceRoles", "potentialTU", "headers",
+         "cmakeRoles", "configuredRows", "configuredTargets", "configuredDistinctTU",
+         "notConfiguredTU")) == (708, 672, 336, 336, 24, 166, 107, 158, 178))
+    print("CLANG_FS_V62_CFAPI_DIRECTORY_PATH_MATERIAL roles=1 header=1 potentialTU=0 rootConfigured=0 native=NO")
 
 
 def live_v60_qa17_cmake_controls(doc, static_raw, obs, material_gate):
@@ -17511,6 +17528,7 @@ def ordinary_main():
     live_v59_controller_controls(doc, static_raw, obs, material_gate)
     live_v60_qa17_cmake_controls(doc, static_raw, obs, material_gate)
     live_v61_cfapi_detach_controls(doc, static_raw, obs, material_gate)
+    live_v62_directory_path_controls(doc, static_raw, obs, material_gate)
     fresh, _ = observer.read_initial(material_gate, static_raw, source, temp, head, run)
     need(observer.same_observation(obs, fresh)
          and first_receipt["manifest"] == observer.identity(fresh["manifest"])

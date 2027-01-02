@@ -75,8 +75,8 @@ jobs:
           files = {
               "tools/ci/prepare_hosted_tools.py": (23773, "d2eb427d71c56a30e1d477da2aa3d2796be799a6716167467150554d0833cf15"),
               "tools/ci/clang_sarif_observation.py": (9569, "b1be943f135e60fee3916b4050ed476176148a6221a0500ea8c46f5b8b043c09"),
-              "tools/ci/clang_known_calibration.py": (47348, "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8"),
-              "tools/ci/test_clang_known_calibration.py": (23475, "f14b9570206c51d99dc7a0dc19d2ad313c6af339572995d460e72c29f2bde902"),
+              "tools/ci/clang_known_calibration.py": (47348, "a065f8f18731ccfd96f6428058f96759eb384fe84bffc03d8bee56208c15498c"),
+              "tools/ci/test_clang_known_calibration.py": (23475, "beee1cb026dcd959fdc835772abcf40fa83979061c34456f136c097e5f31d332"),
               "tools/ci/flitz_unreaped_direct_child.py": (4186, "ff987c3019b1f5d5d15e553754bfe34636dbb4273f0629c582ba9acad3c649ff"),
           }
           for name, (size, digest) in files.items():
@@ -107,7 +107,7 @@ jobs:
           p = Path(name)
           assert p.is_file() and not p.is_symlink() and p.resolve() == Path.cwd() / p
           raw = p.read_bytes()
-          assert len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "b8d1251140b40251a30c04e8b88fc80b14c1585f80431df7beb87a6709cee2d8"
+          assert len(raw) == 47348 and hashlib.sha256(raw).hexdigest() == "a065f8f18731ccfd96f6428058f96759eb384fe84bffc03d8bee56208c15498c"
           scope = {"__name__": "__main__", "__file__": name}
           exec(compile(raw, name, "exec", dont_inherit=True, optimize=0), scope)
           PY

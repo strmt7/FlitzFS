@@ -21,12 +21,55 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "clean_cfapi_directory_path_plan.hpp"
 
 namespace flitz::standalone_cfapi {
 inline constexpr DWORD logical = 65536;
 inline constexpr DWORD body_extent_cap = 16u * 1024u * 1024u;
 inline constexpr DWORD bad_attrs = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE |
     FILE_ATTRIBUTE_DEVICE | FILE_ATTRIBUTE_ENCRYPTED | 0x00040000u | 0x00400000u;
+
+// Join the portable metadata geometry to the actual Windows SDK at compile
+// time. A passing portable test never asserts the observed kernel state.
+namespace directory_path=::flitz::clean_cfapi::directory_path;
+static_assert(sizeof(DWORD)==sizeof(std::uint32_t));
+static_assert(directory_path::attr_directory==FILE_ATTRIBUTE_DIRECTORY);
+static_assert(directory_path::attr_device==FILE_ATTRIBUTE_DEVICE);
+static_assert(directory_path::attr_normal==FILE_ATTRIBUTE_NORMAL);
+static_assert(directory_path::attr_reparse==FILE_ATTRIBUTE_REPARSE_POINT);
+static_assert(directory_path::attr_offline==FILE_ATTRIBUTE_OFFLINE);
+static_assert(directory_path::attr_encrypted==FILE_ATTRIBUTE_ENCRYPTED);
+static_assert(directory_path::attr_recall_open_or_ea==FILE_ATTRIBUTE_RECALL_ON_OPEN);
+#ifdef FILE_ATTRIBUTE_EA
+static_assert(directory_path::attr_recall_open_or_ea==FILE_ATTRIBUTE_EA);
+#endif
+static_assert(directory_path::attr_recall_data==FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS);
+static_assert((directory_path::bad_directory_attributes&~directory_path::attr_normal)==bad_attrs);
+
+static_assert(directory_path::state_placeholder==static_cast<DWORD>(CF_PLACEHOLDER_STATE_PLACEHOLDER));
+static_assert(directory_path::state_sync_root==static_cast<DWORD>(CF_PLACEHOLDER_STATE_SYNC_ROOT));
+static_assert(directory_path::state_essential_property==static_cast<DWORD>(CF_PLACEHOLDER_STATE_ESSENTIAL_PROP_PRESENT));
+static_assert(directory_path::state_in_sync==static_cast<DWORD>(CF_PLACEHOLDER_STATE_IN_SYNC));
+static_assert(directory_path::state_partial==static_cast<DWORD>(CF_PLACEHOLDER_STATE_PARTIAL));
+static_assert(directory_path::state_partially_on_disk==static_cast<DWORD>(CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK));
+static_assert(directory_path::state_invalid==static_cast<DWORD>(CF_PLACEHOLDER_STATE_INVALID));
+static_assert(std::array<std::uint32_t,16>{
+    IO_REPARSE_TAG_CLOUD,IO_REPARSE_TAG_CLOUD_1,IO_REPARSE_TAG_CLOUD_2,IO_REPARSE_TAG_CLOUD_3,
+    IO_REPARSE_TAG_CLOUD_4,IO_REPARSE_TAG_CLOUD_5,IO_REPARSE_TAG_CLOUD_6,IO_REPARSE_TAG_CLOUD_7,
+    IO_REPARSE_TAG_CLOUD_8,IO_REPARSE_TAG_CLOUD_9,IO_REPARSE_TAG_CLOUD_A,IO_REPARSE_TAG_CLOUD_B,
+    IO_REPARSE_TAG_CLOUD_C,IO_REPARSE_TAG_CLOUD_D,IO_REPARSE_TAG_CLOUD_E,IO_REPARSE_TAG_CLOUD_F
+}==directory_path::cloud_tags);
+using DirectoryKind=directory_path::DirectoryKind;
+inline constexpr DWORD required_cloud_root_state=static_cast<DWORD>(directory_path::required_cloud_root_state);
+inline constexpr DWORD permitted_cloud_root_state=static_cast<DWORD>(directory_path::permitted_cloud_root_state);
+[[nodiscard]] constexpr bool cloud_directory_tag(DWORD tag) noexcept {
+    return directory_path::cloud_directory_tag(static_cast<std::uint32_t>(tag));
+}
+[[nodiscard]] constexpr DirectoryKind classify_directory_metadata(
+        DWORD attrs,DWORD tag,DWORD state,bool allow_cloud) noexcept {
+    return directory_path::classify_directory_metadata(static_cast<std::uint32_t>(attrs),
+        static_cast<std::uint32_t>(tag),static_cast<std::uint32_t>(state),allow_cloud);
+}
 using Body = std::array<unsigned char, logical>;
 using Digest = std::array<unsigned char, 32>;
 struct Failure { const char* phase; DWORD code; };
@@ -53,6 +96,12 @@ Mark ordinary(HANDLE h,bool directory,DWORD extent);
 bool stable(const Mark& a,const Mark& b);
 std::wstring env(const wchar_t* name);
 bool local_name(const std::wstring& p);
+// Keep the native Failure shape while calling the exact shared pure prefix
+// sequencing helper. Invalid lexical input never invokes either callback.
+template<class Repeat,class Append>
+void walk_local_directory_prefixes(const std::wstring& path,Repeat& rejoin,Append& append) {
+    need(directory_path::walk_local_directory_prefixes(path,rejoin,append),"ROOT_LEXICAL");
+}
 struct Dir { HANDLE h; FILE_ID_INFO key; std::wstring name; };
 Dir hold_dir(const std::wstring& p,bool cloud=false);
 void repeat_dir(const Dir& d,bool cloud=false);

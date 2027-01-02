@@ -31,6 +31,84 @@ void exact_refusal(const char* phase, Action&& action) {
     need(refused,"CONTROL_ACCEPTED");
 }
 
+
+// Pure invented metadata and lexical/custody sequencing controls. No file,
+// directory, placeholder, reparse point or device is created or opened.
+void path_custody_controls() {
+    constexpr DWORD dir=FILE_ATTRIBUTE_DIRECTORY;
+    constexpr DWORD reparse=dir|FILE_ATTRIBUTE_REPARSE_POINT;
+    constexpr DWORD root=required_cloud_root_state;
+    need(classify_directory_metadata(dir,0xA000000Cu,0xffffffffu,false)==DirectoryKind::ordinary&&
+         classify_directory_metadata(dir,0x9000001Au,root,true)==DirectoryKind::ordinary,
+         "PATH_ORDINARY_UNDEFINED_TAG");
+    for(DWORD ordinal=0;ordinal<16;++ordinal){
+        const DWORD tag=0x9000001Au|(ordinal<<12u);
+        need(classify_directory_metadata(reparse,tag,root,true)==DirectoryKind::cloud_root_candidate&&
+             classify_directory_metadata(reparse,tag,permitted_cloud_root_state,true)==DirectoryKind::cloud_root_candidate&&
+             classify_directory_metadata(reparse,tag,root,false)==DirectoryKind::refused,
+             "PATH_CLOUD_TAG_CONTROL");
+    }
+    constexpr std::array<DWORD,7> foreign{0xA0000003u,0xA000000Cu,0x80000015u,0x80000017u,
+                                          0x9000001Cu,0x9001001Au,0x9000001Bu};
+    for(auto tag:foreign)
+        need(classify_directory_metadata(reparse,tag,root,true)==DirectoryKind::refused,"PATH_FOREIGN_TAG");
+    constexpr std::array<DWORD,7> bad_state{0u,static_cast<DWORD>(CF_PLACEHOLDER_STATE_PLACEHOLDER),
+        static_cast<DWORD>(CF_PLACEHOLDER_STATE_SYNC_ROOT),root|static_cast<DWORD>(CF_PLACEHOLDER_STATE_PARTIAL),
+        root|static_cast<DWORD>(CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK),0xffffffffu,root|0x40u};
+    for(auto state:bad_state)
+        need(classify_directory_metadata(reparse,0x9000001Au,state,true)==DirectoryKind::refused,"PATH_CLOUD_STATE");
+    constexpr std::array<DWORD,5> bad_directory{FILE_ATTRIBUTE_OFFLINE,FILE_ATTRIBUTE_DEVICE,
+        FILE_ATTRIBUTE_ENCRYPTED,0x00040000u,0x00400000u};
+    for(auto bit:bad_directory)
+        need(classify_directory_metadata(dir|bit,0,0,false)==DirectoryKind::refused&&
+             classify_directory_metadata(reparse|bit,0x9000001Au,root,true)==DirectoryKind::refused,
+             "PATH_DIRECTORY_ATTR");
+    need(classify_directory_metadata(0,0,0,false)==DirectoryKind::refused&&
+         classify_directory_metadata(FILE_ATTRIBUTE_REPARSE_POINT,0x9000001Au,root,true)==DirectoryKind::refused,
+         "PATH_DIRECTORY_TYPE");
+    for(const wchar_t* name:{L"C:\\normal",L"D:\\COM10\\Program Files",L"C:\\abc\\NULx.txt",L"E:\\.hidden\\LPT10"})
+        need(local_name(name),"PATH_LEXICAL_POSITIVE");
+    constexpr std::array<const wchar_t*,13> refused{L"C:\\CON",L"C:\\safe\\AUX",L"C:\\nUl.tar.gz",
+        L"C:\\PRN",L"C:\\coM9.ext",L"C:\\LPT1.txt",L"C:\\COM1 .txt",L"C:\\ CON.txt",
+        L"C:\\safe\\..\\leaf",L"\\\\server\\share",L"C:\\a:stream",L"C:\\a\\\\b",L"C:\\a.\\b"};
+    for(const auto* name:refused){
+        need(!local_name(name),"PATH_LEXICAL_REFUSED");
+        unsigned contact=0;
+        auto rejoin=[&](){++contact;};
+        auto append=[&](const std::wstring&){++contact;};
+        exact_refusal("ROOT_LEXICAL",[&](){walk_local_directory_prefixes(name,rejoin,append);});
+        need(contact==0,"PATH_LEXICAL_NO_CONTACT");
+    }
+    std::wstring too_deep=L"C:\\";
+    for(unsigned i=0;i<32;++i){if(i)too_deep+=L'\\';too_deep+=L'a';}
+    {
+        unsigned contact=0;
+        auto rejoin=[&](){++contact;};
+        auto append=[&](const std::wstring&){++contact;};
+        exact_refusal("ROOT_LEXICAL",[&](){walk_local_directory_prefixes(too_deep,rejoin,append);});
+        need(contact==0,"PATH_DEPTH_NO_CONTACT");
+    }
+    const std::wstring path=L"C:\\one\\two\\three";
+    const std::vector<std::wstring> expected{L"C:\\one",L"C:\\one\\two",L"C:\\one\\two\\three"};
+    {
+        unsigned joins=0;
+        std::vector<std::wstring> opened;
+        auto rejoin=[&](){++joins;};
+        auto append=[&](const std::wstring& name){opened.push_back(name);};
+        walk_local_directory_prefixes(path,rejoin,append);
+        need(joins==6&&opened==expected,"PATH_PREFIX_ROSTER");
+    }
+    for(unsigned fail_at=1;fail_at<=6;++fail_at){
+        unsigned joins=0;
+        std::vector<std::wstring> opened;
+        auto rejoin=[&](){if(++joins==fail_at)stop("INVENTED_PARENT_DRIFT");};
+        auto append=[&](const std::wstring& name){opened.push_back(name);};
+        exact_refusal("INVENTED_PARENT_DRIFT",[&](){walk_local_directory_prefixes(path,rejoin,append);});
+        need(joins==fail_at&&opened.size()==fail_at/2u&&
+             std::equal(opened.begin(),opened.end(),expected.begin()),"PATH_PREFIX_NO_SUCCESSOR");
+    }
+}
+
 void outer_roster(const Dir& outer) {
     WIN32_FIND_DATAW entry{};
     HANDLE search=FindFirstFileW((outer.name+L"\\*").c_str(),&entry);
@@ -65,6 +143,7 @@ void outer_roster(const Dir& outer) {
 int run(){
     need(env(L"GITHUB_ACTIONS")==L"true"&&env(L"RUNNER_ENVIRONMENT")==L"github-hosted"&&
         env(L"GITHUB_REPOSITORY")==L"strmt7/FlitzFS"&&env(L"RUNNER_OS")==L"Windows"&&env(L"RUNNER_ARCH")==L"X64","HOSTED_SCOPE");
+    path_custody_controls();
     Token t=token();
     const auto temp=env(L"RUNNER_TEMP");
     auto chain=hold_chain(temp);
