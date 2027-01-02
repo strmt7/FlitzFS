@@ -145,6 +145,36 @@ class HostOwner(unittest.TestCase):
             with self.assertRaises(ValueError):
                 host.context({})
             cwd.assert_not_called()
+        # Exact source-bound parent, not a mock replacement of the host
+        # EXPECTED_PARENT constant. All paths and runtime facts are invented
+        # and admitted without touching any stock/source/event body.
+        root=Path("/invented/FlitzFS/FlitzFS");temp=Path("/invented/_temp")
+        parent=host.EXPECTED_PARENT;head="e"*40;run="123"
+        self.assertNotEqual(parent,"ba04210d036767adba0d6d4c6b94a3a46366259c")
+        self.assertNotEqual(parent,head)
+        flags=types.SimpleNamespace(isolated=1,no_site=1,dont_write_bytecode=1,optimize=0)
+        runtime=types.SimpleNamespace(executable=str(host.PY),version_info=(3,14,4),flags=flags)
+        for image,profile in (("20261214.36.1","ubuntu26-cp3144-git-36.1"),("20261220.41.1","ubuntu26-cp3144-git-41.1")):
+            env={"ImageOS":"ubuntu26","ImageVersion":image,"FLITZ_CONDITIONAL_DEV_IMAGE_PROFILE":profile,
+                 "CI":"true","GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted",
+                 "RUNNER_OS":"Linux","RUNNER_ARCH":"X64","GITHUB_REPOSITORY":host.REPO,
+                 "GITHUB_REPOSITORY_ID":"1449269445","GITHUB_REPOSITORY_OWNER_ID":"28989754",
+                 "GITHUB_EVENT_NAME":"push","GITHUB_REF":"refs/heads/main","GITHUB_RUN_ATTEMPT":"1",
+                 "GITHUB_ACTOR":"strmt7","GITHUB_TRIGGERING_ACTOR":"strmt7","GITHUB_JOB":"conditional-dev-owner-pure59",
+                 "FLITZ_PUSH_BEFORE":parent,"FLITZ_PUSH_AFTER":head,"FLITZ_PUSH_FORCED":"false",
+                 "GITHUB_SHA":head,"GITHUB_WORKFLOW_SHA":head,"GITHUB_RUN_ID":run,
+                 "GITHUB_WORKSPACE":str(root),"RUNNER_TEMP":str(temp)}
+            with (mock.patch.object(host,"sys",runtime),
+                  mock.patch.object(host.os,"getuid",return_value=1001),mock.patch.object(host.os,"geteuid",return_value=1001),
+                  mock.patch.object(host.Path,"cwd",return_value=root) as cwd,
+                  mock.patch.object(host,"chain",side_effect=AssertionError("no named I/O")) as chain,
+                  mock.patch.object(host,"stock",side_effect=AssertionError("no stock I/O")) as stock,
+                  mock.patch.object(host,"read_held",side_effect=AssertionError("no body I/O")) as body):
+                self.assertEqual(host.context(env),(root,temp,head,run,image,profile))
+                cwd.assert_called_once_with();cwd.reset_mock()
+                with self.assertRaises(ValueError):
+                    host.context(dict(env,FLITZ_PUSH_BEFORE="ba04210d036767adba0d6d4c6b94a3a46366259c"))
+                cwd.assert_not_called();chain.assert_not_called();stock.assert_not_called();body.assert_not_called()
 
     def test_fixed_git_vectors_and_wrong_cap_reject_before_stock_or_child(self):
         cwd=Path("/invented/FlitzFS/FlitzFS")
