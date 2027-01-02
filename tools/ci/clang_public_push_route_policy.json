@@ -7207,6 +7207,11 @@
       "MATERIAL"
     ],
     [
+      "src/clean_cfapi_detach_evidence.hpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
       "src/clean_cfapi_emit.hpp",
       "100644",
       "MATERIAL"
@@ -9183,6 +9188,11 @@
     ],
     [
       "tests/test_cfapi_standalone_writeback_metadata.cpp",
+      "100644",
+      "MATERIAL"
+    ],
+    [
+      "tests/test_clean_cfapi_detach_evidence.cpp",
       "100644",
       "MATERIAL"
     ],
@@ -11928,10 +11938,11 @@
     ]
   ],
   "transition": {
-    "before_shape_sha256": "7a69910d4f01401cb1955788ae3d0cae1328ee04dfe4f69faf50ea79d2b5b962",
-    "current_shape_sha256": "26e0f5b7f7d2d203e29c04cc8e710e64811e3a99a2c1d14aab5d87868fd5c96d",
+    "before_shape_sha256": "26e0f5b7f7d2d203e29c04cc8e710e64811e3a99a2c1d14aab5d87868fd5c96d",
+    "current_shape_sha256": "1d896fb131edef89bd4d1b50cc95ddedd6dbec8c35ed2c9241a20fe693434262",
     "added": [
-      "tools/ci/test_release_osv_inputs.py"
+      "src/clean_cfapi_detach_evidence.hpp",
+      "tests/test_clean_cfapi_detach_evidence.cpp"
     ],
     "removed": [],
     "mode_changes": []

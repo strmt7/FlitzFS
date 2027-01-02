@@ -22,14 +22,14 @@ temp = Path(os.environ["RUNNER_TEMP"])
 assert workspace.resolve(strict=True) == workspace and temp.resolve(strict=True) == temp
 assert not workspace.is_relative_to(temp) and not temp.is_relative_to(workspace)
 roles = {
-    "tools/ci/flitz_selected_sarif.py": (39939, "5a4f667aaf81403871757f2850e13c4e95107829b32e9d9fe9143f8c4ce5fdb7", "40a7adc72f7dd15bc6dddbd985683f9847ef886b"),
+    "tools/ci/flitz_selected_sarif.py": (39939, "af2859e30b177e075ad02b5168bfbdc2fb28cac55f7b0cf82a00a49f4f105e69", "0211ec9779d6984f4e64872d9300ee92195ba375"),
     "tools/ci/test_flitz_selected_sarif.py": (12019, "7a0cbfb02ec569f547ce1710c776a88db3c0b4d2fff328b94042cce4e5d3de19", "3e2db1826454304009659a22342d5416aa045197"),
     "tools/ci/clang_fs_l0_policy.json": (166483, "d9230cab8b266e14527cdfff834a12f35111d67600b41ac394e8748ee86455d2", "711d4e009cdea099344804d8d41197379fa8086d"),
-    "tools/ci/clang_fs_l0_analyzer.py": (78110, "6c65817699e97f17c8efb91ff29358b4176f4bb41cca51eacab936c1ccb27e2e", "46ad5ba047950de2967caddc6c8019881a95a2f9"),
-    "tools/ci/clang_fs_l0_profile.py": (166699, "8dda5d17f47c38615200da2411742ae0fdf41339bb511204c6b1e96f75500765", "e6ac3903aedd03f2663e89851d0735f793f41ba3"),
-    "tools/ci/clang_fs_l0_material.py": (127009, "4c2c16db9c2ab9e6e9f73eb4be992280875ea3cc6b1e07d38bcdf861da21f4f2", "b72fae69712602c15317e9976584e3b4a13120af"),
-    "tools/ci/clang_fs_l0_material_current.py": (32379, "c4f03ed05492693f6cb95de75dcb06adfdd8bcb9afb0f7874c5318687ea31b5a", "c49bb73e2cf0e817519be5cee64fa50c8f1d8cbe"),
-    "tools/ci/clang_fs_l0_material_enrollment.json": (122960, "3863acdd43a921caf09f9fe3a96560e684b44a1f83dec1cf6e20b10a57c72636", "2211cdd3436ae8bbf29b1215489e7493d0876507"),
+    "tools/ci/clang_fs_l0_analyzer.py": (78110, "49a64c2206da199e84ff7fd40c3c7d4d46c25dd97dc4e4dd9af19c2935ffb04b", "f6afc50c0c5a8b123640b26e829017122301b4a4"),
+    "tools/ci/clang_fs_l0_profile.py": (168828, "1253f1b9d84992870d4eab2521d169eb438b25c072f3f1b88627b32de0128e55", "9f046e849f5882fdff628687106f6a538c513b34"),
+    "tools/ci/clang_fs_l0_material.py": (128701, "5dc35adaf73635bf4aa9d274a3cb2c98d8b7ccfb6037c7f8c8d868dc062aa990", "01761c3ee17242d37461888706334731a5851160"),
+    "tools/ci/clang_fs_l0_material_current.py": (32744, "f98e2c1ab2d1ebd65ca1b88d4a4336567721e70001968e0b85b0b0a4dd32f1e8", "355d95d483084d13024d61236138e96524c29eb6"),
+    "tools/ci/clang_fs_l0_material_enrollment.json": (123419, "ccfa62eca2aa9dd9e69609c060091552229935521d30d45036bb79c7dedcd716", "0ece9b5387c9561722d6ee9306eb04baa276c0c5"),
 }
 actor, test = tuple(roles)[:2]
 tests = (

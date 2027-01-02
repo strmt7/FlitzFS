@@ -103,3 +103,8 @@ flitz_clean_qa_case(flitzfs_p1_ready_go_parent_contract
 flitz_clean_qa_case(flitzfs_p2_native_ui_controller_tests
   clean_p2_native_ui_controller_portable
   "clean_product/p2_clean_native_ui_controller_tests.cpp" FALSE)
+
+# Portable multi-file/directory detach evidence model only; no Cloud Files API or mount.
+flitz_clean_qa_case(flitzfs_clean_cfapi_detach_evidence
+  clean_cfapi_detach_evidence
+  "tests/test_clean_cfapi_detach_evidence.cpp" FALSE)
