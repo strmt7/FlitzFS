@@ -11,6 +11,8 @@
 
 namespace flitz::clean_cfapi::directory_path {
 
+inline constexpr std::size_t directory_handle_cap=32;
+inline constexpr std::uint32_t file_type_disk=0x00000001u;
 inline constexpr std::uint32_t attr_directory=0x00000010u;
 inline constexpr std::uint32_t attr_device=0x00000040u;
 inline constexpr std::uint32_t attr_normal=0x00000080u;
@@ -19,8 +21,23 @@ inline constexpr std::uint32_t attr_offline=0x00001000u;
 inline constexpr std::uint32_t attr_encrypted=0x00004000u;
 inline constexpr std::uint32_t attr_recall_open_or_ea=0x00040000u;
 inline constexpr std::uint32_t attr_recall_data=0x00400000u;
-inline constexpr std::uint32_t bad_directory_attributes=attr_reparse|attr_offline|
-    attr_device|attr_normal|attr_encrypted|attr_recall_open_or_ea|attr_recall_data;
+inline constexpr std::uint32_t bad_ordinary_attributes=attr_reparse|attr_offline|
+    attr_device|attr_encrypted|attr_recall_open_or_ea|attr_recall_data;
+inline constexpr std::uint32_t bad_directory_attributes=bad_ordinary_attributes|attr_normal;
+
+// Only the documented disk-file type may proceed to ordinary metadata.
+// A disk directory handle can proceed too; character, pipe, remote/unknown
+// type codes cannot. This is not a standalone device/path/identity proof.
+[[nodiscard]] constexpr bool ordinary_disk_type(std::uint32_t type) noexcept {
+    return type==file_type_disk;
+}
+[[nodiscard]] constexpr bool classify_ordinary_metadata(std::uint32_t type,
+        std::uint32_t attrs,bool standard_directory,bool requested_directory) noexcept {
+    return ordinary_disk_type(type)&&standard_directory==requested_directory&&
+        ((attrs&attr_directory)!=0)==requested_directory&&
+        (attrs&bad_ordinary_attributes)==0&&
+        ((attrs&attr_normal)==0||attrs==attr_normal);
+}
 
 inline constexpr std::uint32_t state_placeholder=0x00000001u;
 inline constexpr std::uint32_t state_sync_root=0x00000002u;
@@ -109,6 +126,51 @@ template<class Repeat,class Append>
         at=end+1;
     }
     return true;
+}
+
+// Checked one-shot retirement evidence; only the caller's independently
+// acquired, still-owned slots can be submitted. Unknown retirement is sticky.
+struct RetirementEvidence {
+    std::size_t unknown_attempts{};
+    std::size_t known_owned_residual{};
+};
+
+// The action cannot retire or transfer the slot until its final successful
+// result. On refusal, retire once; a retirement exception supersedes a
+// previously known qualification refusal. Successful transfer/checked close
+// is explicit, never a silent exception-swallowing destructor.
+template<class Action,class Retire>
+decltype(auto) qualify_owned_or_retire(Action& action,Retire& retire) {
+    try{return action();}
+    catch(...){retire();throw;}
+}
+
+// Call only inside the catch of an active local prefix owner. That owner has
+// already bounded its distinct independently acquired slots to directory_handle_cap.
+// Close each original slot at most once, reverse acquisition order. A checked
+// close must invalidate its slot before contact. Stop on the first additional
+// failure, retaining the first earlier unknown and the untouched known residual.
+// This is cleanup only: no path, body, callback, or borrowed handle contact.
+template<class Failure,class Slots,class Retire>
+[[noreturn]] void retire_owned_prefix_after_failure(Slots& owned,Retire& retire) {
+    const auto cleanup=[&](const Failure* prior){
+        std::size_t remaining=owned.size();
+        try{while(remaining!=0)retire(owned[--remaining]);}
+        catch(const Failure& failure){
+            Failure terminal=failure;
+            terminal.retirement.known_owned_residual+=remaining;
+            if(prior&&prior->retirement.unknown_attempts!=0){
+                Failure first=*prior;
+                first.retirement.unknown_attempts+=terminal.retirement.unknown_attempts;
+                first.retirement.known_owned_residual+=terminal.retirement.known_owned_residual;
+                throw first;
+            }
+            throw terminal;
+        }
+    };
+    try{throw;}
+    catch(const Failure& original){cleanup(&original);throw;}
+    catch(...){cleanup(nullptr);throw;}
 }
 
 } // namespace flitz::clean_cfapi::directory_path

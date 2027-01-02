@@ -567,9 +567,9 @@ $script:bootstrapRequests=0;$script:bootstrapBytes=0L
 # Fixed literal role table inserted only after exact current publication.
 $script:bootstrapActorRoles=@(
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_host.ps1';bytes=27692;sha='ed8a72642abed44fda61053fbfed617432c68fbc759fad3174f38cfc936a4f0e';git='0ff0a072aa5cb2cc3c9099afc5296eb9d557ba7f';git256='6cb545df2357a685298a3da4829177f76219bcefb5fc10daef2facf734ff1f01'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=59727;sha='1047e81a3f57ac1d38e5f19065f97404d7deadb307adb92a28c33e47e9dbb326';git='35a3c581c45481dc86c626cb469eaff317c97472';git256='887e550d852c85b7ecd9f9f589d3abf2ac12bfd75a0eb9ff29a6f6b47324acfa'},
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_vault.ps1';bytes=59727;sha='f17d4adf3f6db044812b3b25493c0bf3b85d3c11448516ef739ca3861c0f5df6';git='5d85007c5b16cdb73b5a0afe6189520239b2739f';git256='09467c06466f9bc20204e8561ac5fccd02e97489ef05172a0e5b76906c2fb271'},
     [pscustomobject]@{path='tools/ci/flitz_cfapi_native_cold_ingest.ps1';bytes=108137;sha='28d81f0849cded298e90d626a8bcac2f66a96b867cb99329f87d16a315f2a36e';git='f478f939f0a516867e9192fe7f585a95cc0a0885';git256='151619c2e293da4cf69a4dae0d5782c1e1c2f74edfaa8ccd021a29cf8199612a'},
-    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=31576;sha='adde2aef337589fe348afe67b4c5c98cdb4f405737e8321bb39c6cfc52337558';git='f4a530d9cb9cc751652e1bbef3af614b535ef4ef';git256='d51d0d1dff40770bd04e64a5faf690e393fefce327117c0f4776cc657a44a972'}
+    [pscustomobject]@{path='tools/ci/flitz_cfapi_native_persistent_receipt.ps1';bytes=31576;sha='d52ac5a0e29b639cbc87a20ed759ac2e15b317914f5932612ba763390d6ac91c';git='a11ca58db9e08bf5a7295f89782fb9579c200c7b';git256='fc37c01ceca095c3737584a2aedbd15e956f03b366897f4a58fa3ded8cd46e42'}
 )
 $script:bootstrapActorBytes=227132
 function Held-Digest($r){

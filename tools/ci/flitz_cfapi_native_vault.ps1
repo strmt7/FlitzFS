@@ -2,9 +2,9 @@
 # no event/network call by importing this text. Five exact bounded profiles;
 # source table pins must be joined to the current reviewed bootstrap event.
 $script:vaultRoleText=@'
-src/cfapi_standalone_transport.cpp|22937|d061df6d936086a95988af12ae030eaaeecaa2f3b8679c304c413269b1a0fba6|b717d8f6ab7565bf9ec2c5b86b72d7d99fe554af|e6937fc5541961434ae1a94acef4f2c4fd135c355692d1baa25606b3013af5e1|CXX|0
-src/cfapi_standalone_transport.hpp|8209|96f9bf423e3b428dfa44ff4b85930e1755360058b659cf097ce2c1b3b9dd87c7|22242bafe02993b43b77bdf370838761905e8050|854c53efa4c30ceed458bbe3c6b7f2250f1c067ae6d7e63c16e620b0410e353f|HEADER|-
-src/clean_cfapi_directory_path_plan.hpp|5556|bffe432eadc6b479c00863594512b8d7e60e767763bec45a8979974ddd080992|a804d3bcd1bb69f9e39ec99a6f196c72e1844a97|1dd8d72484c25db4111e730bfd09657b7a41ab4a11afd1011fe4da650cf6a226|HEADER|-
+src/cfapi_standalone_transport.cpp|25107|5cfad04e148cc903c9261bff1c99bf009a29898a8f55088a8b4e9e109d0cdc74|211409cf06b8d148e9525ff40637294522659bd1|ffbf3bdf042da50a313a295b15eceea17b04527fadce17d8106917a29d4672a7|CXX|0
+src/cfapi_standalone_transport.hpp|8685|a4d2a8d18431a2070bd780347c41bf015efad12d2e66957d4cc322f21294bf33|2a5ea498f82a8a515599bdff42822d7a5116c1d1|1d92a16993591f0d99286abec5819a987fa0672ae6231341e478a96fdeaaabc3|HEADER|-
+src/clean_cfapi_directory_path_plan.hpp|8614|b90eb0f2f80ebb27b18f664831857daba16a6f8014f7420250a4d0973a1ac36e|9f9dce74a8e700f41d625a3affdbda65afc7f5bf|41e56407136973eba4546d0361056d13a549c54fac9a17a4ab5d6e8f8a227080|HEADER|-
 src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
 src/clean_generation_recovery.hpp|8254|07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d|28cc3ff73f1e021f963ebf8ae680043ec9a75c9f|373ec2497e60435f3f88c7ef0903e4cbf29137cf283c34c62b096d77c1e6cd88|HEADER|-
 src/clean_native_vault_transaction.cpp|24980|89d246f90d12f3567365826a839366e28c12179f9bac56d68d90294ee519ee10|efde14244dbaaf13d8fa15a7da99756070ab12b4|27adc6e1cd3cd2509fc87e7eab55bff64e7d62626ba9e38ff854a9c485b20958|CXX|1
@@ -14,9 +14,9 @@ tests/test_clean_native_vault_transaction.cpp|14659|713dc0761f1b35c2240b1e3231dc
 '@
 $script:vaultRoleText+=[char]10
 $script:coldRoleText=@'
-src/cfapi_standalone_transport.cpp|22937|d061df6d936086a95988af12ae030eaaeecaa2f3b8679c304c413269b1a0fba6|b717d8f6ab7565bf9ec2c5b86b72d7d99fe554af|e6937fc5541961434ae1a94acef4f2c4fd135c355692d1baa25606b3013af5e1|CXX|0
-src/cfapi_standalone_transport.hpp|8209|96f9bf423e3b428dfa44ff4b85930e1755360058b659cf097ce2c1b3b9dd87c7|22242bafe02993b43b77bdf370838761905e8050|854c53efa4c30ceed458bbe3c6b7f2250f1c067ae6d7e63c16e620b0410e353f|HEADER|-
-src/clean_cfapi_directory_path_plan.hpp|5556|bffe432eadc6b479c00863594512b8d7e60e767763bec45a8979974ddd080992|a804d3bcd1bb69f9e39ec99a6f196c72e1844a97|1dd8d72484c25db4111e730bfd09657b7a41ab4a11afd1011fe4da650cf6a226|HEADER|-
+src/cfapi_standalone_transport.cpp|25107|5cfad04e148cc903c9261bff1c99bf009a29898a8f55088a8b4e9e109d0cdc74|211409cf06b8d148e9525ff40637294522659bd1|ffbf3bdf042da50a313a295b15eceea17b04527fadce17d8106917a29d4672a7|CXX|0
+src/cfapi_standalone_transport.hpp|8685|a4d2a8d18431a2070bd780347c41bf015efad12d2e66957d4cc322f21294bf33|2a5ea498f82a8a515599bdff42822d7a5116c1d1|1d92a16993591f0d99286abec5819a987fa0672ae6231341e478a96fdeaaabc3|HEADER|-
+src/clean_cfapi_directory_path_plan.hpp|8614|b90eb0f2f80ebb27b18f664831857daba16a6f8014f7420250a4d0973a1ac36e|9f9dce74a8e700f41d625a3affdbda65afc7f5bf|41e56407136973eba4546d0361056d13a549c54fac9a17a4ab5d6e8f8a227080|HEADER|-
 src/clean_cold_reopen.hpp|11763|916e8391e0cd8fc20104f6cef1e62a3384983fe95f37957a586443eba535ca91|541d7825d2a20d694c38cadcee7d6d849cbd03dc|cae50f1b9deb59eb21ffcc9d020dd2d846db3c2746f027e602752c474eeed9a2|HEADER|-
 src/clean_cold_ticket.hpp|8784|1de168689e765da8ea7a7a9dc155f16d87042dfc6413e370e9872b20a4eecad4|b087b74691de2692dc6536534b58bcd744e09758|d29122cf4a6b15e4d482093b58a2d23967e1aed2e963f32ccde759435046bc19|HEADER|-
 src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
@@ -29,9 +29,9 @@ tests/test_clean_native_cold_process.cpp|9372|65f2c954e58cf1aa823771ed7e71755f53
 '@
 $script:coldRoleText+=[char]10
 $script:ingestRoleText=@'
-src/cfapi_standalone_transport.cpp|22937|d061df6d936086a95988af12ae030eaaeecaa2f3b8679c304c413269b1a0fba6|b717d8f6ab7565bf9ec2c5b86b72d7d99fe554af|e6937fc5541961434ae1a94acef4f2c4fd135c355692d1baa25606b3013af5e1|CXX|0
-src/cfapi_standalone_transport.hpp|8209|96f9bf423e3b428dfa44ff4b85930e1755360058b659cf097ce2c1b3b9dd87c7|22242bafe02993b43b77bdf370838761905e8050|854c53efa4c30ceed458bbe3c6b7f2250f1c067ae6d7e63c16e620b0410e353f|HEADER|-
-src/clean_cfapi_directory_path_plan.hpp|5556|bffe432eadc6b479c00863594512b8d7e60e767763bec45a8979974ddd080992|a804d3bcd1bb69f9e39ec99a6f196c72e1844a97|1dd8d72484c25db4111e730bfd09657b7a41ab4a11afd1011fe4da650cf6a226|HEADER|-
+src/cfapi_standalone_transport.cpp|25107|5cfad04e148cc903c9261bff1c99bf009a29898a8f55088a8b4e9e109d0cdc74|211409cf06b8d148e9525ff40637294522659bd1|ffbf3bdf042da50a313a295b15eceea17b04527fadce17d8106917a29d4672a7|CXX|0
+src/cfapi_standalone_transport.hpp|8685|a4d2a8d18431a2070bd780347c41bf015efad12d2e66957d4cc322f21294bf33|2a5ea498f82a8a515599bdff42822d7a5116c1d1|1d92a16993591f0d99286abec5819a987fa0672ae6231341e478a96fdeaaabc3|HEADER|-
+src/clean_cfapi_directory_path_plan.hpp|8614|b90eb0f2f80ebb27b18f664831857daba16a6f8014f7420250a4d0973a1ac36e|9f9dce74a8e700f41d625a3affdbda65afc7f5bf|41e56407136973eba4546d0361056d13a549c54fac9a17a4ab5d6e8f8a227080|HEADER|-
 src/clean_generation.hpp|19670|5be41c2d3a12b5da87502998be1091bfc99a6d90b0e157696467e2df0da120b6|5e71251a6ba5e3928dee4bd1fbec582e8e91f514|9f621baf59b466a2906a5ca02613a799efab422f643bcc98dff13fa7072d48bc|HEADER|-
 src/clean_generation_recovery.hpp|8254|07e6e4fdc789732be66930cb22de979fd30a4e2acf37938e9c2a8fa42e0e728d|28cc3ff73f1e021f963ebf8ae680043ec9a75c9f|373ec2497e60435f3f88c7ef0903e4cbf29137cf283c34c62b096d77c1e6cd88|HEADER|-
 src/clean_logical_digest.hpp|3526|9ce4469982f8df96c2b6463e629358159937812ceaa63e2766363bd207b2426f|5dcb3ffce7441f081b97799c2207029429821fc3|79b1dca9188000e8e54f24935ea8154a351ebbe8f276a24b282d488418f62033|HEADER|-
@@ -42,9 +42,9 @@ tests/test_cfapi_clean_ordinary_ingest.cpp|7062|96a1bac6ffe313b3ab942919982607ac
 '@
 $script:ingestRoleText+=[char]10
 $script:persistRoleText=@'
-src/cfapi_standalone_transport.cpp|22937|d061df6d936086a95988af12ae030eaaeecaa2f3b8679c304c413269b1a0fba6|b717d8f6ab7565bf9ec2c5b86b72d7d99fe554af|e6937fc5541961434ae1a94acef4f2c4fd135c355692d1baa25606b3013af5e1|CXX|0
-src/cfapi_standalone_transport.hpp|8209|96f9bf423e3b428dfa44ff4b85930e1755360058b659cf097ce2c1b3b9dd87c7|22242bafe02993b43b77bdf370838761905e8050|854c53efa4c30ceed458bbe3c6b7f2250f1c067ae6d7e63c16e620b0410e353f|HEADER|-
-src/clean_cfapi_directory_path_plan.hpp|5556|bffe432eadc6b479c00863594512b8d7e60e767763bec45a8979974ddd080992|a804d3bcd1bb69f9e39ec99a6f196c72e1844a97|1dd8d72484c25db4111e730bfd09657b7a41ab4a11afd1011fe4da650cf6a226|HEADER|-
+src/cfapi_standalone_transport.cpp|25107|5cfad04e148cc903c9261bff1c99bf009a29898a8f55088a8b4e9e109d0cdc74|211409cf06b8d148e9525ff40637294522659bd1|ffbf3bdf042da50a313a295b15eceea17b04527fadce17d8106917a29d4672a7|CXX|0
+src/cfapi_standalone_transport.hpp|8685|a4d2a8d18431a2070bd780347c41bf015efad12d2e66957d4cc322f21294bf33|2a5ea498f82a8a515599bdff42822d7a5116c1d1|1d92a16993591f0d99286abec5819a987fa0672ae6231341e478a96fdeaaabc3|HEADER|-
+src/clean_cfapi_directory_path_plan.hpp|8614|b90eb0f2f80ebb27b18f664831857daba16a6f8014f7420250a4d0973a1ac36e|9f9dce74a8e700f41d625a3affdbda65afc7f5bf|41e56407136973eba4546d0361056d13a549c54fac9a17a4ab5d6e8f8a227080|HEADER|-
 src/clean_cold_reopen.hpp|11763|916e8391e0cd8fc20104f6cef1e62a3384983fe95f37957a586443eba535ca91|541d7825d2a20d694c38cadcee7d6d849cbd03dc|cae50f1b9deb59eb21ffcc9d020dd2d846db3c2746f027e602752c474eeed9a2|HEADER|-
 src/clean_committed_readonly_snapshot.hpp|12831|c2f41403472e115666b8ed942494cc17ddae6a11e49572a7f7ee25052df43315|1bab7d680c124860fe0f37001125577be8f15cec|e5f6e3403157b59250fd464f0d93aba4dcd014aff025dd3bb716260d67756448|HEADER|-
 src/clean_dirty_writeback_journal.hpp|12117|9f360be3e72d6fbf9e525b1570e72566f14e385f1a793f91cf9decfd66c6f063|0d94d29cc6a78d22db09dad3c26119027df85a3f|37e07a00680e343bbd963a68a930bfd7ce3f8903b8c331169c97a334492282e5|HEADER|-
@@ -61,9 +61,9 @@ tests/test_clean_native_persistent_vault.cpp|12947|175cc99955987c4ffaa26d29e92b4
 '@
 $script:persistRoleText+=[char]10
 $script:metadataRoleText=@'
-src/cfapi_standalone_transport.cpp|22937|d061df6d936086a95988af12ae030eaaeecaa2f3b8679c304c413269b1a0fba6|b717d8f6ab7565bf9ec2c5b86b72d7d99fe554af|e6937fc5541961434ae1a94acef4f2c4fd135c355692d1baa25606b3013af5e1|CXX|0
-src/cfapi_standalone_transport.hpp|8209|96f9bf423e3b428dfa44ff4b85930e1755360058b659cf097ce2c1b3b9dd87c7|22242bafe02993b43b77bdf370838761905e8050|854c53efa4c30ceed458bbe3c6b7f2250f1c067ae6d7e63c16e620b0410e353f|HEADER|-
-src/clean_cfapi_directory_path_plan.hpp|5556|bffe432eadc6b479c00863594512b8d7e60e767763bec45a8979974ddd080992|a804d3bcd1bb69f9e39ec99a6f196c72e1844a97|1dd8d72484c25db4111e730bfd09657b7a41ab4a11afd1011fe4da650cf6a226|HEADER|-
+src/cfapi_standalone_transport.cpp|25107|5cfad04e148cc903c9261bff1c99bf009a29898a8f55088a8b4e9e109d0cdc74|211409cf06b8d148e9525ff40637294522659bd1|ffbf3bdf042da50a313a295b15eceea17b04527fadce17d8106917a29d4672a7|CXX|0
+src/cfapi_standalone_transport.hpp|8685|a4d2a8d18431a2070bd780347c41bf015efad12d2e66957d4cc322f21294bf33|2a5ea498f82a8a515599bdff42822d7a5116c1d1|1d92a16993591f0d99286abec5819a987fa0672ae6231341e478a96fdeaaabc3|HEADER|-
+src/clean_cfapi_directory_path_plan.hpp|8614|b90eb0f2f80ebb27b18f664831857daba16a6f8014f7420250a4d0973a1ac36e|9f9dce74a8e700f41d625a3affdbda65afc7f5bf|41e56407136973eba4546d0361056d13a549c54fac9a17a4ab5d6e8f8a227080|HEADER|-
 tests/test_cfapi_standalone_writeback_metadata.cpp|90438|9cf5b654950a42a04afab21916aa4b16e5a87a6ec2486b811310e873d0eb958c|cfb2a9b9aa95dd761db3bc28ebcfc6f2d3626d93|4c83998546feeb9285d6552ab88725e8865c774e14febba63638383b72d4ae82|CXX|1
 '@
 $script:metadataRoleText+=[char]10
@@ -92,7 +92,7 @@ function V-Profile{
           @('src/framed_prefix_block_research.hpp','HEADER','-'),
           @('tests/test_clean_native_vault_transaction.cpp','CXX','2')
         )
-        return [pscustomobject]@{count=9;total=121949L;tableBytes=1991;tableSha='901379d8df722f36e746f5a9257deb7dfed4318782020a9ad51d52aac7969605';text=$script:vaultRoleText;fixed=$fixed}
+        return [pscustomobject]@{count=9;total=127653L;tableBytes=1991;tableSha='e2a472c466faa0e64b003e097786c8673a5174b5d67a50203c566cc0bf10d7aa';text=$script:vaultRoleText;fixed=$fixed}
     }
     if($script:sourceCustodyMode-ceq'COLD'){
         $fixed=@(
@@ -109,7 +109,7 @@ function V-Profile{
           @('src/framed_prefix_block_research.hpp','HEADER','-'),
           @('tests/test_clean_native_cold_process.cpp','CXX','2')
         )
-        return [pscustomobject]@{count=12;total=151776L;tableBytes=2612;tableSha='926f88554b89bc1daa32ddd319010675a35595bd3de9e64593d26560aef83539';text=$script:coldRoleText;fixed=$fixed}
+        return [pscustomobject]@{count=12;total=157480L;tableBytes=2612;tableSha='38dbf3eed3ba004986228bba26201d9455aaae0c02ad8af3ed955af043fa5af2';text=$script:coldRoleText;fixed=$fixed}
     }
     if($script:sourceCustodyMode-ceq'WRITEBACK_METADATA'){
         $fixed=@(
@@ -118,7 +118,7 @@ function V-Profile{
           @('src/clean_cfapi_directory_path_plan.hpp','HEADER','-'),
           @('tests/test_cfapi_standalone_writeback_metadata.cpp','CXX','1')
         )
-        return [pscustomobject]@{count=4;total=127140L;tableBytes=897;tableSha='771cc30dc862826da4bdf48b027e952837930ed725cc0bb41c64db152f108d49';text=$script:metadataRoleText;fixed=$fixed}
+        return [pscustomobject]@{count=4;total=132844L;tableBytes=897;tableSha='23254d20ad5a0bb2b03c3e60ee04b32335186d373968fa4ed9a2d6217b25f178';text=$script:metadataRoleText;fixed=$fixed}
     }
     if($script:sourceCustodyMode-ceq'PERSIST'){
         $fixed=@(
@@ -139,7 +139,7 @@ function V-Profile{
           @('src/framed_prefix_block_research.hpp','HEADER','-'),
           @('tests/test_clean_native_persistent_vault.cpp','CXX','2')
         )
-        return [pscustomobject]@{count=16;total=189525L;tableBytes=3540;tableSha='2a480ba27d68607b6a382f341196cb1f77cf22495cf6568ea22777bc06fa7f85';text=$script:persistRoleText;fixed=$fixed}
+        return [pscustomobject]@{count=16;total=195229L;tableBytes=3540;tableSha='fbb0220927333eaecf4b817057e6e04b9a12d4ec62d1c9f10c49bf217bec6def';text=$script:persistRoleText;fixed=$fixed}
     }
     $fixed=@(
       @('src/cfapi_standalone_transport.cpp','CXX','0'),
@@ -153,7 +153,7 @@ function V-Profile{
       @('src/framed_prefix_block_research.hpp','HEADER','-'),
       @('tests/test_cfapi_clean_ordinary_ingest.cpp','CXX','2')
     )
-    return [pscustomobject]@{count=10;total=141538L;tableBytes=2183;tableSha='33bda97e2642076b12e0bbc8cbe5326bf8ad2e672f61894fcde532e89665c679';text=$script:ingestRoleText;fixed=$fixed}
+    return [pscustomobject]@{count=10;total=147242L;tableBytes=2183;tableSha='d750549c9294d6735c7ea2a884da865652a31c52f957f595a496b9573d6e2a23';text=$script:ingestRoleText;fixed=$fixed}
 }
 function V-ParseTable([string]$text){
     # Structural validation only; the fixed exact text/strong pin is

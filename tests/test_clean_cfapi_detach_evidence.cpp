@@ -352,10 +352,186 @@ void directory_path_geometry() {
     std::cout<<"FLITZ_CFAPI_DIRECTORY_PATH_GEOMETRY_R0 PASS metadata=78 lexical=18 prefix=7 synthetic=YES native=NO\n";
 }
 
+// Direct positives and contradictions in the exact ordinary-body classifier.
+// Synthetic only: no Win32 call, open, body byte or filesystem state.
+void ordinary_metadata_geometry() {
+    namespace dp=flitz::clean_cfapi::directory_path;
+    unsigned admitted=0,refused=0;
+    const auto disk=dp::file_type_disk;
+    const auto dir=dp::attr_directory;
+    const auto normal=dp::attr_normal;
+    constexpr std::uint32_t archive=0x20u,hidden=0x2u,read_only=0x1u;
+    auto classify=[&](std::uint32_t type,std::uint32_t attrs,bool standard_dir,
+                      bool requested_dir,bool want) {
+        require(dp::classify_ordinary_metadata(type,attrs,standard_dir,requested_dir)==want,
+                "ORDINARY_METADATA");
+        if(want)++admitted;else ++refused;
+    };
+    require(dp::ordinary_disk_type(disk),"ORDINARY_DISK_TYPE");
+    classify(disk,normal,false,false,true);
+    classify(disk,0,false,false,true); // unchanged legacy attribute acceptance
+    classify(disk,archive,false,false,true);
+    classify(disk,archive|hidden|read_only,false,false,true);
+    classify(disk,dir,true,true,true);
+    classify(disk,dir|hidden,true,true,true);
+    for(auto type:std::array<std::uint32_t,5>{0u,2u,3u,0x8000u,0x8001u}){
+        require(!dp::ordinary_disk_type(type),"ORDINARY_NONDISK_TYPE");
+        classify(type,normal,false,false,false);
+        classify(type,dir,true,true,false);
+    }
+    // Every nonmatching combination of the requested directory role,
+    // FileStandardInfo.Directory, and FileBasicInfo attribute bit.
+    for(bool attrs_dir:{false,true})for(bool standard_dir:{false,true})
+        for(bool requested_dir:{false,true}){
+            if(attrs_dir==standard_dir&&standard_dir==requested_dir)continue;
+            classify(disk,attrs_dir?dir:archive,standard_dir,requested_dir,false);
+        }
+    classify(disk,normal|archive,false,false,false);
+    classify(disk,normal|hidden,false,false,false);
+    classify(disk,normal|dir,true,true,false);
+    classify(disk,normal|0x80000000u,false,false,false);
+    for(auto bit:std::array<std::uint32_t,6>{dp::attr_reparse,dp::attr_offline,
+         dp::attr_device,dp::attr_encrypted,dp::attr_recall_open_or_ea,dp::attr_recall_data}){
+        classify(disk,archive|bit,false,false,false);
+        classify(disk,dir|bit,true,true,false);
+    }
+    require(admitted==6U&&refused==32U,"ORDINARY_GEOMETRY_COUNTS");
+    std::cout<<"FLITZ_CFAPI_ORDINARY_METADATA_GEOMETRY_R0 PASS admitted=6 refused=32 synthetic=YES native=NO\n";
+}
+
+// Direct invented owner-retirement controls of the exact native adapter
+// helpers. Every mock close invalidates its slot before its one attempt;
+// no actual HANDLE, path, body, deletion or filesystem is contacted.
+void handle_retirement_geometry() {
+    namespace dp=flitz::clean_cfapi::directory_path;
+    struct Fault {unsigned code;dp::RetirementEvidence retirement{};};
+    struct Unexpected {};
+    struct Retirer {
+        std::vector<unsigned> calls;
+        unsigned fail_first{},fail_second{};
+        void operator()(unsigned& slot){
+            require(slot!=0,"HANDLE_RETIRE_NO_RETRY");
+            const auto prior=slot;slot=0;calls.push_back(prior);
+            if(prior==fail_first||prior==fail_second)throw Fault{1000U+prior,{1,0}};
+        }
+    };
+    unsigned cases=0;
+    {
+        unsigned slot=7;
+        Retirer retire;
+        auto transfer=[&](){const auto own=slot;slot=0;return own;};
+        auto cleanup=[&](){retire(slot);};
+        require(dp::qualify_owned_or_retire(transfer,cleanup)==7U&&slot==0&&retire.calls.empty(),
+                "HANDLE_TRANSFER_NO_RETIRE");++cases;
+    }
+    {
+        unsigned borrowed=17,slot=9;
+        Retirer retire;
+        auto qualify=[&](){require(borrowed==17U,"HANDLE_BORROWED_ORIGINAL");throw Fault{90};};
+        auto cleanup=[&](){retire(slot);};
+        bool refused=false;
+        try{dp::qualify_owned_or_retire(qualify,cleanup);}
+        catch(const Fault& f){refused=f.code==90U&&f.retirement.unknown_attempts==0;}
+        require(refused&&borrowed==17U&&slot==0&&retire.calls==std::vector<unsigned>{9},
+                "HANDLE_KNOWN_REFUSAL_ONE_OWNED_RETIRE");++cases;
+    }
+    {
+        unsigned slot=9;Retirer retire;
+        auto qualify=[](){throw Unexpected{};};
+        auto cleanup=[&](){retire(slot);};
+        bool refused=false;
+        try{dp::qualify_owned_or_retire(qualify,cleanup);}catch(const Unexpected&){refused=true;}
+        require(refused&&slot==0&&retire.calls==std::vector<unsigned>{9},
+                "HANDLE_UNEXPECTED_REFUSAL_ONE_RETIRE");++cases;
+    }
+    {
+        unsigned slot=9;Retirer retire;retire.fail_first=9;
+        auto qualify=[](){throw Fault{90};};
+        auto cleanup=[&](){retire(slot);};
+        bool unknown=false;
+        try{dp::qualify_owned_or_retire(qualify,cleanup);}
+        catch(const Fault& f){unknown=f.code==1009U&&f.retirement.unknown_attempts==1&&
+                                    f.retirement.known_owned_residual==0;}
+        require(unknown&&slot==0&&retire.calls==std::vector<unsigned>{9},
+                "HANDLE_UNKNOWN_CLOSE_SUPERSEDES_REFUSAL");++cases;
+    }
+    {
+        unsigned slot=9;Retirer retire;retire.fail_first=9;
+        auto qualify=[](){};
+        auto cleanup=[&](){retire(slot);};
+        bool unknown=false;
+        try{dp::qualify_owned_or_retire(qualify,cleanup);retire(slot);}
+        catch(const Fault& f){unknown=f.code==1009U&&f.retirement.unknown_attempts==1;}
+        require(unknown&&slot==0&&retire.calls==std::vector<unsigned>{9},
+                "HANDLE_SUCCESS_EXPLICIT_CLOSE_NO_RETRY");++cases;
+    }
+    // Same nested ownership/cleanup shape as original native hold_chain:
+    // child qualification, then previously accepted distinct prefix slots.
+    auto prefix_control=[&](unsigned fail_child,unsigned fail_prefix,unsigned code,
+                            std::size_t unknown_count,std::size_t residual,
+                            const std::vector<unsigned>& expected){
+        std::array<unsigned,3> parents{1,2,3};unsigned child=4;
+        Retirer retire;retire.fail_first=fail_child;retire.fail_second=fail_prefix;
+        bool refused=false;
+        try{
+            try{
+                auto qualify=[](){throw Fault{90};};
+                auto cleanup=[&](){retire(child);};
+                dp::qualify_owned_or_retire(qualify,cleanup);
+            }catch(...){dp::retire_owned_prefix_after_failure<Fault>(parents,retire);}
+        }catch(const Fault& f){
+            refused=f.code==code&&f.retirement.unknown_attempts==unknown_count&&
+                     f.retirement.known_owned_residual==residual;
+        }
+        require(refused&&child==0&&retire.calls==expected,
+                "HANDLE_PREFIX_FIRST_UNKNOWN_AND_ORDER");
+        for(std::size_t i=0;i<parents.size();++i)
+            require(parents[i]==(i<residual?static_cast<unsigned>(i)+1U:0U),
+                    "HANDLE_PREFIX_RESIDUAL_SLOTS");
+        ++cases;
+    };
+    prefix_control(0,0,90,0,0,{4,3,2,1});
+    prefix_control(4,0,1004,1,0,{4,3,2,1});
+    prefix_control(4,2,1004,2,1,{4,3,2});
+    prefix_control(0,2,1002,1,1,{4,3,2});
+    // Exact production directory prefix capacity, including generic original
+    // exceptions. A failed newest retirement leaves every earlier original
+    // slot known-owned and untouched, never a partial success.
+    for(const bool fail_newest:{false,true}){
+        std::array<unsigned,dp::directory_handle_cap> parents{};
+        for(std::size_t i=0;i<parents.size();++i)parents[i]=static_cast<unsigned>(i)+1U;
+        Retirer retire;
+        if(fail_newest)retire.fail_first=static_cast<unsigned>(parents.size());
+        bool refused=false;
+        try{
+            try{throw Unexpected{};}
+            catch(...){dp::retire_owned_prefix_after_failure<Fault>(parents,retire);}
+        }catch(const Unexpected&){refused=!fail_newest;}
+        catch(const Fault& f){
+            refused=fail_newest&&f.code==1000U+static_cast<unsigned>(parents.size())&&
+                f.retirement.unknown_attempts==1&&
+                f.retirement.known_owned_residual==parents.size()-1U;
+        }
+        require(refused&&retire.calls.size()==(fail_newest?1U:parents.size()),
+                "HANDLE_PREFIX_CAP_TERMINAL");
+        for(std::size_t i=0;i<retire.calls.size();++i)
+            require(retire.calls[i]==static_cast<unsigned>(parents.size()-i),
+                    "HANDLE_PREFIX_CAP_REVERSE");
+        for(std::size_t i=0;i<parents.size();++i)
+            require(parents[i]==(fail_newest&&i+1U<parents.size()?static_cast<unsigned>(i)+1U:0U),
+                    "HANDLE_PREFIX_CAP_RESIDUAL");
+        ++cases;
+    }
+    require(cases==11U,"HANDLE_RETIREMENT_COUNTS");
+    std::cout<<"FLITZ_CFAPI_HANDLE_RETIREMENT_GEOMETRY_R0 PASS cases=11 synthetic=YES native=NO\n";
+}
+
 } // namespace
 int main(){
     try{
         directory_path_geometry();
+        ordinary_metadata_geometry();
+        handle_retirement_geometry();
         stop_and_prepare();original_root_and_roster();dirty_and_body_proof();disconnect_rejoin_and_survivors();
         std::cout<<"FLITZ_CFAPI_DETACH_EVIDENCE_R0 PASS groups=4 syntheticFiles=3 logicalBytes=4114 native=NO mutation=NO provider=NO\n";
         return 0;

@@ -33,6 +33,7 @@ inline constexpr DWORD bad_attrs = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE
 // time. A passing portable test never asserts the observed kernel state.
 namespace directory_path=::flitz::clean_cfapi::directory_path;
 static_assert(sizeof(DWORD)==sizeof(std::uint32_t));
+static_assert(directory_path::file_type_disk==FILE_TYPE_DISK);
 static_assert(directory_path::attr_directory==FILE_ATTRIBUTE_DIRECTORY);
 static_assert(directory_path::attr_device==FILE_ATTRIBUTE_DEVICE);
 static_assert(directory_path::attr_normal==FILE_ATTRIBUTE_NORMAL);
@@ -44,6 +45,7 @@ static_assert(directory_path::attr_recall_open_or_ea==FILE_ATTRIBUTE_RECALL_ON_O
 static_assert(directory_path::attr_recall_open_or_ea==FILE_ATTRIBUTE_EA);
 #endif
 static_assert(directory_path::attr_recall_data==FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS);
+static_assert(directory_path::bad_ordinary_attributes==bad_attrs);
 static_assert((directory_path::bad_directory_attributes&~directory_path::attr_normal)==bad_attrs);
 
 static_assert(directory_path::state_placeholder==static_cast<DWORD>(CF_PLACEHOLDER_STATE_PLACEHOLDER));
@@ -72,7 +74,14 @@ inline constexpr DWORD permitted_cloud_root_state=static_cast<DWORD>(directory_p
 }
 using Body = std::array<unsigned char, logical>;
 using Digest = std::array<unsigned char, 32>;
-struct Failure { const char* phase; DWORD code; };
+// Exact original phase/code retained. Retirement evidence is local-owner
+// scope only: unknown close attempts and distinct known-owned residual slots.
+// It does not claim that Windows has retired an ambiguous handle.
+struct Failure {
+    const char* phase;
+    DWORD code;
+    directory_path::RetirementEvidence retirement{};
+};
 [[noreturn]] void stop(const char* phase, DWORD code = ERROR_INVALID_DATA);
 void need(bool good, const char* phase);
 void win(BOOL good, const char* phase);
@@ -84,6 +93,7 @@ Digest sha(const unsigned char* data, DWORD extent);
 std::string hex(const Digest& d);
 // Invalidates the caller's slot before calling CloseHandle. A thrown failure
 // means unknown retirement; do not retry close or proceed to a successor.
+// Independent, already-owned prefix retirement is cleanup only.
 void close(HANDLE& h);
 HANDLE opened(const std::wstring& p,DWORD rights,DWORD share,DWORD mode,DWORD flags,
               SECURITY_ATTRIBUTES* sa=nullptr);

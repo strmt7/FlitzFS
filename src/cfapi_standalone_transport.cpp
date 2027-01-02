@@ -5,6 +5,7 @@
 #include <cstring>
 #include <cwchar>
 #include <utility>
+#include <type_traits>
 
 namespace flitz::standalone_cfapi {
 [[noreturn]] void stop(const char* phase, DWORD code) {
@@ -39,7 +40,8 @@ std::string hex(const Digest& d) {
 }
 void close(HANDLE& h) {
     need(h!=INVALID_HANDLE_VALUE && h!=nullptr,"HANDLE_STATE");
-    HANDLE old=h; h=INVALID_HANDLE_VALUE; win(CloseHandle(old),"HANDLE_CLOSE");
+    HANDLE old=h; h=INVALID_HANDLE_VALUE;
+    if(!CloseHandle(old))throw Failure{"HANDLE_CLOSE",GetLastError(),{1,0}};
 }
 HANDLE opened(const std::wstring& p,DWORD rights,DWORD share,DWORD mode,DWORD flags,
               SECURITY_ATTRIBUTES* sa) {
@@ -64,8 +66,11 @@ FILE_BASIC_INFO basic(HANDLE h) {
     FILE_BASIC_INFO b{}; win(GetFileInformationByHandleEx(h,FileBasicInfo,&b,sizeof(b)),"BASIC");return b;
 }
 Mark ordinary(HANDLE h,bool directory,DWORD extent) {
+    const auto type=static_cast<std::uint32_t>(GetFileType(h));
+    need(directory_path::ordinary_disk_type(type),"ORDINARY_FILE_TYPE");
     Mark m{id(h),basic(h)};const auto s=standard(h);
-    need((s.Directory!=FALSE)==directory && (m.b.FileAttributes&bad_attrs)==0,"ORDINARY");
+    need(directory_path::classify_ordinary_metadata(type,static_cast<std::uint32_t>(m.b.FileAttributes),
+        s.Directory!=FALSE,directory),"ORDINARY");
     if(!directory) need(s.EndOfFile.QuadPart==extent && s.NumberOfLinks==1,"EXTENT");
     return m;
 }
@@ -114,15 +119,27 @@ Dir hold_dir(const std::wstring& p,bool cloud) {
     HANDLE h=opened(p,FILE_READ_ATTRIBUTES|READ_CONTROL|FILE_LIST_DIRECTORY,
         FILE_SHARE_READ|FILE_SHARE_WRITE,OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT);
-    const auto first=observe_directory(h,cloud);
-    need(same_directory_observation(first,observe_directory(h,cloud)),"DIR_OPEN_REPEAT");
-    return {h,first.key,p};
+    static_assert(std::is_nothrow_move_constructible_v<Dir>);
+    auto qualify=[&](){
+        const auto first=observe_directory(h,cloud);
+        need(same_directory_observation(first,observe_directory(h,cloud)),"DIR_OPEN_REPEAT");
+        Dir accepted{h,first.key,p};
+        h=INVALID_HANDLE_VALUE; // explicit one-way transfer after qualification
+        return accepted;
+    };
+    auto retire=[&](){close(h);};
+    return directory_path::qualify_owned_or_retire(qualify,retire);
 }
 void repeat_dir(const Dir& d,bool cloud) {
     const auto original=observe_directory(d.h,cloud);
     need(same(original.key,d.key),"DIR_HELD");
     Dir again=hold_dir(d.name,cloud);
-    need(same(again.key,d.key)&&same_directory_observation(original,observe_directory(again.h,cloud)),"DIR_NAMED");
+    need(again.h!=d.h,"DIR_NAMED_HANDLE_ALIAS");
+    auto qualify=[&](){
+        need(same(again.key,d.key)&&same_directory_observation(original,observe_directory(again.h,cloud)),"DIR_NAMED");
+    };
+    auto retire=[&](){close(again.h);};
+    directory_path::qualify_owned_or_retire(qualify,retire);
     close(again.h);
     need(same_directory_observation(original,observe_directory(d.h,cloud)),"DIR_CLOSE_REPEAT");
 }
@@ -137,24 +154,38 @@ std::vector<Dir> hold_chain(const std::wstring& p) {
     std::array<wchar_t,32> fs{};
     win(GetVolumeInformationW(drive.c_str(),nullptr,0,nullptr,nullptr,nullptr,fs.data(),static_cast<DWORD>(fs.size())),"VOLUME_FS");
     need(std::wcscmp(fs.data(),L"NTFS")==0,"NTFS_ONLY");
-    std::vector<Dir> ds;ds.reserve(32);ds.push_back(hold_dir(drive));
-    auto rejoin=[&](){for(const auto& parent:ds)repeat_dir(parent);};
-    auto append=[&](const std::wstring& name){
-        need(ds.size()<32,"DIR_CAP");
-        auto child=hold_dir(name);
-        for(const auto& parent:ds)
-            need(parent.key.VolumeSerialNumber==child.key.VolumeSerialNumber&&!same(parent.key,child.key),"DIR_DISTINCT");
-        ds.push_back(std::move(child));
-    };
-    walk_local_directory_prefixes(p,rejoin,append);
-    // Preserve the original full volume-path relation, but only after every
-    // component has been accepted and its original held/name identity joined.
-    rejoin();
-    vol.fill(0);
-    win(GetVolumePathNameW(p.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
-    need(_wcsicmp(vol.data(),drive.c_str())==0&&GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
-    rejoin();
-    return ds;
+    std::vector<Dir> ds;
+    ds.reserve(directory_path::directory_handle_cap);
+    try{
+        auto rejoin=[&](){for(const auto& parent:ds)repeat_dir(parent);};
+        auto append=[&](const std::wstring& name){
+            need(ds.size()<directory_path::directory_handle_cap,"DIR_CAP");
+            auto child=hold_dir(name);
+            // No second independent ownership is claimed for a numeric alias.
+            for(const auto& parent:ds)need(parent.h!=child.h,"DIR_HANDLE_ALIAS");
+            auto qualify=[&](){
+                for(const auto& parent:ds)
+                    need(parent.key.VolumeSerialNumber==child.key.VolumeSerialNumber&&!same(parent.key,child.key),"DIR_DISTINCT");
+                ds.push_back(std::move(child));
+                child.h=INVALID_HANDLE_VALUE; // vector now owns the original slot
+            };
+            auto retire=[&](){close(child.h);};
+            directory_path::qualify_owned_or_retire(qualify,retire);
+        };
+        append(drive);
+        walk_local_directory_prefixes(p,rejoin,append);
+        // Preserve the original full volume-path relation, but only after every
+        // component has been accepted and its original held/name identity joined.
+        rejoin();
+        vol.fill(0);
+        win(GetVolumePathNameW(p.c_str(),vol.data(),static_cast<DWORD>(vol.size())),"VOLUME_ROOT");
+        need(_wcsicmp(vol.data(),drive.c_str())==0&&GetDriveTypeW(drive.c_str())==DRIVE_FIXED,"LOCAL_FIXED");
+        rejoin();
+        return ds;
+    }catch(...){
+        auto retire=[](Dir& owned){close(owned.h);};
+        directory_path::retire_owned_prefix_after_failure<Failure>(ds,retire);
+    }
 }
 void members(const std::wstring& p,const wchar_t* expected_leaf) {
     need(local_name(p),"MEMBER_PATH_LEXICAL");
@@ -177,35 +208,40 @@ void members(const std::wstring& p,const wchar_t* expected_leaf) {
 
 Token token() {
     HANDLE h=INVALID_HANDLE_VALUE;win(OpenProcessToken(GetCurrentProcess(),TOKEN_QUERY,&h),"TOKEN_OPEN");
-    Token t{};DWORD n=0;TOKEN_ELEVATION elev{};
-    win(GetTokenInformation(h,TokenElevation,&elev,sizeof(elev),&n),"TOKEN_ELEVATION");need(n==sizeof(elev)&&elev.TokenIsElevated<=1,"TOKEN_ELEVATION_SHAPE");t.elevation=elev.TokenIsElevated;
-    win(GetTokenInformation(h,TokenElevationType,&t.type,sizeof(t.type),&n),"TOKEN_TYPE");
-    need(n==sizeof(t.type)&&t.type>=TokenElevationTypeDefault&&t.type<=TokenElevationTypeLimited,"TOKEN_TYPE_SHAPE");
-    alignas(TOKEN_MANDATORY_LABEL) std::array<unsigned char,512> b{};
-    win(GetTokenInformation(h,TokenIntegrityLevel,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_LEVEL");
-    auto bounded_sid=[&](PSID sid,DWORD extent){
-        auto start=reinterpret_cast<std::uintptr_t>(b.data());
-        auto q=reinterpret_cast<std::uintptr_t>(sid);
-        if(extent>b.size()||q<start||q-start>extent||extent-(q-start)<8)return false;
-        auto raw=reinterpret_cast<const unsigned char*>(sid);
-        DWORD len=8u+4u*raw[1];
-        return len<=extent-(q-start)&&IsValidSid(sid)&&GetLengthSid(sid)==len;
+    auto qualify=[&](){
+        Token t{};DWORD n=0;TOKEN_ELEVATION elev{};
+        win(GetTokenInformation(h,TokenElevation,&elev,sizeof(elev),&n),"TOKEN_ELEVATION");need(n==sizeof(elev)&&elev.TokenIsElevated<=1,"TOKEN_ELEVATION_SHAPE");t.elevation=elev.TokenIsElevated;
+        win(GetTokenInformation(h,TokenElevationType,&t.type,sizeof(t.type),&n),"TOKEN_TYPE");
+        need(n==sizeof(t.type)&&t.type>=TokenElevationTypeDefault&&t.type<=TokenElevationTypeLimited,"TOKEN_TYPE_SHAPE");
+        alignas(TOKEN_MANDATORY_LABEL) std::array<unsigned char,512> b{};
+        win(GetTokenInformation(h,TokenIntegrityLevel,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_LEVEL");
+        auto bounded_sid=[&](PSID sid,DWORD extent){
+            auto start=reinterpret_cast<std::uintptr_t>(b.data());
+            auto q=reinterpret_cast<std::uintptr_t>(sid);
+            if(extent>b.size()||q<start||q-start>extent||extent-(q-start)<8)return false;
+            auto raw=reinterpret_cast<const unsigned char*>(sid);
+            DWORD len=8u+4u*raw[1];
+            return len<=extent-(q-start)&&IsValidSid(sid)&&GetLengthSid(sid)==len;
+        };
+        need(n>=sizeof(TOKEN_MANDATORY_LABEL),"TOKEN_LEVEL_EXTENT");
+        auto lab=reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(b.data());
+        need(bounded_sid(lab->Label.Sid,n),"TOKEN_LEVEL_SID");
+        auto count=*GetSidSubAuthorityCount(lab->Label.Sid);
+        const SID_IDENTIFIER_AUTHORITY mandatory=SECURITY_MANDATORY_LABEL_AUTHORITY;
+        need(count==1&&std::memcmp(GetSidIdentifierAuthority(lab->Label.Sid),&mandatory,sizeof(mandatory))==0,"TOKEN_LEVEL_RID");
+        t.integrity=*GetSidSubAuthority(lab->Label.Sid,0);
+        b.fill(0);win(GetTokenInformation(h,TokenUser,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_USER");
+        need(n>=sizeof(TOKEN_USER),"TOKEN_USER_EXTENT");auto u=reinterpret_cast<const TOKEN_USER*>(b.data());
+        need(bounded_sid(u->User.Sid,n),"TOKEN_USER_SID");t.user_size=GetLengthSid(u->User.Sid);
+        need(t.user_size<=t.user.size(),"TOKEN_USER_CAP");std::memcpy(t.user.data(),u->User.Sid,t.user_size);
+        b.fill(0);win(GetTokenInformation(h,TokenOwner,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_OWNER");
+        need(n>=sizeof(TOKEN_OWNER),"TOKEN_OWNER_EXTENT");auto o=reinterpret_cast<const TOKEN_OWNER*>(b.data());
+        need(bounded_sid(o->Owner,n)&&GetLengthSid(o->Owner)<=t.default_owner.size(),"TOKEN_OWNER_SID");
+        std::memcpy(t.default_owner.data(),o->Owner,GetLengthSid(o->Owner));
+        return t;
     };
-    need(n>=sizeof(TOKEN_MANDATORY_LABEL),"TOKEN_LEVEL_EXTENT");
-    auto lab=reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(b.data());
-    need(bounded_sid(lab->Label.Sid,n),"TOKEN_LEVEL_SID");
-    auto count=*GetSidSubAuthorityCount(lab->Label.Sid);
-    const SID_IDENTIFIER_AUTHORITY mandatory=SECURITY_MANDATORY_LABEL_AUTHORITY;
-    need(count==1&&std::memcmp(GetSidIdentifierAuthority(lab->Label.Sid),&mandatory,sizeof(mandatory))==0,"TOKEN_LEVEL_RID");
-    t.integrity=*GetSidSubAuthority(lab->Label.Sid,0);
-    b.fill(0);win(GetTokenInformation(h,TokenUser,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_USER");
-    need(n>=sizeof(TOKEN_USER),"TOKEN_USER_EXTENT");auto u=reinterpret_cast<const TOKEN_USER*>(b.data());
-    need(bounded_sid(u->User.Sid,n),"TOKEN_USER_SID");t.user_size=GetLengthSid(u->User.Sid);
-    need(t.user_size<=t.user.size(),"TOKEN_USER_CAP");std::memcpy(t.user.data(),u->User.Sid,t.user_size);
-    b.fill(0);win(GetTokenInformation(h,TokenOwner,b.data(),static_cast<DWORD>(b.size()),&n),"TOKEN_OWNER");
-    need(n>=sizeof(TOKEN_OWNER),"TOKEN_OWNER_EXTENT");auto o=reinterpret_cast<const TOKEN_OWNER*>(b.data());
-    need(bounded_sid(o->Owner,n)&&GetLengthSid(o->Owner)<=t.default_owner.size(),"TOKEN_OWNER_SID");
-    std::memcpy(t.default_owner.data(),o->Owner,GetLengthSid(o->Owner));
+    auto retire=[&](){close(h);};
+    auto t=directory_path::qualify_owned_or_retire(qualify,retire);
     close(h);return t;
 }
 PSECURITY_DESCRIPTOR descriptor(Token& t,bool directory) {
@@ -305,14 +341,27 @@ AclProof placeholder_acl(HANDLE h,Token& t) {
 }
 void repeat_owned_dir(const Dir& d,Token& t,bool cloud) {
     own_acl(d.h,t,true);repeat_dir(d,cloud);
-    Dir named=hold_dir(d.name,cloud);need(same(named.key,d.key),"OWN_DIR_NAMED");own_acl(named.h,t,true);close(named.h);
+    Dir named=hold_dir(d.name,cloud);
+    need(named.h!=d.h,"OWN_DIR_HANDLE_ALIAS");
+    auto qualify=[&](){need(same(named.key,d.key),"OWN_DIR_NAMED");own_acl(named.h,t,true);};
+    auto retire=[&](){close(named.h);};
+    directory_path::qualify_owned_or_retire(qualify,retire);
+    close(named.h);
 }
 Dir create_dir(const std::wstring& p,Token& t) {
     need(local_name(p),"DIR_PATH_LEXICAL");
     auto d=descriptor(t,true);SECURITY_ATTRIBUTES sa{sizeof(sa),d,FALSE};
     const BOOL good=CreateDirectoryW(p.c_str(),&sa);DWORD failure=good?ERROR_SUCCESS:GetLastError();
     need(LocalFree(d)==nullptr,"DESCRIPTOR_FREE");if(!good)stop("DIR_CREATE",failure);
-    Dir result=hold_dir(p);own_acl(result.h,t,true);return result;
+    Dir result=hold_dir(p);
+    auto qualify=[&](){
+        own_acl(result.h,t,true);
+        Dir accepted=std::move(result);
+        result.h=INVALID_HANDLE_VALUE;
+        return accepted;
+    };
+    auto retire=[&](){close(result.h);};
+    return directory_path::qualify_owned_or_retire(qualify,retire);
 }
 
 bool exact_read(HANDLE h,unsigned char* p,DWORD n) {
